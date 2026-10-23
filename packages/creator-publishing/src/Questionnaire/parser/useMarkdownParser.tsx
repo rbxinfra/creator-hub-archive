@@ -1,8 +1,6 @@
 /* oxlint-disable react/react-compiler, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import React, { type ReactElement, type ReactNode, Fragment, useCallback } from 'react';
-import { Typography } from '@rbx/ui';
 import Link from '../components/shared/Link';
-import useMarkdownParserStyles from './useMarkdownParser.styles';
 
 enum MarkdownTypes {
   Invalid = 0,
@@ -21,10 +19,18 @@ type ParseTextOptions = {
   renderBody?: (content: ReactNode, key: number, kind: MarkdownTextKind) => ReactElement;
 };
 
+/** The parser's own typography, used for any text the caller's `renderBody` doesn't render. */
+const renderDefaultText = (content: ReactNode, key: number, kind: MarkdownTextKind) => (
+  <span
+    key={key}
+    className={
+      kind === 'title' ? 'text-title-large content-emphasis' : 'text-body-large content-default'
+    }>
+    {content}
+  </span>
+);
+
 function useMarkdownParser() {
-  const {
-    classes: { headerFour, unorderedList, orderedList },
-  } = useMarkdownParserStyles();
   let keyValue = 0;
   const key = () => {
     keyValue += 1;
@@ -115,19 +121,16 @@ function useMarkdownParser() {
       return <Fragment key={key()}>{parseInlineLinks(textSegment)}</Fragment>;
     });
 
-    if (!isTableHeader && renderBody) {
-      return renderBody(content, key(), 'body');
+    if (isTableHeader) {
+      // Matches the former WebBlox `largeLabel2` header: bold 16px on a single-line (100%) line height.
+      return (
+        <span className='text-title-large [line-height:100%] content-default' key={key()}>
+          {content}
+        </span>
+      );
     }
 
-    return (
-      <Typography
-        variant={isTableHeader ? 'largeLabel2' : 'body1'}
-        component='span'
-        color='secondary'
-        key={key()}>
-        {content}
-      </Typography>
-    );
+    return (renderBody ?? renderDefaultText)(content, key(), 'body');
   }
 
   function parseLink(text: string, renderBody?: ParseTextOptions['renderBody']) {
@@ -146,24 +149,16 @@ function useMarkdownParser() {
     }
 
     return (
-      <Typography variant='body1' component='span' key={key()}>
+      <span className='text-body-large' key={key()}>
         {content}
-      </Typography>
+      </span>
     );
   }
 
   function parseHeaderFour(text: string, renderBody?: ParseTextOptions['renderBody']) {
     const trimmedText = text.replace(/(####\s*)/, '');
 
-    if (renderBody) {
-      return renderBody(trimmedText, key(), 'title');
-    }
-
-    return (
-      <Typography variant='subtitle2' key={key()}>
-        {trimmedText}
-      </Typography>
-    );
+    return (renderBody ?? renderDefaultText)(trimmedText, key(), 'title');
   }
 
   function parseList(text: string, renderBody?: ParseTextOptions['renderBody']) {
@@ -311,11 +306,11 @@ function useMarkdownParser() {
         return;
       }
       const listComponent = isActiveOrderedList ? (
-        <ol className={orderedList} key={key()}>
+        <ol className='margin-none padding-left-xxlarge' key={key()}>
           {activeListComponents.map((listComp) => listComp)}
         </ol>
       ) : (
-        <ul className={unorderedList} key={key()}>
+        <ul className='margin-none' key={key()}>
           {activeListComponents.map((listComp) => listComp)}
         </ul>
       );
@@ -393,7 +388,9 @@ function useMarkdownParser() {
           flushPendingListBreaks();
           activeListComponents.push(textLineComponent);
         } else if (isHeader(lineType)) {
-          components.push(<div className={headerFour}>{textLineComponent}</div>);
+          components.push(
+            <div className='margin-bottom-[var(--gap-large)]'>{textLineComponent}</div>,
+          );
         } else {
           components.push(textLineComponent);
           const nextType = nextNonEmptyLineType(i);
@@ -422,7 +419,9 @@ function useMarkdownParser() {
         flushActiveListFull();
         components.push(textLineComponent);
       } else if (isHeader(lineType)) {
-        components.push(<div className={headerFour}>{textLineComponent}</div>);
+        components.push(
+          <div className='margin-bottom-[var(--gap-large)]'>{textLineComponent}</div>,
+        );
       } else {
         components.push(textLineComponent);
         const nextType = nextNonEmptyLineType(i);
