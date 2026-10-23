@@ -9,13 +9,9 @@ import localizationTableClient, {
 import usersClient from '@modules/clients/users';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
-import { translationHistoryMaxCount } from '../constants';
+import { bareAssetVersion, translationHistoryMaxCount } from '../constants';
+import { getTranslatedAssetId } from '../implementations/assetIdWithVersion';
 import type { HistoryEntry, ImageTranslationInfo } from '../types';
-
-// Each asset-entry translation's `translationText` holds the translated asset id, so a history
-// record's translated image is `rbxassetid://<translationText>`.
-const toTranslatedAssetId = (translationText: string | undefined): number | null =>
-  translationText != null && translationText !== '' ? Number(translationText) : null;
 
 const useTranslationHistory = () => {
   const queryClient = useQueryClient();
@@ -81,7 +77,7 @@ const useTranslationHistory = () => {
             changeAgentId: translatorId,
           },
           translation: {
-            translatedAssetId: toTranslatedAssetId(history.translationText),
+            translatedAssetId: getTranslatedAssetId(history.translationText),
             createdTime: history.created ?? null,
           },
         };
@@ -120,7 +116,9 @@ const useTranslationHistory = () => {
               request: {
                 entries: [
                   {
-                    identifier: { source: `${universeId}#${entryInfo.sourceAssetId}` },
+                    identifier: {
+                      source: `${universeId}#${entryInfo.sourceAssetId}#${bareAssetVersion}`,
+                    },
                     sortOrder: TranslationHistorySortOrder.Desc,
                     count: translationHistoryMaxCount,
                   },

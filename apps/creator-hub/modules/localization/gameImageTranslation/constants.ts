@@ -15,6 +15,9 @@ export const maxRetryTimes = 5;
 /** Max number of translation-history records to fetch per entry. Mirrors strings. */
 export const translationHistoryMaxCount = 10;
 
+/** Bare (unversioned) asset version. Placeholder: all source/translated assets are treated as bare for now. */
+export const bareAssetVersion = '';
+
 /** Recency window (in days) for the "recently added/modified" filters. Mirrors strings. */
 export const numOfDaysForRecency = 7;
 

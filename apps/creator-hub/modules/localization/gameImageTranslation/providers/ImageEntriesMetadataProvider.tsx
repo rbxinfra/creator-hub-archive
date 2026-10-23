@@ -3,14 +3,15 @@ import React, { useMemo } from 'react';
 import type { AssetTranslationEntryTable } from '@modules/clients/localizationTables';
 import useEntryManagementMetadata from '../../translation/hooks/useEntryManagementMetadata';
 import useImageEntryInformation from '../hooks/useImageEntryInformation';
+import { getTranslatedAssetId, uniqueBySourceAssetId } from '../implementations/assetIdWithVersion';
 import localeToLanguageCode from '../implementations/localeToLanguageCode';
 import type { ImageEntryBriefInfo, ImageTranslationInfo } from '../types';
 import ImageEntriesMetadataContext from './ImageEntriesMetadataContext';
 import type { ImageEntriesMetadataValue } from './ImageEntriesMetadataContext';
 
-// An asset entry is identified by its source asset id (no key/context/source). Each translation's
-// `translationText` holds the translated asset id, so the active-language translation gives us the
-// translated thumbnail asset (or null when untranslated). The asset-entries endpoint keys
+// An asset entry is identified by its source asset id (no key/context/source); every version is viewed
+// as bare for now. Each translation's `translationText` is "{translatedAssetId}#{translatedAssetVersion}",
+// which gives us the translated thumbnail asset (or null when untranslated). The asset-entries endpoint keys
 // translations by locale (e.g. `de_de`), so we resolve by mapping each locale to its language code
 // and matching the active language code.
 function buildEntryInfoMap(
@@ -29,10 +30,7 @@ function buildEntryInfoMap(
         translation.locale != null &&
         localeToLanguageCode(translation.locale) === activeLanguageCode,
     )?.translationText;
-    const translatedAssetId =
-      currentTranslationText != null && currentTranslationText !== ''
-        ? Number(currentTranslationText)
-        : null;
+    const translatedAssetId = getTranslatedAssetId(currentTranslationText);
     const joinedGameLocations = entry.gameLocations
       ?.filter((location) => location?.path)
       .map((location) => location.path)
@@ -64,8 +62,7 @@ function buildBriefList(
         translation.locale != null &&
         localeToLanguageCode(translation.locale) === activeLanguageCode,
     );
-    const translationText = currentTranslation?.translationText;
-    const isTranslated = translationText != null && translationText !== '';
+    const isTranslated = getTranslatedAssetId(currentTranslation?.translationText) !== null;
     briefList.push({
       identifier: String(sourceAssetId),
       sourceAssetId,
@@ -86,14 +83,17 @@ const ImageEntriesMetadataProvider: FunctionComponent<React.PropsWithChildren> =
   const { activeTranslationTarget } = useEntryManagementMetadata();
   const activeLanguageCode = activeTranslationTarget?.languageCode ?? null;
 
+  // List each source asset once; every version is viewed as bare.
+  const uniqueEntryTable = useMemo(() => uniqueBySourceAssetId(fullEntryTable), [fullEntryTable]);
+
   const fullEntryInfoMap = useMemo(
-    () => buildEntryInfoMap(fullEntryTable, activeLanguageCode),
-    [fullEntryTable, activeLanguageCode],
+    () => buildEntryInfoMap(uniqueEntryTable, activeLanguageCode),
+    [uniqueEntryTable, activeLanguageCode],
   );
 
   const fullEntryList = useMemo(
-    () => buildBriefList(fullEntryTable, activeLanguageCode),
-    [fullEntryTable, activeLanguageCode],
+    () => buildBriefList(uniqueEntryTable, activeLanguageCode),
+    [uniqueEntryTable, activeLanguageCode],
   );
 
   const metadataValue: ImageEntriesMetadataValue = useMemo(

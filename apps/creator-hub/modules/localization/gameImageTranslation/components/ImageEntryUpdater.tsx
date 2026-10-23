@@ -6,8 +6,9 @@ import feedbackClient, { FeedbackContentType, ServiceSourceType } from '@modules
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useShowToastMessage from '../../common/hooks/useShowToastMessage';
 import useEntryManagementMetadata from '../../translation/hooks/useEntryManagementMetadata';
-import { imageTranslationFeedbackReasons } from '../constants';
+import { bareAssetVersion, imageTranslationFeedbackReasons } from '../constants';
 import useTranslationHistory from '../hooks/useTranslationHistory';
+import { formatAssetIdWithVersion } from '../implementations/assetIdWithVersion';
 import localeToLanguageCode from '../implementations/localeToLanguageCode';
 import type { ImageTranslationInfo } from '../types';
 import AssetImage from './AssetImage';
@@ -66,18 +67,18 @@ const ImageEntryUpdater: FunctionComponent<React.PropsWithChildren<ImageEntryUpd
           comments: additionalDetails,
           feedbackTarget: {
             serviceSource: {
-              externalId: `${gameId}:${entryInfo.sourceAssetId}`,
+              externalId: `${gameId}#${entryInfo.sourceAssetId}#${bareAssetVersion}`,
               type: ServiceSourceType.InGameUniverseAndImageAsset,
             },
             source: {
               contentType: FeedbackContentType.Image,
-              value: String(entryInfo.sourceAssetId),
+              value: formatAssetIdWithVersion(entryInfo.sourceAssetId, bareAssetVersion),
             },
             translation:
               entryInfo.translatedAssetId != null
                 ? {
                     contentType: FeedbackContentType.Image,
-                    value: String(entryInfo.translatedAssetId),
+                    value: formatAssetIdWithVersion(entryInfo.translatedAssetId, bareAssetVersion),
                   }
                 : null,
           },
