@@ -47,12 +47,14 @@ const OverviewPageContainer: FC = () => {
   const [transferGameDetails, setTransferGameDetails] = useState<GameDetailResponse | null>(null);
   const [isLoadingTransfer, setIsLoadingTransfer] = useState(true);
 
-  // The games API doesn't return a private experience to its transfer recipient, so fall back to the URL.
+  // The games API hides a private experience from its transfer recipient, either returning nothing
+  // or a placeholder with an id of 0, so fall back to the URL.
+  const isHiddenGame = gameDetails === null || gameDetails.id === 0;
   const routeUniverseId =
     typeof router.query.id === 'string' && /^\d+$/.test(router.query.id)
       ? Number(router.query.id)
       : undefined;
-  const universeId = gameDetails?.id ?? routeUniverseId;
+  const universeId = isHiddenGame ? routeUniverseId : gameDetails.id;
 
   // Reset during render so no frame pairs the new universe with the previous transfer state.
   const [transferUniverseId, setTransferUniverseId] = useState(universeId);
@@ -121,7 +123,7 @@ const OverviewPageContainer: FC = () => {
   const isCurrentOwner =
     gameDetails?.creator?.type === CreatorType.User && user?.id === gameDetails?.creator?.id;
 
-  const recipientGameDetails = transferGameDetails ?? gameDetails;
+  const recipientGameDetails = transferGameDetails ?? (isHiddenGame ? null : gameDetails);
 
   // The receive dialog needs the universe details to accept or decline.
   const isTransferPage =
@@ -135,17 +137,18 @@ const OverviewPageContainer: FC = () => {
   // A private experience is hidden from its recipient, so wait for the transfer before a 403.
   const isPageLoading =
     isLoadingGame ||
-    (gameDetails?.id !== undefined &&
-      (isPendingAnalyticsExperiencePermissions || isVariantLoading)) ||
-    (gameDetails === null && !isErrorLoadingGame && isLoadingTransfer);
+    (isHiddenGame && !isErrorLoadingGame && isLoadingTransfer) ||
+    (!isTransferPage &&
+      !isHiddenGame &&
+      gameDetails.id !== undefined &&
+      (isPendingAnalyticsExperiencePermissions || isVariantLoading));
   const isPageError =
     !isTransferPage &&
-    ((!isErrorLoadingGame && gameDetails === null) ||
-      (!canConfigure && !userCanViewAnalyticsForUniverse));
+    ((!isErrorLoadingGame && isHiddenGame) || (!canConfigure && !userCanViewAnalyticsForUniverse));
   const isTelemetryPending =
     isPageLoading ||
     !areTranslationsReady ||
-    (gameDetails?.id !== undefined && String(gameDetails.id) !== router.query.id);
+    (!isHiddenGame && gameDetails.id !== undefined && String(gameDetails.id) !== router.query.id);
   let pageSettledOutcome: TPageSettledOutcome | undefined;
   if (isTelemetryPending) {
     pageSettledOutcome = undefined;
@@ -178,7 +181,7 @@ const OverviewPageContainer: FC = () => {
     }
   }
 
-  if (!isErrorLoadingGame && gameDetails === null) {
+  if (!isErrorLoadingGame && isHiddenGame) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} isAgeOrRegionRestricted />;
   }
 
