@@ -8,8 +8,8 @@ import { initClient } from '@rbx/sentry';
 const browserTracingIntegrationConfig = {
   integrations: [
     browserTracingIntegration({
-      instrumentNavigation: false,
-      instrumentPageLoad: false,
+      instrumentNavigation: true,
+      instrumentPageLoad: true,
     }),
     captureConsoleIntegration({ levels: ['error'] }),
   ],
