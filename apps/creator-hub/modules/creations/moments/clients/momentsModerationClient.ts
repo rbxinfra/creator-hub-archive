@@ -5,14 +5,20 @@ export type MomentViolation = {
   uid: string;
   /** `abuse_type_keys` values: `Feature.NotApproved` translation keys such as `Label.AbuseType.Spam`. */
   abuseTypeLabelKeys: string[];
-  /** ISO timestamp of the `Label.UploadTime` evidence element, when present. */
+  /**
+   * ISO upload timestamp: the violation's `create_time`, or the `Label.UploadTime` evidence element
+   * when `create_time` is missing. Moments post violations are created seconds after the upload.
+   */
   uploadedAt?: string;
+  /** Text of the `Label.MomentDescription` evidence element: the moment's caption. */
+  description?: string;
 };
 
 const UPLOAD_TIME_EVIDENCE_LABEL_KEY = 'Label.UploadTime';
-/** `evidence.display_meta` keys that mark a violation's content as a video. */
-const VIDEO_EVIDENCE_CAPITALIZED_KEY = 'Label.Type.Video';
-const VIDEO_EVIDENCE_LOWERCASE_KEY = 'Label.TypeLower.Video';
+const MOMENT_DESCRIPTION_EVIDENCE_LABEL_KEY = 'Label.MomentDescription';
+/** `evidence.display_meta` keys that mark a violation's content as a Moments post. */
+const POST_EVIDENCE_CAPITALIZED_KEY = 'Label.Type.Post';
+const POST_EVIDENCE_LOWERCASE_KEY = 'Label.TypeLower.Post';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -69,14 +75,42 @@ const parseUploadedAt = (json: Record<string, unknown>): string | undefined => {
   return undefined;
 };
 
+/** Reads `create_time` as an ISO timestamp, or undefined when it is missing or not a date. */
+const parseCreateTime = (json: Record<string, unknown>): string | undefined => {
+  const createTime = readString(json, 'create_time', 'createTime');
+  if (createTime == null) {
+    return undefined;
+  }
+
+  const time = new Date(createTime).getTime();
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString();
+};
+
+/** Reads the `text` of the `Label.MomentDescription` evidence element. */
+const parseDescription = (json: Record<string, unknown>): string | undefined => {
+  const elements = readRecord(json, 'evidence')?.elements;
+  if (!Array.isArray(elements)) {
+    return undefined;
+  }
+
+  for (const element of elements) {
+    if (isRecord(element) && element.labelKey === MOMENT_DESCRIPTION_EVIDENCE_LABEL_KEY) {
+      const text = readString(element, 'text')?.trim() ?? '';
+      return text.length > 0 ? text : undefined;
+    }
+  }
+
+  return undefined;
+};
+
 /**
- * Whether a violation's evidence is a video, read from `evidence.display_meta`.
+ * Whether a violation is for a Moments post, read from `evidence.display_meta`.
  *
- * The list is account-wide, and the Moderated tab only lists video violations. The response has no
- * content type for these (`content` is absent and `display_meta.icon` reads `ASSET_TYPE_IMAGE` even
- * for videos), so the display label keys are the available signal.
+ * The list is account-wide, and the Moderated tab only lists Moments posts. The response has no
+ * content type for these (`content` is absent and `display_meta.icon` is a generic `image`), so the
+ * display label keys are the available signal.
  */
-export const isVideoViolation = (json: unknown): boolean => {
+export const isMomentsPostViolation = (json: unknown): boolean => {
   if (!isRecord(json)) {
     return false;
   }
@@ -88,8 +122,8 @@ export const isVideoViolation = (json: unknown): boolean => {
   }
 
   return (
-    readString(meta, 'capitalized_key', 'capitalizedKey') === VIDEO_EVIDENCE_CAPITALIZED_KEY ||
-    readString(meta, 'lowercase_key', 'lowercaseKey') === VIDEO_EVIDENCE_LOWERCASE_KEY
+    readString(meta, 'capitalized_key', 'capitalizedKey') === POST_EVIDENCE_CAPITALIZED_KEY ||
+    readString(meta, 'lowercase_key', 'lowercaseKey') === POST_EVIDENCE_LOWERCASE_KEY
   );
 };
 
@@ -110,12 +144,14 @@ export const normalizeMomentViolation = (json: unknown): MomentViolation | null 
     return null;
   }
 
-  const uploadedAt = parseUploadedAt(json);
+  const uploadedAt = parseCreateTime(json) ?? parseUploadedAt(json);
+  const description = parseDescription(json);
 
   return {
     uid,
     abuseTypeLabelKeys: parseAbuseTypeLabelKeys(json),
     ...(uploadedAt != null ? { uploadedAt } : {}),
+    ...(description != null ? { description } : {}),
   };
 };
 
@@ -125,8 +161,8 @@ const LIST_VIOLATIONS_PAGE_SIZE = 10;
 const LIST_VIOLATIONS_MAX_PAGES = 20;
 
 /**
- * Lists the user's video violations via `GET /v1/users/{user_id}/violations` (v1 is the only
- * version with a list route). The service list is account-wide, so non-video violations are dropped.
+ * Lists the user's Moments post violations via `GET /v1/users/{user_id}/violations` (v1 is the only
+ * version with a list route). The service list is account-wide, so violations for anything other than a Moments post are dropped.
  */
 export const listUserViolations = async (userId: number): Promise<MomentViolation[]> => {
   const violations: MomentViolation[] = [];
@@ -148,7 +184,7 @@ export const listUserViolations = async (userId: number): Promise<MomentViolatio
 
     const pageViolations = Array.isArray(json.violations) ? json.violations : [];
     for (const entry of pageViolations) {
-      if (!isVideoViolation(entry)) {
+      if (!isMomentsPostViolation(entry)) {
         continue;
       }
 

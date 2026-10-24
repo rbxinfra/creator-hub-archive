@@ -212,6 +212,9 @@ const MomentTableRow: FC<MomentTableRowProps> = ({
       {showModerationColumns ? (
         <>
           <TableCell>
+            <span data-testid={`moment-description-${momentKey}`}>{moment.description || '-'}</span>
+          </TableCell>
+          <TableCell>
             <span data-testid={`moment-upload-time-${momentKey}`}>
               {moderation?.uploadedAt != null
                 ? formatMomentModifiedAt(moderation.uploadedAt, locale ?? Locale.English) || '-'
@@ -394,12 +397,13 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
       {translate('MomentsTable.Header.Status' /* TranslationNamespace.Creations */)}
     </TableHeaderCell>
   );
-  // Thumbnail, status and actions always; Upload Time and Reason only on the Moderated tab.
+  // Thumbnail, status and actions always; Description, Upload Time and Reason only on the
+  // Moderated tab (read-only, from the violation evidence).
   const tableColumnCount =
     3 +
     (showMomentDetailColumns ? 2 : 0) +
     (showContentLanguageColumn ? 1 : 0) +
-    (showModerationColumns ? 2 : 0);
+    (showModerationColumns ? 3 : 0);
 
   return (
     <div className={gridContainer}>
@@ -435,6 +439,11 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
                 ) : null}
                 {showModerationColumns ? (
                   <>
+                    <TableHeaderCell>
+                      {translate(
+                        'MomentsTable.Header.Description' /* TranslationNamespace.Creations */,
+                      )}
+                    </TableHeaderCell>
                     <TableHeaderCell>
                       {translateWithNamespace(
                         TranslationNamespace.AppealsPortal,

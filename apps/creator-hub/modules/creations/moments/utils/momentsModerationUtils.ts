@@ -27,15 +27,15 @@ export const isAbuseTypeLabelKey = (labelKey: string): labelKey is AbuseTypeLabe
 /**
  * Builds a Moderated tab row for a listed violation, keyed by its `uid`.
  *
- * A violation carries no moment metadata, so the experience name and description are empty. The
- * `uid` is stored as `momentId` only because that is the row key; it is never sent to
- * content-captures.
+ * A violation carries no experience, so the experience name is empty. The description is the
+ * moment's caption from the `Label.MomentDescription` evidence, when present. The `uid` is stored
+ * as `momentId` only because that is the row key; it is never sent to content-captures.
  */
 export const parseViolationToModeratedCreation = (
   violation: MomentViolation,
 ): ServerMomentCreation => ({
   momentId: violation.uid,
-  description: '',
+  description: violation.description ?? '',
   experienceName: '',
   modifiedAt: violation.uploadedAt ?? UNKNOWN_MODIFIED_AT,
   status: MomentCreationStatus.MODERATED,
