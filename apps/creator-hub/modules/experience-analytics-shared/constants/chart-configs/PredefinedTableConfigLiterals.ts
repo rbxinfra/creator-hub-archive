@@ -5,46 +5,25 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { TAnalyticsSerializableTableConfig } from '../RAQIV2PredefinedTableConfig';
 import {
   tableColumnConfigAcquisition1DPayerConversion,
-  tableColumnConfigAcquisition1DPayerConversionMigration,
   tableColumnConfigAcquisition1DPlaytimePerUser,
-  tableColumnConfigAcquisition1DPlaytimePerUserMigration,
   tableColumnConfigAcquisition1DRevenuePerUser,
-  tableColumnConfigAcquisition1DRevenuePerUserMigration,
   tableColumnConfigAcquisition30DPayerConversion,
-  tableColumnConfigAcquisition30DPayerConversionMigration,
   tableColumnConfigAcquisition30DPlaytimePerUser,
-  tableColumnConfigAcquisition30DPlaytimePerUserMigration,
   tableColumnConfigAcquisition30DRevenuePerUser,
-  tableColumnConfigAcquisition30DRevenuePerUserMigration,
   tableColumnConfigAcquisition7DPayerConversion,
-  tableColumnConfigAcquisition7DPayerConversionMigration,
   tableColumnConfigAcquisition7DPlaytimePerUser,
-  tableColumnConfigAcquisition7DPlaytimePerUserMigration,
   tableColumnConfigAcquisition7DRevenuePerUser,
-  tableColumnConfigAcquisition7DRevenuePerUserMigration,
   tableColumnConfigAcquisitionConversionRate,
   tableColumnConfigSessionAcquisitionConversionRate,
   tableColumnConfigAcquisitionD1Retention,
-  tableColumnConfigAcquisitionD1RetentionMigration,
   tableColumnConfigAcquisitionD30Retention,
-  tableColumnConfigAcquisitionD30RetentionMigration,
   tableColumnConfigAcquisitionD7Retention,
-  tableColumnConfigAcquisitionD7RetentionMigration,
-  tableColumnConfigAcquisitionQualifiedConversionRateMigration,
-  tableColumnConfigSessionAcquisitionQualifiedConversionRateMigration,
-  tableColumnConfigSessionAcquisitionQualifiedUsersWithPlaysMigration,
   tableColumnConfigSessionAcquisitionUsersDetailPageCTR,
-  tableColumnConfigSessionAcquisitionUsersDetailPageCTRMigration,
   tableColumnConfigSessionAcquisitionUsersImpressionCTR,
-  tableColumnConfigSessionAcquisitionUsersImpressionCTRMigration,
   tableColumnConfigSessionAcquisitionUsersWithDetailPageVisits,
-  tableColumnConfigSessionAcquisitionUsersWithDetailPageVisitsMigration,
   tableColumnConfigSessionAcquisitionUsersWithImpressions,
-  tableColumnConfigSessionAcquisitionUsersWithImpressionsMigration,
   tableColumnConfigAcquisitionUsersWithPlays,
   tableColumnConfigSessionAcquisitionUsersWithPlays,
-  tableColumnConfigAcquisitionUsersWithPlaysMigration,
-  tableColumnConfigSessionAcquisitionUsersWithPlaysMigration,
   tableColumnConfigFunnelStepChurnRate,
   tableColumnConfigFunnelStepCompletionRate,
   tableColumnConfigFunnelStepOverallCompletionRate,
@@ -95,20 +74,6 @@ const exhaustiveAcquisitionSources = [
   RAQIV2AcquisitionSource.Others,
 ].map((value) => [{ dimension: RAQIV2Dimension.AcquisitionSource, value }]);
 
-const exhaustiveAcquisitionMigrationSources = [
-  RAQIV2AcquisitionSource.HomeRecommendation,
-  RAQIV2AcquisitionSource.Search,
-  RAQIV2AcquisitionSource.Friends,
-  RAQIV2AcquisitionSource.CrossGame,
-  RAQIV2AcquisitionSource.SponsoredAds,
-  RAQIV2AcquisitionSource.PortalAds,
-  RAQIV2AcquisitionSource.Curation,
-  RAQIV2AcquisitionSource.Charts,
-  RAQIV2AcquisitionSource.SearchAds,
-  RAQIV2AcquisitionSource.Moments,
-  RAQIV2AcquisitionSource.Others,
-].map((value) => [{ dimension: RAQIV2Dimension.AcquisitionSource, value }]);
-
 const exhaustiveSessionAcquisitionSources = exhaustiveAcquisitionSources.map((breakdown) =>
   breakdown.map(({ value }) => ({
     dimension: RAQIV2Dimension.SessionAcquisitionSource,
@@ -116,26 +81,14 @@ const exhaustiveSessionAcquisitionSources = exhaustiveAcquisitionSources.map((br
   })),
 );
 
-const exhaustiveSessionAcquisitionMigrationSources = exhaustiveAcquisitionMigrationSources.map(
-  (breakdown) =>
-    breakdown.map(({ value }) => ({
-      dimension: RAQIV2Dimension.SessionAcquisitionSource,
-      value,
-    })),
-);
-
 /** Useful to ensure the table keys are unique */
 enum TableKeys {
   NewUsersFunnelOverview = 'NewUsersFunnelOverview',
   NewUsersFunnelOverviewV2 = 'NewUsersFunnelOverviewV2',
-  NewUsersFunnelOverviewV2Migration = 'NewUsersFunnelOverviewV2Migration',
   NewUsersFunnelAcquisition = 'NewUsersFunnelAcquisition',
   NewUsersFunnelAcquisitionV2 = 'NewUsersFunnelAcquisitionV2',
-  NewUsersFunnelAcquisitionV2Migration = 'NewUsersFunnelAcquisitionV2Migration',
   NewUsersFunnelEngagement = 'NewUsersFunnelEngagement',
-  NewUsersFunnelEngagementMigration = 'NewUsersFunnelEngagementMigration',
   NewUsersFunnelMonetization = 'NewUsersFunnelMonetization',
-  NewUsersFunnelMonetizationMigration = 'NewUsersFunnelMonetizationMigration',
   ShareLinkAcquisitionOverview = 'ShareLinkAcquisitionOverview',
   InGameEconomyTransactions = 'InGameEconomyTransactions',
   InGameEconomyTransactionsMigration = 'InGameEconomyTransactionsMigration',
@@ -191,27 +144,6 @@ export const tableConfigNewUsersFunnelOverviewV2 = {
   pagination: null,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const tableConfigNewUsersFunnelOverviewV2Migration = {
-  type: AnalyticsComponentType.Table,
-  tableKey: TableKeys.NewUsersFunnelOverviewV2Migration,
-  tableConfig: {
-    tableBorder: false,
-    defaultActiveSort: tableColumnConfigAcquisitionUsersWithPlaysMigration.key,
-  },
-  dataColumns: [
-    tableColumnConfigAcquisitionUsersWithPlaysMigration,
-    tableColumnConfigAcquisitionQualifiedConversionRateMigration,
-    tableColumnConfigAcquisitionD7RetentionMigration,
-    tableColumnConfigAcquisition7DPlaytimePerUserMigration,
-    tableColumnConfigAcquisition30DPayerConversionMigration,
-    tableColumnConfigAcquisition30DRevenuePerUserMigration,
-  ],
-  breakdowns: [RAQIV2Dimension.AcquisitionSource],
-  isTotalRowIncluded: true,
-  requiredBreakdownRows: exhaustiveAcquisitionMigrationSources,
-  pagination: null,
-} as const satisfies TAnalyticsSerializableTableConfig;
-
 export const tableConfigNewUsersFunnelAcquisition = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.NewUsersFunnelAcquisition,
@@ -254,28 +186,6 @@ export const tableConfigNewUsersFunnelAcquisitionV2 = {
   pagination: null,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const tableConfigNewUsersFunnelAcquisitionV2Migration = {
-  type: AnalyticsComponentType.Table,
-  tableKey: TableKeys.NewUsersFunnelAcquisitionV2Migration,
-  tableConfig: {
-    tableBorder: false,
-    defaultActiveSort: tableColumnConfigSessionAcquisitionUsersWithImpressionsMigration.key,
-  },
-  dataColumns: [
-    tableColumnConfigSessionAcquisitionUsersWithImpressionsMigration,
-    tableColumnConfigSessionAcquisitionUsersImpressionCTRMigration,
-    tableColumnConfigSessionAcquisitionUsersWithDetailPageVisitsMigration,
-    tableColumnConfigSessionAcquisitionUsersDetailPageCTRMigration,
-    tableColumnConfigSessionAcquisitionUsersWithPlaysMigration,
-    tableColumnConfigSessionAcquisitionQualifiedUsersWithPlaysMigration,
-    tableColumnConfigSessionAcquisitionQualifiedConversionRateMigration,
-  ],
-  breakdowns: [RAQIV2Dimension.SessionAcquisitionSource],
-  isTotalRowIncluded: true,
-  requiredBreakdownRows: exhaustiveSessionAcquisitionMigrationSources,
-  pagination: null,
-} as const satisfies TAnalyticsSerializableTableConfig;
-
 export const tableConfigNewUsersFunnelEngagement = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.NewUsersFunnelEngagement,
@@ -297,27 +207,6 @@ export const tableConfigNewUsersFunnelEngagement = {
   pagination: null,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const tableConfigNewUsersFunnelEngagementMigration = {
-  type: AnalyticsComponentType.Table,
-  tableKey: TableKeys.NewUsersFunnelEngagementMigration,
-  tableConfig: {
-    tableBorder: false,
-    defaultActiveSort: tableColumnConfigAcquisitionD1RetentionMigration.key,
-  },
-  dataColumns: [
-    tableColumnConfigAcquisitionD1RetentionMigration,
-    tableColumnConfigAcquisitionD7RetentionMigration,
-    tableColumnConfigAcquisitionD30RetentionMigration,
-    tableColumnConfigAcquisition1DPlaytimePerUserMigration,
-    tableColumnConfigAcquisition7DPlaytimePerUserMigration,
-    tableColumnConfigAcquisition30DPlaytimePerUserMigration,
-  ],
-  breakdowns: [RAQIV2Dimension.AcquisitionSource],
-  isTotalRowIncluded: true,
-  requiredBreakdownRows: exhaustiveAcquisitionMigrationSources,
-  pagination: null,
-} as const satisfies TAnalyticsSerializableTableConfig;
-
 export const tableConfigNewUsersFunnelMonetization = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.NewUsersFunnelMonetization,
@@ -336,27 +225,6 @@ export const tableConfigNewUsersFunnelMonetization = {
   breakdowns: [RAQIV2Dimension.AcquisitionSource],
   isTotalRowIncluded: true,
   requiredBreakdownRows: exhaustiveAcquisitionSources,
-  pagination: null,
-} as const satisfies TAnalyticsSerializableTableConfig;
-
-export const tableConfigNewUsersFunnelMonetizationMigration = {
-  type: AnalyticsComponentType.Table,
-  tableKey: TableKeys.NewUsersFunnelMonetizationMigration,
-  tableConfig: {
-    tableBorder: false,
-    defaultActiveSort: tableColumnConfigAcquisition1DPayerConversionMigration.key,
-  },
-  dataColumns: [
-    tableColumnConfigAcquisition1DPayerConversionMigration,
-    tableColumnConfigAcquisition7DPayerConversionMigration,
-    tableColumnConfigAcquisition30DPayerConversionMigration,
-    tableColumnConfigAcquisition1DRevenuePerUserMigration,
-    tableColumnConfigAcquisition7DRevenuePerUserMigration,
-    tableColumnConfigAcquisition30DRevenuePerUserMigration,
-  ],
-  breakdowns: [RAQIV2Dimension.AcquisitionSource],
-  isTotalRowIncluded: true,
-  requiredBreakdownRows: exhaustiveAcquisitionMigrationSources,
   pagination: null,
 } as const satisfies TAnalyticsSerializableTableConfig;
 

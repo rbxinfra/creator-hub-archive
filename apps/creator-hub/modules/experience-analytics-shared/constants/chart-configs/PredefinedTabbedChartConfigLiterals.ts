@@ -16,13 +16,9 @@ import { OnboardingFeatureKey, OnboardingStepKey } from '../onboardingTipsConfig
 import RAQIV2PredefinedTabbedChartKey from '../RAQIV2PredefinedTabbedChartKey';
 import {
   chartConfigAcquisitionNewUsersWithImpressionsV2,
-  chartConfigAcquisitionNewUsersWithImpressionsV2Migration,
   chartConfigAcquisitionNewUsersWithPlaysV2,
-  chartConfigAcquisitionNewUsersWithPlaysV2Migration,
   chartConfigAcquisitionReturningUsersWithImpressionsV2,
-  chartConfigAcquisitionReturningUsersWithImpressionsV2Migration,
   chartConfigAcquisitionReturningUsersWithPlaysV2,
-  chartConfigAcquisitionReturningUsersWithPlaysV2Migration,
   chartConfigForwardD1RetentionByTopAcquisitionSources,
   chartConfigL7AverageForwardD1RetentionByTopAcquisitionSources,
   chartConfigL7AverageAcquisitionNewUsersWithPlaysV2,
@@ -452,26 +448,6 @@ export const tabbedChartConfigImpressionsPerSource = {
   ],
 } as const satisfies TabbedChartConfig;
 
-export const tabbedChartConfigImpressionsPerSourceMigration = {
-  type: AnalyticsComponentType.TabbedChart,
-  chartKey: RAQIV2PredefinedTabbedChartKey.ImpressionsPerSourceMigration,
-  titleKey: translationKey('Title.AcquisitionImpressionsPerSource', TranslationNamespace.Analytics),
-  definitionTooltipKey: translationKey(
-    'Description.AcquisitionImpressionsPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  tabs: [
-    {
-      chart: chartConfigAcquisitionNewUsersWithImpressionsV2Migration,
-      tabLabel: translationKey('Title.NewUsers', TranslationNamespace.Analytics),
-    },
-    {
-      chart: chartConfigAcquisitionReturningUsersWithImpressionsV2Migration,
-      tabLabel: translationKey('Title.ReturningUsers', TranslationNamespace.Analytics),
-    },
-  ],
-} as const satisfies TabbedChartConfig;
-
 export const tabbedChartConfigPlaysPerSource = {
   type: AnalyticsComponentType.TabbedChart,
   chartKey: RAQIV2PredefinedTabbedChartKey.PlaysPerSource,
@@ -487,26 +463,6 @@ export const tabbedChartConfigPlaysPerSource = {
     },
     {
       chart: chartConfigAcquisitionReturningUsersWithPlaysV2,
-      tabLabel: translationKey('Title.ReturningUsers', TranslationNamespace.Analytics),
-    },
-  ],
-} as const satisfies TabbedChartConfig;
-
-export const tabbedChartConfigPlaysPerSourceMigration = {
-  type: AnalyticsComponentType.TabbedChart,
-  chartKey: RAQIV2PredefinedTabbedChartKey.PlaysPerSourceMigration,
-  titleKey: translationKey('Title.AcquisitionPlaysPerSource', TranslationNamespace.Analytics),
-  definitionTooltipKey: translationKey(
-    'Description.AcquisitionPlaysPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  tabs: [
-    {
-      chart: chartConfigAcquisitionNewUsersWithPlaysV2Migration,
-      tabLabel: translationKey('Title.NewUsers', TranslationNamespace.Analytics),
-    },
-    {
-      chart: chartConfigAcquisitionReturningUsersWithPlaysV2Migration,
       tabLabel: translationKey('Title.ReturningUsers', TranslationNamespace.Analytics),
     },
   ],

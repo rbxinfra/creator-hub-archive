@@ -391,16 +391,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorAnalyticsFlags.acquisitionMigrationMetricsEnabled,
-      metadata: {
-        namespace: 'creator-analytics',
-        name: 'acquisitionMigrationMetricsEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: creatorAnalyticsFlags.isTargetingConfigsEnabled,
       metadata: {
         namespace: 'creator-analytics',

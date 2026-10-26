@@ -13,18 +13,13 @@ import {
   tableConfigJourneyByStageChurnSessions,
   tableConfigJourneyByStageChurnUsers,
   tableConfigNewUsersFunnelAcquisitionV2,
-  tableConfigNewUsersFunnelAcquisitionV2Migration,
   tableConfigNewUsersFunnelEngagement,
-  tableConfigNewUsersFunnelEngagementMigration,
   tableConfigNewUsersFunnelMonetization,
-  tableConfigNewUsersFunnelMonetizationMigration,
   tableConfigNewUsersFunnelOverviewV2,
-  tableConfigNewUsersFunnelOverviewV2Migration,
 } from './PredefinedTableConfigLiterals';
 
 export enum RAQIV2PredefinedTabbedTableKey {
   NewUsersFunnelV2 = 'NewUsersFunnelV2',
-  NewUsersFunnelV2Migration = 'NewUsersFunnelV2Migration',
   FunnelProgressionBySessionAndUserRealtime = 'FunnelProgressionBySessionAndUserRealtime',
   JourneySessions = 'JourneySessions',
   JourneyUsers = 'JourneyUsers',
@@ -54,42 +49,6 @@ export const tabbedTableConfigNewUsersFunnelV2 = {
     {
       key: tableConfigNewUsersFunnelMonetization.tableKey,
       config: tableConfigNewUsersFunnelMonetization,
-      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelMonetization'),
-      footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
-    },
-  ],
-  tabMobileLabelKey: translationKey(
-    'Label.TableMobileTab.NewUsersFunnelV2',
-    TranslationNamespace.Analytics,
-  ),
-  titleKey: translationKey('Title.Table.NewUsersFunnelV2', TranslationNamespace.Analytics),
-  tooltipKey: translationKey('Description.Table.NewUsersFunnelV2', TranslationNamespace.Analytics),
-} as const satisfies AnalyticsTabbedTableConfig;
-
-export const tabbedTableConfigNewUsersFunnelV2Migration = {
-  type: AnalyticsComponentType.TabbedTable,
-  tableKey: RAQIV2PredefinedTabbedTableKey.NewUsersFunnelV2Migration,
-  tabs: [
-    {
-      key: tableConfigNewUsersFunnelOverviewV2Migration.tableKey,
-      config: tableConfigNewUsersFunnelOverviewV2Migration,
-      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelOverview'),
-      footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
-    },
-    {
-      key: tableConfigNewUsersFunnelAcquisitionV2Migration.tableKey,
-      config: tableConfigNewUsersFunnelAcquisitionV2Migration,
-      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelAcquisition'),
-    },
-    {
-      key: tableConfigNewUsersFunnelEngagementMigration.tableKey,
-      config: tableConfigNewUsersFunnelEngagementMigration,
-      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelEngagement'),
-      footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
-    },
-    {
-      key: tableConfigNewUsersFunnelMonetizationMigration.tableKey,
-      config: tableConfigNewUsersFunnelMonetizationMigration,
       labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelMonetization'),
       footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
     },

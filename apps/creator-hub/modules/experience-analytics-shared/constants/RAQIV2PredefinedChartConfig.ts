@@ -36,7 +36,6 @@ import {
   chartConfigAcquisitionReturningUsersWithPlays,
   chartConfigAcquisitionReturningUsersWithImpressions,
   chartConfigAcquisitionHomeRecommendationQualifiedPTR,
-  chartConfigAcquisitionHomeRecommendationQualifiedPTRMigration,
   chartConfigD1Retention,
   chartConfigD7Retention,
   chartConfigD30Retention,
@@ -61,14 +60,8 @@ import {
   chartConfigAcquisitionNewUsersWithImpressionsV2,
   chartConfigAcquisitionReturningUsersWithPlaysV2,
   chartConfigAcquisitionReturningUsersWithImpressionsV2,
-  chartConfigAcquisitionNewUsersWithPlaysV2Migration,
-  chartConfigAcquisitionNewUsersWithImpressionsV2Migration,
-  chartConfigAcquisitionReturningUsersWithPlaysV2Migration,
-  chartConfigAcquisitionReturningUsersWithImpressionsV2Migration,
   chartConfigTopSourcesByNewUsersWithPlays,
-  chartConfigTopSourcesByNewUsersWithPlaysMigration,
   chartConfigTopSourcesBy30DRevenuePerUser,
-  chartConfigTopSourcesBy30DRevenuePerUserMigration,
   chartConfigPerformanceClientFps,
   chartConfigPerformanceClientMemoryUsage,
   chartConfigPerformanceClientMemoryUsagePercentage,
@@ -202,8 +195,6 @@ const RAQIV2PredefinedChartConfig: Record<TRAQIV2PredefinedChartKey, ChartConfig
     chartConfigAcquisitionReturningUsersWithImpressions,
   [RAQIV2PredefinedChartKey.AcquisitionHomeRecommendationQualifiedPTR]:
     chartConfigAcquisitionHomeRecommendationQualifiedPTR,
-  [RAQIV2PredefinedChartKey.AcquisitionHomeRecommendationQualifiedPTRMigration]:
-    chartConfigAcquisitionHomeRecommendationQualifiedPTRMigration,
   [RAQIV2PredefinedChartKey.D1Retention]: chartConfigD1Retention,
   [RAQIV2PredefinedChartKey.ForwardD1Retention]: chartConfigForwardD1Retention,
   [RAQIV2PredefinedChartKey.D7Retention]: chartConfigD7Retention,
@@ -240,22 +231,10 @@ const RAQIV2PredefinedChartConfig: Record<TRAQIV2PredefinedChartKey, ChartConfig
     chartConfigAcquisitionReturningUsersWithPlaysV2,
   [RAQIV2PredefinedChartKey.AcquisitionReturningUsersWithImpressionsV2]:
     chartConfigAcquisitionReturningUsersWithImpressionsV2,
-  [RAQIV2PredefinedChartKey.AcquisitionNewUsersWithPlaysV2Migration]:
-    chartConfigAcquisitionNewUsersWithPlaysV2Migration,
-  [RAQIV2PredefinedChartKey.AcquisitionNewUsersWithImpressionsV2Migration]:
-    chartConfigAcquisitionNewUsersWithImpressionsV2Migration,
-  [RAQIV2PredefinedChartKey.AcquisitionReturningUsersWithPlaysV2Migration]:
-    chartConfigAcquisitionReturningUsersWithPlaysV2Migration,
-  [RAQIV2PredefinedChartKey.AcquisitionReturningUsersWithImpressionsV2Migration]:
-    chartConfigAcquisitionReturningUsersWithImpressionsV2Migration,
   [RAQIV2PredefinedChartKey.TopSourcesByNewUsersWithPlays]:
     chartConfigTopSourcesByNewUsersWithPlays,
-  [RAQIV2PredefinedChartKey.TopSourcesByNewUsersWithPlaysMigration]:
-    chartConfigTopSourcesByNewUsersWithPlaysMigration,
   [RAQIV2PredefinedChartKey.TopSourcesBy30DRevenuePerUser]:
     chartConfigTopSourcesBy30DRevenuePerUser,
-  [RAQIV2PredefinedChartKey.TopSourcesBy30DRevenuePerUserMigration]:
-    chartConfigTopSourcesBy30DRevenuePerUserMigration,
   [RAQIV2PredefinedChartKey.PerformanceClientFps]: chartConfigPerformanceClientFps,
   [RAQIV2PredefinedChartKey.PerformanceClientMemoryUsage]: chartConfigPerformanceClientMemoryUsage,
   [RAQIV2PredefinedChartKey.PerformanceClientMemoryUsagePercentage]:

@@ -279,33 +279,6 @@ export const chartConfigAcquisitionHomeRecommendationQualifiedPTR = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigAcquisitionHomeRecommendationQualifiedPTRMigration = {
-  type: AnalyticsComponentType.Chart,
-  chartKey: RAQIV2PredefinedChartKey.AcquisitionHomeRecommendationQualifiedPTRMigration,
-  titleKey: translationKey('Title.QualifiedPlayThroughRate', TranslationNamespace.Analytics),
-  definitionTooltipKey: translationKey(
-    'Description.QualifiedPlayThroughRate',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.QualifiedEndToEndCVRMigration,
-  overrides: {
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.SessionAcquisitionSource,
-          values: [RAQIV2AcquisitionSource.HomeRecommendation],
-        },
-      ],
-    },
-  },
-  chartType: ChartType.Spline,
-  summarySpec: {
-    totalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
-    perBreakdownSummaryTypes: [],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies ChartConfig;
-
 export const chartConfigD1Retention = {
   type: AnalyticsComponentType.Chart,
   chartKey: RAQIV2PredefinedChartKey.D1Retention,
@@ -1154,135 +1127,6 @@ export const chartConfigAcquisitionReturningUsersWithImpressionsV2 = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigAcquisitionNewUsersWithPlaysV2Migration = {
-  type: AnalyticsComponentType.Chart,
-  chartKey: RAQIV2PredefinedChartKey.AcquisitionNewUsersWithPlaysV2Migration,
-  titleKey: translationKey('Title.NewUsersWithPlaysPerSource', TranslationNamespace.Analytics),
-  definitionTooltipKey: translationKey(
-    'Description.NewUsersWithPlaysPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.UniqueUsersWithPlaySessionsMigration,
-  overrides: {
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-    breakdown: {
-      override: [RAQIV2Dimension.SessionAcquisitionSource],
-    },
-  },
-  chartType: ChartType.Spline,
-  summarySpec: {
-    totalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
-    perBreakdownSummaryTypes: [],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies ChartConfig;
-
-export const chartConfigAcquisitionNewUsersWithImpressionsV2Migration = {
-  type: AnalyticsComponentType.Chart,
-  chartKey: RAQIV2PredefinedChartKey.AcquisitionNewUsersWithImpressionsV2Migration,
-  titleKey: translationKey(
-    'Title.NewUsersWithImpressionsPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  definitionTooltipKey: translationKey(
-    'Description.NewUsersWithImpressionsPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.UniqueUsersWithImpressionsMigration,
-  overrides: {
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-    breakdown: {
-      override: [RAQIV2Dimension.SessionAcquisitionSource],
-    },
-  },
-  chartType: ChartType.Spline,
-  summarySpec: {
-    totalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
-    perBreakdownSummaryTypes: [],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies ChartConfig;
-
-export const chartConfigAcquisitionReturningUsersWithPlaysV2Migration = {
-  type: AnalyticsComponentType.Chart,
-  chartKey: RAQIV2PredefinedChartKey.AcquisitionReturningUsersWithPlaysV2Migration,
-  titleKey: translationKey(
-    'Title.ReturningUsersWithPlaysPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  definitionTooltipKey: translationKey(
-    'Description.ReturningUsersWithPlaysPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.UniqueUsersWithPlaySessionsMigration,
-  overrides: {
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.Returning],
-        },
-      ],
-    },
-    breakdown: {
-      override: [RAQIV2Dimension.SessionAcquisitionSource],
-    },
-  },
-  chartType: ChartType.Spline,
-  summarySpec: {
-    totalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
-    perBreakdownSummaryTypes: [],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies ChartConfig;
-
-export const chartConfigAcquisitionReturningUsersWithImpressionsV2Migration = {
-  type: AnalyticsComponentType.Chart,
-  chartKey: RAQIV2PredefinedChartKey.AcquisitionReturningUsersWithImpressionsV2Migration,
-  titleKey: translationKey(
-    'Title.ReturningUsersWithImpressionsPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  definitionTooltipKey: translationKey(
-    'Description.ReturningUsersWithImpressionsPerSource',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.UniqueUsersWithImpressionsMigration,
-  overrides: {
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.Returning],
-        },
-      ],
-    },
-    breakdown: {
-      override: [RAQIV2Dimension.SessionAcquisitionSource],
-    },
-  },
-  chartType: ChartType.Spline,
-  summarySpec: {
-    totalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
-    perBreakdownSummaryTypes: [],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies ChartConfig;
-
 export const chartConfigTopSourcesByNewUsersWithPlays = {
   type: AnalyticsComponentType.Chart,
   chartKey: RAQIV2PredefinedChartKey.TopSourcesByNewUsersWithPlays,
@@ -1314,37 +1158,6 @@ export const chartConfigTopSourcesByNewUsersWithPlays = {
   breakdownLimit: 5,
 } as const satisfies ChartConfig;
 
-export const chartConfigTopSourcesByNewUsersWithPlaysMigration = {
-  type: AnalyticsComponentType.Chart,
-  chartKey: RAQIV2PredefinedChartKey.TopSourcesByNewUsersWithPlaysMigration,
-  titleKey: translationKey('Title.TopSourcesByNewUsersWithPlays', TranslationNamespace.Analytics),
-  definitionTooltipKey: translationKey(
-    'Description.TopSourcesByNewUsersWithPlays',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.UniqueUsersWithPlaySessionsMigration,
-  overrides: {
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-    breakdown: {
-      override: [RAQIV2Dimension.SessionAcquisitionSource],
-    },
-    granularity: { override: RAQIV2MetricGranularity.None },
-  },
-  chartType: ChartType.Bar,
-  chartHeight: 230,
-  sort: {
-    byBreakdownTotal: true,
-  },
-  breakdownLimit: 5,
-} as const satisfies ChartConfig;
-
 export const chartConfigTopSourcesBy30DRevenuePerUser = {
   type: AnalyticsComponentType.Chart,
   chartKey: RAQIV2PredefinedChartKey.TopSourcesBy30DRevenuePerUser,
@@ -1354,29 +1167,6 @@ export const chartConfigTopSourcesBy30DRevenuePerUser = {
     TranslationNamespace.Analytics,
   ),
   metric: RAQIV2Metric.Attribution30DRobuxPerUser,
-  overrides: {
-    breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
-    },
-    granularity: { override: RAQIV2MetricGranularity.None },
-  },
-  chartType: ChartType.Bar,
-  chartHeight: 230,
-  sort: {
-    byBreakdownTotal: true,
-  },
-  breakdownLimit: 5,
-} as const satisfies ChartConfig;
-
-export const chartConfigTopSourcesBy30DRevenuePerUserMigration = {
-  type: AnalyticsComponentType.Chart,
-  chartKey: RAQIV2PredefinedChartKey.TopSourcesBy30DRevenuePerUserMigration,
-  titleKey: translationKey('Title.TopSourcesBy30DRevenuePerUser', TranslationNamespace.Analytics),
-  definitionTooltipKey: translationKey(
-    'Description.TopSourcesBy30DRevenuePerUser',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.Attribution30DRobuxPerUserMigration,
   overrides: {
     breakdown: {
       override: [RAQIV2Dimension.AcquisitionSource],

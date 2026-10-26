@@ -7,7 +7,6 @@ import {
 } from '@rbx/creator-hub-analytics-config';
 import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
-import { acquisitionMigrationMetricsEnabled as acquisitionMigrationMetricsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import {
   isAcquisitionThumbnailUpsellEnabled as isAcquisitionThumbnailUpsellEnabledFlag,
   isHomeAcquisitionSignalsLayoutRefreshEnabled as isHomeAcquisitionSignalsLayoutRefreshEnabledFlag,
@@ -23,16 +22,12 @@ import {
   chartConfigHomeRecommendationPlays,
   chartConfigRFYPlayThroughRate,
   chartConfigTopSourcesBy30DRevenuePerUser,
-  chartConfigTopSourcesBy30DRevenuePerUserMigration,
   chartConfigTopSourcesByNewUsersWithPlays,
-  chartConfigTopSourcesByNewUsersWithPlaysMigration,
   chartConfigUniqueNotInterestedUsers,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
 import {
   tabbedChartConfigImpressionsPerSource,
-  tabbedChartConfigImpressionsPerSourceMigration,
   tabbedChartConfigPlaysPerSource,
-  tabbedChartConfigPlaysPerSourceMigration,
   tabbedChartConfigRFYCoplayDays,
   tabbedChartConfigRFYFirstPlayBounceRate,
   tabbedChartConfigRFYPlayDays,
@@ -41,10 +36,7 @@ import {
   tabbedChartConfigRFYRobuxSpend,
   tabbedChartConfigRFYSpendDays,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedChartConfigLiterals';
-import {
-  tabbedTableConfigNewUsersFunnelV2,
-  tabbedTableConfigNewUsersFunnelV2Migration,
-} from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedTableConfigLiterals';
+import { tabbedTableConfigNewUsersFunnelV2 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedTableConfigLiterals';
 import { tableConfigShareLinkAcquisitionOverview } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTableConfigLiterals';
 import {
   OnboardingFeatureKey,
@@ -153,52 +145,6 @@ const getAcquisitionPageConfig = (): CreatorAnalyticsUntabbedPageConfig => ({
   surfaceAnnotationOptions: acquisitionSurfaceAnnotationOptions,
   endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,
 });
-export const getAcquisitionMigrationPageConfig = (): CreatorAnalyticsUntabbedPageConfig => {
-  return {
-    mode: CreatorAnalyticsPageMode.Untabbed,
-    debugPageName: 'UserAcquisition',
-    docLinks: [userAcquisitionDocLink],
-    resourceTypes: [RAQIV2ChartResourceType.Universe],
-    title: translationKey('Heading.Acquisition', TranslationNamespace.Analytics),
-    description: {
-      standard: translationKey('Description.TakeActionAcquisition', TranslationNamespace.Analytics),
-    },
-    timeRangeOptions: acquisitionTimeRangeOptions,
-    surfaceAnnotationOptions: acquisitionSurfaceAnnotationOptions,
-    endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,
-    granularity: { fixed: RAQIV2MetricGranularity.OneDay },
-    breakdownDimensions: [],
-    filterDimensions: [
-      RAQIV2Dimension.Platform,
-      RAQIV2Dimension.AgeGroupV2,
-      RAQIV2Dimension.OperatingSystem,
-      RAQIV2Dimension.Gender,
-      RAQIV2Dimension.UserSegmentationPlatformSpenderStatus,
-      RAQIV2Dimension.UserSegmentationPlatformActivationStatus,
-    ],
-    body: [
-      chartConfigTopSourcesByNewUsersWithPlaysMigration,
-      chartConfigTopSourcesBy30DRevenuePerUserMigration,
-      tabbedChartConfigImpressionsPerSourceMigration,
-      tabbedChartConfigPlaysPerSourceMigration,
-      {
-        type: RAQIV2SpecialLayoutType.DropdownSelectorLayout,
-        label: translationKey('Label.ViewBy', TranslationNamespace.Analytics),
-        items: [
-          {
-            label: translationKey('Label.ViewByChannels', TranslationNamespace.Analytics),
-            value: tabbedTableConfigNewUsersFunnelV2Migration,
-          },
-          {
-            label: translationKey('Label.ViewByExternalLinks', TranslationNamespace.Analytics),
-            value: tableConfigShareLinkAcquisitionOverview,
-          },
-        ],
-        id: 'new-user-funnel',
-      },
-    ],
-  };
-};
 
 const homeRecommendationsSurfaceAnnotationOptions = {
   supportedAnnotationTypes: [
@@ -377,36 +323,19 @@ const AcquisitionPageContent: FC = () => {
   } = useFlag(isHomeAcquisitionSignalsLayoutRefreshEnabledFlag, { universeId });
   const isHomeAcquisitionSignalsLayoutRefreshEnabled =
     isHomeAcquisitionSignalsLayoutRefreshReady && isHomeAcquisitionSignalsLayoutRefreshEnabledValue;
-  const {
-    ready: acquisitionMigrationMetricsReady,
-    value: acquisitionMigrationMetricsEnabledValue,
-  } = useFlag(acquisitionMigrationMetricsEnabledFlag);
-  const acquisitionMigrationMetricsEnabled =
-    acquisitionMigrationMetricsReady && acquisitionMigrationMetricsEnabledValue;
   const thumbnailUpsellFlag = useFlag(isAcquisitionThumbnailUpsellEnabledFlag, { universeId });
   const thumbnailUpsellEnabled = thumbnailUpsellFlag.ready && thumbnailUpsellFlag.value;
-  const pageConfig = useMemo(() => {
-    if (acquisitionMigrationMetricsEnabled) {
-      return getTabbedPageConfig(
+  const pageConfig = useMemo(
+    () =>
+      getTabbedPageConfig(
         {
-          ...getAcquisitionMigrationPageConfig(),
+          ...getAcquisitionPageConfig(),
         },
         isHomeAcquisitionSignalsLayoutRefreshEnabled,
         thumbnailUpsellEnabled,
-      );
-    }
-    return getTabbedPageConfig(
-      {
-        ...getAcquisitionPageConfig(),
-      },
-      isHomeAcquisitionSignalsLayoutRefreshEnabled,
-      thumbnailUpsellEnabled,
-    );
-  }, [
-    acquisitionMigrationMetricsEnabled,
-    isHomeAcquisitionSignalsLayoutRefreshEnabled,
-    thumbnailUpsellEnabled,
-  ]);
+      ),
+    [isHomeAcquisitionSignalsLayoutRefreshEnabled, thumbnailUpsellEnabled],
+  );
   return <CreatorAnalyticsLayout config={pageConfig} />;
 };
 

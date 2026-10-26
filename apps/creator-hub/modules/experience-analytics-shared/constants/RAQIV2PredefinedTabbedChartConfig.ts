@@ -9,9 +9,7 @@ import type { TRAQIV2NumericUIMetric } from './AnalyticsMetricDisplayConfig';
 import {
   tabbedChartConfigTopSourcesAndSinksMigration,
   tabbedChartConfigImpressionsPerSource,
-  tabbedChartConfigImpressionsPerSourceMigration,
   tabbedChartConfigPlaysPerSource,
-  tabbedChartConfigPlaysPerSourceMigration,
   tabbedChartConfigDailyActiveUsers,
   tabbedChartConfigEngagementSessionTime,
   tabbedChartConfigExperienceAnalyticsSummaryV3,
@@ -35,11 +33,7 @@ const RAQIV2PredefinedTabbedChartConfig: Record<
   [RAQIV2PredefinedTabbedChartKey.TopSourcesAndSinksMigration]:
     tabbedChartConfigTopSourcesAndSinksMigration,
   [RAQIV2PredefinedTabbedChartKey.ImpressionsPerSource]: tabbedChartConfigImpressionsPerSource,
-  [RAQIV2PredefinedTabbedChartKey.ImpressionsPerSourceMigration]:
-    tabbedChartConfigImpressionsPerSourceMigration,
   [RAQIV2PredefinedTabbedChartKey.PlaysPerSource]: tabbedChartConfigPlaysPerSource,
-  [RAQIV2PredefinedTabbedChartKey.PlaysPerSourceMigration]:
-    tabbedChartConfigPlaysPerSourceMigration,
   [RAQIV2PredefinedTabbedChartKey.DailyActiveUsers]: tabbedChartConfigDailyActiveUsers,
   [RAQIV2PredefinedTabbedChartKey.EngagementSessionTime]: tabbedChartConfigEngagementSessionTime,
   [RAQIV2PredefinedTabbedChartKey.ExperienceAnalyticsSummaryV3]:

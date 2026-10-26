@@ -73,15 +73,6 @@ export const RAQIV2MetricWarningsConfig: Map<TRAQIV2UIMetric, TRAQIV2PredefinedW
       ],
     ],
     [
-      RAQIV2Metric.Attribution30DRobuxPerUserMigration,
-      [
-        {
-          type: RAQIV2PredefinedWarningCondition.Always,
-          warning: RAQIV2PredefinedWarnings.SubscriptionEngagementPayoutsPortalAdsRevenueExcluded,
-        },
-      ],
-    ],
-    [
       RAQIV2Metric.FunnelUserTotalCount,
       [
         {

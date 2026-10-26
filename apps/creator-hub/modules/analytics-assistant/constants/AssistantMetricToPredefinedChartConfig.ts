@@ -6,10 +6,10 @@ import {
 import type { ItemMonetizationProductTypes } from '@modules/clients/analytics';
 import { MonetizationProductTypes } from '@modules/clients/analytics';
 import {
-  chartConfigAcquisitionNewUsersWithImpressionsV2Migration,
-  chartConfigAcquisitionNewUsersWithPlaysV2Migration,
-  chartConfigAcquisitionReturningUsersWithImpressionsV2Migration,
-  chartConfigAcquisitionReturningUsersWithPlaysV2Migration,
+  chartConfigAcquisitionNewUsersWithImpressionsV2,
+  chartConfigAcquisitionNewUsersWithPlaysV2,
+  chartConfigAcquisitionReturningUsersWithImpressionsV2,
+  chartConfigAcquisitionReturningUsersWithPlaysV2,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
 import type { ChartConfigWithPredefinedKey } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 
@@ -32,14 +32,12 @@ export const RAQIV2IsNewUserToAcquisitionChartConfigMap: Record<
   Partial<Record<RAQIV2Metric, ChartConfigWithPredefinedKey>>
 > = {
   [RAQIV2IsNewUser.New]: {
-    [RAQIV2Metric.UniqueUsersWithPlaySessions]: chartConfigAcquisitionNewUsersWithPlaysV2Migration,
-    [RAQIV2Metric.UniqueUsersWithImpressions]:
-      chartConfigAcquisitionNewUsersWithImpressionsV2Migration,
+    [RAQIV2Metric.UniqueUsersWithPlaySessions]: chartConfigAcquisitionNewUsersWithPlaysV2,
+    [RAQIV2Metric.UniqueUsersWithImpressions]: chartConfigAcquisitionNewUsersWithImpressionsV2,
   },
   [RAQIV2IsNewUser.Returning]: {
-    [RAQIV2Metric.UniqueUsersWithPlaySessions]:
-      chartConfigAcquisitionReturningUsersWithPlaysV2Migration,
+    [RAQIV2Metric.UniqueUsersWithPlaySessions]: chartConfigAcquisitionReturningUsersWithPlaysV2,
     [RAQIV2Metric.UniqueUsersWithImpressions]:
-      chartConfigAcquisitionReturningUsersWithImpressionsV2Migration,
+      chartConfigAcquisitionReturningUsersWithImpressionsV2,
   },
 };

@@ -222,9 +222,7 @@ export const allowBenchmarks = (spec: RAQIV2ChartSpec) => {
 
   if (
     benchmarkMetric === RAQIV2Metric.EndToEndCVR ||
-    benchmarkMetric === RAQIV2Metric.EndToEndCVRMigration ||
-    benchmarkMetric === RAQIV2Metric.QualifiedEndToEndCVR ||
-    benchmarkMetric === RAQIV2Metric.QualifiedEndToEndCVRMigration
+    benchmarkMetric === RAQIV2Metric.QualifiedEndToEndCVR
   ) {
     return (
       spec.filter?.length === 1 &&

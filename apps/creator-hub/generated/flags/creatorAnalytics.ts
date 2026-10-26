@@ -32,11 +32,6 @@ export const isExperimentTargetingEnabled = defineFlag({
     name: 'isExperimentTargetingEnabled',
     defaultValue: true,
   });
-export const acquisitionMigrationMetricsEnabled = defineFlag({
-    namespace: 'creator-analytics',
-    name: 'acquisitionMigrationMetricsEnabled',
-    defaultValue: false,
-  });
 export const isTargetingConfigsEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isTargetingConfigsEnabled',

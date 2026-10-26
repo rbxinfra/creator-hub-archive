@@ -429,61 +429,11 @@ const RAQIV2NumericMetricDisplayConfig: Partial<Record<TRAQIV2Metric, NumericMet
       },
     },
 
-    [RAQIV2Metric.UniqueUsersWithPlaySessionsMigration]: {
-      defaultTotalSummaryTypes: [
-        { type: RAQIV2SummaryType.Average },
-        { type: RAQIV2SummaryType.Total },
-      ],
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.UsersWithPlays', TranslationNamespace.Analytics),
-      },
-    },
-    [RAQIV2Metric.UniqueUsersWithImpressionsMigration]: {
-      defaultTotalSummaryTypes: [
-        { type: RAQIV2SummaryType.Average },
-        { type: RAQIV2SummaryType.Total },
-      ],
-
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey(
-          'Title.Table.UsersWithImpressions',
-          TranslationNamespace.Analytics,
-        ),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.UsersWithImpressions'),
-      },
-    },
-    [RAQIV2Metric.EndToEndCVRMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.ConversionRate', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.ConversionRate'),
-      },
-    },
     [RAQIV2Metric.ErrorCount]: {
       columnDisplayConfigOverrides: {
         columnAlignment: 'left',
       },
     },
-    [RAQIV2Metric.QualifiedUniqueUsersWithPlaySessionsMigration]: {
-      defaultTotalSummaryTypes: [
-        { type: RAQIV2SummaryType.Average },
-        { type: RAQIV2SummaryType.Total },
-      ],
-
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey(
-          'Title.Table.QualifiedUsersWithPlays',
-          TranslationNamespace.Analytics,
-        ),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.QualifiedUsersWithPlays'),
-      },
-    },
-    [RAQIV2Metric.QualifiedEndToEndCVRMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.QualifiedPTR', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.QualifiedPTR'),
-      },
-    },
-
     [RAQIV2Metric.ComputeEfficiency]: {
       dataPointTransformerType: NumericDataPointTransformerType.ScaleBackBy100,
     },
@@ -577,100 +527,6 @@ const RAQIV2NumericMetricDisplayConfig: Partial<Record<TRAQIV2Metric, NumericMet
       },
     },
     [RAQIV2Metric.ClickCVR]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.UsersDetailPageCTR', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.UsersDetailPageCTR'),
-      },
-    },
-
-    [RAQIV2Metric.Attribution1DPayerConversionRatioMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.PayerConversion1D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.PayerConversion1D'),
-      },
-    },
-    [RAQIV2Metric.Attribution1DPlaytimePerUserInMinutesMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.PlaytimePerUser1D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.PlaytimePerUser1D'),
-      },
-    },
-    [RAQIV2Metric.Attribution1DRobuxPerUserMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.RevenuePerUser1D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.RevenuePerUser1D'),
-      },
-    },
-    [RAQIV2Metric.Attribution30DPayerConversionRatioMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.PayerConversion30D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.PayerConversion30D'),
-      },
-    },
-    [RAQIV2Metric.Attribution30DPlaytimePerUserInMinutesMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.PlaytimePerUser30D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.PlaytimePerUser30D'),
-      },
-    },
-    [RAQIV2Metric.Attribution30DRobuxPerUserMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.RevenuePerUser30D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.RevenuePerUser30D'),
-      },
-    },
-    [RAQIV2Metric.Attribution7DPayerConversionRatioMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.PayerConversion7D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.PayerConversion7D'),
-      },
-    },
-    [RAQIV2Metric.Attribution7DPlaytimePerUserInMinutesMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.PlaytimePerUser7D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.PlaytimePerUser7D'),
-      },
-    },
-    [RAQIV2Metric.Attribution7DRobuxPerUserMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.RevenuePerUser7D', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.RevenuePerUser7D'),
-      },
-    },
-    [RAQIV2Metric.AttributionD1RetentionRatioMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.D1Retention', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.D1Retention'),
-      },
-    },
-    [RAQIV2Metric.AttributionD30RetentionRatioMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.D30Retention', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.D30Retention'),
-      },
-    },
-    [RAQIV2Metric.AttributionD7RetentionRatioMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.D7Retention', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.D7Retention'),
-      },
-    },
-    [RAQIV2Metric.UniqueUsersWithClicksMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey(
-          'Title.Table.UsersWithDetailPageVisits',
-          TranslationNamespace.Analytics,
-        ),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.UsersWithDetailPageVisits'),
-      },
-    },
-    [RAQIV2Metric.ImpressionCVRMigration]: {
-      columnDisplayConfigOverrides: {
-        titleKey: translationKey('Title.Table.UsersImpressionCTR', TranslationNamespace.Analytics),
-        tooltipKey: translationKeyWithoutNamespace('Description.Table.UsersImpressionCTR'),
-      },
-    },
-    [RAQIV2Metric.ClickCVRMigration]: {
       columnDisplayConfigOverrides: {
         titleKey: translationKey('Title.Table.UsersDetailPageCTR', TranslationNamespace.Analytics),
         tooltipKey: translationKeyWithoutNamespace('Description.Table.UsersDetailPageCTR'),

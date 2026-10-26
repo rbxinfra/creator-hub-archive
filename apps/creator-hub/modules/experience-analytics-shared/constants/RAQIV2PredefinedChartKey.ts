@@ -9,23 +9,14 @@ enum RAQIV2PredefinedChartKey {
   AcquisitionNewUsersWithImpressions = 'AcquisitionNewUsersWithImpressions',
   AcquisitionReturningUsersWithImpressions = 'AcquisitionReturningUsersWithImpressions',
   AcquisitionHomeRecommendationQualifiedPTR = 'AcquisitionHomeRecommendationQualifiedPTR',
-  AcquisitionHomeRecommendationQualifiedPTRMigration = 'AcquisitionHomeRecommendationQualifiedPTRMigration',
 
   AcquisitionNewUsersWithPlaysV2 = 'AcquisitionNewUsersWithPlaysV2',
   AcquisitionReturningUsersWithPlaysV2 = 'AcquisitionReturningUsersWithPlaysV2',
   AcquisitionNewUsersWithImpressionsV2 = 'AcquisitionNewUsersWithImpressionsV2',
   AcquisitionReturningUsersWithImpressionsV2 = 'AcquisitionReturningUsersWithImpressionsV2',
 
-  AcquisitionNewUsersWithPlaysV2Migration = 'AcquisitionNewUsersWithPlaysV2Migration',
-  AcquisitionReturningUsersWithPlaysV2Migration = 'AcquisitionReturningUsersWithPlaysV2Migration',
-  AcquisitionNewUsersWithImpressionsV2Migration = 'AcquisitionNewUsersWithImpressionsV2Migration',
-  AcquisitionReturningUsersWithImpressionsV2Migration = 'AcquisitionReturningUsersWithImpressionsV2Migration',
-
   TopSourcesByNewUsersWithPlays = 'TopSourcesByNewUsersWithPlays',
   TopSourcesBy30DRevenuePerUser = 'TopSourcesBy30DRevenuePerUser',
-
-  TopSourcesByNewUsersWithPlaysMigration = 'TopSourcesByNewUsersWithPlaysMigration',
-  TopSourcesBy30DRevenuePerUserMigration = 'TopSourcesBy30DRevenuePerUserMigration',
 
   D1Retention = 'D1Retention',
   ForwardD1Retention = 'ForwardD1Retention',
