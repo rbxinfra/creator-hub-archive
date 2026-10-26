@@ -13,8 +13,7 @@ export type TMarketplaceShareLinkTargetProblem =
   | 'notFound'
   | 'noAccess'
   | 'notOwner'
-  | 'notEligible'
-  | 'free';
+  | 'notEligible';
 
 export type TMarketplaceShareLinkTargetCheck =
   | { status: 'loading' }
@@ -103,9 +102,6 @@ export default function useMarketplaceShareLinkTargetCheck(
     })
   ) {
     return { status: 'ineligible', problem: 'notEligible' };
-  }
-  if (item.price === 0) {
-    return { status: 'ineligible', problem: 'free' };
   }
   return {
     status: 'eligible',

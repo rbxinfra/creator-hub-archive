@@ -114,24 +114,3 @@ export const chartConfigMarketplaceAffiliateAttributedSpend = {
     aggregatedBreakdownSummaryTypes: [],
   },
 } as const satisfies ChartConfig;
-
-export const chartConfigMarketplaceAffiliateEstimatedPayout = {
-  type: AnalyticsComponentType.Chart,
-  titleKey: translationKey(
-    'Label.Metric.MarketplaceAffiliateLinkEstimatedPayoutRobux',
-    TranslationNamespace.Analytics,
-  ),
-  definitionTooltipKey: translationKey(
-    'Description.MarketplaceAffiliateLinkEstimatedPayoutRobux',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.MarketplaceAffiliateLinkEstimatedPayoutRobux,
-  overrides: {},
-  chartType: ChartType.Spline,
-  overlays: [],
-  summarySpec: {
-    totalSummaryTypes: [{ type: RAQIV2SummaryType.Total }, { type: RAQIV2SummaryType.Average }],
-    perBreakdownSummaryTypes: [],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies ChartConfig;

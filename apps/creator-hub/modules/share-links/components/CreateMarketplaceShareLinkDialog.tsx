@@ -97,8 +97,6 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
         return translate('Error.NotItemCreator');
       case 'notEligible':
         return translate('Error.ItemNotEligible');
-      case 'free':
-        return translate('Error.ItemIsFree');
       default:
         return translate('Label.SomethingWentWrong');
     }

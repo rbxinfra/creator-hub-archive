@@ -31,7 +31,6 @@ export function hasMarketplaceShareLinkStatus({
 export default function isEligibleForMarketplaceShareLink(creation: CreationData): boolean {
   return (
     !creation.isArchived &&
-    creation.price !== 0 &&
     hasMarketplaceShareLinkStatus({
       moderationStatus: creation.bundleModerationStatus,
       isDelisted: creation.isDelisted,

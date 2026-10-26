@@ -15,7 +15,6 @@ import {
   chartConfigMarketplaceAffiliateAttributedSpend,
   chartConfigMarketplaceAffiliateClicks,
   chartConfigMarketplaceAffiliateConversionRate,
-  chartConfigMarketplaceAffiliateEstimatedPayout,
   chartConfigMarketplaceAffiliateUniqueClicks,
 } from './marketplaceAffiliateChartConfigs';
 
@@ -57,7 +56,6 @@ const marketplaceAffiliateLinksConfig: CreatorAnalyticsEmbeddedSurfaceConfig = {
         chartConfigMarketplaceAffiliateAttributedPurchases,
         chartConfigMarketplaceAffiliateConversionRate,
         chartConfigMarketplaceAffiliateAttributedSpend,
-        chartConfigMarketplaceAffiliateEstimatedPayout,
       ],
     },
   ],
