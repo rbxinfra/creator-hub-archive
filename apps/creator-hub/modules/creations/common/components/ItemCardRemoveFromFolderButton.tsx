@@ -91,9 +91,9 @@ const ItemCardRemoveFromFolderButton: FunctionComponent<
     <TrackedMenuItem
       onClick={handleRemoveFromFolder}
       disabled={isPending}
-      itemKey='Action.RemoveItemFromFolder'>
-      {translate('Action.RemoveItemFromFolder')}
-    </TrackedMenuItem>
+      itemKey='Action.RemoveItemFromFolder'
+      title={translate('Action.RemoveItemFromFolder')}
+    />
   );
 };
 

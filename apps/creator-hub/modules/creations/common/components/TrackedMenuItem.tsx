@@ -1,30 +1,42 @@
-import React from 'react';
-import type { TMenuItemProps } from '@rbx/ui';
-import { MenuItem } from '@rbx/ui';
+import type { ReactNode } from 'react';
+import NextLink from 'next/link';
+import { MenuItem } from '@rbx/foundation-ui';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 
-type TrackingProps = {
+export interface TrackedMenuItemProps {
   itemKey: string;
+  title: string;
+  onClick?: () => void;
   href?: string;
-} & TMenuItemProps;
+  disabled?: boolean;
+  trailing?: ReactNode;
+  className?: string;
+  value?: string;
+  'data-testid'?: string;
+}
 
-type OnClickCallback = React.MouseEventHandler<HTMLLIElement> | undefined;
+const TrackedMenuItem = ({
+  itemKey,
+  title,
+  onClick,
+  href,
+  value,
+  ...rest
+}: TrackedMenuItemProps) => {
+  const handleSelect = () => {
+    unifiedLoggerClient.logClickEvent({ eventName: `clickContextMenuItem.${itemKey}` });
+    onClick?.();
+  };
 
-const TrackedMenuItem = React.forwardRef((props: TrackingProps, ref) => {
-  const { onClick, itemKey, ...propsToPass } = props;
-  const handleClick = React.useCallback(
-    (cb: OnClickCallback) => {
-      return (e: React.MouseEvent<HTMLLIElement>) => {
-        unifiedLoggerClient.logClickEvent({ eventName: `clickContextMenuItem.${itemKey}` });
-        cb?.(e);
-      };
-    },
-    [itemKey],
-  );
+  if (href && !rest.disabled) {
+    return (
+      <MenuItem value={value ?? itemKey} title={title} onSelect={handleSelect} asChild {...rest}>
+        <NextLink href={href} className='no-underline' />
+      </MenuItem>
+    );
+  }
 
-  return <MenuItem {...propsToPass} ref={ref} onClick={handleClick(onClick)} />;
-});
-
-TrackedMenuItem.displayName = 'TrackedMenuItem';
+  return <MenuItem value={value ?? itemKey} title={title} onSelect={handleSelect} {...rest} />;
+};
 
 export default TrackedMenuItem;

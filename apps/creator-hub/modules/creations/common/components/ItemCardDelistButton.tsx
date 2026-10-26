@@ -116,9 +116,9 @@ function ItemCardDelistButton({
         <TrackedMenuItem
           onClick={handleDialogOpen}
           disabled={isDelistUpdating}
-          itemKey='Action.ArchiveInMarketplace'>
-          {translate('Action.ArchiveInMarketplace')}
-        </TrackedMenuItem>
+          itemKey='Action.ArchiveInMarketplace'
+          title={translate('Action.ArchiveInMarketplace')}
+        />
       </div>
     )
   );

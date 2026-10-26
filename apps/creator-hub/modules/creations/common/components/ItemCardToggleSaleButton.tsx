@@ -2,7 +2,7 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
 import type { RobloxItemConfigurationApiModelsRequestCollectiblesSaleLocationConfigurationModel } from '@rbx/client-itemconfiguration/v1';
 import { useTranslation } from '@rbx/intl';
-import { Typography, useSnackbar } from '@rbx/ui';
+import { useSnackbar } from '@rbx/ui';
 import GenericBEDEV1Error from '@modules/clients/errors/GenericBEDEV1Error';
 import itemconfigurationClient, { ItemStatus } from '@modules/clients/itemconfiguration';
 import { PublishError, toastDurationTime } from '@modules/miscellaneous/common';
@@ -83,9 +83,12 @@ const ItemCardToggleSaleButton: FunctionComponent<
   }, [collectibleItemId, creation, handleClose, showSnackbar, translate, updateItem]);
 
   return isForSale(status) ? (
-    <TrackedMenuItem onClick={takeOffSale} disabled={isTakingOffSale} itemKey='Action.TakeOffSale'>
-      <Typography>{translate('Action.TakeOffSale')}</Typography>
-    </TrackedMenuItem>
+    <TrackedMenuItem
+      onClick={takeOffSale}
+      disabled={isTakingOffSale}
+      itemKey='Action.TakeOffSale'
+      title={translate('Action.TakeOffSale')}
+    />
   ) : null;
 };
 

@@ -1,8 +1,15 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import {
+  IconButton,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tooltip,
+  TooltipTrigger,
+} from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Tooltip, MoreHorizIcon, EditOutlinedIcon, IconButton } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { CreatorEligibility } from '@modules/clients/experienceGuidelinesService';
 import gamejoinClient from '@modules/clients/gamejoin';
@@ -36,9 +43,9 @@ import {
 import ItemCard from '../components/ItemCard';
 import ItemCardContextMenu from '../components/ItemCardContextMenu';
 import type { ReachStatus } from '../components/ReachStatusBadge';
+import useItemCardMenuOpenState from '../hooks/useItemCardMenuOpenState';
 import type CreationData from '../interfaces/CreationData';
 import type { ItemDetails } from '../interfaces/ItemDetails';
-import useItemCardContainerStyles from './ItemCardContainer.styles';
 
 export type ItemCardContainerProps = ItemDetails<CreationData>;
 const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardContainerProps>> = ({
@@ -48,24 +55,15 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   isLoading,
   toggleEnableItem,
 }) => {
-  const {
-    classes: { moreButtonContainer, moreIconButton, itemCardContainer, hidden, menuOpenedButton },
-    cx,
-  } = useItemCardContainerStyles();
   const router = useRouter();
   const { translate } = useTranslation();
   const { creatorEligibility, getCreatorEligibility, setCreatorEligibility } =
     useCreatorEligibility(item.ageRecommendation?.contentMaturity);
-  const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLButtonElement | null>(null);
-  const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+  const { isMenuOpen, setIsMenuOpen, onMenuOpenChange } = useItemCardMenuOpenState();
   const { isCompatible, open, dialog } = useStudio();
   const [isMarketplaceAssetType, setIsMarketplaceAssetType] = useState<boolean>(false);
 
   const { user } = useAuthentication();
-
-  const {
-    classes: { link },
-  } = useItemCardContainerStyles();
 
   useEffect(() => {
     const setFromDynamicSets = () => {
@@ -197,20 +195,19 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
 
   const handleClose = useCallback(() => {
     setIsMenuOpen(false);
-  }, []);
+  }, [setIsMenuOpen]);
 
-  // Foundation dialogs inside the @rbx/ui menu would sit under it and lose focus to it.
   const [isShareLinkDialogOpen, setIsShareLinkDialogOpen] = useState(false);
   const openShareLinkDialog = useCallback(() => {
     setIsShareLinkDialogOpen(true);
     setIsMenuOpen(false);
-  }, []);
+  }, [setIsMenuOpen]);
   const closeShareLinkDialog = useCallback(() => setIsShareLinkDialogOpen(false), []);
   const [isAddToFolderDialogOpen, setIsAddToFolderDialogOpen] = useState(false);
   const openAddToFolderDialog = useCallback(() => {
     setIsAddToFolderDialogOpen(true);
     setIsMenuOpen(false);
-  }, []);
+  }, [setIsMenuOpen]);
   const closeAddToFolderDialog = useCallback(() => setIsAddToFolderDialogOpen(false), []);
   const currentGroup = useCurrentGroup();
   const shareLinkTarget = useItemShareLinkTarget(item);
@@ -244,7 +241,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
     if (item.isClickable) {
       if (creatorEligibility === CreatorEligibility.Eligible) {
         return (
-          <Link classes={{ root: link }} href={itemPageLink}>
+          <Link className='[color:inherit] hover:[text-decoration:none]' href={itemPageLink}>
             <ItemCard
               item={item}
               isLoading={isLoading}
@@ -267,79 +264,95 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
     return (
       <ItemCard item={item} isLoading={isLoading} isMarketplaceAssetType={isMarketplaceAssetType} />
     );
-  }, [item, isLoading, creatorEligibility, link, itemPageLink, isMarketplaceAssetType]);
+  }, [item, isLoading, creatorEligibility, itemPageLink, isMarketplaceAssetType]);
 
   // Variant is allowed if the item type is durable, non-limited, and has been published before
   const isVariantAllowed =
     getIsDurableType(item.assetType, item.bundleType) && !item.isLimited2 && item.isCollectible;
 
   return (
-    <div className={itemCardContainer}>
+    <div className='relative cursor-pointer group'>
       {itemCardContent}
       {!isLoading && (
         <>
-          <div className={cx({ [hidden]: !isMenuOpen }, moreButtonContainer)}>
+          <div
+            className={`flex flex-row items-center gap-xsmall absolute [top:8px] [right:8px] [z-index:10] group-hover:visible group-focus-within:visible ${
+              isMenuOpen ? 'visible' : 'invisible'
+            }`}>
             {isCompatible &&
               (item.itemType === ItemType.Game || item.itemType === ItemType.Places) && (
-                <Tooltip title={translate('Action.EditInStudio')} arrow>
-                  <IconButton
-                    data-testid='edit-experience-button'
-                    onClick={() => {
-                      // Pre-launch the Team Create RCC server so it is ready by the time Studio finishes starting
-                      if (item.assetId !== undefined) {
-                        gamejoinClient.teamCreatePreemptive(Number(item.assetId));
-                      }
-                      // NOTE (jcountryman, 09/09/22): assetIds and placeIds are
-                      // the references to placeIds in Game and Place item type respectively
-                      open({
-                        task: EStudioTaskType.EditPlace,
-                        universeId: item.universeId?.toString() ?? '',
-                        placeId: item.assetId?.toString() ?? item.placeId?.toString() ?? '',
-                      });
-                    }}
-                    aria-label={translate('Action.EditInStudio')}
-                    color='onMediaDark'
-                    className={moreIconButton}
-                    size='small'>
-                    <EditOutlinedIcon color='action' />
-                  </IconButton>
+                <Tooltip title={translate('Action.EditInStudio')} position='top-center'>
+                  <TooltipTrigger asChild>
+                    <IconButton
+                      as='button'
+                      data-testid='edit-experience-button'
+                      onClick={() => {
+                        // Pre-launch the Team Create RCC server so it is ready by the time Studio finishes starting
+                        if (item.assetId !== undefined) {
+                          gamejoinClient.teamCreatePreemptive(Number(item.assetId));
+                        }
+                        // NOTE (jcountryman, 09/09/22): assetIds and placeIds are
+                        // the references to placeIds in Game and Place item type respectively
+                        open({
+                          task: EStudioTaskType.EditPlace,
+                          universeId: item.universeId?.toString() ?? '',
+                          placeId: item.assetId?.toString() ?? item.placeId?.toString() ?? '',
+                        });
+                      }}
+                      ariaLabel={translate('Action.EditInStudio')}
+                      variant='OverMedia'
+                      icon='icon-regular-pencil'
+                      size='Small'
+                      isCircular
+                    />
+                  </TooltipTrigger>
                 </Tooltip>
               )}
 
             {item.itemType !== ItemType.TranslatorGame && (
-              <IconButton
-                tabIndex={0}
-                data-testid='experience-options-button'
-                aria-label={translate('label.MoreOptions')}
-                color='onMediaDark'
-                className={cx({ [menuOpenedButton]: isMenuOpen }, moreIconButton)}
-                size='small'
-                onClick={() => setIsMenuOpen(true)}
-                onPointerEnter={prefetchShareLinks}
-                onFocus={prefetchShareLinks}
-                ref={setMenuAnchorEl}>
-                <MoreHorizIcon color='action' />
-              </IconButton>
+              <Popover open={isMenuOpen} onOpenChange={onMenuOpenChange}>
+                <PopoverTrigger asChild>
+                  <IconButton
+                    as='button'
+                    tabIndex={0}
+                    data-testid='experience-options-button'
+                    ariaLabel={translate('label.MoreOptions')}
+                    variant='OverMedia'
+                    icon='icon-filled-three-dots-horizontal'
+                    size='Small'
+                    isSelected={isMenuOpen}
+                    isCircular
+                    onPointerEnter={prefetchShareLinks}
+                    onFocus={prefetchShareLinks}
+                  />
+                </PopoverTrigger>
+                <PopoverContent
+                  side='bottom'
+                  align='start'
+                  ariaLabel={translate('label.MoreOptions')}>
+                  <ItemCardContextMenu
+                    itemType={item.itemType}
+                    creation={item}
+                    removeItem={removeItem}
+                    updateItemPrivacy={updateItemPrivacy}
+                    updateItem={updateItem}
+                    url={url ?? undefined}
+                    handleClose={handleClose}
+                    creatorIsEligibleForGuidelines={
+                      creatorEligibility === CreatorEligibility.Eligible
+                    }
+                    toggleEnableItem={toggleEnableItem}
+                    isMarketplaceAssetType={isMarketplaceAssetType}
+                    isVariantAllowed={isVariantAllowed}
+                    openShareLinkDialog={
+                      shareLinkTargetId === undefined ? undefined : openShareLinkDialog
+                    }
+                    openAddToFolderDialog={openAddToFolderDialog}
+                  />
+                </PopoverContent>
+              </Popover>
             )}
           </div>
-
-          <ItemCardContextMenu
-            itemType={item.itemType}
-            creation={item}
-            removeItem={removeItem}
-            updateItemPrivacy={updateItemPrivacy}
-            updateItem={updateItem}
-            url={url ?? undefined}
-            handleClose={handleClose}
-            anchorEl={menuAnchorEl}
-            menuOpen={isMenuOpen}
-            creatorIsEligibleForGuidelines={creatorEligibility === CreatorEligibility.Eligible}
-            toggleEnableItem={toggleEnableItem}
-            isMarketplaceAssetType={isMarketplaceAssetType}
-            isVariantAllowed={isVariantAllowed}
-            openShareLinkDialog={shareLinkTargetId === undefined ? undefined : openShareLinkDialog}
-            openAddToFolderDialog={openAddToFolderDialog}
-          />
           {isAddToFolderDialogOpen && (
             <AddItemToFolderModal
               open

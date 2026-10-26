@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
-import { Typography, useSnackbar, useDialog, DialogTemplate } from '@rbx/ui';
+import { useSnackbar, useDialog, DialogTemplate } from '@rbx/ui';
 import developClient from '@modules/clients/develop';
 import { Item, toastDurationTime } from '@modules/miscellaneous/common';
 import type CreationData from '../interfaces/CreationData';
@@ -43,18 +43,16 @@ const ItemCardArchiveButton: FunctionComponent<
   const handleToggleArchived = useCallback(async () => {
     setIsArchiveUpdating(true);
     let archivePromise;
-    switch (itemType) {
-      case Item.Game:
-        archivePromise = developClient.setUniverseConfiguration(
-          creation.universeId ?? 0,
-          !creation.isArchived,
-        );
-        break;
-      case Item.LibraryAsset:
-      default:
-        archivePromise = creation.isArchived
-          ? developClient.restoreAsset((creation.assetId as number) ?? 0)
-          : developClient.archiveAsset((creation.assetId as number) ?? 0);
+    if (itemType === Item.Game) {
+      archivePromise = developClient.setUniverseConfiguration(
+        creation.universeId ?? 0,
+        !creation.isArchived,
+      );
+    } else {
+      const assetId = Number(creation.assetId ?? 0);
+      archivePromise = creation.isArchived
+        ? developClient.restoreAsset(assetId)
+        : developClient.archiveAsset(assetId);
     }
     try {
       await archivePromise;
@@ -110,9 +108,9 @@ const ItemCardArchiveButton: FunctionComponent<
     <TrackedMenuItem
       onClick={creation.isArchived || !creation.isActive ? handleToggleArchived : handleDialogOpen}
       disabled={isArchiveUpdating || isDisabled}
-      itemKey={actionKey}>
-      <Typography>{translate(actionKey)}</Typography>
-    </TrackedMenuItem>
+      itemKey={actionKey}
+      title={translate(actionKey)}
+    />
   );
 };
 

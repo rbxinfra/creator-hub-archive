@@ -1,17 +1,9 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { Fragment, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
+import { Icon, Menu, MenuSection, MenuSeparator } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import type { TMenuProps } from '@rbx/ui';
-import {
-  MenuItem,
-  OpenInNewIcon,
-  Divider,
-  Menu,
-  makeStyles,
-  useSnackbar,
-  ArrowDropDownRoundedIcon,
-} from '@rbx/ui';
+import { useSnackbar } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { analyticsPerformanceNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
@@ -21,11 +13,8 @@ import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useGetActivationEligibilityForUniverse } from '@modules/react-query/develop';
 import { resolveServerManagementUrl } from '@modules/server-management/utils/serverManagementRoutes';
 import ItemCardAddToFolderButton from '../../avatarItem/components/ItemCardAddToFolderButton';
+import ItemCardCopyShareLinkButton from '../../avatarItem/components/ItemCardCopyShareLinkButton';
 import ItemCardCreateShareLinkButton from '../../avatarItem/components/ItemCardCreateShareLinkButton';
-import ItemCardExperienceSubscriptionActivationButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionActivationButton';
-import ItemCardExperienceSubscriptionDeactivationButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionDeactivationButton';
-import ItemCardExperienceSubscriptionDeletionButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionDeletionButton';
-import ItemCardExperienceSubscriptionTakeOffSaleButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionTakeOffSaleButton';
 import AddVariantDialog from '../../itemConfiguration/components/AddVariantDialog';
 import ItemCardMigratePlaceButton from '../../places/components/ItemCardMigratePlaceButton';
 import type CreationData from '../interfaces/CreationData';
@@ -39,58 +28,6 @@ import ItemCardToggleSaleButton from './ItemCardToggleSaleButton';
 import type { ReachStatus } from './ReachStatusBadge';
 import TrackedMenuItem from './TrackedMenuItem';
 
-const useItemCardContextMenuStyles = makeStyles()((theme) => ({
-  icon: {
-    paddingLeft: 5,
-  },
-
-  redText: {
-    // oxlint-disable-next-line typescript/no-deprecated
-    color: theme.palette.error.dark,
-
-    '&:hover': {
-      // oxlint-disable-next-line typescript/no-deprecated
-      color: theme.palette.error.dark,
-    },
-  },
-  pullRight: {
-    marginLeft: 'auto',
-    display: 'flex',
-  },
-  none: {
-    pointerEvents: 'none',
-    '& :not(.MuiBackdrop-root)': {
-      pointerEvents: 'auto',
-    },
-  },
-}));
-
-const Submenu = (props: TMenuProps) => {
-  const {
-    classes: { pullRight, none },
-  } = useItemCardContextMenuStyles();
-  const { open, anchorEl, onClose, children } = props;
-
-  return (
-    <>
-      <span className={pullRight}>
-        <ArrowDropDownRoundedIcon color='disabled' style={{ transform: 'rotate(270deg)' }} />
-      </span>
-      <Menu
-        PopoverClasses={{
-          root: none,
-        }}
-        open={open}
-        anchorEl={anchorEl}
-        onClose={onClose}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}>
-        {children}
-      </Menu>
-    </>
-  );
-};
-
 export interface ItemCardContextMenuProps {
   itemType: Item;
   creation: CreationData;
@@ -99,8 +36,6 @@ export interface ItemCardContextMenuProps {
   updateItem: (item: CreationData) => void;
   url?: string;
   handleClose: () => void;
-  menuOpen?: boolean;
-  anchorEl?: TMenuProps['anchorEl'];
   creatorIsEligibleForGuidelines?: boolean;
   toggleEnableItem?: (enable: boolean) => void;
   isMarketplaceAssetType?: boolean;
@@ -117,8 +52,6 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
   updateItem,
   url,
   handleClose,
-  menuOpen = false,
-  anchorEl,
   creatorIsEligibleForGuidelines = true,
   toggleEnableItem,
   isMarketplaceAssetType,
@@ -126,13 +59,8 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
   openShareLinkDialog,
   openAddToFolderDialog,
 }) => {
-  const copyMenuItemRef = React.useRef<HTMLLIElement | null>(null);
-  const [activeSubmenu, setActiveSubmenu] = useState('');
   const { translate } = useTranslation();
   const { enqueue, close: closeSnackbar } = useSnackbar();
-  const {
-    classes: { redText, icon },
-  } = useItemCardContextMenuStyles();
   const { user } = useAuthentication();
 
   const router = useRouter();
@@ -182,36 +110,17 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
     [enqueue, closeSnackbar],
   );
 
-  const onSubmenuClose = useCallback(
-    (event: React.MouseEvent) => {
-      event.stopPropagation();
-      setActiveSubmenu('');
-    },
-    [setActiveSubmenu],
-  );
-
-  const onClose = useCallback(
-    (event: React.MouseEvent) => {
-      event.stopPropagation();
-      onSubmenuClose(event);
+  const copyText = useCallback(
+    (text: string | undefined, itemName?: string) => {
+      void navigator.clipboard.writeText(text ?? '').then(() => {
+        if (itemName) {
+          showBottomMsg(translate('Message.CopySuccess', { item: itemName }));
+        }
+      });
       handleClose();
     },
-    [onSubmenuClose, handleClose],
+    [showBottomMsg, translate, handleClose],
   );
-
-  function handleSubmenuToggle(name: string) {
-    setActiveSubmenu((current) => (current !== name ? name : ''));
-  }
-
-  const copyText = (event: React.MouseEvent, text?: string, itemName?: string) => {
-    event.preventDefault();
-    void navigator.clipboard.writeText(text ?? '').then(() => {
-      if (translate && itemName) {
-        showBottomMsg(translate('Message.CopySuccess', { item: itemName }));
-      }
-    });
-    onClose(event);
-  };
 
   const getCopyIdKey = () => {
     // oxlint-disable-next-line typescript/switch-exhaustiveness-check
@@ -220,8 +129,6 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
         return 'Action.CopyStartPlaceID';
       case Item.Bundle:
         return 'Action.CopyBundleID';
-      case Item.ExperienceSubscription:
-        return 'Action.CopySubscriptionID';
       case Item.AvatarCreationToken:
         return 'Action.CopyTokenID';
       case Item.Look:
@@ -231,14 +138,38 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
     }
   };
 
+  const copyItemId = () => {
+    let id;
+    let translateKey = 'Label.AssetID';
+    // oxlint-disable-next-line typescript/switch-exhaustiveness-check
+    switch (itemType) {
+      case Item.DeveloperProduct:
+        id = creation.productId;
+        break;
+      case Item.Bundle:
+        translateKey = 'Label.BundleID';
+        id = creation.bundleId;
+        break;
+      case Item.AvatarCreationToken:
+        translateKey = 'Label.TokenID';
+        id = creation.assetId;
+        break;
+      case Item.Look:
+        translateKey = 'Label.LookID';
+        id = creation.lookId;
+        break;
+      default:
+        id = creation.assetId;
+        break;
+    }
+    copyText(String(id), translate(translateKey));
+  };
+
   const shouldShowCopyUrl = Boolean(url && !onlyShowToggleEnableMenuItem && !creation.isIEC);
   const shouldShowCopyUniverseId = itemType === Item.Game && process.env.buildTarget !== 'luobu';
   const shouldShowCopyAssetUri =
     itemType === Item.CatalogAsset ||
     (itemType === Item.LibraryAsset && !onlyShowToggleEnableMenuItem);
-
-  const shouldShowCopyMenu =
-    shouldShowCopyUrl || shouldShowCopyUniverseId || shouldShowCopyAssetUri;
 
   const shouldShowRestartMenu = itemType === Item.Game && !creation.isArchived;
 
@@ -249,274 +180,224 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
     !creation.isIEC &&
     user?.id === creation.userId;
 
-  return (
-    <Menu
-      data-testid='experience-options-menu'
-      open={menuOpen}
-      anchorEl={anchorEl}
-      onClose={onClose}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'left' }}>
-      {url &&
-        !onlyShowToggleEnableMenuItem &&
-        !creation.isIEC && [
-          <TrackedMenuItem
-            onClick={() => {
-              window.open(url, '_blank')?.focus();
-            }}
-            disabled={!creatorIsEligibleForGuidelines}
-            itemKey='Action.OpenInNewTab'
-            key='Action.OpenInNewTab'>
-            {translate('Action.OpenInNewTab')}
-          </TrackedMenuItem>,
-        ]}
-      {shouldShowCopyMenu && (
-        <MenuItem ref={copyMenuItemRef} onClick={() => handleSubmenuToggle('copy')}>
-          {translate('Action.CopySubmenu')}
-          <Submenu
-            open={activeSubmenu === 'copy'}
-            anchorEl={() => copyMenuItemRef.current ?? document.body}
-            onClose={onSubmenuClose}>
-            {shouldShowCopyUrl && (
-              <TrackedMenuItem
-                onClick={(event: React.MouseEvent) => {
-                  copyText(event, url, translate('Label.URL'));
-                }}
-                disabled={!creatorIsEligibleForGuidelines}
-                itemKey='Action.CopyURL'>
-                {translate('Action.CopyURL')}
-              </TrackedMenuItem>
-            )}
-            {shouldShowCopyUniverseId && (
-              <TrackedMenuItem
-                onClick={(event: React.MouseEvent) => {
-                  copyText(event, String(creation.universeId), translate('Label.UniverseID'));
-                }}
-                disabled={!creatorIsEligibleForGuidelines}
-                itemKey='Action.CopyUniverseID'>
-                {translate('Action.CopyUniverseID')}
-              </TrackedMenuItem>
-            )}
-            {shouldShowCopyAssetUri && (
-              <TrackedMenuItem
-                itemKey='Action.CopyAssetURI'
-                onClick={(event: React.MouseEvent) => {
-                  copyText(event, `rbxassetid://${creation.assetId}`, translate('Label.AssetURI'));
-                }}>
-                {translate('Action.CopyAssetURI')}
-              </TrackedMenuItem>
-            )}
-          </Submenu>
-        </MenuItem>
-      )}
-      {itemType === Item.Game && [
-        process.env.buildTarget !== 'luobu' && (
-          <TrackedMenuItem
-            disabled={!creatorIsEligibleForGuidelines}
-            onClick={() => {
-              window
-                .open(
-                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-                  getUrlForItemType(Item.Game, (creation.assetId as number) ?? 0) ?? '',
-                  '_blank',
-                )
-                ?.focus();
-            }}
-            itemKey='Action.OpenExperienceDetails'
-            key='Action.OpenExperienceDetails'>
-            {translate('Action.OpenExperienceDetails')}
-            <OpenInNewIcon className={icon} />
-          </TrackedMenuItem>
-        ),
-      ]}
-      {itemType !== Item.Places &&
-        itemType !== Item.CreatedPlaces &&
-        !onlyShowToggleEnableMenuItem && (
-          <TrackedMenuItem
-            onClick={(event: React.MouseEvent) => {
-              let id;
-              let translateKey = 'Label.AssetID';
-              // oxlint-disable-next-line typescript/switch-exhaustiveness-check
-              switch (itemType) {
-                case Item.DeveloperProduct:
-                  id = creation.productId;
-                  break;
-                case Item.Bundle:
-                  translateKey = 'Label.BundleID';
-                  id = creation.bundleId;
-                  break;
-                case Item.ExperienceSubscription:
-                  translateKey = 'Label.ProductID';
-                  id = creation.subscriptionProductId;
-                  break;
-                case Item.AvatarCreationToken:
-                  translateKey = 'Label.TokenID';
-                  id = creation.assetId;
-                  break;
-                case Item.Look:
-                  translateKey = 'Label.LookID';
-                  id = creation.lookId;
-                  break;
-                default:
-                  id = creation.assetId;
-                  break;
-              }
-              copyText(event, String(id), translate(translateKey));
-            }}
-            itemKey={getCopyIdKey()}
-            disabled={!creatorIsEligibleForGuidelines}>
-            {translate(getCopyIdKey())}
-          </TrackedMenuItem>
-        )}
-      {shouldShowAnalyticsUrl && (
-        <TrackedMenuItem
-          itemKey='Action.Analytics'
-          onClick={() => {
-            if (itemId !== undefined) {
-              /* oxlint-disable typescript/no-unsafe-type-assertion */
-              // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
-              void router.push(
-                itemType === Item.Bundle
-                  ? dashboard.getBundleAnalyticsUrl(itemId as number)
-                  : dashboard.getCatalogAnalyticsUrl(itemId as number),
-              );
-              /* oxlint-enable typescript/no-unsafe-type-assertion */
-            }
-          }}>
-          {translate('Action.Analytics')}
-        </TrackedMenuItem>
-      )}
+  let analyticsUrl: string | undefined;
+  if (itemId !== undefined) {
+    analyticsUrl =
+      itemType === Item.Bundle
+        ? dashboard.getBundleAnalyticsUrl(Number(itemId))
+        : dashboard.getCatalogAnalyticsUrl(Number(itemId));
+  }
 
-      {/* TODO @mryumae: replace with translation */}
+  const isCatalogItem = itemType === Item.CatalogAsset || itemType === Item.Bundle;
+  const shouldShowOpenInNewTab = Boolean(url && !onlyShowToggleEnableMenuItem && !creation.isIEC);
+  const shouldShowExperienceDetails = itemType === Item.Game && process.env.buildTarget !== 'luobu';
+  const shouldShowCopyId =
+    itemType !== Item.Places && itemType !== Item.CreatedPlaces && !onlyShowToggleEnableMenuItem;
+  const shouldShowShareLinks =
+    isCatalogItem && !creation.isIEC && !onlyShowToggleEnableMenuItem && !!openShareLinkDialog;
+  const shouldShowDelist = isCatalogItem && !creation.isIEC && !onlyShowToggleEnableMenuItem;
+  const shouldShowEnableSale = itemType === Item.CatalogAsset && onlyShowToggleEnableMenuItem;
+  const shouldShowToggleSale =
+    !!isMarketplaceAssetType && itemType !== Item.AvatarCreationToken && !creation.isIEC;
+  const shouldShowAddToFolder =
+    isCatalogItem &&
+    !onlyShowToggleEnableMenuItem &&
+    creation.containingFolderId === undefined &&
+    !!openAddToFolderDialog;
+  const shouldShowRemoveFromFolder = creation.containingFolderId !== undefined;
+  const shouldShowRemovePlaces =
+    (itemType === Item.Places || itemType === Item.CreatedPlaces) && !creation.isStartPlace;
+  const shouldShowDeleteLook = itemType === Item.Look && !!creation.lookId;
+
+  const isShowingAnalytics = shouldShowAnalyticsUrl && analyticsUrl !== undefined;
+  const isCopySectionShown =
+    shouldShowCopyUrl || shouldShowCopyUniverseId || shouldShowCopyAssetUri || shouldShowCopyId;
+  const isOpenSectionShown = shouldShowOpenInNewTab || shouldShowExperienceDetails;
+  const isItemActionsShown =
+    isShowingAnalytics ||
+    !!isVariantAllowed ||
+    shouldShowShareLinks ||
+    shouldShowDelist ||
+    shouldShowEnableSale;
+  const isManageSectionShown =
+    shouldShowPrivacyButton ||
+    shouldShowRestartMenu ||
+    !!creation.isDirectlyArchivable ||
+    shouldShowRemovePlaces ||
+    itemType === Item.Places ||
+    shouldShowToggleSale ||
+    shouldShowAddToFolder ||
+    shouldShowRemoveFromFolder ||
+    shouldShowDeleteLook;
+
+  const copyItems = (
+    <>
+      {shouldShowCopyUrl && (
+        <TrackedMenuItem
+          itemKey='Action.CopyURL'
+          title={translate('Action.CopyURL')}
+          disabled={!creatorIsEligibleForGuidelines}
+          onClick={() => copyText(url, translate('Label.URL'))}
+        />
+      )}
+      {shouldShowCopyUniverseId && (
+        <TrackedMenuItem
+          itemKey='Action.CopyUniverseID'
+          title={translate('Action.CopyUniverseID')}
+          disabled={!creatorIsEligibleForGuidelines}
+          onClick={() => copyText(String(creation.universeId), translate('Label.UniverseID'))}
+        />
+      )}
+      {shouldShowCopyAssetUri && (
+        <TrackedMenuItem
+          itemKey='Action.CopyAssetURI'
+          title={translate('Action.CopyAssetURI')}
+          onClick={() => copyText(`rbxassetid://${creation.assetId}`, translate('Label.AssetURI'))}
+        />
+      )}
+      {shouldShowCopyId && (
+        <TrackedMenuItem
+          itemKey={getCopyIdKey()}
+          title={translate(getCopyIdKey())}
+          disabled={!creatorIsEligibleForGuidelines}
+          onClick={copyItemId}
+        />
+      )}
+      {shouldShowShareLinks && (
+        <ItemCardCopyShareLinkButton creation={creation} handleClose={handleClose} />
+      )}
+    </>
+  );
+
+  const openItems = (
+    <>
+      {shouldShowOpenInNewTab && (
+        <TrackedMenuItem
+          itemKey='Action.OpenInNewTab'
+          title={translate('Action.OpenInNewTab')}
+          disabled={!creatorIsEligibleForGuidelines}
+          onClick={() => {
+            window.open(url, '_blank')?.focus();
+            handleClose();
+          }}
+        />
+      )}
+      {shouldShowExperienceDetails && (
+        <TrackedMenuItem
+          itemKey='Action.OpenExperienceDetails'
+          title={translate('Action.OpenExperienceDetails')}
+          disabled={!creatorIsEligibleForGuidelines}
+          trailing={<Icon name='icon-regular-arrow-up-right-from-square' size='Small' />}
+          onClick={() => {
+            window
+              .open(getUrlForItemType(Item.Game, Number(creation.assetId ?? 0)) ?? '', '_blank')
+              ?.focus();
+            handleClose();
+          }}
+        />
+      )}
+    </>
+  );
+
+  const itemActionItems = (
+    <>
       {isVariantAllowed && (
         <TrackedMenuItem
           itemKey='Action.AddVariant'
+          // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing placeholder (@mryumae TODO), unrelated to this migration
+          title='Lorem ipsum'
           onClick={() => {
             setShowAddVariantDialog(true);
-          }}>
-          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing placeholder (@mryumae TODO), unrelated to this flag cleanup */}
-          Lorem ipsum
-        </TrackedMenuItem>
+          }}
+        />
       )}
-
-      {(itemType === Item.CatalogAsset || itemType === Item.Bundle) &&
-        !creation.isIEC &&
-        !onlyShowToggleEnableMenuItem &&
-        openShareLinkDialog && (
-          <ItemCardCreateShareLinkButton
-            creation={creation}
-            onOpenDialog={openShareLinkDialog}
-            handleClose={handleClose}
-          />
-        )}
-
-      {(itemType === Item.CatalogAsset || itemType === Item.Bundle) &&
-        !creation.isIEC &&
-        !onlyShowToggleEnableMenuItem && (
-          <ItemCardDelistButton
-            creation={creation}
-            handleClose={handleClose}
-            removeItem={removeItem}
-            itemType={itemType}
-          />
-        )}
-
-      {itemType === Item.CatalogAsset && onlyShowToggleEnableMenuItem && (
+      {shouldShowShareLinks && openShareLinkDialog && (
+        <ItemCardCreateShareLinkButton
+          creation={creation}
+          onOpenDialog={openShareLinkDialog}
+          handleClose={handleClose}
+        />
+      )}
+      {isShowingAnalytics && (
         <TrackedMenuItem
-          className={creation.universeProductConfigEnabled ? redText : ''}
-          value={+!creation.universeProductConfigEnabled}
+          itemKey='Action.Analytics'
+          title={translate('Action.Analytics')}
+          href={analyticsUrl}
+        />
+      )}
+      {shouldShowDelist && (
+        <ItemCardDelistButton
+          creation={creation}
+          handleClose={handleClose}
+          removeItem={removeItem}
+          itemType={itemType}
+        />
+      )}
+      {shouldShowEnableSale && (
+        <TrackedMenuItem
           itemKey={creation.universeProductConfigEnabled ? 'Label.DisableSale' : 'Label.EnableSale'}
-          onClick={(event: React.MouseEvent) => {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-            toggleEnableItem?.(!!(event.target as HTMLInputElement).value);
+          title={
+            creation.universeProductConfigEnabled
+              ? translate('Label.DisableSale')
+              : translate('Label.EnableSale')
+          }
+          className={creation.universeProductConfigEnabled ? 'content-action-alert' : undefined}
+          onClick={() => {
+            toggleEnableItem?.(!creation.universeProductConfigEnabled);
             handleClose();
-          }}>
-          {creation.universeProductConfigEnabled
-            ? translate('Label.DisableSale')
-            : translate('Label.EnableSale')}
-        </TrackedMenuItem>
+          }}
+        />
       )}
-      {itemType === Item.Game && [
-        <Divider key='topDivider' />,
+    </>
+  );
+
+  const experienceItems = (
+    <>
+      <TrackedMenuItem
+        data-testid='experience-menu-item-localization'
+        itemKey='Action.ConfigureLocalization'
+        title={translate('Action.ConfigureLocalization')}
+        disabled={!creatorIsEligibleForGuidelines}
+        href={`/dashboard/creations/experiences/${creation.universeId}/localization`}
+      />
+      {process.env.buildTarget !== 'luobu' && (
         <TrackedMenuItem
-          data-testid='experience-menu-item-localization'
-          onClick={() =>
-            // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
-            router.push(`/dashboard/creations/experiences/${creation.universeId}/localization`)
-          }
+          data-testid='experience-menu-item-badge'
+          itemKey='Action.CreateBadge'
+          title={translate('Action.CreateBadge')}
           disabled={!creatorIsEligibleForGuidelines}
-          itemKey='Action.ConfigureLocalization'
-          key='Action.ConfigureLocalization'>
-          {translate('Action.ConfigureLocalization')}
-        </TrackedMenuItem>,
-        process.env.buildTarget !== 'luobu' && (
-          <TrackedMenuItem
-            data-testid='experience-menu-item-badge'
-            onClick={() =>
-              // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
-              router.push(`/dashboard/creations/experiences/${creation.universeId}/badges/create`)
-            }
-            disabled={!creatorIsEligibleForGuidelines}
-            itemKey='Action.CreateBadge'
-            key='Action.CreateBadge'>
-            {translate('Action.CreateBadge')}
-          </TrackedMenuItem>
-        ),
-        <TrackedMenuItem
-          data-testid='experience-menu-item-devEx'
-          onClick={() =>
-            // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
-            router.push(
-              buildExperienceAnalyticsUrlWithParams(
-                analyticsPerformanceNavigationItem,
-                {},
-                creation.universeId ?? 0,
-              ),
-            )
-          }
-          disabled={!creatorIsEligibleForGuidelines}
-          itemKey='Action.ViewRealTimeStats'
-          key='Action.ViewRealTimeStats'>
-          {translate('Action.ViewRealTimeStats')}
-        </TrackedMenuItem>,
-        <Divider key='divider' />,
-      ]}
-      {shouldShowPrivacyButton && [
+          href={`/dashboard/creations/experiences/${creation.universeId}/badges/create`}
+        />
+      )}
+      <TrackedMenuItem
+        data-testid='experience-menu-item-devEx'
+        itemKey='Action.ViewRealTimeStats'
+        title={translate('Action.ViewRealTimeStats')}
+        disabled={!creatorIsEligibleForGuidelines}
+        href={buildExperienceAnalyticsUrlWithParams(
+          analyticsPerformanceNavigationItem,
+          {},
+          creation.universeId ?? 0,
+        )}
+      />
+    </>
+  );
+
+  const manageItems = (
+    <>
+      {shouldShowPrivacyButton && (
         <ItemCardPrivacyButton
           creation={creation}
           updateItemPrivacy={updateItemPrivacy}
           handleClose={handleClose}
-          key='Action.PrivacyUpdate'
           isDisabled={!creatorIsEligibleForGuidelines}
-        />,
-      ]}
-      {itemType === Item.ExperienceSubscription && [
-        <ItemCardExperienceSubscriptionActivationButton
-          key='Action.Activate'
-          creation={creation}
-          handleClose={handleClose}
-          updateItem={updateItem}
-        />,
-        <ItemCardExperienceSubscriptionDeactivationButton
-          key='Action.Deactivate'
-          creation={creation}
-          handleClose={handleClose}
-          updateItem={updateItem}
-        />,
-        <ItemCardExperienceSubscriptionTakeOffSaleButton
-          key='Action.TakeOffSale'
-          creation={creation}
-          handleClose={handleClose}
-          updateItem={updateItem}
-        />,
-        <ItemCardExperienceSubscriptionDeletionButton
-          key='Action.Delete'
-          creation={creation}
-          removeItem={removeItem}
-        />,
-      ]}
+        />
+      )}
       {shouldShowRestartMenu && (
         <TrackedMenuItem
+          itemKey='Action.RestartServersSubmenu'
+          title={translate('SelectablePlacesTable.Button.RestartServers')}
+          disabled={!creatorIsEligibleForGuidelines}
           onClick={() => {
             void resolveServerManagementUrl(creation.universeId ?? 0).then((serverManagementUrl) =>
               // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
@@ -524,10 +405,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
             );
             handleClose();
           }}
-          itemKey='Action.RestartServersSubmenu'
-          disabled={!creatorIsEligibleForGuidelines}>
-          {translate('SelectablePlacesTable.Button.RestartServers')}
-        </TrackedMenuItem>
+        />
       )}
       {creation.isDirectlyArchivable && (
         <ItemCardArchiveButton
@@ -538,12 +416,11 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
           isDisabled={!creatorIsEligibleForGuidelines}
         />
       )}
-      {(itemType === Item.Places || itemType === Item.CreatedPlaces) && !creation.isStartPlace && (
+      {shouldShowRemovePlaces && (
         <ItemCardRemovePlacesButton
           creation={creation}
           removeItem={removeItem}
           handleClose={handleClose}
-          key='Action.RemovePlaces'
           isDisabled={!creatorIsEligibleForGuidelines}
         />
       )}
@@ -551,53 +428,81 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
         <ItemCardMigratePlaceButton
           creation={creation}
           handleClose={handleClose}
-          key='Action.MigrateToLatestUpdate'
           isDisabled={!creatorIsEligibleForGuidelines}
         />
       )}
-      {isMarketplaceAssetType && itemType !== Item.AvatarCreationToken && !creation.isIEC && (
+      {shouldShowToggleSale && (
         <ItemCardToggleSaleButton
           creation={creation}
           updateItem={updateItem}
           handleClose={handleClose}
-          key='Action.ToggleSale'
         />
       )}
-
-      {isVariantAllowed && (
-        <AddVariantDialog
-          showAddVariantDialog={showAddVariantDialog}
-          setShowAddVariantDialog={setShowAddVariantDialog}
-          itemType={itemType}
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          itemId={itemId as number}
-        />
+      {shouldShowAddToFolder && openAddToFolderDialog && (
+        <ItemCardAddToFolderButton onOpenDialog={openAddToFolderDialog} />
       )}
-
-      {!onlyShowToggleEnableMenuItem &&
-        creation.containingFolderId === undefined &&
-        (itemType === Item.CatalogAsset || itemType === Item.Bundle) &&
-        openAddToFolderDialog && (
-          <ItemCardAddToFolderButton
-            key='Action.AddToFolder'
-            onOpenDialog={openAddToFolderDialog}
-          />
-        )}
-      {creation.containingFolderId !== undefined && (
+      {shouldShowRemoveFromFolder && (
         <ItemCardRemoveFromFolderButton
-          key='Action.RemoveItemFromFolder'
           creation={creation}
           handleClose={handleClose}
           removeItem={removeItem}
         />
       )}
-      {itemType === Item.Look && (
+      {shouldShowDeleteLook && (
         <ItemCardDeleteLookButton
           lookId={creation.lookId?.toString() ?? ''}
           lookType={creation.lookType}
         />
       )}
-    </Menu>
+    </>
+  );
+
+  const openSection = { key: 'open', isShown: isOpenSectionShown, items: openItems };
+  const copySection = { key: 'copy', isShown: isCopySectionShown, items: copyItems };
+  const sections = (
+    itemType === Item.Game
+      ? [
+          openSection,
+          copySection,
+          { key: 'experience', isShown: true, items: experienceItems },
+          { key: 'manage', isShown: isManageSectionShown, items: manageItems },
+        ]
+      : [
+          openSection,
+          copySection,
+          {
+            key: 'actions',
+            isShown: isItemActionsShown || isManageSectionShown,
+            items: (
+              <>
+                {itemActionItems}
+                {manageItems}
+              </>
+            ),
+          },
+        ]
+  ).filter((section) => section.isShown);
+
+  return (
+    <>
+      <Menu size='Medium'>
+        {sections.map((section, index) => (
+          <Fragment key={section.key}>
+            {index > 0 && <MenuSeparator />}
+            <MenuSection>{section.items}</MenuSection>
+          </Fragment>
+        ))}
+      </Menu>
+
+      {isVariantAllowed && itemId !== undefined && (
+        <AddVariantDialog
+          showAddVariantDialog={showAddVariantDialog}
+          setShowAddVariantDialog={setShowAddVariantDialog}
+          itemType={itemType}
+          itemId={Number(itemId)}
+        />
+      )}
+    </>
   );
 };
 

@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
-import { Alert, DialogTemplate, Typography, useDialog, useSnackbar } from '@rbx/ui';
+import { Alert, DialogTemplate, useDialog, useSnackbar } from '@rbx/ui';
 import GenericBEDEV1Error from '@modules/clients/errors/GenericBEDEV1Error';
 import universesClient from '@modules/clients/universes';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
@@ -131,9 +131,9 @@ const ItemCardRemovePlacesButton: FunctionComponent<
       data-testid='experience-menu-item-remove-place'
       onClick={handleOpenDialog}
       itemKey='Action.RemovePlaces'
-      disabled={isDisabled}>
-      <Typography>{translate('Action.RemovePlaces')}</Typography>
-    </TrackedMenuItem>
+      disabled={isDisabled}
+      title={translate('Action.RemovePlaces')}
+    />
   );
 };
 

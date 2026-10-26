@@ -3,7 +3,16 @@ import React, { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Router from 'next/router';
 import { getPrettifiedNumber } from '@rbx/core';
-import { Badge, Button, Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import {
+  Badge,
+  Button,
+  Icon,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tooltip,
+  TooltipTrigger,
+} from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { IconButton, MoreVertIcon } from '@rbx/ui';
@@ -15,6 +24,7 @@ import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryPa
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import ItemCardContextMenu from '@modules/creations/common/components/ItemCardContextMenu';
 import ReachStatusBadge from '@modules/creations/common/components/ReachStatusBadge';
+import useItemCardMenuOpenState from '@modules/creations/common/hooks/useItemCardMenuOpenState';
 import { Item } from '@modules/miscellaneous/common';
 import { useConversionTracker } from '@modules/miscellaneous/hooks';
 import useStudioEditPlaceLauncher from '@modules/miscellaneous/hooks/useStudioEditPlaceLauncher';
@@ -61,10 +71,9 @@ const ExperienceDataTileV2: FunctionComponent<
 > = ({ data, insight }) => {
   const { id, name, isActive, isArchived, rootPlaceId } = data;
   const { translate, translateWithNamespace } = useTranslation();
-  const [menu, setMenu] = useState(false);
+  const { isMenuOpen: menu, setIsMenuOpen: setMenu, onMenuOpenChange } = useItemCardMenuOpenState();
   const [isHovered, setIsHovered] = useState(false);
   const [isInsightHovered, setIsInsightHovered] = useState(false);
-  const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLButtonElement | null>(null);
   const { launch: launchStudio, dialog } = useStudioEditPlaceLauncher();
   const { permissions } = useCreator();
   const { experiencesDetails, experiencesAnalytics, removeExperience, updateExperience } =
@@ -418,28 +427,31 @@ const ExperienceDataTileV2: FunctionComponent<
   const statusAndMenu = (
     <div className='flex items-center justify-between'>
       <ReachStatusBadge reachStatus={data.reachStatus} />
-      <IconButton
-        ref={setMenuAnchorEl}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          captureHomepageEvent('clickTileViewMenu', EHomepageSection.Experiences, {
-            tileId: id.toString(),
-            style: 'v2',
-          });
-          onConvert('clickTileViewMenu');
-          setMenu(true);
-        }}
-        size='small'
-        color='secondary'
-        aria-label='more'>
-        <MoreVertIcon fontSize='small' />
-      </IconButton>
+      <PopoverTrigger asChild>
+        <IconButton
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!menu) {
+              captureHomepageEvent('clickTileViewMenu', EHomepageSection.Experiences, {
+                tileId: id.toString(),
+                style: 'v2',
+              });
+              onConvert('clickTileViewMenu');
+            }
+            setMenu(!menu);
+          }}
+          size='small'
+          color='secondary'
+          aria-label={translate('label.MoreOptions')}>
+          <MoreVertIcon fontSize='small' />
+        </IconButton>
+      </PopoverTrigger>
     </div>
   );
 
   return (
-    <>
+    <Popover open={menu} onOpenChange={onMenuOpenChange}>
       <div
         ref={cardRef}
         className={`stroke-standard stroke-muted ${isHovered ? '' : 'radius-large'}`}
@@ -481,41 +493,45 @@ const ExperienceDataTileV2: FunctionComponent<
         {tileInsight}
         {hoverButtons}
       </div>
-      <ItemCardContextMenu
-        itemType={Item.Game}
-        creation={{
-          itemType: Item.Game,
-          universeId: id,
-          name,
-          isActive,
-          isArchived,
-          isDirectlyArchivable: true,
-          assetId: rootPlaceId,
-          isClickable: false,
-        }}
-        removeItem={() => {
-          removeExperience(id);
-        }}
-        updateItemPrivacy={(value, reachStatus) => {
-          updateExperience(id, {
-            ...data,
-            isActive: value,
-            reachStatus: reachStatus ?? null,
-          });
-        }}
-        updateItem={(value) => {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- value shape matches TExperience partial
-          updateExperience(id, { ...data, ...(value as unknown as Partial<TExperience>) });
-        }}
-        url={`${process.env.baseUrl}${dashboard.getExperienceOverviewUrl(id ?? 0)}`}
-        handleClose={() => {
-          setMenu(false);
-        }}
-        anchorEl={menuAnchorEl}
-        menuOpen={menu}
-      />
+      <PopoverContent side='bottom' align='start' ariaLabel={translate('label.MoreOptions')}>
+        <ItemCardContextMenu
+          itemType={Item.Game}
+          creation={{
+            itemType: Item.Game,
+            universeId: id,
+            name,
+            isActive,
+            isArchived,
+            isDirectlyArchivable: true,
+            assetId: rootPlaceId,
+            isClickable: false,
+          }}
+          removeItem={() => {
+            removeExperience(id);
+          }}
+          updateItemPrivacy={(value, reachStatus) => {
+            updateExperience(id, {
+              ...data,
+              isActive: value,
+              reachStatus: reachStatus ?? null,
+            });
+          }}
+          updateItem={(value) => {
+            updateExperience(id, {
+              ...data,
+              name: value.name ?? data.name,
+              isActive: value.isActive ?? data.isActive,
+              isArchived: value.isArchived ?? data.isArchived,
+            });
+          }}
+          url={`${process.env.baseUrl}${dashboard.getExperienceOverviewUrl(id ?? 0)}`}
+          handleClose={() => {
+            setMenu(false);
+          }}
+        />
+      </PopoverContent>
       {dialog}
-    </>
+    </Popover>
   );
 };
 

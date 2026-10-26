@@ -66,9 +66,13 @@ export function useItemShareLinks(target: CreatorLinkTarget | undefined) {
     ...getItemShareLinksQueryOptions(target ?? { targetType: 'asset', targetId: '' }, group?.id),
     enabled: target !== undefined,
   });
+  const links = data?.links ?? [];
+  const hasMoreLinks = Boolean(data?.nextPageToken);
   return {
-    links: data?.links ?? [],
-    hasMoreLinks: Boolean(data?.nextPageToken),
+    links,
+    hasMoreLinks,
+    onlyLink: links.length === 1 && !hasMoreLinks ? links[0] : undefined,
+    hasSeveralLinks: links.length > 1 || hasMoreLinks,
   };
 }
 

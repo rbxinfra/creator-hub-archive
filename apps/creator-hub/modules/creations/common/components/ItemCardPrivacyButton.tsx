@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
 import { useTranslation } from '@rbx/intl';
-import { DialogTemplate, Typography, useDialog, useSnackbar } from '@rbx/ui';
+import { DialogTemplate, useDialog, useSnackbar } from '@rbx/ui';
 import coreContentClient from '@modules/clients/coreContent';
 import developClient from '@modules/clients/develop';
 import { toastDurationTime } from '@modules/miscellaneous/common';
@@ -103,9 +103,9 @@ const ItemCardPrivacyButton: FunctionComponent<
     <TrackedMenuItem
       onClick={creation.isActive ? handleDialogOpen : handleTogglePrivacy}
       itemKey={actionKey}
-      disabled={isPrivacyUpdating || isDisabled}>
-      <Typography>{translate(actionKey)}</Typography>
-    </TrackedMenuItem>
+      disabled={isPrivacyUpdating || isDisabled}
+      title={translate(actionKey)}
+    />
   );
 };
 

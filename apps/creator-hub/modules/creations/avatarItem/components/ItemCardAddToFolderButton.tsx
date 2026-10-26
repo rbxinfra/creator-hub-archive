@@ -12,9 +12,11 @@ const ItemCardAddToFolderButton: FunctionComponent<ItemCardAddToFolderButtonProp
   const { translate } = useTranslation();
 
   return (
-    <TrackedMenuItem onClick={onOpenDialog} itemKey='Action.AddToFolder'>
-      {translate('Action.AddToFolder')}
-    </TrackedMenuItem>
+    <TrackedMenuItem
+      onClick={onOpenDialog}
+      itemKey='Action.AddToFolder'
+      title={translate('Action.AddToFolder')}
+    />
   );
 };
 

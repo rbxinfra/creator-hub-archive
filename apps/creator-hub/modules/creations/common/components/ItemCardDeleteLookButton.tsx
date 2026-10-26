@@ -31,9 +31,11 @@ const ItemCardDeleteLookButton: React.FunctionComponent<
 
   return (
     <>
-      <TrackedMenuItem onClick={handleClick} itemKey='Action.DeleteLook'>
-        {translate('Action.Delete')}
-      </TrackedMenuItem>
+      <TrackedMenuItem
+        onClick={handleClick}
+        itemKey='Action.DeleteLook'
+        title={translate('Action.Delete')}
+      />
       <LookDeleteDialog
         lookId={lookId}
         lookType={lookType}

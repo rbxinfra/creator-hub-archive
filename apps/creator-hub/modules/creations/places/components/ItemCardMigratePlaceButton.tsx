@@ -2,7 +2,6 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
-import { Typography } from '@rbx/ui';
 import { resolveServerManagementUrl } from '@modules/server-management/utils/serverManagementRoutes';
 import TrackedMenuItem from '../../common/components/TrackedMenuItem';
 import type CreationData from '../../common/interfaces/CreationData';
@@ -30,9 +29,9 @@ const ItemCardMigratePlaceButton: FunctionComponent<
         handleClose();
       }}
       itemKey='Action.RestartServers'
-      disabled={isDisabled}>
-      <Typography>{translate('Action.RestartServers')}</Typography>
-    </TrackedMenuItem>
+      disabled={isDisabled}
+      title={translate('Action.RestartServers')}
+    />
   );
 };
 
