@@ -1,9 +1,13 @@
 /* oxlint-disable no-unused-vars -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { POLICY_API_LINKS, EXPERIENCE_GUIDELINES_LINKS } from '../constants/questionnaireConstants';
 import Link from './shared/Link';
+
+// Declared outside the `translateHTML` arrays: hosts that scan the minified `dist` (Creator Hub)
+// don't extract a bracketed class nested inside a `[...]` array literal on the same line.
+const renderEmphasis = (chunks: ReactNode) => <span className='[font-weight:450]'>{chunks}</span>;
 
 export interface QuestionnairePreviewCommonTextProps {
   isContentMaturityEnabled: boolean;
@@ -48,15 +52,7 @@ const QuestionnairePreviewCommonText: FunctionComponent<
               isContentMaturityEnabled
                 ? 'Message.ImpactOfContentMaturityLabelPreview'
                 : 'Message.ImpactOfGuidelinesAgeRecommendationPreview',
-              [
-                {
-                  opening: 'boldStart',
-                  closing: 'boldEnd',
-                  content(chunks) {
-                    return <span className='[font-weight:450]'>{chunks}</span>;
-                  },
-                },
-              ],
+              [{ opening: 'boldStart', closing: 'boldEnd', content: renderEmphasis }],
             )}
           </span>
         </li>
@@ -66,15 +62,7 @@ const QuestionnairePreviewCommonText: FunctionComponent<
               isContentMaturityEnabled
                 ? 'Message.ImpactOfMaturityRegionalCompliancePreview'
                 : 'Message.ImpactOfGuidelinesRegionalCompliancePreview',
-              [
-                {
-                  opening: 'boldStart',
-                  closing: 'boldEnd',
-                  content(chunks) {
-                    return <span className='[font-weight:450]'>{chunks}</span>;
-                  },
-                },
-              ],
+              [{ opening: 'boldStart', closing: 'boldEnd', content: renderEmphasis }],
             )}
           </span>
         </li>
