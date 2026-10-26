@@ -1,16 +1,9 @@
-import type { ChangeEvent, FunctionComponent } from 'react';
+import type { FunctionComponent } from 'react';
 import React from 'react';
+import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, MenuItem, Select, Typography, makeStyles } from '@rbx/ui';
 import type { AvatarItemDropdown } from '../constants/avatarItemConstants';
 import { taxonomyOptionLabel, taxonomyOptionValue } from '../utils/taxonomyCategoriesUtils';
-
-const useStyles = makeStyles()({
-  root: {
-    marginTop: 0,
-    marginBottom: 24,
-  },
-});
 
 export interface TaxonomyCategorySelectorProps {
   /** Sub-categories (L2) for the active L1; empty when the L1 has no children. */
@@ -30,16 +23,13 @@ export interface TaxonomyCategorySelectorProps {
 const TaxonomyCategorySelector: FunctionComponent<
   React.PropsWithChildren<TaxonomyCategorySelectorProps>
 > = ({ l2Options, categoryName, selectedOptionValue, onSelectL2, isLoading }) => {
-  const {
-    classes: { root },
-  } = useStyles();
   const { translate } = useTranslation();
 
   if (isLoading) {
     return (
-      <Grid classes={{ root }} container direction='row' alignItems='center'>
-        <Typography variant='body1'>{translate('Label.Loading')}</Typography>
-      </Grid>
+      <div className='flex items-center margin-bottom-[24px]'>
+        <span className='text-body-large'>{translate('Label.Loading')}</span>
+      </div>
     );
   }
 
@@ -51,37 +41,37 @@ const TaxonomyCategorySelector: FunctionComponent<
     return null;
   }
 
-  // Mirrors the item-type sub-selector: a "Filters:" prefix and a labelled, quarter-width dropdown.
+  const categoryLabel = translate('Label.CategoryType', {
+    categoryNameSingular: categoryName ?? '',
+  });
+
+  // Mirrors the item-type sub-selector: a labelled, quarter-width dropdown.
   return (
-    <Grid classes={{ root }} container direction='row' alignItems='center' spacing={3}>
-      <Grid item>
-        <Typography align='left' variant='body1'>
-          {translate('Label.Filters')}
-        </Typography>
-      </Grid>
-      <Grid item XSmall={3}>
-        <Select
-          fullWidth
-          label={translate('Label.CategoryType', { categoryNameSingular: categoryName ?? '' })}
-          margin='normal'
-          variant='outlined'
+    <div className='flex items-center margin-bottom-[24px]'>
+      <div className='[width:25%]'>
+        <Dropdown
+          label={categoryLabel}
+          placeholder={categoryLabel}
+          size='Large'
           value={l2Value}
-          onChange={(event: ChangeEvent<{ value: string }>) => {
-            const selected = l2Options.find(
-              (option) => taxonomyOptionValue(option) === event.target.value,
-            );
+          onValueChange={(value) => {
+            const selected = l2Options.find((option) => taxonomyOptionValue(option) === value);
             if (selected) {
               onSelectL2(selected);
             }
           }}>
-          {l2Options.map((option) => (
-            <MenuItem key={taxonomyOptionValue(option)} value={taxonomyOptionValue(option)}>
-              {taxonomyOptionLabel(option, translate)}
-            </MenuItem>
-          ))}
-        </Select>
-      </Grid>
-    </Grid>
+          <Menu>
+            {l2Options.map((option) => (
+              <MenuItem
+                key={taxonomyOptionValue(option)}
+                value={taxonomyOptionValue(option)}
+                title={taxonomyOptionLabel(option, translate)}
+              />
+            ))}
+          </Menu>
+        </Dropdown>
+      </div>
+    </div>
   );
 };
 

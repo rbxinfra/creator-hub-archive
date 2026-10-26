@@ -2,8 +2,8 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PagingParameters, SortOrder } from '@rbx/core';
+import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { CircularProgress, Grid } from '@rbx/ui';
 import AssetCreationEntryway from '@modules/asset-creation/components/AssetCreationEntryway';
 import { isCreateAssetAvailable } from '@modules/asset-creation/constants/AssetTypeConstants';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -471,15 +471,8 @@ const AvatarItemsGridContainer: FunctionComponent<
   return (
     <>
       {!isAvatarLooksView && (isTaxonomyView || (!isAvatarLooksTab && !isAvatarBackgroundsTab)) && (
-        <Grid
-          container
-          item
-          className={gridContainer}
-          alignItems='center'
-          justifyContent='flex-start'
-          wrap='nowrap'
-          direction='row'>
-          <Grid item className={folderActionContainer}>
+        <div className={`${gridContainer} width-full flex items-center justify-start`}>
+          <div className={folderActionContainer}>
             {isTaxonomyView ? (
               <TaxonomyCategorySelector
                 l2Options={l2Options}
@@ -503,9 +496,9 @@ const AvatarItemsGridContainer: FunctionComponent<
                 allowedBundleTypes={allowedBundleTypes}
               />
             )}
-          </Grid>
+          </div>
           {isAssetAll && !isTaxonomyView && (
-            <Grid item className={folderActionContainer}>
+            <div className={folderActionContainer}>
               <div className='flex justify-end'>
                 {selectedAvatarItemDropdown.folderId ? (
                   // Inside a folder: rename / add / delete collapse into one folder-level gear menu.
@@ -529,20 +522,20 @@ const AvatarItemsGridContainer: FunctionComponent<
                   />
                 )}
               </div>
-            </Grid>
+            </div>
           )}
-        </Grid>
+        </div>
       )}
-      <Grid container item className={gridContainer} wrap='nowrap' direction='column'>
-        {hasData && createButton && (
-          <Grid item className={createButtonContainer}>
-            {createButton}
-          </Grid>
-        )}
+      <div className={`${gridContainer} width-full flex flex-col`}>
+        {hasData && createButton && <div className={createButtonContainer}>{createButton}</div>}
         {isAwaitingTaxonomySelection ? (
-          <Grid container item justifyContent='center'>
-            <CircularProgress />
-          </Grid>
+          <div className='flex justify-center'>
+            <ProgressCircle
+              variant='Indeterminate'
+              size='Medium'
+              ariaLabel={translate('Label.Loading')}
+            />
+          </div>
         ) : (
           <ItemGridContainer
             pagingParameters={pagingParameters}
@@ -555,7 +548,7 @@ const AvatarItemsGridContainer: FunctionComponent<
             useWideIcons={itemType === Item.Event}
           />
         )}
-      </Grid>
+      </div>
     </>
   );
 };

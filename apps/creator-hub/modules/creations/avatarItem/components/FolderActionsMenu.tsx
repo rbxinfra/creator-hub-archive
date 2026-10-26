@@ -1,7 +1,15 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
+import {
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSection,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, IconButton, Menu, MenuItem, MoreHorizIcon, Typography } from '@rbx/ui';
 import AddItemToFolderDialog from './AddItemToFolderDialog';
 import DeleteFolderDialog from './DeleteFolderDialog';
 import RenameFolderDialog from './RenameFolderDialog';
@@ -24,63 +32,66 @@ const FolderActionsMenu: FunctionComponent<FolderActionsMenuProps> = ({
   onFolderDeleted,
 }) => {
   const { translate } = useTranslation();
-  const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
-
-  const openMenu = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    setMenuAnchorEl(e.currentTarget);
-  }, []);
-
-  const closeMenu = useCallback(() => {
-    setMenuAnchorEl(null);
-  }, []);
 
   const closeDialog = useCallback(() => {
     setActiveDialog(null);
   }, []);
 
   // Selecting an action closes the menu and opens the matching folder-level dialog. The dialogs live
-  // outside the Menu so they survive it closing.
+  // outside the menu so they survive it closing.
   const openRenameDialog = useCallback(() => {
     setActiveDialog('rename');
-    setMenuAnchorEl(null);
+    setIsMenuOpen(false);
   }, []);
 
   const openAddItemDialog = useCallback(() => {
     setActiveDialog('add');
-    setMenuAnchorEl(null);
+    setIsMenuOpen(false);
   }, []);
 
   const openDeleteDialog = useCallback(() => {
     setActiveDialog('delete');
-    setMenuAnchorEl(null);
+    setIsMenuOpen(false);
   }, []);
 
   return (
-    <Grid item>
-      <IconButton
-        aria-label={translate('Label.FolderActions')}
-        color='inherit'
-        size='large'
-        onClick={openMenu}>
-        <MoreHorizIcon fontSize='large' />
-      </IconButton>
-      <Menu
-        open={Boolean(menuAnchorEl)}
-        anchorEl={menuAnchorEl}
-        onClose={closeMenu}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <MenuItem onClick={openRenameDialog} disableRipple>
-          <Typography>{translate('Action.RenameFolder')}</Typography>
-        </MenuItem>
-        <MenuItem onClick={openAddItemDialog} disableRipple>
-          <Typography>{translate('Action.AddItemsToFolder')}</Typography>
-        </MenuItem>
-        <MenuItem onClick={openDeleteDialog} disableRipple>
-          <Typography color='error'>{translate('Action.DeleteFolder')}</Typography>
-        </MenuItem>
-      </Menu>
+    <div>
+      <Popover open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+        <PopoverTrigger asChild>
+          <IconButton
+            as='button'
+            icon='icon-filled-three-dots-horizontal'
+            size='Large'
+            variant='Utility'
+            isCircular
+            ariaLabel={translate('Label.FolderActions')}
+          />
+        </PopoverTrigger>
+        <PopoverContent side='bottom' align='end' ariaLabel={translate('Label.FolderActions')}>
+          <Menu size='Medium'>
+            <MenuSection>
+              <MenuItem
+                value='rename'
+                title={translate('Action.RenameFolder')}
+                onSelect={openRenameDialog}
+              />
+              <MenuItem
+                value='add'
+                title={translate('Action.AddItemsToFolder')}
+                onSelect={openAddItemDialog}
+              />
+              <MenuItem
+                value='delete'
+                title={translate('Action.DeleteFolder')}
+                className='content-action-alert'
+                onSelect={openDeleteDialog}
+              />
+            </MenuSection>
+          </Menu>
+        </PopoverContent>
+      </Popover>
       {activeDialog === 'rename' && (
         <RenameFolderDialog
           selectedFolderId={selectedFolderId}
@@ -104,7 +115,7 @@ const FolderActionsMenu: FunctionComponent<FolderActionsMenuProps> = ({
           onFolderDeleted={onFolderDeleted}
         />
       )}
-    </Grid>
+    </div>
   );
 };
 

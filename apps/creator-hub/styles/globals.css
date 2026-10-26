@@ -1316,6 +1316,9 @@
 .margin-bottom-\[22px\] {
   margin-bottom: 22px;
 }
+.margin-bottom-\[24px\] {
+  margin-bottom: 24px;
+}
 .margin-bottom-\[30px\] {
   margin-bottom: 30px;
 }
@@ -6018,6 +6021,9 @@
 }
 .\[width\:5\%\] {
   width: 5%;
+}
+.\[width\:50\%\] {
+  width: 50%;
 }
 .\[width\:580px\] {
   width: 580px;

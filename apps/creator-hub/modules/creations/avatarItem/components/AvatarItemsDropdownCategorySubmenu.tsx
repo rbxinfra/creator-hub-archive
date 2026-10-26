@@ -1,24 +1,17 @@
-import type { ChangeEvent, FunctionComponent } from 'react';
+import type { FunctionComponent } from 'react';
 import React, { useState, useEffect, useRef } from 'react';
+import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, MenuItem, Select, Typography, makeStyles } from '@rbx/ui';
 import type { Asset } from '@modules/miscellaneous/common';
 import { Item } from '@modules/miscellaneous/common';
 import type { AvatarItemDropdown, BundleType } from '../constants/avatarItemConstants';
 import { isValidIndex } from '../utils/avatarMenuMapUtils';
 
-const useStyles = makeStyles()({
-  root: {
-    marginTop: 0,
-    marginBottom: 24,
-  },
-});
-
 interface DropdownInputs {
   selectionValue: string;
   label: string;
   listOfInputs: string[];
-  handleChange: (arg: ChangeEvent<{ value: string }>) => void;
+  onValueChange: (value: string) => void;
   disabled?: boolean;
   dropdownOptions?: AvatarItemDropdown[];
 }
@@ -27,41 +20,44 @@ const DropdownField: FunctionComponent<React.PropsWithChildren<DropdownInputs>> 
   selectionValue,
   label,
   listOfInputs,
-  handleChange,
+  onValueChange,
   disabled,
   dropdownOptions,
 }) => {
   const { translate } = useTranslation();
   return (
-    <Grid item XSmall={12}>
-      <Select
-        fullWidth
+    <div className='width-full'>
+      <Dropdown
         label={label}
-        margin='normal'
-        disabled={disabled}
+        placeholder={label}
+        size='Large'
+        isDisabled={disabled}
         value={selectionValue}
-        onChange={handleChange}
-        variant='outlined'>
-        {listOfInputs.map((key) => {
-          const option = dropdownOptions?.find(
-            (opt) => (opt.isFolder === true && opt.folderId === key) || opt.nameKey === key,
-          );
+        onValueChange={onValueChange}>
+        <Menu>
+          {listOfInputs.map((key) => {
+            const option = dropdownOptions?.find(
+              (opt) => (opt.isFolder === true && opt.folderId === key) || opt.nameKey === key,
+            );
 
-          if (!option) {
-            return null;
-          }
+            if (!option) {
+              return null;
+            }
 
-          const shouldSkipTranslation = option.skipTranslation;
-          const displayText = option.nameKey;
+            const shouldSkipTranslation = option.skipTranslation;
+            const displayText = option.nameKey;
 
-          return (
-            <MenuItem key={key} value={key}>
-              {shouldSkipTranslation ? displayText : translate(displayText)}
-            </MenuItem>
-          );
-        })}
-      </Select>
-    </Grid>
+            return (
+              <MenuItem
+                key={key}
+                value={key}
+                title={shouldSkipTranslation ? displayText : translate(displayText)}
+              />
+            );
+          })}
+        </Menu>
+      </Dropdown>
+    </div>
   );
 };
 
@@ -86,9 +82,6 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
   allowedAssetTypes,
   allowedBundleTypes,
 }) => {
-  const {
-    classes: { root },
-  } = useStyles();
   const { translate } = useTranslation();
   const [dropdownCategorySubmenuType, setDropdownCategorySubmenuType] = useState('');
   const lastFilterIndex = useRef(filterIndex);
@@ -181,13 +174,8 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
   }
 
   return (
-    <Grid classes={{ root }} container direction='row' alignItems='center' spacing={3}>
-      <Grid item>
-        <Typography align='left' variant='body1'>
-          {translate('Label.Filters')}
-        </Typography>
-      </Grid>
-      <Grid item XSmall={isFolderMode ? 6 : 3}>
+    <div className='flex items-center margin-bottom-medium'>
+      <div className={isFolderMode ? '[width:50%]' : '[width:25%]'}>
         <DropdownField
           selectionValue={dropdownCategorySubmenuType}
           label={
@@ -199,13 +187,13 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
           }
           listOfInputs={getDropdownKeys()}
           dropdownOptions={dropdownOptions}
-          handleChange={(event: ChangeEvent<{ value: string }>) => {
-            setDropdownCategorySubmenuType(event.target.value);
-            onDropdownSelect(event.target.value);
+          onValueChange={(value) => {
+            setDropdownCategorySubmenuType(value);
+            onDropdownSelect(value);
           }}
         />
-      </Grid>
-    </Grid>
+      </div>
+    </div>
   );
 };
 
