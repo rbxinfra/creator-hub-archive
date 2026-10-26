@@ -5,6 +5,20 @@ const STRING_ARG_TEST_REGEX = /{(.+?)}/;
 const STRING_ARG_REPLACE_REGEX = /{(.+?)}/g;
 const STRING_ARG_SPLIT_REGEX = /({.+?})/g;
 
+function createHTMLTranslationFragment(chunks: ReactNode[]): ReactNode {
+  // Keep a stable DOM parent when browser translation replaces text nodes.
+  // `display: contents` preserves anonymous text layout in flex/grid containers.
+  return createElement(
+    Fragment,
+    null,
+    ...chunks.map((chunk) =>
+      typeof chunk === 'string' || typeof chunk === 'number'
+        ? createElement('span', { style: { display: 'contents' } }, chunk)
+        : chunk,
+    ),
+  );
+}
+
 export const classifyArgs = (args?: {
   [key: string]: string | ReactNode;
 }): { stringArgs?: { [key: string]: string }; htmlArgs?: { [key: string]: ReactNode } } =>
@@ -112,7 +126,7 @@ export function buildHTMLTranslation(
   // No tags to process — spread into a Fragment rather than returning a plain array
   // to avoid React's missing-key-prop warning on arrays of mixed content.
   if (!Array.isArray(tags) || tags.length === 0) {
-    return createElement(Fragment, null, ...translationChunks);
+    return createHTMLTranslationFragment(translationChunks);
   }
 
   // Build a lookup keyed by opening token string (e.g. "{bold}") so we can
@@ -156,18 +170,9 @@ export function buildHTMLTranslation(
               if (tagChunk !== currentOpeningTag) {
                 currChunks.unshift(tagChunk);
               } else {
-                let htmlChunk: ReactNode = null;
-                // When children contain non-primitive React elements in an array,
-                // React performs a unique-key check and emits warnings. Wrapping
-                // mixed content in a Fragment suppresses that — see formatjs/react-intl
-                // message.tsx for the same pattern.
-                // Pure-string arrays are passed directly since no key check applies.
-                if (currChunks.every((currChunk) => typeof currChunk === 'string')) {
-                  htmlChunk = content(currChunks);
-                } else {
-                  const mergedChunk = createElement(Fragment, null, ...currChunks);
-                  htmlChunk = content(mergedChunk);
-                }
+                // Protect text even when the render function returns a Fragment.
+                // Spreading children into a Fragment also avoids missing-key warnings.
+                const htmlChunk = content(createHTMLTranslationFragment(currChunks));
 
                 // If we're at the top level push to the result; otherwise the resolved
                 // chunk becomes content for an outer tag still on the stack.
@@ -206,5 +211,5 @@ export function buildHTMLTranslation(
     }
   }
 
-  return createElement(Fragment, null, ...translatedHTML);
+  return createHTMLTranslationFragment(translatedHTML);
 }

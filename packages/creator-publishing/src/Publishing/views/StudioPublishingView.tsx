@@ -4,6 +4,7 @@ import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import type { TAgeVerificationMethod } from '../age-verification/getAgeVerificationUrl';
 import { usePublishing, type TPublishingFlowState } from '../contexts/PublishingContext';
+import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsForm from '../game-details/GameDetailsForm';
 import Invite from '../invite/Invite';
 import PublishStatus from '../status/PublishStatus';
@@ -76,6 +77,7 @@ const getStudioPublishingTitle = (
 const StudioPublishingView: FunctionComponent = () => {
   const { translateWithNamespace } = useTranslation();
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
+  const { questionnaireTreatment } = usePublishingData();
   const { onManageCollaborators, onTitleChanged, viewTransition } = host;
   const destination = getStudioPublishingDestination(state, invite !== undefined);
   const title = getStudioPublishingTitle(
@@ -123,6 +125,7 @@ const StudioPublishingView: FunctionComponent = () => {
     content = (
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
+        treatment={questionnaireTreatment}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
         usePublishOnRobloxLabel

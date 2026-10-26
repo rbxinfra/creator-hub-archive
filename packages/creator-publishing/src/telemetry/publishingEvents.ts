@@ -1,5 +1,6 @@
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import type { TPublishStatusVariant } from '../Publishing/status/PublishStatus';
+import type { TQuestionnaireTreatment } from '../Questionnaire/QuestionnaireIntro';
 
 export const PublishingPlatform = {
   CreatorHub: 'creatorHub',
@@ -93,6 +94,7 @@ export type TPublishingEventContext = {
   initialPublishState: TPublishStatusVariant;
   ageVerified: TPublishingAgeVerificationStatus;
   platform: TPublishingPlatform;
+  questionnaireTreatment?: TQuestionnaireTreatment;
 };
 
 export type PublishingTelemetryLogger = Pick<UnifiedLogger, 'logClickEvent' | 'logImpressionEvent'>;
@@ -113,6 +115,9 @@ const getCommonParameters = (context: TPublishingEventContext): Record<string, s
   initialPublishState: context.initialPublishState,
   ageVerified: String(context.ageVerified),
   platform: context.platform,
+  ...(context.questionnaireTreatment === undefined
+    ? {}
+    : { questionnaireTreatment: String(context.questionnaireTreatment) }),
 });
 
 export const logPublishingFlowStarted = (

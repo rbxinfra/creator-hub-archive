@@ -80,6 +80,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     audienceReach = null,
     statusSectionError,
     retryStatusSection,
+    questionnaireTreatment,
   } = usePublishingData();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
   const destination = getCreatorHubPublishingDestination(
@@ -211,6 +212,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     baseView = (
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
+        treatment={questionnaireTreatment}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
         actionsAlignment='Start'

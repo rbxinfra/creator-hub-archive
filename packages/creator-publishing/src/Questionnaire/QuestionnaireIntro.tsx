@@ -1,6 +1,6 @@
-import React, { type FunctionComponent, useCallback } from 'react';
-import { Button, OptionSelector } from '@rbx/foundation-ui';
-import { Locale, Translate, useLocalization } from '@rbx/intl';
+import React, { type FunctionComponent, type ReactNode, useCallback, useId, useState } from 'react';
+import { Button, OptionSelector, Radio, RadioGroup } from '@rbx/foundation-ui';
+import { Locale, Translate, useLocalization, useTranslationWithNamespace } from '@rbx/intl';
 import PublishingErrorAlert from '../Publishing/PublishingErrorAlert';
 import Link from './components/shared/Link';
 
@@ -9,8 +9,18 @@ const PUBLISHING_NAMESPACE = 'CreatorDashboard.Publishing';
 
 export type TIntroChoice = 'yes' | 'no';
 
+const questionnaireTreatments = [0, 1, 2] as const;
+
+/** Initial questionnaire experiment arm; 0 is the original intro. */
+export type TQuestionnaireTreatment = (typeof questionnaireTreatments)[number];
+
+/** Splits creators evenly across arms, so a creator sees the same arm everywhere. */
+export const getQuestionnaireTreatment = (userId: number): TQuestionnaireTreatment =>
+  questionnaireTreatments[userId % questionnaireTreatments.length];
+
 export type TQuestionnaireIntroProps = {
   choice: TIntroChoice | undefined;
+  treatment?: TQuestionnaireTreatment;
   isPublishing?: boolean;
   isAgeVerified?: boolean;
   usePublishOnRobloxLabel?: boolean;
@@ -23,8 +33,37 @@ export type TQuestionnaireIntroProps = {
   onPublish: VoidFunction;
 };
 
+const restrictedContentCategories = ['sixteenPlus', 'eighteenPlus'] as const;
+
+type TRestrictedContentCategory = (typeof restrictedContentCategories)[number];
+
+type TRestrictedContentAnswers = Partial<Record<TRestrictedContentCategory, boolean>>;
+
+const restrictedContent: Record<
+  TRestrictedContentCategory,
+  { question: ReactNode; description: ReactNode }
+> = {
+  sixteenPlus: {
+    question: (
+      <Translate translationKey='Label.RestrictedContentSixteenPlus' namespace={NAMESPACE} />
+    ),
+    description: (
+      <Translate translationKey='Description.SixteenPlusRestrictedContent' namespace={NAMESPACE} />
+    ),
+  },
+  eighteenPlus: {
+    question: (
+      <Translate translationKey='Label.RestrictedContentEighteenPlus' namespace={NAMESPACE} />
+    ),
+    description: (
+      <Translate translationKey='Description.EighteenPlusRestrictedContent' namespace={NAMESPACE} />
+    ),
+  },
+};
+
 const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
-  choice,
+  choice: selectedChoice,
+  treatment = 0,
   isPublishing = false,
   usePublishOnRobloxLabel = false,
   publishErrorKey,
@@ -35,10 +74,59 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   onPublish,
 }) => {
   const locale = useLocalization().locale ?? Locale.English;
-  const hasNoRestrictedContent = choice === 'no';
+  const { translate } = useTranslationWithNamespace(NAMESPACE);
+  const idPrefix = useId();
   const handleSelectYes = useCallback(() => onSelect('yes'), [onSelect]);
   const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
+  // shortcut: per-category answers live here, so a remount after answering "yes" shows them cleared.
+  const [answers, setAnswers] = useState<TRestrictedContentAnswers>(
+    selectedChoice === 'no' ? { sixteenPlus: false, eighteenPlus: false } : {},
+  );
+  // Leaving the questionnaire clears the choice, so clear the answers with it.
+  const [previousChoice, setPreviousChoice] = useState(selectedChoice);
+  if (previousChoice !== selectedChoice) {
+    setPreviousChoice(selectedChoice);
+    if (selectedChoice === undefined) {
+      setAnswers({});
+    }
+  }
+  // Any restricted category takes the full questionnaire; publishing needs both answered no.
+  const getChoice = (next: TRestrictedContentAnswers): TIntroChoice | undefined =>
+    restrictedContentCategories.some((category) => next[category] === true)
+      ? 'yes'
+      : restrictedContentCategories.every((category) => next[category] === false)
+        ? 'no'
+        : undefined;
+  const handleAnswer = (category: TRestrictedContentCategory, value: boolean) => {
+    const next = { ...answers, [category]: value };
+    setAnswers(next);
+    const nextChoice = getChoice(next);
+    if (nextChoice !== undefined) {
+      onSelect(nextChoice);
+    }
+  };
+  const choice = treatment === 2 ? getChoice(answers) : selectedChoice;
+  const hasNoRestrictedContent = choice === 'no';
   const isStartAligned = actionsAlignment === 'Start';
+
+  const learnMoreLink = (
+    <Link
+      href={`https://en.help.roblox.com/hc/${locale}/articles/15869919570708-Restricted-Content-Policy`}
+      target='_blank'
+      rel='noopener noreferrer'
+      variant='Inline'
+      size='Medium'
+      color='Standard'
+      underline='always'
+      isExternal={false}>
+      <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
+    </Link>
+  );
+  const categoryDescription = (category: TRestrictedContentCategory) => (
+    <span className='text-body-medium content-muted'>
+      {restrictedContent[category].description} {learnMoreLink}
+    </span>
+  );
 
   const publishDescription = hasNoRestrictedContent ? (
     <span
@@ -80,51 +168,94 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
             <PublishingErrorAlert translationKey={publishErrorKey} />
           )}
 
-          <div className='flex flex-col gap-medium'>
-            <div className='flex flex-col gap-medium'>
-              <span className='text-title-large content-emphasis'>
-                <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
-              </span>
+          {treatment === 2 ? (
+            <div className='flex flex-col gap-large'>
               <div className='flex flex-col gap-xsmall'>
-                <span className='text-title-medium content-emphasis'>
-                  <Translate translationKey='Label.RestrictedContent' namespace={NAMESPACE} />
+                <span className='text-title-large content-emphasis'>
+                  <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
                 </span>
                 <span className='text-body-medium content-muted'>
-                  <Translate translationKey='Description.RestrictedContent' namespace={NAMESPACE} />{' '}
-                  <Link
-                    href={`https://en.help.roblox.com/hc/${locale}/articles/15869919570708-Restricted-Content-Policy`}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    variant='Inline'
-                    size='Medium'
-                    color='Standard'
-                    underline='always'
-                    isExternal={false}>
-                    <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
-                  </Link>
+                  <Translate
+                    translationKey='Description.RestrictedContentAnyOfFollowing'
+                    namespace={NAMESPACE}
+                  />
                 </span>
               </div>
+              {restrictedContentCategories.map((category) => (
+                <div key={category} className='flex flex-col gap-medium'>
+                  <div className='flex flex-col gap-xsmall'>
+                    <span
+                      id={`${idPrefix}-${category}`}
+                      className='text-title-medium content-emphasis'>
+                      {restrictedContent[category].question}
+                    </span>
+                    {categoryDescription(category)}
+                  </div>
+                  <RadioGroup
+                    size='Small'
+                    aria-labelledby={`${idPrefix}-${category}`}
+                    value={answers[category] === undefined ? '' : String(answers[category])}
+                    onValueChange={(value) => handleAnswer(category, value === 'true')}>
+                    <Radio value='true' label={translate('Questionnaire.Yes')} />
+                    <Radio value='false' label={translate('Questionnaire.No')} />
+                  </RadioGroup>
+                </div>
+              ))}
             </div>
+          ) : (
+            <div className='flex flex-col gap-medium'>
+              <div className='flex flex-col gap-medium'>
+                <span className='text-title-large content-emphasis'>
+                  <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
+                </span>
+                <div className='flex flex-col gap-xsmall'>
+                  <span className='text-title-medium content-emphasis'>
+                    {treatment === 1 ? (
+                      <Translate
+                        translationKey='Label.RestrictedContentSixteenPlus'
+                        namespace={NAMESPACE}
+                      />
+                    ) : (
+                      <Translate translationKey='Label.RestrictedContent' namespace={NAMESPACE} />
+                    )}
+                  </span>
+                  <span className='text-body-medium content-muted'>
+                    {treatment === 1 ? (
+                      <Translate
+                        translationKey='Description.RestrictedContentExamples'
+                        namespace={NAMESPACE}
+                      />
+                    ) : (
+                      <Translate
+                        translationKey='Description.RestrictedContent'
+                        namespace={NAMESPACE}
+                      />
+                    )}{' '}
+                    {learnMoreLink}
+                  </span>
+                </div>
+              </div>
 
-            <div className='flex flex-col gap-small [&>button]:padding-medium [&_button:focus:not(:focus-visible)]:outline-none'>
-              <OptionSelector
-                layout='Horizontal'
-                size='Small'
-                type='Checkmark'
-                label={<Translate translationKey='Questionnaire.Yes' namespace={NAMESPACE} />}
-                isSelected={choice === 'yes'}
-                onSelect={handleSelectYes}
-              />
-              <OptionSelector
-                layout='Horizontal'
-                size='Small'
-                type='Checkmark'
-                label={<Translate translationKey='Questionnaire.No' namespace={NAMESPACE} />}
-                isSelected={choice === 'no'}
-                onSelect={handleSelectNo}
-              />
+              <div className='flex flex-col gap-small [&>button]:padding-medium [&_button:focus:not(:focus-visible)]:outline-none'>
+                <OptionSelector
+                  layout='Horizontal'
+                  size='Small'
+                  type='Checkmark'
+                  label={<Translate translationKey='Questionnaire.Yes' namespace={NAMESPACE} />}
+                  isSelected={choice === 'yes'}
+                  onSelect={handleSelectYes}
+                />
+                <OptionSelector
+                  layout='Horizontal'
+                  size='Small'
+                  type='Checkmark'
+                  label={<Translate translationKey='Questionnaire.No' namespace={NAMESPACE} />}
+                  isSelected={choice === 'no'}
+                  onSelect={handleSelectNo}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className='grow' />
         </div>

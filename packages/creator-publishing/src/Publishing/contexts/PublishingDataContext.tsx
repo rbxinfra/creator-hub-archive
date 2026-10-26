@@ -30,6 +30,10 @@ import {
 import { getPlacePublishStatusQueryOptions } from '../../queries/universesQueries';
 import { getAuthenticatedUserQueryOptions } from '../../queries/usersQueries';
 import {
+  getQuestionnaireTreatment,
+  type TQuestionnaireTreatment,
+} from '../../Questionnaire/QuestionnaireIntro';
+import {
   PublishingPlatform,
   type PublishingTelemetryLogger,
   type TPublishingAgeVerificationStatus,
@@ -94,6 +98,7 @@ export type TPublishingData = {
   /** Set when the status card cannot be shown. The checklist can still render. */
   statusSectionError?: TPublishingStatusSectionError;
   retryStatusSection?: () => Promise<void>;
+  questionnaireTreatment?: TQuestionnaireTreatment;
 };
 
 export type TPublishingStatusSectionError = 'forbidden' | 'load';
@@ -124,6 +129,7 @@ type TPublishingTelemetryWrapperProps = PropsWithChildren<{
   unifiedLoggerClient: PublishingTelemetryLogger;
   publishStatusVariant: TPublishingData['publishStatusVariant'];
   ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
+  questionnaireTreatment?: TQuestionnaireTreatment;
 }>;
 
 const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperProps> = ({
@@ -132,6 +138,7 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
   unifiedLoggerClient,
   publishStatusVariant,
   ageVerificationStatus,
+  questionnaireTreatment,
   children,
 }) => {
   const eventContext = useMemo<TPublishingEventContext | undefined>(() => {
@@ -144,8 +151,9 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
       initialPublishState: publishStatusVariant,
       ageVerified: ageVerificationStatus,
       platform,
+      questionnaireTreatment,
     };
-  }, [ageVerificationStatus, platform, publishStatusVariant, universeId]);
+  }, [ageVerificationStatus, platform, publishStatusVariant, questionnaireTreatment, universeId]);
 
   return (
     <PublishingTelemetryProvider
@@ -249,6 +257,14 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   const [authenticatedUserQuery] = useSuspenseQueries({
     queries: authenticatedUserQueryOptions,
   });
+  // A failed lookup leaves the arm unset, so the creator sees the original intro uncounted.
+  const { data: authenticatedUser, isPending: isAuthenticatedUserPending } = useQuery(
+    getAuthenticatedUserQueryOptions(),
+  );
+  const questionnaireTreatment =
+    authenticatedUser?.id === undefined
+      ? undefined
+      : getQuestionnaireTreatment(authenticatedUser.id);
 
   // Playtesters stays non-suspense so Invite can read the rejection. Studio treats a failure as
   // no playtesters. Creator Hub reports it on the status section instead of guessing that state.
@@ -329,7 +345,9 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       queryClient.invalidateQueries({
         queryKey: getPlacePublishStatusQueryOptions(rootPlaceId).queryKey,
       }),
-      queryClient.invalidateQueries({ queryKey: getPlaytestersQueryKey(universeId) }),
+      queryClient.invalidateQueries({
+        queryKey: getPlaytestersQueryKey(universeId),
+      }),
     ]);
   }, [queryClient, rootPlaceId, universeId]);
   const statusErrors = [
@@ -374,6 +392,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       hasContentRating,
       statusSectionError,
       retryStatusSection,
+      questionnaireTreatment,
     }),
     [
       ageVerification,
@@ -388,6 +407,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       isGroupMemberNotOwner,
       platform,
       publishStatusVariant,
+      questionnaireTreatment,
       retryStatusSection,
       statusSectionError,
       thumbnailIds,
@@ -404,7 +424,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
     (platform === PublishingPlatform.CreatorHub && isPublishStatusPending) ||
     isPlaytestersPending ||
     isExperienceGenrePending ||
-    isAudienceReachPending
+    isAudienceReachPending ||
+    isAuthenticatedUserPending
   ) {
     return null;
   }
@@ -434,7 +455,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}
       publishStatusVariant={publishStatusVariant}
-      ageVerificationStatus={ageVerification.status}>
+      ageVerificationStatus={ageVerification.status}
+      questionnaireTreatment={questionnaireTreatment}>
       <PublishingDataContext.Provider value={publishingData}>
         {children}
       </PublishingDataContext.Provider>
