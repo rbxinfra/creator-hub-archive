@@ -90,7 +90,7 @@ import {
   getArchiveToastMessage,
 } from '../utils/archiveToast';
 import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
-import { setPendingSpamChangeToast } from '../utils/spamToast';
+import { getSpamChangeMessage, setPendingSpamChangeToast } from '../utils/spamToast';
 import { updateTicketDetailCache } from '../utils/updateTicketDetailCache';
 import TicketActionsMenu from './TicketActionsMenu';
 import TicketTranslationButton from './TicketTranslationButton';
@@ -1241,10 +1241,16 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     ticket?.summary?.isPotentialSpam === true &&
     ticket.summary.status !== TicketStatus.Archived;
 
-  // The ticket leaves the list this page came from, so return to the list it now belongs
-  // in, which shows the toast after navigating.
+  const [notSpamToastId, setNotSpamToastId] = useState(0);
+  const handleNotSpamToastClose = useCallback(() => setNotSpamToastId(0), []);
+
   const handleSpamChange = useCallback(
     (change: PlayerSupportSpamChange) => {
+      if (change === PlayerSupportSpamChange.MarkedAsNotSpam) {
+        void refetch();
+        setNotSpamToastId((previous) => previous + 1);
+        return;
+      }
       setPendingSpamChangeToast(change);
       const routeUniverseId = typeof router.query.id === 'string' ? router.query.id : '';
       const tabQuery =
@@ -1253,7 +1259,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
         `/dashboard/creations/experiences/${routeUniverseId}/player-support${tabQuery}`,
       );
     },
-    [router],
+    [refetch, router],
   );
 
   const { mutate: markAsNotSpam, isPending: isMarkingAsNotSpam } = useSpamOverrideMutation({
@@ -1485,6 +1491,16 @@ const TicketDetailsPage: React.FunctionComponent = () => {
           />
         </div>
       </div>
+      {notSpamToastId > 0 && (
+        <Snackbar
+          key={notSpamToastId}
+          title={getSpamChangeMessage(translate, PlayerSupportSpamChange.MarkedAsNotSpam, 1)}
+          className={ARCHIVE_TOAST_CLASS}
+          shouldAutoDismiss
+          autoDismissDurationMs={ARCHIVE_TOAST_LIFETIME_MS}
+          onClose={handleNotSpamToastClose}
+        />
+      )}
     </div>
   );
 };
