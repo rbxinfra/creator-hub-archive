@@ -52,9 +52,18 @@ const DATE_RANGE_PRESET_OPTIONS: ServerLogDateRangePreset[] = [
 export interface ServerLogsListProps {
   placeId?: number;
   jobId?: string;
+  createTime?: Date;
+  terminateTime?: Date;
+  serverTimesReady: boolean;
 }
 
-const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({ placeId, jobId }) => {
+const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({
+  placeId,
+  jobId,
+  createTime,
+  terminateTime,
+  serverTimesReady,
+}) => {
   const { translateWithNamespace } = useTranslation();
   const { open: openStudio, dialog: studioDialog } = useStudio();
   const { ready: structuredStackTracesReady, value: structuredStackTracesEnabled } = useFlag(
@@ -136,6 +145,11 @@ const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({ placeId, jobId
         }
         break;
       case 'all':
+        dateRange = {
+          min: createTime,
+          max: terminateTime,
+        };
+        break;
       default:
         // Leave undefined
         break;
@@ -146,7 +160,7 @@ const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({ placeId, jobId
       search,
       dateRange,
     };
-  }, [severityOption, debouncedSearch, dateRangeSelection]);
+  }, [severityOption, debouncedSearch, dateRangeSelection, createTime, terminateTime]);
 
   const handleSeverityChange = useCallback((value: string) => {
     const option = LOG_SEVERITY_FILTER_OPTIONS.find((o) => o === value);
@@ -156,11 +170,21 @@ const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({ placeId, jobId
     setSeverityOption(option);
   }, []);
 
-  const { data, fetchNextPage, hasNextPage, isLoading, isError } = useGameServerLogs({
+  const logsQueryEnabled = dateRangeSelection.preset !== 'all' || serverTimesReady;
+
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isLoading: isQueryLoading,
+    isError,
+  } = useGameServerLogs({
     placeId,
     jobId,
     filter: logFilter,
+    enabled: logsQueryEnabled,
   });
+  const isLoading = isQueryLoading || !logsQueryEnabled;
 
   const logs = useMemo(() => data?.pages.flatMap((page) => page.logs) ?? [], [data]);
 

@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useState, useEffect, useMemo } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   IconButton,
@@ -23,72 +22,28 @@ import type { User } from '@modules/clients/users';
 import usersClient from '@modules/clients/users';
 import { getUserUrl } from '@modules/miscellaneous/urls/www';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { POLLING_CONSTANTS } from '../../constants';
-import useGameServers from '../../hooks/useGameServers';
-import { seedServerSummary } from '../../hooks/useServerSummary';
 import { useServerType } from '../../providers/ServerTypeContext';
 import styles from './ServerPlayersList.module.css';
 
 export interface ServerPlayersListProps {
-  placeId?: number;
-  jobId?: string;
+  playerIds: number[] | null;
+  gameServersError: Error | null;
 }
 
-const arePlayerIdsEqual = (a: number[] | null, b: number[] | null): boolean => {
-  if (a === b) {
-    return true;
-  }
-  if (!a || !b || a.length !== b.length) {
-    return false;
-  }
-  const set = new Set(a);
-  return b.every((id) => set.has(id));
-};
-
-const ServerPlayersList: FunctionComponent<ServerPlayersListProps> = ({ placeId, jobId }) => {
+const ServerPlayersList: FunctionComponent<ServerPlayersListProps> = ({
+  playerIds,
+  gameServersError,
+}) => {
   const { translate } = useTranslation();
-  const { fetchGameServers, error: gameServersError } = useGameServers();
-  const { serverType, setServerType } = useServerType();
+  const { serverType } = useServerType();
   const { gameDetails } = useCurrentGame();
-  const queryClient = useQueryClient();
   const universeId = gameDetails?.id;
 
-  const [playerIds, setPlayerIds] = useState<number[] | null>(null);
   const [users, setUsers] = useState<User[] | null>(null);
   const [usersError, setUsersError] = useState<Error | null>(null);
   const [search, setSearch] = useState('');
   const [menuOpenUserId, setMenuOpenUserId] = useState<number | null>(null);
   const [snackbar, setSnackbar] = useState<'success' | 'error' | null>(null);
-
-  const fetchPlayerIds = useCallback(async () => {
-    if (!placeId || !jobId) {
-      return;
-    }
-
-    const serversResponse = await fetchGameServers(placeId, undefined, { search: jobId });
-
-    if (serversResponse && serversResponse.length > 0) {
-      const server = serversResponse[0];
-      const nextPlayerIds = server.playerIds;
-      setPlayerIds((prev) => (arePlayerIdsEqual(prev, nextPlayerIds) ? prev : nextPlayerIds));
-      setServerType(server.serverType);
-      // header reads useServerSummary; keep that cache warm on deep link / tab fetch
-      if (universeId !== undefined) {
-        seedServerSummary(
-          queryClient,
-          { universeId, placeId, jobId },
-          {
-            jobId: server.jobId,
-            serverType: server.serverType,
-            status: server.status,
-            isShutdown: server.isShutdown,
-          },
-        );
-      }
-    } else if (serversResponse) {
-      setPlayerIds((prev) => prev ?? []);
-    }
-  }, [fetchGameServers, jobId, placeId, queryClient, setServerType, universeId]);
 
   const fetchUsers = useCallback(async () => {
     if (playerIds === null) {
@@ -108,24 +63,6 @@ const ServerPlayersList: FunctionComponent<ServerPlayersListProps> = ({ placeId,
       setUsersError(err instanceof Error ? err : new Error('Failed to fetch users'));
     }
   }, [playerIds]);
-
-  // defer to next tick so setState inside fetchPlayerIds isn't synchronous in the effect body
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void fetchPlayerIds();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [fetchPlayerIds]);
-
-  useEffect(() => {
-    if (!placeId) {
-      return undefined;
-    }
-    const interval = setInterval(() => {
-      void fetchPlayerIds();
-    }, POLLING_CONSTANTS.INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [fetchPlayerIds, placeId]);
 
   // defer to next tick so setState inside fetchUsers isn't synchronous in the effect body
   useEffect(() => {
@@ -251,7 +188,7 @@ const ServerPlayersList: FunctionComponent<ServerPlayersListProps> = ({ placeId,
                           <MenuItem
                             value='remove'
                             title={translate('ServerDetailsPage.PlayerRemoveFromServer')}
-                            onSelect={() => void handleEvictUser(user.id ?? 0)}
+                            onSelect={() => handleEvictUser(user.id ?? 0)}
                           />
                         </Menu>
                       </PopoverContent>

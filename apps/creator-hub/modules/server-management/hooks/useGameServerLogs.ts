@@ -107,6 +107,7 @@ type UseGameServerLogsParams = {
   orderBy?: string;
   pageSize?: number;
   filter?: GameServerLogFilters;
+  enabled?: boolean;
 };
 
 const useGameServerLogs = ({
@@ -116,6 +117,7 @@ const useGameServerLogs = ({
   orderBy = 'message_timestamp desc',
   pageSize = LOGS_QUERY_CONSTANTS.DEFAULT_PAGE_SIZE,
   filter,
+  enabled = true,
 }: UseGameServerLogsParams) => {
   const { gameDetails } = useCurrentGame();
   const universeId = gameDetails?.id;
@@ -159,7 +161,7 @@ const useGameServerLogs = ({
     getNextPageParam: (lastPage) => lastPage?.nextPageToken,
     retry: LOGS_QUERY_CONSTANTS.DEFAULT_RETRIES,
     staleTime: LOGS_QUERY_CONSTANTS.DEFAULT_STALE_TIME_MS,
-    enabled: !!universeId && !!placeId && !!jobId,
+    enabled: enabled && !!universeId && !!placeId && !!jobId,
   });
 };
 
