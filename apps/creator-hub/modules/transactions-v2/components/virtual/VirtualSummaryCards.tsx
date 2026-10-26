@@ -21,28 +21,11 @@ interface SummaryCardProps {
   value: string;
   isLoading?: boolean;
   withRobuxIcon?: boolean;
-  withInfoIcon?: boolean;
 }
 
-const SummaryCard: FC<SummaryCardProps> = ({
-  title,
-  value,
-  isLoading,
-  withRobuxIcon,
-  withInfoIcon,
-}) => (
+const SummaryCard: FC<SummaryCardProps> = ({ title, value, isLoading, withRobuxIcon }) => (
   <div className='bg-shift-200 radius-medium flex flex-col [flex:1_0_200px] min-width-[200px] padding-large gap-small'>
-    <div className='flex items-center gap-small'>
-      <span className='text-title-medium content-default'>{title}</span>
-      {withInfoIcon && !isLoading && (
-        <Icon
-          name='icon-regular-circle-i'
-          size='Small'
-          className='content-muted'
-          aria-hidden='true'
-        />
-      )}
-    </div>
+    <span className='text-title-medium content-default'>{title}</span>
     {isLoading ? (
       <SummaryValueSkeleton />
     ) : (
@@ -106,7 +89,6 @@ const VirtualSummaryCards: FC<VirtualSummaryCardsProps> = ({ totals, isLoading =
         value={formatRobux(totals?.revenueRobux, activeLocale)}
         isLoading={loading}
         withRobuxIcon
-        withInfoIcon
       />
       <SummaryCard
         title={labels.expenses}
@@ -124,7 +106,6 @@ const VirtualSummaryCards: FC<VirtualSummaryCardsProps> = ({ totals, isLoading =
         value={formatRobux(totals?.pendingRobux, activeLocale)}
         isLoading={loading}
         withRobuxIcon
-        withInfoIcon
       />
     </section>
   );

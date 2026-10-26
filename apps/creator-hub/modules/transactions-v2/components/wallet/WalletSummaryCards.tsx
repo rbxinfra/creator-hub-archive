@@ -33,7 +33,6 @@ const WalletSummaryCards: FC<WalletSummaryCardsProps> = ({ totals, isLoading = f
           totals?.incomingAmount?.currency ?? 'USD',
           activeLocale,
         ),
-        withInfoIcon: true,
       },
       {
         key: 'outgoing',

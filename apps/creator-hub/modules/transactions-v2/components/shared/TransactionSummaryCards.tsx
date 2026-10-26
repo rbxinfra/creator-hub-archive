@@ -1,12 +1,10 @@
 import type { FC } from 'react';
-import { Icon } from '@rbx/foundation-ui';
 import { SummaryValueSkeleton } from './TransactionSkeletons';
 
 export interface TransactionSummaryItem {
   key: string;
   label: string;
   value: string;
-  withInfoIcon?: boolean;
 }
 
 export interface TransactionSummaryCardsProps {
@@ -28,17 +26,7 @@ const TransactionSummaryCards: FC<TransactionSummaryCardsProps> = ({
       <div
         key={item.key}
         className='flex min-width-[200px] flex-col gap-small bg-shift-200 padding-large radius-medium [flex:1_0_200px]'>
-        <div className='flex items-center gap-small'>
-          <span className='text-title-medium content-default'>{item.label}</span>
-          {item.withInfoIcon && !isLoading && (
-            <Icon
-              name='icon-regular-circle-i'
-              size='Small'
-              className='content-muted'
-              aria-hidden='true'
-            />
-          )}
-        </div>
+        <span className='text-title-medium content-default'>{item.label}</span>
         {isLoading ? (
           <SummaryValueSkeleton />
         ) : (
