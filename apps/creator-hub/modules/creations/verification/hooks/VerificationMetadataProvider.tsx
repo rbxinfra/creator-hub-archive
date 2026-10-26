@@ -10,31 +10,34 @@ import usersClient from '@modules/clients/users';
 import VerificationMetadataContext from './VerificationMetadataContext';
 
 const VerificationMetadataProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
-  const { user } = useAuthentication();
+  const { status, user } = useAuthentication();
+  const userId = status === 'success' ? user?.id : undefined;
 
   const { data: creationAccessMetadata } = useQuery({
-    queryKey: ['creations', 'creationAccess'],
+    queryKey: ['creations', 'creationAccess', userId],
     queryFn: () => marketplaceSalesClient.checkCreationAccess(),
+    enabled: userId != null,
   });
 
   const { data: verifiedAgeData } = useQuery({
-    queryKey: ['creations', 'verifiedAge'],
+    queryKey: ['creations', 'verifiedAge', userId],
     queryFn: () => ageVerificationClient.isUserAgeVerified(),
+    enabled: userId != null,
   });
 
   const { data: ageBracket } = useQuery({
-    queryKey: ['creations', 'ageBracket'],
+    queryKey: ['creations', 'ageBracket', userId],
     queryFn: () => usersClient.getAgeBracket(),
+    enabled: userId != null,
   });
 
   const { data: userSubscription } = useQuery({
-    queryKey: ['creations', 'userSubscription', user?.id],
-    queryFn:
-      user?.id != null ? () => premiumfeaturesClient.getUserSubscription(user.id) : skipToken,
+    queryKey: ['creations', 'userSubscription', userId],
+    queryFn: userId != null ? () => premiumfeaturesClient.getUserSubscription(userId) : skipToken,
   });
 
   const { data: blackbirdSubscription } = useQuery({
-    queryKey: ['creations', 'blackbirdSubscription'],
+    queryKey: ['creations', 'blackbirdSubscription', userId],
     queryFn: async () => {
       const response = await subscriptionsClient.listSubscriptions({
         productType: ProductType.Blackbird,
@@ -43,6 +46,7 @@ const VerificationMetadataProvider: FunctionComponent<React.PropsWithChildren> =
       });
       return response?.subscriptions?.[0] ?? undefined;
     },
+    enabled: userId != null,
   });
 
   const providerValue = useMemo(
