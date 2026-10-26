@@ -285,6 +285,7 @@ export const RAQIV2PredefinedWarningTranslationKey: Record<
     'Warning.NoUnvalidatedData',
     TranslationNamespace.ImmersiveAdsAnalytics,
   ),
+  // TODO(yukih@20261023): replace with the new key when isClientSessionsEnabled is deprecated
   [RAQIV2PredefinedWarnings.ClientCrashRateNoisyData]: translationKey(
     'Warning.ClientCrashRateNoisyData',
     TranslationNamespace.Analytics,

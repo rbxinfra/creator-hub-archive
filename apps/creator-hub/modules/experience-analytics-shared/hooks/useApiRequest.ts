@@ -1,15 +1,11 @@
 'use memo';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { captureException } from '@sentry/nextjs';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
-import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
-import { isRAQIQueryError } from '@modules/clients/analytics';
 import { getResponseFromError } from '@modules/clients/utils';
 import { HttpStatusCodes } from '@modules/miscellaneous/common';
-import { isAceDagExecutionError } from '../utils/AceDagExecutionError';
 import { isRAQIV2LoadingException } from '../utils/RAQIV2InternalException';
-import { RAQIV2ValidationError } from '../utils/validateRAQIV2Request';
+import reportAnalyticsRequestError from './reportAnalyticsRequestError';
 
 type TMakeRequest<ResponseType> = () => Promise<ResponseType>;
 
@@ -39,13 +35,6 @@ enum RequestAbortedReason {
 }
 
 const forbiddenStatusCode: number = HttpStatusCodes.FORBIDDEN;
-
-/**
- * Match `FetchError` by `name`, not `instanceof`: generated clients re-export
- * that class from possibly duplicate `@rbx/clients-core` copies (`getResponseFromError`).
- */
-const isFetchError = (error: unknown): boolean =>
-  error instanceof Error && error.name === 'FetchError';
 
 const callRequest = <ResponseType>(
   makeRequest: TMakeRequest<ResponseType>,
@@ -135,76 +124,12 @@ const useApiRequest = <ResponseType>(
           setError(e);
         }
 
-        const resErr = getResponseFromError(e);
-        if (resErr) {
-          const errorCode = resErr?.status ?? 500;
+        const responseError = getResponseFromError(e);
+        if (responseError) {
+          const errorCode = responseError.status ?? 500;
           setUserForbidden(errorCode === forbiddenStatusCode);
-        } else if (e instanceof RAQIV2ValidationError) {
-          // NOTE(gperkins@20251202): This happens when a request is invalid
-          // (e.g. unsupported filter/breakdown dimension or granularity)
-          // This is somewhat commonplace in e.g. custom dashboards,
-          // where metrics with different supported dimensions are used on a single page.
-          // UI-facing message is picked by genericChartStateToChartAbnormalState.
-          //
-          // TODO(gperkins@20251202): DSA-5144: Handle the various errors more specifically in the UI
-        } else if (isRAQIQueryError(e)) {
-          // UI-facing message is picked by genericChartStateToChartAbnormalState;
-          // we only log to Sentry here. Tags stay bounded-cardinality (safe to
-          // aggregate); identifiers go on `extra`.
-          //
-          // `raqiValidationField` is the bounded classifier for validation
-          // failures: its values are exactly the members of
-          // `RAQIQueryValidationField` (handful of short strings) plus `'none'`
-          // when the backend didn't attribute the failure to a specific field.
-          // This replaces a prior per-case boolean tag; new validation variants
-          // get coverage for free when the proto enum grows.
-          captureException(e, {
-            tags: {
-              module: 'analytics',
-              errorType: 'RAQIQueryError',
-              raqiQueryErrorCode: e.code,
-              raqiQueryErrorCodeKnown: e.isKnownCode,
-              raqiValidationField: e.validationDetails?.field ?? 'none',
-            },
-            extra: {
-              operationPath: e.operationPath,
-              backendMessage: e.message,
-              validationDetails: e.validationDetails,
-            },
-          });
-        } else if (isAceDagExecutionError(e)) {
-          const limitKind = e.context?.complexity?.kind;
-          // Known ACE DAG execution failure (computed metric, variant fanout,
-          // TopN / rank, L7 smoothing, or the generic base for callers that
-          // don't specialize). The chart abnormal-state mapper renders
-          // ACE-specific copy; Sentry gets structured fields for triage. Tags
-          // stay bounded-cardinality (safe to aggregate); identifiers go on
-          // `extra`. `errorType` and `aceLimitKind` are bounded fields that
-          // keep the ACE failure kinds distinguishable in Sentry.
-          captureException(e, {
-            tags: {
-              module: 'analytics',
-              errorType: e.name,
-              aceErrorCode: e.code ?? 'none',
-              aceErrorSeverity: e.severity ?? 'none',
-              aceLimitKind: limitKind ?? 'none',
-            },
-            extra: {
-              operationId: e.operationId,
-              nodeId: e.nodeId,
-              suggestion: e.suggestion,
-              backendMessage: e.message,
-              context: e.rawContext,
-            },
-          });
-        } else if (isFetchError(e)) {
-          // Network error - already logged by SentryMiddleware.onError
-          // (It may have been ignored due to the ignoreErrors list in init.ts)
-          // We already set the error state and there is no additional logging needed
-        } else {
-          // This is some remaining unknown issue and we probably want to hear about it
-          logAnalyticsError('Unknown useApiRequest Error:', e);
         }
+        reportAnalyticsRequestError(e);
       }
     };
     void updateStateFromRequest();

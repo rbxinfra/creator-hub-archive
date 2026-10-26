@@ -31,7 +31,7 @@ const RAQIV2PredefinedSurfaceBody = ({
         const { ineligibleMessage } = eligibility;
         return [
           <Grid item key='ineligibleMessage'>
-            <Typography>{translate(ineligibleMessage)}</Typography>
+            <Typography>{translate(ineligibleMessage.key)}</Typography>
           </Grid>,
         ];
       }

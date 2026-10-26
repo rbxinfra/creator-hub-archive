@@ -329,9 +329,14 @@ export type TabbedRAQIV2PageTabConfig<TTab extends string> = CreatorAnalyticsPag
   description?: RAQIV2PageDescriptionSpec;
 };
 
+export type RAQIV2IneligibleMessage = {
+  key: TranslationKey;
+  link?: string;
+};
+
 export type RAQIV2PageEligibilityConfig = {
   checkerType: RAQIV2EligibilityChecker;
-  ineligibleMessage: TranslationKey;
+  ineligibleMessage: RAQIV2IneligibleMessage;
   ignorePreControlComponents: boolean;
 };
 

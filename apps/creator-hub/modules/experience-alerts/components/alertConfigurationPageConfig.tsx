@@ -49,10 +49,9 @@ const alertDocLink: AnalyticsDocLink = '/docs/production/analytics/alerts';
  */
 const alertsTabEligibility: RAQIV2PageEligibilityConfig = {
   checkerType: RAQIV2EligibilityChecker.ManageAlerts,
-  ineligibleMessage: translationKey(
-    'Message.PermissionDenied',
-    TranslationNamespace.ExperienceAlerts,
-  ),
+  ineligibleMessage: {
+    key: translationKey('Message.PermissionDenied', TranslationNamespace.ExperienceAlerts),
+  },
   ignorePreControlComponents: true,
 };
 
@@ -115,10 +114,12 @@ function getAlertConfigurationPageConfig(
     docLinks: [alertDocLink],
     eligibility: {
       checkerType: RAQIV2EligibilityChecker.PerformanceMonitoring,
-      ineligibleMessage: translationKey(
-        'Message.PerformanceNotEnrolled',
-        TranslationNamespace.ExperienceAlerts,
-      ),
+      ineligibleMessage: {
+        key: translationKey(
+          'Message.PerformanceNotEnrolled',
+          TranslationNamespace.ExperienceAlerts,
+        ),
+      },
       ignorePreControlComponents: true,
     },
     tabOrder: [AlertConfigurationPageTab.Alerts, AlertConfigurationPageTab.Analytics],
@@ -129,7 +130,9 @@ function getAlertConfigurationPageConfig(
         label: translationKey('Heading.Alerts', TranslationNamespace.Navigation),
         filterDimensions: [],
         breakdownDimensions: [],
-        timeRangeOptions: { type: 'None' } as const satisfies AnalyticsPageConfigDateOptions,
+        timeRangeOptions: {
+          type: 'None',
+        } as const satisfies AnalyticsPageConfigDateOptions,
         surfaceAnnotationOptions: {
           supportedAnnotationTypes: [],
           defaultAnnotationTypes: [],
@@ -189,10 +192,9 @@ function getAlertConfigurationPageConfig(
         endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,
         eligibility: {
           checkerType: RAQIV2EligibilityChecker.ViewAnalytics,
-          ineligibleMessage: translationKey(
-            'Message.PermissionDenied',
-            TranslationNamespace.ExperienceAlerts,
-          ),
+          ineligibleMessage: {
+            key: translationKey('Message.PermissionDenied', TranslationNamespace.ExperienceAlerts),
+          },
           ignorePreControlComponents: true,
         },
         body: [

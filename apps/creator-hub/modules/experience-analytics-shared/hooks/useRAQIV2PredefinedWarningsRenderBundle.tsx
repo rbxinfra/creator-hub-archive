@@ -4,7 +4,9 @@ import type { ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import { addDays } from '@rbx/core';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { useFlag } from '@rbx/flags';
 import { InfoOutlinedIcon, WarningIcon } from '@rbx/ui';
+import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
@@ -35,6 +37,11 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
   const locale = useLocale();
   const { startDate, endDate } = useAnalyticsCurrentDateRangeBundle();
   const { id: universeId } = useUniverseResource();
+  const { ready: isClientSessionsReady, value: isClientSessionsEnabledValue } = useFlag(
+    isClientSessionsEnabledFlag,
+    { universeId },
+  );
+  const isClientSessionsEnabled = isClientSessionsReady && isClientSessionsEnabledValue;
 
   return useMemo(() => {
     if (!translationDependenciesReady) {
@@ -75,7 +82,50 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
               {translate(RAQIV2PredefinedWarningTranslationKey[warning])}
             </span>
           );
-        case RAQIV2PredefinedWarnings.ClientCrashRateNoisyData:
+        case RAQIV2PredefinedWarnings.ClientCrashRateNoisyData: {
+          const errorReportsLink = (chunks: ReactNode) => (
+            <Link
+              href={creatorHub.dashboard.getAnalyticsErrorsUrls(universeId)}
+              color='inherit'
+              underline='always'>
+              {chunks}
+            </Link>
+          );
+          const sessionBrowserLink = (chunks: ReactNode) => (
+            <Link
+              href={creatorHub.dashboard.getClientSessionsUrl(universeId, 'Crashed')}
+              color='inherit'
+              underline='always'>
+              {chunks}
+            </Link>
+          );
+          const warningText = isClientSessionsEnabled
+            ? translateHTML(
+                translationKey(
+                  'Warning.ClientCrashRateNoisyDataWithSessions',
+                  TranslationNamespace.Analytics,
+                ),
+                [
+                  {
+                    opening: 'errorReportsLinkStart',
+                    closing: 'errorReportsLinkEnd',
+                    content: errorReportsLink,
+                  },
+                  {
+                    opening: 'sessionBrowserLinkStart',
+                    closing: 'sessionBrowserLinkEnd',
+                    content: sessionBrowserLink,
+                  },
+                ],
+              )
+            : translateHTML(RAQIV2PredefinedWarningTranslationKey[warning], [
+                {
+                  opening: 'linkStart',
+                  closing: 'linkEnd',
+                  content: errorReportsLink,
+                },
+              ]);
+
           return (
             <span key={warning}>
               <WarningIcon
@@ -83,24 +133,10 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
                 color='inherit'
                 className='[margin-right:5px] text-align-y-bottom'
               />
-              {translateHTML(RAQIV2PredefinedWarningTranslationKey[warning], [
-                {
-                  opening: 'linkStart',
-                  closing: 'linkEnd',
-                  content(chunks) {
-                    return (
-                      <Link
-                        href={creatorHub.dashboard.getAnalyticsErrorsUrls(universeId)}
-                        color='inherit'
-                        underline='always'>
-                        {chunks}
-                      </Link>
-                    );
-                  },
-                },
-              ])}
+              {warningText}
             </span>
           );
+        }
         // NOTE(shumingxu, 07/27/2024): No other use case for now in the future as we get more
         // chart warnings we can potentially modify this to a generic configuration and switch
         // based on warning renderer. But seems fine for now considering this is the only use case.
@@ -190,6 +226,7 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
     startDate,
     tabQueryParams.tab,
     timeSeriesAnnotations,
+    isClientSessionsEnabled,
     translate,
     translateHTML,
     translationDependenciesReady,

@@ -108,10 +108,12 @@ const getPerformancePageConfig = (
     docLinks: [performanceDocLink],
     eligibility: {
       checkerType: RAQIV2EligibilityChecker.PerformanceMonitoring,
-      ineligibleMessage: translationKey(
-        'Message.PerformanceChartsNoPermission',
-        TranslationNamespace.Analytics,
-      ),
+      ineligibleMessage: {
+        key: translationKey(
+          'Message.PerformanceChartsNoPermission',
+          TranslationNamespace.Analytics,
+        ),
+      },
       ignorePreControlComponents: true,
     },
     preControlCharts: [
@@ -193,7 +195,10 @@ const getPerformancePageConfig = (
           ],
           constraints: {
             [RAQIV2MetricGranularity.OneMinute]: [
-              { type: 'duration', maxDurationMs: performanceMinutelyMaxRangeMs },
+              {
+                type: 'duration',
+                maxDurationMs: performanceMinutelyMaxRangeMs,
+              },
             ],
           },
         },
@@ -256,7 +261,10 @@ const getPerformancePageConfig = (
           ],
           constraints: {
             [RAQIV2MetricGranularity.OneMinute]: [
-              { type: 'duration', maxDurationMs: performanceMinutelyMaxRangeMs },
+              {
+                type: 'duration',
+                maxDurationMs: performanceMinutelyMaxRangeMs,
+              },
             ],
           },
         },

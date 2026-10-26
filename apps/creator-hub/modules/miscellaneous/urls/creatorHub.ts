@@ -297,8 +297,12 @@ export const dashboard = {
     const query = params.toString();
     return `${getServerManagementBaseUrl(universeId, isObservabilityRoute)}/${placeId}/servers/${jobId}/details${query ? `?${query}` : ''}`;
   },
-  getClientSessionsUrl: (universeId: number) =>
-    `/dashboard/creations/experiences/${universeId}/observability/client-sessions`,
+  getClientSessionsUrl: (universeId: number, exitReason?: string) => {
+    const path = `/dashboard/creations/experiences/${universeId}/observability/client-sessions`;
+    return exitReason === undefined
+      ? path
+      : `${path}?filter_ExitReason=${encodeURIComponent(exitReason)}`;
+  },
   getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>
     `/dashboard/creations/experiences/${universeId}/observability/client-sessions/${sessionId}`,
   getPlayerSupportUrl: (universeId: number, playerSupportId?: string) =>

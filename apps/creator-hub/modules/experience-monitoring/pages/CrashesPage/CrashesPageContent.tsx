@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { useMemo, type FC } from 'react';
 import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
@@ -12,6 +12,7 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { analyticsCrashesNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
+import { useExperienceAnalyticsGameDetails } from '@modules/experience-analytics-shared/context/ExperienceAnalyticsGameDetailsProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import RAQIV2EligibilityChecker from '@modules/experience-analytics-shared/types/RAQIV2EligibilityChecker';
 import {
@@ -20,13 +21,38 @@ import {
   type AnalyticsPageConfigAnnotationOptions,
   type AnalyticsPageConfigDateOptions,
   type CreatorAnalyticsUntabbedPageConfig,
+  type RAQIV2IneligibleMessage,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import CrashDumpsClientProvider from '../../components/crashes/CrashDumpsClientProvider';
 import ServerMemoryDumpsContent from '../../components/crashes/ServerMemoryDumpsContent';
 import ServerMemoryDumpsDataProvider from '../../components/crashes/ServerMemoryDumpsDataProvider';
+
+const performanceChartsNoPermissionMessage: RAQIV2IneligibleMessage = {
+  key: translationKey('Message.PerformanceChartsNoPermission', TranslationNamespace.Analytics),
+};
+
+const crashesNotEnrolledMessageKey = translationKey(
+  'Message.CrashesNotEnrolledServerManagement',
+  TranslationNamespace.Analytics,
+);
+
+export const getCrashesIneligibleMessage = (
+  universeId: number,
+  rootPlaceId: number,
+): RAQIV2IneligibleMessage => {
+  if (universeId <= 0 || rootPlaceId <= 0) {
+    return performanceChartsNoPermissionMessage;
+  }
+
+  return {
+    key: crashesNotEnrolledMessageKey,
+    link: dashboard.getServerManagementServersUrl(universeId, String(rootPlaceId)),
+  };
+};
 
 const crashesPageConfig: CreatorAnalyticsUntabbedPageConfig = {
   mode: CreatorAnalyticsPageMode.Untabbed,
@@ -38,10 +64,9 @@ const crashesPageConfig: CreatorAnalyticsUntabbedPageConfig = {
   docLinks: ['/docs/production/analytics/performance#server-charts'],
   eligibility: {
     checkerType: RAQIV2EligibilityChecker.PerformanceMonitoring,
-    ineligibleMessage: translationKey(
-      'Message.PerformanceChartsNoPermission',
-      TranslationNamespace.Analytics,
-    ),
+    ineligibleMessage: {
+      key: translationKey('Message.PerformanceChartsNoPermission', TranslationNamespace.Analytics),
+    },
     ignorePreControlComponents: true,
   },
   resourceTypes: [RAQIV2ChartResourceType.Universe],
@@ -123,6 +148,18 @@ const crashesPageConfig: CreatorAnalyticsUntabbedPageConfig = {
 };
 const CrashesPageContent: FC = () => {
   const { isLoading: isResourceLoading } = useUniverseResource();
+  const { universeId, rootPlaceId } = useExperienceAnalyticsGameDetails();
+  const config = useMemo(
+    () => ({
+      ...crashesPageConfig,
+      eligibility: {
+        checkerType: RAQIV2EligibilityChecker.PerformanceMonitoring,
+        ignorePreControlComponents: true,
+        ineligibleMessage: getCrashesIneligibleMessage(universeId, rootPlaceId),
+      },
+    }),
+    [rootPlaceId, universeId],
+  );
 
   if (isResourceLoading) {
     return <PageLoading />;
@@ -130,7 +167,7 @@ const CrashesPageContent: FC = () => {
 
   return (
     <CrashDumpsClientProvider>
-      <CreatorAnalyticsLayout config={crashesPageConfig} />
+      <CreatorAnalyticsLayout config={config} />
     </CrashDumpsClientProvider>
   );
 };
