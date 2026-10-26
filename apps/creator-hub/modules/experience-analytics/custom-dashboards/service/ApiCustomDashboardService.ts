@@ -1,4 +1,7 @@
-import { backendDocumentHasUpperSnakeAggregationVariants } from '../backendContract';
+import {
+  backendDocumentHasUpperSnakeAggregationVariants,
+  getBackendDocumentSchemaVersion,
+} from '../backendContract';
 import {
   type DashboardCapabilities,
   parseDashboardCapabilities,
@@ -195,6 +198,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
   ): boolean {
     return (
       this.repairLegacyDocumentsOnRead &&
+      getBackendDocumentSchemaVersion(dashboard.document) !== 3 &&
       !this.legacyDocumentRepairUnavailable &&
       !this.legacyDocumentRepairAttempted.has(tokenKey(universeId, document.id)) &&
       document.status === 'published' &&

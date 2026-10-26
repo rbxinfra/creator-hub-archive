@@ -13,6 +13,7 @@ import {
   type ComputedMetric,
   type ComputedMetricSource,
 } from '@modules/experience-analytics-shared/types/ComputedMetric';
+import { getStableVariantKey } from '@modules/experience-analytics-shared/utils/metricVariant';
 import { resolveCustomDashboardSupportedAnnotationTypes } from './constants/customDashboardSurfaceAnnotationOptions';
 import { CustomDashboardValidationError } from './errors';
 import {
@@ -474,12 +475,39 @@ function readRawVariantSelection(
 
 function fromProtoVariantSelections(
   raw: unknown,
+  schemaVersion: BackendDocumentSchemaVersion,
 ): ReadonlyArray<DashboardMetricVariantSelection> | undefined {
   if (!Array.isArray(raw) || raw.length === 0) {
     return undefined;
   }
   return raw.map((entry, index) => {
     const { pseudoDimensionKey, variantKey } = readRawVariantSelection(entry, index);
+    if (
+      schemaVersion === 3 &&
+      sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType)
+    ) {
+      const catalogValue = Object.values(RAQIV2AggregationType).find(
+        (value) =>
+          getStableVariantKey(RAQIV2UIPseudoDimension.AggregationType, value) === variantKey,
+      );
+      if (!catalogValue) {
+        fail(`Unsupported aggregation variant ${variantKey}.`);
+      }
+      return { pseudoDimensionKey, variantKey: catalogValue };
+    }
+    if (
+      schemaVersion === 3 &&
+      sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.PercentileType)
+    ) {
+      const catalogValue = Object.values(RAQIV2PercentileType).find(
+        (value) =>
+          getStableVariantKey(RAQIV2UIPseudoDimension.PercentileType, value) === variantKey,
+      );
+      if (!catalogValue) {
+        fail(`Unsupported percentile variant ${variantKey}.`);
+      }
+      return { pseudoDimensionKey, variantKey: catalogValue };
+    }
     const catalogVariantKey = sameStringValue(
       pseudoDimensionKey,
       RAQIV2UIPseudoDimension.AggregationType,
@@ -619,7 +647,11 @@ function toProtoComputedMetric(metric: ComputedMetric): ApiDashboardComputedMetr
   };
 }
 
-function fromProtoComputedMetric(raw: unknown, field: string): ComputedMetric {
+function fromProtoComputedMetric(
+  raw: unknown,
+  field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
+): ComputedMetric {
   if (!isObjectRecord(raw)) {
     fail(`${field} must be an object.`);
   }
@@ -641,6 +673,7 @@ function fromProtoComputedMetric(raw: unknown, field: string): ComputedMetric {
         : fromProtoFilters(source.filters, `${field}.sources[${index}].filters`);
     const variantSelections = fromProtoVariantSelections(
       source.variantSelections ?? source.variant_selections,
+      schemaVersion,
     );
     const metricRaw = source.metric;
     const metricKeyRaw = source.metricKey ?? source.metric_key;
@@ -806,17 +839,26 @@ function toProtoMetricReference(metric: DashboardMetricReference): ApiDashboardM
   };
 }
 
-function fromProtoMetricReference(raw: unknown, field: string): DashboardMetricReference {
+function fromProtoMetricReference(
+  raw: unknown,
+  field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
+): DashboardMetricReference {
   if (!isObjectRecord(raw)) {
     fail(`${field} must be an object.`);
   }
   const variantSelections = fromProtoVariantSelections(
     raw.variantSelections ?? raw.variant_selections,
+    schemaVersion,
   );
   const computedMetricRaw = raw.computedMetric ?? raw.computed_metric;
   if (computedMetricRaw !== undefined) {
     return {
-      computedMetric: fromProtoComputedMetric(computedMetricRaw, `${field}.computedMetric`),
+      computedMetric: fromProtoComputedMetric(
+        computedMetricRaw,
+        `${field}.computedMetric`,
+        schemaVersion,
+      ),
       variantSelections,
     };
   }
@@ -1106,7 +1148,11 @@ function toProtoChartTileMetric(metric: ChartTileMetric): ApiChartTileMetric {
   };
 }
 
-function fromProtoChartTileMetric(raw: unknown, field: string): ChartTileMetric {
+function fromProtoChartTileMetric(
+  raw: unknown,
+  field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
+): ChartTileMetric {
   if (!isObjectRecord(raw)) {
     fail(`${field} must be an object.`);
   }
@@ -1115,7 +1161,7 @@ function fromProtoChartTileMetric(raw: unknown, field: string): ChartTileMetric 
     fail(`${field}.seriesKey must be set.`);
   }
   return {
-    metric: fromProtoMetricReference(raw.metric, `${field}.metric`),
+    metric: fromProtoMetricReference(raw.metric, `${field}.metric`, schemaVersion),
     seriesKey,
     ...(raw.filters === undefined
       ? {}
@@ -1148,7 +1194,11 @@ function toProtoSummaryCard(tile: SummaryCardTileConfig): ApiSummaryCardTile {
   };
 }
 
-function fromProtoSummaryCard(raw: unknown, field: string): SummaryCardTileConfig {
+function fromProtoSummaryCard(
+  raw: unknown,
+  field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
+): SummaryCardTileConfig {
   if (!isObjectRecord(raw)) {
     fail(`${field} must be an object.`);
   }
@@ -1161,7 +1211,7 @@ function fromProtoSummaryCard(raw: unknown, field: string): SummaryCardTileConfi
     type: 'SummaryCard',
     tileId,
     ...(typeof raw.title === 'string' ? { title: raw.title } : {}),
-    metric: fromProtoMetricReference(raw.metric, `${field}.metric`),
+    metric: fromProtoMetricReference(raw.metric, `${field}.metric`, schemaVersion),
     aggregation: unmapEnumOrThrow(raw.aggregation, PROTO_TO_AGGREGATION, 'aggregation'),
     filters: fromProtoFilters(raw.filters, `${field}.filters`),
     ...(titleSourceRaw !== undefined
@@ -1204,7 +1254,11 @@ function toProtoChartTile(tile: ChartTileConfig): ApiChartTile {
   };
 }
 
-function fromProtoChartTile(raw: unknown, field: string): ChartTileConfig {
+function fromProtoChartTile(
+  raw: unknown,
+  field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
+): ChartTileConfig {
   if (!isObjectRecord(raw)) {
     fail(`${field} must be an object.`);
   }
@@ -1254,7 +1308,7 @@ function fromProtoChartTile(raw: unknown, field: string): ChartTileConfig {
     ...(typeof raw.title === 'string' ? { title: raw.title } : {}),
     dataSpec: {
       metrics: dataSpec.metrics.map((metric, index) =>
-        fromProtoChartTileMetric(metric, `${field}.dataSpec.metrics[${index}]`),
+        fromProtoChartTileMetric(metric, `${field}.dataSpec.metrics[${index}]`, schemaVersion),
       ),
       ...(aggregation !== undefined ? { aggregation } : {}),
       ...(breakdownDimensions !== undefined ? { breakdownDimensions } : {}),
@@ -1281,6 +1335,7 @@ function toProtoComponent(component: DashboardComponent): ApiDashboardComponent 
 function fromProtoComponent(
   raw: unknown,
   field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
 ): {
   readonly type: 'Component';
   readonly component:
@@ -1296,7 +1351,7 @@ function fromProtoComponent(
       type: 'Component',
       component: {
         type: 'SummaryCard',
-        summaryCard: fromProtoSummaryCard(summaryCard, `${field}.summaryCard`),
+        summaryCard: fromProtoSummaryCard(summaryCard, `${field}.summaryCard`, schemaVersion),
       },
     };
   }
@@ -1306,7 +1361,7 @@ function fromProtoComponent(
       type: 'Component',
       component: {
         type: 'Chart',
-        chart: fromProtoChartTile(chart, `${field}.chart`),
+        chart: fromProtoChartTile(chart, `${field}.chart`, schemaVersion),
       },
     };
   }
@@ -1335,7 +1390,11 @@ function toProtoLayoutNode(node: DashboardLayoutNode): ApiDashboardLayoutNode {
   }
 }
 
-function fromProtoLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
+function fromProtoLayoutNode(
+  raw: unknown,
+  field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
+): DashboardLayoutNode {
   if (!isObjectRecord(raw)) {
     fail(`${field} must be an object.`);
   }
@@ -1343,7 +1402,7 @@ function fromProtoLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
   // Legacy FE discriminant shape (local tests / older fixtures).
   if (typeof raw.type === 'string') {
     if (raw.type === 'Component') {
-      return fromProtoComponent(raw.component, `${field}.component`);
+      return fromProtoComponent(raw.component, `${field}.component`, schemaVersion);
     }
     if (raw.type === 'Stack' || raw.type === 'Flex') {
       if (!Array.isArray(raw.children)) {
@@ -1352,7 +1411,7 @@ function fromProtoLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
       return {
         type: raw.type,
         children: raw.children.map((child, index) =>
-          fromProtoLayoutNode(child, `${field}.children[${index}]`),
+          fromProtoLayoutNode(child, `${field}.children[${index}]`, schemaVersion),
         ),
       };
     }
@@ -1368,14 +1427,14 @@ function fromProtoLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
         type: 'Grid',
         columnCount,
         children: raw.children.map((child, index) =>
-          fromProtoLayoutNode(child, `${field}.children[${index}]`),
+          fromProtoLayoutNode(child, `${field}.children[${index}]`, schemaVersion),
         ),
       };
     }
   }
 
   if (raw.component !== undefined) {
-    return fromProtoComponent(raw.component, `${field}.component`);
+    return fromProtoComponent(raw.component, `${field}.component`, schemaVersion);
   }
   if (raw.stack !== undefined) {
     if (!isObjectRecord(raw.stack) || !Array.isArray(raw.stack.children)) {
@@ -1384,7 +1443,7 @@ function fromProtoLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
     return {
       type: 'Stack',
       children: raw.stack.children.map((child, index) =>
-        fromProtoLayoutNode(child, `${field}.stack.children[${index}]`),
+        fromProtoLayoutNode(child, `${field}.stack.children[${index}]`, schemaVersion),
       ),
     };
   }
@@ -1395,7 +1454,7 @@ function fromProtoLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
     return {
       type: 'Flex',
       children: raw.flex.children.map((child, index) =>
-        fromProtoLayoutNode(child, `${field}.flex.children[${index}]`),
+        fromProtoLayoutNode(child, `${field}.flex.children[${index}]`, schemaVersion),
       ),
     };
   }
@@ -1411,7 +1470,7 @@ function fromProtoLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
       type: 'Grid',
       columnCount,
       children: raw.grid.children.map((child, index) =>
-        fromProtoLayoutNode(child, `${field}.grid.children[${index}]`),
+        fromProtoLayoutNode(child, `${field}.grid.children[${index}]`, schemaVersion),
       ),
     };
   }
@@ -1433,7 +1492,11 @@ function toProtoPage(page: CustomDashboardConfig['page']): ApiDashboardPage {
   };
 }
 
-function fromProtoPage(raw: unknown, field: string): CustomDashboardConfig['page'] {
+function fromProtoPage(
+  raw: unknown,
+  field: string,
+  schemaVersion: BackendDocumentSchemaVersion,
+): CustomDashboardConfig['page'] {
   if (!isObjectRecord(raw)) {
     fail(`${field} must be an object.`);
   }
@@ -1453,7 +1516,7 @@ function fromProtoPage(raw: unknown, field: string): CustomDashboardConfig['page
       surface: {
         controls: fromProtoControls(surface.controls, `${field}.surface.controls`),
         bodyNodes: bodyNodes.map((node, index) =>
-          fromProtoLayoutNode(node, `${field}.surface.bodyNodes[${index}]`),
+          fromProtoLayoutNode(node, `${field}.surface.bodyNodes[${index}]`, schemaVersion),
         ),
       },
     };
@@ -1477,7 +1540,7 @@ function fromProtoPage(raw: unknown, field: string): CustomDashboardConfig['page
     surface: {
       controls: fromProtoControls(surface.controls, `${field}.untabbed.surface.controls`),
       bodyNodes: bodyNodes.map((node, index) =>
-        fromProtoLayoutNode(node, `${field}.untabbed.surface.bodyNodes[${index}]`),
+        fromProtoLayoutNode(node, `${field}.untabbed.surface.bodyNodes[${index}]`, schemaVersion),
       ),
     },
   };
@@ -1497,11 +1560,15 @@ export function customDashboardConfigToBackendDocument(
   };
 }
 
+export function getBackendDocumentSchemaVersion(document: unknown): unknown {
+  return isObjectRecord(document) ? (document.schemaVersion ?? document.schema_version) : undefined;
+}
+
 export function backendDocumentToCustomDashboardConfig(document: unknown): CustomDashboardConfig {
   if (!isObjectRecord(document)) {
     fail('Backend custom dashboard document is missing config.');
   }
-  const schemaVersion = document.schemaVersion ?? document.schema_version;
+  const schemaVersion = getBackendDocumentSchemaVersion(document);
   if (!isReadableBackendDocumentSchemaVersion(schemaVersion)) {
     fail(`Unsupported backend custom dashboard schema version ${String(schemaVersion)}.`);
   }
@@ -1515,7 +1582,7 @@ export function backendDocumentToCustomDashboardConfig(document: unknown): Custo
   // loadable. Write policy is enforced by the authoritative API.
   return validateCustomDashboardConfig(
     {
-      page: fromProtoPage(document.config.page, 'config.page'),
+      page: fromProtoPage(document.config.page, 'config.page', schemaVersion),
     },
     { limits: null },
   );

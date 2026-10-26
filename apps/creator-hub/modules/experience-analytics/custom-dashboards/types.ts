@@ -26,7 +26,7 @@ export const LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION = 1 as const;
 // The compatibility client continues to emit schema-v1 source shapes while
 // the backend rolls out schema-v2 reads.
 export const BACKEND_DOCUMENT_WRITE_SCHEMA_VERSION = 1 as const;
-export const READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS = [1, 2] as const;
+export const READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS = [1, 2, 3] as const;
 export type BackendDocumentSchemaVersion =
   (typeof READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS)[number];
 
