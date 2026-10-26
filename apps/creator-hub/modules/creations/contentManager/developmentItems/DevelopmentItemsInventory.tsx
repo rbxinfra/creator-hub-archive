@@ -57,6 +57,7 @@ import {
   DevelopmentItemsAssetTypeFilter,
   type DevelopmentItemsSort,
   DevelopmentItemsSourceFilter,
+  DevelopmentItemsStatusFilter,
   filterDevelopmentItemsByArchivedState,
   getCreatorInventoryOrderBy,
   getDevelopmentItemsAssetTypes,
@@ -103,6 +104,7 @@ const INVENTORY_QUERY_KEYS = [
   'inventoryQuery',
   'inventorySort',
   'inventorySource',
+  'inventoryStatus',
   'inventoryView',
 ] as const;
 
@@ -166,7 +168,14 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const { isEnabled: isMultiAssetSearchEnabled, isReady: isSearchExperienceReady } =
     useEnableMultiAssetSearch();
   const searchExperience = isMultiAssetSearchEnabled ? 'multi_asset' : 'legacy';
-  const { isArchived, setIsArchived } = useCreationsFilters();
+  const [queryParams, setQueryParams] = useQueryParams(INVENTORY_QUERY_KEYS);
+  // The legacy experience keeps Archived in the Creations filters shared across tabs. The new
+  // experience keeps it in the URL with the other inventory filters.
+  const { isArchived: isLegacyArchived, setIsArchived: setLegacyIsArchived } =
+    useCreationsFilters();
+  const isArchived = isMultiAssetSearchEnabled
+    ? getQueryValue(queryParams.inventoryStatus) === DevelopmentItemsStatusFilter.Archived
+    : isLegacyArchived;
   const usesLegacyArchivedView = isArchived && !isMultiAssetSearchEnabled;
   // The search index filters any asset type selection by archive state, so its archived view
   // narrows the selection to the types that can be archived instead of requiring a single one.
@@ -201,7 +210,6 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       translations.package,
     ],
   );
-  const [queryParams, setQueryParams] = useQueryParams(INVENTORY_QUERY_KEYS);
   const sourceLabels = useMemo<Record<DevelopmentItemsSourceSelection, string>>(
     () => ({
       [DevelopmentItemsSourceFilter.All]: translations.allSources,
@@ -371,11 +379,11 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const applySearch = useCallback(
     (value: string) => {
       if (usesLegacyArchivedView && value.trim().length > 0) {
-        setIsArchived(false);
+        setLegacyIsArchived(false);
       }
       updateQuery({ inventoryQuery: value.trim() || null });
     },
-    [setIsArchived, updateQuery, usesLegacyArchivedView],
+    [setLegacyIsArchived, updateQuery, usesLegacyArchivedView],
   );
   const commitSearch = useCallback(
     (value: string) => {
@@ -610,6 +618,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     [translate],
   );
   const getMixedResultsAssetTypeLabel = selectedAssetType == null ? getAssetTypeLabel : undefined;
+  const getListAssetTypeLabel = isMultiAssetSearchEnabled ? getAssetTypeLabel : undefined;
   const assetTypeOptions = useMemo(
     () => [
       {
@@ -681,11 +690,11 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       });
       setSearchInput(value);
       if (isArchived) {
-        setIsArchived(false);
+        setLegacyIsArchived(false);
       }
       updateQuery({ activeTab: selectedScope.value, inventoryQuery: value });
     },
-    [assetType, browseContext, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
+    [assetType, browseContext, isArchived, isTextDocumentEnabled, setLegacyIsArchived, updateQuery],
   );
   const scopeSuggestions = useMemo<DevelopmentItemsSearchScopeSuggestions | undefined>(
     () =>
@@ -720,7 +729,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         to: [value],
       });
       if (isArchived) {
-        setIsArchived(false);
+        setLegacyIsArchived(false);
       }
       updateQuery({ activeTab: value });
     },
@@ -730,7 +739,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       isTextDocumentEnabled,
       legacyAssetType,
       searchExperience,
-      setIsArchived,
+      setLegacyIsArchived,
       updateQuery,
     ],
   );
@@ -744,7 +753,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     getAssetTypeLabel,
     isArchived,
     isMultiAssetSearchEnabled,
-    setIsArchived,
+    setLegacyIsArchived,
     source,
     sourceLabels,
     updateQuery,
@@ -1063,7 +1072,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       {scope != null && inventoryQuery.isSuccess && items.length > 0 && view === 'list' && (
         <DevelopmentItemsList
           archivableAssetIds={archivableAssetIds}
-          getAssetTypeLabel={getMixedResultsAssetTypeLabel}
+          getAssetTypeLabel={getListAssetTypeLabel}
           getSourceLabel={getSourceLabel}
           getConfigureAssetUrl={getConfigureAssetUrl}
           getItemUrl={getItemUrl}

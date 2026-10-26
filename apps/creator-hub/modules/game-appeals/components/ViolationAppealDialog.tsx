@@ -57,7 +57,7 @@ const ViolationAppealDialog: FC<ViolationAppealDialogProps> = ({
       isModal
       hasCloseAffordance
       closeLabel={translateWithNamespace(TranslationNamespace.Controls, 'Action.Close')}>
-      <DialogContent className='!min-width-[320px] width-full'>
+      <DialogContent className='!min-width-0 width-full'>
         <form
           onSubmit={(event) => {
             void onSubmit(event);

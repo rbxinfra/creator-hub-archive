@@ -12,6 +12,7 @@ import {
 } from './developmentItemsAnalytics';
 import {
   DevelopmentItemsAssetTypeFilter,
+  DevelopmentItemsStatusFilter,
   isDevelopmentItemArchivedViewAvailable,
   isDevelopmentItemsArchivedViewAvailable,
   type DevelopmentItemsAssetTypesSelection,
@@ -36,7 +37,11 @@ type DevelopmentItemsFilterAction =
 
 export type DevelopmentItemsFiltersQueryUpdates = Partial<
   Record<
-    'inventoryAssetType' | 'inventoryAssetTypes' | 'inventoryQuery' | 'inventorySource',
+    | 'inventoryAssetType'
+    | 'inventoryAssetTypes'
+    | 'inventoryQuery'
+    | 'inventorySource'
+    | 'inventoryStatus',
     string | null
   >
 >;
@@ -48,7 +53,8 @@ type UseDevelopmentItemsFiltersParams = {
   getAssetTypeLabel: (assetType: CreatorInventoryAssetType) => string;
   isArchived: boolean;
   isMultiAssetSearchEnabled: boolean;
-  setIsArchived: (isArchived: boolean) => void;
+  /** The legacy experience keeps Archived in the Creations filters instead of the URL. */
+  setLegacyIsArchived: (isArchived: boolean) => void;
   source: DevelopmentItemsSourceSelection;
   sourceLabels: Record<DevelopmentItemsSourceSelection, string>;
   updateQuery: (updates: DevelopmentItemsFiltersQueryUpdates) => void;
@@ -66,7 +72,7 @@ const useDevelopmentItemsFilters = ({
   getAssetTypeLabel,
   isArchived,
   isMultiAssetSearchEnabled,
-  setIsArchived,
+  setLegacyIsArchived,
   source,
   sourceLabels,
   updateQuery,
@@ -128,14 +134,19 @@ const useDevelopmentItemsFilters = ({
         queryUpdates.inventorySource =
           nextFilters.source === DEFAULT_FILTERS.source ? null : nextFilters.source;
       }
+      if (archiveStatusChanged && isMultiAssetSearchEnabled) {
+        queryUpdates.inventoryStatus = nextFilters.showArchived
+          ? DevelopmentItemsStatusFilter.Archived
+          : null;
+      }
       if (archiveStatusChanged && nextFilters.showArchived && !isMultiAssetSearchEnabled) {
         clearSearchInput();
         queryUpdates.inventoryQuery = null;
       }
 
       updateQuery(queryUpdates);
-      if (archiveStatusChanged) {
-        setIsArchived(nextFilters.showArchived);
+      if (archiveStatusChanged && !isMultiAssetSearchEnabled) {
+        setLegacyIsArchived(nextFilters.showArchived);
       }
     },
     [
@@ -144,7 +155,7 @@ const useDevelopmentItemsFilters = ({
       clearSearchInput,
       isArchived,
       isMultiAssetSearchEnabled,
-      setIsArchived,
+      setLegacyIsArchived,
       source,
       updateQuery,
     ],

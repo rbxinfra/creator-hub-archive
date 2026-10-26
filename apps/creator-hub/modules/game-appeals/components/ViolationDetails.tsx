@@ -2,7 +2,6 @@ import type { FC } from 'react';
 import { StatusCodes } from '@rbx/core';
 import { Card } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import { useUniverseDetailsQuery } from '@modules/ip/license-manager/agreements/hooks/useUniverseDetailsQuery';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -13,6 +12,7 @@ import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItem
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';
 import useGameViolations from '../hooks/useGameViolations';
 import useViolationText from '../hooks/useViolationText';
+import ViolationActivity from './ViolationActivity';
 import ViolationAppealSection from './ViolationAppealSection';
 
 type ViolationDetailsProps = {
@@ -48,72 +48,46 @@ const ViolationDetails: FC<ViolationDetailsProps> = ({ universeId, violationId }
   }
   const fields = [
     {
-      label: translateWithNamespace(TranslationNamespace.AppealsPortal, 'Label.Type.Game'),
-      value: (
-        <>
-          <span className='inline-block width-500 [vertical-align:middle] [margin-right:var(--gap-xsmall)]'>
-            <Thumbnail2d
-              type={ThumbnailTypes.gameIcon}
-              targetId={universeId}
-              alt=''
-              containerClass='block radius-small'
-            />
-          </span>
-          {gameQuery.data.name}
-        </>
-      ),
+      label: translateWithNamespace(TranslationNamespace.AppealsPortal, 'Label.Reason'),
+      value: getLabel(violation),
     },
     {
       label: translateWithNamespace(TranslationNamespace.AppealsPortal, 'Label.PlaceId'),
       value: gameQuery.data.rootPlaceId,
     },
     {
-      label: translateWithNamespace(TranslationNamespace.SafetyControls, 'Label.FirstReview'),
+      label: translateWithNamespace(TranslationNamespace.DashboardModeration, 'Label.ReviewDate'),
       value: getReviewedAt(violation),
     },
   ];
   return (
-    <div className='flex flex-col gap-xlarge large:flex-row large:items-start [overflow-wrap:anywhere]'>
-      <div className='flex flex-col gap-xlarge fill min-width-0'>
-        <div className='flex flex-col gap-xsmall'>
-          <h1 className='content-emphasis text-heading-large margin-none'>
-            {translateWithNamespace(
-              TranslationNamespace.DashboardModeration,
-              'Heading.GameHasIssue',
-            )}
-          </h1>
-          <p className='content-default text-body-medium margin-none'>{gameQuery.data.name}</p>
-        </div>
-        <section className='flex flex-col gap-medium'>
-          <h2 className='content-emphasis text-heading-small margin-none'>
-            {translateWithNamespace(TranslationNamespace.AppealsPortal, 'Label.Reason')}
-          </h2>
-          <Card variant='Emphasis' density='Compact'>
-            <span className='content-emphasis text-title-medium'>{getLabel(violation)}</span>
-          </Card>
-        </section>
-        <ViolationAppealSection universeId={universeId} violationId={violationId} />
+    <div className='flex flex-col gap-xlarge max-width-[700px] [overflow-wrap:anywhere]'>
+      <div className='flex flex-col gap-xsmall'>
+        <h1 className='content-emphasis text-heading-large margin-none'>
+          {translateWithNamespace(TranslationNamespace.DashboardModeration, 'Heading.GameHasIssue')}
+        </h1>
+        <p className='content-default text-body-medium margin-none'>{gameQuery.data.name}</p>
       </div>
-      <Card
-        density='Compact'
-        title={translateWithNamespace(
-          TranslationNamespace.SafetyControls,
-          'Heading.IncidentDetails',
-        )}
-        className='shrink-0 large:width-[360px]'>
-        <dl className='margin-none [&>*]:[border-top:var(--stroke-standard)_solid_var(--color-stroke-default)]'>
-          {fields.map(({ label, value }) => (
-            <div
-              key={label}
-              className='flex items-center justify-between gap-medium min-height-1400'>
-              <dt className='content-muted text-body-medium shrink-0'>{label}</dt>
-              <dd className='content-emphasis text-title-medium text-align-x-end margin-none min-width-0'>
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      <ViolationActivity universeId={universeId} violationId={violationId} />
+      <ViolationAppealSection universeId={universeId} violationId={violationId} />
+      <section className='flex flex-col gap-medium'>
+        <h2 className='content-emphasis text-heading-small margin-none'>
+          {translateWithNamespace(
+            TranslationNamespace.DashboardModeration,
+            'Label.ContentReviewed',
+          )}
+        </h2>
+        <Card variant='Emphasis' density='Compact'>
+          <dl className='flex flex-col gap-small margin-none'>
+            {fields.map(({ label, value }) => (
+              <div key={label}>
+                <dt className='content-emphasis text-title-medium'>{label}</dt>
+                <dd className='content-default text-body-medium margin-none'>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </section>
     </div>
   );
 };
@@ -124,5 +98,6 @@ export default withTranslation(ViolationDetails, [
   TranslationNamespace.AppealsPortal,
   TranslationNamespace.NotApproved,
   TranslationNamespace.Controls,
+  TranslationNamespace.Creations,
   TranslationNamespace.Error,
 ]);

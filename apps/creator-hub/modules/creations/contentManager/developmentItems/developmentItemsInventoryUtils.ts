@@ -27,6 +27,10 @@ export enum DevelopmentItemsAssetTypeFilter {
   All = 'All',
 }
 
+export enum DevelopmentItemsStatusFilter {
+  Archived = 'archived',
+}
+
 // TODO: Add sharing when the Inventory API's new search index supports it.
 
 export enum DevelopmentItemsSort {
