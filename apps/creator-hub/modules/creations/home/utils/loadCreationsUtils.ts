@@ -1,9 +1,5 @@
 import type { BatchGetUniversePublishEligibilityResponse } from '@rbx/client-core-content-api/v1';
 import type { V1Beta1AgeRecommendation } from '@rbx/client-experience-guidelines-service/v1';
-import type {
-  MultiGetReleaseStatusesResponse,
-  ReleaseStatus,
-} from '@rbx/client-experience-releases-api/v1';
 import type { UniverseModel } from '@rbx/client-universes-api/v1';
 import { SearchCreatorType, Surface } from '@rbx/client-universes-api/v1';
 import type { EventSortBy } from '@rbx/client-virtual-events-api/v1';
@@ -12,7 +8,6 @@ import type { PageResponse } from '@rbx/core';
 import { SortOrder } from '@rbx/core';
 import coreContentClient from '@modules/clients/coreContent';
 import experienceGuidelinesServiceApiClient from '@modules/clients/experienceGuidelinesService';
-import { multiGetExperienceReleaseStatuses } from '@modules/clients/experienceReleasesRequests';
 import placeSafetyStatusApi from '@modules/clients/placeSafetyStatus';
 import multiUniverseGetCanCollaborate, {
   areUniversesImpacted,
@@ -24,15 +19,6 @@ import type CreationData from '../../common/interfaces/CreationData';
 import { getSortForAssetType } from '../../common/interfaces/CreationsFilters';
 import isStringNullOrEmpty from '../../event/utils/strings';
 import type { CreationsGridPagingParameters } from '../types/CreationsGridPagingParameters';
-
-async function loadExperienceReleaseStatuses(
-  universeIds: number[],
-): Promise<MultiGetReleaseStatusesResponse> {
-  const response = await multiGetExperienceReleaseStatuses({
-    multiGetReleaseStatusesRequest: { universeIds },
-  });
-  return response;
-}
 
 async function loadCoreContent(
   universeIds: number[],
@@ -152,45 +138,16 @@ async function loadCreationsForUniverses(
     // If EGS errors, do not block loading of creations.
   }
 
-  // Add release statuses
-  let releaseStatusAddedData = guidelinesAddedData;
-  try {
-    const universeIds = guidelinesAddedData
-      .map((item) => item.universeId ?? 0)
-      .filter((item) => item !== 0);
-    const releaseStatusResponse = await loadExperienceReleaseStatuses(universeIds);
-    const releaseStatusByUniverseId: Record<number, ReleaseStatus | undefined> = {};
-
-    // The API returns parallel arrays of universeIds and releaseTypes
-    if (releaseStatusResponse.universeIds && releaseStatusResponse.releaseTypes) {
-      releaseStatusResponse.universeIds.forEach((universeId, index) => {
-        if (universeId && releaseStatusResponse.releaseTypes) {
-          releaseStatusByUniverseId[universeId] = releaseStatusResponse.releaseTypes[index];
-        }
-      });
-    }
-
-    releaseStatusAddedData =
-      guidelinesAddedData.map((universe) => ({
-        ...universe,
-        releaseStatus: universe.universeId
-          ? releaseStatusByUniverseId[universe.universeId]
-          : undefined,
-      })) ?? [];
-  } catch {
-    // If release status service errors, do not block loading of creations.
-  }
-
   // Add age-restricted collaboration status
-  let ageRestrictedCollaborationAddedData: CreationData[] = releaseStatusAddedData;
+  let ageRestrictedCollaborationAddedData: CreationData[] = guidelinesAddedData;
   try {
-    const collaborationUniverseIds = releaseStatusAddedData
+    const collaborationUniverseIds = guidelinesAddedData
       .map((item) => item.universeId ?? 0)
       .filter((id) => id !== 0);
 
     if (creationsParameters.isOwnerViewEnabled) {
       const impactedByUniverseId = await areUniversesImpacted(collaborationUniverseIds);
-      ageRestrictedCollaborationAddedData = releaseStatusAddedData.map((universe) => {
+      ageRestrictedCollaborationAddedData = guidelinesAddedData.map((universe) => {
         const result = universe.universeId ? impactedByUniverseId[universe.universeId] : undefined;
         return {
           ...universe,
@@ -201,7 +158,7 @@ async function loadCreationsForUniverses(
     } else {
       const ageRestrictedByUniverseId =
         await multiUniverseGetCanCollaborate(collaborationUniverseIds);
-      ageRestrictedCollaborationAddedData = releaseStatusAddedData.map((universe) => ({
+      ageRestrictedCollaborationAddedData = guidelinesAddedData.map((universe) => ({
         ...universe,
         isAgeRestrictedCollaboration: universe.universeId
           ? (ageRestrictedByUniverseId[universe.universeId] ?? false)

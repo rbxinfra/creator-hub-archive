@@ -126,7 +126,6 @@ export enum CreatorHubCreationsPermissionParameters {
   EnableAudienceReachOnOverview = 'enableAudienceReachOnOverviewPage',
   EnableAudienceReachGrowthOpportunitiesBanner = 'enableAudienceReachGrowthOpportunitiesBanner',
   EnableAudienceControls = 'enableAudienceControls',
-  EnableNewBadgePattern = 'enableNewBadgePattern',
   EnableAtRiskAnnotationOnExperiences = 'enableAtRiskAnnotationOnExperiences',
   EnableAudiencesReplacement = 'enableAudiencesReplacement',
 }
@@ -137,7 +136,6 @@ export type CreatorHubCreationsPermissionParameterResults = {
     | boolean
     | null;
   [CreatorHubCreationsPermissionParameters.EnableAudienceControls]: boolean | null;
-  [CreatorHubCreationsPermissionParameters.EnableNewBadgePattern]: boolean | null;
   [CreatorHubCreationsPermissionParameters.EnableAtRiskAnnotationOnExperiences]: boolean | null;
   [CreatorHubCreationsPermissionParameters.EnableAudiencesReplacement]: boolean | null;
 };

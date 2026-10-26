@@ -5,8 +5,6 @@ import type {
   CreateReleaseStatusResponse,
   V1beta1ExperienceReleasesApiCanSetReleaseStatusUniverseIdStatusReleaseStatusGetRequest,
   CanSetReleaseStatusResponse,
-  MultiGetReleaseStatusesResponse,
-  V1beta1ExperienceReleasesApiMultiReleaseStatusesPostRequest,
 } from '@rbx/client-experience-releases-api/v1';
 import { ExperienceReleasesAPIApi } from '@rbx/client-experience-releases-api/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
@@ -38,13 +36,5 @@ export const canSetExperienceReleaseStatus = async (
     await experienceReleasesApi.v1beta1ExperienceReleasesApiCanSetReleaseStatusUniverseIdStatusReleaseStatusGet(
       request,
     );
-  return response;
-};
-
-export const multiGetExperienceReleaseStatuses = async (
-  request: V1beta1ExperienceReleasesApiMultiReleaseStatusesPostRequest,
-): Promise<MultiGetReleaseStatusesResponse> => {
-  const response =
-    await experienceReleasesApi.v1beta1ExperienceReleasesApiMultiReleaseStatusesPost(request);
   return response;
 };
