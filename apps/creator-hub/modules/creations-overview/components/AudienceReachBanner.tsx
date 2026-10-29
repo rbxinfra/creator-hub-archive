@@ -17,11 +17,15 @@ import { useContentRatingDetails } from '@modules/audience-reach/v1/hooks/useCon
 import { useCoreContentTransactionStatus } from '@modules/audience-reach/v1/hooks/useCoreContentTransactionStatus';
 import { ThresholdBarColor } from '@modules/audience-reach/v1/types/audienceReach';
 import useLocale from '@modules/charts-generic/context/useLocale';
+import { IXPLayers } from '@modules/clients/ixpExperiments';
 import useExperienceOwner from '@modules/commerce/hooks/useExperienceOwner';
 import { Audience } from '@modules/creations/common/audiences';
 import { ExperienceSafetyStatus } from '@modules/experience-analytics-shared/enums/ExperienceSafetyStatus';
 import useGetExperienceSafetyStatus from '@modules/experience-analytics-shared/hooks/useGetExperienceSafetyStatus';
+import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { creatorHub } from '@modules/miscellaneous/urls';
+import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCreatorEligibility } from '@modules/publishing-permissions/hooks/useCreatorEligibility';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
 
@@ -71,6 +75,8 @@ const AudienceReachBanner: FC = () => {
   const { data: expeditedTransactionStatus, isLoading: isTransactionsLoading } =
     useCoreContentTransactionStatus(universeId, TransactionVariantEnum.Expedited);
   const expeditedIsPaid = expeditedTransactionStatus?.hasDeposit ?? false;
+  const { gameDetails } = useCurrentGame();
+  const { params: gameAppealsParams } = useIXPParameters(IXPLayers.CreatorHubGameAppeals);
 
   //
   // CTA button logic
@@ -188,6 +194,7 @@ const AudienceReachBanner: FC = () => {
     if (outstandingRequirements.length === 1) {
       return reasonToCta(outstandingRequirements[0]) ?? viewDetailsButton;
     }
+    /* oxlint-disable rbx/no-unwrapped-react-text -- reasonToCta and viewDetailsButton return Buttons or undefined, never text */
     if (outstandingRequirements.length === 2) {
       if (!reasonToCta(outstandingRequirements[0]) && !reasonToCta(outstandingRequirements[1])) {
         // It's possible neither requirement has a linked action, so we capture that case here
@@ -208,11 +215,17 @@ const AudienceReachBanner: FC = () => {
         {viewDetailsButton}
       </div>
     );
+    /* oxlint-enable rbx/no-unwrapped-react-text */
   }, [creatorEligibility, viewDetailsButton, reasonToCta]);
 
   // For sequestered CTA
-  const messageInboxButton = (
-    <Button href={`https://${process.env.robloxSiteDomain}/my/messages/#!/inbox`} {...buttonProps}>
+  const canOpenIssuesAndAppeals =
+    gameAppealsParams.gameAppealsEnabled && gameDetails?.creator?.type === 'Group';
+  const viewViolationHref = canOpenIssuesAndAppeals
+    ? creatorHub.dashboard.getIssuesAndAppealsUrl(universeId)
+    : `https://${process.env.robloxSiteDomain}/my/messages/#!/inbox`;
+  const viewViolationButton = (
+    <Button href={viewViolationHref} {...buttonProps}>
       {translate('Action.ViewViolation')}
     </Button>
   );
@@ -263,7 +276,7 @@ const AudienceReachBanner: FC = () => {
       <FeedbackBanner
         title={translate('Heading.GameUnplayable')}
         description={translate('Description.GameUnplayablePolicyViolation')}
-        actions={messageInboxButton}
+        actions={viewViolationButton}
         severity='Error'
         {...sharedBannerProps}
         onDismiss={undefined} // Sequestered banners are not dismissable
@@ -278,7 +291,7 @@ const AudienceReachBanner: FC = () => {
       <FeedbackBanner
         title={translate('Heading.GameNotDiscoverable')}
         description={translate('Description.GameNotDiscoverablePolicyViolation')}
-        actions={messageInboxButton}
+        actions={viewViolationButton}
         severity='Warning'
         {...sharedBannerProps}
         onDismiss={undefined} // Sequestered banners are not dismissable

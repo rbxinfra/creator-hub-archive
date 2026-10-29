@@ -16,9 +16,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CreatorType } from '@modules/miscellaneous/common';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import CloudPricingClientProvider, {
-  useCloudPricingClient,
-} from '../../CloudPricingClientProvider';
+import CloudPricingProvider, { useCloudPricingClient } from '../../CloudPricingClientProvider';
 import type { PaymentProfile } from '../../types';
 import PaymentMethodIcons from '../PaymentMethodIcons/PaymentMethodIcons';
 import { CardVerificationResultEnum } from '../shared/stripeConstants';
@@ -179,7 +177,8 @@ const SelectPaymentMethod: FunctionComponent<SelectPaymentMethodProps> = ({
 
   useEffect(() => {
     if (creatorType && creatorId && userId) {
-      getPaymentInfo();
+      // oxlint-disable-next-line react/set-state-in-effect -- loads payment info on mount and when the target user or group changes
+      void getPaymentInfo();
     } else {
       setIsPaymentProfileNull(true);
       setPaymentProfiles(null);
@@ -224,11 +223,7 @@ const SelectPaymentMethod: FunctionComponent<SelectPaymentMethodProps> = ({
                 <div className={paymentIcons}>
                   <div className={paymentContainer}>
                     <PaymentMethodIcons
-                      paymentMethodType={
-                        defaultPaymentProfile
-                          ? defaultPaymentProfile.cardNetwork || 'default'
-                          : 'default'
-                      }
+                      paymentMethodType={defaultPaymentProfile?.cardNetwork ?? 'default'}
                       largeIcon={false}
                       smallIcon={false}
                     />
@@ -258,9 +253,7 @@ const SelectPaymentMethod: FunctionComponent<SelectPaymentMethodProps> = ({
                 <div className={paymentIcons}>
                   <div className={paymentContainer}>
                     <PaymentMethodIcons
-                      paymentMethodType={
-                        paymentProfile ? paymentProfile.cardNetwork || 'default' : 'default'
-                      }
+                      paymentMethodType={paymentProfile.cardNetwork ?? 'default'}
                       largeIcon={false}
                       smallIcon={false}
                     />
@@ -320,12 +313,14 @@ const SelectPaymentMethod: FunctionComponent<SelectPaymentMethodProps> = ({
                 ) : (
                   <div>
                     <CircularProgress size='15px' color='secondary' className={circularSpace} />
-                    {translate(
-                      translationKey(
-                        step === undefined ? 'Label.SaveChanges' : 'Label.NextStepper',
-                        TranslationNamespace.CloudServices,
-                      ),
-                    )}
+                    <span>
+                      {translate(
+                        translationKey(
+                          step === undefined ? 'Label.SaveChanges' : 'Label.NextStepper',
+                          TranslationNamespace.CloudServices,
+                        ),
+                      )}
+                    </span>
                   </div>
                 )}
               </Button>
@@ -334,7 +329,7 @@ const SelectPaymentMethod: FunctionComponent<SelectPaymentMethodProps> = ({
         </div>
       )}
       {openDialog && (
-        <CloudPricingClientProvider>
+        <CloudPricingProvider>
           <StripeElementsProvider
             creatorId={userId}
             setAsDefault={false}
@@ -343,11 +338,11 @@ const SelectPaymentMethod: FunctionComponent<SelectPaymentMethodProps> = ({
             closeDialog={() => setOpenDialog(false)}
             step={0}
             handleStripeResponse={() => {
-              getPaymentInfo();
+              void getPaymentInfo();
               setOpenDialog(false);
             }}
           />
-        </CloudPricingClientProvider>
+        </CloudPricingProvider>
       )}
     </div>
   );

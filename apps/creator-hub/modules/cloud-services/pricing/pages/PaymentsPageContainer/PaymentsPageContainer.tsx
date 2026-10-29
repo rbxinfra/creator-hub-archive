@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { buildTitle, buildBreadcrumb, HubMeta } from '@rbx/creator-hub-history';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
@@ -23,9 +23,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useDeletePaymentInfo } from '@modules/react-query/serviceEfficiency';
 import { parseOverrideId } from '../../../utils/common';
 import useTopMessage from '../../../utils/useTopMessage';
-import CloudPricingClientProvider, {
-  useCloudPricingClient,
-} from '../../CloudPricingClientProvider';
+import CloudPricingProvider, { useCloudPricingClient } from '../../CloudPricingClientProvider';
 import PaymentMethodIcons from '../../components/PaymentMethodIcons/PaymentMethodIcons';
 import { CardVerificationResultEnum } from '../../components/shared/stripeConstants';
 import StripeElementsProvider from '../../components/StripeElementsProvider/StripeElementsProvider';
@@ -97,7 +95,7 @@ const PaymentsPageContainer: FunctionComponent = () => {
           ),
         );
         close();
-        loadPageData();
+        await loadPageData();
       } else if (
         stripeResponse === CardVerificationResultEnum.CARD_AUTHENTICATION_FAILED ||
         stripeResponse === CardVerificationResultEnum.UNKNOWN_ERROR
@@ -141,7 +139,7 @@ const PaymentsPageContainer: FunctionComponent = () => {
   const stripeDialog = useMemo(
     () =>
       userId ? (
-        <CloudPricingClientProvider>
+        <CloudPricingProvider>
           <StripeElementsProvider
             creatorId={userId}
             setAsDefault={false}
@@ -151,7 +149,7 @@ const PaymentsPageContainer: FunctionComponent = () => {
             handleStripeResponse={handleStripeElementsProviderResponse}
             confirmAddressAndCard={() => {}}
           />
-        </CloudPricingClientProvider>
+        </CloudPricingProvider>
       ) : null,
     [close, userId, handleStripeElementsProviderResponse],
   );
@@ -173,12 +171,14 @@ const PaymentsPageContainer: FunctionComponent = () => {
           content={
             <div>
               <Divider className={upperDivider} />
-              {translate(
-                translationKey(
-                  'Description.DeletePaymentMethod',
-                  TranslationNamespace.CloudServices,
-                ),
-              )}
+              <span>
+                {translate(
+                  translationKey(
+                    'Description.DeletePaymentMethod',
+                    TranslationNamespace.CloudServices,
+                  ),
+                )}
+              </span>
               <Divider className={lowerDivider} />
             </div>
           }
@@ -186,7 +186,7 @@ const PaymentsPageContainer: FunctionComponent = () => {
           onConfirm={() => {
             // Ensure paymentId.current is used here if directly passing is not feasible
             if (paymentId.current) {
-              deletePaymentMethod(paymentId.current);
+              void deletePaymentMethod(paymentId.current);
             }
           }}
           title={translate(
@@ -222,9 +222,7 @@ const PaymentsPageContainer: FunctionComponent = () => {
         <div key={paymentProfile.paymentProfileId} className={paymentProfileContainer}>
           <div className={paymentIconContainer}>
             <PaymentMethodIcons
-              paymentMethodType={
-                paymentProfile ? paymentProfile.cardNetwork || 'default' : 'default'
-              }
+              paymentMethodType={paymentProfile.cardNetwork ?? 'default'}
               largeIcon={false}
               smallIcon={false}
             />
@@ -261,7 +259,8 @@ const PaymentsPageContainer: FunctionComponent = () => {
 
   useEffect(() => {
     if (userId) {
-      loadPageData();
+      // oxlint-disable-next-line react/set-state-in-effect -- fetches payment profiles for the signed-in user; loading state belongs to the async request
+      void loadPageData();
     }
   }, [userId, loadPageData]);
 

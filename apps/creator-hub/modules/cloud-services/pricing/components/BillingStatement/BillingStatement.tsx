@@ -331,9 +331,12 @@ const BillingStatement: FunctionComponent<BillingStatementProps> = ({
               </Typography>
               <Grid item XSmall className={invoiceLines} />
               <Typography variant='subtitle2' data-testid='total-amount'>
-                {localTotal ?? currencyNumberFormatter(totalUsd)}
-                {isPendingUsage &&
-                  ` + ${translate(translationKey('Label.Taxes', TranslationNamespace.CloudServices))}`}
+                <span>{localTotal ?? currencyNumberFormatter(totalUsd)}</span>
+                {isPendingUsage && (
+                  <span>
+                    {` + ${translate(translationKey('Label.Taxes', TranslationNamespace.CloudServices))}`}
+                  </span>
+                )}
               </Typography>
             </Grid>
             {/* Convert markets: always show the actual USD charge below the local-currency total */}

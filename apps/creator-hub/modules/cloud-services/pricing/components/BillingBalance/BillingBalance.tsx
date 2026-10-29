@@ -430,9 +430,11 @@ const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
               <MenuItem value='add'>
                 <div className={addMenuItem}>
                   <AddIcon />{' '}
-                  {translate(
-                    translationKey('Label.AddNewCard', TranslationNamespace.CloudServices),
-                  )}
+                  <span>
+                    {translate(
+                      translationKey('Label.AddNewCard', TranslationNamespace.CloudServices),
+                    )}
+                  </span>
                 </div>
               </MenuItem>
             </Select>

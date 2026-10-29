@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Card, CircularProgress, CardContent, Divider, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -71,9 +71,12 @@ const ReviewAndSave: FunctionComponent<ReviewAndSaveProps> = ({
           } else {
             saveStatus(DialogResponseStatusEnum.FAILED);
           }
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- do not know error type
-        } catch (error: any) {
-          if (error.message === '403' || error.message === '401') {
+        } catch (error) {
+          const errorMessage =
+            typeof error === 'object' && error !== null && 'message' in error
+              ? error.message
+              : undefined;
+          if (errorMessage === '403' || errorMessage === '401') {
             saveStatus(DialogResponseStatusEnum.UNAUTHORIZED);
           } else {
             saveStatus(DialogResponseStatusEnum.FAILED);
@@ -115,7 +118,7 @@ const ReviewAndSave: FunctionComponent<ReviewAndSaveProps> = ({
                 </Grid>
               </Grid>
               {savedAccountInfo?.taxIdType && (
-                <React.Fragment>
+                <>
                   <Grid container item XSmall={12}>
                     <Grid item XSmall={6} className={saveTaxId}>
                       <Typography variant='smallLabel1' color='secondary'>
@@ -144,7 +147,7 @@ const ReviewAndSave: FunctionComponent<ReviewAndSaveProps> = ({
                       </Typography>
                     </Grid>
                   </Grid>
-                </React.Fragment>
+                </>
               )}
             </Grid>
           </CardContent>
@@ -200,7 +203,7 @@ const ReviewAndSave: FunctionComponent<ReviewAndSaveProps> = ({
                 </Grid>
               </Grid>
               {name && (
-                <React.Fragment>
+                <>
                   <Grid container item XSmall={12} className={paymentDescription}>
                     <Typography variant='smallLabel1' color='secondary'>
                       {translate(
@@ -223,7 +226,7 @@ const ReviewAndSave: FunctionComponent<ReviewAndSaveProps> = ({
                       </Grid>
                     </Typography>
                   </Grid>
-                </React.Fragment>
+                </>
               )}
             </Grid>
           </CardContent>
@@ -248,7 +251,7 @@ const ReviewAndSave: FunctionComponent<ReviewAndSaveProps> = ({
             size='medium'
             onClick={() => {
               if (savedPaymentInfo && savedAccountInfo) {
-                saveAllInformation(savedPaymentInfo, savedAccountInfo);
+                void saveAllInformation(savedPaymentInfo, savedAccountInfo);
               }
             }}
             variant='contained'>
@@ -257,7 +260,11 @@ const ReviewAndSave: FunctionComponent<ReviewAndSaveProps> = ({
             ) : (
               <div>
                 <CircularProgress size='15px' color='secondary' className={loadingProgress} />
-                {translate(translationKey('Label.SaveChanges', TranslationNamespace.CloudServices))}
+                <span>
+                  {translate(
+                    translationKey('Label.SaveChanges', TranslationNamespace.CloudServices),
+                  )}
+                </span>
               </div>
             )}
           </Button>

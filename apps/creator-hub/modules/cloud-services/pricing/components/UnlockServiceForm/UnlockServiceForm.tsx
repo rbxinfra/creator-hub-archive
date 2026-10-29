@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, Fragment, useEffect, useState, useRef } from 'react';
 import type { SubmitHandler } from 'react-hook-form';
-import { FormProvider, useFieldArray, useForm } from 'react-hook-form';
+import { FormProvider, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import type { ResourceConfigurationPrice } from '@rbx/client-service-efficiency-api/v1';
 import { Button, Dialog, DialogContent, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -159,10 +159,10 @@ export function buildRccRequest(coresState: {
         unlocked: coresState.isEnabled,
         monthlyBudget: null,
         unitCost: {},
-        price: {} as ResourceConfigurationPrice,
+        price: {},
       },
     ],
-  } as ServiceConfiguration;
+  };
 }
 
 export function flattenServiceConfigurationRes(serviceConfigurations: ServiceConfiguration[]): {
@@ -249,7 +249,7 @@ export function buildDataStoreRequest(
   criticalState: CriticalResourceState,
   dataStoreConfig: ServiceConfiguration | undefined,
   dataStoreStorageConfig: ServiceConfiguration | undefined,
-) {
+): ServiceConfiguration[] {
   if (!dataStoreConfig && !dataStoreStorageConfig) {
     return [];
   }
@@ -257,7 +257,7 @@ export function buildDataStoreRequest(
   const dataStoreEntry = dataStoreConfig
     ? {
         serviceId: ServiceId.DataStore as string,
-        budgetLevel: BudgetLevel.ServiceOnly as string,
+        budgetLevel: BudgetLevel.ServiceOnly,
         monthlyBudget:
           criticalState.isAccessEnabled && isValidMoneyString(criticalState.accessBudget)
             ? stringToMoney(criticalState.accessBudget)
@@ -292,7 +292,7 @@ export function buildDataStoreRequest(
 
   const storageEntry = {
     serviceId: ServiceId.DataStoreStorage as string,
-    budgetLevel: BudgetLevel.ServiceOnly as string,
+    budgetLevel: BudgetLevel.ServiceOnly,
     monthlyBudget: null,
     resourceConfigurations: storageResources,
   };
@@ -412,7 +412,7 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
     shouldUnregister: false,
   });
 
-  const { control, watch, formState, handleSubmit, reset, getValues } = formMethods;
+  const { control, formState, handleSubmit, reset, getValues } = formMethods;
   const { isSubmitting, isValid, errors, isDirty } = formState;
 
   const { fields } = useFieldArray({
@@ -420,7 +420,7 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
     shouldUnregister: false,
     name: 'unlockConfiguration',
   });
-  const watchFieldArray = watch('unlockConfiguration');
+  const watchFieldArray = useWatch({ control, name: 'unlockConfiguration' });
 
   const controlledFields = fields.map((field, index) => {
     return {
@@ -463,12 +463,11 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
           ]
         : [];
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- buildDataStoreRequest/buildRccRequest both produce ServiceConfiguration shapes; TS widens the spread to a union
-      const mergedConfigs = [
+      const mergedConfigs: ServiceConfiguration[] = [
         ...dataStoreRequestEntries,
         ...formRequest.serviceConfigurations,
         ...rccEntries,
-      ] as ServiceConfiguration[];
+      ];
       const mergedRequest = { serviceConfigurations: mergedConfigs };
 
       const res = await cloudPricingClient.sendUnlockServiceUpdate(universeId, mergedRequest);
@@ -783,20 +782,24 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
               )}
             </DialogTitle>
             <span className='text-body-medium'>
-              {translate(
-                translationKey(
-                  'Description.WarningBudgetDecrease',
-                  TranslationNamespace.CloudServices,
-                ),
-              )}
+              <span>
+                {translate(
+                  translationKey(
+                    'Description.WarningBudgetDecrease',
+                    TranslationNamespace.CloudServices,
+                  ),
+                )}
+              </span>
               <br />
               <br />
-              {translate(
-                translationKey(
-                  'Description.CancelConfirmation',
-                  TranslationNamespace.CloudServices,
-                ),
-              )}
+              <span>
+                {translate(
+                  translationKey(
+                    'Description.CancelConfirmation',
+                    TranslationNamespace.CloudServices,
+                  ),
+                )}
+              </span>
             </span>
             <div className='flex gap-small margin-top-small'>
               <Button

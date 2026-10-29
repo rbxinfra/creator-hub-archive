@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Locale, useLocalization } from '@rbx/intl';
 import { DescriptionOutlinedIcon, Grid, Typography } from '@rbx/ui';
 import { ActivityType } from '../../types';
@@ -40,7 +40,7 @@ const AccountActivityInRowDate: FunctionComponent<TAccountActivityInRowDateProps
       </Grid>
     );
   }
-  return <>{formatPaymentDate(date)}</>;
+  return <span className='[display:contents]'>{formatPaymentDate(date)}</span>;
 };
 
 export default React.memo(AccountActivityInRowDate);
