@@ -10,6 +10,7 @@ import {
   analyticsMemoryStoresNavigationItem,
   analyticsMessagingServiceNavigationItem,
   analyticsPerformanceNavigationItem,
+  analyticsQueueServiceNavigationItem,
   analyticsRecommendedEventsEconomyNavigationItem,
   analyticsRecommendedEventsFunnelsNavigationItem,
   analyticsRecommendedEventsJourneyNavigationItem,
@@ -552,6 +553,15 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
       );
     },
     breadcrumbType: BreadcrumbItemType.AnalyticsMemoryStores,
+  },
+  'queue-service': {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate(
+        { key: analyticsQueueServiceNavigationItem.title.key },
+        translate,
+      );
+    },
+    breadcrumbType: BreadcrumbItemType.AnalyticsQueueService,
   },
   'data-stores': {
     displayName: ({ translate }) => {

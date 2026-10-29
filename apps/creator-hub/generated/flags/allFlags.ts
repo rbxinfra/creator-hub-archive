@@ -16,6 +16,7 @@ import * as creatorRoadmapFlags from './creatorRoadmap';
 import * as creatorServicesInsightsFlags from './creatorServicesInsights';
 import * as devexFlags from './devex';
 import * as engineNetworkingFlags from './engineNetworking';
+import * as extendedServicesFlags from './extendedServices';
 import * as financialPlatformFlags from './financialPlatform';
 import * as gameDiscoveryServingFlags from './gameDiscoveryServing';
 import * as gameEngineGeometryFlags from './gameEngineGeometry';
@@ -975,6 +976,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'engine-networking',
         name: 'isBandwidthNetworkTabEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: extendedServicesFlags.isQueueServiceAnalyticsEnabled,
+      metadata: {
+        namespace: 'extended-services',
+        name: 'isQueueServiceAnalyticsEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

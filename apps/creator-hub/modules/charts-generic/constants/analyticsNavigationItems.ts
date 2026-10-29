@@ -90,6 +90,12 @@ export const analyticsMemoryStoresNavigationItem = {
   title: translationKey('Heading.MemoryStores', TranslationNamespace.Navigation),
 } as const satisfies AnalyticsNavigationItem;
 
+export const analyticsQueueServiceNavigationItem = {
+  path: '/analytics/queue-service',
+  pathPattern: /\/analytics\/queue-service/,
+  title: translationKey('Heading.QueueService', TranslationNamespace.Navigation),
+} as const satisfies AnalyticsNavigationItem;
+
 export const analyticsDataStoresNavigationItem = {
   path: '/analytics/data-stores',
   pathPattern: /\/analytics\/data-stores/,
@@ -400,6 +406,7 @@ const allNavigationItems: AnalyticsNavigationItem[] = [
   analyticsImmersiveAdsNavigationItem,
   analyticsSubscriptionsNavigationItem,
   analyticsMemoryStoresNavigationItem,
+  analyticsQueueServiceNavigationItem,
   analyticsDataStoresNavigationItem,
   analyticsHttpServiceNavigationItem,
   analyticsMessagingServiceNavigationItem,

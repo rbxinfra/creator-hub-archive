@@ -20,6 +20,7 @@ import {
   analyticsMatchmakingNavigationItem,
   analyticsMemoryStoresNavigationItem,
   analyticsMessagingServiceNavigationItem,
+  analyticsQueueServiceNavigationItem,
   analyticsBountyPayoutsNavigationItem,
   analyticsPerformanceNavigationItem,
   analyticsAvatarCreationTokensNavigationItem,
@@ -70,6 +71,7 @@ export type CreationsFeatureSettings = CreationsCustomSettings & {
   showVideoServiceDashboard: boolean;
   isJourneysEnabled: boolean;
   canViewMonitoringNavigation: boolean;
+  isQueueServiceAnalyticsEnabled: boolean;
   isOwnershipTransferTarget: boolean;
   enableEnvironments: boolean;
   isEnhancedAntiCheatEnabled: boolean;
@@ -657,6 +659,16 @@ const memoryStoresFeature: Feature<CreationsFeatureSettings> = {
     settings?.canViewMonitoringNavigation ?? false,
 };
 
+const queueServiceFeature: Feature<CreationsFeatureSettings> = {
+  key: 'queueService',
+  nameKey: analyticsQueueServiceNavigationItem.title.key,
+  displayName: 'Queue service',
+  path: analyticsQueueServiceNavigationItem.path,
+  sectionTitleKey: 'Heading.RealtimeMonitoring',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canViewMonitoringNavigation && settings?.isQueueServiceAnalyticsEnabled) ?? false,
+};
+
 const speechToTextFeature: Feature<CreationsFeatureSettings> = {
   key: 'speechToText',
   nameKey: analyticsSpeechToTextNavigationItem.title.key,
@@ -925,6 +937,7 @@ const monitorCategoryFeature: Feature<CreationsFeatureSettings> = {
     errorReportFeature,
     crashesFeature,
     memoryStoresFeature,
+    queueServiceFeature,
     speechToTextFeature,
     textToSpeechFeature,
     dataStoresFeature,

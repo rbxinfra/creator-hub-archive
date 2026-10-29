@@ -1,6 +1,6 @@
 /**
- * CAaaS retains cloud service metrics (DataStore, MemoryStore, MessagingService,
- * HttpService, TextToSpeech, SpeechToText) for 28 days — see
+ * CAaaS retains cloud service metrics (DataStore, MemoryStore, QueueService,
+ * MessagingService, HttpService, TextToSpeech, SpeechToText) for 28 days — see
  * `RAQIV2MetricDisplayConfig[metric].retentionDurationDays` in the analytics
  * codegen config.
  *

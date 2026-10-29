@@ -29,6 +29,7 @@ enum BreadcrumbItemType {
   AnalyticsFunnels = 'analytics-funnels',
   AnalyticsErrorReport = 'analytics-error-report',
   AnalyticsMemoryStores = 'analytics-memory-stores',
+  AnalyticsQueueService = 'analytics-queue-service',
   AnalyticsDataStores = 'analytics-data-stores',
   AnalyticsHttpServicce = 'analytics-http-service',
   AnalyticsMessagingService = 'analytics-messaging-service',

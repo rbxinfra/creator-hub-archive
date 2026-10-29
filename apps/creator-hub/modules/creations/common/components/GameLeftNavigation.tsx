@@ -17,6 +17,7 @@ import {
   isLimitedAnalyticsAdminMonitoringNavigationEnabled as isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag,
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
 } from '@generated/flags/creatorAnalytics';
+import { isQueueServiceAnalyticsEnabled as isQueueServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
 import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '@generated/flags/leaderboards';
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -154,6 +155,9 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     ready: isLimitedAnalyticsAdminMonitoringNavigationReady,
     value: isLimitedAnalyticsAdminMonitoringNavigationEnabled,
   } = useFlag(isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag);
+  const { ready: isQueueServiceAnalyticsReady, value: isQueueServiceAnalyticsEnabled } = useFlag(
+    isQueueServiceAnalyticsEnabledFlag,
+  );
   const { ready: enableEnvironmentsReady, value: enableEnvironmentsValue } =
     useFlag(enableEnvironmentsFlag);
   const { ready: showVideoServiceDashboardReady, value: showVideoServiceDashboardValue } = useFlag(
@@ -219,6 +223,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
               analyticsUserPermissions.userCanViewAnalyticsForUniverse ||
               (isLimitedAnalyticsAdminMonitoringNavigationReady &&
                 isLimitedAnalyticsAdminMonitoringNavigationEnabled),
+            isQueueServiceAnalyticsEnabled:
+              isQueueServiceAnalyticsReady && isQueueServiceAnalyticsEnabled,
             isOwnershipTransferTarget: transferTargetGroup?.ownerId === user?.id,
             showVideoServiceDashboard:
               showVideoServiceDashboardReady && showVideoServiceDashboardValue,
@@ -332,6 +338,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     isEnhancedAntiCheatEnabledValue,
     isLimitedAnalyticsAdminMonitoringNavigationReady,
     isLimitedAnalyticsAdminMonitoringNavigationEnabled,
+    isQueueServiceAnalyticsReady,
+    isQueueServiceAnalyticsEnabled,
     showVideoServiceDashboardReady,
     showVideoServiceDashboardValue,
     isClientSessionsReady,
