@@ -70,6 +70,14 @@ const getStartOfNextDay = (date: Date): Date => {
   return newDate;
 };
 
+const millisecondsPerHour = 1000 * 60 * 60;
+
+// Results are grouped by UTC day, so this is how much data day 1 can cover for a start at `date`.
+// Returns NaN for an invalid date.
+export const getHoursLeftInUtcDay = (date: Date): number => {
+  return (getStartOfNextDay(date).getTime() - date.getTime()) / millisecondsPerHour;
+};
+
 export const getExperimentRunningDays = (experiment: ValidExperiment): number => {
   const { state } = experiment;
   switch (state) {

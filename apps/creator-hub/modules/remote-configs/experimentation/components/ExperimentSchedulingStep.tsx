@@ -36,6 +36,7 @@ import useExperimentActionsWithOperationStatusObserver from '../hooks/useExperim
 import VariantsTableForMatchmaking from '../matchmaking-experiments/MatchmakingVariantsTable';
 import type { ExperimentFormData } from '../types/FormData';
 import CreationStepperButtons from './CreationStepperButtons';
+import PartialFirstDayBanner from './PartialFirstDayBanner';
 import SchedulingTimeSelector from './SchedulingTimeSelector';
 
 interface ExperimentSchedulingStepProps {
@@ -250,6 +251,8 @@ const ExperimentSchedulingStep: FunctionComponent<ExperimentSchedulingStepProps>
           )}
         />
       </Grid>
+
+      <PartialFirstDayBanner scheduledAt={scheduledAt} />
 
       {scheduledAt && (
         <Grid item>
