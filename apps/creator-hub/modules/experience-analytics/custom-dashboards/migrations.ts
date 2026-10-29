@@ -2,19 +2,15 @@
  * Custom-dashboard schema migrations. Steps are pure, idempotent transforms
  * from `fromVersion` → `toVersion`, applied on read.
  *
- * The registry currently holds a single identity step (`0 → 1`) that backs
- * the v0.1 alpha contract: pre-version-field records, hand-edited JSON, and
- * already-v1-shaped docs are accepted as-is. Once we ship a real v2, that
- * step joins the chain and the version constant in `types.ts` advances.
- *
- * Pre-launch breaking shape changes are still expected to invalidate local
- * records rather than land as steps (see `tech-spec.md` §6.3) — but that
- * "invalidate" path lives in the storage adapter (catch + quarantine), not
- * here. Engine-level special cases would muddy the contract.
+ * Alpha records pass through the `0 → 1` identity step. The `1 → 3` step
+ * replaces editor-shaped config with the same canonical config used by API
+ * writes. Local storage never wrote a v2 format.
  */
 
+import { customDashboardConfigToBackendDocument } from './backendContract';
 import { CustomDashboardMigrationGapError, CustomDashboardUnsupportedSchemaError } from './errors';
 import { LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION, type UnknownPersistedDocument } from './types';
+import { validateCustomDashboardConfig } from './utils/validators';
 
 export type MigrationStep = {
   readonly fromVersion: number;
@@ -27,8 +23,7 @@ export type MigrationStep = {
  * Identity hatch from missing/zero `schemaVersion` to the v1 alpha shape.
  * Registered as a real step (rather than a special-case branch in
  * `runMigrations`) so the engine can stay a pure "find step, apply, advance"
- * loop. When v2 lands, this step stays — the chain becomes `0 → 1 → 2` and
- * the engine code is unchanged.
+ * loop.
  */
 const v0ToV1IdentityStep: MigrationStep = {
   fromVersion: 0,
@@ -37,7 +32,19 @@ const v0ToV1IdentityStep: MigrationStep = {
   migrate: (doc) => doc,
 };
 
-export const migrationRegistry: ReadonlyArray<MigrationStep> = [v0ToV1IdentityStep];
+const v1ToV3Step: MigrationStep = {
+  fromVersion: 1,
+  toVersion: 3,
+  description: 'v1 → v3: store config with stable variant keys and generic computed sources.',
+  migrate: (doc) => ({
+    ...doc,
+    ...customDashboardConfigToBackendDocument(
+      validateCustomDashboardConfig(doc.config, { limits: null }),
+    ),
+  }),
+};
+
+export const migrationRegistry: ReadonlyArray<MigrationStep> = [v0ToV1IdentityStep, v1ToV3Step];
 
 /**
  * Engine guts, parameterised over the registry and target version. Exported

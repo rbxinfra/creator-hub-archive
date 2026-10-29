@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { generatePKCE, type AirwallexLocale } from '@rbx/creator-wallets/beneficiary';
+import type { Kyc, KycRfi, Payouts } from '@airwallex/components-sdk';
+import {
+  generatePKCE,
+  getBeneficiaryFormAppearance,
+  type AirwallexLocale,
+} from '@rbx/creator-wallets/beneficiary';
 import type { InitializeKycEmbeddingResponse } from '@rbx/creator-wallets/core';
 import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { useLocalization } from '@rbx/intl';
@@ -79,6 +84,10 @@ const MediumFooterHeight = 156;
 const NarrowFooterHeight = 228;
 const HeaderHeight = 96;
 const MarginsHeight = 16;
+// The hosted KYC page can report `ready` before it has painted its themed first frame, so
+// revealing it immediately flashes the default light page in dark mode.
+const KycRevealDelayMs = 250;
+const KycRevealTransition = 'opacity 150ms ease-in';
 
 const getContainerHeight = (windowWidth: number) => {
   let footerHeight = WideFooterHeight;
@@ -134,6 +143,7 @@ const AirwallexOnboardingEmbed = ({
     let disposed = false;
     let mounted = false;
     let element: MountedElement | null = null;
+    let revealTimer: ReturnType<typeof setTimeout> | undefined;
     const isCurrent = () => !disposed && lifecycleRef.current === lifecycle;
     const destroyElement = () => {
       if (!element) {
@@ -173,11 +183,25 @@ const AirwallexOnboardingEmbed = ({
           return;
         }
 
+        // The hosted KYC and RFI widgets read `appearance` (same shape as the beneficiary
+        // form's), but the SDK typings don't declare it for them yet (as of 1.36.0). It is read
+        // once at mount, so a theme switch mid-flow doesn't remount and lose the creator's input.
+        const appearance = getBeneficiaryFormAppearance(container);
+
         if (mode === 'kyc') {
-          const kycElement = await createElement('kyc', {
+          // The account's registration country is set at creation, so skip Airwallex's
+          // country picker. `skipCountrySelection` isn't in the SDK typings yet (as of 1.36.0),
+          // but the hosted KYC widget reads it.
+          const kycOptions: Kyc.KycElementOptions & {
+            appearance?: Payouts.BeneficiaryFormAppearance;
+            skipCountrySelection: boolean;
+          } = {
+            appearance,
             hideHeader: true,
             navLayout: 'none',
-          });
+            skipCountrySelection: true,
+          };
+          const kycElement = await createElement('kyc', kycOptions);
           if (!kycElement) {
             throw new Error('Airwallex KYC element was unavailable');
           }
@@ -197,7 +221,12 @@ const AirwallexOnboardingEmbed = ({
               onSuccessRef.current();
               return;
             }
-            setState('ready');
+            clearTimeout(revealTimer);
+            revealTimer = setTimeout(() => {
+              if (isCurrent()) {
+                setState('ready');
+              }
+            }, KycRevealDelayMs);
           });
           kycElement.on('success', () => {
             if (isCurrent()) {
@@ -215,10 +244,14 @@ const AirwallexOnboardingEmbed = ({
             }
           });
         } else {
-          const rfiElement = await createElement('kycRfi', {
+          const rfiOptions: KycRfi.RfiElementOptions & {
+            appearance?: Payouts.BeneficiaryFormAppearance;
+          } = {
+            appearance,
             hideHeader: true,
             hideNav: true,
-          });
+          };
+          const rfiElement = await createElement('kycRfi', rfiOptions);
           if (!rfiElement) {
             throw new Error('Airwallex RFI element was unavailable');
           }
@@ -268,6 +301,7 @@ const AirwallexOnboardingEmbed = ({
     return () => {
       disposed = true;
       lifecycleRef.current += 1;
+      clearTimeout(revealTimer);
       destroyElement();
     };
   }, [airwallexLocale, initializeEmbedding, mode, ready]);
@@ -311,13 +345,25 @@ const AirwallexOnboardingEmbed = ({
   const isLoading = state === 'loading';
   return (
     <div className='relative flex width-full flex-col'>
+      {/*
+        Foundation sets color-scheme on <html>, and it inherits into the Airwallex iframe, whose
+        document declares none, so the browser paints an opaque canvas behind the widget.
+        Resetting it keeps the canvas transparent; `appearance` still controls the widget colors.
+        While loading, KYC is hidden with opacity rather than visibility: browsers throttle
+        rendering of visibility-hidden cross-origin iframes, so they paint late on reveal.
+      */}
       <div
         ref={containerRef}
         id={`airwallex-container-${id}`}
         className='margin-x-[-32px] min-height-[300px] width-[calc(100%+64px)]'
         style={{
+          colorScheme: 'normal',
           height: getContainerHeight(windowWidth),
-          visibility: mode === 'kyc' && isLoading ? 'hidden' : 'visible',
+          ...(mode === 'kyc' && {
+            opacity: isLoading ? 0 : 1,
+            pointerEvents: isLoading ? 'none' : 'auto',
+            transition: KycRevealTransition,
+          }),
         }}
       />
       {isLoading && (

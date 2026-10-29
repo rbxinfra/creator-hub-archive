@@ -56,6 +56,7 @@ import {
   UniverseFlaggedCustomDashboardProvider,
 } from '@modules/experience-analytics/custom-dashboards/service/CustomDashboardServiceProvider';
 import FeatureFlagLocalOverrideWidget from '@modules/feature-flag-local-overrides/FeatureFlagLocalOverrideWidget';
+import initializeFeatureFlags from '@modules/feature-flags/initializeFeatureFlags';
 import OrganizationProvider from '@modules/group/providers/OrganizationProvider';
 import MultiProvider from '@modules/miscellaneous/components/MultiProvider/MultiProvider';
 import {
@@ -94,6 +95,9 @@ export const reportWebVitals = createWebVitalsReporter(unifiedLoggerClient);
 // Inject the host Unified Logger into every shared `@rbx/creator-publishing` client so its requests
 // emit api-vitals telemetry. Runs at app startup, before those lazily-built clients are first used.
 configureCreatorPublishingClients({ unifiedLogger: unifiedLoggerClient });
+
+// Initialize before any flag consumers mount, sharing the client with the override widget.
+initializeFeatureFlags();
 
 // Register the MrRouter dev console (`window.MrRouter.setEnvName()` / `getEnvName()`) once at host
 // startup in non-production. The shared package preserves MrRouter routing but does not register the

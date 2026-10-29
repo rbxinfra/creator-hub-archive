@@ -34,6 +34,7 @@ import useDeleteTicketMutation from '../hooks/useDeleteTicketMutation';
 import useReportTicketMutation from '../hooks/useReportTicketMutation';
 import useSpamOverrideMutation from '../hooks/useSpamOverrideMutation';
 import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
+import PlayerSupportArchiveConfirmDialog from './PlayerSupportArchiveConfirmDialog';
 
 const SNACKBAR_ANCHOR = { vertical: 'bottom', horizontal: 'center' } as const;
 
@@ -84,6 +85,7 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   const showSnackbarMessage = useSnackbarAlert();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isArchiveConfirmOpen, setIsArchiveConfirmOpen] = useState(false);
 
   const {
     mutate: updateSpamOverride,
@@ -193,8 +195,13 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
       },
     });
     setIsMenuOpen(false);
+    setIsArchiveConfirmOpen(true);
+  }, [universeId, ticketId, surface]);
+
+  const handleConfirmArchive = useCallback(() => {
+    setIsArchiveConfirmOpen(false);
     archiveTicket();
-  }, [archiveTicket, universeId, ticketId, surface]);
+  }, [archiveTicket]);
 
   const handleSpamOverrideSelected = useCallback(
     (action: CreatorSpamOverrideAction) => {
@@ -281,7 +288,7 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   // Foundation Tailwind exposes `opacity` only via arbitrary values, so use
   // the first-class `invisible`/`visible` utilities instead.
   const visibilityClass = clsx(
-    alwaysVisible || isMenuOpen || isConfirmOpen || pendingActionLabel
+    alwaysVisible || isMenuOpen || isConfirmOpen || isArchiveConfirmOpen || pendingActionLabel
       ? 'visible'
       : 'invisible group-hover:visible group-focus-within:visible',
   );
@@ -409,6 +416,11 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PlayerSupportArchiveConfirmDialog
+        open={isArchiveConfirmOpen}
+        onOpenChange={setIsArchiveConfirmOpen}
+        onConfirm={handleConfirmArchive}
+      />
     </div>
   );
 };

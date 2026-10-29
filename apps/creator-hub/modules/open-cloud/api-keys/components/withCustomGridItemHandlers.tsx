@@ -6,7 +6,7 @@ import useCustomTargetPartGridItemStyles from './withCustomGridItemHandlers.styl
 
 interface CustomTargetPartGridItemProps extends ItemDetails<TargetPartMetadata> {
   onSelectItem?: (item: TargetPartMetadata) => void;
-  isItemDisabled?: (item: TargetPartMetadata) => void;
+  isItemDisabled?: (item: TargetPartMetadata) => boolean;
 }
 
 // create a customized component with specific function handlers needed for the datastores grid
@@ -46,7 +46,7 @@ const CustomTargetPartGridItem = ({
 // HOC to bind custom parameters to CustomTargetPartGridItem and return a component that takes ItemDetails props
 const withCustomGridItemHandlers = (
   onSelectItem?: (item: TargetPartMetadata) => void,
-  isItemDisabled?: (item: TargetPartMetadata) => void,
+  isItemDisabled?: (item: TargetPartMetadata) => boolean,
 ) => {
   const withGridItemHandlersComponent = (
     props: React.PropsWithChildren<ItemDetails<TargetPartMetadata>>,

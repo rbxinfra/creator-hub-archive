@@ -1,6 +1,7 @@
 /** Pixel widths for IP / creator agreements table columns (header and row alignment). */
 
 export const IP_AGREEMENTS_TABLE_CREATION_COL_WIDTH_PX = 280;
+export const IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX = 160;
 export const IP_AGREEMENTS_TABLE_LICENSE_COL_WIDTH_PX = 280;
 export const IP_AGREEMENTS_TABLE_IP_FAMILY_COL_WIDTH_PX = 180;
 export const IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX = 150;

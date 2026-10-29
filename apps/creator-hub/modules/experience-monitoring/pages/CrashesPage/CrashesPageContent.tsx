@@ -5,11 +5,14 @@ import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
 } from '@rbx/creator-hub-analytics-config';
+import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
+import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { analyticsCrashesNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
+import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
 import { useExperienceAnalyticsGameDetails } from '@modules/experience-analytics-shared/context/ExperienceAnalyticsGameDetailsProvider';
@@ -21,37 +24,39 @@ import {
   type AnalyticsPageConfigAnnotationOptions,
   type AnalyticsPageConfigDateOptions,
   type CreatorAnalyticsUntabbedPageConfig,
-  type RAQIV2IneligibleMessage,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import type { ServerStatusFilterKey } from '@modules/server-management/utils/serverStatus';
 import CrashDumpsClientProvider from '../../components/crashes/CrashDumpsClientProvider';
 import ServerMemoryDumpsContent from '../../components/crashes/ServerMemoryDumpsContent';
 import ServerMemoryDumpsDataProvider from '../../components/crashes/ServerMemoryDumpsDataProvider';
 
-const performanceChartsNoPermissionMessage: RAQIV2IneligibleMessage = {
-  key: translationKey('Message.PerformanceChartsNoPermission', TranslationNamespace.Analytics),
-};
+const crashServerStatuses: readonly ServerStatusFilterKey[] = ['crashed', 'outOfMemory'];
 
-const crashesNotEnrolledMessageKey = translationKey(
-  'Message.CrashesNotEnrolledServerManagement',
-  TranslationNamespace.Analytics,
-);
+const crashesPageDocLink: AnalyticsDocLink = '/docs/production/analytics/performance#server-charts';
 
-export const getCrashesIneligibleMessage = (
+const isServerManagementDocLink = (link: string): link is AnalyticsDocLink =>
+  link.startsWith('/dashboard/creations/experiences/') && link.includes('/server-management/');
+
+export const getCrashesServerManagementUrl = (
   universeId: number,
   rootPlaceId: number,
-): RAQIV2IneligibleMessage => {
+  isObservabilityRoute: boolean,
+): AnalyticsDocLink | undefined => {
   if (universeId <= 0 || rootPlaceId <= 0) {
-    return performanceChartsNoPermissionMessage;
+    return undefined;
   }
 
-  return {
-    key: crashesNotEnrolledMessageKey,
-    link: dashboard.getServerManagementServersUrl(universeId, String(rootPlaceId)),
-  };
+  const link = dashboard.getServerManagementServersUrl(
+    universeId,
+    String(rootPlaceId),
+    isObservabilityRoute,
+    crashServerStatuses,
+  );
+  return isServerManagementDocLink(link) ? link : undefined;
 };
 
 const crashesPageConfig: CreatorAnalyticsUntabbedPageConfig = {
@@ -61,7 +66,7 @@ const crashesPageConfig: CreatorAnalyticsUntabbedPageConfig = {
   description: {
     standard: translationKey('Description.CrashesPage', TranslationNamespace.Analytics),
   },
-  docLinks: ['/docs/production/analytics/performance#server-charts'],
+  docLinks: [crashesPageDocLink],
   eligibility: {
     checkerType: RAQIV2EligibilityChecker.PerformanceMonitoring,
     ineligibleMessage: {
@@ -149,19 +154,25 @@ const crashesPageConfig: CreatorAnalyticsUntabbedPageConfig = {
 const CrashesPageContent: FC = () => {
   const { isLoading: isResourceLoading } = useUniverseResource();
   const { universeId, rootPlaceId } = useExperienceAnalyticsGameDetails();
-  const config = useMemo(
-    () => ({
-      ...crashesPageConfig,
-      eligibility: {
-        checkerType: RAQIV2EligibilityChecker.PerformanceMonitoring,
-        ignorePreControlComponents: true,
-        ineligibleMessage: getCrashesIneligibleMessage(universeId, rootPlaceId),
-      },
-    }),
-    [rootPlaceId, universeId],
+  const { ready: isObservabilityRouteReady, value: isObservabilityRoute } = useFlag(
+    isClientSessionsEnabledFlag,
+    { universeId },
   );
+  const config = useMemo(() => {
+    const serverManagementUrl = getCrashesServerManagementUrl(
+      universeId,
+      rootPlaceId,
+      isObservabilityRoute === true,
+    );
+    return {
+      ...crashesPageConfig,
+      docLinks: serverManagementUrl
+        ? [crashesPageDocLink, serverManagementUrl]
+        : crashesPageConfig.docLinks,
+    };
+  }, [isObservabilityRoute, rootPlaceId, universeId]);
 
-  if (isResourceLoading) {
+  if (isResourceLoading || !isObservabilityRouteReady) {
     return <PageLoading />;
   }
 

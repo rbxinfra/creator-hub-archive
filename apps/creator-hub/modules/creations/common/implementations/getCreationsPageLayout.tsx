@@ -17,6 +17,7 @@ export type TCreationsPageLayoutOptions = {
   beta?: boolean;
   omitPageTitle?: boolean;
   noBreadCrumbs?: boolean;
+  secondaryRail?: ReactNode;
 };
 
 export type TGetCreationsPageLayoutContext = TCreationsPageLayoutOptions & {
@@ -68,6 +69,7 @@ const StaticFeatureFlaggedCreationsPageLayout: FC<CreationsPageLayoutProps> = ({
   return (
     <ExperienceCreatorHubLayout
       {...context}
+      secondaryRail={shouldShowPageChrome ? context.secondaryRail : undefined}
       title={shouldShowPageChrome ? context.title : undefined}
       beta={shouldShowPageChrome ? context.beta : false}
       noBreadCrumbs={!shouldShowPageChrome || context.noBreadCrumbs}

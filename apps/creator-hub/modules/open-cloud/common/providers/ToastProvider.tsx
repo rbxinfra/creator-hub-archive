@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Fragment, useCallback, useState, useMemo } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { Snackbar, Alert, AlertTitle } from '@rbx/ui';
 import ToastStateContext from './ToastContext';
 
@@ -83,6 +83,7 @@ const ToastProvider = ({
           autoHide={!toastState.canClose}
           onClose={hideToast}>
           <Alert
+            variant='filled'
             severity={toastState.severity}
             onClose={toastState.canClose ? closeToast : undefined}>
             <AlertTitle>{toastState.title}</AlertTitle>

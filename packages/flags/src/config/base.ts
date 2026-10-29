@@ -1,5 +1,10 @@
 import { overrideResponseSchema } from '../schema';
-import type { TInitFlagsConfig, TInitFlagsReturn, TOverrideOptions } from '../types';
+import type {
+  TFlagEvaluation,
+  TInitFlagsConfig,
+  TInitFlagsReturn,
+  TOverrideOptions,
+} from '../types';
 import { register } from './overrides';
 import type { TServerOverrides } from './overrides';
 
@@ -24,6 +29,14 @@ export function getConfig(): TInitFlagsConfig {
 
 export function isOverridesEnabled(): boolean {
   return overridesEnabled;
+}
+
+export function reportFlagEvaluation(evaluation: TFlagEvaluation): void {
+  try {
+    config?.onFlagEvaluated?.(evaluation);
+  } catch {
+    // Telemetry must not affect flag evaluation or rendering.
+  }
 }
 
 function getFlagOverridesQueryValue(): string | null {
@@ -118,7 +131,11 @@ function canParseUrl(url: string): boolean {
   }
 }
 
-export function initFlags({ baseUrl, applicationId }: TInitFlagsConfig): TInitFlagsReturn {
+export function initFlags({
+  baseUrl,
+  applicationId,
+  onFlagEvaluated,
+}: TInitFlagsConfig): TInitFlagsReturn {
   if (config !== null) {
     throw new Error('@rbx/flags: config has already been initialized!');
   }
@@ -127,7 +144,7 @@ export function initFlags({ baseUrl, applicationId }: TInitFlagsConfig): TInitFl
     throw new Error('@rbx/flags: base URL is invalid!');
   }
 
-  config = { baseUrl, applicationId };
+  config = { baseUrl, applicationId, onFlagEvaluated };
 
   return { enableOverrides };
 }

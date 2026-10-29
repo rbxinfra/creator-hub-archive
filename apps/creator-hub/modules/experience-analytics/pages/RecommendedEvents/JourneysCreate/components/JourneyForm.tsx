@@ -247,9 +247,9 @@ const JourneyForm: FC<JourneyFormProps> = ({
         );
       case 'tooLong':
         return tPendingTranslation(
-          'Journey name cannot exceed 250 characters.',
-          'Validation error when journey name exceeds the maximum length',
-          translationKey('Error.JourneyNameTooLong', TranslationNamespace.Analytics),
+          'Journey name cannot exceed 50 characters.',
+          'Validation error when journey name is longer than 50 characters',
+          translationKey('Error.JourneyNameExceeds50Characters', TranslationNamespace.Analytics),
         );
       default: {
         const exhaustive: never = error;
@@ -401,9 +401,12 @@ const JourneyForm: FC<JourneyFormProps> = ({
               helperText={
                 fieldState.error == null
                   ? tPendingTranslation(
-                      "Name can only contain letters, numbers, '.', '-', and '_', up to 250 characters",
-                      'Helper text for journey name input describing key format constraints',
-                      translationKey('HelperText.JourneyName', TranslationNamespace.Analytics),
+                      "Name can only contain letters, numbers, '.', '-', and '_', up to 50 characters",
+                      'Helper text for journey name input describing allowed characters and the 50-character limit',
+                      translationKey(
+                        'HelperText.JourneyNameUpTo50Characters',
+                        TranslationNamespace.Analytics,
+                      ),
                     )
                   : undefined
               }

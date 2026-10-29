@@ -36,6 +36,7 @@ import { ContentTile, ContentType } from '../../components/ContentTile';
 import GuidelinesAndRestrictionsSummaryModal from '../../components/GuidelinesAndRestrictionsSummaryModal';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import OverviewCard from '../../components/OverviewCard';
+import { useContentBadgeOverlays } from '../../contentBadges/useContentBadgeOverlays';
 import { EXTERNAL_EXPERIENCE_HREF, IP_LISTING_DETAILS_HREF } from '../../urls';
 import type { AgreementCreator } from '../../utils/agreementCreator';
 import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
@@ -87,6 +88,7 @@ const CreationDetails: React.FC<{
   const universeNumericId = universe?.id ?? 0;
   const universeExperienceHref =
     universe?.rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(universe.rootPlaceId) : undefined;
+  const badgeOverlays = useContentBadgeOverlays({ agreement, universeId: universe?.id });
 
   const { value: inGameSalesLicensingFlagValue } = useFlag(isInGameSalesLicensingEnabledFlag);
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
@@ -120,6 +122,7 @@ const CreationDetails: React.FC<{
           thumbnailTargetId={universeNumericId}
           type={ContentType.Universe}
           link={universeExperienceHref}
+          thumbnailOverlay={badgeOverlays.experienceOverlay}
         />
       )}
 
@@ -130,6 +133,7 @@ const CreationDetails: React.FC<{
           audience='iph'
           marketplaceEmptyStateAudience={isMarketplaceSaleLicense ? 'iph' : undefined}
           maxRevenueTargets={agreement.revenueTargetCounts?.maxRevenueTargets}
+          renderCollectibleTileOverlay={badgeOverlays.renderCollectibleTileOverlay}
           universeId={universeNumericId}
         />
       )}

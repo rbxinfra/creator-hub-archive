@@ -12,6 +12,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
+import AgreementBadgeButton from '../../contentBadges/components/AgreementBadgeButton';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
 import {
@@ -34,13 +35,15 @@ import IphRejectRequestModal from './IphRejectRequestModal';
 
 interface IphAgreementActionsProps {
   agreement: HydratedAgreementWithHydratedTargetsResponse;
+  /** The experience the agreement targets, when it has one. */
+  universeId?: number;
 }
 
 /**
  * Actions an IPH can take on an agreement
  * e.g. Accept or Reject an Inquired agreement (creator applies for a license)
  */
-const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) => {
+const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement, universeId }) => {
   const { locale } = useLocalization();
   const translation = useTranslation();
   const { translate } = translation;
@@ -382,30 +385,33 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
     );
   } else if (agreement.status === AgreementStatus.Active) {
     buttons = (
-      <Tooltip
-        arrow
-        placement='bottom'
-        title={tPendingTranslation(
-          'Existing change request in progress',
-          'Tooltip shown to rights holders to explain why the button to initiate a change request is disabled',
-          translationKey(
-            'Label.TooltipChangeRequestInProgress',
-            TranslationNamespace.AgreementsManager,
-          ),
-        )}
-        disableHoverListener={!hasActiveChangeRequest}
-        disableFocusListener={!hasActiveChangeRequest}
-        disableTouchListener={!hasActiveChangeRequest}>
-        <span>
-          <Button
-            variant='contained'
-            color='secondary'
-            onClick={handleOpenChangeRequestDialog}
-            disabled={isMutating || hasActiveChangeRequest}>
-            {translate('Action.IphOpenChangeRequestDialog')}
-          </Button>
-        </span>
-      </Tooltip>
+      <>
+        <AgreementBadgeButton agreement={agreement} universeId={universeId} />
+        <Tooltip
+          arrow
+          placement='bottom'
+          title={tPendingTranslation(
+            'Existing change request in progress',
+            'Tooltip shown to rights holders to explain why the button to initiate a change request is disabled',
+            translationKey(
+              'Label.TooltipChangeRequestInProgress',
+              TranslationNamespace.AgreementsManager,
+            ),
+          )}
+          disableHoverListener={!hasActiveChangeRequest}
+          disableFocusListener={!hasActiveChangeRequest}
+          disableTouchListener={!hasActiveChangeRequest}>
+          <span>
+            <Button
+              variant='contained'
+              color='secondary'
+              onClick={handleOpenChangeRequestDialog}
+              disabled={isMutating || hasActiveChangeRequest}>
+              {translate('Action.IphOpenChangeRequestDialog')}
+            </Button>
+          </span>
+        </Tooltip>
+      </>
     );
   }
 

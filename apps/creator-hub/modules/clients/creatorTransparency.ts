@@ -33,6 +33,7 @@ export type ViolationDetails = Violation & {
   canAppeal: boolean;
   /** Newest first. */
   appeals: ViolationAppeal[];
+  moderatorNote?: string;
 };
 
 type ViolationDetailsJSON = {
@@ -45,6 +46,7 @@ type ViolationDetailsJSON = {
     submitter_user_id?: number;
     message?: string;
   }[];
+  moderator_note?: string;
 };
 
 type CreatedAppealJSON = {
@@ -123,6 +125,7 @@ class CreatorTransparencyClient extends BaseAPI {
         submitterUserId: appeal.submitter_user_id,
         message: appeal.message,
       })),
+      moderatorNote: json.moderator_note,
     })).value();
   }
 

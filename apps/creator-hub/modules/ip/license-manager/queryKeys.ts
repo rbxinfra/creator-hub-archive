@@ -90,6 +90,10 @@ export const GET_REVENUE_TARGETS_BY_AGREEMENT_QUERY_KEY = (
   accountId?: string,
   agreementId?: string,
 ) => [rootAgreementsKey, 'revenueTargetsByAgreement', accountId, agreementId] as const;
+export const GET_CONTENT_BADGES_BY_AGREEMENT_QUERY_KEY = (
+  accountId?: string,
+  agreementId?: string,
+) => [rootAgreementsKey, 'contentBadgesByAgreement', accountId, agreementId] as const;
 export const GET_REVENUE_TARGET_EARNINGS_BY_AGREEMENT_QUERY_KEY = (
   accountId?: string,
   agreementId?: string,

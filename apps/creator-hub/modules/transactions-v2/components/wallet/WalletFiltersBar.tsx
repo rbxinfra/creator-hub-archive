@@ -104,6 +104,11 @@ export const getDefaultWalletDateRange = (): TransactionDateRange => {
   return { start: daysAgo(30), end: daysAgo(0) };
 };
 
+const getDefaultPickerRange = (): [Date | null, Date | null] => {
+  const { start, end } = getDefaultWalletDateRange();
+  return [start, end];
+};
+
 export interface WalletFiltersBarProps {
   sortOrder: TransactionSortOrder;
   dateRange: TransactionDateRange;
@@ -440,6 +445,7 @@ const WalletFiltersBar: FC<WalletFiltersBarProps> = ({
             presets={datePresets}
             onChanged={handleDateChanged}
             onCancel={handleDateCancel}
+            onReset={getDefaultPickerRange}
           />
         </PopoverContent>
       </Popover>

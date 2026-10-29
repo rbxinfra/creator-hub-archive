@@ -1,8 +1,4 @@
 import {
-  backendDocumentHasUpperSnakeAggregationVariants,
-  getBackendDocumentSchemaVersion,
-} from '../backendContract';
-import {
   type DashboardCapabilities,
   parseDashboardCapabilities,
 } from '../capabilities/dashboardCapabilities';
@@ -37,7 +33,6 @@ import {
 } from '../utils/suggestDefaultName';
 import {
   createDefaultCustomDashboardsApiClient,
-  type ApiDashboard,
   type ApiDashboardCapabilities,
   type ApiDashboardMetadata,
   type CustomDashboardsApiClient,
@@ -88,23 +83,8 @@ class ApiCustomDashboardService implements CustomDashboardService {
 
   private disposed = false;
 
-  private readonly repairLegacyDocumentsOnRead: boolean;
-
-  private legacyDocumentRepairUnavailable = false;
-
-  private readonly legacyDocumentRepairAttempted = new Set<string>();
-
-  /**
-   * @param options.repairLegacyDocumentsOnRead When true, `get` rewrites
-   *   published documents that store upper-snake aggregation variant keys.
-   *   Enable it only where the user can save dashboards to the API.
-   */
-  constructor(
-    client: CustomDashboardsApiClient = createDefaultCustomDashboardsApiClient(),
-    options: { readonly repairLegacyDocumentsOnRead?: boolean } = {},
-  ) {
+  constructor(client: CustomDashboardsApiClient = createDefaultCustomDashboardsApiClient()) {
     this.client = client;
-    this.repairLegacyDocumentsOnRead = options.repairLegacyDocumentsOnRead === true;
   }
 
   async list(
@@ -168,90 +148,15 @@ class ApiCustomDashboardService implements CustomDashboardService {
   async get(universeId: number, dashboardId: string): Promise<CustomDashboardDocument> {
     return this.withApiErrors(universeId, dashboardId, async () => {
       this.ensureAvailable();
-      const dashboard = await this.client.getDashboard({
-        universeId,
-        dashboardId,
-      });
-      const tokens = this.rememberMetadata(universeId, dashboard.metadata);
-      const document = fromApiDashboard(dashboard);
-      if (this.shouldRepairStoredDocument(universeId, document, dashboard)) {
-        return (await this.repairStoredDocument(universeId, document, tokens)) ?? document;
-      }
-      return document;
+      return this.read(universeId, dashboardId);
     });
   }
 
-  /**
-   * Reads a dashboard for another service operation. Unlike `get`, it never
-   * repairs the stored document, so a mutation never publishes twice.
-   */
+  /** Reads a dashboard and caches its ETag for later mutations. */
   private async read(universeId: number, dashboardId: string): Promise<CustomDashboardDocument> {
     const dashboard = await this.client.getDashboard({ universeId, dashboardId });
     this.rememberMetadata(universeId, dashboard.metadata);
     return fromApiDashboard(dashboard);
-  }
-
-  private shouldRepairStoredDocument(
-    universeId: number,
-    document: CustomDashboardDocument,
-    dashboard: ApiDashboard,
-  ): boolean {
-    return (
-      this.repairLegacyDocumentsOnRead &&
-      getBackendDocumentSchemaVersion(dashboard.document) !== 3 &&
-      !this.legacyDocumentRepairUnavailable &&
-      !this.legacyDocumentRepairAttempted.has(tokenKey(universeId, document.id)) &&
-      document.status === 'published' &&
-      backendDocumentHasUpperSnakeAggregationVariants(dashboard.document)
-    );
-  }
-
-  /**
-   * Rewrites a stored document whose aggregation variant keys are in the
-   * upper-snake form an earlier backend migration wrote, so later reads and
-   * other clients see catalog keys. Best-effort and attempted at most once
-   * per dashboard per session: the write is guarded by the head etag just
-   * read, and any failure leaves the stored document as-is. Returns the saved
-   * document, or undefined when nothing was saved.
-   */
-  private async repairStoredDocument(
-    universeId: number,
-    document: CustomDashboardDocument,
-    tokens: TokenState,
-  ): Promise<CustomDashboardDocument | undefined> {
-    this.legacyDocumentRepairAttempted.add(tokenKey(universeId, document.id));
-    const { headEtag } = tokens;
-    const rewritten = toApiDashboardDocument(document.config);
-    if (!headEtag || backendDocumentHasUpperSnakeAggregationVariants(rewritten)) {
-      // Nothing to guard the write with, or the legacy keys sit somewhere the
-      // decoder does not rewrite, so publishing would not fix the document.
-      return undefined;
-    }
-    try {
-      const repaired = await this.client.publishDashboard({
-        universeId,
-        dashboardId: document.id,
-        expectedHeadEtag: headEtag,
-        document: rewritten,
-      });
-      this.rememberMetadata(universeId, repaired.metadata);
-      if (backendDocumentHasUpperSnakeAggregationVariants(repaired.document)) {
-        // The backend still writes upper-snake keys, so further repairs would
-        // only add published versions. Stop trying for this session.
-        this.legacyDocumentRepairUnavailable = true;
-      }
-      this.emit({ universeId, dashboardId: document.id, eventType: 'update' });
-      return fromApiDashboard(repaired);
-    } catch (error) {
-      // Conflicts (someone saved first), missing edit permission, and other
-      // failures keep the decoded document; the read path already tolerates
-      // the legacy keys.
-      console.warn('ApiCustomDashboardService: could not repair stored dashboard document', {
-        dashboardId: document.id,
-        error,
-      });
-      return undefined;
-    }
   }
 
   async getVersion(universeId: number, dashboardId: string): Promise<number | null> {

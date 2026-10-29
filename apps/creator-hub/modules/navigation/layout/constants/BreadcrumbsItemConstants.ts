@@ -935,6 +935,19 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     breadcrumbType: BreadcrumbItemType.ClientSession,
     withId: true,
   },
+  'data-captures': {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.DataCaptures' }, translate);
+    },
+    breadcrumbType: BreadcrumbItemType.DataCaptures,
+    getLinkPath: (getLinkPathParams) => {
+      return dashboard.getObservabilityDataCapturesUrl(Number(getLinkPathParams.baseId));
+    },
+    // [dataCaptureKey] is not a breadcrumb segment. This entry expands into the
+    // list label plus the key registered by the edit page.
+    parentItemTypeName: 'data-captures',
+    withId: true,
+  },
   'create-configuration': {
     displayName: ({ translate }) => {
       return createNameWithTranslate({ key: 'Heading.CreateConfiguration' }, translate);

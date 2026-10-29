@@ -24,6 +24,9 @@ export type TransferHold = Hold;
 export type TGroupEligibilityChecks = Awaited<
   ReturnType<TransferApi['transferGetGroupEligibility']>
 >;
+export type TUniverseEligibilityChecks = Awaited<
+  ReturnType<TransferApi['transferGetUniverseEligibility']>
+>;
 
 export class TransferClient {
   private transferApi: TransferApi;
@@ -94,6 +97,12 @@ export class TransferClient {
   async getGroupEligibility(groupId: number): Promise<TGroupEligibilityChecks> {
     return this.transferApi.transferGetGroupEligibility({
       groupId,
+    });
+  }
+
+  async getUniverseEligibility(universeId: number): Promise<TUniverseEligibilityChecks> {
+    return this.transferApi.transferGetUniverseEligibility({
+      universeId,
     });
   }
 

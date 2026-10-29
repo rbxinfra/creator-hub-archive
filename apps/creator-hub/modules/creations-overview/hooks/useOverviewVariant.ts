@@ -17,8 +17,10 @@ export enum OverviewVariant {
  * @param universeId - universe ID that we are querying.
  */
 const useOverviewVariant = (universeId: number) => {
+  // Nested overview consumers mount after permissions settle. Retrying an error
+  // on mount would put their parent back into loading and repeatedly remount them.
   const { experienceHasInsightsAccess, isError, isPending, userCanViewAnalyticsForUniverse } =
-    useAnalyticsExperiencePermissions(universeId);
+    useAnalyticsExperiencePermissions(universeId, { retryOnMount: false });
 
   let variant = OverviewVariant.HeaderOnly;
   if (userCanViewAnalyticsForUniverse) {

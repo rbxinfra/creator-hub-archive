@@ -14,9 +14,7 @@ import AntiCheatV1Page from '@modules/safety-controls/antiCheat/components/AntiC
 const AntiCheatPage: NextLayoutPage = () => {
   const { gameDetails } = useCurrentGame();
   const universeId = gameDetails?.id;
-  const { ready: isAccessFlagReady, value: isAntiCheatEnabled } = useFlag(enhancedAntiCheatAccess, {
-    universeId: universeId ?? 0,
-  });
+  const { ready: isAccessFlagReady, value: isAntiCheatEnabled } = useFlag(enhancedAntiCheatAccess);
 
   if (!isAccessFlagReady || universeId === undefined) {
     return <PageLoading />;

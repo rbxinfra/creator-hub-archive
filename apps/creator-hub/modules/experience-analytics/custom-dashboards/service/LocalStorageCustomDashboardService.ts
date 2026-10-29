@@ -1,4 +1,8 @@
 import {
+  backendDocumentToCustomDashboardConfig,
+  customDashboardConfigToBackendDocument,
+} from '../backendContract';
+import {
   CONSERVATIVE_DASHBOARD_LIMITS,
   type EffectiveDashboardLimits,
 } from '../capabilities/dashboardLimits';
@@ -55,7 +59,8 @@ import type {
 import { pageLocalItems } from './pageLocalItems';
 
 /**
- * localStorage-backed v1 implementation. Cross-tab sync via the DOM `storage`
+ * localStorage-backed implementation. Config uses the API's v3 format on disk
+ * and the editor DTO in memory. Cross-tab sync uses the DOM `storage`
  * event. Reads run the migration pipeline and rewrite storage if any document
  * changed version; writes bump a per-document `version` and re-read the bucket
  * before committing to close the last-writer-wins window.
@@ -73,6 +78,7 @@ type PersistedQuarantineRecord = {
   readonly version: number;
   readonly migrationFailed: true;
   readonly reason: string;
+  readonly code?: 'NEWER' | 'OTHER';
   readonly raw: unknown;
 };
 
@@ -118,6 +124,30 @@ function parseUniverseIdFromStorageKey(key: string): number | null {
 
 function isQuarantineRecord(record: unknown): record is PersistedQuarantineRecord {
   return isRecord(record) && record.migrationFailed === true;
+}
+
+function canRetryNewerSchemaQuarantine(record: PersistedQuarantineRecord): boolean {
+  if (!isRecord(record.raw) || typeof record.raw.schemaVersion !== 'number') {
+    return false;
+  }
+  const { schemaVersion } = record.raw;
+  if (schemaVersion > LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION) {
+    return false;
+  }
+  if (record.code === 'NEWER') {
+    return true;
+  }
+  // Older bundles did not persist an error code. Match their typed error's
+  // complete message and version before retrying; arbitrary failures stay put.
+  const legacyReason =
+    /^Stored custom dashboard schema v(\d+) is newer than the client's v(\d+)\.$/.exec(
+      record.reason,
+    );
+  return (
+    legacyReason !== null &&
+    Number(legacyReason[1]) === schemaVersion &&
+    Number(legacyReason[2]) < schemaVersion
+  );
 }
 
 function isPersistedLiveRecord(record: unknown): record is PersistedLiveRecord {
@@ -253,9 +283,17 @@ function materialiseBucket(
       return;
     }
     if (isQuarantineRecord(raw)) {
-      quarantine[key] = raw;
-      corrupted.push({ id: key, reason: raw.reason, code: 'OTHER' });
-      return;
+      if (!canRetryNewerSchemaQuarantine(raw)) {
+        quarantine[key] = raw;
+        corrupted.push({
+          id: key,
+          reason: raw.reason,
+          code: raw.code === 'NEWER' ? 'NEWER' : 'OTHER',
+        });
+        return;
+      }
+      raw = { document: raw.raw, version: raw.version };
+      mutatedOnRead = true;
     }
     if (!isPersistedLiveRecord(raw)) {
       quarantine[key] = {
@@ -282,6 +320,7 @@ function materialiseBucket(
       const validated = validateCustomDashboardDocument({
         ...migrated,
         universeId,
+        config: backendDocumentToCustomDashboardConfig(migrated),
       });
       if (validated.id !== key) {
         const reason = `bucket key "${key}" does not match document.id "${validated.id}"`;
@@ -306,6 +345,7 @@ function materialiseBucket(
         version: typeof version === 'number' ? version : 1,
         migrationFailed: true,
         reason,
+        code: isNewer ? 'NEWER' : 'OTHER',
         raw: document,
       };
       corrupted.push({ id: key, reason, code: isNewer ? 'NEWER' : 'OTHER' });
@@ -315,9 +355,8 @@ function materialiseBucket(
   return { records: out, quarantine, corrupted, mutatedOnRead };
 }
 
-// Quarantine never goes away on a read/write cycle — only an explicit user
-// action drops it. Protects records from being silently dropped when a
-// migration step is missing locally.
+// Preserve every unresolved quarantine record across writes. Newer-schema
+// records leave quarantine only after successful migration and validation.
 function persistMaterialised(
   storage: Storage,
   universeId: number,
@@ -326,7 +365,13 @@ function persistMaterialised(
 ): void {
   const merged: Record<string, PersistedRecord> = {};
   Object.entries(records).forEach(([id, r]) => {
-    merged[id] = { document: r.document, version: r.version };
+    merged[id] = {
+      document: {
+        ...r.document,
+        ...customDashboardConfigToBackendDocument(r.document.config),
+      },
+      version: r.version,
+    };
   });
   Object.entries(quarantine).forEach(([id, r]) => {
     if (!(id in merged)) {

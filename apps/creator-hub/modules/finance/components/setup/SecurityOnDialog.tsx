@@ -51,12 +51,13 @@ const SecurityOnDialog: React.FC<SecurityOnDialogProps> = ({
       open={open}
       isModal
       hasCloseAffordance={isNextTax}
+      hasMarginBottom={false}
       closeLabel={closeLabel}
       onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogBody>
           <DialogTitle
-            className={`text-heading-small margin-top-none margin-bottom-medium padding-bottom-none${isNextTax ? ' padding-right-xxlarge' : ''}`}>
+            className={`text-heading-small margin-y-none padding-bottom-xsmall${isNextTax ? ' padding-right-xxlarge' : ''}`}>
             {tPendingTranslation(
               'Account security is on',
               'Title of the dialog confirming account security was turned on.',

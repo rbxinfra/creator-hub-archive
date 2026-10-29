@@ -52,6 +52,9 @@ const reportAnalyticsRequestError = (error: unknown): void => {
   }
 
   if (isAceDagExecutionError(error)) {
+    if (error.isAuthorizationError) {
+      return;
+    }
     // Known ACE DAG execution failure (computed metric, variant fanout,
     // TopN / rank, L7 smoothing, or the generic base for callers that
     // don't specialize). The chart abnormal-state mapper renders

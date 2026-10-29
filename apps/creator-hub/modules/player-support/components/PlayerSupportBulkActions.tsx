@@ -41,6 +41,7 @@ import useBulkManageTicketsMutation from '../hooks/useBulkManageTicketsMutation'
 import { getBulkManageResultCounts } from '../utils/bulkManageResults';
 import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import { getTicketId } from '../utils/ticketSelection';
+import PlayerSupportArchiveConfirmDialog from './PlayerSupportArchiveConfirmDialog';
 import PlayerSupportBulkReplyDialog from './PlayerSupportBulkReplyDialog';
 import { PlayerSupportTableHeaderCheckbox } from './PlayerSupportTableCheckbox';
 
@@ -94,6 +95,9 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   const { mutateAsync: manageTickets, isPending, variables } = useBulkManageTicketsMutation();
   const pendingAction = isPending ? variables?.action : undefined;
   const [isBulkReplyOpen, setIsBulkReplyOpen] = useState(false);
+  const [isArchiveConfirmOpen, setIsArchiveConfirmOpen] = useState(false);
+  const [archiveConfirmCount, setArchiveConfirmCount] = useState(0);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const selectedTickets = useMemo(
     () =>
@@ -253,6 +257,16 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
     ],
   );
 
+  const openArchiveConfirm = () => {
+    setArchiveConfirmCount(selectedCount);
+    setIsArchiveConfirmOpen(true);
+  };
+
+  const handleConfirmArchive = useCallback(() => {
+    setIsArchiveConfirmOpen(false);
+    void handleBulkAction(BulkManageCreatorTicketsAction.Archive);
+  }, [handleBulkAction]);
+
   const handleMarkAsSpam = useCallback(() => {
     void handleBulkAction(BulkManageCreatorTicketsAction.MarkAsSpam);
   }, [handleBulkAction]);
@@ -308,6 +322,15 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
       />
     ) : null;
 
+  const archiveConfirmDialog = canArchive ? (
+    <PlayerSupportArchiveConfirmDialog
+      open={isArchiveConfirmOpen}
+      count={archiveConfirmCount}
+      onOpenChange={setIsArchiveConfirmOpen}
+      onConfirm={handleConfirmArchive}
+    />
+  ) : null;
+
   // The card layout pins its actions to the bottom of the viewport.
   if (isMobile) {
     const bulkSelectionLabel = selectedCount === 0 ? selectAllLabel : deselectAllLabel;
@@ -344,7 +367,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
               {replyLabel}
             </Button>
           )}
-          <Popover>
+          <Popover open={isMoreMenuOpen} onOpenChange={setIsMoreMenuOpen}>
             <PopoverTrigger asChild>
               <IconButton
                 icon='icon-filled-three-dots-vertical'
@@ -391,7 +414,8 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
                       title={archiveLabel}
                       disabled={selectedCount === 0 || isPending}
                       onSelect={() => {
-                        void handleBulkAction(BulkManageCreatorTicketsAction.Archive);
+                        setIsMoreMenuOpen(false);
+                        openArchiveConfirm();
                       }}
                     />
                   )}
@@ -417,6 +441,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
           </Popover>
         </div>
         {bulkReplyDialog}
+        {archiveConfirmDialog}
       </div>
     );
   }
@@ -475,9 +500,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
           size='Medium'
           isDisabled={isPending}
           isLoading={pendingAction === BulkManageCreatorTicketsAction.Archive}
-          onClick={() => {
-            void handleBulkAction(BulkManageCreatorTicketsAction.Archive);
-          }}>
+          onClick={openArchiveConfirm}>
           {archiveLabel}
         </Button>
       )}
@@ -502,6 +525,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
         </Button>
       )}
       {bulkReplyDialog}
+      {archiveConfirmDialog}
     </div>
   );
 };

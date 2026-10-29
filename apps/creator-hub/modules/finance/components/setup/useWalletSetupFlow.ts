@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getAccountSecurityUrl } from '@modules/miscellaneous/urls/www';
+import { useRouter } from 'next/router';
+import { WalletSetupTaxSubmissionHref } from '@modules/creator-wallets/consts/walletSetupNavigation';
+import { getAccountSecurityMethodUrl } from '@modules/miscellaneous/urls/www';
 import type { WalletSetupStatus } from '../../hooks/useWalletSetupStatus';
-import type { SecurityMethodDialogVariant } from './SecurityMethodDialog';
+import type { SecurityMethod, SecurityMethodDialogVariant } from './SecurityMethodDialog';
 import type { SecurityOnDialogVariant } from './SecurityOnDialog';
 
 export type WalletSetupDialogState =
@@ -12,17 +14,27 @@ export type WalletSetupDialogState =
 
 const NO_DIALOG: WalletSetupDialogState = { kind: 'none' };
 
+const SECURITY_METHOD_DISPLAY = {
+  enhancedProtection: 'enhanced-protection-program',
+  twoStepVerification: 'two-step-verification',
+} as const satisfies Record<SecurityMethod, string>;
+
 export type WalletSetupFlow = {
   dialog: WalletSetupDialogState;
-  /** Opens the next setup step. Account security takes priority over tax information. */
+  /**
+   * Opens the next setup step. Account security takes priority over tax information; when security
+   * is already on, the creator goes straight to the tax form.
+   */
   openSetup: () => void;
   /** Opens the dialog that asks a verified creator to turn account security back on. */
   openUnlock: () => void;
-  continueToAccountSecurity: () => void;
+  /** Opens the Roblox.com account security page for the chosen method in a new tab. */
+  continueToAccountSecurity: (method: SecurityMethod) => void;
   closeDialog: () => void;
 };
 
 export const useWalletSetupFlow = (status: WalletSetupStatus): WalletSetupFlow => {
+  const router = useRouter();
   const [dialog, setDialog] = useState<WalletSetupDialogState>(NO_DIALOG);
   const [awaitingSecurity, setAwaitingSecurity] = useState<SecurityMethodDialogVariant | null>(
     null,
@@ -40,9 +52,9 @@ export const useWalletSetupFlow = (status: WalletSetupStatus): WalletSetupFlow =
     if (!isSecurityOn) {
       setDialog({ kind: 'securityMethod', variant: 'setup', showReturnWarning: false });
     } else if (!isTaxSubmitted) {
-      setDialog({ kind: 'securityOn', variant: 'nextTax' });
+      router.push(WalletSetupTaxSubmissionHref).catch(() => undefined);
     }
-  }, [isSecurityOn, isTaxSubmitted]);
+  }, [isSecurityOn, isTaxSubmitted, router]);
 
   const openUnlock = useCallback(() => {
     setAwaitingSecurity(null);
@@ -55,14 +67,21 @@ export const useWalletSetupFlow = (status: WalletSetupStatus): WalletSetupFlow =
     stopSecurityPolling();
   }, [stopSecurityPolling]);
 
-  const continueToAccountSecurity = useCallback(() => {
-    if (dialog.kind !== 'securityMethod') {
-      return;
-    }
-    window.open(getAccountSecurityUrl(), '_blank', 'noopener,noreferrer');
-    setAwaitingSecurity(dialog.variant);
-    startSecurityPolling();
-  }, [dialog, startSecurityPolling]);
+  const continueToAccountSecurity = useCallback(
+    (method: SecurityMethod) => {
+      if (dialog.kind !== 'securityMethod') {
+        return;
+      }
+      window.open(
+        getAccountSecurityMethodUrl(SECURITY_METHOD_DISPLAY[method]),
+        '_blank',
+        'noopener,noreferrer',
+      );
+      setAwaitingSecurity(dialog.variant);
+      startSecurityPolling();
+    },
+    [dialog, startSecurityPolling],
+  );
 
   useEffect(() => {
     if (awaitingSecurity === null) {

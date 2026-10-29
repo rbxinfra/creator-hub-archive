@@ -76,21 +76,24 @@ const BalanceOverTimeChart: FC<BalanceOverTimeChartProps> = ({
   const yAxisConfigs = useMemo<YAxisConfig[]>(() => [yAxisConfig], [yAxisConfig]);
 
   return (
-    <SingleChartCardContainer
-      titleLabel={translate('Heading.BalanceOverTime')}
-      titleTooltipLabel={translate('Description.BalanceOverTime')}
-      chartSummarySpecs={chartSummarySpecs}
-      abnormalState={abnormalState}>
-      <LineChart
-        data={chartData}
-        tooltipFormatters={tooltipFormatters}
-        xAxisFormatter={xAxisFormatter}
-        xAxisType={xAxisType}
-        yAxisConfigs={yAxisConfigs}
-        chartStyleMode={ChartStyleMode.Normal}
-        height={CHART_HEIGHT_PX}
-      />
-    </SingleChartCardContainer>
+    // `SingleChartCardContainer` has no title gap prop; its title is the card's only `h6`.
+    <div className='[&_h6]:gap-small'>
+      <SingleChartCardContainer
+        titleLabel={translate('Heading.BalanceOverTime')}
+        titleTooltipLabel={translate('Description.BalanceOverTime')}
+        chartSummarySpecs={chartSummarySpecs}
+        abnormalState={abnormalState}>
+        <LineChart
+          data={chartData}
+          tooltipFormatters={tooltipFormatters}
+          xAxisFormatter={xAxisFormatter}
+          xAxisType={xAxisType}
+          yAxisConfigs={yAxisConfigs}
+          chartStyleMode={ChartStyleMode.Normal}
+          height={CHART_HEIGHT_PX}
+        />
+      </SingleChartCardContainer>
+    </div>
   );
 };
 

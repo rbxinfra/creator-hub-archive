@@ -26,6 +26,9 @@ import type {
   GetAgreementCountByStatusResponse,
   ListRevenueTargetEarningsResponse,
   ListRevenueTargetsResponse,
+  AgreementsSetContentBadgesRequest,
+  ListContentBadgesResponse,
+  SetContentBadgesResponse,
   RequestedScanCandidatesCreateRequestedScanCandidateRequest,
   RequestedScanCandidateResponse,
   ValidateRequestedScanResponse,
@@ -325,6 +328,48 @@ export class ContentLicensingApiClient {
       agreementId: agreementId.trim(),
       pageSize: pageSize ?? DEFAULT_PAGE_SIZE,
       pageToken,
+    });
+  }
+
+  /**
+   * Fetches paginated content badges set through a single agreement. Content without a stored
+   * badge is omitted.
+   */
+  async listContentBadgesByAgreement(
+    accountId: string,
+    agreementId: string,
+    pageSize?: number,
+    pageToken?: string,
+  ): Promise<ListContentBadgesResponse> {
+    if (!agreementId || agreementId.trim().length === 0) {
+      throw new Error('Agreement ID is required');
+    }
+
+    return this.agreementsApi.agreementsListContentBadgesByAgreement({
+      accountId,
+      agreementId: agreementId.trim(),
+      pageSize: pageSize ?? DEFAULT_PAGE_SIZE,
+      pageToken,
+    });
+  }
+
+  /**
+   * As an IP Holder this sets the badges on up to 100 universes or collectibles covered by an
+   * active agreement, in one request.
+   */
+  async setContentBadges(
+    accountId: string,
+    agreementId: string,
+    request: AgreementsSetContentBadgesRequest,
+  ): Promise<SetContentBadgesResponse> {
+    if (!agreementId || agreementId.trim().length === 0) {
+      throw new Error('Agreement ID is required');
+    }
+
+    return this.agreementsApi.agreementsSetContentBadges({
+      accountId,
+      agreementId: agreementId.trim(),
+      agreementsSetContentBadgesRequest: request,
     });
   }
 

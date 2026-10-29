@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { AgreementStatus, RevenueTargetType } from '@rbx/client-content-licensing-api/v1';
 import { LicenseManagerImpressionEvent, useLicenseManagerLoggerLogOnce } from '../../utils/logger';
 import { useGetRevenueTargetsByAgreement } from '../hooks/useGetRevenueTargetsByAgreement';
+import type { RenderCollectibleTileOverlay } from './CollectibleRevenueTargetGrid';
 import InGameAgreementRevenueTargetsContent from './InGameAgreementRevenueTargetsContent';
 import MarketplaceAgreementRevenueTargetsContent from './MarketplaceAgreementRevenueTargetsContent';
 import {
@@ -18,6 +19,7 @@ interface AgreementRevenueTargetsSectionProps {
   audience: AgreementRevenueTargetsAudience;
   marketplaceEmptyStateAudience?: 'creator' | 'iph';
   maxRevenueTargets?: number;
+  renderCollectibleTileOverlay?: RenderCollectibleTileOverlay;
   showMonetizationLinks?: boolean;
   universeId?: number;
 }
@@ -29,6 +31,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
   audience,
   marketplaceEmptyStateAudience,
   maxRevenueTargets,
+  renderCollectibleTileOverlay,
   showMonetizationLinks = false,
   universeId,
 }) => {
@@ -154,6 +157,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
         audience={marketplaceEmptyStateAudience}
         displayState={displayState}
         maxRevenueTargets={maxRevenueTargets}
+        renderTileOverlay={renderCollectibleTileOverlay}
         revenueTargets={collectibles}
       />
     );

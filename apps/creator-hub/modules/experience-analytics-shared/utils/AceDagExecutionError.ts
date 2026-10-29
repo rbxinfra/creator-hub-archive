@@ -78,6 +78,13 @@ export default class AceDagExecutionError extends Error {
 
   rawContext: AceDagExecutionErrorRawContext | undefined;
 
+  get isAuthorizationError(): boolean {
+    // ACE can report metric authorization failures as internal errors.
+    return (
+      this.code === 'ERROR_CODE_UNAUTHORIZED' || this.message.includes('Authorization check failed')
+    );
+  }
+
   constructor(
     details: AceDagExecutionErrorDetails,
     source: AceDagExecutionErrorSource = 'generic',

@@ -13,7 +13,6 @@ type ConfigurableGranularityOptions = {
 export const journeysTimeRangeOptions = {
   type: 'dateRange',
   supportedRanges: [
-    RAQIV2DateRangeType.Last1Day,
     RAQIV2DateRangeType.Last7Days,
     RAQIV2DateRangeType.Last28Days,
     RAQIV2DateRangeType.Last56Days,

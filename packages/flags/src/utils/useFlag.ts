@@ -9,6 +9,9 @@ const serverVersion = () => INITIAL_VERSION;
 
 type TUseFlagReturn<T> = { ready: true; value: T } | { ready: false; value: null };
 
+// Distinct from any real context value, including `undefined` for flags with no context.
+const unresolvedContext = Symbol('unresolved-flag-context');
+
 export default function useFlag<T>(flag: TFlag<T>): TUseFlagReturn<T>;
 export default function useFlag<T, C extends TFlagContext>(
   flag: TFlag<T, C>,
@@ -19,6 +22,7 @@ export default function useFlag<T, C extends TFlagContext>(
 ): TUseFlagReturn<T> {
   const [ready, setReady] = useState(false);
   const [value, setValue] = useState<T | null>(null);
+  const [resolvedContextValue, setResolvedContextValue] = useState<unknown>(unresolvedContext);
   const overrideVersion = useSyncExternalStore(subscribe, getVersion, serverVersion);
 
   // * NOTE(@zwang, 04/24/26): context always has exactly one key, so the single value
@@ -45,6 +49,7 @@ export default function useFlag<T, C extends TFlagContext>(
           return;
         }
         setValue(result);
+        setResolvedContextValue(contextValue);
         setReady(true);
       } catch {
         // gracefully keeping the current state
@@ -58,7 +63,9 @@ export default function useFlag<T, C extends TFlagContext>(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE(@zwang, 04/24/26): hand pick deps array to avoid unstable `context` object causing re-render when all that matters is the value
   }, [flagReference, contextValue, overrideVersion]);
 
-  if (ready) {
+  // `ready` is not cleared when the context changes, so a new universe would otherwise
+  // observe the previous universe's value until its own evaluation settles.
+  if (ready && Object.is(resolvedContextValue, contextValue)) {
     // oxlint-disable-next-line typescript/no-non-null-assertion -- NOTE(@zwang, 05/05/26): guaranteed to be in sync with `ready`
     return { ready, value: value! };
   }

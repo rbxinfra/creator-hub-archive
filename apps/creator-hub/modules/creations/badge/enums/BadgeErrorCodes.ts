@@ -23,6 +23,7 @@ enum BadgesErrorCodes {
   OperationUnavailable = 21, // The operation is unavailable.
   IconFileMissing = 22, // The icon file is missing.
   RankUpdateConflict = 23, // Two or more requests that update badge ranks occurred at the same time.
+  InvalidGroupFundsPermissions = 28, // Authenticated user does not have permission to spend the group's funds.
 }
 
 export default BadgesErrorCodes;

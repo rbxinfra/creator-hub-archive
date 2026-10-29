@@ -1,4 +1,3 @@
-import { useTranslation } from '@rbx/intl';
 import {
   Typography,
   CheckCircleOutlineIcon,
@@ -7,8 +6,7 @@ import {
   Button,
   makeStyles,
 } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
-import type { TOwnershipTransferEligibilityContent } from '../constants/contentConstants';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 
 const useStyles = makeStyles()(() => ({
   itemContainer: {
@@ -29,10 +27,11 @@ const useStyles = makeStyles()(() => ({
   },
 }));
 
-export type TOwnershipTransferEligibilityItemProps = Omit<
-  TOwnershipTransferEligibilityContent,
-  'actionLink'
-> & {
+/** All text props are already translated. */
+export type TOwnershipTransferEligibilityItemProps = {
+  title: string;
+  description: string;
+  actionText?: string;
   isPassing: boolean;
   actionLink?: string;
 };
@@ -46,18 +45,16 @@ const OwnershipTransferEligibilityItem = ({
 }: TOwnershipTransferEligibilityItemProps) => {
   const { classes } = useStyles();
 
-  const { translate } = useTranslation();
-
   return (
     <div className={classes.itemContainer}>
       <Flex flexDirection='column'>
         <Flex flexDirection='row' justifyContent='space-between' alignItems='center'>
           <div className={classes.textContainer}>
             <div>
-              <Typography variant='h6'>{translate(title)}</Typography>
+              <Typography variant='h6'>{title}</Typography>
             </div>
             <div>
-              <Typography variant='captionBody'>{translate(description)}</Typography>
+              <Typography variant='captionBody'>{description}</Typography>
             </div>
           </div>
           <div className={classes.iconContainer}>
@@ -78,7 +75,7 @@ const OwnershipTransferEligibilityItem = ({
               variant='contained'
               color='secondary'
               endIcon={<LaunchIcon />}>
-              {translate(actionText)}
+              {actionText}
             </Button>
           </div>
         )}

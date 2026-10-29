@@ -1,11 +1,11 @@
-import { ResourceType } from '@rbx/client-ownership-transfer-api/v1';
+import { CreatorType, ResourceType } from '@rbx/client-ownership-transfer-api/v1';
 import { AccessTimeIcon, CancelPresentationIcon, ShieldIcon, WarningIcon } from '@rbx/ui';
 import { getActivitiesUrl } from '@modules/cloud-services/utils/common';
 import { Asset } from '@modules/miscellaneous/common';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import type {
   TOwnershipTransferDialogVariant,
-  TOwnershipTransferResource,
+  TOwnershipEligibilityCheckMap,
   TSupportedEligibilityChecks,
   TSupportedOwnershipTransferResourceTypes,
 } from '../types';
@@ -99,7 +99,11 @@ const ownershipTransferResourceTypeToTranslationString: Record<
   Group: 'Label.Group',
 };
 
-type TActionLinkFunctionParams = TOwnershipTransferResource;
+type TActionLinkFunctionParams = {
+  resourceId?: number;
+  creatorType?: string;
+  creatorId?: number;
+};
 
 export type TOwnershipTransferEligibilityContent = {
   title: string;
@@ -109,7 +113,7 @@ export type TOwnershipTransferEligibilityContent = {
 };
 
 const ownershipTransferEligibilityContent: {
-  [R in TSupportedOwnershipTransferResourceTypes]: Record<
+  [R in keyof TOwnershipEligibilityCheckMap]: Record<
     TSupportedEligibilityChecks<R>,
     TOwnershipTransferEligibilityContent
   >;
@@ -127,14 +131,14 @@ const ownershipTransferEligibilityContent: {
       title: 'Title.IsEligibleExtendedServices',
       description: 'Description.IsEligibleExtendedServices',
       actionText: 'Action.IsEligibleExtendedServices',
-      actionLink: ({ resourceId: groupId }) => getActivitiesUrl(undefined, groupId.toString()),
+      actionLink: ({ resourceId: groupId }) => getActivitiesUrl(undefined, String(groupId)),
     },
     isEligiblePaidAccessInLocalCurrency: {
       title: 'Title.IsEligiblePaidAccessInLocalCurrency',
       description: 'Description.IsEligiblePaidAccessInLocalCurrency',
       actionText: 'Action.IsEligiblePaidAccessInLocalCurrency',
       actionLink: ({ resourceId: groupId }) =>
-        creatorHub.dashboard.getUrl(groupId.toString(), Asset.MyExperiences),
+        creatorHub.dashboard.getUrl(String(groupId), Asset.MyExperiences),
     },
     // NOTE: There is no good place to link to for this, and a decision was made to have no action.
     isEligibleCommerceProducts: {
@@ -151,6 +155,23 @@ const ownershipTransferEligibilityContent: {
       title: 'Title.IsEligibleForumAgeVerification',
       description: 'Description.IsEligibleForRestrictedCategories',
       actionText: 'Action.IsEligibleForumAgeVerification',
+      actionLink: () => www.getAccountSettingsUrl(),
+    },
+  },
+  Universe: {
+    isEligibleExtendedServices: {
+      title: 'Title.IsEligibleExtendedServices',
+      description: 'Description.IsEligibleExtendedServices',
+      actionText: 'Action.IsEligibleExtendedServices',
+      actionLink: ({ creatorType, creatorId }) =>
+        creatorType === CreatorType.Group && creatorId !== undefined
+          ? getActivitiesUrl(undefined, String(creatorId))
+          : getActivitiesUrl(),
+    },
+    isEmailVerified: {
+      title: 'Title.VerifyYourEmail',
+      description: 'Description.IsEmailVerified',
+      actionText: 'Action.IsEmailVerified',
       actionLink: () => www.getAccountSettingsUrl(),
     },
   },

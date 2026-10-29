@@ -12,22 +12,25 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 
+/** `setup` during the setup steps, `apply` on the application status screens. */
+export type WalletPageTitle = 'wallet' | 'setup' | 'apply';
+
 interface WalletOnboardingTitleContextValue {
-  isSetupInProgress: boolean;
-  setIsSetupInProgress: (isSetupInProgress: boolean) => void;
+  title: WalletPageTitle;
+  setTitle: (title: WalletPageTitle) => void;
 }
 
 const WalletOnboardingTitleContext = createContext<WalletOnboardingTitleContextValue>({
-  isSetupInProgress: false,
-  setIsSetupInProgress: () => undefined,
+  title: 'wallet',
+  setTitle: () => undefined,
 });
 
 /** Wraps the page layout so the onboarding content can change the layout's title. */
 export const WalletOnboardingTitleProvider: FunctionComponent<PropsWithChildren> = ({
   children,
 }) => {
-  const [isSetupInProgress, setIsSetupInProgress] = useState(false);
-  const value = useMemo(() => ({ isSetupInProgress, setIsSetupInProgress }), [isSetupInProgress]);
+  const [title, setTitle] = useState<WalletPageTitle>('wallet');
+  const value = useMemo(() => ({ title, setTitle }), [title]);
   return (
     <WalletOnboardingTitleContext.Provider value={value}>
       {children}
@@ -35,27 +38,38 @@ export const WalletOnboardingTitleProvider: FunctionComponent<PropsWithChildren>
   );
 };
 
-/** Returns a setter for the setup title, and restores the wallet title on unmount. */
-export const useWalletSetupTitle = () => {
-  const { setIsSetupInProgress } = useContext(WalletOnboardingTitleContext);
-  useEffect(() => () => setIsSetupInProgress(false), [setIsSetupInProgress]);
-  return setIsSetupInProgress;
+/** Shows `title` in the page layout, and restores the wallet title on unmount. */
+export const useWalletPageTitle = (title: WalletPageTitle) => {
+  const { setTitle } = useContext(WalletOnboardingTitleContext);
+  useEffect(() => {
+    setTitle(title);
+  }, [setTitle, title]);
+  useEffect(() => () => setTitle('wallet'), [setTitle]);
 };
 
 const WalletOnboardingTitle: FunctionComponent = () => {
-  const { isSetupInProgress } = useContext(WalletOnboardingTitleContext);
+  const { title } = useContext(WalletOnboardingTitleContext);
   const { translateWithNamespace, tPendingTranslation } = useTranslationWrapper(useTranslation());
-  return (
-    <>
-      {isSetupInProgress
-        ? tPendingTranslation(
-            'Set up your Roblox Wallet',
-            'Page title shown above every Roblox Wallet setup step.',
-            translationKey('Heading.SetUpRobloxWallet', TranslationNamespace.Wallet),
-          )
-        : translateWithNamespace(TranslationNamespace.Navigation, 'Heading.RobloxWallet')}
-    </>
-  );
+  switch (title) {
+    case 'setup':
+      return tPendingTranslation(
+        'Set up your Roblox Wallet',
+        'Page title shown above every Roblox Wallet setup step.',
+        translationKey('Heading.SetUpRobloxWallet', TranslationNamespace.Wallet),
+      );
+    case 'apply':
+      return tPendingTranslation(
+        'Apply for your Roblox Wallet',
+        'Page title shown above a Roblox Wallet application status screen, such as a rejected or approved application.',
+        translationKey('Heading.ApplyForRobloxWallet', TranslationNamespace.Wallet),
+      );
+    case 'wallet':
+      return translateWithNamespace(TranslationNamespace.Navigation, 'Heading.RobloxWallet');
+    default: {
+      const unhandledTitle: never = title;
+      return unhandledTitle;
+    }
+  }
 };
 
 export default withTranslation(WalletOnboardingTitle, [

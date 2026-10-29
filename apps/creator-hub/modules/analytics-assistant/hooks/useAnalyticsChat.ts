@@ -151,7 +151,7 @@ export interface UseAnalyticsChatOptions {
   universeId: number;
   conversationId?: string;
   messages?: AnalyticsChatMessage[];
-  onConversationCreated?: (conversationId: string) => void;
+  onConversationCreated?: (conversationId: string, initialMessage?: string) => void;
   inProgressMessageId?: string;
   shouldResume?: boolean;
   canSendMessage?: boolean;
@@ -737,7 +737,7 @@ export function useAnalyticsChat({
             }
             const newConversationId = response.conversation.id;
             setConversationId(newConversationId);
-            onConversationCreated?.(newConversationId);
+            onConversationCreated?.(newConversationId, promptText);
           })
           .catch(() => {
             setPendingMessage(null);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Alert,
   Badge,
@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogFooter,
   DialogTitle,
+  Icon,
   OptionSelector,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -18,7 +19,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 export type SecurityMethodDialogVariant = 'setup' | 'unlock';
-type SecurityMethod = 'enhancedProtection' | 'twoStepVerification';
+export type SecurityMethod = 'enhancedProtection' | 'twoStepVerification';
 
 type SecurityMethodDialogProps = {
   open: boolean;
@@ -26,11 +27,12 @@ type SecurityMethodDialogProps = {
   /** Shown after the creator returns from Roblox.com without turning security on. */
   showReturnWarning: boolean;
   onOpenChange: (open: boolean) => void;
-  onContinue: () => void;
+  onContinue: (method: SecurityMethod) => void;
 };
 
 /**
- * Asks the creator to pick a security method before sending them to Roblox.com account security.
+ * Asks the creator to pick a security method before sending them to that method's Roblox.com
+ * account security page.
  *
  * Figma: setup (37770:13005), returned without finishing (37116:113852), unlock (37116:120070).
  */
@@ -42,7 +44,24 @@ const SecurityMethodDialog: React.FC<SecurityMethodDialogProps> = ({
   onContinue,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const [selectedMethod, setSelectedMethod] = useState<SecurityMethod | null>(null);
+  const [selectedMethod, setSelectedMethod] = useState<SecurityMethod>('enhancedProtection');
+
+  const recommendedBadge = (
+    <Badge
+      variant='Standard'
+      size='Small'
+      shape='Box'
+      label={tPendingTranslation(
+        'Recommended',
+        'Badge marking the recommended account security method.',
+        translationKey('Label.RecommendedSecurity', TranslationNamespace.Wallet),
+      )}
+    />
+  );
+
+  const handleContinue = useCallback(() => {
+    onContinue(selectedMethod);
+  }, [selectedMethod, onContinue]);
 
   return (
     <Dialog
@@ -50,6 +69,7 @@ const SecurityMethodDialog: React.FC<SecurityMethodDialogProps> = ({
       open={open}
       isModal
       hasCloseAffordance
+      hasMarginBottom={false}
       closeLabel={tPendingTranslation(
         'Close',
         'Accessible label for closing a Roblox Wallet dialog.',
@@ -58,7 +78,7 @@ const SecurityMethodDialog: React.FC<SecurityMethodDialogProps> = ({
       onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogBody className='flex flex-col gap-large'>
-          <div className='flex flex-col gap-small padding-right-xxlarge'>
+          <div className='flex flex-col gap-xsmall padding-right-xxlarge'>
             <DialogTitle className='margin-none padding-none text-heading-small'>
               {variant === 'unlock'
                 ? tPendingTranslation(
@@ -101,54 +121,77 @@ const SecurityMethodDialog: React.FC<SecurityMethodDialogProps> = ({
               )}
             </Alert>
           ) : null}
-          <div className='flex flex-col gap-medium'>
+          {/*
+            OptionSelector applies its focus ring on any focus, so a mouse click leaves it next to the
+            selected stroke. Keep the ring for keyboard focus only.
+          */}
+          <div className='flex flex-col gap-medium [&_button:focus:not(:focus-visible)]:outline-none'>
+            {/*
+              OptionSelector has no trailing slot, so the badge is centered over its right edge.
+              Its largest size uses text-title-medium (14px); titles are wrapped to match the 16px
+              design.
+            */}
+            <div className='relative'>
+              <OptionSelector
+                layout='Horizontal'
+                size='Medium'
+                type='Radio'
+                hideSelectedIndicator
+                isSelected={selectedMethod === 'enhancedProtection'}
+                onSelect={() => setSelectedMethod('enhancedProtection')}
+                label={
+                  <span className='text-title-large'>
+                    {tPendingTranslation(
+                      'Enhanced protection',
+                      'Name of the passkey or security key account security method.',
+                      translationKey('Label.EnhancedProtection', TranslationNamespace.Wallet),
+                    )}
+                  </span>
+                }
+                description={
+                  <span className='flex gap-large'>
+                    <span className='grow-1'>
+                      {tPendingTranslation(
+                        'Turn on our strongest protection against targeted attacks. Set it up with a passkey.',
+                        'Description of the passkey account security method.',
+                        translationKey(
+                          'Description.EnhancedProtectionPasskey',
+                          TranslationNamespace.Wallet,
+                        ),
+                      )}
+                    </span>
+                    {/* Reserves the localized badge width so text stays clear of it. */}
+                    <span aria-hidden className='invisible shrink-0'>
+                      {recommendedBadge}
+                    </span>
+                  </span>
+                }
+              />
+              <div className='absolute [inset-block:0] [right:0] flex items-center padding-right-xlarge pointer-events-none'>
+                {recommendedBadge}
+              </div>
+            </div>
             <OptionSelector
               layout='Horizontal'
               size='Medium'
               type='Radio'
-              isSelected={selectedMethod === 'enhancedProtection'}
-              onSelect={() => setSelectedMethod('enhancedProtection')}
+              hideSelectedIndicator
+              isSelected={selectedMethod === 'twoStepVerification'}
+              onSelect={() => setSelectedMethod('twoStepVerification')}
               label={
-                <span className='flex items-center gap-small'>
+                <span className='text-title-large'>
                   {tPendingTranslation(
-                    'Enhanced protection',
-                    'Name of the passkey or security key account security method.',
-                    translationKey('Label.EnhancedProtection', TranslationNamespace.Wallet),
+                    'Two-step verification',
+                    'Name of the 2-step verification account security method.',
+                    translationKey('Label.TwoStepVerificationMethod', TranslationNamespace.Wallet),
                   )}
-                  <Badge
-                    variant='Standard'
-                    size='Small'
-                    shape='Pill'
-                    label={tPendingTranslation(
-                      'Recommended',
-                      'Badge marking the recommended account security method.',
-                      translationKey('Label.RecommendedSecurity', TranslationNamespace.Wallet),
-                    )}
-                  />
                 </span>
               }
               description={tPendingTranslation(
-                'The strongest protection against targeted attacks. Uses a passkey or hardware security key.',
-                'Description of the passkey or security key account security method.',
-                translationKey('Description.EnhancedProtection', TranslationNamespace.Wallet),
-              )}
-            />
-            <OptionSelector
-              layout='Horizontal'
-              size='Medium'
-              type='Radio'
-              isSelected={selectedMethod === 'twoStepVerification'}
-              onSelect={() => setSelectedMethod('twoStepVerification')}
-              label={tPendingTranslation(
-                'Two-step verification',
-                'Name of the 2-step verification account security method.',
-                translationKey('Label.TwoStepVerificationMethod', TranslationNamespace.Wallet),
-              )}
-              description={tPendingTranslation(
-                'Secure logins, account recovery, and transactions with a code from your email or authenticator app.',
-                'Description of the 2-step verification account security method.',
+                'Add an extra layer of security with a code from your email or authenticator app. For stronger protection, we recommend an authenticator app.',
+                'Description of the 2-step verification account security method. Recommends authenticator app',
                 translationKey(
-                  'Description.TwoStepVerificationMethod',
+                  'Description.TwoStepVerificationAuthApp',
                   TranslationNamespace.Wallet,
                 ),
               )}
@@ -156,17 +199,15 @@ const SecurityMethodDialog: React.FC<SecurityMethodDialogProps> = ({
           </div>
         </DialogBody>
         <DialogFooter className='flex padding-top-large'>
-          <Button
-            variant='Emphasis'
-            size='Medium'
-            className='width-full'
-            isDisabled={selectedMethod === null}
-            onClick={onContinue}>
-            {tPendingTranslation(
-              'Continue',
-              'Button that opens Roblox.com account security in a new tab.',
-              translationKey('Action.ContinueToAccountSecurity', TranslationNamespace.Wallet),
-            )}
+          <Button variant='Emphasis' size='Medium' className='width-full' onClick={handleContinue}>
+            <span className='flex items-center gap-small'>
+              {tPendingTranslation(
+                'Continue',
+                'Button that opens Roblox.com account security in a new tab.',
+                translationKey('Action.ContinueToAccountSecurity', TranslationNamespace.Wallet),
+              )}
+              <Icon name='icon-regular-arrow-up-right-from-square' />
+            </span>
           </Button>
         </DialogFooter>
       </DialogContent>

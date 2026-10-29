@@ -3,8 +3,10 @@ import type { components } from '@rbx/client-analytics-custom-dashboards-api/ope
 type ApiDashboardLimits =
   components['schemas']['Roblox.DeveloperAnalytics.CustomDashboards.V1Beta1.DashboardLimits'];
 
-/** Server write caps; the Hub cannot prevalidate serialized payload bytes. */
-export type DashboardServerLimits = Readonly<Omit<ApiDashboardLimits, 'maxDocumentPayloadBytes'>>;
+/** Server dashboard caps; payload and idempotency limits are enforced by the API. */
+export type DashboardServerLimits = Readonly<
+  Omit<ApiDashboardLimits, 'maxDocumentPayloadBytes' | 'maxIdempotencyKeyLength'>
+>;
 
 /** Parsed write permissions and limits for one universe. */
 export type DashboardCapabilities = {

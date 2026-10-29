@@ -64,8 +64,7 @@ export const fiatFiltersMatchNothing = (filters: WalletFilterState): boolean =>
   filters.earningsSources.length === 0;
 
 export const virtualFiltersMatchNothing = (filters: WalletFilterState): boolean =>
-  filters.payoutStatus !== 'all' ||
-  (filters.virtualRefunds && filters.virtualTransactionTypes.length === 0);
+  filters.virtualRefunds && filters.virtualTransactionTypes.length === 0;
 
 /** Filters that find other transactions with the same counterparty, or null when it can't be searched. */
 export const sameSourceFilters = (source: TransactionSource): WalletFilterState | null => {

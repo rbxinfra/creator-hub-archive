@@ -19,21 +19,17 @@ import type { ComputedMetric } from '@modules/experience-analytics-shared/types/
 import type { DashboardCapabilities } from './capabilities/dashboardCapabilities';
 import type { DashboardValidationLimits } from './utils/validators';
 
-// Browser-local persistence has its own version lifecycle. It must not advance
-// when the backend document contract adds a readable version.
-export const LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION = 1 as const;
-
-// The compatibility client continues to emit schema-v1 source shapes while
-// the backend rolls out schema-v2 reads.
-export const BACKEND_DOCUMENT_WRITE_SCHEMA_VERSION = 1 as const;
+// API documents use generic computed sources and stable metric variant keys.
+export const BACKEND_DOCUMENT_WRITE_SCHEMA_VERSION = 3 as const;
 export const READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS = [1, 2, 3] as const;
 export type BackendDocumentSchemaVersion =
   (typeof READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS)[number];
 
-// v0.1 alpha: breaking local shape changes are not bridged with migration
-// steps — pre-launch records are quarantined or dropped. Clearing localStorage
-// recovers. Post-launch each breaking change lands as a new step in
-// `migrations.ts` and the local version advances by one.
+// Browser-local config uses the API writer's format. Derive its version so the
+// formats cannot drift; the migration registry must reach this version too.
+export const LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION = BACKEND_DOCUMENT_WRITE_SCHEMA_VERSION;
+
+// Persisted local format changes require a migration in `migrations.ts`.
 /** @deprecated Use LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION for local persistence. */
 export const CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION = LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION;
 
@@ -301,6 +297,7 @@ export type CustomDashboardConfig = {
  */
 export type CustomDashboardHybridOrigin = 'server' | 'localCopy';
 
+/** Service DTO. Storage adapters encode and decode its editor-shaped config. */
 export type CustomDashboardDocument = {
   readonly id: string;
   readonly schemaVersion: CustomDashboardSchemaVersion;

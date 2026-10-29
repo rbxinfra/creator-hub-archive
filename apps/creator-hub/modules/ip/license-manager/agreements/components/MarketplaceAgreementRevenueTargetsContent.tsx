@@ -7,7 +7,9 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import CollectibleRevenueTargetGrid from './CollectibleRevenueTargetGrid';
+import CollectibleRevenueTargetGrid, {
+  type RenderCollectibleTileOverlay,
+} from './CollectibleRevenueTargetGrid';
 import type {
   AgreementRevenueTargetAnalyticsContext,
   AgreementRevenueTargetsAudience,
@@ -20,6 +22,7 @@ interface MarketplaceAgreementRevenueTargetsContentProps {
   audience: AgreementRevenueTargetsAudience;
   displayState: AgreementRevenueTargetsDisplayState;
   maxRevenueTargets?: number;
+  renderTileOverlay?: RenderCollectibleTileOverlay;
   revenueTargets: RevenueTargetResponse[];
 }
 
@@ -33,6 +36,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
   audience,
   displayState,
   maxRevenueTargets,
+  renderTileOverlay,
   revenueTargets,
 }) => {
   const translation = useTranslation();
@@ -223,6 +227,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
       {revenueTargets.length > 0 && (
         <CollectibleRevenueTargetGrid
           analyticsContext={analyticsContext}
+          renderTileOverlay={renderTileOverlay}
           revenueTargets={revenueTargets}
         />
       )}

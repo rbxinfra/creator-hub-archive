@@ -30,6 +30,9 @@ export const getSponsorExperienceCreateUrl = (universeId: number) =>
 export const getSponsorAvatarItemsUrl = () => `${basePath}/sponsorships/list#!/avatar-items`;
 export const getAccountSettingsUrl = () => `${basePath}/my/account#!/info`;
 export const getAccountSecurityUrl = () => `${basePath}/my/account#!/security`;
+export const getAccountSecurityMethodUrl = (
+  display: 'enhanced-protection-program' | 'two-step-verification',
+) => `${basePath}/my/account#!/security?display=${display}`;
 export const getTermsUrl = () => `${basePath}/info/terms`;
 export const getTransactionsUrl = () => `${basePath}/transactions`;
 export const getConfigureGroupRevenueSalesUrl = (groupId: number) =>

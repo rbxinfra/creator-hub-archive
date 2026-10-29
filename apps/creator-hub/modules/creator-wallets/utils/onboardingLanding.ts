@@ -1,0 +1,46 @@
+import type { OnboardingStatus } from '../types/creatorWalletsApi';
+
+/**
+ * - `start`: begin a new application. Only offered when the backend says onboarding has not started.
+ * - `continue`: resume an application whose KYC has been initiated but not submitted.
+ * - `rejected`: the application was rejected; onboarding cannot restart and the creator is sent to support.
+ * - `rfi`, `review`, `wallet`: an application or wallet exists, so onboarding cannot restart.
+ * - `ineligible`: the creator cannot apply yet.
+ * - `unknown`: an eligible creator's status is missing or unrecognized, so only reloading the status is offered.
+ */
+export type LandingAction =
+  | 'start'
+  | 'continue'
+  | 'rejected'
+  | 'rfi'
+  | 'review'
+  | 'wallet'
+  | 'ineligible'
+  | 'unknown';
+
+const LandingActionByStatus: Record<OnboardingStatus, LandingAction> = {
+  notStarted: 'start',
+  accountOnboardingInitiated: 'continue',
+  underReview: 'review',
+  requestedForInformation: 'rfi',
+  accountCreated: 'wallet',
+  verified: 'wallet',
+  rejected: 'rejected',
+};
+
+/**
+ * Eligibility only gates starting or resuming an application; an existing application, a
+ * rejection or a wallet wins. The backend omits the status for ineligible creators.
+ */
+export function getLandingAction(
+  status: OnboardingStatus | null,
+  isIneligible: boolean,
+): LandingAction {
+  if (status === null) {
+    return isIneligible ? 'ineligible' : 'unknown';
+  }
+  const statusAction = LandingActionByStatus[status];
+  return isIneligible && (statusAction === 'start' || statusAction === 'continue')
+    ? 'ineligible'
+    : statusAction;
+}

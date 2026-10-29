@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Router from 'next/router';
+import { captureException } from '@sentry/nextjs';
 import { useRobloxAuthentication } from '@rbx/auth';
 import { usePolyfills } from '@rbx/polyfills/deferred';
 import { getWebViewLoadingStyles } from '@rbx/studio-webview';
@@ -41,10 +42,11 @@ const Authenticated: FunctionComponent<React.PropsWithChildren> = ({ children })
   const {
     classes: { loading, content, background },
   } = useStyles();
-  const { status, login } = useRobloxAuthentication();
+  const { status, user, login } = useRobloxAuthentication();
   // Gated here, not in `_app`: the loading state below renders on both the server and the
   // first client render, so old browsers don't hydration-mismatch into a full remount.
   const polyfillsReady = usePolyfills();
+  const [loginFailed, setLoginFailed] = useState(false);
 
   useEffect(() => {
     if (process.env.buildTarget === 'luobu' && status === 'moderated') {
@@ -52,7 +54,10 @@ const Authenticated: FunctionComponent<React.PropsWithChildren> = ({ children })
     }
 
     if (status === 'unauthenticated') {
-      void login();
+      login().catch((error: unknown) => {
+        captureException(error);
+        setLoginFailed(true);
+      });
     }
 
     if (status === 'logged-out') {
@@ -60,18 +65,20 @@ const Authenticated: FunctionComponent<React.PropsWithChildren> = ({ children })
     }
   }, [login, status]);
 
-  if (status === 'initial' || status === 'loading' || !polyfillsReady) {
-    return (
-      <div className={background}>
-        <div className={content}>
-          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing; no registered key, and this renders before translations are ready */}
-          <LinearProgress classes={{ root: loading }} title='loading' />
-        </div>
+  const loadingState = (
+    <div className={background}>
+      <div className={content}>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing; no registered key, and this renders before translations are ready */}
+        <LinearProgress classes={{ root: loading }} title='loading' />
       </div>
-    );
+    </div>
+  );
+
+  if (status === 'initial' || status === 'loading' || !polyfillsReady) {
+    return loadingState;
   }
 
-  if (status === 'error') {
+  if (status === 'error' || loginFailed) {
     return (
       <div className={background}>
         <div className={content}>
@@ -83,6 +90,18 @@ const Authenticated: FunctionComponent<React.PropsWithChildren> = ({ children })
         </div>
       </div>
     );
+  }
+
+  // Moderated users keep the existing behavior: the page renders behind the
+  // moderation overlay mounted in `_app`.
+  if (status === 'moderated') {
+    return <>{children}</>;
+  }
+
+  // Keep protected content unmounted until authentication succeeds.
+  // Also require a user to handle logout clearing the auth store.
+  if (status !== 'success' || user === null) {
+    return loadingState;
   }
 
   return <>{children}</>;

@@ -12,7 +12,11 @@ import { useAIChatContext } from '../../providers/AIChatProvider';
 import AIChatCanvasCard from '../canvas/AIChatCanvasCard';
 import AIChatInterface from '../chat/AIChatInterface';
 
-const AIChatPageComponent: FC = () => {
+interface AIChatPageProps {
+  preserveNavigationRail?: boolean;
+}
+
+const AIChatPageComponent: FC<AIChatPageProps> = ({ preserveNavigationRail }) => {
   const { canvasElement, isCanvasOpen } = useAIChatContext();
   const { translate } = useRAQIV2TranslationDependencies();
   const {
@@ -60,6 +64,7 @@ const AIChatPageComponent: FC = () => {
   return (
     <GenericAssistantPageLayout
       banner={assistantIssueBanner}
+      preserveNavigationRail={preserveNavigationRail}
       assistantPanel={chatPanel}
       canvasPanel={canvasPanel}
     />

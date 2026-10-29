@@ -19,6 +19,7 @@ import CellError from '../../../components/error/CellError';
 import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
+import AgreementBadgeCell from '../../contentBadges/components/AgreementBadgeCell';
 import { useGetAccountOwnerCreator } from '../../creatorAgreements/hooks/useGetAccountOwnerCreator';
 import { useIpListingQuery } from '../../ipListings/hooks/ipListings';
 import { IPH_AGREEMENT_DETAILS_HREF } from '../../urls';
@@ -44,11 +45,15 @@ import useSharedAgreementRowStyles, {
 
 interface IphAgreementRowProps {
   agreement: HydratedListAgreementResponse;
+  showBadgeColumn?: boolean;
 }
 
 const IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT = 9;
 
-const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement }) => {
+const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
+  agreement,
+  showBadgeColumn = false,
+}) => {
   const router = useRouter();
   const { locale } = useLocalization();
   const translation = useTranslation();
@@ -64,9 +69,11 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
-  const columnCount = isAvatarItemLicensingEnabled
-    ? 6
-    : IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT + (showLicenseTypeColumn ? 1 : 0);
+  const columnCount =
+    (isAvatarItemLicensingEnabled
+      ? 6
+      : IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT + (showLicenseTypeColumn ? 1 : 0)) +
+    (showBadgeColumn ? 1 : 0);
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const agreementId = agreement.id;
@@ -129,6 +136,12 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
   }
 
   if (isRowPending) {
+    const badgeSkeletonCell = showBadgeColumn ? (
+      <TableCell>
+        <Skeleton variant='text' animate width='60%' />
+      </TableCell>
+    ) : null;
+
     return (
       <IpTableRow>
         <TableCell>
@@ -175,6 +188,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
             <Skeleton variant='text' animate width='60%' />
           </TableCell>
         )}
+        {isAvatarItemLicensingEnabled && badgeSkeletonCell}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
@@ -192,6 +206,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
             <TableCell>
               <Skeleton variant='text' animate width='60%' />
             </TableCell>
+            {badgeSkeletonCell}
           </>
         )}
         <TableCell>
@@ -235,6 +250,12 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
     agreementDetailsHref ? (
       <IpTableCellLink href={agreementDetailsHref} label={label} onClick={handleLinkClick} />
     ) : null;
+  const badgeCell = showBadgeColumn ? (
+    <TableCell className='relative'>
+      {agreementLink()}
+      <AgreementBadgeCell agreement={agreement} />
+    </TableCell>
+  ) : null;
 
   return (
     <IpTableRow isInteractive={agreementDetailsHref !== undefined}>
@@ -289,6 +310,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
           <IphAgreementStatusLabel agreement={agreement} isCompact />
         </TableCell>
       )}
+      {isAvatarItemLicensingEnabled && badgeCell}
       <TableCell className='relative'>
         {agreementLink()}
         <Typography variant='body2' color='primary'>
@@ -329,6 +351,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
             {agreementLink()}
             <IphAgreementStatusLabel agreement={agreement} isCompact />
           </TableCell>
+          {badgeCell}
         </>
       )}
       <TableCell className='relative'>

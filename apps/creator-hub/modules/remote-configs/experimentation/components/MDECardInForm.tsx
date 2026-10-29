@@ -1,12 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
+import { useFlag } from '@rbx/flags';
 import type { TTooltipProps } from '@rbx/ui';
 import { makeStyles, Tooltip } from '@rbx/ui';
+import { isCustomMetricMdeEnabled as isCustomMetricMdeEnabledFlag } from '@generated/flags/creatorAnalytics';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { ExperimentProductType } from '../../api/universeExperimentationClientEnums';
 import { targetingClausesToTargetingCriteria } from '../../utils/experimentTargetingTransforms';
 import type { ExperimentFormData } from '../types/FormData';
 import { MetricTemplateType } from '../types/MetricTemplateType';
+import { customMetricToMdeGoalMetricInput } from '../utils/experimentMetricConfiguration';
 import { isAdsGoalMetric } from '../utils/goalMetricOptions';
+import type { CustomGoalMetric } from './MinimumDetectableEffectCard';
 import MinimumDetectableEffectCard from './MinimumDetectableEffectCard';
 
 const useStlyes = makeStyles()((theme) => ({
@@ -48,6 +53,8 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
     type,
     targetingClauses,
     metricTemplateType,
+    goalCustomMetricClientId,
+    customMetrics,
   ] = useWatch({
     control,
     name: [
@@ -59,8 +66,33 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
       'type',
       'targetingClauses',
       'metricTemplateType',
+      'goalCustomMetricClientId',
+      'customMetrics',
     ],
   });
+
+  const { id: universeId } = useUniverseResource();
+  const { ready: isCustomMetricMdeFlagReady, value: isCustomMetricMdeFlagValue } = useFlag(
+    isCustomMetricMdeEnabledFlag,
+    { universeId },
+  );
+  const isCustomMetricMdeEnabled =
+    isCustomMetricMdeFlagReady && (isCustomMetricMdeFlagValue ?? false);
+
+  // A custom goal metric (Custom set only) is sent as its inline definition.
+  const customGoal: CustomGoalMetric | undefined = useMemo(() => {
+    if (
+      !isCustomMetricMdeEnabled ||
+      metricTemplateType !== MetricTemplateType.Custom ||
+      !goalCustomMetricClientId
+    ) {
+      return undefined;
+    }
+    const metric = customMetrics?.find(({ id }) => id === goalCustomMetricClientId);
+    return metric
+      ? { metricInput: customMetricToMdeGoalMetricInput(metric), name: metric.name }
+      : undefined;
+  }, [isCustomMetricMdeEnabled, metricTemplateType, goalCustomMetricClientId, customMetrics]);
 
   const [isOverflowing, setOverflowing] = useState(false);
 
@@ -70,10 +102,10 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
     // path), so skip the MDE card rather than show a perpetual error state. The
     // Ads set's goal is always an ads metric, whatever `goalMetric` holds.
     if (
-      !selectedGoalMetric ||
+      (!selectedGoalMetric && !customGoal) ||
       !type ||
       metricTemplateType === MetricTemplateType.Ads ||
-      isAdsGoalMetric(selectedGoalMetric)
+      (!customGoal && selectedGoalMetric && isAdsGoalMetric(selectedGoalMetric))
     ) {
       return null;
     }
@@ -108,7 +140,8 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
     return (
       <MinimumDetectableEffectCard
         exposurePercent={exposurePercent}
-        metric={selectedGoalMetric}
+        metric={customGoal ? null : selectedGoalMetric}
+        customGoal={customGoal}
         durationDays={durationDays}
         baselineProportion={baselineProportion}
         variantProportions={variantProportions}
@@ -121,6 +154,7 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
     );
   }, [
     selectedGoalMetric,
+    customGoal,
     type,
     exposurePercent,
     durationDays,

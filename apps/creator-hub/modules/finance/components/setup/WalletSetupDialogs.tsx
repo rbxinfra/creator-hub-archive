@@ -40,7 +40,7 @@ const WalletSetupDialogs: React.FC<WalletSetupDialogsProps> = ({
 
   return (
     <>
-      {/* Mounted only while open so each visit starts with no method selected. */}
+      {/* Mounted only while open so each visit resets to the default method. */}
       {dialog.kind === 'securityMethod' ? (
         <SecurityMethodDialog
           open

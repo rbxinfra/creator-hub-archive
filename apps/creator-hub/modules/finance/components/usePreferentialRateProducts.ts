@@ -3,14 +3,19 @@ import { PaymentsGatewayClient } from '@modules/clients/paymentsGateway';
 
 export const preferentialRateProductsKey = ['paymentsGateway', 'preferentialRateProducts'] as const;
 
-/** Robux packages sold at the Creator Wallet preferential rate, largest first. Personal wallets only. */
+/** Preferential-rate Robux packages, largest first, and this month's usage. Personal wallets only. */
 export const usePreferentialRateProducts = ({ enabled }: { enabled: boolean }) =>
   useQuery({
     queryKey: preferentialRateProductsKey,
-    queryFn: async ({ signal }) =>
-      (
-        await PaymentsGatewayClient.productsApi.productsGetPreferentialRateProducts({ signal })
-      ).products.toSorted((a, b) => b.robuxAmount - a.robuxAmount),
+    queryFn: async ({ signal }) => {
+      const listing = await PaymentsGatewayClient.productsApi.productsGetPreferentialRateProducts({
+        signal,
+      });
+      return {
+        ...listing,
+        products: listing.products.toSorted((a, b) => b.robuxAmount - a.robuxAmount),
+      };
+    },
     enabled,
     staleTime: 30_000,
   });

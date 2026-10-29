@@ -3,10 +3,15 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useFlag } from '@rbx/flags';
-import { isAnalyticsAssistantChatEnabled as isAnalyticsAssistantChatEnabledFlag } from '@generated/flags/creatorAnalytics';
+import {
+  isAnalyticsAssistantChatEnabled as isAnalyticsAssistantChatEnabledFlag,
+  isAnalyticsAssistantChatHistoryEnabled as isAnalyticsAssistantChatHistoryEnabledFlag,
+} from '@generated/flags/creatorAnalytics';
 import AIChatPage from '@modules/ai-chat/components/layout/AIChatPage';
 import { AIChatProvider } from '@modules/ai-chat/providers/AIChatProvider';
+import useAssistantNavigationRail from '@modules/analytics-assistant/components/layout/useAssistantNavigationRail';
 import { useGetConversation } from '@modules/analytics-assistant/hooks/useGetConversation';
 import { useGetConversationHistory } from '@modules/analytics-assistant/hooks/useGetConversationHistory';
 import type { AnalyticsChatMessage } from '@modules/analytics-assistant/types/AnalyticsChatTypes';
@@ -15,6 +20,10 @@ import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
+import {
+  getConversationFirstMessageQueryKey,
+  getConversationsQueryKey,
+} from '@modules/react-query/analyticsAssistant/analyticsAssistantQueries';
 import {
   createAnalyticsAssistantChatSession,
   getAnalyticsAssistantProviderKey,
@@ -26,10 +35,19 @@ const EMPTY_MESSAGES: AnalyticsChatMessage[] = [];
 
 const ExperienceAnalyticsAIChatPageContainer: FC = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { id: universeId } = useUniverseResource();
   const { ready: isFetched, value: isAnalyticsAssistantChatEnabledValue } = useFlag(
     isAnalyticsAssistantChatEnabledFlag,
   );
+  const {
+    ready: isAnalyticsAssistantChatHistoryReady,
+    value: isAnalyticsAssistantChatHistoryEnabledValue,
+  } = useFlag(isAnalyticsAssistantChatHistoryEnabledFlag);
+  const isAnalyticsAssistantChatHistoryEnabled =
+    isAnalyticsAssistantChatHistoryReady && isAnalyticsAssistantChatHistoryEnabledValue;
+  // Snapshot once for the page visit, including loading states and provider remounts.
+  useAssistantNavigationRail(isAnalyticsAssistantChatHistoryEnabled);
   const shouldRedirectToNotFound = isFetched && !isAnalyticsAssistantChatEnabledValue;
 
   const [queryParamValues, setQueryParamValues] = useQueryParams([
@@ -119,13 +137,24 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
     : (conversationData?.conversation?.permissions?.canSendMessage ?? false);
 
   const handleConversationCreated = useCallback(
-    (newConversationId: string) => {
+    (newConversationId: string, initialMessage?: string) => {
       setChatSession((currentSession) =>
         recordCreatedAnalyticsAssistantConversation(currentSession, newConversationId),
       );
       setQueryParamValues({ [AnalyticsQueryParams.ConversationId]: newConversationId });
+      if (isAnalyticsAssistantChatHistoryEnabled) {
+        if (initialMessage?.trim()) {
+          queryClient.setQueryData(
+            getConversationFirstMessageQueryKey(newConversationId, universeId),
+            initialMessage.trim(),
+          );
+        }
+        void queryClient.invalidateQueries({
+          queryKey: getConversationsQueryKey(universeId),
+        });
+      }
     },
-    [setQueryParamValues],
+    [isAnalyticsAssistantChatHistoryEnabled, queryClient, setQueryParamValues, universeId],
   );
 
   if (!isFetched || isLoading || shouldRedirectToNotFound) {
@@ -151,7 +180,7 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
       shouldResume={effectiveShouldResume}
       onConversationCreated={handleConversationCreated}
       canSendMessage={effectiveCanSendMessage}>
-      <AIChatPage />
+      <AIChatPage preserveNavigationRail />
     </AIChatProvider>
   );
 };

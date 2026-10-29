@@ -10,6 +10,7 @@ import LoadError from '@modules/miscellaneous/error/LoadError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItemType';
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';
+import useGameViolationDetails from '../hooks/useGameViolationDetails';
 import useGameViolations from '../hooks/useGameViolations';
 import useViolationText from '../hooks/useViolationText';
 import ViolationActivity from './ViolationActivity';
@@ -24,6 +25,7 @@ const ViolationDetails: FC<ViolationDetailsProps> = ({ universeId, violationId }
   const { ready, translateWithNamespace } = useTranslation();
   const { getLabel, getReviewedAt } = useViolationText();
   const violationsQuery = useGameViolations(universeId);
+  const detailsQuery = useGameViolationDetails(universeId, violationId);
   const gameQuery = useUniverseDetailsQuery(universeId);
   const violation = violationsQuery.data?.items?.find(({ id }) => id === violationId);
   useBreadcrumbRegistration(
@@ -46,11 +48,20 @@ const ViolationDetails: FC<ViolationDetailsProps> = ({ universeId, violationId }
   if (!violation) {
     return <PageNotFound />;
   }
+  const moderatorNote = detailsQuery.data?.moderatorNote;
   const fields = [
     {
       label: translateWithNamespace(TranslationNamespace.AppealsPortal, 'Label.Reason'),
       value: getLabel(violation),
     },
+    ...(moderatorNote
+      ? [
+          {
+            label: translateWithNamespace(TranslationNamespace.NotApproved, 'Label.ModeratorNote'),
+            value: moderatorNote,
+          },
+        ]
+      : []),
     {
       label: translateWithNamespace(TranslationNamespace.AppealsPortal, 'Label.PlaceId'),
       value: gameQuery.data.rootPlaceId,
@@ -82,7 +93,9 @@ const ViolationDetails: FC<ViolationDetailsProps> = ({ universeId, violationId }
             {fields.map(({ label, value }) => (
               <div key={label}>
                 <dt className='content-emphasis text-title-medium'>{label}</dt>
-                <dd className='content-default text-body-medium margin-none'>{value}</dd>
+                <dd className='content-default text-body-medium margin-none [white-space:pre-line]'>
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>

@@ -8,7 +8,9 @@ import {
   AccordionItemTrigger,
   Badge,
   Button,
+  ContextBanner,
   Icon,
+  Link as FoundationLink,
   ProgressCircle,
   Table,
   TableBody,
@@ -23,7 +25,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import { getUrl } from '@modules/miscellaneous/urls/www';
+import { getSupportFormUrl, getUrl } from '@modules/miscellaneous/urls/www';
 import AirwallexDisclosure from './AirwallexDisclosure';
 import ChildAgeBlockDialog from './ChildAgeBlockDialog';
 import ContinueApplicationDialog from './ContinueApplicationDialog';
@@ -39,10 +41,16 @@ export interface OnboardingLandingPageProps {
   ageGroup?: AgeGroup;
   primaryActionLabel: string;
   primaryActionDisabled?: boolean;
+  /** Shows both calls to action as loading and disables them. */
+  primaryActionLoading?: boolean;
+  /** Makes both calls to action reload the onboarding status instead of starting setup. */
+  onReload?: () => void;
   /** Turns both calls to action into links instead of starting setup. */
   primaryActionHref?: string;
   /** Describes the creator's existing wallet instead of inviting them to apply. */
   hasWallet?: boolean;
+  /** Tells the creator their application was rejected and links them to support. */
+  isRejected?: boolean;
   /** Shows the in-progress banner, whose Continue resumes through `onStart`. */
   hasApplicationInProgress?: boolean;
   /**
@@ -97,6 +105,7 @@ interface CallToActionPanelProps {
   body: string;
   primaryActionLabel: string;
   primaryActionDisabled: boolean;
+  primaryActionLoading: boolean;
   primaryActionVariant: TButtonVariant;
   primaryActionHref?: string;
   onPrimaryAction: () => void;
@@ -111,6 +120,7 @@ const CallToActionPanel = ({
   body,
   primaryActionLabel,
   primaryActionDisabled,
+  primaryActionLoading,
   primaryActionVariant,
   primaryActionHref,
   onPrimaryAction,
@@ -132,7 +142,8 @@ const CallToActionPanel = ({
             size='Medium'
             className='width-full'
             onClick={onPrimaryAction}
-            isDisabled={primaryActionDisabled}>
+            isLoading={primaryActionLoading}
+            isDisabled={primaryActionDisabled || primaryActionLoading}>
             {primaryActionLabel}
           </Button>
         ) : (
@@ -158,8 +169,11 @@ const OnboardingLandingPage = ({
   ageGroup = 'adult',
   primaryActionLabel,
   primaryActionDisabled = false,
+  primaryActionLoading = false,
+  onReload,
   primaryActionHref,
   hasWallet = false,
+  isRejected = false,
   hasApplicationInProgress = false,
   hasSavedDraft = false,
   onStartNewApplication,
@@ -195,6 +209,16 @@ const OnboardingLandingPage = ({
         'You already have a Roblox Wallet.',
         'Short description beneath the Roblox Wallet landing headings for creators who already have a wallet.',
         translationKey('Description.WalletAlreadyOpen', TranslationNamespace.Wallet),
+      ),
+      rejectedBanner: tPendingTranslation(
+        "We weren’t able to verify your information. Please contact our support team and we'll help you sort it out.",
+        'Banner on the Roblox Wallet landing page when the creator’s wallet application was rejected.',
+        translationKey('Description.WalletApplicationRejected', TranslationNamespace.Wallet),
+      ),
+      contactSupport: tPendingTranslation(
+        'Contact support',
+        'Link in the rejected Roblox Wallet application banner that opens Roblox support.',
+        translationKey('Action.ContactWalletSupport', TranslationNamespace.Wallet),
       ),
       comparisonTitle: tPendingTranslation(
         'See the difference for yourself',
@@ -500,6 +524,10 @@ const OnboardingLandingPage = ({
     [tPendingTranslation],
   );
   const handleSetUp = () => {
+    if (onReload) {
+      onReload();
+      return;
+    }
     switch (ageGroup) {
       case 'adult':
         if (hasSavedDraft) {
@@ -534,6 +562,27 @@ const OnboardingLandingPage = ({
 
   return (
     <div id='landing-page-root' className={styles.landingRoot}>
+      {isRejected && (
+        <ContextBanner
+          variant='Emphasis'
+          isAffixed
+          className={styles.draftBanner}
+          leading={<Icon name='icon-regular-circle-i' size='Medium' />}
+          trailing={
+            <FoundationLink
+              href={getSupportFormUrl()}
+              target='_blank'
+              rel='noreferrer'
+              size='Medium'
+              color='Standard'
+              underline='always'
+              isExternal={false}>
+              {copy.contactSupport}
+            </FoundationLink>
+          }>
+          {copy.rejectedBanner}
+        </ContextBanner>
+      )}
       {hasApplicationInProgress && (
         <OnboardingDraftBanner
           onContinue={onStart}
@@ -555,6 +604,7 @@ const OnboardingLandingPage = ({
         body={callToActionBody}
         primaryActionLabel={primaryActionLabel}
         primaryActionDisabled={primaryActionDisabled}
+        primaryActionLoading={primaryActionLoading}
         primaryActionVariant={primaryActionVariant}
         primaryActionHref={primaryActionHref}
         onPrimaryAction={handleSetUp}
@@ -662,6 +712,7 @@ const OnboardingLandingPage = ({
         body={callToActionBody}
         primaryActionLabel={primaryActionLabel}
         primaryActionDisabled={primaryActionDisabled}
+        primaryActionLoading={primaryActionLoading}
         primaryActionVariant={primaryActionVariant}
         primaryActionHref={primaryActionHref}
         onPrimaryAction={handleSetUp}

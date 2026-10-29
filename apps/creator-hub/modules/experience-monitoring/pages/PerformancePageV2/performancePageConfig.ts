@@ -276,12 +276,10 @@ const getPerformancePageConfig = (
         label: translationKey('Label.Network', TranslationNamespace.Analytics),
         body: [...bandwidthNetworkTabBody],
         // Instance type is pinned as the breakdown per chart; these are page-level filters.
+        // Platform/OS/MemoryGroup omitted so the "Filter by" drawer is not rendered on this tab.
         filterDimensions: [
           RAQIV2Dimension.Place,
           RAQIV2Dimension.PlaceVersion,
-          RAQIV2Dimension.Platform,
-          RAQIV2Dimension.OperatingSystem,
-          RAQIV2Dimension.MemoryGroup,
           RAQIV2Dimension.BandwidthCategory,
         ],
         // Render BandwidthCategory as its own control (like Place/PlaceVersion) instead of

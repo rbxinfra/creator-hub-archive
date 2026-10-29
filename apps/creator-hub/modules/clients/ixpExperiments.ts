@@ -64,10 +64,12 @@ export type RightsManagerParameterResults = {
 
 export enum LicenseManagerParameters {
   EnableIPRecommender = 'enableIPRecommender',
+  EnableContentBadges = 'enableContentBadges',
 }
 
 export type LicenseManagerParameterResults = {
   [LicenseManagerParameters.EnableIPRecommender]: boolean | null;
+  [LicenseManagerParameters.EnableContentBadges]: boolean | null;
 };
 
 enum CreatorHubHomePageParameters {

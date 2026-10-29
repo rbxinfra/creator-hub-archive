@@ -116,16 +116,9 @@ export const makeFinanceAnalyticsSnapshotSummarySpecs = (
 export const makeFinanceAnalyticsEstimatedZones = (
   points: FinanceAnalyticsDailyPoint[] | undefined,
 ): LineChartZones | undefined => {
-  const firstEstimatedIndex = points?.findIndex(({ isEstimated }) => isEstimated) ?? -1;
-  const normalStart = points?.[0]?.timestamp;
-  const projectionStart = points?.[firstEstimatedIndex - 1]?.timestamp;
-
-  return normalStart === undefined || projectionStart === undefined
-    ? undefined
-    : [
-        { start: normalStart, end: projectionStart, type: SeriesDataTypes.Normal },
-        { start: projectionStart, end: null, type: SeriesDataTypes.Projection },
-      ];
+  // `LineChart` extends each zone back to the previous point, so this dashes the segment into it.
+  const estimated = points?.find(({ isEstimated }) => isEstimated);
+  return estimated && [{ start: estimated.timestamp, end: null, type: SeriesDataTypes.Projection }];
 };
 
 export const useFinanceAnalyticsSummaryLabels = () => {

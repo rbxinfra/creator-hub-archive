@@ -110,6 +110,7 @@ enum BreadcrumbItemType {
   ServerManagement = 'server-management-service',
   ClientSessions = 'client-sessions',
   ClientSession = 'client-session',
+  DataCaptures = 'data-captures',
   ManagedPricing = 'managed-pricing',
   HardCodedPrices = 'hard-coded-prices',
   DeveloperProductPurchasesBlocked = 'developer-product-purchases-blocked',

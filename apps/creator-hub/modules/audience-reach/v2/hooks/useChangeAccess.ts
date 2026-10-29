@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { universeConfigurationQueryKeys } from '@rbx/creator-publishing/Publishing';
 import developClient from '@modules/clients/develop';
-import { isPrivateAudienceSelection } from '@modules/creations/basicSettings/components/AudienceControls/audienceValidation';
 import type { Audience } from '@modules/creations/common/audiences';
 import { universeConfigurationQueryKey } from '@modules/react-query/develop/universeApiQueries';
 import { getExperienceReleaseStatusQueryKeys } from '@modules/react-query/experience-releases/experienceReleasesQueries';
+import { isPrivateAudienceSelection } from '../utils/audienceValidation';
 import { audienceReachQueryKey } from './useUniverseAudienceReach';
 
 const patchUniverseAudiences = (universeId: number, audiences: Audience[]) =>

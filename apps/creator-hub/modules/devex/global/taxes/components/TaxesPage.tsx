@@ -106,14 +106,18 @@ const TaxesPageContent: FunctionComponent<{
   lastUpdatedTime?: Date;
   isCertificationExpired?: boolean;
   statusImpressionRef?: RefObject<string | undefined>;
+  /** Set when a verified wallet's account security is off; tax information can't be edited. */
+  onTurnOnAccountSecurity?: () => void;
 }> = ({
   hasTaxProfile = false,
   isCertificationExpired = false,
   lastUpdatedTime,
   statusVariant = CURRENT_TAX_DOCUMENTATION_STATUS,
   statusImpressionRef,
+  onTurnOnAccountSecurity,
 }) => {
-  const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { ready, tPendingTranslation, tPendingHtmlTranslation } =
+    useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { ready: isWithholdingReady, enabled: showTaxStatusBanners } = useDevexWithholdingRollout();
@@ -125,7 +129,8 @@ const TaxesPageContent: FunctionComponent<{
   const isFailed = statusVariant === 'failed';
   const isSubmitted =
     isApproved || isUnderReview || isAdditionalInfoNeeded || isCuringRequired || isFailed;
-  const needsTaxFormAction = isCuringRequired || isFailed;
+  const isEditLocked = onTurnOnAccountSecurity !== undefined;
+  const needsTaxFormAction = (isCuringRequired || isFailed) && !isEditLocked;
   const {
     data: withholdingRateData,
     isError: isWithholdingRateError,
@@ -143,7 +148,7 @@ const TaxesPageContent: FunctionComponent<{
     translationKey('Taxes.Banner.TaxDocumentation.Title', TranslationNamespace.TaxDocumentation),
   );
   const approvedBannerTitle = tPendingTranslation(
-    'Your tax information has been validated for payments beginning November 1, 2026.',
+    'Your tax information has been validated.',
     'Success banner title shown when DevEx tax information has been validated.',
     translationKey(
       'Taxes.Banner.TaxDocumentation.ApprovedTitle',
@@ -258,7 +263,7 @@ const TaxesPageContent: FunctionComponent<{
     translationKey('Taxes.Action.NewTaxForm', TranslationNamespace.TaxDocumentation),
   );
   const withholdingRateTitle = tPendingTranslation(
-    'U.S. tax withholding rate (Effective November 1st)',
+    'U.S. tax withholding rate',
     'Title for the tax withholding rate section.',
     translationKey('Taxes.Card.WithholdingRate.Title', TranslationNamespace.TaxDocumentation),
   );
@@ -366,6 +371,33 @@ const TaxesPageContent: FunctionComponent<{
     'Link label for submitting a new tax form after information changes.',
     translationKey('Taxes.Action.SubmitNewTaxForm', TranslationNamespace.TaxDocumentation),
   );
+  const editLockedMessage = isEditLocked
+    ? tPendingHtmlTranslation(
+        "You can't edit tax information because your account security is off. {linkStart}Turn on account security{linkEnd}",
+        'Warning below the tax status card when a verified Roblox Wallet has account security off; the link opens the dialog for turning it back on.',
+        translationKey(
+          'Taxes.Description.EditLockedSecurityOff',
+          TranslationNamespace.TaxDocumentation,
+        ),
+        [
+          {
+            opening: 'linkStart',
+            closing: 'linkEnd',
+            content: (chunks: ReactNode) => (
+              <Link
+                as='button'
+                type='button'
+                size='Small'
+                variant='Inline'
+                className='content-link'
+                onClick={onTurnOnAccountSecurity}>
+                {chunks}
+              </Link>
+            ),
+          },
+        ],
+      )
+    : undefined;
   const replaceFormTitle = tPendingTranslation(
     'Replace current form?',
     'Title for the confirmation modal shown before replacing current tax information.',
@@ -505,6 +537,7 @@ const TaxesPageContent: FunctionComponent<{
               newTaxFormHref={NEW_TAX_FORM_ROUTE}
               onNewTaxFormClick={handleTaxStatusBannerClick}
               onReplaceForm={handleTreatyBannerClick}
+              isEditLocked={isEditLocked}
             />
           ) : (
             // eslint-disable-next-line typescript/no-deprecated -- The legacy rollout retains its existing banner design.
@@ -544,8 +577,12 @@ const TaxesPageContent: FunctionComponent<{
                   </span>
                 )
               }
-              primaryActionLabel={isAdditionalInfoNeeded ? newTaxFormLabel : undefined}
-              onPrimaryAction={isAdditionalInfoNeeded ? handleTreatyBannerClick : undefined}
+              primaryActionLabel={
+                isAdditionalInfoNeeded && !isEditLocked ? newTaxFormLabel : undefined
+              }
+              onPrimaryAction={
+                isAdditionalInfoNeeded && !isEditLocked ? handleTreatyBannerClick : undefined
+              }
             />
           ))}
         <div
@@ -609,17 +646,19 @@ const TaxesPageContent: FunctionComponent<{
                 <h3 className='text-title-medium content-default margin-none'>{taxStatusTitle}</h3>
                 <StatusBadge label={notStartedLabel} tone='standard' />
               </div>
-              <div>
-                <Button
-                  as='a'
-                  href={TAX_SUBMISSION_ROUTE}
-                  variant='Emphasis'
-                  size='Medium'
-                  style={fitContentButtonStyle}
-                  onClick={handleTaxStatusCardClick}>
-                  {getStartedLabel}
-                </Button>
-              </div>
+              {!isEditLocked && (
+                <div>
+                  <Button
+                    as='a'
+                    href={TAX_SUBMISSION_ROUTE}
+                    variant='Emphasis'
+                    size='Medium'
+                    style={fitContentButtonStyle}
+                    onClick={handleTaxStatusCardClick}>
+                    {getStartedLabel}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
           <Divider />
@@ -652,7 +691,18 @@ const TaxesPageContent: FunctionComponent<{
             </div>
           </div>
         </div>
-        {isSubmitted && !isFailed && !isAdditionalInfoNeeded && (
+        {isEditLocked ? (
+          <p className='flex items-start gap-xsmall text-body-small content-default margin-none'>
+            <Icon
+              name='icon-filled-triangle-exclamation'
+              size='Small'
+              className='shrink-0 content-system-warning'
+              style={{ marginTop: 1 }}
+            />
+            <span>{editLockedMessage}</span>
+          </p>
+        ) : null}
+        {isSubmitted && !isFailed && !isAdditionalInfoNeeded && !isEditLocked && (
           <p className='text-body-medium content-default margin-none'>
             {informationChangedLabel}{' '}
             <Link href={NEW_TAX_FORM_ROUTE} size='Medium' onClick={openReplaceFormDialog}>

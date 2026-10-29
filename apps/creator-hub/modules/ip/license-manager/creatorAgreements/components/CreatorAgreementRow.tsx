@@ -28,6 +28,7 @@ import useSharedAgreementRowStyles, {
 } from '../../agreements/components/SharedAgreementRow.styles';
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../../agreements/hooks/games';
 import useMarketplaceAgreementAssetCount from '../../agreements/hooks/useMarketplaceAgreementAssetCount';
+import AgreementBadgeCell from '../../contentBadges/components/AgreementBadgeCell';
 import { CREATOR_AGREEMENT_DETAILS_HREF } from '../../urls';
 import { getAgreementTargetOwnerType } from '../../utils/agreementCreator';
 import { normalizeCreatorType } from '../../utils/creatorName';
@@ -42,11 +43,15 @@ import CreatorAgreementStatusLabel from './CreatorAgreementStatusLabel';
 
 interface CreateAgreementRowProps {
   agreement: HydratedListAgreementResponse;
+  showBadgeColumn?: boolean;
 }
 
 const CREATOR_AGREEMENTS_TABLE_BASE_COLUMN_COUNT = 7;
 
-const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agreement }) => {
+const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
+  agreement,
+  showBadgeColumn = false,
+}) => {
   const router = useRouter();
   const { locale } = useLocalization();
   const translation = useTranslation();
@@ -64,7 +69,8 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
   const columnCount =
     CREATOR_AGREEMENTS_TABLE_BASE_COLUMN_COUNT +
     (showLicenseTypeColumn ? 1 : 0) -
-    (isAvatarItemLicensingEnabled ? 1 : 0);
+    (isAvatarItemLicensingEnabled ? 1 : 0) +
+    (showBadgeColumn ? 1 : 0);
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const agreementId = agreement.id;
@@ -167,6 +173,11 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
+        {showBadgeColumn && (
+          <TableCell>
+            <Skeleton variant='text' animate width='60%' />
+          </TableCell>
+        )}
       </IpTableRow>
     );
   }
@@ -279,6 +290,12 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
         {agreementLink()}
         <CreatorAgreementStatusLabel agreement={agreementData} isCompact />
       </TableCell>
+      {showBadgeColumn && (
+        <TableCell className='relative'>
+          {agreementLink()}
+          <AgreementBadgeCell agreement={{ ...agreement, revenueTargetCounts }} />
+        </TableCell>
+      )}
       {!isAvatarItemLicensingEnabled && (
         <TableCell className='relative'>
           {agreementLink()}

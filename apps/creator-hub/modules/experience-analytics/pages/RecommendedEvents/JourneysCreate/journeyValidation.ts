@@ -4,7 +4,9 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 // Matches DraftValidationHelper.cs AllowedKeyCharactersRegex — entry key rules
 const JOURNEY_NAME_ALLOWED = /^[a-zA-Z0-9._-]+$/;
-export const JOURNEY_NAME_MAX_LENGTH = 250;
+// Engine AnalyticsService drops journey events whose name exceeds
+// DFIntAnalyticsServiceDeveloperParameterNameSizeMax (50).
+export const JOURNEY_NAME_MAX_LENGTH = 50;
 
 // Matches journeys_config.proto JourneyNode.node_name field constraints
 export const NODE_NAME_MAX_LENGTH = 50;

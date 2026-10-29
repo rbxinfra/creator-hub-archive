@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDebounce } from '@rbx/react-utilities';
-import type { TargetingCriteria } from '@modules/clients/analytics/universeExperimentation';
+import type {
+  ExperimentMetricInput,
+  TargetingCriteria,
+} from '@modules/clients/analytics/universeExperimentation';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import type { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import { useCreatorExperimentationClient } from '../../CreatorExperimentationClientProvider';
@@ -14,9 +17,17 @@ const interval = 2000; // 2 seconds
 const maxAttempts = 20;
 const DEBOUNCE_DELAY = 300; // 300ms debounce delay
 
+// `ExperimentApiErrorType.MDE_UNDEFINED` as sent in an MDE operation's numeric
+// `error.code`: the goal metric's baseline is ~0, so a relative MDE does not exist.
+export const MDE_UNDEFINED_ERROR_CODE = 28;
+
+export const isMdeUndefinedError = (error: unknown): boolean =>
+  error instanceof Error && error.cause === MDE_UNDEFINED_ERROR_CODE;
+
 const useExperimentMDECalculation = ({
   exposurePercent,
   goalMetric,
+  goalMetricInput,
   durationDays,
   baselineProportion,
   variantProportions,
@@ -24,6 +35,8 @@ const useExperimentMDECalculation = ({
 }: {
   exposurePercent: number;
   goalMetric: ExperimentMetric | null;
+  // A custom goal metric, sent instead of `goalMetric` when set.
+  goalMetricInput?: ExperimentMetricInput;
   durationDays: number;
   baselineProportion: number;
   variantProportions: number[];
@@ -42,8 +55,30 @@ const useExperimentMDECalculation = ({
     () => JSON.stringify(debouncedTargetingCriteria ?? null),
     [debouncedTargetingCriteria],
   );
+  // Custom metric filters are edited in the form, so the input is debounced too.
+  const debouncedGoalMetricInput = useDebounce(goalMetricInput, DEBOUNCE_DELAY);
+  const debouncedGoalMetricInputKey = useMemo(
+    () => JSON.stringify(debouncedGoalMetricInput ?? null),
+    [debouncedGoalMetricInput],
+  );
+  const hasGoal = !!goalMetric || !!debouncedGoalMetricInput;
 
   const fetchMDE = useCallback(() => {
+    const mdeData = {
+      exposurePercent: debouncedExposurePercent,
+      durationDays: debouncedDurationDays,
+      baselineProportion: debouncedBaselineProportion,
+      variantProportions: debouncedVariantProportions,
+      targetingCriteria: debouncedTargetingCriteria,
+    };
+
+    if (debouncedGoalMetricInput) {
+      return client.v1UniversesUniverseIdExperimentMdePost({
+        universeId,
+        calculateExperimentMdeData: { ...mdeData, goalMetricInput: debouncedGoalMetricInput },
+      });
+    }
+
     if (!goalMetric) {
       return Promise.resolve({
         done: false,
@@ -52,14 +87,7 @@ const useExperimentMDECalculation = ({
 
     return client.v1UniversesUniverseIdExperimentMdePost({
       universeId,
-      calculateExperimentMdeData: {
-        exposurePercent: debouncedExposurePercent,
-        universeGoalMetric: goalMetric,
-        durationDays: debouncedDurationDays,
-        baselineProportion: debouncedBaselineProportion,
-        variantProportions: debouncedVariantProportions,
-        targetingCriteria: debouncedTargetingCriteria,
-      },
+      calculateExperimentMdeData: { ...mdeData, universeGoalMetric: goalMetric },
     });
   }, [
     debouncedBaselineProportion,
@@ -67,6 +95,7 @@ const useExperimentMDECalculation = ({
     debouncedTargetingCriteria,
     debouncedDurationDays,
     debouncedExposurePercent,
+    debouncedGoalMetricInput,
     goalMetric,
     universeId,
     debouncedVariantProportions,
@@ -99,10 +128,12 @@ const useExperimentMDECalculation = ({
       totalSampleSize,
       mdeRelativePercentages,
       minimumSampleSizeThreshold,
+      isApproximate,
     }: {
       totalSampleSize: number;
       mdeRelativePercentages: number[];
       minimumSampleSizeThreshold: number;
+      isApproximate: boolean;
     }) => {
       // 1. get max relative percentage
       const maxMdeRelativePercentage = Math.max(...mdeRelativePercentages);
@@ -120,6 +151,7 @@ const useExperimentMDECalculation = ({
         totalSampleSize,
         mdeRelativePercentage: maxMdeRelativePercentage,
         meetThreshold: sampleSize >= minimumSampleSizeThreshold,
+        isApproximate,
       };
     },
     [variantProportions],
@@ -129,6 +161,7 @@ const useExperimentMDECalculation = ({
       'experiment-mde',
       universeId,
       goalMetric,
+      debouncedGoalMetricInputKey,
       debouncedDurationDays,
       debouncedExposurePercent,
       debouncedBaselineProportion,
@@ -136,7 +169,7 @@ const useExperimentMDECalculation = ({
       debouncedTargetingCriteriaKey,
     ],
     queryFn: pollMDE,
-    enabled: !!universeId && !!goalMetric && !!debouncedDurationDays && !!debouncedExposurePercent,
+    enabled: !!universeId && hasGoal && !!debouncedDurationDays && !!debouncedExposurePercent,
     select,
   });
 

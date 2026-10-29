@@ -22,6 +22,7 @@ import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState'
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import IpLoadError from '../../../components/error/IpLoadError';
 import {
+  IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_CREATION_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX,
@@ -31,6 +32,9 @@ import {
   IP_AGREEMENTS_TABLE_REVENUE_SHARE_TIMING_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX,
 } from '../../agreements/components/IpAgreementsTable.style';
+import { hasBadgeColumn } from '../../contentBadges/contentBadges';
+import { useContentBadgeCopy } from '../../contentBadges/hooks/useContentBadgeCopy';
+import { useContentBadgesEnabled } from '../../contentBadges/hooks/useContentBadgesEnabled';
 import { LICENSE_TYPE_TABLE_HEADER_KEY } from '../../utils/licenseTypeTableLabelKeys';
 import type { LicenseManagerImpressionEvent } from '../../utils/logger';
 import { useLicenseManagerLoggerLogOnce } from '../../utils/logger';
@@ -96,6 +100,9 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
+  const isContentBadgesEnabled = useContentBadgesEnabled();
+  const showBadgeColumn = isContentBadgesEnabled && hasBadgeColumn(selectedTab);
+  const { columnHeader: badgeColumnHeader } = useContentBadgeCopy();
 
   const creatorAgreementsRequest = useGetCreatorAgreementsByStatus({
     agreementStatus: getAgreementEnumsForTab(selectedTab),
@@ -177,6 +184,11 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
             <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
               {translate('Label.Status')}
             </TableCell>
+            {showBadgeColumn && (
+              <TableCell width={`${IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX}px`}>
+                {badgeColumnHeader}
+              </TableCell>
+            )}
             {!isAvatarItemLicensingEnabled && (
               <TableCell width={`${IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX}px`}>
                 {translate('Label.LastUpdated')}
@@ -186,7 +198,11 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
         </TableHead>
         <TableBody>
           {agreements.map((agreement) => (
-            <CreatorAgreementRow key={agreement.id} agreement={agreement} />
+            <CreatorAgreementRow
+              key={agreement.id}
+              agreement={agreement}
+              showBadgeColumn={showBadgeColumn}
+            />
           ))}
         </TableBody>
       </Table>

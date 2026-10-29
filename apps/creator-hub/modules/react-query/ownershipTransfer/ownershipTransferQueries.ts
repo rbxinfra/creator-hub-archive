@@ -1,8 +1,7 @@
 import { useQuery, useMutation, useQueryClient, skipToken } from '@tanstack/react-query';
+import { ResourceType as TransferResourceType } from '@rbx/client-ownership-transfer-api/v1';
 import type { TransferCreator, TransferResource } from '@modules/clients/ownershipTransferApi';
-import ownershipTransferClient, {
-  TransferResourceType,
-} from '@modules/clients/ownershipTransferApi';
+import ownershipTransferClient from '@modules/clients/ownershipTransferApi';
 
 type TQueryOptions = {
   refetchOnWindowFocus: boolean;
@@ -64,7 +63,7 @@ const useCreateTransfer = () => {
       const {
         resource: { resourceType, resourceId },
       } = variables;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: getOwnershipTransferQueryKey(GET_LATEST_TRANSFER_KEY, resourceType, resourceId),
       });
     },
@@ -80,7 +79,7 @@ const useAcceptTransfer = () => {
       return ownershipTransferClient.acceptLatestTransfer({ resourceType, resourceId });
     },
     onSettled: (_, _err, variables) => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: getOwnershipTransferQueryKey(
           GET_LATEST_TRANSFER_KEY,
           variables.resourceType,
@@ -99,7 +98,7 @@ const useRejectTransfer = () => {
       return ownershipTransferClient.rejectLatestTransfer({ resourceType, resourceId });
     },
     onSettled: (_, _err, variables) => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: getOwnershipTransferQueryKey(
           GET_LATEST_TRANSFER_KEY,
           variables.resourceType,
@@ -113,15 +112,18 @@ const useRejectTransfer = () => {
 
 const useTransferResourceEligibility = (
   resourceType: TransferResourceType,
-  resourceId: number,
+  resourceId: number | undefined,
   queryOptions?: TQueryOptions,
 ) => {
   return useQuery({
-    enabled: resourceType === TransferResourceType.Group && !!resourceId,
-    queryKey: getOwnershipTransferQueryKey('eligibility', resourceType, resourceId),
+    enabled: resourceType !== TransferResourceType.Invalid && !!resourceId,
+    queryKey: getOwnershipTransferQueryKey('eligibility', resourceType, resourceId ?? 0),
     queryFn: async () => {
-      if (resourceType === 'Group') {
+      if (resourceType === TransferResourceType.Group && resourceId) {
         return ownershipTransferClient.getGroupEligibility(resourceId);
+      }
+      if (resourceType === TransferResourceType.Universe && resourceId) {
+        return ownershipTransferClient.getUniverseEligibility(resourceId);
       }
       return null;
     },
@@ -137,7 +139,7 @@ const useCancelTransfer = () => {
       return ownershipTransferClient.cancelLatestTransfer(resource);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: getOwnershipTransferQueryKey(
           GET_LATEST_TRANSFER_KEY,
           variables.resourceType,
@@ -156,7 +158,7 @@ const useAcknowledgeExpiredTransfer = () => {
       return ownershipTransferClient.acknowledgeTransfer(resource);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: getOwnershipTransferQueryKey(
           GET_LATEST_TRANSFER_KEY,
           variables.resourceType,

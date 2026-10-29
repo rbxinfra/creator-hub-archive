@@ -2,6 +2,7 @@ import {
   EntityReferenceType,
   SortDirection,
   TransactionSortField,
+  WalletPayoutStatus,
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   AmountMagnitudeRange,
@@ -9,6 +10,7 @@ import type {
   FiatTransactionQuery,
   TransactionSort,
   VirtualTransactionQuery,
+  WalletPayoutFilter,
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   AmountRange,
@@ -109,6 +111,23 @@ const serializeRanges = (
       }));
 };
 
+const serializeWalletPayout = (filters: WalletFilterState): WalletPayoutFilter | undefined => {
+  switch (filters.payoutStatus) {
+    case 'paidToWallet':
+      return {
+        status: WalletPayoutStatus.Paid,
+        ...(filters.payoutWalletTransactionIds.length === 0
+          ? {}
+          : { walletTransactionIds: filters.payoutWalletTransactionIds }),
+      };
+    case 'unpaid':
+      return { status: WalletPayoutStatus.Awaiting };
+    case 'all':
+    default:
+      return undefined;
+  }
+};
+
 const serializeSort = (sortOrder: TransactionSortOrder): TransactionSort => ({
   field: sortOrder.startsWith('amount')
     ? TransactionSortField.Amount
@@ -157,15 +176,19 @@ export const buildVirtualTransactionQuery = (
   sortOrder: TransactionSortOrder,
   ranges: readonly AmountRange[],
   now: Date = new Date(),
-): VirtualTransactionQuery => ({
-  filter: {
-    endUtc: now,
-    ...commonFilter(filters, dateRange, ranges),
-    currency: 'Robux',
-    ...(filters.virtualStatuses.length === 0 ? {} : { statuses: filters.virtualStatuses }),
-  },
-  ...(filters.virtualTransactionTypes.length === 0
-    ? {}
-    : { virtualTransactionTypes: filters.virtualTransactionTypes }),
-  sort: serializeSort(sortOrder),
-});
+): VirtualTransactionQuery => {
+  const walletPayout = serializeWalletPayout(filters);
+  return {
+    filter: {
+      endUtc: now,
+      ...commonFilter(filters, dateRange, ranges),
+      currency: 'Robux',
+      ...(filters.virtualStatuses.length === 0 ? {} : { statuses: filters.virtualStatuses }),
+      ...(walletPayout === undefined ? {} : { walletPayout }),
+    },
+    ...(filters.virtualTransactionTypes.length === 0
+      ? {}
+      : { virtualTransactionTypes: filters.virtualTransactionTypes }),
+    sort: serializeSort(sortOrder),
+  };
+};

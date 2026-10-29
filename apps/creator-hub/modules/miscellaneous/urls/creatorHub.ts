@@ -275,7 +275,16 @@ export const dashboard = {
     universeId: number,
     placeId: string,
     isObservabilityRoute = false,
-  ) => `${getServerManagementBaseUrl(universeId, isObservabilityRoute)}/${placeId}/servers`,
+    serverStatuses?: readonly string[],
+  ) => {
+    const path = `${getServerManagementBaseUrl(universeId, isObservabilityRoute)}/${placeId}/servers`;
+    if (!serverStatuses || serverStatuses.length === 0) {
+      return path;
+    }
+    const params = new URLSearchParams();
+    params.set('serverStatus', serverStatuses.join(','));
+    return `${path}?${params.toString()}`;
+  },
   getServerManagementDetailsUrl: (
     universeId: number,
     placeId: string,
@@ -305,6 +314,12 @@ export const dashboard = {
   },
   getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>
     `/dashboard/creations/experiences/${universeId}/observability/client-sessions/${sessionId}`,
+  getObservabilityDataCapturesUrl: (universeId: number) =>
+    `/dashboard/creations/experiences/${universeId}/observability/data-captures`,
+  getObservabilityDataCaptureCreateUrl: (universeId: number) =>
+    `/dashboard/creations/experiences/${universeId}/observability/data-captures/create`,
+  getObservabilityDataCaptureEditUrl: (universeId: number, dataCaptureKey: string) =>
+    `/dashboard/creations/experiences/${universeId}/observability/data-captures/${encodeURIComponent(dataCaptureKey)}/edit`,
   getPlayerSupportUrl: (universeId: number, playerSupportId?: string) =>
     `/dashboard/creations/experiences/${universeId}/player-support${playerSupportId ? `/${playerSupportId}` : ''}`,
 };

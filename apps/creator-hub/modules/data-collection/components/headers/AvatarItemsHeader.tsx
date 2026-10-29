@@ -25,6 +25,7 @@ export enum BundleTypeOption {
   Body = 'Body',
   DynamicHead = 'DynamicHead',
   Shoes = 'Shoes',
+  AvatarAnimations = 'AvatarAnimations',
 }
 
 interface AvatarItemsHeaderProps {

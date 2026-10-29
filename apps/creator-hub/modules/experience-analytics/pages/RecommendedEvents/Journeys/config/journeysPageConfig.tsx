@@ -8,7 +8,10 @@ import {
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedTableConfigLiterals';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import type { CreatorAnalyticsFixedTabPageConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
-import { CreatorAnalyticsPageMode } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
+import {
+  CreatorAnalyticsPageMode,
+  EndDateBehavior,
+} from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { arbitraryComponentConfigRecommendedEventsLiveEventsButton } from '../../Economy/economyPageComponentsConfig';
@@ -47,6 +50,7 @@ const getJourneysPageConfig = (): CreatorAnalyticsFixedTabPageConfig<JourneySank
     filterDimensions: recommendedEventsJourneysFilterDimensions,
     granularity: { fixed: RAQIV2MetricGranularity.None },
     hideHeroDivider: true,
+    endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,
   } as const;
 
   return {

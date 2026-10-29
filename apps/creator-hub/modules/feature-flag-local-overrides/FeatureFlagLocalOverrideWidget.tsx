@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type FC } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
-import { initFlags } from '@rbx/flags';
 import type { WidgetProps } from '@rbx/flags/widget';
 import { generatedFlags } from '@generated/flags/allFlags';
+import initializeFeatureFlags from '@modules/feature-flags/initializeFeatureFlags';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 
 let overridesReady: Promise<boolean> | null = null;
@@ -23,11 +23,7 @@ const FeatureFlagLocalOverrideWidget: FC = () => {
 
     async function resolveOverrides(): Promise<void> {
       try {
-        overridesReady ??= initFlags({
-          // Must match `application-id` in `.github/workflows/feature-flags.yml`.
-          applicationId: 'creator-dashboard',
-          baseUrl: process.env.bedev2BaseUrl,
-        }).enableOverrides(
+        overridesReady ??= initializeFeatureFlags().enableOverrides(
           process.env.NODE_ENV === 'development'
             ? { mode: 'development' }
             : { mode: 'authorized-only', useDefault: true },

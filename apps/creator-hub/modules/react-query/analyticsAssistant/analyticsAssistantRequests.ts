@@ -6,6 +6,7 @@ import type {
   GetConversationResponse,
   ConversationPermissions,
   ListConversationItemsResponse,
+  ListConversationsResponse,
   ConversationItem,
   GetConversationStreamResponse,
   SendMessageResponse,
@@ -28,6 +29,7 @@ export type {
   GetConversationResponse,
   ConversationPermissions,
   ListConversationItemsResponse,
+  ListConversationsResponse,
   ConversationItem,
   ContentPart,
   GetConversationStreamResponse,
@@ -77,6 +79,19 @@ export const sendMessage = async (
 export const getConversation = async (conversationId: string): Promise<GetConversationResponse> =>
   conversationsApi.conversationsGetConversation({ conversationId });
 
+export const listConversations = async (
+  universeId: number,
+  options?: {
+    limit?: number;
+    pageToken?: string;
+  },
+): Promise<ListConversationsResponse> =>
+  conversationsApi.conversationsListConversations({
+    universeId,
+    limit: options?.limit,
+    pageToken: options?.pageToken,
+  });
+
 export const listConversationItems = async (
   conversationId: string,
   options?: {
@@ -97,6 +112,28 @@ export interface ListAllConversationItemsOptions {
   order?: Order;
   pageSize?: number;
 }
+
+/** Read only as far as the first user message for an untitled history entry. */
+export const getConversationFirstUserMessage = async (conversationId: string): Promise<string> => {
+  let pageToken: string | undefined;
+  do {
+    const page = await listConversationItems(conversationId, {
+      limit: 1,
+      order: Order.Ascending,
+      pageToken,
+    });
+    const firstUserMessage = page.data.find((item) => item.message?.role === 'user')?.message;
+    if (firstUserMessage) {
+      return (firstUserMessage.content ?? [])
+        .filter((part) => part.type === 'text')
+        .map((part) => part.text ?? '')
+        .join(' ')
+        .trim();
+    }
+    pageToken = page.hasMore ? (page.nextPageToken ?? undefined) : undefined;
+  } while (pageToken);
+  return '';
+};
 
 export const listAllConversationItems = async (
   conversationId: string,

@@ -1,5 +1,5 @@
 import { fetchFlag } from '../client';
-import { isOverridesEnabled } from '../config/base';
+import { isOverridesEnabled, reportFlagEvaluation } from '../config/base';
 import { getOverride } from '../config/overrides';
 import type { TFlagContextOf, TFlagRegistry, TFlagValueOf, TFlag, TFlagContext } from '../types';
 
@@ -49,16 +49,24 @@ export default function defineFlag<
     // * is sufficient as a cache identity.
     const contextValue = context ? Object.values(context).pop() : undefined;
 
-    if (cached !== null && override === cachedOverride && contextValue === cachedContextValue) {
-      return cached;
+    if (cached === null || override !== cachedOverride || contextValue !== cachedContextValue) {
+      cachedOverride = override;
+      cachedContextValue = contextValue;
+      cached =
+        resolveLocalFlag(override, defaultValue, contextValue) ??
+        fetchFlag<T>(namespace, name, context).catch(() => defaultValue);
     }
 
-    cachedOverride = override;
-    cachedContextValue = contextValue;
-    cached =
-      resolveLocalFlag(override, defaultValue, contextValue) ??
-      fetchFlag<T>(namespace, name, context).catch(() => defaultValue);
-    return cached;
+    const result = cached;
+    const evaluationContext = context ? { ...context } : undefined;
+    void Promise.resolve(result).then((value) => {
+      const currentOverride = isOverridesEnabled() ? getOverride(namespace, name) : undefined;
+      // Ignore responses superseded by a different context or a local override.
+      if (cached === result && override === currentOverride) {
+        reportFlagEvaluation({ namespace, name, value, context: evaluationContext });
+      }
+    });
+    return result;
   };
 
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- bridge runtime implementation to generated conditional flag type

@@ -47,3 +47,8 @@ export const isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled = defi
     name: 'isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled',
     defaultValue: false,
   });
+export const isIphEarningsTotalAcrossLicenseTypesEnabled = defineFlag({
+    namespace: 'content-licensing',
+    name: 'isIphEarningsTotalAcrossLicenseTypesEnabled',
+    defaultValue: false,
+  });

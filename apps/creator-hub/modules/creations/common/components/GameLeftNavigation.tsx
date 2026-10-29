@@ -12,6 +12,7 @@ import { enableEnvironments as enableEnvironmentsFlag } from '@generated/flags/c
 import {
   isAnalyticsAssistantChatEnabled as isAnalyticsAssistantChatEnabledFlag,
   isClientSessionsEnabled as isClientSessionsEnabledFlag,
+  isObservabilityDataCapturesEnabled as isObservabilityDataCapturesEnabledFlag,
   isJourneyEventsEnabled as isJourneysEnabledFlag,
   isLimitedAnalyticsAdminMonitoringNavigationEnabled as isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag,
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
@@ -129,6 +130,12 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       universeId: gameDetails?.id ?? 0,
     },
   );
+  const {
+    ready: isObservabilityDataCapturesReady,
+    value: isObservabilityDataCapturesEnabledValue,
+  } = useFlag(isObservabilityDataCapturesEnabledFlag, {
+    universeId: gameDetails?.id ?? uninitializedUniverseId,
+  });
   const { ready: isAnalyticsAssistantChatReady, value: isAnalyticsAssistantChatEnabledValue } =
     useFlag(isAnalyticsAssistantChatEnabledFlag);
   const { ready: isLeaderboardConfigsReady, value: isLeaderboardConfigsEnabledValue } = useFlag(
@@ -141,9 +148,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   });
   const { ready: isEnhancedAntiCheatReady, value: isEnhancedAntiCheatEnabledValue } = useFlag(
     enhancedAntiCheatAccessFlag,
-    {
-      universeId: gameDetails?.id ?? uninitializedUniverseId,
-    },
   );
   const {
     ready: isLimitedAnalyticsAdminMonitoringNavigationReady,
@@ -213,6 +217,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             showVideoServiceDashboard:
               showVideoServiceDashboardReady && showVideoServiceDashboardValue,
             isClientSessionsEnabled: isClientSessionsReady && isClientSessionsEnabledValue,
+            isObservabilityDataCapturesEnabled:
+              isObservabilityDataCapturesReady && isObservabilityDataCapturesEnabledValue,
             enablePlayerSupport: enablePlayerSupport ?? false,
             isStudioCompatible: isCompatible,
             canConfigure: canConfigure ?? false,
@@ -324,6 +330,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     showVideoServiceDashboardValue,
     isClientSessionsReady,
     isClientSessionsEnabledValue,
+    isObservabilityDataCapturesReady,
+    isObservabilityDataCapturesEnabledValue,
     enablePlayerSupport,
     isCompatible,
     permissions,
@@ -365,7 +373,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     isPendingAnalyticsExperiencePermissions ||
     isLoadingGame ||
     canConfigure === null ||
-    !isClientSessionsReady;
+    !isClientSessionsReady ||
+    !isObservabilityDataCapturesReady;
 
   return (
     <>

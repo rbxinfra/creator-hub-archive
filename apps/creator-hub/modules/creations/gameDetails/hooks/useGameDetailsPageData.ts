@@ -11,7 +11,7 @@ import usersClient from '@modules/clients/users';
 import { CreatorType } from '@modules/miscellaneous/common';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useGetHomepageThumbnailsQuery } from '@modules/react-query/thumbnailPersonalization';
-import { fetchUserAmpStatusOfEnableMeshTextureApi } from '../../basicSettings/utils/checkConfigureEligibility';
+import { fetchUserAmpStatusOfEnableMeshTextureApi } from '../utils/checkConfigureEligibility';
 
 const GameDetailsConfigurationQueryKey = 'gameDetailsConfiguration';
 const GameDetailsMediaQueryKey = 'gameDetailsMedia';

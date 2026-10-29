@@ -28,7 +28,10 @@ import RecentWalletTransactions from '../RecentWalletTransactions';
 import AccountSecurityOffAlert from '../setup/AccountSecurityOffAlert';
 import UpcomingWalletPayoutCard, { type PayoutPausedReason } from '../UpcomingWalletPayoutCard';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
-import { usePreferentialRateProducts } from '../usePreferentialRateProducts';
+import {
+  preferentialRateProductsKey,
+  usePreferentialRateProducts,
+} from '../usePreferentialRateProducts';
 import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton } from '../WalletBalanceSkeletons';
@@ -128,7 +131,11 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   const preferentialProducts = usePreferentialRateProducts({
     enabled: canBuyRobux && !isGroupWallet,
   });
-  const buyRobuxProducts = isGroupWallet ? [] : (preferentialProducts.data ?? []);
+  const { data: listing } = preferentialProducts;
+  const buyRobuxListing =
+    !isGroupWallet && listing && listing.products.length > 0 && listing.limitResetsAt
+      ? { ...listing, limitResetsAt: listing.limitResetsAt }
+      : undefined;
   const awaitingPurchaseReturn = useRef(false);
   const handlePurchaseStarted = useCallback(() => {
     awaitingPurchaseReturn.current = true;
@@ -142,6 +149,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
     refetchWalletBalance().catch(() => undefined);
     refetchWorkspaceRobux().catch(() => undefined);
     queryClient.invalidateQueries({ queryKey: transactionHistoryKeys.all }).catch(() => undefined);
+    queryClient.invalidateQueries({ queryKey: preferentialRateProductsKey }).catch(() => undefined);
   }, [queryClient, refetchWalletBalance, refetchWorkspaceRobux]);
   useEventListener('focus', refreshAfterPurchase);
   const usdBalance = useMemo(
@@ -255,7 +263,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
             </div>
             {isFinanceActionsPermissionLoading || preferentialProducts.isLoading ? (
               <FinanceActionSkeleton />
-            ) : canBuyRobux && buyRobuxProducts.length > 0 ? (
+            ) : canBuyRobux && buyRobuxListing ? (
               <Button
                 variant='Standard'
                 size='Medium'
@@ -314,11 +322,14 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
         </div>
       ) : null}
 
-      {buyRobuxProducts.length > 0 ? (
+      {buyRobuxListing ? (
         <BuyRobuxDialog
           open={isBuyRobuxOpen}
           onOpenChange={setIsBuyRobuxOpen}
-          products={buyRobuxProducts}
+          products={buyRobuxListing.products}
+          purchasedRobux={buyRobuxListing.purchasedRobux}
+          limitRobux={buyRobuxListing.limitRobux}
+          limitResetsAt={buyRobuxListing.limitResetsAt}
           onPurchaseStarted={handlePurchaseStarted}
         />
       ) : null}

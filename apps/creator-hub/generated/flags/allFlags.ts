@@ -37,7 +37,7 @@ export const generatedFlags = [
         name: 'enhancedAntiCheatAccess',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {
@@ -291,6 +291,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.isIphEarningsTotalAcrossLicenseTypesEnabled,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'isIphEarningsTotalAcrossLicenseTypesEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentPublishingFlags.isPromotionalTextEnabled,
       metadata: {
         namespace: 'content-publishing',
@@ -381,6 +391,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isCustomMetricMdeEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isCustomMetricMdeEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isExperimentTargetingEnabled,
       metadata: {
         namespace: 'creator-analytics',
@@ -445,6 +465,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'creator-analytics',
         name: 'isPlayerFeedbackExampleCommentsEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: creatorAnalyticsFlags.isAnalyticsAssistantChatHistoryEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isAnalyticsAssistantChatHistoryEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
@@ -645,6 +675,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'creator-analytics',
         name: 'isClientSessionDetailsV2Enabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
+      flag: creatorAnalyticsFlags.isObservabilityDataCapturesEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isObservabilityDataCapturesEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'universe',

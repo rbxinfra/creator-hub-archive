@@ -1,7 +1,6 @@
 import type { FC } from 'react';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useRailContext } from '@rbx/creator-hub-navigation';
 import { withTranslation } from '@rbx/intl';
 import { CircularProgress, Grid, makeStyles, Typography, useMediaQuery } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -10,6 +9,7 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import { defaultAnalyticsPageSurfaceConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useAssistantNavigationRail from './useAssistantNavigationRail';
 
 const useAssistantPageStyles = makeStyles()((theme) => ({
   root: {
@@ -50,6 +50,7 @@ const useAssistantPageStyles = makeStyles()((theme) => ({
 
 type GenericAssistantPageLayoutProps = {
   banner?: React.JSX.Element | null;
+  preserveNavigationRail?: boolean;
   assistantPanel: React.JSX.Element | null;
   canvasPanel: React.JSX.Element | null;
   isLoading?: boolean;
@@ -57,6 +58,7 @@ type GenericAssistantPageLayoutProps = {
 
 const GenericAssistantPageLayout: FC<GenericAssistantPageLayoutProps> = ({
   banner,
+  preserveNavigationRail = false,
   assistantPanel,
   canvasPanel,
   isLoading = false,
@@ -69,19 +71,8 @@ const GenericAssistantPageLayout: FC<GenericAssistantPageLayoutProps> = ({
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Large'));
 
   const { translate } = useRAQIV2TranslationDependencies();
-  const { primaryRailOpen, setPrimaryRailOpen } = useRailContext();
-  const railOpenBeforeInlineRef = useRef(false);
-
-  useEffect(() => {
-    // Snapshot once when inline mode is active; omitting primaryRailOpen from deps avoids
-    // overwriting the ref after we collapse the rail.
-    railOpenBeforeInlineRef.current = primaryRailOpen;
-    setPrimaryRailOpen(false);
-    return () => {
-      setPrimaryRailOpen(railOpenBeforeInlineRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional snapshot when entering inline layout only
-  }, [setPrimaryRailOpen]);
+  // Chat pages own rail state above their loading and conversation-remount boundaries.
+  useAssistantNavigationRail(false, !preserveNavigationRail);
 
   // Desktop view content with motion layout animations
   const desktopContent = useMemo(() => {

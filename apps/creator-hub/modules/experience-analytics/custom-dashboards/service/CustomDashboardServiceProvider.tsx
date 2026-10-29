@@ -183,9 +183,7 @@ function createLocalService(
 function createOwnedBackends(
   queryClient: QueryClient,
 ): CustomDashboardBackends & { readonly dispose: () => void } {
-  const api = new ApiCustomDashboardService(createDefaultCustomDashboardsApiClient(), {
-    repairLegacyDocumentsOnRead: true,
-  });
+  const api = new ApiCustomDashboardService(createDefaultCustomDashboardsApiClient());
   let hybrid: HybridCustomDashboardService | null = null;
   const getHybridLimits = (universeId: number) =>
     resolveHybridDashboardLimits(

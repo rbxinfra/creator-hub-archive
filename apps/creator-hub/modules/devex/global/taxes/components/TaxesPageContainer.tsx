@@ -4,10 +4,12 @@ import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import WalletSetupDialogs from '@modules/finance/components/setup/WalletSetupDialogs';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
 import { getTaxStatusForImpression } from '../../telemetry/utils/taxImpressionState';
+import { useTaxEditSecurityLock } from '../hooks/useTaxEditSecurityLock';
 import { useGetTaxOnboardingStatus } from '../queries/useGetTaxOnboardingStatus';
 import {
   isTaxFormDeliveryConsentEligible,
@@ -18,10 +20,13 @@ import TaxesErrorState from './TaxesErrorState';
 import TaxesLoading from './TaxesLoading';
 import TaxesPageContent from './TaxesPage';
 
+const noop = () => undefined;
+
 const TaxesPageContainer: FunctionComponent = () => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { data, isError, isFetching, isLoading, refetch } = useGetTaxOnboardingStatus();
+  const securityLock = useTaxEditSecurityLock();
   const { query, isReady: isRouterReady } = useRouter();
   const statusImpressionRef = useRef<string | undefined>(undefined);
   const taxStatus = isError ? 'unavailable' : getTaxStatusForImpression(data?.onboardingStatus);
@@ -64,7 +69,7 @@ const TaxesPageContainer: FunctionComponent = () => {
     logTaxHubErrorOut(unifiedLogger, 'tax_center_load', 'unknown', true);
   }, [isError, ready, unifiedLogger]);
 
-  if (!ready || isLoading || isRetryingLoadError) {
+  if (!ready || isLoading || isRetryingLoadError || securityLock.isLoading) {
     return <TaxesLoading />;
   }
 
@@ -92,13 +97,25 @@ const TaxesPageContainer: FunctionComponent = () => {
   const statusVariant = resolveTaxDocumentationStatusVariant(data?.onboardingStatus);
 
   return (
-    <TaxesPageContent
-      isCertificationExpired={isCertificationExpired}
-      hasTaxProfile={isTaxFormDeliveryConsentEligible(data?.onboardingStatus)}
-      lastUpdatedTime={data?.lastUpdatedTime}
-      statusVariant={statusVariant}
-      statusImpressionRef={statusImpressionRef}
-    />
+    <>
+      <TaxesPageContent
+        isCertificationExpired={isCertificationExpired}
+        hasTaxProfile={isTaxFormDeliveryConsentEligible(data?.onboardingStatus)}
+        lastUpdatedTime={data?.lastUpdatedTime}
+        statusVariant={statusVariant}
+        statusImpressionRef={statusImpressionRef}
+        onTurnOnAccountSecurity={
+          securityLock.isLocked ? securityLock.setupFlow.openUnlock : undefined
+        }
+      />
+      {securityLock.hasVerifiedWallet ? (
+        <WalletSetupDialogs
+          flow={securityLock.setupFlow}
+          isTaxReturnReady={false}
+          onTaxReturnDismissed={noop}
+        />
+      ) : null}
+    </>
   );
 };
 

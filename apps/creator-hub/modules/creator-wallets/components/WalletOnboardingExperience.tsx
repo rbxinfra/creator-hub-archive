@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
-import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { FinanceOverviewRoute, RobloxWalletRfiRoute } from '../consts/robloxWalletRoutes';
 import {
@@ -13,11 +12,16 @@ import {
   useOnboardingRequirements,
   useOnboardingState,
 } from '../hooks/useCreatorWalletsApi';
+import {
+  getAnnouncedOutcome,
+  useWalletStatusAnnouncement,
+} from '../hooks/useWalletStatusAnnouncement';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import { AgeGroup, getOnboardingStatus, isWalletAccountOpen } from '../types/creatorWalletsApi';
 import type { OnboardingStatus } from '../types/creatorWalletsApi';
 import type { TranslationDescriptor } from '../types/walletTranslation';
 import { getUnmetKycPrerequisites } from '../utils/creatorWalletsApiClient';
+import { getLandingAction, type LandingAction } from '../utils/onboardingLanding';
 import {
   getDestinationForUnmetPrerequisites,
   getResumeOnboardingStep,
@@ -30,7 +34,7 @@ import OnboardingOutcomeStep, { type OnboardingOutcome } from './steps/Onboardin
 import PreparationStep from './steps/PreparationStep';
 import TermsAndConditionsStep from './steps/TermsAndConditionsStep';
 import VerifyInformationStep from './steps/VerifyInformationStep';
-import { useWalletSetupTitle } from './WalletOnboardingTitle';
+import { useWalletPageTitle } from './WalletOnboardingTitle';
 
 const Copy: Record<string, TranslationDescriptor> = {
   Loading: {
@@ -65,36 +69,28 @@ const Copy: Record<string, TranslationDescriptor> = {
     description:
       'Button on the Roblox Wallet landing page that opens the finance overview for creators who already have a wallet.',
   },
-};
-
-type LandingAction = 'rfi' | 'review' | 'start' | 'ineligible' | 'wallet';
-
-const LandingActionByStatus: Record<OnboardingStatus, 'rfi' | 'review' | 'start' | 'wallet'> = {
-  notStarted: 'start',
-  accountOnboardingInitiated: 'start',
-  underReview: 'review',
-  requestedForInformation: 'rfi',
-  accountCreated: 'wallet',
-  verified: 'wallet',
-  // Rejected applicants may correct their information and restart onboarding.
-  rejected: 'start',
+  Continue: {
+    source: 'Continue',
+    key: 'Action.ContinueWalletDraft',
+    description: 'Button that resumes an unfinished Roblox Wallet application.',
+  },
+  TryAgain: {
+    source: 'Try again',
+    key: 'Action.RetryWalletOnboardingStatus',
+    description:
+      'Button on the Roblox Wallet landing page that reloads the wallet setup status after it could not be determined.',
+  },
 };
 
 const LandingActionCopy: Record<LandingAction, TranslationDescriptor> = {
   start: Copy.GetStarted,
+  continue: Copy.Continue,
+  rejected: Copy.GetStarted,
   rfi: Copy.AddInfo,
   review: Copy.UnderReview,
   ineligible: Copy.ComingSoon,
   wallet: Copy.GoToWallet,
-};
-
-/** Eligibility only gates starting an application; an existing application or wallet wins. */
-const getLandingAction = (
-  status: OnboardingStatus | null,
-  isIneligible: boolean,
-): LandingAction => {
-  const statusAction = status === null ? 'start' : LandingActionByStatus[status];
-  return isIneligible && statusAction === 'start' ? 'ineligible' : statusAction;
+  unknown: Copy.TryAgain,
 };
 
 type View = { type: 'landing' } | { type: 'step'; step: OnboardingStep } | { type: 'outcome' };
@@ -118,6 +114,9 @@ const getOutcome = (status: OnboardingStatus | null): OnboardingOutcome => {
   if (isWalletAccountOpen(status)) {
     return 'walletOpen';
   }
+  if (status === 'rejected') {
+    return 'rejected';
+  }
   return 'submitted';
 };
 
@@ -127,15 +126,7 @@ const WalletOnboardingExperience = () => {
   const { ready, translateDescriptor } = useWalletTranslation();
   const onboardingState = useOnboardingState();
   const { mutateAsync: initializeKycEmbedding } = useInitializeKycEmbedding();
-  const setIsSetupTitleShown = useWalletSetupTitle();
-  const [view, setViewState] = useState<View>(LandingView);
-  const setView = useCallback(
-    (nextView: View) => {
-      setViewState(nextView);
-      setIsSetupTitleShown(nextView.type === 'step');
-    },
-    [setIsSetupTitleShown],
-  );
+  const [view, setView] = useState<View>(LandingView);
   const status = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
@@ -144,6 +135,19 @@ const WalletOnboardingExperience = () => {
   const requirements = useOnboardingRequirements({ enabled: draft !== undefined });
   const eligible = onboardingState.data?.eligibility?.eligible;
   const isIneligible = onboardingState.data?.eligibility?.ineligible !== undefined;
+  // A failed fetch must not fall through to a stale or default call to action.
+  const action = onboardingState.isError ? 'unknown' : getLandingAction(status, isIneligible);
+  const announcement = useWalletStatusAnnouncement(
+    onboardingState.isError ? null : getAnnouncedOutcome(status),
+  );
+  const outcome = view.type === 'outcome' ? getOutcome(status) : announcement;
+  useWalletPageTitle(
+    outcome !== null && outcome !== 'submitted'
+      ? 'apply'
+      : view.type === 'step'
+        ? 'setup'
+        : 'wallet',
+  );
 
   const showStep = useCallback(
     (step: OnboardingStep) => setView({ type: 'step', step }),
@@ -191,30 +195,49 @@ const WalletOnboardingExperience = () => {
     refreshState();
   }, [refreshState, setView]);
   const handleStart = useCallback(() => {
-    if (status === 'requestedForInformation') {
-      openRfi();
-      return;
+    switch (action) {
+      case 'start':
+      case 'continue':
+        showStep(
+          getResumeOnboardingStep({
+            status,
+            draft,
+            requirements: requirements.data?.requirements,
+          }),
+        );
+        break;
+      case 'rfi':
+        openRfi();
+        break;
+      case 'review':
+      case 'rejected':
+      case 'wallet':
+      case 'ineligible':
+        break;
+      case 'unknown':
+        refreshState();
+        break;
+      default: {
+        const unhandledAction: never = action;
+        throw new Error(`Unhandled wallet landing action: ${String(unhandledAction)}`);
+      }
     }
-    if (status === 'underReview') {
-      return;
+  }, [action, draft, openRfi, refreshState, requirements.data, showStep, status]);
+  const startNewApplication = useCallback(() => {
+    if (action === 'start') {
+      showStep('accountType');
     }
-    showStep(
-      getResumeOnboardingStep({
-        status,
-        draft,
-        requirements: requirements.data?.requirements,
-      }),
-    );
-  }, [draft, openRfi, requirements.data, showStep, status]);
-  const startNewApplication = useCallback(() => showStep('accountType'), [showStep]);
+  }, [action, showStep]);
 
   useEffect(() => {
-    if (isWalletAccountOpen(status) && view.type === 'step') {
+    if (isWalletAccountOpen(status) && view.type === 'step' && announcement === null) {
       router.replace(FinanceOverviewRoute).catch(() => undefined);
     }
-  }, [router, status, view.type]);
+  }, [announcement, router, status, view.type]);
 
-  if (!ready || onboardingState.isLoading) {
+  // A refetch after a failed load is pending again; it keeps the page and loads only the call to action.
+  const isInitialLoad = onboardingState.isPending && onboardingState.errorUpdateCount === 0;
+  if (!ready || isInitialLoad) {
     return (
       <div className='flex justify-center padding-xlarge'>
         <ProgressCircle
@@ -225,11 +248,8 @@ const WalletOnboardingExperience = () => {
       </div>
     );
   }
-  if (onboardingState.isError) {
-    return <LoadError onReload={refreshState} />;
-  }
-  if (view.type === 'outcome') {
-    return <OnboardingOutcomeStep outcome={getOutcome(status)} />;
+  if (outcome !== null) {
+    return <OnboardingOutcomeStep outcome={outcome} />;
   }
   if (view.type === 'step') {
     if (isWalletAccountOpen(status)) {
@@ -279,17 +299,23 @@ const WalletOnboardingExperience = () => {
     }
   }
 
-  const action = getLandingAction(status, isIneligible);
   return (
     <OnboardingLandingPage
       ageGroup={getLandingAgeGroup(eligible?.ageGroup)}
       onStart={handleStart}
       onVerifyId={handleStart}
       primaryActionLabel={translateDescriptor(LandingActionCopy[action])}
-      primaryActionDisabled={action === 'review' || action === 'ineligible'}
+      primaryActionDisabled={
+        action === 'review' || action === 'rejected' || action === 'ineligible'
+      }
+      primaryActionLoading={action === 'unknown' && onboardingState.isFetching}
+      onReload={action === 'unknown' ? refreshState : undefined}
       primaryActionHref={action === 'wallet' ? FinanceOverviewRoute : undefined}
       hasWallet={action === 'wallet'}
-      hasApplicationInProgress={action === 'start' && hasApplicationInProgress}
+      isRejected={action === 'rejected'}
+      hasApplicationInProgress={
+        (action === 'start' || action === 'continue') && hasApplicationInProgress
+      }
       hasSavedDraft={action === 'start' && draft !== undefined}
       onStartNewApplication={startNewApplication}
       draftSavedAt={draft?.termsAcceptedTime}

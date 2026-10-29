@@ -31,7 +31,7 @@ const CreationsIANavigationControls: FunctionComponent<
         <CreationAccessBlockedBanner data={verificationMetadata} />
       )}
       {!isEventItem && (
-        <div className='flex width-full padding-bottom-large [align-content:flex-start] [row-gap:12px] justify-between flex-row items-start wrap'>
+        <div className='flex width-full padding-bottom-large [align-content:flex-start] [row-gap:12px] justify-between flex-row items-center wrap'>
           {menuState.menuItem.type === Asset.Moments ? (
             <>
               <MomentsSubmenu />

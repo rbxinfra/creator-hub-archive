@@ -22,6 +22,12 @@ export const useWalletTranslation = () => {
             'Button that returns to wallet setup.',
             translationKey('Action.BackToWalletSetup', TranslationNamespace.Wallet),
           );
+        case 'Action.ContinueWalletDraft':
+          return tPendingTranslation(
+            'Continue',
+            'Button that resumes an unfinished Roblox Wallet application.',
+            translationKey('Action.ContinueWalletDraft', TranslationNamespace.Wallet),
+          );
         case 'Action.ExitKyc':
           return tPendingTranslation(
             'Exit',
@@ -39,6 +45,12 @@ export const useWalletTranslation = () => {
             'Go to wallet',
             'Button on the Roblox Wallet landing page that opens the finance overview for creators who already have a wallet.',
             translationKey('Action.GoToWallet', TranslationNamespace.Wallet),
+          );
+        case 'Action.RetryWalletOnboardingStatus':
+          return tPendingTranslation(
+            'Try again',
+            'Button on the Roblox Wallet landing page that reloads the wallet setup status after it could not be determined.',
+            translationKey('Action.RetryWalletOnboardingStatus', TranslationNamespace.Wallet),
           );
         case 'Action.UnderReview':
           return tPendingTranslation(

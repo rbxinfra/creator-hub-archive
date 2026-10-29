@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { RevenueTargetResponse } from '@rbx/client-content-licensing-api/v1';
 import { Link } from '@rbx/foundation-ui';
@@ -25,9 +26,13 @@ import {
 } from './revenueTargetAnalytics';
 import RevenueTargetTileImpression from './RevenueTargetTileImpression';
 
+export type RenderCollectibleTileOverlay = (collectibleItemId: string) => ReactNode;
+
 interface CollectibleRevenueTargetGridProps {
   analyticsContext: AgreementRevenueTargetAnalyticsContext;
   revenueTargets: RevenueTargetResponse[];
+  /** Content laid over each item's thumbnail. */
+  renderTileOverlay?: RenderCollectibleTileOverlay;
 }
 
 const COLLAPSED_REVENUE_TARGET_COUNT = 20;
@@ -35,6 +40,7 @@ const COLLAPSED_REVENUE_TARGET_COUNT = 20;
 const CollectibleRevenueTargetGrid = ({
   analyticsContext,
   revenueTargets,
+  renderTileOverlay,
 }: CollectibleRevenueTargetGridProps) => {
   const translation = useTranslation();
   const { translate } = translation;
@@ -167,6 +173,34 @@ const CollectibleRevenueTargetGrid = ({
           : presentation.isBundle
             ? getBundleUrl(presentation.targetId)
             : getCatalogUrl(presentation.targetId);
+      const tileOverlay = renderTileOverlay?.(collectibleItemId);
+
+      const tile = (
+        <CollectibleItemTile
+          thumbnailTargetId={presentation.thumbnailTargetId}
+          itemType={presentation.isBundle ? 'bundle' : 'asset'}
+          name={presentation.name ?? translate('Label.Unknown')}
+          creatorDisplayName={presentation.creatorDisplayName}
+          price={presentation.price}
+          limitedType={presentation.isLimited ? 'limited' : undefined}
+          href={href}
+          onClick={
+            href == null
+              ? undefined
+              : () =>
+                  logEvent(LicenseManagerClickEvent.AgreementRevenueTargetTileClickEvent, {
+                    agreementStatus: agreementStatusAnalyticsValue,
+                    audience,
+                    feature: 'avatarItemLicensing',
+                    featureFlagEnabled: true,
+                    itemPosition,
+                    itemType: presentation.isBundle ? 'bundle' : 'asset',
+                    targetType: 'avatarItem',
+                  })
+          }
+          className='padding-small radius-small transition-colors hover:bg-shift-100 focus-visible:outline-focus'
+        />
+      );
 
       return (
         <RevenueTargetTileImpression
@@ -177,30 +211,16 @@ const CollectibleRevenueTargetGrid = ({
           itemPosition={itemPosition}
           itemType={presentation.isBundle ? 'bundle' : 'asset'}
           targetType='avatarItem'>
-          <CollectibleItemTile
-            thumbnailTargetId={presentation.thumbnailTargetId}
-            itemType={presentation.isBundle ? 'bundle' : 'asset'}
-            name={presentation.name ?? translate('Label.Unknown')}
-            creatorDisplayName={presentation.creatorDisplayName}
-            price={presentation.price}
-            limitedType={presentation.isLimited ? 'limited' : undefined}
-            href={href}
-            onClick={
-              href == null
-                ? undefined
-                : () =>
-                    logEvent(LicenseManagerClickEvent.AgreementRevenueTargetTileClickEvent, {
-                      agreementStatus: agreementStatusAnalyticsValue,
-                      audience,
-                      feature: 'avatarItemLicensing',
-                      featureFlagEnabled: true,
-                      itemPosition,
-                      itemType: presentation.isBundle ? 'bundle' : 'asset',
-                      targetType: 'avatarItem',
-                    })
-            }
-            className='padding-small radius-small transition-colors hover:bg-shift-100 focus-visible:outline-focus'
-          />
+          {tileOverlay == null ? (
+            tile
+          ) : (
+            <div className='relative'>
+              {tile}
+              <div className='absolute inset-[0] padding-small [pointer-events:none]'>
+                <div className='relative width-full aspect-1-1'>{tileOverlay}</div>
+              </div>
+            </div>
+          )}
         </RevenueTargetTileImpression>
       );
     });

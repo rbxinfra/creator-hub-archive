@@ -298,6 +298,15 @@ export const customMetricToMetricInput = (
   };
 };
 
+/**
+ * A custom goal metric → the `ExperimentMetricInput` sent for its MDE. Always the
+ * inline spec, even for a saved metric: MDE only needs the definition, and the
+ * spec reflects unsaved edits in the form.
+ */
+export const customMetricToMdeGoalMetricInput = (metric: CustomMetric): ExperimentMetricInput => ({
+  customMetric: { inlineDefinition: buildInlineDefinition(metric) },
+});
+
 // A named goal metric → an `ExperimentMetricInput`.
 const namedMetricInput = (goalMetric: ExperimentMetric): ExperimentMetricInput => ({
   metricName: toExperimentationMetricName(goalMetric),

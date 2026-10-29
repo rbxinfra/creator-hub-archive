@@ -840,7 +840,8 @@ const toValidCalculateExperimentMdeDataResponse = (
   if (!mde) {
     handleError('MDE is required');
   }
-  const { totalSampleSize, mdeRelativePercentages, minimumSampleSizeThreshold } = mde;
+  const { totalSampleSize, mdeRelativePercentages, minimumSampleSizeThreshold, isApproximate } =
+    mde;
   if (totalSampleSize === undefined) {
     handleError('Total sample size is required');
   }
@@ -858,6 +859,7 @@ const toValidCalculateExperimentMdeDataResponse = (
       totalSampleSize,
       mdeRelativePercentages,
       minimumSampleSizeThreshold,
+      isApproximate: isApproximate ?? false,
     },
   };
 };
@@ -1493,16 +1495,19 @@ const makeValidatedExperimentationAPI = (
     v1UniversesUniverseIdExperimentMdePost: async (
       requestParameters: InternalV1UniversesUniverseIdExperimentMdePostRequest,
     ) => {
+      const { universeGoalMetric, goalMetricInput, ...mdeData } =
+        requestParameters.calculateExperimentMdeData;
       const dangerousResponse = await given.v1UniversesUniverseIdExperimentMdePost({
         universeId: requestParameters.universeId,
-        v1UniversesUniverseIdExperimentMdePostRequest: {
-          ...requestParameters.calculateExperimentMdeData,
-          // The MDE endpoint only understands legacy goal metrics; ads metrics
-          // are skipped upstream (the MDE card isn't shown for them).
-          universeGoalMetric: toUniverseGoalMetric(
-            requestParameters.calculateExperimentMdeData.universeGoalMetric,
-          ),
-        },
+        v1UniversesUniverseIdExperimentMdePostRequest: goalMetricInput
+          ? // Custom goal metrics are sent as a metric input instead of the legacy enum.
+            { ...mdeData, goalMetricInput }
+          : {
+              ...mdeData,
+              // Built-in goals keep the legacy enum; ads metrics are skipped
+              // upstream (the MDE card isn't shown for them).
+              universeGoalMetric: toUniverseGoalMetric(universeGoalMetric),
+            },
       });
       return toValidCalculateExperimentMdeDataResponse(dangerousResponse);
     },

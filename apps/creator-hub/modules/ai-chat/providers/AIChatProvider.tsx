@@ -67,7 +67,7 @@ interface AIChatProviderProps {
   universeId: number;
   conversationId?: string;
   initialMessages?: AnalyticsChatMessage[];
-  onConversationCreated?: (conversationId: string) => void;
+  onConversationCreated?: (conversationId: string, initialMessage?: string) => void;
   inProgressMessageId?: string;
   shouldResume?: boolean;
   canSendMessage?: boolean;

@@ -25,6 +25,7 @@ const badgeErrorCodeToDescription: { [key in BadgesErrorCodes]: string } = {
   [BadgesErrorCodes.OperationUnavailable]: 'Error.OperationUnavailable',
   [BadgesErrorCodes.IconFileMissing]: 'Error.IconFileMissing',
   [BadgesErrorCodes.RankUpdateConflict]: 'Error.RankUpdateConflict',
+  [BadgesErrorCodes.InvalidGroupFundsPermissions]: 'Error.InvalidGroupFundsPermissions',
 };
 
 export default badgeErrorCodeToDescription;

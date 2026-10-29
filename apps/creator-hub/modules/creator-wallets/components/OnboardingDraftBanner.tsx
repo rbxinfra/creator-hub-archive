@@ -13,7 +13,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import { useDeleteOnboardingDraft } from '../hooks/useCreatorWalletsApi';
+import { useDeleteWalletDraft } from '../hooks/useDeleteWalletDraft';
 
 interface OnboardingDraftBannerProps {
   onContinue: () => void;
@@ -28,7 +28,7 @@ const OnboardingDraftBanner = ({
 }: OnboardingDraftBannerProps) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const deleteDraft = useDeleteOnboardingDraft();
+  const deleteDraft = useDeleteWalletDraft();
   const copy = useMemo(
     () => ({
       inProgress: tPendingTranslation(

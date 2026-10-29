@@ -13,12 +13,15 @@ const TaxesStatusBanner: FunctionComponent<{
   newTaxFormHref: string;
   onNewTaxFormClick: () => void;
   onReplaceForm: () => void;
+  /** Drops the new-form actions while account security is off on a verified wallet. */
+  isEditLocked?: boolean;
 }> = ({
   statusVariant,
   isCertificationExpired,
   newTaxFormHref,
   onNewTaxFormClick,
   onReplaceForm,
+  isEditLocked = false,
 }) => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const submitMessage = tPendingTranslation(
@@ -65,15 +68,17 @@ const TaxesStatusBanner: FunctionComponent<{
     return (
       <TaxTreatyBanner
         action={
-          <Link
-            as='button'
-            type='button'
-            onClick={onReplaceForm}
-            size='Medium'
-            variant='Standalone'
-            underline='always'>
-            {submitNewTaxFormLabel}
-          </Link>
+          isEditLocked ? null : (
+            <Link
+              as='button'
+              type='button'
+              onClick={onReplaceForm}
+              size='Medium'
+              variant='Standalone'
+              underline='always'>
+              {submitNewTaxFormLabel}
+            </Link>
+          )
         }
       />
     );
@@ -84,14 +89,16 @@ const TaxesStatusBanner: FunctionComponent<{
       <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
         <div className='flex flex-col items-start gap-small'>
           <span>{failedMessage}</span>
-          <Link
-            href={newTaxFormHref}
-            onClick={onNewTaxFormClick}
-            size='Medium'
-            variant='Standalone'
-            underline='always'>
-            {submitNewTaxFormLabel}
-          </Link>
+          {!isEditLocked && (
+            <Link
+              href={newTaxFormHref}
+              onClick={onNewTaxFormClick}
+              size='Medium'
+              variant='Standalone'
+              underline='always'>
+              {submitNewTaxFormLabel}
+            </Link>
+          )}
         </div>
       </Alert>
     );

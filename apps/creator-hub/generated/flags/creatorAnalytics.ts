@@ -27,6 +27,11 @@ export const isCustomMetricsBackendEnabled = defineFlag({
     name: 'isCustomMetricsBackendEnabled',
     defaultValue: false,
   });
+export const isCustomMetricMdeEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isCustomMetricMdeEnabled',
+    defaultValue: false,
+  });
 export const isExperimentTargetingEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isExperimentTargetingEnabled',
@@ -60,6 +65,11 @@ export const isMonetizationBreakGlassBannerEnabled = defineFlag({
 export const isPlayerFeedbackExampleCommentsEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isPlayerFeedbackExampleCommentsEnabled',
+    defaultValue: false,
+  });
+export const isAnalyticsAssistantChatHistoryEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isAnalyticsAssistantChatHistoryEnabled',
     defaultValue: false,
   });
 export const isAnalyticsAssistantChatEnabled = defineFlag({
@@ -160,5 +170,10 @@ export const isExperimentMetricsV2Enabled = defineFlag({
 export const isClientSessionDetailsV2Enabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isClientSessionDetailsV2Enabled',
+    defaultValue: false,
+  });
+export const isObservabilityDataCapturesEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isObservabilityDataCapturesEnabled',
     defaultValue: false,
   });

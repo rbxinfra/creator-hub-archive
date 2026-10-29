@@ -431,31 +431,17 @@ function toProtoVariantSelections(
   if (!selections || selections.length === 0) {
     return undefined;
   }
-  return selections.map((selection) => ({
-    pseudoDimensionKey: selection.pseudoDimensionKey,
-    variantKey: selection.variantKey,
-  }));
-}
-
-/**
- * Upper-snake aggregation variant keys that the analytics-custom-dashboards
- * schema-v1 → v2 migration persisted before it was fixed to emit the catalog
- * names. Mapped back so those stored dashboards still load.
- */
-const UPPER_SNAKE_AGGREGATION_VARIANT_KEYS: Readonly<Record<string, RAQIV2AggregationType>> = {
-  SUM: RAQIV2AggregationType.Sum,
-  COUNT: RAQIV2AggregationType.Count,
-  AVERAGE: RAQIV2AggregationType.Average,
-  MIN: RAQIV2AggregationType.Min,
-  MAX: RAQIV2AggregationType.Max,
-  COUNT_USER: RAQIV2AggregationType.CountUser,
-  AVERAGE_PER_USER: RAQIV2AggregationType.AveragePerUser,
-};
-
-function toCatalogAggregationVariantKey(variantKey: string): string | undefined {
-  return Object.hasOwn(UPPER_SNAKE_AGGREGATION_VARIANT_KEYS, variantKey)
-    ? UPPER_SNAKE_AGGREGATION_VARIANT_KEYS[variantKey]
-    : undefined;
+  return selections.map(({ pseudoDimensionKey, variantKey }) => {
+    const dimension = sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType)
+      ? RAQIV2UIPseudoDimension.AggregationType
+      : sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.PercentileType)
+        ? RAQIV2UIPseudoDimension.PercentileType
+        : fail(`Unsupported metric variant dimension ${pseudoDimensionKey}.`);
+    return {
+      pseudoDimensionKey: dimension,
+      variantKey: getStableVariantKey(dimension, variantKey),
+    };
+  });
 }
 
 function readRawVariantSelection(
@@ -482,69 +468,30 @@ function fromProtoVariantSelections(
   }
   return raw.map((entry, index) => {
     const { pseudoDimensionKey, variantKey } = readRawVariantSelection(entry, index);
-    if (
-      schemaVersion === 3 &&
-      sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType)
-    ) {
-      const catalogValue = Object.values(RAQIV2AggregationType).find(
-        (value) =>
-          getStableVariantKey(RAQIV2UIPseudoDimension.AggregationType, value) === variantKey,
-      );
-      if (!catalogValue) {
-        fail(`Unsupported aggregation variant ${variantKey}.`);
-      }
-      return { pseudoDimensionKey, variantKey: catalogValue };
-    }
-    if (
-      schemaVersion === 3 &&
-      sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.PercentileType)
-    ) {
-      const catalogValue = Object.values(RAQIV2PercentileType).find(
-        (value) =>
-          getStableVariantKey(RAQIV2UIPseudoDimension.PercentileType, value) === variantKey,
-      );
-      if (!catalogValue) {
-        fail(`Unsupported percentile variant ${variantKey}.`);
-      }
-      return { pseudoDimensionKey, variantKey: catalogValue };
-    }
-    const catalogVariantKey = sameStringValue(
+    const isAggregation = sameStringValue(
       pseudoDimensionKey,
       RAQIV2UIPseudoDimension.AggregationType,
-    )
-      ? toCatalogAggregationVariantKey(variantKey)
-      : undefined;
-    return { pseudoDimensionKey, variantKey: catalogVariantKey ?? variantKey };
+    );
+    const isPercentile = sameStringValue(
+      pseudoDimensionKey,
+      RAQIV2UIPseudoDimension.PercentileType,
+    );
+    const catalogValue = isAggregation
+      ? Object.values(RAQIV2AggregationType).find(
+          (value) =>
+            getStableVariantKey(RAQIV2UIPseudoDimension.AggregationType, value) === variantKey,
+        )
+      : isPercentile
+        ? Object.values(RAQIV2PercentileType).find(
+            (value) =>
+              getStableVariantKey(RAQIV2UIPseudoDimension.PercentileType, value) === variantKey,
+          )
+        : undefined;
+    if (schemaVersion === 3 && (isAggregation || isPercentile) && !catalogValue) {
+      fail(`Unsupported ${isAggregation ? 'aggregation' : 'percentile'} variant ${variantKey}.`);
+    }
+    return { pseudoDimensionKey, variantKey: catalogValue ?? variantKey };
   });
-}
-
-function hasUpperSnakeAggregationVariant(value: unknown): boolean {
-  if (Array.isArray(value)) {
-    return value.some(hasUpperSnakeAggregationVariant);
-  }
-  if (!isObjectRecord(value)) {
-    return false;
-  }
-  const pseudoDimensionKey = value.pseudoDimensionKey ?? value.pseudo_dimension_key;
-  const variantKey = value.variantKey ?? value.variant_key;
-  if (
-    typeof pseudoDimensionKey === 'string' &&
-    typeof variantKey === 'string' &&
-    sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType) &&
-    toCatalogAggregationVariantKey(variantKey) !== undefined
-  ) {
-    return true;
-  }
-  return Object.values(value).some(hasUpperSnakeAggregationVariant);
-}
-
-/**
- * True when a raw backend document stores an aggregation variant key in the
- * legacy upper-snake form (for example `COUNT_USER`). Such documents decode
- * fine, but saving them again rewrites the keys in catalog form.
- */
-export function backendDocumentHasUpperSnakeAggregationVariants(document: unknown): boolean {
-  return hasUpperSnakeAggregationVariant(document);
 }
 
 function pseudoDimensionValuesToVariantSelections(
@@ -606,35 +553,37 @@ type ApiComputedMetricSource = NonNullable<
 function toProtoComputedMetric(metric: ComputedMetric): ApiDashboardComputedMetric {
   const sources = metric.sources.map((source): ApiComputedMetricSource => {
     const atomic = source.metric;
-    const variantSelections = toProtoVariantSelections(
-      pseudoDimensionValuesToVariantSelections(source.pseudoDimensionValues),
-    );
+    const selections = pseudoDimensionValuesToVariantSelections(source.pseudoDimensionValues);
     const filters = source.filters ? toProtoFilters(source.filters) : undefined;
     if (isCustomEventsAtomicMetricLike(atomic)) {
+      const variantSelections = toProtoVariantSelections([
+        ...(atomic.aggregationType
+          ? [
+              {
+                pseudoDimensionKey: RAQIV2UIPseudoDimension.AggregationType,
+                variantKey: atomic.aggregationType,
+              },
+            ]
+          : []),
+        ...(selections ?? []).filter(
+          (selection) =>
+            !sameStringValue(selection.pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType),
+        ),
+      ]);
       return {
         sourceKey: source.key,
-        metric: {
-          customEventMetric: {
-            metricKey: atomic.metric,
-            customEventName: atomic.customEventName,
-            ...(atomic.aggregationType
-              ? {
-                  aggregation: mapEnumOrThrow(
-                    atomic.aggregationType,
-                    AGGREGATION_TO_PROTO,
-                    'aggregation',
-                  ),
-                }
-              : {}),
-          },
-        },
-        ...(filters ? { filters } : {}),
+        metricKey: atomic.metric,
+        filters: [
+          { dimensionKey: RAQIV2Dimension.CustomEventName, values: [atomic.customEventName] },
+          ...(filters ?? []),
+        ],
         ...(variantSelections ? { variantSelections } : {}),
       };
     }
+    const variantSelections = toProtoVariantSelections(selections);
     return {
       sourceKey: source.key,
-      metric: { metricKey: atomic },
+      metricKey: atomic,
       ...(filters ? { filters } : {}),
       ...(variantSelections ? { variantSelections } : {}),
     };
@@ -1560,7 +1509,7 @@ export function customDashboardConfigToBackendDocument(
   };
 }
 
-export function getBackendDocumentSchemaVersion(document: unknown): unknown {
+function getBackendDocumentSchemaVersion(document: unknown): unknown {
   return isObjectRecord(document) ? (document.schemaVersion ?? document.schema_version) : undefined;
 }
 

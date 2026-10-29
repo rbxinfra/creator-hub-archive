@@ -125,4 +125,5 @@ const LicensesContainer = () => {
 export default withTranslation(LicensesContainer, [
   TranslationNamespace.Navigation,
   TranslationNamespace.AgreementsManager,
+  TranslationNamespace.Licenses,
 ]);

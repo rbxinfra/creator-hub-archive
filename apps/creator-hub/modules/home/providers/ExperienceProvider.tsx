@@ -22,6 +22,7 @@ import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RA
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { CreatorType } from '@modules/miscellaneous/common';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
+import useExperienceAnalyticsPermission from '../hooks/useExperienceAnalyticsPermission';
 import type { TCreator } from './CreatorProvider';
 import type { TExperienceAnalytics } from './getExperienceAnalytics';
 import { getRAQIV2ExperienceAnalytics } from './getExperienceAnalytics';
@@ -124,6 +125,7 @@ export const ExperienceProvider: FunctionComponent<
   const { client } = useRAQIV2Client(false);
   const [pageState, setPageState] = useState<TPageSettledOutcome | undefined>(undefined);
   const translationDependency = useRAQIV2TranslationDependencies();
+  const getAnalyticsPermissionCheck = useExperienceAnalyticsPermission();
 
   const {
     params: { enableAudiencesReplacement },
@@ -241,6 +243,7 @@ export const ExperienceProvider: FunctionComponent<
       setExperiencesCoreContentEligibility(null);
       setExperiencesSequestration(null);
       setExperiencesAgeRecommendation(null);
+      const canViewAnalytics = getAnalyticsPermissionCheck(context);
       try {
         loadedExperiences = await getExperiences(context);
         setExperiences(
@@ -261,8 +264,12 @@ export const ExperienceProvider: FunctionComponent<
         .map((experience) => experience.id)
         .filter((id) => id !== 0);
 
+      // Skip analytics the user can't view; analytics-query-gateway would answer 403. Tiles show
+      // the same empty metrics as when analytics have no data.
       const analyticsPromise = Promise.all(
-        topExperiences.map((experience) => getExperienceAnalytics(experience.id)),
+        topExperiences.map(async (experience) =>
+          (await canViewAnalytics(experience.id)) ? getExperienceAnalytics(experience.id) : null,
+        ),
       );
       const detailsPromise = getExperienceDetails(universeIds);
       const maturityPromise =
@@ -384,7 +391,13 @@ export const ExperienceProvider: FunctionComponent<
     };
 
     void loadData();
-  }, [context, getExperienceAnalytics, getExperiences, enableAudiencesReplacement]);
+  }, [
+    context,
+    getAnalyticsPermissionCheck,
+    getExperienceAnalytics,
+    getExperiences,
+    enableAudiencesReplacement,
+  ]);
 
   const removeExperience = useCallback((id: number) => {
     setExperiences((prevState) => {

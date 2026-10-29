@@ -23,10 +23,10 @@ import useExperienceGenres from '@modules/experience-genre/hooks/useExperienceGe
 import { getGenreType } from '@modules/experience-genre/utils/genreTypeUtils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
-import OwnershipContainer from '../../basicSettings/components/Ownership/OwnershipContainer';
-import hasInvalidNameCharacters from '../../basicSettings/utils/hasInvalidNameCharacters';
+import OwnershipContainer from '@modules/ownership-transfer/components/universeTransfer/OwnershipContainer';
 import GamePreviewVideoTile from '../../placeThumbnails/components/GamePreviewVideoTile';
 import { isConfigureItemErrorKey } from '../utils/getConfigureUniverseErrorKey';
+import hasInvalidNameCharacters from '../utils/hasInvalidNameCharacters';
 
 const ExperienceNameMaxLength = 50;
 const PromotionalTextMaxLength = 25;

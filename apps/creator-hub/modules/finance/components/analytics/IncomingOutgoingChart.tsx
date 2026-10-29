@@ -103,6 +103,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
         xAxisType={xAxisType}
         yAxisConfig={yAxisConfig}
         stacking
+        legendAlign='left'
         chartStyleMode={ChartStyleMode.Normal}
         height={CHART_HEIGHT_PX}
       />

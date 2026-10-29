@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -13,6 +13,7 @@ import { Flex } from '@modules/miscellaneous/components/Flex';
 
 const useStyles = makeStyles()((theme) => ({
   contentContainer: {
+    position: 'relative',
     width: '327px',
     height: '100%',
     padding: theme.spacing(1),
@@ -20,6 +21,7 @@ const useStyles = makeStyles()((theme) => ({
   },
 
   contentContainerWithHover: {
+    position: 'relative',
     width: '327px',
     height: '100%',
     padding: theme.spacing(1),
@@ -90,6 +92,8 @@ interface ContentTileProps {
   type: ContentType;
   link?: string;
   onLinkClick?: () => void;
+  /** Content laid over the thumbnail. */
+  thumbnailOverlay?: ReactNode;
 }
 
 /**
@@ -123,6 +127,7 @@ export const ContentTile: FunctionComponent<ContentTileProps> = ({
   type,
   link,
   onLinkClick,
+  thumbnailOverlay,
 }) => {
   const { translate } = useTranslation();
   const {
@@ -182,6 +187,11 @@ export const ContentTile: FunctionComponent<ContentTileProps> = ({
         </Link>
       ) : (
         content
+      )}
+      {thumbnailOverlay != null && (
+        <div className='absolute inset-[0] padding-small [pointer-events:none]'>
+          <div className='relative width-full aspect-16-9'>{thumbnailOverlay}</div>
+        </div>
       )}
     </Flex>
   );

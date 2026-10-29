@@ -19,6 +19,9 @@ import {
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import IpLoadError from '../../../components/error/IpLoadError';
+import { hasBadgeColumn } from '../../contentBadges/contentBadges';
+import { useContentBadgeCopy } from '../../contentBadges/hooks/useContentBadgeCopy';
+import { useContentBadgesEnabled } from '../../contentBadges/hooks/useContentBadgesEnabled';
 import type { EmptyStateKeys } from '../../creatorAgreements/constants';
 import { useIpListingsQuery } from '../../ipListings/hooks/ipListings';
 import { IP_LISTINGS_HREF, IP_MATCHES_HREF } from '../../urls';
@@ -34,6 +37,7 @@ import { useGetIphAgreementsByStatus } from '../hooks/useGetIphAgreementsByStatu
 import { AgreementFilterKeys, isAgreementFilterKey } from '../utils/constants';
 import AgreementTableFilters, { getAgreementEnumsForFilter } from './AgreementTableFilters';
 import {
+  IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_CREATION_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_IP_FAMILY_COL_WIDTH_PX,
@@ -121,6 +125,9 @@ const IphAgreementsTable = () => {
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
+  const isContentBadgesEnabled = useContentBadgesEnabled();
+  const showBadgeColumn = isContentBadgesEnabled && hasBadgeColumn(effectiveSelectedFilter);
+  const { columnHeader: badgeColumnHeader } = useContentBadgeCopy();
 
   const ipListingsReq = useIpListingsQuery();
   const iphAgreementsRequest = useGetIphAgreementsByStatus({
@@ -227,6 +234,12 @@ const IphAgreementsTable = () => {
       );
     }
 
+    const badgeHeaderCell = showBadgeColumn ? (
+      <TableCell width={`${IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX}px`}>
+        {badgeColumnHeader}
+      </TableCell>
+    ) : null;
+
     return (
       <TableContainer>
         <Table>
@@ -253,6 +266,7 @@ const IphAgreementsTable = () => {
                   {translate('Label.Status')}
                 </TableCell>
               )}
+              {isAvatarItemLicensingEnabled && badgeHeaderCell}
               <TableCell width={`${IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX}px`}>
                 {translate('Label.Duration')}
               </TableCell>
@@ -270,6 +284,7 @@ const IphAgreementsTable = () => {
                   <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
                     {translate('Label.Status')}
                   </TableCell>
+                  {badgeHeaderCell}
                 </>
               )}
               <TableCell width={`${IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX}px`}>
@@ -279,7 +294,11 @@ const IphAgreementsTable = () => {
           </TableHead>
           <TableBody>
             {agreements.map((agreement) => (
-              <IphAgreementRow key={agreement.id} agreement={agreement} />
+              <IphAgreementRow
+                key={agreement.id}
+                agreement={agreement}
+                showBadgeColumn={showBadgeColumn}
+              />
             ))}
           </TableBody>
         </Table>

@@ -4,25 +4,22 @@ import { SearchSortParameter } from '@rbx/client-universes-api/v1';
 import { EventSortBy } from '@rbx/client-virtual-events-api/v1';
 import { SortOrder } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
-import { useTranslation } from '@rbx/intl';
 import {
-  ArrowDownwardIcon,
-  ArrowUpwardIcon,
-  Button,
   Divider,
-  FormControlLabel,
+  Dropdown,
   IconButton,
   Menu,
   MenuItem,
-  Select,
-  SettingsIcon,
-  Switch,
-  Typography,
-} from '@rbx/ui';
+  MenuSection,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Toggle,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
 import { isAutoPublishPreferencesEnabled } from '@generated/flags/avatarMarketplace';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { Asset } from '@modules/miscellaneous/common';
-import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { normalizeSingleQueryParam } from '@modules/miscellaneous/hooks/useQueryParams';
@@ -36,13 +33,15 @@ import {
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import useIsCreatorContextResolving from '../../common/hooks/useIsCreatorContextResolving';
 import { getSortForAssetType } from '../../common/interfaces/CreationsFilters';
-import { getValidTimedOptionsTypes } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
-import { getIsRentableType } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
+import {
+  getValidTimedOptionsTypes,
+  ValidTimedOptionsAssetTypes,
+  ValidTimedOptionsBundleTypes,
+} from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
 import { eventSortTranslationKeys, universeSortTranslationKeys } from '../constants/MenuConstants';
 import useEnabledSubmenuItems from '../hooks/useEnabledSubmenuItems';
 import creationsMenuManager from '../implementations/CreationsMenuManager';
 import type MenuState from '../interfaces/MenuState';
-import useCreationsToolbarStyles from './CreationsToolbar.styles';
 import StudioPublishSettingsModal from './StudioPublishSettingsModal';
 import TimedOptionsBulkUpdate from './TimedOptionsBulkUpdate';
 
@@ -69,16 +68,12 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
   );
   const { isFetched: isGroupContextFetched } = useGroups();
 
-  const {
-    classes: { toolbarContainer, sortContainer, timedOptionsButton, timedOptionsButtonDivider },
-  } = useCreationsToolbarStyles();
   const [isTimedOptionsDialogOpen, setIsTimedOptionsDialogOpen] = useState(false);
   const [isPublishSettingsOpen, setIsPublishSettingsOpen] = useState(false);
   const [publishSettingsKey, setPublishSettingsKey] = useState(0);
   const [hasDismissedUrlPublishSettings, setHasDismissedUrlPublishSettings] = useState(false);
   const [timedOptionsTypesLoaded, setTimedOptionsTypesLoaded] = useState(false);
-  const [settingsMenuAnchor, setSettingsMenuAnchor] = useState<HTMLElement | null>(null);
-  const isSettingsMenuOpen = settingsMenuAnchor != null;
+  const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
 
   useEffect(() => {
     void getValidTimedOptionsTypes().then(() => {
@@ -232,9 +227,8 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
     [isSortable, isArchivable, showTaxonomyToggle, assetType],
   );
 
-  const handleMenuOnchange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const { value } = event.target;
+  const handleSortChange = useCallback(
+    (value: string) => {
       if (assetType === Asset.MyExperiences || assetType === Asset.SharedExperiences) {
         if (!isSearchSortParameterValue(value)) {
           return;
@@ -294,31 +288,11 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
     [isSearchSortParameter, sort, assetType],
   );
 
-  const isRentableType = useMemo(() => {
-    if (!timedOptionsTypesLoaded) {
-      return false;
-    }
-    // See the archivable check above: `filterIndex` does not address AvatarMenuMap in the category
-    // view, so it must not be used to look up the selected item type here either.
-    const parsedFilterIndex =
-      isTaxonomyMode || filterIndex === undefined || filterIndex === null
-        ? undefined
-        : Number(filterIndex);
-    if (parsedFilterIndex !== undefined && AvatarMenuMap[assetType]) {
-      const menuOptions = AvatarMenuMap[assetType];
-      const selectedOption = menuOptions[parsedFilterIndex];
-      if (selectedOption) {
-        return getIsRentableType(selectedOption.assetType, selectedOption.bundleType);
-      }
-    }
-    return getIsRentableType(menuState.submenuItem?.type ?? assetType, undefined);
-  }, [
-    assetType,
-    filterIndex,
-    isTaxonomyMode,
-    menuState.submenuItem?.type,
-    timedOptionsTypesLoaded,
-  ]);
+  // The bulk update applies to every rentable type the creator has, not just the open tab's.
+  const hasTimedOptionsTypes =
+    isAvatarItemTab &&
+    timedOptionsTypesLoaded &&
+    (ValidTimedOptionsAssetTypes.length > 0 || ValidTimedOptionsBundleTypes.length > 0);
 
   if (isToolbarHidden) {
     return null;
@@ -336,11 +310,10 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
 
   const shouldShowOnCreatorStoreToggle = assetType === Asset.Decal || assetType === Asset.MeshPart;
 
-  const shouldShowRentablesBulkUpdateButton = isRentableType;
+  const shouldShowSettingsMenu = !!isAvatarItemSettings || hasTimedOptionsTypes;
 
   const isShowingExperienceFilters =
-    !isAvatarItemSettings &&
-    !shouldShowRentablesBulkUpdateButton &&
+    !shouldShowSettingsMenu &&
     !!(
       assetType === Asset.MyExperiences ||
       shouldShowAgeRestrictedCollaborationFilter ||
@@ -348,177 +321,144 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
     );
 
   return (
-    <Flex
-      flexDirection='row'
-      justifyContent='flex-start'
-      alignItems='flex-start'
-      flexWrap='wrap'
-      classes={{ root: toolbarContainer }}>
+    <div className='flex flex-row justify-start items-center gap-large [flex-wrap:wrap] padding-left-medium max-large:[flex-grow:1] max-large:justify-between'>
       {shouldShowFilters && (
-        <Flex alignItems='center' gap={1} flexDirection='row'>
+        <div className='flex flex-row items-center gap-medium'>
           {isShowingExperienceFilters && (
-            <Typography marginRight='16px'>{translate('Label.ShowPrefix')}</Typography>
+            <span className='text-body-large margin-right-[16px]'>
+              {translate('Label.ShowPrefix')}
+            </span>
           )}
           {assetType === Asset.MyExperiences && (
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={isPublicOnly}
-                  onChange={() => setIsPublicOnly((prev) => !prev)}
-                  aria-label={translate('Label.Public')}
-                />
-              }
+            <Toggle
+              size='Large'
+              placement='Start'
               label={translate('Label.Public')}
+              isChecked={isPublicOnly}
+              onCheckedChange={() => setIsPublicOnly((prev) => !prev)}
             />
           )}
           {shouldShowAgeRestrictedCollaborationFilter && (
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={isAgeRestrictedCollaboration}
-                  onChange={handleImpactedFilterChange}
-                  aria-label={translate('Label.Impacted')}
-                />
-              }
+            <Toggle
+              size='Large'
+              placement='Start'
               label={translate('Label.Impacted')}
+              isChecked={isAgeRestrictedCollaboration}
+              onCheckedChange={handleImpactedFilterChange}
             />
           )}
-          {shouldShowRentablesBulkUpdateButton && !isAvatarItemSettings && (
-            <>
-              <Button
-                variant='contained'
-                color='secondary'
-                onClick={handleTimedOptionsClick}
-                classes={{ root: timedOptionsButton }}>
-                {translate('Action.TimedOptions')}
-              </Button>
-              <Divider
-                orientation='vertical'
-                flexItem
-                classes={{ root: timedOptionsButtonDivider }}
-              />
-            </>
-          )}
           {isArchivable && assetType && (
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={isArchived}
-                  onChange={() => setIsArchived((prev) => !prev)}
-                  aria-label={
-                    isAvatarItemSettings
-                      ? translate('Action.ShowArchived')
-                      : translate('Label.Archived')
-                  }
-                />
-              }
+            <Toggle
+              size='Large'
+              placement='Start'
               label={
                 isAvatarItemSettings
                   ? translate('Action.ShowArchived')
                   : translate('Label.Archived')
               }
+              isChecked={isArchived}
+              onCheckedChange={() => setIsArchived((prev) => !prev)}
             />
           )}
           {showTaxonomyToggle && (
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={isTaxonomyMode}
-                  onChange={handleTaxonomyToggle}
-                  aria-label={taxonomyToggleLabel}
-                />
-              }
+            <Toggle
+              size='Large'
+              placement='Start'
               label={taxonomyToggleLabel}
+              isChecked={isTaxonomyMode}
+              onCheckedChange={handleTaxonomyToggle}
             />
           )}
-          {isAvatarItemSettings && (
+          {shouldShowSettingsMenu && (
             <>
-              <Divider
-                orientation='vertical'
-                flexItem
-                classes={{ root: timedOptionsButtonDivider }}
-              />
-              <IconButton
-                aria-label={translate('Label.Settings')}
-                size='medium'
-                color='secondary'
-                onClick={(event) => setSettingsMenuAnchor(event.currentTarget)}>
-                <SettingsIcon />
-              </IconButton>
-              <Menu
-                anchorEl={settingsMenuAnchor}
-                open={isSettingsMenuOpen}
-                onClose={() => setSettingsMenuAnchor(null)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                className='margin-top-small'>
-                {shouldShowRentablesBulkUpdateButton && (
-                  <MenuItem
-                    onClick={() => {
-                      setSettingsMenuAnchor(null);
-                      handleTimedOptionsClick();
-                    }}>
-                    <Typography variant='body1'>{translate('Action.TimedOptions')}</Typography>
-                  </MenuItem>
-                )}
-                <MenuItem
-                  onClick={() => {
-                    setSettingsMenuAnchor(null);
-                    setPublishSettingsKey((prev) => prev + 1);
-                    setIsPublishSettingsOpen(true);
-                  }}>
-                  <Typography variant='body1'>
-                    {translate('Action.StudioPublishSettings')}
-                  </Typography>
-                </MenuItem>
-              </Menu>
+              <span className='flex [height:20px] margin-x-[12px]'>
+                <Divider orientation='vertical' />
+              </span>
+              <Popover open={isSettingsMenuOpen} onOpenChange={setIsSettingsMenuOpen}>
+                <PopoverTrigger asChild>
+                  <IconButton
+                    as='button'
+                    icon='icon-filled-gear'
+                    size='Medium'
+                    variant='Utility'
+                    isCircular
+                    ariaLabel={translate('Label.Settings')}
+                  />
+                </PopoverTrigger>
+                <PopoverContent side='bottom' align='end' ariaLabel={translate('Label.Settings')}>
+                  <Menu size='Medium'>
+                    <MenuSection>
+                      {hasTimedOptionsTypes && (
+                        <MenuItem
+                          value='timed-options'
+                          title={translate('Action.TimedOptions')}
+                          onSelect={() => {
+                            setIsSettingsMenuOpen(false);
+                            handleTimedOptionsClick();
+                          }}
+                        />
+                      )}
+                      {isAvatarItemSettings && (
+                        <MenuItem
+                          value='publish-settings'
+                          title={translate('Action.StudioPublishSettings')}
+                          onSelect={() => {
+                            setIsSettingsMenuOpen(false);
+                            setPublishSettingsKey((prev) => prev + 1);
+                            setIsPublishSettingsOpen(true);
+                          }}
+                        />
+                      )}
+                    </MenuSection>
+                  </Menu>
+                </PopoverContent>
+              </Popover>
             </>
           )}
           {shouldShowOnCreatorStoreToggle && (
-            <FormControlLabel
-              control={
-                <Switch
-                  aria-label={translate('Label.OnCreatorStore')}
-                  checked={isOnMarketplace}
-                  onChange={() => setIsOnMarketplace((prev) => !prev)}
-                />
-              }
+            <Toggle
+              size='Large'
+              placement='Start'
               label={translate('Label.OnCreatorStore')}
+              isChecked={isOnMarketplace}
+              onCheckedChange={() => setIsOnMarketplace((prev) => !prev)}
             />
           )}
-        </Flex>
+        </div>
       )}
       {isSortable && (
-        <Flex
-          flexDirection='row'
-          classes={{ root: sortContainer }}
-          alignItems='center'
-          flexWrap='nowrap'>
-          <Select
-            variant='outlined'
-            margin='dense'
-            size='small'
-            label={translate('Label.SortBy')}
+        <div className='flex flex-row items-center gap-xsmall [flex-wrap:nowrap]'>
+          <Dropdown
+            size='Medium'
+            ariaLabel={translate('Label.SortBy')}
+            placeholder={translate('Label.SortBy')}
             value={sortValue}
-            onChange={handleMenuOnchange}
-            inputProps={{ 'aria-label': translate('Label.SortBy') }}>
-            {sortItems.map((sortItem) => (
-              <MenuItem key={sortItem.value} value={sortItem.value}>
-                {translate(sortItem.labelKey)}
-              </MenuItem>
-            ))}
-          </Select>
+            onValueChange={handleSortChange}>
+            <Menu>
+              {sortItems.map((sortItem) => (
+                <MenuItem
+                  key={sortItem.value}
+                  value={sortItem.value}
+                  title={translate('Label.SortByOption', {
+                    sortOption: translate(sortItem.labelKey),
+                  })}
+                />
+              ))}
+            </Menu>
+          </Dropdown>
           <IconButton
-            aria-label={translate('Heading.SortOrder')}
+            as='button'
+            size='Medium'
+            variant='Utility'
+            icon={
+              sortOrder === SortOrder.Asc
+                ? 'icon-regular-arrow-wide-up'
+                : 'icon-regular-arrow-wide-down'
+            }
+            ariaLabel={translate('Heading.SortOrder')}
             onClick={handleSortOrderChange}
-            size='large'>
-            {sortOrder === SortOrder.Asc ? (
-              <ArrowUpwardIcon color='secondary' />
-            ) : (
-              <ArrowDownwardIcon color='secondary' />
-            )}
-          </IconButton>
-        </Flex>
+          />
+        </div>
       )}
       <TimedOptionsBulkUpdate
         open={isTimedOptionsDialogOpen}
@@ -529,7 +469,7 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
         open={isPublishSettingsOpen || isPublishSettingsRequestedByUrl}
         onClose={handlePublishSettingsClose}
       />
-    </Flex>
+    </div>
   );
 };
 

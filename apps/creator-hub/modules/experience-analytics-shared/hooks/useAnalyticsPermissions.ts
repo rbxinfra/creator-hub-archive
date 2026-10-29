@@ -61,6 +61,7 @@ const selectAnalyticsExperiencePermissions = (
 
 export const useAnalyticsExperiencePermissions = (
   universeId: number,
+  options?: { retryOnMount?: boolean },
 ): UseAnalyticsExperiencePermissionsResult => {
   const validUniverseId = getValidUniverseId(universeId);
 
@@ -87,6 +88,7 @@ export const useAnalyticsExperiencePermissions = (
     select: selectAnalyticsExperiencePermissions,
     enabled: validUniverseId !== undefined,
     staleTime: Infinity,
+    ...options,
   });
 
   return useMemo(

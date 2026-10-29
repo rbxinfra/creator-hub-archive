@@ -5,10 +5,12 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { getSupportFormUrl } from '@modules/miscellaneous/urls/www';
 import { RobloxWalletRfiRoute } from '../../consts/robloxWalletRoutes';
+import AirwallexDisclosure from '../AirwallexDisclosure';
 import WalletStatusScreen from '../WalletStatusScreen';
 
-export type OnboardingOutcome = 'submitted' | 'requestedForInformation' | 'walletOpen';
+export type OnboardingOutcome = 'submitted' | 'requestedForInformation' | 'walletOpen' | 'rejected';
 
 const FinanceOverviewHref = '/dashboard/finance/overview';
 
@@ -19,6 +21,9 @@ interface OutcomeContent {
   actionLabel: string;
   actionHref: string;
   actionVariant: 'Emphasis' | 'Standard';
+  isActionExternal?: boolean;
+  actionWidth?: 'Default' | 'Wide';
+  hasDisclosure?: boolean;
 }
 
 interface OnboardingOutcomeStepProps {
@@ -68,6 +73,7 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
         ),
         actionHref: RobloxWalletRfiRoute,
         actionVariant: 'Standard',
+        hasDisclosure: true,
       },
       walletOpen: {
         icon: 'icon-regular-circle-check',
@@ -88,6 +94,31 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
         ),
         actionHref: FinanceOverviewHref,
         actionVariant: 'Emphasis',
+        actionWidth: 'Wide',
+        hasDisclosure: true,
+      },
+      rejected: {
+        icon: 'icon-regular-circle-x',
+        title: tPendingTranslation(
+          "We couldn't open your Roblox Wallet",
+          'Heading shown when a creator’s Roblox Wallet application was rejected.',
+          translationKey('Heading.WalletCouldNotOpen', TranslationNamespace.Wallet),
+        ),
+        body: tPendingTranslation(
+          "We weren’t able to verify your information. Please contact our support team and we'll help you sort it out.",
+          'Banner on the Roblox Wallet landing page when the creator’s wallet application was rejected.',
+          translationKey('Description.WalletApplicationRejected', TranslationNamespace.Wallet),
+        ),
+        actionLabel: tPendingTranslation(
+          'Contact support',
+          'Link in the rejected Roblox Wallet application banner that opens Roblox support.',
+          translationKey('Action.ContactWalletSupport', TranslationNamespace.Wallet),
+        ),
+        actionHref: getSupportFormUrl(),
+        actionVariant: 'Standard',
+        isActionExternal: true,
+        actionWidth: 'Wide',
+        hasDisclosure: true,
       },
     }),
     [tPendingTranslation],
@@ -101,7 +132,19 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
       </div>
     );
   }
-  return <WalletStatusScreen {...current} />;
+  const { hasDisclosure, ...screen } = current;
+  return (
+    <WalletStatusScreen
+      {...screen}
+      footer={
+        hasDisclosure ? (
+          <div className='width-full margin-top-auto'>
+            <AirwallexDisclosure />
+          </div>
+        ) : undefined
+      }
+    />
+  );
 };
 
 export default OnboardingOutcomeStep;

@@ -343,7 +343,7 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
             <Typography variant='h6'>{listing.name}</Typography>
             <IphAgreementStatusLabel agreement={agreement} />
           </Flex>
-          <IphAgreementActions agreement={agreement} />
+          <IphAgreementActions agreement={agreement} universeId={universe?.id} />
         </Flex>
 
         <IphAgreementAlerts

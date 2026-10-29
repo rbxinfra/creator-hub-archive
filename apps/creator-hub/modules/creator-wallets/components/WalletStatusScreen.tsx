@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import { Button, Icon } from '@rbx/foundation-ui';
@@ -9,6 +10,10 @@ interface WalletStatusScreenProps {
   actionLabel: string;
   actionHref: string;
   actionVariant?: 'Emphasis' | 'Standard';
+  /** Opens `actionHref` in a new tab, for pages outside Creator Hub such as Roblox support. */
+  isActionExternal?: boolean;
+  actionWidth?: 'Default' | 'Wide';
+  footer?: ReactNode;
 }
 
 const WalletStatusScreen = ({
@@ -18,20 +23,40 @@ const WalletStatusScreen = ({
   actionLabel,
   actionHref,
   actionVariant = 'Standard',
+  isActionExternal = false,
+  actionWidth = 'Default',
+  footer,
 }: WalletStatusScreenProps) => (
-  <div className='flex width-full justify-center padding-xxlarge'>
-    <div className='flex width-full max-width-[536px] flex-col items-center gap-xlarge padding-top-[128px] text-align-x-center'>
-      <Icon name={icon} className='content-emphasis size-[48px]' />
-      <div className='flex flex-col gap-medium'>
-        <h1 className='text-heading-medium content-emphasis margin-none'>{title}</h1>
-        <p className='text-body-large content-default margin-none'>{body}</p>
+  <div className='flex width-full flex-col items-center'>
+    <div className='flex width-full justify-center padding-x-[var(--size-800)] padding-y-[160px]'>
+      <div className='flex width-full max-width-[536px] flex-col items-center gap-xxlarge text-align-x-center'>
+        <Icon name={icon} className='content-emphasis !size-[48px]' />
+        <div className='flex flex-col gap-medium'>
+          <h1 className='text-heading-medium content-emphasis margin-none'>{title}</h1>
+          <p className='text-body-large content-default margin-none'>{body}</p>
+        </div>
+        <Button
+          asChild
+          variant={actionVariant}
+          size='Large'
+          className={actionWidth === 'Wide' ? 'min-width-[200px]' : 'min-width-[168px]'}>
+          {isActionExternal ? (
+            <a
+              href={actionHref}
+              target='_blank'
+              rel='noreferrer'
+              className='[text-decoration:none]'>
+              {actionLabel}
+            </a>
+          ) : (
+            <Link href={actionHref} className='[text-decoration:none]'>
+              {actionLabel}
+            </Link>
+          )}
+        </Button>
       </div>
-      <Button asChild variant={actionVariant} size='Large' className='min-width-[168px]'>
-        <Link href={actionHref} className='[text-decoration:none]'>
-          {actionLabel}
-        </Link>
-      </Button>
     </div>
+    {footer}
   </div>
 );
 

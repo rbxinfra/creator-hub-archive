@@ -62,6 +62,7 @@ export type CreationsFeatureSettings = CreationsCustomSettings & {
   shouldHideSocialLinksSection: boolean;
   canGetSelectEligibilityData: boolean;
   isClientSessionsEnabled: boolean;
+  isObservabilityDataCapturesEnabled: boolean;
   enablePlayerSupport: boolean;
   isAnalyticsAssistantChatEnabled: boolean;
   isLeaderboardConfigsEnabled: boolean;
@@ -255,6 +256,21 @@ const clientSessionsFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Access',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' && (settings?.isClientSessionsEnabled ?? false),
+};
+
+const observabilityDataCapturesFeature: Feature<CreationsFeatureSettings> = {
+  key: 'observabilityDataCaptures',
+  nameKey: 'Heading.DataCaptures',
+  displayName: 'Data captures',
+  path: '/observability/data-captures',
+  altMatchPaths: [
+    '/observability/data-captures/create',
+    /\/observability\/data-captures\/[^/]+\/edit$/,
+  ],
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    (settings?.isObservabilityDataCapturesEnabled ?? false),
 };
 
 // Secrets
@@ -808,14 +824,19 @@ const configureCategoryFeature: Feature<CreationsFeatureSettings> = {
 };
 creationsFeatureManager.addFeature(configureCategoryFeature);
 
-// Observability — Client Sessions and Server Management when isClientSessionsEnabled
+// Observability — shown when Client Sessions or Data captures is enabled and a child is available.
 const observabilityCategoryFeature: Feature<CreationsFeatureSettings> = {
   key: 'observabilityCategory',
   nameKey: 'Heading.Observability',
   displayName: 'Observability',
-  subFeatures: [clientSessionsFeature, observabilityServerManagementFeature],
+  subFeatures: [
+    clientSessionsFeature,
+    observabilityServerManagementFeature,
+    observabilityDataCapturesFeature,
+  ],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.isClientSessionsEnabled ?? false) &&
+    ((settings?.isClientSessionsEnabled ?? false) ||
+      (settings?.isObservabilityDataCapturesEnabled ?? false)) &&
     (observabilityCategoryFeature.subFeatures
       ? isSomeSubFeaturesEnabled(observabilityCategoryFeature.subFeatures, settings)
       : false),

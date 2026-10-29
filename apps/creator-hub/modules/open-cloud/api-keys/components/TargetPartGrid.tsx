@@ -21,7 +21,7 @@ interface TargetPartGridSelectorProps {
   parentTargetPartValue: string;
   targetPartName: string;
   onAddTargetValue: (targetPartValue: string) => void;
-  isTargetValueSelected: (targetPartValue: string) => void;
+  isTargetValueSelected: (targetPartValue: string) => boolean;
   gridPageWidthGetter: () => number | undefined;
 }
 
@@ -98,10 +98,8 @@ const TargetPartGridSelector = ({
   const isItemDisabled = useCallback(
     (item: TargetPartMetadata) => {
       if (item.name !== undefined) {
-        isTargetValueSelected(item.name);
-        return;
+        return isTargetValueSelected(item.name);
       }
-      // oxlint-disable-next-line typescript/consistent-return -- pre-existing; surfaced by CI whole-file lint during clientsettings removal (the selected-check result above is discarded; flagged for the owner)
       return false;
     },
     [isTargetValueSelected],

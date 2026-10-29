@@ -1,6 +1,47 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import type { ConversationOrder } from './analyticsAssistantRequests';
-import { listAllConversationItems } from './analyticsAssistantRequests';
+import {
+  getConversationFirstUserMessage,
+  listAllConversationItems,
+  listConversations,
+} from './analyticsAssistantRequests';
+
+const CONVERSATIONS_PAGE_SIZE = 20;
+
+export const getConversationsQueryKey = (universeId: number) =>
+  ['conversations', universeId] as const;
+
+export const getConversationFirstMessageQueryKey = (conversationId: string, universeId: number) =>
+  ['conversationFirstMessage', conversationId, universeId] as const;
+
+export function useGetConversationFirstMessages(conversationIds: string[], universeId: number) {
+  return useQueries({
+    queries: conversationIds.map((conversationId) =>
+      queryOptions({
+        queryKey: getConversationFirstMessageQueryKey(conversationId, universeId),
+        queryFn: () => getConversationFirstUserMessage(conversationId),
+        enabled: universeId > 0,
+        // The first message is immutable. Empty conversations can be retried on a later mount.
+        staleTime: (query) => (query.state.data ? Infinity : 0),
+      }),
+    ),
+  });
+}
+
+export function useGetConversations(universeId: number, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: getConversationsQueryKey(universeId),
+    queryFn: ({ pageParam }) =>
+      listConversations(universeId, {
+        limit: CONVERSATIONS_PAGE_SIZE,
+        pageToken: pageParam || undefined,
+      }),
+    initialPageParam: '',
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore && lastPage.nextPageToken ? lastPage.nextPageToken : undefined,
+    enabled: enabled && universeId > 0,
+  });
+}
 
 export interface UseGetConversationItemsOptions {
   order?: ConversationOrder;
