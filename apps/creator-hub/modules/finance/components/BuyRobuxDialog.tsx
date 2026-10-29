@@ -129,12 +129,9 @@ const SpecialRatePackages: FC<SpecialRatePackagesProps> = ({
       </div>
       <p className='text-caption-small content-default margin-none'>
         {tPendingHtmlTranslation(
-          'You have {robux} Robux available at the special rate. This limit will reset on {resetDate}. To buy more, visit {linkStart}Buy Robux{linkEnd}.',
-          'Shown below the special-rate Robux packages; {robux} is the Robux the creator can still buy at the special rate this month, {resetDate} is the month and day the limit resets (for example, November 1), and {linkStart}{linkEnd} wrap a link to the regular Buy Robux page',
-          translationKey(
-            'Description.BuyRobuxSpecialRateRemainingResets',
-            TranslationNamespace.Wallet,
-          ),
+          'You can buy up to {robux} Robux at the special rate. Your limit resets on {resetDate}. {linkStart}Buy Robux at the regular rate{linkEnd}.',
+          'Shown below the special-rate Robux packages; {robux} is the Robux the creator can still buy at the special rate this month, {resetDate} is the abbreviated month and day the limit resets (for example, Nov 1), and {linkStart}{linkEnd} wrap a link to the regular Buy Robux page',
+          translationKey('Description.BuyRobuxSpecialRateUpTo', TranslationNamespace.Wallet),
           [{ opening: 'linkStart', closing: 'linkEnd', content: renderBuyRobuxLink }],
           { robux: numberFormatter.format(remainingRobux), resetDate },
         )}
@@ -150,10 +147,10 @@ const SpecialRateLimitReached: FC<{ resetDate: string }> = ({ resetDate }) => {
     <div className='flex flex-col gap-large padding-top-[6px]'>
       <p className='text-body-medium content-default margin-none'>
         {tPendingTranslation(
-          "You've reached your special-rate limit. This limit will reset on {resetDate}. You can still buy Robux at the regular rate.",
-          "Shown in the Buy Robux dialog instead of the Robux packages when none fits within the creator's remaining monthly special-rate limit; {resetDate} is the month and day the limit resets (for example, November 1)",
+          "You've reached your special-rate limit. It resets on {resetDate}. You can still buy Robux at the regular rate.",
+          "Shown in the Buy Robux dialog instead of the Robux packages when none fits within the creator's remaining monthly special-rate limit; {resetDate} is the abbreviated month and day the limit resets (for example, Nov 1)",
           translationKey(
-            'Description.BuyRobuxSpecialRateLimitReachedResets',
+            'Description.BuyRobuxSpecialRateLimitReachedOn',
             TranslationNamespace.Wallet,
           ),
           { resetDate },
@@ -201,7 +198,7 @@ const BuyRobuxDialog: FC<BuyRobuxDialogProps> = ({
   const resolvedLocale =
     locale === Locale.SimplifiedChineseJV ? Locale.SimplifiedChinese : (locale ?? Locale.English);
   const resetDate = new Intl.DateTimeFormat(resolvedLocale, {
-    month: 'long',
+    month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
   }).format(limitResetsAt);

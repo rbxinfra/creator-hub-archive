@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useEffect } from 'react';
 import { StatusCodes } from '@rbx/core';
 import { Card } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -12,6 +13,7 @@ import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItem
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';
 import useGameViolationDetails from '../hooks/useGameViolationDetails';
 import useGameViolations from '../hooks/useGameViolations';
+import useSeenViolations, { getLatestActivityAt } from '../hooks/useSeenViolations';
 import useViolationText from '../hooks/useViolationText';
 import ViolationActivity from './ViolationActivity';
 import ViolationAppealSection from './ViolationAppealSection';
@@ -32,6 +34,12 @@ const ViolationDetails: FC<ViolationDetailsProps> = ({ universeId, violationId }
     BreadcrumbItemType.GameViolation,
     ready && violation ? getLabel(violation) : undefined,
   );
+  const { markViolationSeen } = useSeenViolations();
+  useEffect(() => {
+    if (detailsQuery.data) {
+      markViolationSeen(violationId, getLatestActivityAt(detailsQuery.data));
+    }
+  }, [detailsQuery.data, markViolationSeen, violationId]);
 
   if (violationsQuery.isPending || gameQuery.isPending || !ready) {
     return <PageLoading />;

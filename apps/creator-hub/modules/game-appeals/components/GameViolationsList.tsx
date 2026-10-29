@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import NextLink from 'next/link';
 import { StatusCodes } from '@rbx/core';
-import { Icon } from '@rbx/foundation-ui';
+import { Icon, StatusIndicator, VisuallyHidden } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import getResponseFromError from '@modules/clients/utils/getResponseFromError';
@@ -12,6 +12,8 @@ import LoadError from '@modules/miscellaneous/error/LoadError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import useGameViolations from '../hooks/useGameViolations';
+import useLatestActivityTimes from '../hooks/useLatestActivityTimes';
+import useSeenViolations from '../hooks/useSeenViolations';
 import useViolationText from '../hooks/useViolationText';
 
 type GameViolationsListProps = {
@@ -23,6 +25,11 @@ const GameViolationsList: FC<GameViolationsListProps> = ({ universeId }) => {
   const { getLabel, getReviewedAt } = useViolationText();
   const violationsQuery = useGameViolations(universeId);
   const gameQuery = useUniverseDetailsQuery(universeId);
+  const { hasUnseenActivity } = useSeenViolations();
+  const latestActivityTimes = useLatestActivityTimes(
+    universeId,
+    (violationsQuery.data?.items ?? []).map((violation) => violation.id ?? ''),
+  );
 
   if (violationsQuery.isPending || gameQuery.isPending || !ready) {
     return <PageLoading />;
@@ -68,6 +75,14 @@ const GameViolationsList: FC<GameViolationsListProps> = ({ universeId }) => {
               <span className='text-body-medium'>{gameQuery.data.name}</span>
               <span className='text-body-small content-muted'>{getReviewedAt(violation)}</span>
             </span>
+            {hasUnseenActivity(violation.id ?? '', latestActivityTimes[violation.id ?? '']) && (
+              <>
+                <StatusIndicator aria-hidden='true' className='shrink-0' />
+                <VisuallyHidden>
+                  {translateWithNamespace(TranslationNamespace.Navigation, 'Label.New')}
+                </VisuallyHidden>
+              </>
+            )}
             <Icon name='icon-regular-chevron-large-right' size='Medium' aria-hidden='true' />
           </NextLink>
         </li>
@@ -79,4 +94,5 @@ const GameViolationsList: FC<GameViolationsListProps> = ({ universeId }) => {
 export default withTranslation(GameViolationsList, [
   TranslationNamespace.SafetyControls,
   TranslationNamespace.NotApproved,
+  TranslationNamespace.Navigation,
 ]);
