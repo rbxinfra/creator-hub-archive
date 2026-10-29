@@ -12,10 +12,18 @@ import {
 } from '../utils/salesAvenue';
 
 /**
- * The date range picker stores the inclusive end as local calendar midnight.
- * For apply-to-license, send the end of that calendar date on the UTC clock: 23:59:59.999Z
- * for the picker's local year/month/day (11:59 PM UTC through the last instant before next UTC midnight).
+ * The date range picker stores each selected day as local calendar midnight.
+ * Apply-to-license expects those calendar days on the UTC clock: start at 00:00:00.000Z
+ * and end at 23:59:59.999Z of the picker's year/month/day.
+ * ip-licensing-service requires the start instant to be at least UTC midnight today plus
+ * the lead-day minimum, so a local midnight east of UTC lands on the previous UTC day
+ * and is rejected.
  */
+export function toStartOfSelectedCalendarDayUtc(startDate: Date): Date {
+  return new Date(Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()));
+}
+
+/** Inclusive end of the picker's calendar day on the UTC clock (23:59:59.999Z). */
 export function toEndOfSelectedCalendarDayUtc(endDate: Date): Date {
   return new Date(
     Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate(), 23, 59, 59, 999),
@@ -50,7 +58,9 @@ const useApplyToPublicLicenseMutation = (
       collaborationSalesAvenues,
       pitchImageAssetIds,
     }: ApplyToPublicLicenseParams) => {
-      const startDate = dateRange?.startDate ?? null;
+      const startDate = dateRange?.startDate
+        ? toStartOfSelectedCalendarDayUtc(dateRange.startDate)
+        : null;
       const endDate = dateRange?.endDate ? toEndOfSelectedCalendarDayUtc(dateRange.endDate) : null;
       const targets = buildApplyToLicenseTargets({
         licenseType,
