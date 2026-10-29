@@ -42,11 +42,6 @@ export const maxCollectibleItemDetailsRequestCount = defineFlag({
     name: 'maxCollectibleItemDetailsRequestCount',
     defaultValue: 30,
   });
-export const isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled = defineFlag({
-    namespace: 'content-licensing',
-    name: 'isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled',
-    defaultValue: false,
-  });
 export const isIphEarningsTotalAcrossLicenseTypesEnabled = defineFlag({
     namespace: 'content-licensing',
     name: 'isIphEarningsTotalAcrossLicenseTypesEnabled',

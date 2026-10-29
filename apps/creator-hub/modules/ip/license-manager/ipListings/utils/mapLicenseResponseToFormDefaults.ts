@@ -11,23 +11,6 @@ import type { MinimumDAUValue } from '../components/licenseFormTypes';
 import { MinimumDAU, MonitorType } from '../components/licenseFormTypes';
 import { shouldRevShareOnActivation } from './shouldRevShareOnActivation';
 
-function resolveLicenseTypeForForm(
-  licenseType: LicenseType | undefined,
-  enableCollaborationLicensing: boolean,
-  enableMarketplaceSalesLicensing: boolean,
-): LicenseType | undefined {
-  if (licenseType === LicenseType.CollaborationInExperienceSale) {
-    return enableCollaborationLicensing ? licenseType : LicenseType.FullExperience;
-  }
-  if (licenseType === LicenseType.MarketplaceSale) {
-    return enableMarketplaceSalesLicensing ? licenseType : LicenseType.FullExperience;
-  }
-  if (!enableCollaborationLicensing) {
-    return LicenseType.FullExperience;
-  }
-  return licenseType ?? LicenseType.FullExperience;
-}
-
 function mapDau7DayThresholdToMinimumDAU(dau7DayThreshold: DauBucket | undefined): MinimumDAUValue {
   if (dau7DayThreshold === DauBucket.Small) {
     return MinimumDAU.Small;
@@ -42,17 +25,9 @@ function mapDau7DayThresholdToMinimumDAU(dau7DayThreshold: DauBucket | undefined
  * Maps a license API response to LicenseForm default values for create (copy-from) or edit.
  * Uses top-level fields only — never pendingEdits (draft under moderation).
  */
-function mapLicenseResponseToFormDefaults(
-  license: LicenseResponse,
-  enableCollaborationLicensing: boolean,
-  enableMarketplaceSalesLicensing: boolean,
-): LicenseFormData {
+function mapLicenseResponseToFormDefaults(license: LicenseResponse): LicenseFormData {
   const durationType = license.licenseDuration?.durationType;
-  const licenseType = resolveLicenseTypeForForm(
-    license.licenseType,
-    enableCollaborationLicensing,
-    enableMarketplaceSalesLicensing,
-  );
+  const licenseType = license.licenseType ?? LicenseType.FullExperience;
 
   return {
     name: license.name ?? '',
@@ -69,8 +44,8 @@ function mapLicenseResponseToFormDefaults(
     monitorType: shouldRevShareOnActivation({
       durationType,
       licenseType,
-      enableCollaborationLicensing,
-      enableMarketplaceSalesLicensing,
+      enableCollaborationLicensing: true,
+      enableMarketplaceSalesLicensing: true,
     })
       ? MonitorType.MonitorAndRevshare
       : license.enableMonetization

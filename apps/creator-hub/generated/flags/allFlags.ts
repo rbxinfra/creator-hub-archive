@@ -281,16 +281,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: contentLicensingFlags.isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled,
-      metadata: {
-        namespace: 'content-licensing',
-        name: 'isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: contentLicensingFlags.isIphEarningsTotalAcrossLicenseTypesEnabled,
       metadata: {
         namespace: 'content-licensing',

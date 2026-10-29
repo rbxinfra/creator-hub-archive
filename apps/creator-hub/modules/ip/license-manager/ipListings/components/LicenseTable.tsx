@@ -22,20 +22,16 @@ import {
 } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
-import { PageLoading } from '@modules/miscellaneous/components';
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
 import GuidelinesAndRestrictionsSummaryModal from '../../components/GuidelinesAndRestrictionsSummaryModal';
 import { LICENSE_CREATE_HREF, LICENSE_EDIT_HREF } from '../../urls';
-import { getDauLicenseLabelFromEnum } from '../../utils/dauEnum';
 import {
   getLicenseTypeTableLabel,
   LICENSE_TYPE_TABLE_HEADER_KEY,
 } from '../../utils/licenseTypeTableLabelKeys';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
-import { getMaturityRatingLabel } from '../../utils/maturityRating';
 import { getDurationRangeLabel } from '../../utils/timeLimitedLicense';
 import { useArchiveLicenseMutation, useSetLicenseVisibilityMutation } from '../hooks/ipListings';
-import useCollabCreationEnabled from '../hooks/useCollabCreationEnabled';
 import LicenseStatusValue from './LicenseStatusValue';
 
 const useStyles = makeStyles<void, 'actionCell' | 'rowForcedHover'>()((theme, _, classes) => ({
@@ -245,8 +241,6 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
   const { classes, cx } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
   const [openMenuLicenseId, setOpenMenuLicenseId] = React.useState<string | undefined>();
-  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
-    useCollabCreationEnabled();
   const editLicenseLabel = translate('Action.Edit');
 
   const sortedLicenses = useMemo(() => {
@@ -257,27 +251,15 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
     });
   }, [licenses]);
 
-  if (!isCollabLicenseCreationFlagReady) {
-    return <PageLoading />;
-  }
-
   return (
     <TableContainer>
       <Table>
         <TableHead>
           <TableRow>
             <TableCell>{translate('Heading.Name')}</TableCell>
-            {isCollabLicenseCreationEnabled && (
-              <TableCell>{translate(LICENSE_TYPE_TABLE_HEADER_KEY)}</TableCell>
-            )}
+            <TableCell>{translate(LICENSE_TYPE_TABLE_HEADER_KEY)}</TableCell>
             <TableCell>{translate('Heading.Status')}</TableCell>
             <TableCell>{translate('Label.RevenueShare')}</TableCell>
-            {!isCollabLicenseCreationEnabled && (
-              <>
-                <TableCell>{translate('Label.MinimumAverageL7DAU')}</TableCell>
-                <TableCell>{translate('Label.MaxMaturityRating')}</TableCell>
-              </>
-            )}
             <TableCell width='15%'>{translate('Label.Duration')}</TableCell>
             <TableCell />
           </TableRow>
@@ -301,11 +283,9 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
                   [classes.rowForcedHover]: openMenuLicenseId === licenseId,
                 })}>
                 <TableCell>{license.name}</TableCell>
-                {isCollabLicenseCreationEnabled && (
-                  <TableCell>
-                    {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
-                  </TableCell>
-                )}
+                <TableCell>
+                  {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
+                </TableCell>
                 <TableCell>
                   <LicenseStatusValue
                     visibility={license.visibility}
@@ -314,14 +294,6 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
                   />
                 </TableCell>
                 <TableCell>{formatRoyaltyRate(license.royaltyRate)}</TableCell>
-                {!isCollabLicenseCreationEnabled && (
-                  <>
-                    <TableCell>
-                      {translate(getDauLicenseLabelFromEnum(license.dau7DayThreshold))}
-                    </TableCell>
-                    <TableCell>{translate(getMaturityRatingLabel(license.maxAgeRating))}</TableCell>
-                  </>
-                )}
                 <TableCell width='15%'>
                   {getDurationRangeLabel(translate, license.licenseDuration)}
                 </TableCell>

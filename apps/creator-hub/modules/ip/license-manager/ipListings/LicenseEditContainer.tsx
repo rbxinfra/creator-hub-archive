@@ -41,7 +41,6 @@ import {
   useUpdateLicenseMutation,
   useAgreementsByLicenseQuery,
 } from './hooks/ipListings';
-import useCollabCreationEnabled from './hooks/useCollabCreationEnabled';
 import mapLicenseResponseToFormDefaults from './utils/mapLicenseResponseToFormDefaults';
 import { resolveEnableMonetization } from './utils/shouldRevShareOnActivation';
 
@@ -56,8 +55,6 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const { confirm, confirmationContent } = useConfirmation();
-  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
-    useCollabCreationEnabled();
 
   const licenseReq = useLicenseQuery(licenseId);
   const ipListingReq = useIpListingQuery(licenseReq.data?.listingId ?? undefined);
@@ -112,12 +109,7 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
     return <IpLoadError error={licenseReq.error ?? ipListingReq.error ?? agreementsReq.error} />;
   }
 
-  if (
-    !isCollabLicenseCreationFlagReady ||
-    licenseReq.isPending ||
-    ipListingReq.isPending ||
-    agreementsReq.isPending
-  ) {
+  if (licenseReq.isPending || ipListingReq.isPending || agreementsReq.isPending) {
     return <PageLoading />;
   }
 
@@ -159,11 +151,7 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
             hasPendingEdits={areModeratedFieldsLocked}
             onBeforeSubmitModeratedChanges={handleBeforeSubmitModeratedChanges}
             defaultValues={{
-              ...mapLicenseResponseToFormDefaults(
-                license,
-                isCollabLicenseCreationEnabled,
-                isCollabLicenseCreationEnabled,
-              ),
+              ...mapLicenseResponseToFormDefaults(license),
               contentStandardsFile: undefined, // Rely on contentStandardsDocumentId for existing PDF UI
             }}
             onSubmit={(data: LicenseFormData, options: LicenseFormSubmitOptions) => {
@@ -204,12 +192,8 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
                       data.durationType ??
                       license.licenseDuration?.durationType ??
                       LicenseDurationType.Perpetual,
-                    licenseType: isCollabLicenseCreationEnabled
-                      ? (data.licenseType ?? license.licenseType)
-                      : license.licenseType,
+                    licenseType: data.licenseType ?? license.licenseType,
                     monitorType: data.monitorType,
-                    enableCollaborationLicensing: isCollabLicenseCreationEnabled,
-                    enableMarketplaceSalesLicensing: isCollabLicenseCreationEnabled,
                   }),
                   contentStandardsDocumentId: getContentStandardsDocumentId(),
                   countries: license.countries ?? [],
@@ -239,8 +223,7 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
                         data.maxDuration ?? license.licenseDuration?.timeBounds?.minMax?.maxDays,
                     },
                   ),
-                  ...(isCollabLicenseCreationEnabled &&
-                    !hasAgreements &&
+                  ...(!hasAgreements &&
                     isMarketplaceSaleLicense &&
                     data.resellPreference != null && {
                       licenseTerms: {

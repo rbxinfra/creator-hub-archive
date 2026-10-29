@@ -12,7 +12,6 @@ import {
   LicenseVisibility,
   LicenseDurationType,
 } from '@rbx/client-content-licensing-api/v1';
-import { Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   Grid,
@@ -32,7 +31,6 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CONTENT_STANDARDS_HREF } from '@modules/licenses/urls';
 import downloadPdf from '@modules/licenses/utils/downloadPdf';
-import { PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
@@ -40,7 +38,6 @@ import {
   getMaxLengthValidationRule,
 } from '../../../components/TextFieldWithEnhancedHelperText';
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
-import { foundationRadioLabel } from '../../agreements/components/foundationRadioLabel';
 import AmDivider from '../../components/AmDivider';
 import {
   MAX_LICENSE_NAME_LENGTH,
@@ -69,22 +66,12 @@ import {
 } from '../../utils/timeLimitedLicense';
 import type { DocumentValidationError } from '../../utils/validateDocumentPdf';
 import { validateDocumentPdf } from '../../utils/validateDocumentPdf';
-import useCollabCreationEnabled from '../hooks/useCollabCreationEnabled';
 import { shouldRevShareOnActivation } from '../utils/shouldRevShareOnActivation';
 import ContentStandardsDropdownSelectionModal from './ContentStandardsDropdownSelectionModal';
 import useLicenseFormStyles from './LicenseForm.styles';
 import { DropdownOptionContent, LicenseFormControlledSelect } from './LicenseFormControlledSelect';
 import type { LicenseCategory, MinimumDAUValue } from './licenseFormTypes';
 import { MonitorType, MinimumDAU, LICENSE_CATEGORY } from './licenseFormTypes';
-
-const LICENSE_VISIBILITY_FROM_RADIO_VALUE: Record<string, LicenseVisibility> = {
-  [LicenseVisibility.Public]: LicenseVisibility.Public,
-  [LicenseVisibility.Private]: LicenseVisibility.Private,
-};
-
-function licenseVisibilityFromRadioValue(value: string): LicenseVisibility | undefined {
-  return LICENSE_VISIBILITY_FROM_RADIO_VALUE[value];
-}
 
 export interface LicenseFormData {
   name: string;
@@ -472,8 +459,6 @@ const LicenseForm = ({
   const { enqueueErrorSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
-    useCollabCreationEnabled();
   const unknownDurationLabel = translate('Label.Unknown');
   const resellPreferenceYesLabel = translateWithNamespace(
     TranslationNamespace.Controls,
@@ -567,15 +552,10 @@ const LicenseForm = ({
   });
   const isTimeLimitedLicense = durationType === LicenseDurationType.TimeLimited;
   const shouldShowExperienceEligibility =
-    !isCollabLicenseCreationEnabled ||
     licenseType === LicenseType.FullExperience ||
     licenseType === LicenseType.CollaborationInExperienceSale;
-  const shouldShowCreatorEligibility =
-    isCollabLicenseCreationEnabled && licenseType === LicenseType.MarketplaceSale;
+  const shouldShowCreatorEligibility = licenseType === LicenseType.MarketplaceSale;
   const licenseTypeRevenueShareTimingDescription = (() => {
-    if (!isCollabLicenseCreationEnabled) {
-      return null;
-    }
     if (licenseType === LicenseType.CollaborationInExperienceSale) {
       return tPendingTranslation(
         'For in-game sales licenses, revenue share will only apply to sales associated with the license. The creator will designate, and you will be able to see, the asset ID that will be used in connection with the sublicense.',
@@ -601,8 +581,8 @@ const LicenseForm = ({
   const shouldEnforceRevShareOnActivation = shouldRevShareOnActivation({
     durationType,
     licenseType: licenseType ?? undefined,
-    enableCollaborationLicensing: isCollabLicenseCreationEnabled,
-    enableMarketplaceSalesLicensing: isCollabLicenseCreationEnabled,
+    enableCollaborationLicensing: true,
+    enableMarketplaceSalesLicensing: true,
   });
 
   useEffect(() => {
@@ -657,25 +637,15 @@ const LicenseForm = ({
   );
 
   useEffect(() => {
-    if (!isCollabLicenseCreationFlagReady || !analyticsContext) {
+    if (!analyticsContext) {
       return;
     }
     logOnce(
       LicenseManagerImpressionEvent.IphLicenseFormImpressionEvent,
-      {
-        ...buildLicenseFormAnalyticsParameters(analyticsContext, defaultValues),
-        isCollabLicenseCreationEnabled,
-      },
+      buildLicenseFormAnalyticsParameters(analyticsContext, defaultValues),
       `${analyticsContext.formAction}:${analyticsContext.licenseId ?? analyticsContext.sourceLicenseId ?? analyticsContext.listingId ?? 'new'}`,
     );
-  }, [
-    analyticsContext,
-    defaultValues,
-    licenseCategory,
-    isCollabLicenseCreationEnabled,
-    isCollabLicenseCreationFlagReady,
-    logOnce,
-  ]);
+  }, [analyticsContext, defaultValues, licenseCategory, logOnce]);
 
   const handleDocumentDownload = async () => {
     if (!defaultValues.contentStandardsDocumentId) {
@@ -806,10 +776,6 @@ const LicenseForm = ({
     onCancel();
   }, [analyticsContext, getValues, logEvent, onCancel]);
 
-  if (!isCollabLicenseCreationFlagReady) {
-    return <PageLoading />;
-  }
-
   const isEditMode = mode.type === 'edit';
   const areAgreementLockedFieldsDisabled = isEditMode && mode.hasAgreements;
 
@@ -822,217 +788,207 @@ const LicenseForm = ({
         maxWidth={708}
         component='form'
         onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)}>
-        {isCollabLicenseCreationEnabled && (
-          <Grid item>
-            <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
-              {tPendingTranslation(
-                'License terms',
-                'Heading for the section where a rights holder sets the terms of a license.',
-                translationKey('Heading.LicenseTerms', TranslationNamespace.AgreementsManager),
+        <Grid item>
+          <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
+            {tPendingTranslation(
+              'License terms',
+              'Heading for the section where a rights holder sets the terms of a license.',
+              translationKey('Heading.LicenseTerms', TranslationNamespace.AgreementsManager),
+            )}
+          </Typography>
+          <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
+            {tPendingTranslation(
+              'These terms will apply to all agreements created under this license.',
+              'Description for the section where a rights holder sets the terms of a license.',
+              translationKey('Description.LicenseTerms', TranslationNamespace.AgreementsManager),
+            )}
+          </Typography>
+          <FormControl
+            fullWidth
+            className={
+              licenseCategory === LICENSE_CATEGORY.Collab
+                ? classes.semanticGapLargerBottom
+                : undefined
+            }>
+            <Controller
+              name='licenseCategory'
+              control={control}
+              render={({ field, fieldState: { error } }) => (
+                <LicenseFormControlledSelect
+                  field={field}
+                  id='license-type-select'
+                  error={!!error}
+                  helperText={error?.message}
+                  label={translate('Label.SelectLicenseType')}
+                  renderValue={renderLicenseCategoryValue}
+                  disabled={isEditMode}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    const selectedCategory = event.target.value;
+                    if (selectedCategory === LICENSE_CATEGORY.FullGame) {
+                      setValue('licenseType', LicenseType.FullExperience);
+                      clearErrors('licenseType');
+                      resetContentStandardAnswersForLicense(
+                        LicenseType.FullExperience,
+                        LICENSE_CATEGORY.FullGame,
+                      );
+                    } else if (selectedCategory === LICENSE_CATEGORY.Collab) {
+                      setValue('licenseType', null);
+                      clearErrors('licenseType');
+                      resetContentStandardAnswersForLicense(null, LICENSE_CATEGORY.Collab);
+                    }
+                    setValue('resellPreference', undefined);
+                    clearErrors('resellPreference');
+                    setValue('minimumCreatorEarningsBucket', undefined);
+                    clearErrors('minimumCreatorEarningsBucket');
+                    if (mode.type === 'create' && selectedCategory === LICENSE_CATEGORY.FullGame) {
+                      logEvent(LicenseManagerClickEvent.IphLicenseCreateLicenseTypeClickEvent, {
+                        licenseType: LicenseType.FullExperience,
+                      });
+                    }
+                  }}>
+                  <MenuItem value={LICENSE_CATEGORY.FullGame} data-testid='full-experience-option'>
+                    <LicenseCategoryOptions licenseCategory={LICENSE_CATEGORY.FullGame} />
+                  </MenuItem>
+                  <MenuItem value={LICENSE_CATEGORY.Collab} data-testid='collaboration-option'>
+                    <LicenseCategoryOptions licenseCategory={LICENSE_CATEGORY.Collab} />
+                  </MenuItem>
+                </LicenseFormControlledSelect>
               )}
-            </Typography>
-            <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
-              {tPendingTranslation(
-                'These terms will apply to all agreements created under this license.',
-                'Description for the section where a rights holder sets the terms of a license.',
-                translationKey('Description.LicenseTerms', TranslationNamespace.AgreementsManager),
-              )}
-            </Typography>
-            <FormControl
-              fullWidth
-              className={
-                licenseCategory === LICENSE_CATEGORY.Collab
-                  ? classes.semanticGapLargerBottom
-                  : undefined
-              }>
-              <Controller
-                name='licenseCategory'
-                control={control}
-                render={({ field, fieldState: { error } }) => (
-                  <LicenseFormControlledSelect
-                    field={field}
-                    id='license-type-select'
-                    error={!!error}
-                    helperText={error?.message}
-                    label={translate('Label.SelectLicenseType')}
-                    renderValue={renderLicenseCategoryValue}
-                    disabled={isEditMode}
-                    onChange={(event) => {
-                      field.onChange(event);
-                      const selectedCategory = event.target.value;
-                      if (selectedCategory === LICENSE_CATEGORY.FullGame) {
-                        setValue('licenseType', LicenseType.FullExperience);
-                        clearErrors('licenseType');
-                        resetContentStandardAnswersForLicense(
-                          LicenseType.FullExperience,
-                          LICENSE_CATEGORY.FullGame,
-                        );
-                      } else if (selectedCategory === LICENSE_CATEGORY.Collab) {
-                        setValue('licenseType', null);
-                        clearErrors('licenseType');
-                        resetContentStandardAnswersForLicense(null, LICENSE_CATEGORY.Collab);
-                      }
-                      setValue('resellPreference', undefined);
-                      clearErrors('resellPreference');
-                      setValue('minimumCreatorEarningsBucket', undefined);
-                      clearErrors('minimumCreatorEarningsBucket');
-                      if (
-                        mode.type === 'create' &&
-                        selectedCategory === LICENSE_CATEGORY.FullGame
-                      ) {
-                        logEvent(LicenseManagerClickEvent.IphLicenseCreateLicenseTypeClickEvent, {
-                          licenseType: LicenseType.FullExperience,
-                        });
-                      }
-                    }}>
-                    <MenuItem
-                      value={LICENSE_CATEGORY.FullGame}
-                      data-testid='full-experience-option'>
-                      <LicenseCategoryOptions licenseCategory={LICENSE_CATEGORY.FullGame} />
-                    </MenuItem>
-                    <MenuItem value={LICENSE_CATEGORY.Collab} data-testid='collaboration-option'>
-                      <LicenseCategoryOptions licenseCategory={LICENSE_CATEGORY.Collab} />
-                    </MenuItem>
-                  </LicenseFormControlledSelect>
+              rules={{ required: translate('Label.FieldIsRequired') }}
+            />
+          </FormControl>
+          {licenseCategory === LICENSE_CATEGORY.Collab && (
+            <>
+              <Typography
+                color='secondary'
+                component='p'
+                className={classes.semanticGapLargerBottom}>
+                {tPendingTranslation(
+                  'Where can creators sell IP-based items to users?',
+                  'Prompt shown above the sale location dropdown for collaboration licenses.',
+                  translationKey(
+                    'Description.SelectSaleLocation',
+                    TranslationNamespace.AgreementsManager,
+                  ),
                 )}
-                rules={{ required: translate('Label.FieldIsRequired') }}
-              />
-            </FormControl>
-            {licenseCategory === LICENSE_CATEGORY.Collab && (
-              <>
-                <Typography
-                  color='secondary'
-                  component='p'
-                  className={classes.semanticGapLargerBottom}>
-                  {tPendingTranslation(
-                    'Where can creators sell IP-based items to users?',
-                    'Prompt shown above the sale location dropdown for collaboration licenses.',
-                    translationKey(
-                      'Description.SelectSaleLocation',
-                      TranslationNamespace.AgreementsManager,
-                    ),
-                  )}
-                </Typography>
-                <FormControl
-                  fullWidth
-                  className={
-                    licenseType === LicenseType.MarketplaceSale
-                      ? classes.semanticGapLargerBottom
-                      : undefined
-                  }>
-                  <Controller
-                    name='licenseType'
-                    control={control}
-                    render={({ field, fieldState: { error } }) => (
-                      <LicenseFormControlledSelect
-                        field={field}
-                        id='sale-location-select'
-                        error={!!error}
-                        helperText={error?.message}
-                        label={tPendingTranslation(
-                          'Sale location',
-                          'Label for the dropdown used to choose where IP-based content may be sold.',
-                          translationKey(
-                            'Label.SelectSaleLocation',
-                            TranslationNamespace.AgreementsManager,
-                          ),
-                        )}
-                        renderValue={renderSaleLocationValue}
-                        disabled={isEditMode}
-                        onChange={(event) => {
-                          field.onChange(event);
-                          if (event.target.value !== LicenseType.MarketplaceSale) {
-                            setValue('resellPreference', undefined);
-                            clearErrors('resellPreference');
-                            setValue('minimumCreatorEarningsBucket', undefined);
-                            clearErrors('minimumCreatorEarningsBucket');
-                          }
-                          if (mode.type === 'create') {
-                            logEvent(
-                              LicenseManagerClickEvent.IphLicenseCreateLicenseTypeClickEvent,
-                              {
-                                licenseType: String(event.target.value),
-                              },
-                            );
-                          }
-                        }}>
-                        <MenuItem
-                          value={LicenseType.CollaborationInExperienceSale}
-                          data-testid='in-game-sale-location-option'>
-                          <SaleLocationOptions
-                            licenseType={LicenseType.CollaborationInExperienceSale}
-                          />
-                        </MenuItem>
-                        <MenuItem
-                          value={LicenseType.MarketplaceSale}
-                          data-testid='avatar-marketplace-sale-location-option'>
-                          <SaleLocationOptions licenseType={LicenseType.MarketplaceSale} />
-                        </MenuItem>
-                      </LicenseFormControlledSelect>
-                    )}
-                    rules={{ required: translate('Label.FieldIsRequired') }}
-                  />
-                </FormControl>
-                {licenseType === LicenseType.MarketplaceSale && (
-                  <>
-                    <Typography
-                      color='secondary'
-                      component='p'
-                      className={classes.semanticGapLargerBottom}>
-                      {tPendingTranslation(
-                        'Can creators enable Marketplace resale for IP-based items?',
-                        'Prompt shown above the re-sell preference dropdown for Avatar Marketplace licenses.',
+              </Typography>
+              <FormControl
+                fullWidth
+                className={
+                  licenseType === LicenseType.MarketplaceSale
+                    ? classes.semanticGapLargerBottom
+                    : undefined
+                }>
+                <Controller
+                  name='licenseType'
+                  control={control}
+                  render={({ field, fieldState: { error } }) => (
+                    <LicenseFormControlledSelect
+                      field={field}
+                      id='sale-location-select'
+                      error={!!error}
+                      helperText={error?.message}
+                      label={tPendingTranslation(
+                        'Sale location',
+                        'Label for the dropdown used to choose where IP-based content may be sold.',
                         translationKey(
-                          'Description.ResellPreference',
+                          'Label.SelectSaleLocation',
                           TranslationNamespace.AgreementsManager,
                         ),
                       )}
-                    </Typography>
-                    <FormControl fullWidth>
-                      <Controller
-                        name='resellPreference'
-                        control={control}
-                        render={({ field, fieldState: { error } }) => (
-                          <LicenseFormControlledSelect
-                            field={field}
-                            id='resell-preference-select'
-                            error={!!error}
-                            helperText={error?.message}
-                            label={tPendingTranslation(
-                              'Resale preference',
-                              'Label for choosing whether Creators may re-sell IP-based items.',
-                              translationKey(
-                                'Label.SelectResellPreference',
-                                TranslationNamespace.AgreementsManager,
-                              ),
-                            )}
-                            renderValue={renderResellPreferenceValue}
-                            disabled={areAgreementLockedFieldsDisabled}>
-                            <MenuItem
-                              value={RESELL_PREFERENCE.Yes}
-                              data-testid='resell-preference-yes-option'>
-                              {resellPreferenceYesLabel}
-                            </MenuItem>
-                            <MenuItem
-                              value={RESELL_PREFERENCE.No}
-                              data-testid='resell-preference-no-option'>
-                              {resellPreferenceNoLabel}
-                            </MenuItem>
-                          </LicenseFormControlledSelect>
-                        )}
-                        rules={{
-                          required: areAgreementLockedFieldsDisabled
-                            ? false
-                            : translate('Label.FieldIsRequired'),
-                        }}
-                      />
-                    </FormControl>
-                  </>
-                )}
-              </>
-            )}
-          </Grid>
-        )}
+                      renderValue={renderSaleLocationValue}
+                      disabled={isEditMode}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        if (event.target.value !== LicenseType.MarketplaceSale) {
+                          setValue('resellPreference', undefined);
+                          clearErrors('resellPreference');
+                          setValue('minimumCreatorEarningsBucket', undefined);
+                          clearErrors('minimumCreatorEarningsBucket');
+                        }
+                        if (mode.type === 'create') {
+                          logEvent(LicenseManagerClickEvent.IphLicenseCreateLicenseTypeClickEvent, {
+                            licenseType: String(event.target.value),
+                          });
+                        }
+                      }}>
+                      <MenuItem
+                        value={LicenseType.CollaborationInExperienceSale}
+                        data-testid='in-game-sale-location-option'>
+                        <SaleLocationOptions
+                          licenseType={LicenseType.CollaborationInExperienceSale}
+                        />
+                      </MenuItem>
+                      <MenuItem
+                        value={LicenseType.MarketplaceSale}
+                        data-testid='avatar-marketplace-sale-location-option'>
+                        <SaleLocationOptions licenseType={LicenseType.MarketplaceSale} />
+                      </MenuItem>
+                    </LicenseFormControlledSelect>
+                  )}
+                  rules={{ required: translate('Label.FieldIsRequired') }}
+                />
+              </FormControl>
+              {licenseType === LicenseType.MarketplaceSale && (
+                <>
+                  <Typography
+                    color='secondary'
+                    component='p'
+                    className={classes.semanticGapLargerBottom}>
+                    {tPendingTranslation(
+                      'Can creators enable Marketplace resale for IP-based items?',
+                      'Prompt shown above the re-sell preference dropdown for Avatar Marketplace licenses.',
+                      translationKey(
+                        'Description.ResellPreference',
+                        TranslationNamespace.AgreementsManager,
+                      ),
+                    )}
+                  </Typography>
+                  <FormControl fullWidth>
+                    <Controller
+                      name='resellPreference'
+                      control={control}
+                      render={({ field, fieldState: { error } }) => (
+                        <LicenseFormControlledSelect
+                          field={field}
+                          id='resell-preference-select'
+                          error={!!error}
+                          helperText={error?.message}
+                          label={tPendingTranslation(
+                            'Resale preference',
+                            'Label for choosing whether Creators may re-sell IP-based items.',
+                            translationKey(
+                              'Label.SelectResellPreference',
+                              TranslationNamespace.AgreementsManager,
+                            ),
+                          )}
+                          renderValue={renderResellPreferenceValue}
+                          disabled={areAgreementLockedFieldsDisabled}>
+                          <MenuItem
+                            value={RESELL_PREFERENCE.Yes}
+                            data-testid='resell-preference-yes-option'>
+                            {resellPreferenceYesLabel}
+                          </MenuItem>
+                          <MenuItem
+                            value={RESELL_PREFERENCE.No}
+                            data-testid='resell-preference-no-option'>
+                            {resellPreferenceNoLabel}
+                          </MenuItem>
+                        </LicenseFormControlledSelect>
+                      )}
+                      rules={{
+                        required: areAgreementLockedFieldsDisabled
+                          ? false
+                          : translate('Label.FieldIsRequired'),
+                      }}
+                    />
+                  </FormControl>
+                </>
+              )}
+            </>
+          )}
+        </Grid>
         <Grid item>
           <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
             {translate('Heading.LicenseDetails')}
@@ -1073,7 +1029,6 @@ const LicenseForm = ({
             control={control}
             render={({ field, fieldState: { error } }) => (
               <TextFieldWithEnhancedHelperText
-                className={isCollabLicenseCreationEnabled ? '' : classes.semanticGapLargerBottom}
                 {...field}
                 id='license-create-description'
                 label={translate('Label.Description')}
@@ -1096,18 +1051,6 @@ const LicenseForm = ({
               validate: getMaxLengthValidationRule(MAX_LICENSE_DESCRIPTION_LENGTH, translate),
             }}
           />
-
-          {!isCollabLicenseCreationEnabled && (
-            <FormControl fullWidth>
-              <Select
-                id='license-type-select'
-                value='Experiences'
-                disabled
-                label={translate('Label.LicenseType')}>
-                <MenuItem value='Experiences'>{translate('Label.FullExperienceLicense')}</MenuItem>
-              </Select>
-            </FormControl>
-          )}
         </Grid>
         <Grid item>
           <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
@@ -1756,83 +1699,33 @@ const LicenseForm = ({
             name='visibility'
             control={control}
             rules={{ required: translate('Label.FieldIsRequired') }}
-            render={({ field, fieldState: { error } }) =>
-              isCollabLicenseCreationEnabled ? (
-                <FormControl fullWidth>
-                  <LicenseFormControlledSelect
-                    field={field}
-                    id='visibility-select'
-                    error={!!error}
-                    helperText={error?.message}
-                    label={tPendingTranslation(
-                      'Select visibility',
-                      'Label for the dropdown used to choose whether a license is public or private.',
-                      translationKey(
-                        'Label.SelectVisibility',
-                        TranslationNamespace.AgreementsManager,
-                      ),
-                    )}
-                    renderValue={renderVisibilityValue}>
-                    <MenuItem
-                      value={LicenseVisibility.Public}
-                      data-testid='public-visibility-option'>
-                      <VisibilityOptions visibility={LicenseVisibility.Public} />
-                    </MenuItem>
-                    <MenuItem
-                      value={LicenseVisibility.Private}
-                      data-testid='private-visibility-option'>
-                      <VisibilityOptions visibility={LicenseVisibility.Private} />
-                    </MenuItem>
-                  </LicenseFormControlledSelect>
-                </FormControl>
-              ) : (
-                <FormControl error={!!error}>
-                  <RadioGroup
-                    value={field.value ?? ''}
-                    onValueChange={(value) => {
-                      const next = licenseVisibilityFromRadioValue(value);
-                      if (next !== undefined) {
-                        field.onChange(next);
-                      }
-                    }}
-                    size='Medium'>
-                    <Grid container direction='column' spacing={1.5}>
-                      <Grid item>
-                        <Radio
-                          value={LicenseVisibility.Public}
-                          label={foundationRadioLabel(
-                            <>
-                              <Typography variant='largeLabel2' component='div' gutterBottom>
-                                {translate('Label.Public')}
-                              </Typography>
-                              <Typography variant='largeLabel1' component='div' color='secondary'>
-                                {translate('Description.PublicLicense')}
-                              </Typography>
-                            </>,
-                          )}
-                        />
-                      </Grid>
-                      <Grid item>
-                        <Radio
-                          value={LicenseVisibility.Private}
-                          label={foundationRadioLabel(
-                            <>
-                              <Typography variant='largeLabel2' component='div' gutterBottom>
-                                {translate('Label.Private')}
-                              </Typography>
-                              <Typography variant='largeLabel1' component='div' color='secondary'>
-                                {translate('Description.PrivateLicense')}
-                              </Typography>
-                            </>,
-                          )}
-                        />
-                      </Grid>
-                    </Grid>
-                  </RadioGroup>
-                  {error && <FormHelperText error>{error.message}</FormHelperText>}
-                </FormControl>
-              )
-            }
+            render={({ field, fieldState: { error } }) => (
+              <FormControl fullWidth>
+                <LicenseFormControlledSelect
+                  field={field}
+                  id='visibility-select'
+                  error={!!error}
+                  helperText={error?.message}
+                  label={tPendingTranslation(
+                    'Select visibility',
+                    'Label for the dropdown used to choose whether a license is public or private.',
+                    translationKey(
+                      'Label.SelectVisibility',
+                      TranslationNamespace.AgreementsManager,
+                    ),
+                  )}
+                  renderValue={renderVisibilityValue}>
+                  <MenuItem value={LicenseVisibility.Public} data-testid='public-visibility-option'>
+                    <VisibilityOptions visibility={LicenseVisibility.Public} />
+                  </MenuItem>
+                  <MenuItem
+                    value={LicenseVisibility.Private}
+                    data-testid='private-visibility-option'>
+                    <VisibilityOptions visibility={LicenseVisibility.Private} />
+                  </MenuItem>
+                </LicenseFormControlledSelect>
+              </FormControl>
+            )}
           />
         </Grid>
         <Grid item container spacing={2}>

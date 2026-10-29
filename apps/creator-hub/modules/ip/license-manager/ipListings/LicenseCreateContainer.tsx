@@ -26,7 +26,6 @@ import LicenseForm, {
 } from './components/LicenseForm';
 import { MinimumDAU } from './components/licenseFormTypes';
 import { useAddLicenseMutation, useIpListingQuery, useLicenseQuery } from './hooks/ipListings';
-import useCollabCreationEnabled from './hooks/useCollabCreationEnabled';
 import mapLicenseResponseToFormDefaults from './utils/mapLicenseResponseToFormDefaults';
 import { resolveEnableMonetization } from './utils/shouldRevShareOnActivation';
 
@@ -51,8 +50,6 @@ const LicenseCreateContainer = () => {
   const { enqueueErrorSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const { confirm, confirmationContent } = useConfirmation();
-  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
-    useCollabCreationEnabled();
 
   const rawCopyFrom = router.query.copyFrom;
   const copyFromLicenseId: string | undefined = (() => {
@@ -101,12 +98,8 @@ const LicenseCreateContainer = () => {
     if (!copyFromLicenseId || !licenseQuery.data || licenseQuery.data.listingId !== ipListingId) {
       return EMPTY_CREATE_DEFAULTS;
     }
-    return mapLicenseResponseToFormDefaults(
-      licenseQuery.data,
-      isCollabLicenseCreationEnabled,
-      isCollabLicenseCreationEnabled,
-    );
-  }, [copyFromLicenseId, licenseQuery.data, ipListingId, isCollabLicenseCreationEnabled]);
+    return mapLicenseResponseToFormDefaults(licenseQuery.data);
+  }, [copyFromLicenseId, licenseQuery.data, ipListingId]);
 
   const licenseFormKey = `${ipListingId}-${copyFromLicenseId ?? 'new'}`;
   const licenseFormAnalyticsContext = useMemo(
@@ -161,9 +154,7 @@ const LicenseCreateContainer = () => {
       }
     }
 
-    const licenseType = isCollabLicenseCreationEnabled
-      ? (data.licenseType ?? undefined)
-      : LicenseType.FullExperience;
+    const licenseType = data.licenseType ?? undefined;
     const isMarketplaceSaleLicense = licenseType === LicenseType.MarketplaceSale;
     const analyticsParameters = buildLicenseFormAnalyticsParameters(licenseFormAnalyticsContext, {
       ...data,
@@ -187,8 +178,6 @@ const LicenseCreateContainer = () => {
           durationType: data.durationType,
           licenseType,
           monitorType: data.monitorType,
-          enableCollaborationLicensing: isCollabLicenseCreationEnabled,
-          enableMarketplaceSalesLicensing: isCollabLicenseCreationEnabled,
         }),
         contentStandardsDocument: data.contentStandardsFile,
         ...contentStandardsDocumentIdField,
@@ -240,7 +229,7 @@ const LicenseCreateContainer = () => {
     void router.push(IP_LISTING_DETAILS_HREF(ipListingId));
   };
 
-  if (!isCollabLicenseCreationFlagReady || isIpListingLoading || isCopyLoading) {
+  if (isIpListingLoading || isCopyLoading) {
     return <CircularProgress />;
   }
 

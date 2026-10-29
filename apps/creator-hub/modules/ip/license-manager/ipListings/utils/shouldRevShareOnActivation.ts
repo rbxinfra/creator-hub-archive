@@ -28,11 +28,23 @@ export function shouldRevShareOnActivation({
   return false;
 }
 
-export function resolveEnableMonetization(
-  params: RevShareOnActivationParams & { monitorType: MonitorTypeValue | null },
-): boolean {
-  if (shouldRevShareOnActivation(params)) {
+/** Resolves `enableMonetization` for IP holder license create and edit requests. */
+export function resolveEnableMonetization({
+  durationType,
+  licenseType,
+  monitorType,
+}: Pick<RevShareOnActivationParams, 'durationType' | 'licenseType'> & {
+  monitorType: MonitorTypeValue | null;
+}): boolean {
+  if (
+    shouldRevShareOnActivation({
+      durationType,
+      licenseType,
+      enableCollaborationLicensing: true,
+      enableMarketplaceSalesLicensing: true,
+    })
+  ) {
     return true;
   }
-  return params.monitorType === MonitorType.MonitorAndRevshare;
+  return monitorType === MonitorType.MonitorAndRevshare;
 }
