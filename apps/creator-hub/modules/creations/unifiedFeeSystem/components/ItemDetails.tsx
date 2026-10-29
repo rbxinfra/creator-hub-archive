@@ -12,7 +12,10 @@ import { Icon, TextArea, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { Chip, Tooltip, useTheme } from '@rbx/ui';
-import { enableCoreContentGatedBanner } from '@generated/flags/avatarMarketplace';
+import {
+  enableCoreContentGatedBanner,
+  enableTimedOptionsSunsetBanner,
+} from '@generated/flags/avatarMarketplace';
 import {
   itemTypeToThumbnailType,
   itemTypeToReturnPolicyType,
@@ -26,6 +29,7 @@ import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
 import { getItemTypeChipIconSrc, getTaxonomyDisplayName } from '../helper/UnifiedFeeSystemHelper';
 import CoreContentGatedBanner from './CoreContentGatedBanner';
 import MarketplaceVisibilityBanner from './MarketplaceVisibilityBanner';
+import TimedOptionsSunsetBanner from './TimedOptionsSunsetBanner';
 
 interface ItemDetailsProps {
   cannotBeSold: boolean;
@@ -83,6 +87,7 @@ function ItemDetails(props: ItemDetailsProps) {
     canImmediateOnSale = true,
   } = props;
   const { value: isCoreContentGatedBannerEnabled } = useFlag(enableCoreContentGatedBanner);
+  const { value: isTimedOptionsSunsetBannerEnabled } = useFlag(enableTimedOptionsSunsetBanner);
   const theme = useTheme();
 
   const mappedAssetType = mapAssetTypeToString(
@@ -175,6 +180,7 @@ function ItemDetails(props: ItemDetailsProps) {
 
   return (
     <div>
+      {isTimedOptionsSunsetBannerEnabled && <TimedOptionsSunsetBanner />}
       {showMarketplaceVisibilityBanner && (
         <div className='margin-bottom-[16px]'>
           <MarketplaceVisibilityBanner />
@@ -217,7 +223,7 @@ function ItemDetails(props: ItemDetailsProps) {
               </Tooltip>
             )}
           </div>
-          {onSaleToggle()}
+          <span className='flex items-center'>{onSaleToggle()}</span>
         </div>
       </div>
       <div className='grid gap-medium large:[grid-template-columns:3fr_8fr]'>

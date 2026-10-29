@@ -111,6 +111,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.enableTimedOptionsSunsetBanner,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'enableTimedOptionsSunsetBanner',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: collaborativeToolsFlags.enableEnvironments,
       metadata: {
         namespace: 'collaborative-tools',

@@ -10,7 +10,7 @@ import type {
 import Highcharts from 'highcharts';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
-import { getChartThemedColors } from './color';
+import { createSeriesColorAssigner, getChartThemedColors, useChartColors } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type {
   RangePointFormatterFn,
@@ -45,7 +45,10 @@ import type { AxisType, XAxisFormatter } from './highchart-options/xAxisOptions'
 import { useLineChartXAxisOptions } from './highchart-options/xAxisOptions';
 import type { YAxisConfig } from './highchart-options/yAxisOptions';
 import { useLineChartYAxisOptions } from './highchart-options/yAxisOptions';
-import getLineChartZonesOptions from './highchart-options/zonesOptions';
+import getLineChartZonesOptions, {
+  expandLineChartZones,
+  isLastPointProjected,
+} from './highchart-options/zonesOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
@@ -68,6 +71,8 @@ const formatNoRange = () => ({ rangeValue: '' });
 
 // Zone series only exist to draw legend items, which must not be clickable or hoverable.
 const ZoneSeriesClassName = 'pointer-events-none';
+
+const ProjectedPointMarkerLineWidth = 2;
 
 type LineChartProps<X extends number, Y extends number, RangeTag> = {
   data: {
@@ -133,6 +138,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   chartUpdatePolicy,
 }: LineChartProps<X, Y, RangeTag>) => {
   const theme = useChartTheme();
+  const palette = useChartColors();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const { updateSeriesLegendItemClickHandlers } = useCyclingTimeSeriesLegendItemClickHandler();
 
@@ -162,6 +168,17 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     }
 
     let minDataPoint = Infinity;
+    const marksLastPoint = givenSeries.map(
+      ({ zones, dataPoints }) =>
+        !!zones &&
+        isLastPointProjected(
+          zones,
+          dataPoints.map(([x]) => x),
+        ),
+    );
+    // The hollow marker is outlined in its series color, so it has to be known up front.
+    const pinsColors = marksLastPoint.some(Boolean);
+    const assignSeriesColor = createSeriesColorAssigner(palette);
     const zoneTypes = new Set<SeriesDataTypes>();
     const results: Array<SeriesSplineOptions | SeriesAreasplinerangeOptions | SeriesXrangeOptions> =
       [];
@@ -190,40 +207,38 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
 
       // Expand zones for styling: include line segments connecting to noisy points
       const timestamps = zones ? dataPoints.map((point) => point[0]) : [];
-      const expandedZones = zones?.map((zone) => {
-        const startIdx = timestamps.findIndex((t) => t === zone.start);
-        const endIdx =
-          zone.end === null ? timestamps.length - 1 : timestamps.findIndex((t) => t === zone.end);
-
-        // Safety check: if zone timestamps not found in dataPoints, return with numeric end
-        if (startIdx === -1 || endIdx === -1) {
-          return {
-            ...zone,
-            end: zone.end ?? timestamps[timestamps.length - 1],
-          };
-        }
-
-        // Extend zone to include line segment before (if not first point)
-        const expandedStart = startIdx > 0 ? timestamps[startIdx - 1] : zone.start;
-
-        // Extend zone to include line segment after (if not last point)
-        const expandedEnd =
-          endIdx < timestamps.length - 1
-            ? timestamps[endIdx + 1]
-            : (zone.end ?? timestamps[timestamps.length - 1]);
-
-        return {
-          ...zone,
-          start: expandedStart,
-          end: expandedEnd,
-        };
-      });
+      const expandedZones = zones && expandLineChartZones(zones, timestamps);
+      const lineStyleOptions = getLineStyleOptionsByDataType(
+        theme,
+        type,
+        color,
+        showMarker,
+        opacity,
+      );
+      const { color: seriesColor, colorIndex } = assignSeriesColor(lineStyleOptions.color);
+      const lastDataPoint = dataPoints.at(-1);
 
       // 1. Create series options for each provided series
       const result: SeriesSplineOptions = {
         id,
         name,
-        data: dataPoints,
+        // A projected last point, such as a period that is still open, gets a hollow marker.
+        data:
+          marksLastPoint[idx] && lastDataPoint
+            ? [
+                ...dataPoints.slice(0, -1),
+                {
+                  x: lastDataPoint[0],
+                  y: lastDataPoint[1],
+                  marker: {
+                    enabled: true,
+                    fillColor: theme.color.surface0,
+                    lineColor: seriesColor,
+                    lineWidth: ProjectedPointMarkerLineWidth,
+                  },
+                },
+              ]
+            : dataPoints,
         custom: {
           ...custom,
           seriesType: type, // Add series type to custom metadata
@@ -231,7 +246,8 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         },
         type: ChartType.Spline,
         zIndex: givenSeries.length - idx,
-        ...getLineStyleOptionsByDataType(theme, type, color, showMarker, opacity),
+        ...lineStyleOptions,
+        ...(pinsColors && { colorIndex }),
         ...(expandedZones ? getLineChartZonesOptions(theme, expandedZones, type) : {}),
         tooltip: {
           pointFormatter: perSeriesPointFormatter,
@@ -323,7 +339,14 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
           theme,
         }),
       });
-      results.push(...horizontalBlocksResults);
+      results.push(
+        ...(pinsColors
+          ? horizontalBlocksResults.map((block) => ({
+              ...block,
+              colorIndex: assignSeriesColor(block.color).colorIndex,
+            }))
+          : horizontalBlocksResults),
+      );
     }
 
     return {
@@ -337,6 +360,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     hasRangeFormatter,
     horizontalBlocks,
     isChartInAbnormalState,
+    palette,
     perSeriesPointFormatter,
     range,
     theme,

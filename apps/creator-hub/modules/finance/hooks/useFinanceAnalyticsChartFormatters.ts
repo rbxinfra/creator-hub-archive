@@ -3,7 +3,7 @@ import {
   ChartAbnormalStatus,
   SeriesDataTypes,
   XAxisGranularity,
-  type LineChartZones,
+  type ChartZones,
   type SingleChartCardContainerProps,
 } from '@rbx/analytics-ui';
 import type { Locale } from '@rbx/intl';
@@ -115,7 +115,7 @@ export const makeFinanceAnalyticsSnapshotSummarySpecs = (
 
 export const makeFinanceAnalyticsEstimatedZones = (
   points: FinanceAnalyticsDailyPoint[] | undefined,
-): LineChartZones | undefined => {
+): ChartZones | undefined => {
   // `LineChart` extends each zone back to the previous point, so this dashes the segment into it.
   const estimated = points?.find(({ isEstimated }) => isEstimated);
   return estimated && [{ start: estimated.timestamp, end: null, type: SeriesDataTypes.Projection }];

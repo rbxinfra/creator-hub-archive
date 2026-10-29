@@ -180,3 +180,23 @@ export const getTreemapLabelColor = (theme: ChartTheme, contentColor: 'standard'
 export const useChartColors = () => {
   return useChartColorMode() === 'light' ? lightColors : darkColors;
 };
+
+/**
+ * Gives each series without its own color the palette slot it takes on first render, for styles
+ * that need the color up front. Call it once per series, in series order.
+ *
+ * Highcharts takes a series' slot from a counter that keeps running across chart updates, so a
+ * series added by a later update gets the next unused slot rather than the one its position
+ * implies. Passing the returned `colorIndex` to the series pins it to that slot. Pin every series
+ * without its own color in the chart, since pinned series no longer advance the counter.
+ */
+export const createSeriesColorAssigner = (palette: readonly string[]) => {
+  let nextColorIndex = 0;
+  return <C>(color: C | undefined): { color: C | string; colorIndex?: number } => {
+    if (color) {
+      return { color };
+    }
+    const colorIndex = nextColorIndex++ % palette.length;
+    return { color: palette[colorIndex], colorIndex };
+  };
+};

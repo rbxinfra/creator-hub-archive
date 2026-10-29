@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { LineChartZones } from '@rbx/analytics-ui';
+import type { ChartZones } from '@rbx/analytics-ui';
 import { SeriesDataTypes, decorateTooltipSeriesName } from '@rbx/analytics-ui';
 import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
 import { useTranslation } from '@rbx/intl';
@@ -104,7 +104,7 @@ const useTimeSeriesChartTooltipFormatters = ({
       x: string | number;
       seriesType?: SeriesDataTypes;
       seriesId?: string;
-      zones?: LineChartZones;
+      zones?: ChartZones;
     }) => {
       const actualZoneType =
         typeof x === 'number' ? getZoneTypeForPoint(x, zones, seriesType) : seriesType;

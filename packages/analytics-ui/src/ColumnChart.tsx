@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import type { Options, SeriesColumnOptions, SeriesSplineOptions } from 'highcharts';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
-import { getChartColorHexString } from './color';
+import { createSeriesColorAssigner, getChartColorHexString, useChartColors } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type {
   SeriesKeyForPointFormatter,
@@ -28,6 +28,10 @@ import type { AxisType, XAxisFormatter } from './highchart-options/xAxisOptions'
 import { useColumnChartXAxisOptions } from './highchart-options/xAxisOptions';
 import type { YAxisConfig } from './highchart-options/yAxisOptions';
 import { useColumnChartYAxisOptions } from './highchart-options/yAxisOptions';
+import getLineChartZonesOptions, {
+  expandLineChartZones,
+  getColumnChartZonesOptions,
+} from './highchart-options/zonesOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
 import type { ChartDependencyStatus, ChartLegendAlign } from './types/BaseChart';
@@ -102,6 +106,7 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
   chartStyleMode = ChartStyleMode.Normal,
 }: ColumnChartProps<CategoricalX, X, Y>) => {
   const theme = useChartTheme();
+  const palette = useChartColors();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const { updateSeriesLegendItemClickHandlers } = useCyclingTimeSeriesLegendItemClickHandler();
   const seriesPointOptions = useColumnSeriesPointOptions();
@@ -179,29 +184,46 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
       };
     }
 
+    // Zones style columns in their series color, so it has to be known up front.
+    const pinsColors = nonCategoricalSeries?.some(({ zones }) => zones?.length) ?? false;
+    const assignSeriesColor = createSeriesColorAssigner(palette);
     return {
-      series: (nonCategoricalSeries ?? []).map(({ id, name, dataPoints, type, custom, color }) => {
-        // Non-categorical series might have a 'Total' series, need to render it as a line instead of a column
-        const isTotalSeries = type === SeriesDataTypes.Total;
-        return {
-          id,
-          name,
-          data: dataPoints,
-          type: isTotalSeries ? ChartType.Spline : ChartType.Column,
-          custom: {
-            ...custom,
-            seriesType: type, // Add series type to custom metadata
-          },
-          // Total series is always on top
-          zIndex: isTotalSeries ? 2 : 1,
-          point: seriesPointOptions,
-          ...getColumnStyleOptionsByDataType(theme, type, color),
-          softThreshold: hasPositiveAltitude,
-          tooltip: {
-            pointFormatter: perSeriesPointFormatter,
-          },
-        };
-      }),
+      series: (nonCategoricalSeries ?? []).map(
+        ({ id, name, dataPoints, type, custom, color, zones }) => {
+          // Non-categorical series might have a 'Total' series, need to render it as a line instead of a column
+          const isTotalSeries = type === SeriesDataTypes.Total;
+          const styleOptions = getColumnStyleOptionsByDataType(theme, type, color);
+          const { color: seriesColor, colorIndex } = assignSeriesColor(styleOptions.color);
+          const timestamps = dataPoints.map(([x]) => x);
+          let zonesOptions = {};
+          if (zones) {
+            zonesOptions = isTotalSeries
+              ? getLineChartZonesOptions(theme, expandLineChartZones(zones, timestamps), type)
+              : getColumnChartZonesOptions(zones, timestamps, seriesColor);
+          }
+          return {
+            id,
+            name,
+            data: dataPoints,
+            type: isTotalSeries ? ChartType.Spline : ChartType.Column,
+            custom: {
+              ...custom,
+              seriesType: type, // Add series type to custom metadata
+              zones, // For the tooltip formatter
+            },
+            // Total series is always on top
+            zIndex: isTotalSeries ? 2 : 1,
+            point: seriesPointOptions,
+            ...styleOptions,
+            ...(pinsColors && { colorIndex }),
+            ...zonesOptions,
+            softThreshold: hasPositiveAltitude,
+            tooltip: {
+              pointFormatter: perSeriesPointFormatter,
+            },
+          };
+        },
+      ),
     };
   }, [
     categoricalSeries,
@@ -209,6 +231,7 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
     isChartInAbnormalState,
     nonCategoricalSeries,
     orderedCategories,
+    palette,
     perSeriesPointFormatter,
     seriesPointOptions,
     theme,

@@ -10,7 +10,7 @@ import { getChartThemedColors } from '../color';
 import type { ChartTheme } from '../theme/chartTheme';
 import useChartTheme from '../theme/useChartTheme';
 import { SeriesDataTypes } from '../types/BaseChart';
-import type { LineChartZones } from '../types/LineChart';
+import type { ChartZones } from '../types/ChartZones';
 import { escapeHtmlFn, escapeHtmlString } from '../utils/escape-html';
 import sanitizeImageUrl from '../utils/sanitize-url';
 import { breakpointDown, breakpointUp, getMediaQueryList } from '../utils/useMediaQuery';
@@ -34,7 +34,7 @@ const MaxCharactersFromFormattedKeyByViewPortSize: Record<ViewPortSize, number> 
 type PointFormatterCommonFields = {
   seriesId?: string;
   seriesType?: SeriesDataTypes;
-  zones?: LineChartZones;
+  zones?: ChartZones;
 };
 
 export type SeriesKeyForPointFormatter<X extends string | number> = (
@@ -72,7 +72,7 @@ const asCallerDeclared = <T>(value: unknown): T => value as T;
 type SeriesCustomFields = {
   imageUrl?: string;
   seriesType?: SeriesDataTypes;
-  zones?: LineChartZones;
+  zones?: ChartZones;
 };
 
 const SERIES_DATA_TYPE_VALUES: ReadonlySet<unknown> = new Set(Object.values(SeriesDataTypes));
@@ -94,7 +94,7 @@ const readSeriesCustomFields = (custom: unknown): SeriesCustomFields => {
     seriesType: isSeriesDataType(seriesType) ? seriesType : undefined,
     // `zones` is a structural array the chart adapters build; an element-level
     // check would duplicate the type for no practical benefit.
-    zones: Array.isArray(zones) ? (zones as LineChartZones) : undefined,
+    zones: Array.isArray(zones) ? (zones as ChartZones) : undefined,
   };
 };
 

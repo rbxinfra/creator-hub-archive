@@ -1,16 +1,94 @@
-import type { SeriesSplineOptions, SeriesZonesOptionsObject } from 'highcharts';
-import type { ChartTheme } from '../theme/chartTheme';
-import type { SeriesDataTypes } from '../types/BaseChart';
 import type {
-  LineChartLastZoneAnnotation,
-  LineChartZoneAnnotation,
-  LineChartZones,
-} from '../types/LineChart';
+  ColorType,
+  SeriesColumnOptions,
+  SeriesSplineOptions,
+  SeriesZonesOptionsObject,
+} from 'highcharts';
+import Highcharts from 'highcharts';
+import type { ChartTheme } from '../theme/chartTheme';
+import { SeriesDataTypes } from '../types/BaseChart';
+import type { ChartLastZoneAnnotation, ChartZoneAnnotation, ChartZones } from '../types/ChartZones';
+import type { ColumnChartZones } from '../types/ColumnChart';
 import { getLineStyleOptionsByDataType } from './seriesStylesOptions';
+
+const ProjectedColumnFillOpacity = 0.3;
+const ProjectedColumnBorderWidth = 1;
+
+// Highcharts' column series reads these from zones, though its zone type leaves them out.
+type ColumnZoneOptions = SeriesZonesOptionsObject & {
+  borderColor?: ColorType;
+  borderWidth?: number;
+};
+
+/**
+ * Widens each zone to its neighboring points so the line segments leading into and out of the
+ * zone take its style.
+ */
+export const expandLineChartZones = (zones: ChartZones, timestamps: number[]) =>
+  zones.map((zone) => {
+    const startIdx = timestamps.findIndex((t) => t === zone.start);
+    const endIdx =
+      zone.end === null ? timestamps.length - 1 : timestamps.findIndex((t) => t === zone.end);
+
+    // Safety check: if zone timestamps not found in dataPoints, return with numeric end
+    if (startIdx === -1 || endIdx === -1) {
+      return {
+        ...zone,
+        end: zone.end ?? timestamps[timestamps.length - 1],
+      };
+    }
+
+    // Extend zone to include line segment before (if not first point)
+    const expandedStart = startIdx > 0 ? timestamps[startIdx - 1] : zone.start;
+
+    // Extend zone to include line segment after (if not last point)
+    const expandedEnd =
+      endIdx < timestamps.length - 1
+        ? timestamps[endIdx + 1]
+        : (zone.end ?? timestamps[timestamps.length - 1]);
+
+    return {
+      ...zone,
+      start: expandedStart,
+      end: expandedEnd,
+    };
+  });
+
+/** Whether the series' last point falls inside a `Projection` zone. */
+export const isLastPointProjected = (zones: ChartZones, timestamps: number[]): boolean => {
+  const last = timestamps.at(-1);
+  return (
+    last !== undefined &&
+    zones.some(
+      ({ start, end, type }) =>
+        type === SeriesDataTypes.Projection && start <= last && (end === null || last <= end),
+    )
+  );
+};
+
+/** Columns in a zone get a dashed border and a translucent fill of the series color. */
+export const getColumnChartZonesOptions = (
+  zones: ColumnChartZones,
+  timestamps: number[],
+  color: ColorType,
+): Pick<SeriesColumnOptions, 'zones' | 'zoneAxis'> => ({
+  zoneAxis: 'x',
+  zones: zones.flatMap(({ start, end }): ColumnZoneOptions[] => [
+    { value: start },
+    {
+      // A zone excludes the point at its `value`, so it ends at the point after `end`.
+      value: end === null ? undefined : timestamps.find((t) => t > end),
+      color: Highcharts.color(color).setOpacity(ProjectedColumnFillOpacity).get(),
+      borderColor: color,
+      borderWidth: ProjectedColumnBorderWidth,
+      dashStyle: 'Dash',
+    },
+  ]),
+});
 
 const getLineChartZonesOptions = (
   theme: ChartTheme,
-  zones: LineChartZones,
+  zones: ChartZones,
   baseType: SeriesDataTypes,
 ): Pick<SeriesSplineOptions, 'zones' | 'zoneAxis'> => {
   if (!zones.length) {
@@ -21,32 +99,30 @@ const getLineChartZonesOptions = (
     theme,
     baseType,
   );
-  zones.forEach(
-    ({ start, end, type }: LineChartZoneAnnotation | LineChartLastZoneAnnotation, idx) => {
+  zones.forEach(({ start, end, type }: ChartZoneAnnotation | ChartLastZoneAnnotation, idx) => {
+    result.push({
+      value: start, // until start, use base styles
+      color: baseColor,
+      dashStyle: baseDashStyle,
+    });
+    const { color, dashStyle } = getLineStyleOptionsByDataType(theme, type);
+    if (end) {
+      // if there is an end to the range, use this style until that point
       result.push({
-        value: start, // until start, use base styles
-        color: baseColor,
-        dashStyle: baseDashStyle,
+        value: end,
+        color,
+        dashStyle,
       });
-      const { color, dashStyle } = getLineStyleOptionsByDataType(theme, type);
-      if (end) {
-        // if there is an end to the range, use this style until that point
-        result.push({
-          value: end,
-          color,
-          dashStyle,
-        });
-      } else if (idx < zones.length - 1) {
-        throw new Error('Can only have multiple zones when all but the last one have an `end`.');
-      } else {
-        // this is the last one, and `value: undefined` tells highcharts to use this style for the remainder
-        result.push({
-          color,
-          dashStyle,
-        });
-      }
-    },
-  );
+    } else if (idx < zones.length - 1) {
+      throw new Error('Can only have multiple zones when all but the last one have an `end`.');
+    } else {
+      // this is the last one, and `value: undefined` tells highcharts to use this style for the remainder
+      result.push({
+        color,
+        dashStyle,
+      });
+    }
+  });
   return { zones: result, zoneAxis: 'x' };
 };
 

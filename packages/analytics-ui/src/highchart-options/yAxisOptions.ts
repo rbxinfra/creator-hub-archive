@@ -1,10 +1,14 @@
 import { useCallback, useMemo } from 'react';
 import type {
+  Axis,
   AxisLabelsFormatterCallbackFunction,
   AxisLabelsFormatterContextObject,
+  AxisTickPositionsArray,
   YAxisOptions,
 } from 'highcharts';
+import Highcharts from 'highcharts';
 import { getChartThemedColors } from '../color';
+import type { ChartTheme } from '../theme/chartTheme';
 import useChartTheme from '../theme/useChartTheme';
 import { ChartStyleMode } from '../types/BaseChart';
 
@@ -28,9 +32,64 @@ export type YAxisConfig = {
   yAxisTitle?: string;
   visible?: boolean;
   decimalPrecision?: number;
+  /**
+   * Keeps 0 in the middle of the axis and draws the zero line, even when all values are on one
+   * side of it. The axis still sizes to the data: it spans the largest absolute value in both
+   * directions. The axis is not tick-aligned with other y-axes, which would add ticks to one end.
+   */
+  centerZero?: boolean;
 };
 
 export type YAxisFormatter = ({ value }: { value: string | number }) => string;
+
+// A centered axis keeps about as many ticks as Highcharts picked, though never fewer than this.
+const MinCenteredTickCount = 7;
+// Round intervals as multiples of a power of ten. 2.5 is left out so whole-number intervals stay
+// whole.
+const NiceIntervalMultiples = [1, 2, 5, 10];
+
+const getNiceIntervalAtLeast = (value: number): number => {
+  const magnitude = 10 ** Math.floor(Math.log10(value));
+  return (NiceIntervalMultiples.find((multiple) => multiple * magnitude >= value) ?? 1) * magnitude;
+};
+
+/**
+ * Spans Highcharts' default ticks across 0, so the axis reaches its largest value both ways with
+ * about as many ticks.
+ */
+export const mirrorTicksAcrossZero = (ticks: number[]): number[] => {
+  // Fewer than two ticks means all values are equal, leaving no interval to mirror.
+  if (ticks.length < 2) {
+    return ticks;
+  }
+  const maxAbsTick = Math.max(...ticks.map(Math.abs));
+  const targetTicksPerSide = Math.ceil((Math.max(ticks.length, MinCenteredTickCount) - 1) / 2);
+  // Never finer than Highcharts' own interval, which already respects `allowDecimals`.
+  const interval = Math.max(
+    ticks[1] - ticks[0],
+    getNiceIntervalAtLeast(maxAbsTick / targetTicksPerSide),
+  );
+  const ticksPerSide = Math.ceil(Highcharts.correctFloat(maxAbsTick / interval));
+  return Array.from({ length: 2 * ticksPerSide + 1 }, (_, i) =>
+    Highcharts.correctFloat((i - ticksPerSide) * interval),
+  );
+};
+
+function centerZeroTickPositioner(this: Axis): AxisTickPositionsArray {
+  return mirrorTicksAcrossZero(this.tickPositions ?? []);
+}
+
+const ZeroPlotLineWidth = 3;
+
+const getZeroPlotLines = (theme: ChartTheme): YAxisOptions['plotLines'] => [
+  { color: getChartThemedColors(theme).axis, width: ZeroPlotLineWidth, value: 0 },
+];
+
+const getCenterZeroOptions = (theme: ChartTheme): YAxisOptions => ({
+  tickPositioner: centerZeroTickPositioner,
+  alignTicks: false,
+  plotLines: getZeroPlotLines(theme),
+});
 
 const useDefaultYAxisOptions = ({
   chartStyleMode,
@@ -112,7 +171,7 @@ export const useLineChartYAxisOptions = ({
 
   const getYAxisOptionsByConfig = useCallback(
     (yAxisConfig: YAxisConfig): YAxisOptions => {
-      const { yAxisTitle, yAxisFormatter, visible, id, decimalPrecision } = yAxisConfig;
+      const { yAxisTitle, yAxisFormatter, visible, id, decimalPrecision, centerZero } = yAxisConfig;
 
       function wrappedYAxisFormatter(this: AxisLabelsFormatterContextObject): string {
         const { value } = this;
@@ -146,9 +205,10 @@ export const useLineChartYAxisOptions = ({
         // override default visibility if provided
         visible: visible ?? defaultYAxisOptions.visible,
         allowDecimals: decimalPrecision !== undefined && decimalPrecision === 0 ? false : undefined,
+        ...(centerZero && getCenterZeroOptions(theme)),
       };
     },
-    [defaultYAxisOptions],
+    [defaultYAxisOptions, theme],
   );
 
   return useMemo(() => {
@@ -245,21 +305,15 @@ export const useColumnChartYAxisOptions = ({
         formatter: yAxisConfig?.yAxisFormatter ? yAxisFormatter : undefined,
       },
       gridLineWidth: 0.5,
-      plotLines: highlightXAxis
-        ? [
-            {
-              color: getChartThemedColors(theme).axis,
-              width: 3,
-              value: 0,
-            },
-          ]
-        : undefined,
+      plotLines: highlightXAxis ? getZeroPlotLines(theme) : undefined,
       visible: yAxisConfig?.visible ?? defaultYAxisOptions.visible,
+      ...(yAxisConfig?.centerZero && getCenterZeroOptions(theme)),
     }),
     [
       defaultYAxisOptions,
       highlightXAxis,
       theme,
+      yAxisConfig?.centerZero,
       yAxisConfig?.id,
       yAxisConfig?.visible,
       yAxisConfig?.yAxisFormatter,
