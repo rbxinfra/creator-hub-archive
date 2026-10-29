@@ -7320,6 +7320,9 @@ html.studio-webview,
 .\[\&\:not\(\:hover\)\:not\(\:active\)\>div\]\:bg-none:not(:hover):not(:active)>div {
   background-color: var(--color-none);
 }
+.\[\&\:not\(\:last-child\)\>div\:last-child\]\:padding-bottom-medium:not(:last-child)>div:last-child {
+  padding-bottom: var(--padding-medium);
+}
 .\[\&\:not\(\:last-child\)\]\:stroke-emphasis:not(:last-child) {
   border-color: var(--color-stroke-emphasis);
 }
@@ -7328,9 +7331,6 @@ html.studio-webview,
 }
 .\[\&\:not\(\:last-child\)\]\:\[border-bottom-width\:var\(--stroke-standard\)\]:not(:last-child) {
   border-bottom-width: var(--stroke-standard);
-}
-.\[\&\>\*\+\*\]\:padding-top-medium>*+* {
-  padding-top: var(--padding-medium);
 }
 .\[\&\>\*\+\*\]\:\[border-top\:var\(--stroke-standard\)_solid_var\(--color-stroke-default\)\]>*+* {
   border-top: var(--stroke-standard) solid var(--color-stroke-default);

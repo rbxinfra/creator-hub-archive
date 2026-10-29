@@ -1,12 +1,15 @@
-import type { FC } from 'react';
+import { Fragment, type FC } from 'react';
 import { StatusCodes } from '@rbx/core';
-import { Alert, Button, Card, ProgressCircle } from '@rbx/foundation-ui';
+import { Alert, Button, Card, ProgressCircle, Timeline, TimelineItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useGameViolationDetails from '../hooks/useGameViolationDetails';
 import useViolationText from '../hooks/useViolationText';
 import AppealSentBy from './AppealSentBy';
+
+// Foundation leaves only padding-y-small between items, which stacks the events tighter than the design.
+const timelineItemSpacing = '[&:not(:last-child)>div:last-child]:padding-bottom-medium';
 
 type ViolationActivityProps = {
   universeId: number;
@@ -63,71 +66,71 @@ const ViolationActivity: FC<ViolationActivityProps> = ({ universeId, violationId
   return (
     <section className='flex flex-col gap-medium'>
       {heading}
-      <Card variant='Emphasis' density='Compact'>
-        <ol className='flex flex-col gap-medium margin-none padding-none [list-style:none] [&>*+*]:padding-top-medium [&>*+*]:[border-top:var(--stroke-standard)_solid_var(--color-stroke-default)]'>
+      <Card variant='Emphasis' density='Default'>
+        <Timeline className='margin-none'>
           {violation.appeals.map((appeal, index) => (
             // oxlint-disable-next-line react/no-array-index-key -- appeals have no id, and two can share a timestamp
-            <li key={index} className='flex flex-col gap-xxlarge'>
+            <Fragment key={index}>
               {appeal.state !== 'requested' && (
-                <div className='flex flex-col gap-xsmall'>
-                  <span className='content-emphasis text-title-medium'>
-                    {translateWithNamespace(
-                      TranslationNamespace.AppealsPortal,
-                      appeal.state === 'denied' ? 'Label.AppealDenied' : 'Label.AppealAccepted',
-                    )}
-                  </span>
+                <TimelineItem
+                  title={translateWithNamespace(
+                    TranslationNamespace.AppealsPortal,
+                    appeal.state === 'denied' ? 'Label.AppealDenied' : 'Label.AppealAccepted',
+                  )}
+                  description={
+                    appeal.state === 'denied'
+                      ? translateWithNamespace(
+                          TranslationNamespace.SafetyControls,
+                          'Description.AppealDeniedForIssue',
+                          { issueType: getLabel(violation) },
+                        )
+                      : undefined
+                  }
+                  icon='icon-filled-circle-check'
+                  className={timelineItemSpacing}>
                   {appeal.decidedAt && (
                     <span className='content-muted text-body-small'>
                       {formatDate(appeal.decidedAt)}
                     </span>
                   )}
-                  {appeal.state === 'denied' && (
-                    <p className='content-default text-body-medium margin-none padding-top-small'>
-                      {translateWithNamespace(
-                        TranslationNamespace.SafetyControls,
-                        'Description.AppealDeniedForIssue',
-                        { issueType: getLabel(violation) },
-                      )}
-                    </p>
+                </TimelineItem>
+              )}
+              <TimelineItem
+                title={translateWithNamespace(
+                  TranslationNamespace.AppealsPortal,
+                  'Label.AppealRequested',
+                )}
+                description={translateWithNamespace(
+                  TranslationNamespace.SafetyControls,
+                  'Description.AppealReceived',
+                )}
+                icon='icon-filled-circle-check'
+                className={timelineItemSpacing}>
+                <div className='flex flex-col gap-large'>
+                  <div className='flex wrap gap-x-xsmall content-muted text-body-small'>
+                    {appeal.submitterUserId !== undefined && (
+                      <AppealSentBy userId={appeal.submitterUserId} />
+                    )}
+                    <span>{formatDate(appeal.createdAt)}</span>
+                  </div>
+                  {appeal.message && (
+                    <div className='flex flex-col gap-small'>
+                      <span className='content-emphasis text-title-small'>
+                        {translateWithNamespace(
+                          TranslationNamespace.SafetyControls,
+                          'Label.CommentReceived',
+                        )}
+                      </span>
+                      <p className='content-default text-body-small margin-none padding-small bg-shift-100 stroke-standard stroke-default radius-medium [white-space:pre-line]'>
+                        {appeal.message}
+                      </p>
+                    </div>
                   )}
                 </div>
-              )}
-              <div className='flex flex-col gap-xsmall'>
-                <span className='content-emphasis text-title-medium'>
-                  {translateWithNamespace(
-                    TranslationNamespace.AppealsPortal,
-                    'Label.AppealRequested',
-                  )}
-                </span>
-                <span className='content-muted text-body-small'>
-                  {formatDate(appeal.createdAt)}
-                </span>
-                {appeal.submitterUserId !== undefined && (
-                  <AppealSentBy userId={appeal.submitterUserId} />
-                )}
-                <p className='content-default text-body-medium margin-none padding-top-small'>
-                  {translateWithNamespace(
-                    TranslationNamespace.SafetyControls,
-                    'Description.AppealReceived',
-                  )}
-                </p>
-                {appeal.message && (
-                  <div className='flex flex-col gap-small padding-top-small'>
-                    <span className='content-emphasis text-title-small'>
-                      {translateWithNamespace(
-                        TranslationNamespace.SafetyControls,
-                        'Label.CommentReceived',
-                      )}
-                    </span>
-                    <p className='content-default text-body-medium margin-none padding-medium stroke-standard stroke-default radius-medium [white-space:pre-line]'>
-                      {appeal.message}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </li>
+              </TimelineItem>
+            </Fragment>
           ))}
-        </ol>
+        </Timeline>
       </Card>
     </section>
   );

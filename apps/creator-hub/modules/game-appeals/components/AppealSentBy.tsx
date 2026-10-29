@@ -15,11 +15,14 @@ const AppealSentBy: FC<AppealSentByProps> = ({ userId }) => {
     return null;
   }
   return (
-    <span className='content-muted text-body-small'>
-      {translateWithNamespace(TranslationNamespace.SafetyControls, 'Label.AppealSentBy', {
-        username: user.name,
-      })}
-    </span>
+    <>
+      <span>
+        {translateWithNamespace(TranslationNamespace.SafetyControls, 'Label.AppealSentBy', {
+          username: user.name,
+        })}
+      </span>
+      <span aria-hidden='true'>-</span>
+    </>
   );
 };
 
