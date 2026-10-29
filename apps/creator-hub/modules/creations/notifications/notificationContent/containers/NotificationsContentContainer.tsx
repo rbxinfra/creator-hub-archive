@@ -18,6 +18,7 @@ const NotificationsContentContainer: FC<React.PropsWithChildren> = () => {
     notificationsContentList,
     isNotificationContentLoading,
     isGetNotificationsContentListFailed,
+    notificationContentErrorStatus,
     initializeNotificationsContentList,
   } = useNotificationsContent();
   const { gameDetails, isLoadingGame, canConfigure, refreshGameDetails } = useCurrentGame();
@@ -26,17 +27,17 @@ const NotificationsContentContainer: FC<React.PropsWithChildren> = () => {
 
   useEffect(() => {
     if (universeId) {
-      initializeNotificationsContentList(universeId);
+      void initializeNotificationsContentList(universeId);
     }
   }, [universeId, initializeNotificationsContentList]);
 
   const handlePageReload = useCallback(() => {
     if (universeId) {
       if (!gameDetails) {
-        refreshGameDetails();
+        void refreshGameDetails();
       }
       if (isGetNotificationsContentListFailed) {
-        initializeNotificationsContentList(universeId);
+        void initializeNotificationsContentList(universeId);
       }
     }
   }, [
@@ -55,7 +56,7 @@ const NotificationsContentContainer: FC<React.PropsWithChildren> = () => {
     );
   }
 
-  if (!canConfigure) {
+  if (!canConfigure || notificationContentErrorStatus === StatusCodes.FORBIDDEN) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 
@@ -70,15 +71,16 @@ const NotificationsContentContainer: FC<React.PropsWithChildren> = () => {
     );
   }
 
+  if (!universeId) {
+    return null;
+  }
+
   return (
     <Grid item XSmall={12}>
       {notificationsContentList.length ? (
-        <NotificationsContentList
-          list={notificationsContentList}
-          universeId={universeId as number}
-        />
+        <NotificationsContentList list={notificationsContentList} universeId={universeId} />
       ) : (
-        <NotificationsContentEmptyView universeId={universeId as number} />
+        <NotificationsContentEmptyView universeId={universeId} />
       )}
     </Grid>
   );

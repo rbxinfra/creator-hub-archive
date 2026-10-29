@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useAuthentication } from '@modules/authentication/providers';
 import type { ConfigureExperienceNotificationResponse } from '@modules/clients/notifications';
 import { notificationsClient } from '@modules/clients/notifications';
+import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import {
   getNotificationStringsList,
@@ -18,6 +19,7 @@ export type NotificationContentContextValue = {
   initializeNotificationsContentList: (universeId: number) => Promise<void>;
   isNotificationContentLoading: boolean;
   isGetNotificationsContentListFailed: boolean;
+  notificationContentErrorStatus: number | undefined;
 };
 
 const NotificationsContentContext = createContext<NotificationContentContextValue>({
@@ -26,6 +28,7 @@ const NotificationsContentContext = createContext<NotificationContentContextValu
   initializeNotificationsContentList: () => Promise.resolve(),
   isNotificationContentLoading: true,
   isGetNotificationsContentListFailed: false,
+  notificationContentErrorStatus: undefined,
 });
 NotificationsContentContext.displayName = 'NotificationContent';
 
@@ -36,6 +39,7 @@ const NotificationsContentProvider: FunctionComponent<React.PropsWithChildren> =
   const [isNotificationContentLoading, setIsNotificationContentLoading] = useState(true);
   const [isGetNotificationsContentListFailed, setIsGetNotificationsContentListFailed] =
     useState(false);
+  const [notificationContentErrorStatus, setNotificationContentErrorStatus] = useState<number>();
   const [notificationsContentList, setNotificationsContentList] = useState<
     ConfigureExperienceNotificationResponse[]
   >([]);
@@ -54,10 +58,12 @@ const NotificationsContentProvider: FunctionComponent<React.PropsWithChildren> =
       const notificationsContentData =
         await notificationsClient.getNotificationsContent(universeID);
       setIsGetNotificationsContentListFailed(false);
+      setNotificationContentErrorStatus(undefined);
       trackerClient.sendEvent(getNotificationStringsListSuccess(user?.id, universeID));
       return notificationsContentData?.notificationStringConfigs ?? [];
-    } catch {
+    } catch (error) {
       setIsGetNotificationsContentListFailed(true);
+      setNotificationContentErrorStatus(getResponseFromError(error)?.status);
       trackerClient.sendEvent(getNotificationStringsListFailed(user?.id, universeID));
       return [];
     }
@@ -85,12 +91,14 @@ const NotificationsContentProvider: FunctionComponent<React.PropsWithChildren> =
       notificationsContentList,
       isNotificationContentLoading,
       isGetNotificationsContentListFailed,
+      notificationContentErrorStatus,
       initializeNotificationsContentList,
     }),
     [
       archiveNotificationContent,
       initializeNotificationsContentList,
       isGetNotificationsContentListFailed,
+      notificationContentErrorStatus,
       isNotificationContentLoading,
       notificationsContentList,
     ],
