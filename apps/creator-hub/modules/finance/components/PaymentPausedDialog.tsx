@@ -18,9 +18,15 @@ const TAX_PROFILE_HREF = '/dashboard/devex/taxes';
 type PaymentPausedDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Why the payout is paused. @default 'taxIncomplete' */
+  reason?: 'taxIncomplete' | 'taxTreaty';
 };
 
-const PaymentPausedDialog: React.FC<PaymentPausedDialogProps> = ({ open, onOpenChange }) => {
+const PaymentPausedDialog: React.FC<PaymentPausedDialogProps> = ({
+  open,
+  onOpenChange,
+  reason = 'taxIncomplete',
+}) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
 
   return (
@@ -39,27 +45,27 @@ const PaymentPausedDialog: React.FC<PaymentPausedDialogProps> = ({ open, onOpenC
         <DialogBody>
           <DialogTitle className='text-heading-small margin-top-none margin-bottom-medium padding-bottom-none padding-right-xxlarge'>
             {tPendingTranslation(
-              'Complete tax info to resume payouts',
-              'Title of the dialog explaining how to resume paused wallet payouts',
-              translationKey('Heading.CompleteTaxInfo', TranslationNamespace.Wallet),
+              'Your wallet payout is paused',
+              'Title of the dialog explaining why the creator’s wallet payout is paused.',
+              translationKey('Heading.WalletPayoutPaused', TranslationNamespace.Wallet),
             )}
           </DialogTitle>
-          <div className='flex flex-col gap-large text-body-medium content-default'>
-            <p className='margin-none'>
-              {tPendingTranslation(
-                'Your daily payout is paused because your tax information is incomplete. Update it to resume payouts and apply your correct U.S. tax withholding rate.',
-                'Explanation shown when daily wallet payouts are paused due to incomplete tax information',
-                translationKey('Description.IncompleteTaxInfo', TranslationNamespace.Wallet),
-              )}
-            </p>
-            <p className='margin-none'>
-              {tPendingTranslation(
-                'You can cancel the pause now, but Roblox may be required to apply a default U.S. backup withholding rate of 24% to your payments.',
-                'Warning about canceling a tax-information payout pause',
-                translationKey('Description.CancelTaxPauseWarning', TranslationNamespace.Wallet),
-              )}
-            </p>
-          </div>
+          <p className='margin-none text-body-medium content-default'>
+            {reason === 'taxTreaty'
+              ? tPendingTranslation(
+                  'Your tax form suggests you live in a country that has a tax treaty with the U.S. Tax treaties reduce U.S. tax withholding rates on payments. Go to your tax profile and update it to resume payouts and apply your correct U.S. tax withholding rate.',
+                  'Explanation shown when wallet payouts are paused because the creator’s tax form needs treaty information.',
+                  translationKey('Description.TaxTreatyPayoutPaused', TranslationNamespace.Wallet),
+                )
+              : tPendingTranslation(
+                  'Your wallet payout is paused because your tax information is incomplete. Go to your tax profile and update it to resume payouts and apply your correct U.S. tax withholding rate.',
+                  'Explanation shown when wallet payouts are paused because the creator’s tax information is incomplete or needs to be resubmitted.',
+                  translationKey(
+                    'Description.IncompleteTaxInfoPayoutPaused',
+                    TranslationNamespace.Wallet,
+                  ),
+                )}
+          </p>
         </DialogBody>
         <DialogFooter className='flex gap-small padding-top-large'>
           <Button asChild variant='Emphasis' size='Medium' className='grow-1 basis-0'>
@@ -71,16 +77,15 @@ const PaymentPausedDialog: React.FC<PaymentPausedDialogProps> = ({ open, onOpenC
               )}
             </Link>
           </Button>
-          {/* TODO: Call the cancel-pause API once available; this currently only closes the dialog. */}
           <Button
             variant='Standard'
             size='Medium'
             className='grow-1 basis-0'
             onClick={() => onOpenChange(false)}>
             {tPendingTranslation(
-              'Cancel pause',
-              'Button that dismisses the paused-payout dialog and cancels the pause',
-              translationKey('Action.CancelPayoutPause', TranslationNamespace.Wallet),
+              'Cancel',
+              'Button that closes the paused wallet payout dialog.',
+              translationKey('Action.CancelPayoutPausedDialog', TranslationNamespace.Wallet),
             )}
           </Button>
         </DialogFooter>

@@ -1,4 +1,4 @@
-import { type FunctionComponent, useCallback, useMemo } from 'react';
+import { type FunctionComponent, type ReactElement, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
@@ -19,6 +19,7 @@ import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useWalletSetupStatus } from '../hooks/useWalletSetupStatus';
 import { useWalletSetupFlow } from './setup/useWalletSetupFlow';
 import WalletSetupDialogs from './setup/WalletSetupDialogs';
+import type { PayoutPausedReason } from './UpcomingWalletPayoutCard';
 import ActiveOverviewView, { type ActiveOverviewSetup } from './views/ActiveOverviewView';
 import MaturedOverviewView from './views/MaturedOverviewView';
 import UnverifiedOverviewView from './views/UnverifiedOverviewView';
@@ -94,16 +95,24 @@ const FinanceOverviewPage: FunctionComponent = () => {
   };
   const isTaxUnderReview =
     isSelfOpenWallet && setupStatus.isTaxSubmitted && !setupStatus.isTaxComplete;
+  let payoutPausedReason: PayoutPausedReason | undefined;
+  if (isSelfOpenWallet && setupStatus.isTaxTreatyInfoRequired) {
+    payoutPausedReason = 'taxTreaty';
+  } else if (isSelfOpenWallet && setupStatus.isTaxActionRequired) {
+    payoutPausedReason = 'taxIncomplete';
+  } else if (isTaxUnderReview) {
+    payoutPausedReason = 'taxUnderReview';
+  }
 
   const isSecurityOff =
     isSelfOpenWallet && setupStatus.hasSecurityStatus && !setupStatus.isSecurityOn;
 
-  let view;
+  let view: ReactElement;
   if (onboardingStatus === 'verified') {
     view = (
       <MaturedOverviewView
         {...viewProps}
-        payoutPausedReason={isTaxUnderReview ? 'taxUnderReview' : undefined}
+        payoutPausedReason={payoutPausedReason}
         onTurnOnAccountSecurity={isSecurityOff ? setupFlow.openUnlock : undefined}
       />
     );
@@ -111,7 +120,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
     view = (
       <MaturedOverviewView
         {...viewProps}
-        payoutPausedReason={isTaxUnderReview ? 'taxUnderReview' : undefined}
+        payoutPausedReason={payoutPausedReason}
         isWithdrawalLocked
       />
     );

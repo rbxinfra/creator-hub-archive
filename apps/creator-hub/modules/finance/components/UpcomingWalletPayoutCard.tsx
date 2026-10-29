@@ -12,7 +12,7 @@ import BalanceNumber, { DISPLAY_FONT_CLASS } from './BalanceNumber';
 import FinanceActionSkeleton from './FinanceActionSkeleton';
 import PaymentPausedDialog from './PaymentPausedDialog';
 
-export type PayoutPausedReason = 'taxIncomplete' | 'taxUnderReview';
+export type PayoutPausedReason = 'taxIncomplete' | 'taxTreaty' | 'taxUnderReview';
 
 type UpcomingWalletPayoutCardProps = {
   payout: Pick<UpcomingWalletPayoutMock, 'status' | 'amountUsd'> & { estimatedArrival?: Date };
@@ -115,6 +115,7 @@ const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
   }
 
   if (payout.status === 'paused') {
+    const isTreaty = pausedReason === 'taxTreaty';
     return (
       <>
         <div className='flex height-full flex-col justify-between gap-medium'>
@@ -129,19 +130,23 @@ const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
                 'Status shown when daily wallet payouts are paused',
                 translationKey('Label.Paused', TranslationNamespace.Wallet),
               )}
-              variant='Alert'
+              variant={isTreaty ? 'Warning' : 'Alert'}
               size='Small'
               shape='Pill'
               icon='icon-filled-triangle-exclamation'
-              className={PAUSED_BADGE_CLASS}
+              className={isTreaty ? undefined : PAUSED_BADGE_CLASS}
             />
           </div>
           <div className='flex width-full flex-col [gap:var(--size-250)]'>
-            <span className='text-label-small content-system-alert'>
+            <span
+              className={`text-label-small ${isTreaty ? 'content-system-warning' : 'content-system-alert'}`}>
               {tPendingTranslation(
-                'Daily payout paused due to incomplete tax info',
-                'Alert explaining why the creator’s daily wallet payout is paused',
-                translationKey('Description.PayoutPausedTaxInfo', TranslationNamespace.Wallet),
+                'Payout paused based on your tax information.',
+                'Alert explaining that the creator’s daily wallet payout is paused because of an issue with their tax information',
+                translationKey(
+                  'Description.PayoutPausedTaxInformation',
+                  TranslationNamespace.Wallet,
+                ),
               )}
             </span>
             {isManageActionsLoading ? (
@@ -161,7 +166,11 @@ const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
             ) : null}
           </div>
         </div>
-        <PaymentPausedDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+        <PaymentPausedDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          reason={isTreaty ? 'taxTreaty' : 'taxIncomplete'}
+        />
       </>
     );
   }

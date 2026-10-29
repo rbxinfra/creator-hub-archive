@@ -49,12 +49,21 @@ export const walletAccountSecurityQueryKey = (userId?: number) =>
 export const isTaxInformationSubmitted = (status: string | undefined): boolean =>
   status === TaxOnboardingStatus.InReview || status === TaxOnboardingStatus.Complete;
 
+/** Statuses the tax service marks as action required; payouts are paused until the creator fixes them. */
+export const isTaxActionRequired = (status: string | undefined): boolean =>
+  status === TaxOnboardingStatus.CuringRequired ||
+  status === TaxOnboardingStatus.ResubmissionRequired ||
+  status === TaxOnboardingStatus.AdditionalInfoRequired;
+
 export type WalletSetupStatus = {
   isSecurityOn: boolean;
   /** True once 2-step verification data is available, even if a later refetch failed. */
   hasSecurityStatus: boolean;
   isTaxSubmitted: boolean;
   isTaxComplete: boolean;
+  isTaxActionRequired: boolean;
+  /** The tax form needs treaty information (`ADDITIONAL_INFO_REQUIRED`); a subset of `isTaxActionRequired`. */
+  isTaxTreatyInfoRequired: boolean;
   completedCount: number;
   isLoading: boolean;
   isError: boolean;
@@ -158,6 +167,8 @@ export const useWalletSetupStatus = ({ enabled }: { enabled: boolean }): WalletS
     hasSecurityStatus: securityQuery.data !== undefined,
     isTaxSubmitted,
     isTaxComplete,
+    isTaxActionRequired: isTaxActionRequired(taxStatus),
+    isTaxTreatyInfoRequired: taxStatus === TaxOnboardingStatus.AdditionalInfoRequired,
     completedCount: Number(isSecurityOn) + Number(isTaxSubmitted),
     isLoading: enabled && (securityQuery.isLoading || taxQuery.isLoading),
     isError: enabled && (securityQuery.isError || taxQuery.isError),
