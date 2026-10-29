@@ -2,19 +2,19 @@ import type {
   GetActiveAdditionalResponseResponse,
   GetAdditionalQuestionnaireResponse as GetAdditionalQuestionnaireResponseV2,
   GetLatestAdditionalSubmissionResponse,
-  PreviewSubmissionsRequestBody,
   PreviewSubmissionsResponse,
-  PublishRequestBody,
   QuestionnairesGetAdditionalQuestionnaireRequest,
   ResponsesGetActiveAdditionalResponseRequest,
   ResponsesGetAdditionalLatestSubmissionRequest,
   ResponsesPreviewMultiQuestionnaireRequest,
   ResponsesPublishRequest,
-  ResponsesSubmitResponseRequest as ResponsesSubmitResponseRequestV2,
   SubmitResponseRequestBody,
   SubmitResponseResponse as SubmitResponseResponseV2,
+  ModeratorAssistanceResponse,
+  ModeratorAssistanceGetModeratorAssistanceRequest,
 } from '@rbx/client-experience-questionnaire-v2/v2';
 import {
+  ModeratorAssistanceApi,
   QuestionnairesApi as QuestionnairesApiV2,
   ResponsesApi as ResponsesApiV2,
 } from '@rbx/client-experience-questionnaire-v2/v2';
@@ -51,6 +51,14 @@ import {
 } from '@rbx/client-experience-questionnaire/v1';
 import { createClientConfiguration } from '../../clients/createClientConfiguration';
 
+type ResponsesPreviewMultiQuestionnaireOperationRequest = Parameters<
+  ResponsesApiV2['responsesPreviewMultiQuestionnaire']
+>[0];
+type ResponsesPublishOperationRequest = Parameters<ResponsesApiV2['responsesPublish']>[0];
+type ResponsesSubmitResponseOperationRequest = Parameters<
+  ResponsesApiV2['responsesSubmitResponse']
+>[0];
+
 export type {
   Answer,
   CheckBoxQuestion,
@@ -68,6 +76,7 @@ export type {
   GetQuestionnairePublishStatusListResponse,
   SubmitResponseResponse,
   Question,
+  RadioButtonOption,
   TextBoxQuestion,
   ContentDescriptor,
   RestrictedCountry,
@@ -80,23 +89,16 @@ export { TextBoxValidationType, MetadataStatus } from '@rbx/client-experience-qu
 
 export type {
   Answer as AnswerV2,
-  CheckBoxOption,
-  CheckBoxQuestion as CheckBoxQuestionV2,
   GetActiveAdditionalResponseResponse,
   GetAdditionalQuestionnaireResponse,
   GetLatestAdditionalSubmissionResponse,
-  PreviewSubmissionsRequestBody,
   PreviewSubmissionsResponse,
-  PublishRequestBody,
   Question as QuestionV2,
   Questionnaire as QuestionnaireV2,
-  RadioButtonOption,
-  RadioButtonQuestion as RadioButtonQuestionV2,
   Response as ResponseV2,
   Section as SectionV2,
   SubmitResponseRequestBody,
   SubmitResponseResponse as SubmitResponseResponseV2,
-  TextBoxQuestion as TextBoxQuestionV2,
   HelpInfo as HelpInfoV2,
   HelpInfoExample as HelpInfoExampleV2,
   ImageLink as ImageLinkV2,
@@ -112,6 +114,7 @@ type QuestionnaireApis = {
   metadataApi: MetadataApi;
   questionnairesApiV2: QuestionnairesApiV2;
   responsesApiV2: ResponsesApiV2;
+  moderatorAssistanceApi: ModeratorAssistanceApi;
 };
 
 let apis: QuestionnaireApis | undefined;
@@ -126,6 +129,7 @@ const getApis = (): QuestionnaireApis => {
       metadataApi: new MetadataApi(configuration),
       questionnairesApiV2: new QuestionnairesApiV2(configuration),
       responsesApiV2: new ResponsesApiV2(configuration),
+      moderatorAssistanceApi: new ModeratorAssistanceApi(configuration),
     };
   }
   return apis;
@@ -282,6 +286,7 @@ const experienceQuestionnaireClient: ExperienceQuestionnaireClient = {
 };
 
 export interface ExperienceQuestionnaireV2Client {
+  getModeratorAssistance(universeId: number): Promise<ModeratorAssistanceResponse>;
   getAdditionalQuestionnaire(
     universeId: number,
     localeCode: string | null,
@@ -289,10 +294,10 @@ export interface ExperienceQuestionnaireV2Client {
   getActiveAdditionalResponse(universeId: number): Promise<GetActiveAdditionalResponseResponse>;
   getAdditionalLatestSubmission(universeId: number): Promise<GetLatestAdditionalSubmissionResponse>;
   previewMultiQuestionnaire(
-    previewSubmissionsRequestBody: PreviewSubmissionsRequestBody,
+    previewSubmissionsRequestBody: ResponsesPreviewMultiQuestionnaireRequest,
     localeCode: string | null,
   ): Promise<PreviewSubmissionsResponse>;
-  publish(publishRequestBody: PublishRequestBody, localeCode: string | null): Promise<object>;
+  publish(publishRequestBody: ResponsesPublishRequest, localeCode: string | null): Promise<object>;
   submitResponseByUniverseId(
     universeId: number,
     submitResponseRequestBody: SubmitResponseRequestBody | undefined,
@@ -300,13 +305,17 @@ export interface ExperienceQuestionnaireV2Client {
 }
 
 export const experienceQuestionnaireV2Client: ExperienceQuestionnaireV2Client = {
+  getModeratorAssistance(universeId: number): Promise<ModeratorAssistanceResponse> {
+    const request: ModeratorAssistanceGetModeratorAssistanceRequest = { universeId };
+    return getApis().moderatorAssistanceApi.moderatorAssistanceGetModeratorAssistance(request);
+  },
   getAdditionalQuestionnaire(
     universeId: number,
     localeCode: string | null,
   ): Promise<GetAdditionalQuestionnaireResponseV2> {
     const request: QuestionnairesGetAdditionalQuestionnaireRequest = {
       universeId,
-      localeCode,
+      localeCode: localeCode ?? undefined,
     };
     return getApis().questionnairesApiV2.questionnairesGetAdditionalQuestionnaire(request);
   },
@@ -325,19 +334,19 @@ export const experienceQuestionnaireV2Client: ExperienceQuestionnaireV2Client = 
     return getApis().responsesApiV2.responsesGetAdditionalLatestSubmission(request);
   },
   previewMultiQuestionnaire(
-    previewSubmissionsRequestBody: PreviewSubmissionsRequestBody,
+    previewSubmissionsRequestBody: ResponsesPreviewMultiQuestionnaireRequest,
     localeCode: string | null,
   ): Promise<PreviewSubmissionsResponse> {
-    const request: ResponsesPreviewMultiQuestionnaireRequest = {
-      previewSubmissionsRequestBody,
-      localeCode,
+    const request: ResponsesPreviewMultiQuestionnaireOperationRequest = {
+      responsesPreviewMultiQuestionnaireRequest: previewSubmissionsRequestBody,
+      localeCode: localeCode ?? undefined,
     };
     return getApis().responsesApiV2.responsesPreviewMultiQuestionnaire(request);
   },
-  publish(publishRequestBody: PublishRequestBody, localeCode: string | null): Promise<object> {
-    const request: ResponsesPublishRequest = {
-      publishRequestBody,
-      localeCode,
+  publish(publishRequestBody: ResponsesPublishRequest, localeCode: string | null): Promise<object> {
+    const request: ResponsesPublishOperationRequest = {
+      responsesPublishRequest: publishRequestBody,
+      localeCode: localeCode ?? undefined,
     };
     return getApis().responsesApiV2.responsesPublish(request);
   },
@@ -345,9 +354,9 @@ export const experienceQuestionnaireV2Client: ExperienceQuestionnaireV2Client = 
     universeId: number,
     submitResponseRequestBody: SubmitResponseRequestBody | undefined,
   ): Promise<SubmitResponseResponseV2> {
-    const request: ResponsesSubmitResponseRequestV2 = {
+    const request: ResponsesSubmitResponseOperationRequest = {
       universeId,
-      submitResponseRequestBody,
+      responsesSubmitResponseRequest: submitResponseRequestBody,
     };
     return getApis().responsesApiV2.responsesSubmitResponse(request);
   },

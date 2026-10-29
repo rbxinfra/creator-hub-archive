@@ -14,8 +14,10 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
+import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
 import ContextBanner from '../../components/ContextBanner';
 import Link from '../../components/shared/Link';
+import PageLoading from '../../components/shared/PageLoading';
 import {
   QuestionnaireTable,
   QuestionnaireTableCell,
@@ -27,13 +29,21 @@ import {
   ACCORDION_TRIGGER_CLASS_NAME,
 } from '../../constants/questionnaireConstants';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
+import AvailabilityByLocationTable, {
+  type AvailabilityByLocationTableRow,
+} from './AvailabilityByLocationTable';
+import IarcSummaryTable from './IarcSummaryTable';
 
 export type BadgeStatus = 'NotStarted' | 'Assigned' | 'Pending' | 'Rejected';
 
 export interface RatingsContentProps {
   ratingsStatus: BadgeStatus;
-  nonCompliantRegionStatus: BadgeStatus;
+  enableProposedIarcQuestionnaire?: boolean;
+  hasProposedSubmission?: boolean;
+  isDetailedGuidelinesLoading?: boolean;
+  isProposedPreviewLoading?: boolean;
   detailedGuidelines?: GetDetailedGuidelinesResponseV2;
+  proposedPreview?: PreviewSubmissionsResponse;
   isOverEighteenQuestionnaire: boolean;
 }
 
@@ -60,36 +70,45 @@ const getBadgeVariant = (status: BadgeStatus): 'Alert' | 'Success' | 'Warning' |
 
 const RatingsContent: FunctionComponent<RatingsContentProps> = ({
   ratingsStatus,
-  nonCompliantRegionStatus,
+  enableProposedIarcQuestionnaire = false,
+  hasProposedSubmission = false,
+  isDetailedGuidelinesLoading = false,
+  isProposedPreviewLoading = false,
   detailedGuidelines,
+  proposedPreview,
   isOverEighteenQuestionnaire,
 }) => {
   const { translate, translateHTML, translateWithNamespace } = useTranslation();
 
-  const descriptorUsages =
+  if (isDetailedGuidelinesLoading || isProposedPreviewLoading) {
+    return <PageLoading />;
+  }
+
+  const detailedDescriptorUsages =
     detailedGuidelines?.ageRecommendationDetails?.experienceDescriptorUsages?.items ?? [];
   const ageRecommendation =
     detailedGuidelines?.ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation;
-  const restrictedCountries = detailedGuidelines?.restrictedCountries ?? [];
-  const robloxProducts = detailedGuidelines?.robloxProducts ?? [];
-
-  const robloxDescriptors = descriptorUsages.map((d) => d.descriptorDisplayName).filter(Boolean);
-
-  // The API still populates a placeholder displayName (e.g. "Unknown") for experiences without an
-  // assigned Roblox maturity label, so rely on the structured contentMaturity field instead. This
-  // matches how the rest of the app detects unrated experiences (see useContentRatingDetails,
-  // PrivacyStatusBadge): the 'unrated' sentinel or a missing value both mean unrated.
   const contentMaturity = ageRecommendation?.contentMaturity;
   const isUnrated = !contentMaturity || contentMaturity === CONTENT_UNRATED;
   const contentMaturityLabel = isUnrated ? '—' : (ageRecommendation?.displayName ?? '—');
+  const robloxMaturityStatus: BadgeStatus =
+    detailedGuidelines?.moderation?.moderationStatus === V2Beta1ModerationStatus.Rejected
+      ? 'Rejected'
+      : isUnrated
+        ? 'NotStarted'
+        : 'Assigned';
+  const descriptorUsages = proposedPreview?.ageRecommendationDetails?.descriptorUsages ?? [];
+  const robloxProducts = proposedPreview
+    ? (proposedPreview.robloxProducts ?? [])
+    : (detailedGuidelines?.robloxProducts ?? []);
 
-  const robloxMaturityStatus: BadgeStatus = (() => {
-    if (detailedGuidelines?.moderation?.moderationStatus === V2Beta1ModerationStatus.Rejected) {
-      return 'Rejected';
-    }
-    return isUnrated ? 'NotStarted' : 'Assigned';
-  })();
-
+  const robloxDescriptors = proposedPreview
+    ? descriptorUsages
+        .map((usage) => usage.descriptor?.displayName)
+        .filter((name): name is string => Boolean(name))
+    : detailedDescriptorUsages
+        .map((usage) => usage.descriptorDisplayName)
+        .filter((name): name is string => Boolean(name));
   const sortedRatingEntries = robloxProducts
     .flatMap((product) =>
       (product.iarcProduct?.ratingList ?? []).map((rating) => ({
@@ -114,9 +133,30 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
 
   // UCS-2673: nonCompliantRegionStatus is derived from IARC publish status, which is empty for
   // games that only have a Roblox maturity label. Use actual restrictedCountries data instead.
+  const restrictedCountryRows: AvailabilityByLocationTableRow[] = proposedPreview
+    ? (proposedPreview.restrictedCountries ?? []).map((country) => ({
+        countryCode: country.countryCode,
+        countryName: country.displayCountryName ?? '',
+        descriptors: country.displayDescriptorName ?? '',
+        ageRange: country.displayAgeRangeName ?? '',
+      }))
+    : (detailedGuidelines?.restrictedCountries ?? []).map((country) => ({
+        countryCode: country.countryCode,
+        countryName: country.countryDisplayName ?? '',
+        descriptors:
+          country.experienceDescriptorUsages
+            ?.map((descriptor) => descriptor.descriptorDisplayName)
+            .filter(Boolean)
+            .join(', ') ?? '',
+        ageRange:
+          country.experienceDescriptorUsages
+            ?.map((descriptor) => descriptor.ageRangeDisplayName)
+            .filter(Boolean)
+            .join(', ') ?? '',
+      }));
+  const detailedRestrictedCountries = detailedGuidelines?.restrictedCountries ?? [];
   const restrictionsBadgeStatus: BadgeStatus =
-    restrictedCountries.length > 0 ? 'Assigned' : nonCompliantRegionStatus;
-
+    detailedRestrictedCountries.length > 0 ? 'Assigned' : ratingsStatus;
   const isU18 = !isOverEighteenQuestionnaire;
 
   return (
@@ -130,70 +170,89 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
         />
       )}
       <Accordion size='Large' isContained className='gap-medium'>
-        <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
-          <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
-            <span className='flex items-center justify-between gap-medium width-full'>
-              <span className='text-heading-small content-emphasis'>
-                {translate('Title.RobloxMaturityLabelV2')}
+        {enableProposedIarcQuestionnaire ? (
+          <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
+            <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+              <span className='flex items-center justify-between gap-medium width-full'>
+                <span className='text-heading-small content-emphasis'>
+                  {translate('Title.Summary')}
+                </span>
               </span>
-              <Badge
-                label={translate(`Label.${robloxMaturityStatus}`)}
-                variant={getBadgeVariant(robloxMaturityStatus)}
-              />
-            </span>
-          </AccordionItemTrigger>
-          <AccordionItemContent className='padding-x-medium'>
-            <div className='flex flex-col gap-medium'>
-              {/* <span className='text-body-medium content-default'>
-              {translate('Description.RobloxMaturityLabel')}
-            </span> */}
-              <QuestionnaireTable>
-                <TableHeader>
-                  <TableRow>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Label.Rating')}
-                    </QuestionnaireTableHeaderCell>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('TableHead.Descriptors')}
-                    </QuestionnaireTableHeaderCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <QuestionnaireTableCell>
-                      <span className='text-body-medium'>{contentMaturityLabel || '—'}</span>
-                    </QuestionnaireTableCell>
-                    <QuestionnaireTableCell>
-                      <div className='flex flex-col'>
-                        {descriptorUsages
-                          .map((usage) => usage.experienceDescriptor?.displayName)
-                          .filter(Boolean)
-                          .map((name) => (
-                            <span key={name} className='text-body-medium'>
-                              {name}
-                            </span>
-                          ))}
-                        {descriptorUsages.length === 0 && (
-                          <span className='text-body-medium'>—</span>
-                        )}
-                      </div>
-                    </QuestionnaireTableCell>
-                  </TableRow>
-                </TableBody>
-              </QuestionnaireTable>
-            </div>
-          </AccordionItemContent>
-        </AccordionItem>
+            </AccordionItemTrigger>
+            <AccordionItemContent className='padding-x-medium'>
+              <div className='flex flex-col gap-medium'>
+                <IarcSummaryTable
+                  detailedGuidelines={detailedGuidelines}
+                  proposedPreview={proposedPreview}
+                />
+              </div>
+            </AccordionItemContent>
+          </AccordionItem>
+        ) : (
+          <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
+            <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+              <span className='flex items-center justify-between gap-medium width-full'>
+                <span className='text-heading-small content-emphasis'>
+                  {translate('Title.RobloxMaturityLabelV2')}
+                </span>
+                <Badge
+                  label={translate(`Label.${robloxMaturityStatus}`)}
+                  variant={getBadgeVariant(robloxMaturityStatus)}
+                />
+              </span>
+            </AccordionItemTrigger>
+            <AccordionItemContent className='padding-x-medium'>
+              <div className='flex flex-col gap-medium'>
+                <QuestionnaireTable>
+                  <TableHeader>
+                    <TableRow>
+                      <QuestionnaireTableHeaderCell>
+                        {translate('Label.Rating')}
+                      </QuestionnaireTableHeaderCell>
+                      <QuestionnaireTableHeaderCell>
+                        {translate('TableHead.Descriptors')}
+                      </QuestionnaireTableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <QuestionnaireTableCell>
+                        <span className='text-body-medium'>{contentMaturityLabel || '—'}</span>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
+                        <div className='flex flex-col'>
+                          {detailedDescriptorUsages
+                            .map((usage) => usage.experienceDescriptor?.displayName)
+                            .filter(Boolean)
+                            .map((name) => (
+                              <span key={name} className='text-body-medium'>
+                                {name}
+                              </span>
+                            ))}
+                          {detailedDescriptorUsages.length === 0 && (
+                            <span className='text-body-medium'>—</span>
+                          )}
+                        </div>
+                      </QuestionnaireTableCell>
+                    </TableRow>
+                  </TableBody>
+                </QuestionnaireTable>
+              </div>
+            </AccordionItemContent>
+          </AccordionItem>
+        )}
         <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
           <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
             <span className='flex items-center justify-between gap-medium width-full'>
               <span className='text-heading-small content-emphasis'>
                 {translate('Title.MoreContentRatings')}
               </span>
-              <Badge
-                label={translate(`Label.${iarcBadgeStatus}`)}
-                variant={getBadgeVariant(iarcBadgeStatus)}
-              />
+              {!hasProposedSubmission && (
+                <Badge
+                  label={translate(`Label.${iarcBadgeStatus}`)}
+                  variant={getBadgeVariant(iarcBadgeStatus)}
+                />
+              )}
             </span>
           </AccordionItemTrigger>
           <AccordionItemContent className='padding-x-medium'>
@@ -218,7 +277,7 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                 <TableHeader>
                   <TableRow>
                     <QuestionnaireTableHeaderCell>
-                      {translate('Label.RatingSystem')}
+                      {translate('Title.Location')}
                     </QuestionnaireTableHeaderCell>
                     <QuestionnaireTableHeaderCell>
                       {translate('Label.Rating')}
@@ -240,16 +299,9 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                       <TableRow
                         key={`${product.productId ?? ''}-${rating.ratingAuthorityID ?? ''}-${rating.ageRatingID ?? ''}`}>
                         <QuestionnaireTableCell>
-                          <div className='flex flex-col gap-xsmall'>
-                            <span className='text-body-medium'>
-                              {rating.ratingAuthorityShortText ?? '—'}
-                            </span>
-                            {rating.localizedRegionText && (
-                              <span className='text-body-small content-muted'>
-                                {rating.localizedRegionText}
-                              </span>
-                            )}
-                          </div>
+                          <span className='text-body-medium'>
+                            {rating.localizedRegionText ?? '—'}
+                          </span>
                         </QuestionnaireTableCell>
                         <QuestionnaireTableCell>
                           <div className='flex wrap items-center gap-small'>
@@ -261,7 +313,7 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                               />
                             )}
                             <span className='text-body-medium'>
-                              {rating.localizedDisplayText ?? '—'}
+                              {`${rating.localizedDisplayText ?? '—'} (${rating.ratingAuthorityShortText ?? '—'})`}
                             </span>
                           </div>
                         </QuestionnaireTableCell>
@@ -325,96 +377,132 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
             </div>
           </AccordionItemContent>
         </AccordionItem>
-        <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
-          <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
-            <span className='flex items-center justify-between gap-medium width-full'>
-              <span className='text-heading-small content-emphasis'>
-                {translate('Title.NonCompliantRegions')}
+        {enableProposedIarcQuestionnaire ? (
+          restrictedCountryRows.length > 0 && (
+            <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
+              <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+                <span className='flex items-center justify-between gap-medium width-full'>
+                  <span className='text-heading-small content-emphasis'>
+                    {translate('Title.AvailabilityByLocation')}
+                  </span>
+                </span>
+              </AccordionItemTrigger>
+              <AccordionItemContent className='padding-x-medium'>
+                <div className='flex flex-col gap-medium'>
+                  <span className='text-body-medium content-default'>
+                    {translateHTML('Description.NonCompliantRegions', [
+                      {
+                        opening: 'policyApisLinkStart',
+                        closing: 'policyApisLinkEnd',
+                        content(chunks) {
+                          return (
+                            <Link
+                              href='https://create.roblox.com/docs/reference/engine/classes/PolicyService'
+                              target='_blank'>
+                              {chunks}
+                            </Link>
+                          );
+                        },
+                      },
+                    ])}
+                  </span>
+                  <AvailabilityByLocationTable countries={restrictedCountryRows} />
+                </div>
+              </AccordionItemContent>
+            </AccordionItem>
+          )
+        ) : (
+          <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
+            <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+              <span className='flex items-center justify-between gap-medium width-full'>
+                <span className='text-heading-small content-emphasis'>
+                  {translate('Title.NonCompliantRegions')}
+                </span>
+                <Badge
+                  label={translate(`Label.${restrictionsBadgeStatus}`)}
+                  variant={getBadgeVariant(restrictionsBadgeStatus)}
+                />
               </span>
-              <Badge
-                label={translate(`Label.${restrictionsBadgeStatus}`)}
-                variant={getBadgeVariant(restrictionsBadgeStatus)}
-              />
-            </span>
-          </AccordionItemTrigger>
-          <AccordionItemContent className='padding-x-medium'>
-            <div className='flex flex-col gap-medium'>
-              <span className='text-body-medium content-default'>
-                {translateHTML('Description.NonCompliantRegions', [
-                  {
-                    opening: 'policyApisLinkStart',
-                    closing: 'policyApisLinkEnd',
-                    content(chunks) {
-                      return (
-                        <Link
-                          href='https://create.roblox.com/docs/reference/engine/classes/PolicyService'
-                          target='_blank'>
-                          {chunks}
-                        </Link>
-                      );
+            </AccordionItemTrigger>
+            <AccordionItemContent className='padding-x-medium'>
+              <div className='flex flex-col gap-medium'>
+                <span className='text-body-medium content-default'>
+                  {translateHTML('Description.NonCompliantRegions', [
+                    {
+                      opening: 'policyApisLinkStart',
+                      closing: 'policyApisLinkEnd',
+                      content(chunks) {
+                        return (
+                          <Link
+                            href='https://create.roblox.com/docs/reference/engine/classes/PolicyService'
+                            target='_blank'>
+                            {chunks}
+                          </Link>
+                        );
+                      },
                     },
-                  },
-                ])}
-              </span>
-              <QuestionnaireTable>
-                <TableHeader>
-                  <TableRow>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Title.Location')}
-                    </QuestionnaireTableHeaderCell>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('TableHead.Descriptors')}
-                    </QuestionnaireTableHeaderCell>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Title.GuidelinesAgeRestriction')}
-                    </QuestionnaireTableHeaderCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {restrictedCountries.length > 0 ? (
-                    restrictedCountries.map((country, index) => (
-                      <TableRow key={country.countryCode ?? index}>
+                  ])}
+                </span>
+                <QuestionnaireTable>
+                  <TableHeader>
+                    <TableRow>
+                      <QuestionnaireTableHeaderCell>
+                        {translate('Title.Location')}
+                      </QuestionnaireTableHeaderCell>
+                      <QuestionnaireTableHeaderCell>
+                        {translate('TableHead.Descriptors')}
+                      </QuestionnaireTableHeaderCell>
+                      <QuestionnaireTableHeaderCell>
+                        {translate('Title.GuidelinesAgeRestriction')}
+                      </QuestionnaireTableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {detailedRestrictedCountries.length > 0 ? (
+                      detailedRestrictedCountries.map((country, index) => (
+                        <TableRow key={country.countryCode ?? index}>
+                          <QuestionnaireTableCell>
+                            <span className='text-body-medium'>
+                              {country.countryDisplayName ?? '—'}
+                            </span>
+                          </QuestionnaireTableCell>
+                          <QuestionnaireTableCell>
+                            <span className='text-body-medium'>
+                              {country.experienceDescriptorUsages
+                                ?.map((descriptor) => descriptor.descriptorDisplayName)
+                                .filter(Boolean)
+                                .join(', ') ?? '—'}
+                            </span>
+                          </QuestionnaireTableCell>
+                          <QuestionnaireTableCell>
+                            <span className='text-body-medium'>
+                              {country.experienceDescriptorUsages
+                                ?.map((descriptor) => descriptor.ageRangeDisplayName)
+                                .filter(Boolean)
+                                .join(', ') ?? '—'}
+                            </span>
+                          </QuestionnaireTableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
                         <QuestionnaireTableCell>
-                          <span className='text-body-medium'>
-                            {country.countryDisplayName ?? '—'}
-                          </span>
+                          <span className='text-body-medium'>—</span>
                         </QuestionnaireTableCell>
                         <QuestionnaireTableCell>
-                          <span className='text-body-medium'>
-                            {country.experienceDescriptorUsages
-                              ?.map((d) => d.descriptorDisplayName)
-                              .filter(Boolean)
-                              .join(', ') ?? '—'}
-                          </span>
+                          <span className='text-body-medium'>—</span>
                         </QuestionnaireTableCell>
                         <QuestionnaireTableCell>
-                          <span className='text-body-medium'>
-                            {country.experienceDescriptorUsages
-                              ?.map((d) => d.ageRangeDisplayName)
-                              .filter(Boolean)
-                              .join(', ') ?? '—'}
-                          </span>
+                          <span className='text-body-medium'>—</span>
                         </QuestionnaireTableCell>
                       </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </QuestionnaireTable>
-            </div>
-          </AccordionItemContent>
-        </AccordionItem>
+                    )}
+                  </TableBody>
+                </QuestionnaireTable>
+              </div>
+            </AccordionItemContent>
+          </AccordionItem>
+        )}
       </Accordion>
     </div>
   );

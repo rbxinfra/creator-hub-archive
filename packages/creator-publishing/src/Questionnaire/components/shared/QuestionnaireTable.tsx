@@ -51,8 +51,13 @@ export const QuestionnaireTableHeaderCell: FunctionComponent<PropsWithChildren> 
 
 // Foundation body cells set a minimum row height but no vertical padding; stacked content such as
 // descriptor lists needs the legacy padding so it doesn't touch the row dividers.
-export const QuestionnaireTableCell: FunctionComponent<PropsWithChildren> = ({ children }) => (
-  <TableCell className={`padding-y-large content-emphasis ${BREAK_LONG_WORDS_CLASS_NAME}`}>
+export const QuestionnaireTableCell: FunctionComponent<PropsWithChildren<{ colSpan?: number }>> = ({
+  children,
+  colSpan,
+}) => (
+  <TableCell
+    colSpan={colSpan}
+    className={`padding-y-large content-emphasis ${BREAK_LONG_WORDS_CLASS_NAME}`}>
     {children}
   </TableCell>
 );

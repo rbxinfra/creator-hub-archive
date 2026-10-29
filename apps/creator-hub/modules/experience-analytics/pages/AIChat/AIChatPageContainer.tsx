@@ -12,7 +12,6 @@ import {
 import AIChatPage from '@modules/ai-chat/components/layout/AIChatPage';
 import { AIChatProvider } from '@modules/ai-chat/providers/AIChatProvider';
 import useAssistantNavigationRail from '@modules/analytics-assistant/components/layout/useAssistantNavigationRail';
-import { useGetConversation } from '@modules/analytics-assistant/hooks/useGetConversation';
 import { useGetConversationHistory } from '@modules/analytics-assistant/hooks/useGetConversationHistory';
 import type { AnalyticsChatMessage } from '@modules/analytics-assistant/types/AnalyticsChatTypes';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
@@ -76,14 +75,9 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
       : undefined;
 
   const {
-    isLoading: isConversationLoading,
-    error: conversationError,
-    data: conversationData,
-  } = useGetConversation(existingConversationId, universeId);
-
-  const {
     isLoading: isHistoryLoading,
     error: historyError,
+    conversationData,
     initialMessages,
     inProgressMessageId,
     shouldResume,
@@ -105,8 +99,8 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
   }
 
   const shouldLoadExistingConversation = resolvedChatSession.kind === 'existing';
-  const isLoading = shouldLoadExistingConversation && (isConversationLoading || isHistoryLoading);
-  const error = shouldLoadExistingConversation ? (conversationError ?? historyError) : null;
+  const isLoading = shouldLoadExistingConversation && isHistoryLoading;
+  const error = shouldLoadExistingConversation ? historyError : null;
   const shouldClearMismatchedConversationId =
     resolvedChatSession.kind === 'fresh' &&
     resolvedChatSession.ignoredConversationId === normalizedConversationId;

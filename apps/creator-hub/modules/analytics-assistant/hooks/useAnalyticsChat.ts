@@ -287,6 +287,7 @@ export function useAnalyticsChat({
   const conversationIdRef = useRef(conversationId);
   const statusRef = useRef<string>('ready');
   const resumeStreamRef = useRef<(() => Promise<void>) | null>(null);
+  const isInitialResumePendingRef = useRef(false);
   const stopRef = useRef<(() => Promise<void>) | null>(null);
   const setMessagesRef = useRef<
     ((updater: (messages: AnalyticsChatMessage[]) => AnalyticsChatMessage[]) => void) | null
@@ -374,7 +375,9 @@ export function useAnalyticsChat({
     if (!activeTransport || isRecoveringRef.current) {
       return;
     }
-    if (!isTurnInProgress(statusRef.current)) {
+    // The SDK stays ready while the initial replay request is pending. The
+    // transport already has an open stream that may need connection backfill.
+    if (!isTurnInProgress(statusRef.current) && !isInitialResumePendingRef.current) {
       return;
     }
 
@@ -391,6 +394,9 @@ export function useAnalyticsChat({
       return;
     }
 
+    if (isInitialResumePendingRef.current && !isTurnInProgress(statusRef.current)) {
+      return;
+    }
     const resume = resumeStreamRef.current;
     const applyMessages = setMessagesRef.current;
     if (!resume || !applyMessages) {
@@ -419,11 +425,9 @@ export function useAnalyticsChat({
       const previousState = prevConnectionStateRef.current;
       prevConnectionStateRef.current = state;
 
-      if (
-        state === 'connected' &&
-        (previousState === 'reconnecting' || previousState === 'disconnected')
-      ) {
-        // Connection recovered mid-turn: backfill the chunks missed during the gap.
+      if (state === 'connected' && previousState !== 'connected') {
+        // Also backfill on the initial connection: refresh replay may have run
+        // before the socket was ready to receive new chunks.
         recoverStream();
       } else if (state === 'disconnected' && meta.definitive) {
         handleDefinitiveDeath();
@@ -682,9 +686,14 @@ export function useAnalyticsChat({
     // The resumed turn's user message is already in history; its zero-based index
     // is the user-message count minus that message.
     currentTurnIndexRef.current = Math.max(0, countUserMessages(messagesRef.current) - 1);
-    void resumeStream().catch((resumeError: unknown) => {
-      console.error('[useAnalyticsChat] Failed to resume stream', resumeError);
-    });
+    isInitialResumePendingRef.current = true;
+    void resumeStream()
+      .catch((resumeError: unknown) => {
+        console.error('[useAnalyticsChat] Failed to resume stream', resumeError);
+      })
+      .finally(() => {
+        isInitialResumePendingRef.current = false;
+      });
   }, [shouldResume, inProgressMessageId, transport, resumeStream]);
 
   // SINGLE PLACE for sending: when transport is ready and there's a pending message

@@ -1,6 +1,12 @@
 /* oxlint-disable oxc/no-accumulating-spread -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import React from 'react';
-import type { Answer, Question, Questionnaire, Section } from '../clients/experienceQuestionnaire';
+import type {
+  Answer,
+  AnswerV2,
+  Question,
+  Questionnaire,
+  Section,
+} from '../clients/experienceQuestionnaire';
 import type {
   DeepValidatedQuestionnaire,
   DeepValidateSection,
@@ -55,7 +61,7 @@ const validateAndSaveQuestionnaire = (
   }
 };
 
-const validateAnswers = (answers: Answer[]): ValidatedAnswer[] => {
+const validateAnswers = (answers: (Answer | AnswerV2)[]): ValidatedAnswer[] => {
   return answers.reduce((accumulator, answer) => {
     if (answer.questionId && answer.value) {
       return [...accumulator, { questionId: answer.questionId, value: answer.value }];

@@ -6,6 +6,8 @@ import {
   QuestionnaireHostProvider,
   type QuestionnaireNotificationHandler,
 } from '@rbx/creator-publishing/Questionnaire';
+import { useFlag } from '@rbx/flags';
+import { enableProposedIarcQuestionnaire as enableProposedIarcQuestionnaireFlag } from '@generated/flags/contentSuitability';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
@@ -18,6 +20,7 @@ interface PackageExperienceQuestionnaireProps {
 
 interface PackageQuestionnaireProps extends PackageExperienceQuestionnaireProps {
   onNotify: QuestionnaireNotificationHandler;
+  enableProposedIarcQuestionnaire?: boolean;
 }
 
 /**
@@ -28,6 +31,7 @@ interface PackageQuestionnaireProps extends PackageExperienceQuestionnaireProps 
 const PackageQuestionnaireV2: FunctionComponent<PackageQuestionnaireProps> = ({
   universeId,
   onNotify,
+  enableProposedIarcQuestionnaire,
 }) => {
   const { isFetched: isIXPFetched } = useIXPParameters(IXPLayers.CreatorHubNavigationUser, {
     restoreInitialValueFromCache: true,
@@ -41,7 +45,10 @@ const PackageQuestionnaireV2: FunctionComponent<PackageQuestionnaireProps> = ({
       questionnaireStepper={{ size: 'Medium' as const }}
       questionnaireTypography={{ questionPrompt: 'BodyLarge' as const }}
       questionnaireVersion={{ shouldUseV2: true, isFetched: true }}>
-      <QuestionnaireContainerV2 universeId={universeId} />
+      <QuestionnaireContainerV2
+        universeId={universeId}
+        enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
+      />
     </QuestionnaireHostProvider>
   );
 };
@@ -77,9 +84,16 @@ const PackageExperienceQuestionnaire: FunctionComponent<PackageExperienceQuestio
   universeId,
 }) => {
   const { shouldUseV2 } = useQuestionnaireV2Gate();
+  const { value: shouldEnableProposedIarcQuestionnaire } = useFlag(
+    enableProposedIarcQuestionnaireFlag,
+  );
 
   return shouldUseV2 ? (
-    <PackageQuestionnaireV2 universeId={universeId} onNotify={showQuestionnaireNotification} />
+    <PackageQuestionnaireV2
+      universeId={universeId}
+      onNotify={showQuestionnaireNotification}
+      enableProposedIarcQuestionnaire={shouldEnableProposedIarcQuestionnaire ?? false}
+    />
   ) : (
     <PackageQuestionnaireV1 universeId={universeId} onNotify={showQuestionnaireNotification} />
   );

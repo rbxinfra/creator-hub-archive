@@ -341,6 +341,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentSuitabilityFlags.enableProposedIarcQuestionnaire,
+      metadata: {
+        namespace: 'content-suitability',
+        name: 'enableProposedIarcQuestionnaire',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.analyticsChartLoadEventstreamEnabled,
       metadata: {
         namespace: 'creator-analytics',

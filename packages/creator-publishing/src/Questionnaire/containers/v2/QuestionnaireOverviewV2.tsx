@@ -14,6 +14,7 @@ import {
   useDetailedGuidelinesV2,
   useMetadataStatus,
   useQuestionnairePublishStatusList,
+  usePreviewMultiQuestionnaireV2,
 } from '../../utils/queries';
 import ModerationFeedbackDialog from './ModerationFeedbackDialog';
 import RatingsContent, { type BadgeStatus } from './RatingsContent';
@@ -34,7 +35,15 @@ interface QuestionnaireOverviewV2Props {
   onStartQuestionnaire: () => void;
   showSubmissionSuccessAlert: boolean;
   onDismissSubmissionSuccessAlert: () => void;
+  onAcceptProposedQuestionnaire: () => void;
+  isAcceptingProposedQuestionnaire?: boolean;
   isOverEighteenQuestionnaire: boolean;
+  enableProposedIarcQuestionnaire?: boolean;
+  proposedSubmissionQuestionnaireIds?: {
+    mainQuestionnaireId: string;
+    additionalQuestionnaireId: string;
+  };
+  proposedSubmissionDate?: Date | null;
 }
 
 const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> = ({
@@ -42,16 +51,35 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   onStartQuestionnaire,
   showSubmissionSuccessAlert,
   onDismissSubmissionSuccessAlert,
+  onAcceptProposedQuestionnaire,
+  isAcceptingProposedQuestionnaire = false,
   isOverEighteenQuestionnaire,
+  enableProposedIarcQuestionnaire = false,
+  proposedSubmissionDate,
+  proposedSubmissionQuestionnaireIds,
 }) => {
   const { translate, translateHTML } = useTranslation();
   const { locale } = useLocalization();
+  const formattedProposedSubmissionDate = proposedSubmissionDate
+    ? new Intl.DateTimeFormat(locale ?? undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'UTC',
+        timeZoneName: 'short',
+      })
+        .format(proposedSubmissionDate)
+        .replace(/\b(AM|PM)\b/, (period) => period.toLowerCase())
+    : '';
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('ratings');
   const [showInfoBanner, setShowInfoBanner] = useState(true);
   const [showModerationBanner, setShowModerationBanner] = useState(true);
   const [isModerationDialogOpen, setIsModerationDialogOpen] = useState(false);
   const deepLinkHandled = useRef(false);
+  const proposedPreviewRequestedRef = useRef<string | undefined>(undefined);
   const [deepLinkEvent, setDeepLinkEvent] = useState<ActivityEvent | null>(null);
 
   const activityLogId =
@@ -83,18 +111,43 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     },
     [router],
   );
-  const { data: detailedGuidelines } = useDetailedGuidelinesV2(universeId);
+  const { data: detailedGuidelines, isLoading: isDetailedGuidelinesLoading } =
+    useDetailedGuidelinesV2(universeId);
   const { data: metadataStatusData } = useMetadataStatus(universeId);
   const { data: publishStatusListData, isLoading: isPublishStatusLoading } =
     useQuestionnairePublishStatusList(universeId);
+  const {
+    mutateAsync: previewMultiQuestionnaire,
+    data: proposedPreview,
+    isError: isProposedPreviewError,
+    isPending: isProposedPreviewPending,
+  } = usePreviewMultiQuestionnaireV2(universeId);
+  const hasProposedSubmission = Boolean(proposedSubmissionQuestionnaireIds);
+  const hasProposedPreview = hasProposedSubmission && !isProposedPreviewError;
 
-  const { ratingsStatus, nonCompliantRegionStatus } = useMemo<{
-    ratingsStatus: BadgeStatus;
-    nonCompliantRegionStatus: BadgeStatus;
-  }>(() => {
+  useEffect(() => {
+    const mainQuestionnaireId = proposedSubmissionQuestionnaireIds?.mainQuestionnaireId;
+    const additionalQuestionnaireId = proposedSubmissionQuestionnaireIds?.additionalQuestionnaireId;
+    if (!mainQuestionnaireId || !additionalQuestionnaireId) {
+      proposedPreviewRequestedRef.current = undefined;
+      return;
+    }
+    const requestKey = `${mainQuestionnaireId}:${additionalQuestionnaireId}:${locale ?? ''}`;
+    if (proposedPreviewRequestedRef.current === requestKey) {
+      return;
+    }
+    proposedPreviewRequestedRef.current = requestKey;
+    previewMultiQuestionnaire({
+      questionnaireIds: [mainQuestionnaireId, additionalQuestionnaireId],
+      localeCode: locale,
+      submissionState: 'Proposed',
+    }).catch(() => undefined);
+  }, [locale, previewMultiQuestionnaire, proposedSubmissionQuestionnaireIds]);
+
+  const ratingsStatus = useMemo<BadgeStatus>(() => {
     const statuses = publishStatusListData?.statuses;
     if (!statuses || statuses.length === 0) {
-      return { ratingsStatus: 'NotStarted', nonCompliantRegionStatus: 'NotStarted' };
+      return 'NotStarted';
     }
 
     const latestStatus = statuses[0];
@@ -109,10 +162,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
       derivedRatingsStatus = 'Rejected';
     }
 
-    return {
-      ratingsStatus: derivedRatingsStatus,
-      nonCompliantRegionStatus: derivedRatingsStatus,
-    };
+    return derivedRatingsStatus;
   }, [publishStatusListData]);
   const isMetadataIncomplete = metadataStatusData?.status === MetadataStatus.Incomplete;
 
@@ -132,7 +182,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
             <span className='text-label-medium content-emphasis'>
               {translate('Alert.QuestionnaireSubmittedTitle')}
             </span>{' '}
-            {translate('Alert.QuestionnaireSubmittedResponse')}
+            <span>{translate('Alert.QuestionnaireSubmittedResponse')}</span>
           </span>
         </Alert>
       )}
@@ -200,12 +250,33 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         </Alert>
       )}
 
-      <h1 className='text-heading-large margin-none'>
-        {translate('Heading.MaturityAndComplianceQuestionnaireV2')}
-      </h1>
+      <div className='flex items-center justify-between'>
+        <h1 className='text-heading-large margin-none'>
+          {translate('Heading.MaturityAndComplianceQuestionnaireV2')}
+        </h1>
+        {hasProposedPreview && (
+          <div className='flex gap-medium'>
+            <Button
+              size='Medium'
+              onClick={onAcceptProposedQuestionnaire}
+              isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
+              isLoading={isAcceptingProposedQuestionnaire}>
+              {translate('Button.Accept')}
+            </Button>
+            {/* TODO: For users over 18, this should be an Edit button that opens the questionnaire the mod filled out */}
+            <Button
+              size='Medium'
+              variant='Standard'
+              onClick={onStartQuestionnaire}
+              isDisabled={isMetadataIncomplete}>
+              {translate('Action.StartQuestionnaire')}
+            </Button>
+          </div>
+        )}
+      </div>
 
       <div>
-        <span className='text-body-medium'>
+        <p className='text-body-medium margin-y-none'>
           {translateHTML('Description.IARCQuestionnaireOverviewMarch', [
             {
               opening: 'maturityRatingLinkStart',
@@ -214,33 +285,53 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
                 return (
                   <Link
                     href='https://create.roblox.com/docs/production/publishing/content-ratings'
-                    target='_blank'>
+                    target='_blank'
+                    underline='always'>
                     {chunks}
                   </Link>
                 );
               },
             },
           ])}
-        </span>
-      </div>
-
-      <div className='flex gap-small items-center'>
-        <Button
-          onClick={onStartQuestionnaire}
-          size='Medium'
-          variant='Emphasis'
-          isDisabled={isMetadataIncomplete}
-          isLoading={isPublishStatusLoading}>
-          {translate(ratingsStatus === 'NotStarted' ? 'Action.GetRating' : 'Action.GetANewRating')}
-        </Button>
-        {hasModerationFeedback && (
-          <Button onClick={() => setIsModerationDialogOpen(true)} size='Medium' variant='Standard'>
-            {translate(
-              'Action.ReviewModeratorFeedback' /* in TranslationNamespace.DeveloperQuestionnaire */,
-            )}
-          </Button>
+        </p>
+        {hasProposedPreview && (
+          <>
+            <p className='text-body-medium margin-y-none'>
+              {translate('Description.IarcQuestionnaireProposedDate', {
+                date: formattedProposedSubmissionDate,
+              })}
+            </p>
+            <p className='text-body-medium margin-y-none'>
+              {translate('Description.IarcQuestionnaireProposedAnswersTerms')}
+            </p>
+          </>
         )}
       </div>
+
+      {!hasProposedPreview && (
+        <div className='flex gap-small items-center'>
+          <Button
+            onClick={onStartQuestionnaire}
+            size='Medium'
+            variant='Emphasis'
+            isDisabled={isMetadataIncomplete}
+            isLoading={isPublishStatusLoading}>
+            {translate(
+              ratingsStatus === 'NotStarted' ? 'Action.GetRating' : 'Action.GetANewRating',
+            )}
+          </Button>
+          {hasModerationFeedback && (
+            <Button
+              onClick={() => setIsModerationDialogOpen(true)}
+              size='Medium'
+              variant='Standard'>
+              {translate(
+                'Action.ReviewModeratorFeedback' /* in TranslationNamespace.DeveloperQuestionnaire */,
+              )}
+            </Button>
+          )}
+        </div>
+      )}
 
       {hasModerationFeedback && moderation && (
         <ModerationFeedbackDialog
@@ -263,8 +354,15 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         <TabsContent value='ratings'>
           <RatingsContent
             ratingsStatus={ratingsStatus}
-            nonCompliantRegionStatus={nonCompliantRegionStatus}
+            enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
+            hasProposedSubmission={hasProposedPreview}
+            isDetailedGuidelinesLoading={isDetailedGuidelinesLoading}
+            isProposedPreviewLoading={
+              hasProposedSubmission &&
+              (isProposedPreviewPending || (!proposedPreview && !isProposedPreviewError))
+            }
             detailedGuidelines={detailedGuidelines ?? undefined}
+            proposedPreview={hasProposedPreview ? proposedPreview : undefined}
             isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
           />
         </TabsContent>

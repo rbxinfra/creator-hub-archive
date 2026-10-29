@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import FailureView from '../../components/shared/FailureView';
 import PageLoading from '../../components/shared/PageLoading';
@@ -8,12 +9,18 @@ import { TranslationNamespace } from '../../constants/translationNamespaces';
 import { useQuestionnaireHost } from '../../contexts/QuestionnaireHostContext';
 import useQuestionnaireAttemptTiming from '../../hooks/useQuestionnaireAttemptTiming';
 import useQuestionnaireFunnelAttempt from '../../hooks/useQuestionnaireFunnelAttempt';
+import useQuestionnaireToast from '../../hooks/useQuestionnaireToast';
 import {
+  getDetailedGuidelinesV2QueryKey,
+  getModeratorAssistanceQueryKey,
+  getQuestionnairePublishStatusListQueryKey,
   useAnswers,
   useDetailedGuidelinesV2,
   useLatestQuestionnaireId,
   useLatestSubmission,
   useMetadataStatus,
+  useModeratorAssistance,
+  usePublishQuestionnaires,
   useQuestionnaire,
   useQuestionnairePublishStatusList,
 } from '../../utils/queries';
@@ -22,6 +29,7 @@ import QuestionnaireStepperV2 from './stepper/QuestionnaireStepperV2';
 
 interface QuestionnaireContainerV2Props {
   universeId: number;
+  enableProposedIarcQuestionnaire?: boolean;
 }
 
 enum ViewState {
@@ -31,11 +39,13 @@ enum ViewState {
 
 const QuestionnaireContainerV2: FunctionComponent<
   React.PropsWithChildren<QuestionnaireContainerV2Props>
-> = ({ universeId }) => {
+> = ({ universeId, enableProposedIarcQuestionnaire = false }) => {
   const router = useRouter();
   const [viewState, setViewState] = useState<ViewState>(ViewState.Overview);
   const [showSubmissionSuccessAlert, setShowSubmissionSuccessAlert] = useState(false);
   const { translate } = useTranslation();
+  const queryClient = useQueryClient();
+  const { showToastError, showToastSuccess } = useQuestionnaireToast();
 
   const host = useQuestionnaireHost();
   const { locale } = useLocalization();
@@ -48,6 +58,16 @@ const QuestionnaireContainerV2: FunctionComponent<
     isError: isLatestQuestionnaireIdError,
   } = useLatestQuestionnaireId(universeId);
   const questionnaireId = questionnaireIdData?.questionnaireId;
+  const { data: moderatorAssistance, isLoading: isModeratorAssistanceLoading } =
+    useModeratorAssistance(universeId, {
+      enabled: enableProposedIarcQuestionnaire,
+    });
+  const proposedMainQuestionnaireId = moderatorAssistance?.iarcQuestionnaireId;
+  const proposedAdditionalQuestionnaireId = moderatorAssistance?.robloxQuestionnaireId;
+  const hasSubmittedModeratorReview =
+    moderatorAssistance?.status === 'awaiting_acceptance' &&
+    !!proposedMainQuestionnaireId &&
+    !!proposedAdditionalQuestionnaireId;
   const isOverEighteenQuestionnaire = questionnaireIdData?.isOverEighteenQuestionnaire ?? true;
   const { attemptId, completeAttempt, entryPoint, startAttempt } = useQuestionnaireFunnelAttempt({
     explicitEntryPoint,
@@ -55,6 +75,8 @@ const QuestionnaireContainerV2: FunctionComponent<
     questionnaireId,
     universeId,
   });
+  const { mutateAsync: publishQuestionnaires, isPending: isAcceptingProposedQuestionnaire } =
+    usePublishQuestionnaires(universeId);
 
   const { isLoading: isQuestionnaireLoading, isError: isQuestionnaireError } = useQuestionnaire(
     questionnaireId,
@@ -81,6 +103,58 @@ const QuestionnaireContainerV2: FunctionComponent<
     });
   }, [startAttempt, host.scrollContainerId]);
 
+  const handleAcceptProposedQuestionnaire = useCallback(async () => {
+    if (!proposedMainQuestionnaireId || !proposedAdditionalQuestionnaireId) {
+      return;
+    }
+
+    try {
+      await publishQuestionnaires({
+        mainQuestionnaireId: proposedMainQuestionnaireId,
+        additionalQuestionnaireId: proposedAdditionalQuestionnaireId,
+        submissionState: 'Proposed',
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getModeratorAssistanceQueryKey(universeId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getDetailedGuidelinesV2QueryKey(universeId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getQuestionnairePublishStatusListQueryKey(universeId),
+        }),
+      ]);
+      showToastSuccess(false);
+    } catch {
+      showToastError(translate('Error.Unexpected'), translate('Message.PleaseTryAgain'));
+    }
+  }, [
+    proposedAdditionalQuestionnaireId,
+    proposedMainQuestionnaireId,
+    publishQuestionnaires,
+    queryClient,
+    showToastError,
+    showToastSuccess,
+    translate,
+    universeId,
+  ]);
+
+  const proposedSubmissionQuestionnaireIds = useMemo(() => {
+    if (
+      !hasSubmittedModeratorReview ||
+      !proposedMainQuestionnaireId ||
+      !proposedAdditionalQuestionnaireId
+    ) {
+      return undefined;
+    }
+
+    return {
+      mainQuestionnaireId: proposedMainQuestionnaireId,
+      additionalQuestionnaireId: proposedAdditionalQuestionnaireId,
+    };
+  }, [hasSubmittedModeratorReview, proposedAdditionalQuestionnaireId, proposedMainQuestionnaireId]);
+
   const handleCancelQuestionnaire = () => {
     setViewState(ViewState.Overview);
     setShowSubmissionSuccessAlert(false);
@@ -98,6 +172,7 @@ const QuestionnaireContainerV2: FunctionComponent<
     isSubmissionLoading ||
     isQuestionnaireLoading ||
     isDetailedGuidelinesLoading ||
+    isModeratorAssistanceLoading ||
     isMetadataStatusLoading ||
     isPublishStatusLoading ||
     !host.isHostReady
@@ -132,7 +207,12 @@ const QuestionnaireContainerV2: FunctionComponent<
       onStartQuestionnaire={handleStartQuestionnaire}
       showSubmissionSuccessAlert={showSubmissionSuccessAlert}
       onDismissSubmissionSuccessAlert={() => setShowSubmissionSuccessAlert(false)}
+      onAcceptProposedQuestionnaire={handleAcceptProposedQuestionnaire}
+      isAcceptingProposedQuestionnaire={isAcceptingProposedQuestionnaire}
       isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
+      enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
+      proposedSubmissionDate={moderatorAssistance?.submittedUtc}
+      proposedSubmissionQuestionnaireIds={proposedSubmissionQuestionnaireIds}
     />
   );
 };

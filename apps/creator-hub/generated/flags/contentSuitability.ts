@@ -12,3 +12,8 @@ export const questionnaireV2Q1Release = defineFlag({
     name: 'questionnaireV2Q1Release',
     defaultValue: false,
   });
+export const enableProposedIarcQuestionnaire = defineFlag({
+    namespace: 'content-suitability',
+    name: 'enableProposedIarcQuestionnaire',
+    defaultValue: false,
+  });

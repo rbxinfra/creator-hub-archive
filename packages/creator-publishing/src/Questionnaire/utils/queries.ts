@@ -1,7 +1,10 @@
 import type { UseMutationOptions } from '@tanstack/react-query';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { V1Beta1CreatorOverridesFromJSON } from '@rbx/client-experience-guidelines-service/v1';
-import type { ValidateResponseResponse } from '@rbx/client-experience-questionnaire/v1';
+import type {
+  Questionnaire as QuestionnaireV1,
+  ValidateResponseResponse,
+} from '@rbx/client-experience-questionnaire/v1';
 import {
   getUniverseAudienceReachQueryKey,
   pollAudienceReachUntilRated,
@@ -26,12 +29,14 @@ import { deepValidateQuestionnaire, validateAnswers } from './validationHelpers'
 
 interface PublishQuestionnairesRequest {
   mainQuestionnaireId: string;
-  additionalQuestionnaireId: string;
+  additionalQuestionnaireId?: string;
+  submissionState?: 'Uncommitted' | 'Committed' | 'Proposed';
 }
 
 interface PreviewMultiQuestionnaireRequest {
   questionnaireIds: string[];
   localeCode?: string | null;
+  submissionState?: 'Uncommitted' | 'Committed' | 'Proposed';
 }
 
 type TUseMutationOptions<D = unknown, T = void> = Omit<
@@ -211,12 +216,21 @@ export const useAdditionalQuestionnaire = (
     if (!qid) {
       return null;
     }
-    const response = await experienceQuestionnaireV2Client.getAdditionalQuestionnaire(
-      universeId,
-      localeCode,
-    );
-    if (response.questionnaire) {
-      return deepValidateQuestionnaire(response.questionnaire);
+    try {
+      const response = await experienceQuestionnaireV2Client.getAdditionalQuestionnaire(
+        universeId,
+        localeCode,
+      );
+      if (response.questionnaire) {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- preexisting and nontrivial to fix
+        return deepValidateQuestionnaire(response.questionnaire as QuestionnaireV1);
+      }
+    } catch (error) {
+      // The additional questionnaire is unavailable until the first IARC submission exists.
+      if (getResponseFromError(error)?.status === 409) {
+        return null;
+      }
+      throw error;
     }
     return null;
   };
@@ -291,16 +305,42 @@ export const usePreviewMultiQuestionnaireV2 = (
 ) => {
   return useMutation({
     mutationKey: ['experienceQuestionnaireV2', 'previewMultiQuestionnaire', universeId],
-    mutationFn: ({ questionnaireIds, localeCode }) => {
+    mutationFn: ({ questionnaireIds, localeCode, submissionState }) => {
       return experienceQuestionnaireV2Client.previewMultiQuestionnaire(
         {
           universeId,
           questionnaireIds,
+          submissionState,
         },
         localeCode ?? null,
       );
     },
     ...options,
+  });
+};
+
+export const getModeratorAssistanceQueryKey = (universeId: number) =>
+  ['experienceQuestionnaireV2', 'getModeratorAssistance', universeId] as const;
+
+export const useModeratorAssistance = (
+  universeId: number,
+  { enabled = true }: { enabled?: boolean } = {},
+) => {
+  return useQuery({
+    enabled,
+    queryKey: getModeratorAssistanceQueryKey(universeId),
+    queryFn: async () => {
+      try {
+        const response = await experienceQuestionnaireV2Client.getModeratorAssistance(universeId);
+        return response.review ?? null;
+      } catch (error) {
+        if (getResponseFromError(error)?.status === 404) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    retry,
   });
 };
 
@@ -314,7 +354,11 @@ export const usePublishQuestionnaires = (
       return experienceQuestionnaireV2Client.publish(
         {
           universeId,
-          questionnaireIds: [request.mainQuestionnaireId, request.additionalQuestionnaireId],
+          questionnaireIds: [
+            request.mainQuestionnaireId,
+            ...(request.additionalQuestionnaireId ? [request.additionalQuestionnaireId] : []),
+          ],
+          submissionState: request.submissionState,
         },
         null,
       );
@@ -370,9 +414,12 @@ export const useSaveCreatorOverrides = (universeId: number) => {
   });
 };
 
+export const getDetailedGuidelinesV2QueryKey = (universeId: number) =>
+  ['experienceGuidelinesService', 'getDetailedGuidelinesV2', universeId] as const;
+
 export const useDetailedGuidelinesV2 = (universeId: number) => {
   return useQuery({
-    queryKey: ['experienceGuidelinesService', 'getDetailedGuidelinesV2', universeId],
+    queryKey: getDetailedGuidelinesV2QueryKey(universeId),
     queryFn: async (): Promise<GetDetailedGuidelinesResponseV2 | null> => {
       try {
         return await experienceGuidelinesServiceApiClient.getDetailedGuidelinesV2(universeId);
@@ -388,9 +435,12 @@ export const useDetailedGuidelinesV2 = (universeId: number) => {
   });
 };
 
+export const getQuestionnairePublishStatusListQueryKey = (universeId: number) =>
+  ['experienceQuestionnaire', 'getQuestionnairePublishStatusList', universeId] as const;
+
 export const useQuestionnairePublishStatusList = (universeId: number) => {
   return useQuery({
-    queryKey: ['experienceQuestionnaire', 'getQuestionnairePublishStatusList', universeId],
+    queryKey: getQuestionnairePublishStatusListQueryKey(universeId),
     queryFn: async () => {
       try {
         return await experienceQuestionnaireClient.getQuestionnairePublishStatusList(universeId);
