@@ -7,6 +7,6 @@ const CommercePage: NextLayoutPage = () => {
 };
 
 CommercePage.getPageLayout = getCommercePageLayout;
-CommercePage.loggerConfig = { rosId: RosTeams.AdvertiserPublisherExperience };
+CommercePage.loggerConfig = { rosId: RosTeams.PublisherExperience };
 
 export default CommercePage;

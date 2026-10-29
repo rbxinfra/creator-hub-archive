@@ -17,6 +17,6 @@ Payouts.getPageLayout = (page) =>
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Payouts' />,
     financeRail: true,
   });
-Payouts.loggerConfig = { rosId: RosTeams.Organizations };
+Payouts.loggerConfig = { rosId: RosTeams.GameOperations };
 
 export default Payouts;

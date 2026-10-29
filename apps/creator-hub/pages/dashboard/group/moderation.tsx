@@ -18,6 +18,6 @@ GroupModeration.getPageLayout = (page) =>
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Moderation' />
     ),
   });
-GroupModeration.loggerConfig = { rosId: RosTeams.Organizations };
+GroupModeration.loggerConfig = { rosId: RosTeams.GameOperations };
 
 export default GroupModeration;

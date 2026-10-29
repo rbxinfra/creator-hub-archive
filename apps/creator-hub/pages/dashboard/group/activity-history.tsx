@@ -18,6 +18,6 @@ GroupActivityHistory.getPageLayout = (page) =>
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Label.ActivityHistory' />
     ),
   });
-GroupActivityHistory.loggerConfig = { rosId: RosTeams.Organizations };
+GroupActivityHistory.loggerConfig = { rosId: RosTeams.GameOperations };
 
 export default GroupActivityHistory;

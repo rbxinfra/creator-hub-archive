@@ -23,6 +23,6 @@ GroupProfile.getPageLayout = (page) => {
     </CreatorHubLayout>
   );
 };
-GroupProfile.loggerConfig = { rosId: RosTeams.Organizations };
+GroupProfile.loggerConfig = { rosId: RosTeams.GameOperations };
 
 export default GroupProfile;

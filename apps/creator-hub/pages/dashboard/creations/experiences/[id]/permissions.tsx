@@ -7,6 +7,6 @@ const Permissions: NextLayoutPage = () => {
 };
 
 Permissions.getPageLayout = getCreationsPageLayout;
-Permissions.loggerConfig = { rosId: RosTeams.Organizations };
+Permissions.loggerConfig = { rosId: RosTeams.GameOperations };
 
 export default Permissions;

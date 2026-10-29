@@ -16,6 +16,6 @@ GroupMembers.getPageLayout = (page) =>
   getOrganizationLayout(page, {
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Members' />,
   });
-GroupMembers.loggerConfig = { rosId: RosTeams.Organizations };
+GroupMembers.loggerConfig = { rosId: RosTeams.GameOperations };
 
 export default GroupMembers;

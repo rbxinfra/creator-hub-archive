@@ -3,14 +3,14 @@ import { Translate } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
 import GroupProfileContainer from '@modules/group/containers/GroupProfileContainer';
 import getOrganizationLayout from '@modules/group/layout/getOrganizationLayout';
-import ToolboxServiceApiProvider from '@modules/toolboxService/ToolboxServiceApiProvider';
+import ToolboxServiceApiProviderComponent from '@modules/toolboxService/ToolboxServiceApiProvider';
 
 const GroupProfile: NextLayoutPage = () => {
   return (
     <Authenticated>
-      <ToolboxServiceApiProvider>
+      <ToolboxServiceApiProviderComponent>
         <GroupProfileContainer />
-      </ToolboxServiceApiProvider>
+      </ToolboxServiceApiProviderComponent>
     </Authenticated>
   );
 };
@@ -21,6 +21,6 @@ GroupProfile.getPageLayout = (page) =>
       <Translate namespace='CreatorDashboard.PageTitles' translationKey='Heading.GroupProfile' />
     ),
   });
-GroupProfile.loggerConfig = { rosId: RosTeams.Organizations };
+GroupProfile.loggerConfig = { rosId: RosTeams.GameOperations };
 
 export default GroupProfile;

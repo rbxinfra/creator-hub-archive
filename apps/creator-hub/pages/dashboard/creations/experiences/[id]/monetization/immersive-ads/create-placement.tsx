@@ -8,6 +8,6 @@ const CreatePlacementPage: NextLayoutPage = () => {
 
 CreatePlacementPage.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { noNavigationItem: true });
-CreatePlacementPage.loggerConfig = { rosId: RosTeams.AdvertiserPublisherExperience };
+CreatePlacementPage.loggerConfig = { rosId: RosTeams.PublisherExperience };
 
 export default CreatePlacementPage;

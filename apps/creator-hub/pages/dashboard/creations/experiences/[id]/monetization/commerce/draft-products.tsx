@@ -10,6 +10,6 @@ const DraftProducts: NextLayoutPage = () => (
 );
 
 DraftProducts.getPageLayout = getCommercePageLayout;
-DraftProducts.loggerConfig = { rosId: RosTeams.AdvertiserPublisherExperience };
+DraftProducts.loggerConfig = { rosId: RosTeams.PublisherExperience };
 
 export default DraftProducts;

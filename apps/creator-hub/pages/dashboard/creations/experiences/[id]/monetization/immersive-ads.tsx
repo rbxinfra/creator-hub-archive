@@ -9,6 +9,6 @@ const MonetizationImmersiveAdsPage: NextLayoutPage = () => {
 
 MonetizationImmersiveAdsPage.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { navigationItem: analyticsImmersiveAdsNavigationItem });
-MonetizationImmersiveAdsPage.loggerConfig = { rosId: RosTeams.AdvertiserPublisherExperience };
+MonetizationImmersiveAdsPage.loggerConfig = { rosId: RosTeams.PublisherExperience };
 
 export default MonetizationImmersiveAdsPage;
