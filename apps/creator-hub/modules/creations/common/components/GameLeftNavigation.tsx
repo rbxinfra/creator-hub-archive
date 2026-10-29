@@ -31,6 +31,7 @@ import { useStudioEditPlaceLauncher } from '@modules/miscellaneous/hooks';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import useStudio from '@modules/miscellaneous/hooks/useStudio';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import Features from '@modules/navigation/leftNavigation/components/Features';
@@ -159,6 +160,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     showVideoServiceDashboardFlag,
   );
   const { params: gameAppealsParams } = useIXPParameters(IXPLayers.CreatorHubGameAppeals);
+  // games-api gives restricted games an ID of 0, so game appeals read permissions for the route's ID.
+  const { universeId: routeUniverseId } = useUniverseId();
+  const { data: gameAppealsPermissions } = useUniversePermissions(
+    gameAppealsParams.gameAppealsEnabled ? routeUniverseId : undefined,
+  );
   const { launch } = useStudioEditPlaceLauncher();
   const { data: eligibilityData } = useQuery({
     queryKey: ['coreContentBatchGetUniversePublishEligibility', gameDetails?.id ?? 0],
@@ -234,7 +240,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             canGetSelectEligibilityData,
             enableEnvironments: enableEnvironmentsReady && enableEnvironmentsValue,
             isGameAppealsEnabled: gameAppealsParams.gameAppealsEnabled ?? false,
-            isGroupOwnedGame: gameDetails?.creator?.type === 'Group',
+            canEditGame: gameAppealsPermissions?.canEdit ?? false,
           };
     const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
 
@@ -345,6 +351,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     enableEnvironmentsReady,
     enableEnvironmentsValue,
     gameAppealsParams.gameAppealsEnabled,
+    gameAppealsPermissions?.canEdit,
   ]);
 
   const activeFeature = useMemo(() => {
@@ -403,6 +410,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             )
           );
         })}
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- useStudio's dialog is always a fragment of Studio dialogs, never text */}
       {dialog}
     </>
   );

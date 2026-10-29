@@ -74,7 +74,7 @@ export type CreationsFeatureSettings = CreationsCustomSettings & {
   enableEnvironments: boolean;
   isEnhancedAntiCheatEnabled: boolean;
   isGameAppealsEnabled: boolean;
-  isGroupOwnedGame: boolean;
+  canEditGame: boolean;
 } & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'
@@ -761,7 +761,7 @@ const safetyCollaboratorsFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Safety',
 };
 
-// Game appeals are only for group-owned games so far.
+// CTS lets in only people with Edit on the game, on group-owned and user-owned games alike.
 const issuesAndAppealsFeature: Feature<CreationsFeatureSettings> = {
   key: 'issuesAndAppeals',
   nameKey: 'Heading.IssuesAndAppeals',
@@ -769,7 +769,7 @@ const issuesAndAppealsFeature: Feature<CreationsFeatureSettings> = {
   altMatchPaths: [/\/safety\/issues-and-appeals\/[^/]+$/],
   sectionTitleKey: 'Heading.Safety',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.isGameAppealsEnabled ?? false) && (settings?.isGroupOwnedGame ?? false),
+    (settings?.isGameAppealsEnabled ?? false) && (settings?.canEditGame ?? false),
 };
 
 // ============= V2 Nav Layout ========================================
