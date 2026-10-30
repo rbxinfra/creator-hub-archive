@@ -70,10 +70,10 @@ const Copy: Record<string, TranslationDescriptor> = {
     key: 'Description.RfiEmbeddingError',
     description: 'Guidance shown when embedded additional verification fails to load.',
   },
-  Exit: {
-    source: 'Exit',
-    key: 'Action.ExitKyc',
-    description: 'Button that exits identity verification.',
+  Cancel: {
+    source: 'Cancel',
+    key: 'Action.CancelWalletSetup',
+    description: 'Button that leaves Roblox Wallet setup and returns to the wallet landing page.',
   },
 };
 
@@ -335,7 +335,7 @@ const AirwallexOnboardingEmbed = ({
             </div>
           </div>
           <Button variant='Standard' size='Large' className='width-[168px]' onClick={onCancel}>
-            {translateDescriptor(Copy.Exit)}
+            {translateDescriptor(Copy.Cancel)}
           </Button>
         </div>
       </div>

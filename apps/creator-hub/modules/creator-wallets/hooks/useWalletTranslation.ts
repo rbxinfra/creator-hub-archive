@@ -22,17 +22,17 @@ export const useWalletTranslation = () => {
             'Button that returns to wallet setup.',
             translationKey('Action.BackToWalletSetup', TranslationNamespace.Wallet),
           );
+        case 'Action.CancelWalletSetup':
+          return tPendingTranslation(
+            'Cancel',
+            'Button that leaves Roblox Wallet setup and returns to the wallet landing page.',
+            translationKey('Action.CancelWalletSetup', TranslationNamespace.Wallet),
+          );
         case 'Action.ContinueWalletDraft':
           return tPendingTranslation(
             'Continue',
             'Button that resumes an unfinished Roblox Wallet application.',
             translationKey('Action.ContinueWalletDraft', TranslationNamespace.Wallet),
-          );
-        case 'Action.ExitKyc':
-          return tPendingTranslation(
-            'Exit',
-            'Button that exits identity verification.',
-            translationKey('Action.ExitKyc', TranslationNamespace.Wallet),
           );
         case 'Action.GetStartedWalletSetup':
           return tPendingTranslation(

@@ -28,10 +28,10 @@ const OnboardingPendingScreen = ({ email, onDone }: OnboardingPendingScreenProps
         'Review status details when no wallet contact email is available.',
         translationKey('Description.ApplicationReviewNoEmail', TranslationNamespace.Wallet),
       );
-  const doneLabel = tPendingTranslation(
-    'Done',
-    'Button that leaves the wallet application review screen.',
-    translationKey('Action.DoneApplicationReview', TranslationNamespace.Wallet),
+  const okLabel = tPendingTranslation(
+    'OK',
+    'Button that leaves the Roblox Wallet application submitted screen.',
+    translationKey('Action.WalletApplicationSubmittedOk', TranslationNamespace.Wallet),
   );
 
   if (!ready) {
@@ -58,7 +58,7 @@ const OnboardingPendingScreen = ({ email, onDone }: OnboardingPendingScreenProps
           </div>
         </div>
         <Button variant='Standard' size='Large' className='width-[168px]' onClick={onDone}>
-          {doneLabel}
+          {okLabel}
         </Button>
       </div>
     </div>

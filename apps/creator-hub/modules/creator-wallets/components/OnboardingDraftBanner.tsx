@@ -114,7 +114,7 @@ const OnboardingDraftBanner = ({
         {copy.inProgress}
       </ContextBanner>
       <Dialog
-        size='Medium'
+        size='Small'
         open={isDeleteDialogOpen}
         isModal
         hasCloseAffordance
@@ -122,10 +122,12 @@ const OnboardingDraftBanner = ({
         onOpenChange={handleOpenChange}>
         <DialogContent overlayClassName={dialogOverlayClassName}>
           <DialogBody>
-            <DialogTitle className='text-heading-small margin-top-none margin-bottom-medium padding-bottom-none padding-right-xxlarge'>
+            <DialogTitle className='text-heading-small margin-top-none margin-bottom-none padding-bottom-none padding-right-xxlarge'>
               {copy.dialogTitle}
             </DialogTitle>
-            <p className='text-body-medium content-default margin-none'>{copy.dialogBody}</p>
+            <p className='text-body-medium content-default margin-none padding-top-xxsmall'>
+              {copy.dialogBody}
+            </p>
             {deleteDraft.isError && (
               <p
                 role='alert'
@@ -134,17 +136,21 @@ const OnboardingDraftBanner = ({
               </p>
             )}
           </DialogBody>
-          <DialogFooter className='flex gap-small padding-top-large'>
+          <DialogFooter className='flex flex-col gap-small padding-top-none'>
             <Button
               variant='Alert'
               size='Medium'
-              className='fill'
+              className='width-full'
               isLoading={deleteDraft.isPending}
               isDisabled={deleteDraft.isPending}
               onClick={confirmDelete}>
               {copy.confirmDelete}
             </Button>
-            <Button variant='Standard' size='Medium' className='fill' onClick={closeDeleteDialog}>
+            <Button
+              variant='Standard'
+              size='Medium'
+              className='width-full'
+              onClick={closeDeleteDialog}>
               {copy.saveDraft}
             </Button>
           </DialogFooter>

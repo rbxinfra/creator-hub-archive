@@ -57,15 +57,18 @@ const ContinueApplicationDialog = ({
       body:
         formattedDraftDate === undefined
           ? tPendingTranslation(
-              'We found a saved draft. Would you like to continue with that one or start over?',
-              'Asks whether to resume an unfinished Roblox Wallet application or start a new one.',
-              translationKey('Description.ContinueWalletDraft', TranslationNamespace.Wallet),
+              'We found a saved draft. Continue with that one, or create a new application.',
+              'Asks whether to resume an unfinished Roblox Wallet application or create a new one.',
+              translationKey(
+                'Description.ContinueOrCreateWalletDraft',
+                TranslationNamespace.Wallet,
+              ),
             )
           : tPendingTranslation(
-              'We found a saved draft from {date}. Would you like to continue with that one or start over?',
-              'Asks whether to resume an unfinished Roblox Wallet application or start a new one. {date} is when the draft was last saved, for example "Oct 8, 2026".',
+              'We found a draft saved on {date}. Continue with that one, or create a new application.',
+              'Asks whether to resume an unfinished Roblox Wallet application or create a new one. {date} is when the draft was last saved, for example "Oct 8, 2026".',
               translationKey(
-                'Description.ContinueWalletDraftFromDate',
+                'Description.ContinueOrCreateWalletDraftFromDate',
                 TranslationNamespace.Wallet,
               ),
               { date: formattedDraftDate },
@@ -75,10 +78,10 @@ const ContinueApplicationDialog = ({
         'Button that resumes an unfinished Roblox Wallet application.',
         translationKey('Action.ContinueWalletDraft', TranslationNamespace.Wallet),
       ),
-      newApplication: tPendingTranslation(
-        'New application',
+      createNewApplication: tPendingTranslation(
+        'Create new application',
         'Button that discards an unfinished Roblox Wallet application and starts a new one.',
-        translationKey('Action.NewWalletApplication', TranslationNamespace.Wallet),
+        translationKey('Action.CreateNewWalletApplication', TranslationNamespace.Wallet),
       ),
       close: tPendingTranslation(
         'Close',
@@ -138,11 +141,11 @@ const ContinueApplicationDialog = ({
             </p>
           )}
         </DialogBody>
-        <DialogFooter className='flex gap-small padding-top-large'>
+        <DialogFooter className='flex flex-col gap-small padding-top-large'>
           <Button
             variant='Emphasis'
             size='Medium'
-            className='fill'
+            className='width-full'
             isDisabled={deleteDraft.isPending}
             onClick={handleContinue}>
             {copy.continue}
@@ -150,11 +153,11 @@ const ContinueApplicationDialog = ({
           <Button
             variant='Standard'
             size='Medium'
-            className='fill'
+            className='width-full'
             isLoading={deleteDraft.isPending}
             isDisabled={deleteDraft.isPending}
             onClick={handleStartNewApplication}>
-            {copy.newApplication}
+            {copy.createNewApplication}
           </Button>
         </DialogFooter>
       </DialogContent>

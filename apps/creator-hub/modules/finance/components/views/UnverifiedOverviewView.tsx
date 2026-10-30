@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Button, Card, Icon, Skeleton } from '@rbx/foundation-ui';
+import { Button, Card, Link as FoundationLink, Icon, Skeleton } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -133,9 +133,9 @@ const UnverifiedOverviewView: React.FC = () => {
                     href={RobloxWalletRoute}
                     className='flex items-center justify-center text-align-x-center [text-decoration:none]'>
                     {tPendingTranslation(
-                      'Set up',
-                      'Button that starts Roblox Wallet setup.',
-                      translationKey('Action.OpenWalletSetup', TranslationNamespace.Wallet),
+                      'Get started',
+                      'Button that starts or resumes Roblox Wallet setup.',
+                      translationKey('Action.GetStartedWalletSetup', TranslationNamespace.Wallet),
                     )}
                   </Link>
                 </Button>
@@ -209,15 +209,15 @@ const UnverifiedOverviewView: React.FC = () => {
               )}
             </span>
           </div>
-          <Button asChild variant='Standard' size='Medium'>
-            <Link href={RobloxWalletRoute}>
+          <FoundationLink asChild color='Emphasis' underline='always'>
+            <Link href={RobloxWalletRoute} className='text-label-medium'>
               {tPendingTranslation(
                 'Learn more',
                 'Button that opens more information about Roblox Wallet.',
                 translationKey('Action.LearnMoreWalletOverview', TranslationNamespace.Wallet),
               )}
             </Link>
-          </Button>
+          </FoundationLink>
         </div>
       </Card>
     </div>

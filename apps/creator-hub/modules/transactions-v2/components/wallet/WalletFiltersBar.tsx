@@ -327,9 +327,9 @@ const WalletFiltersBar: FC<WalletFiltersBarProps> = ({
   const datePickerLabels = useMemo(
     () => ({
       apply: tPendingTranslation(
-        'Apply',
-        'Apply wallet transaction date range',
-        translationKey('Action.ApplyDate', TranslationNamespace.Wallet),
+        'OK',
+        'Action to apply transaction filters',
+        translationKey('Action.Ok', TranslationNamespace.Wallet),
       ),
       cancel: tPendingTranslation(
         'Cancel',
