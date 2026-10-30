@@ -202,6 +202,8 @@ const GenericRAQIV2TimeComparatorColumnChart: FC<
       isResponseFailed,
       isUserForbidden,
       clientCacheStatus,
+      // This chart already tracks its TanStack fetches independently of the adapter flag.
+      requestPath: 'query' as const,
       requestIdentity: semanticRequestIdentity,
     };
   }, [

@@ -255,6 +255,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     isUserForbidden,
     error,
     getClientCacheStatus,
+    requestPath,
     requestIdentity,
     requestVersion,
     resolvedOptions,
@@ -279,6 +280,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
       isUserForbidden,
       error,
       getClientCacheStatus,
+      requestPath,
       requestIdentity,
       requestVersion,
     };
@@ -288,6 +290,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     isUserForbidden,
     error,
     getClientCacheStatus,
+    requestPath,
     requestIdentity,
     requestVersion,
   ]);

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useInsertionEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { uuidService } from '@rbx/core';
 import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { TRawImpressionEvent, UnifiedLogger } from '@rbx/unified-logger';
@@ -17,6 +17,7 @@ import {
 } from '../types/ComputedMetric';
 import getExpectedChartDataPoints from '../utils/getExpectedChartDataPoints';
 import type { ChartLoadComparisonOptions } from '../utils/getExpectedChartDataPoints';
+import type { RAQIV2RequestPath } from './useRAQIV2Request';
 
 export type ChartLoadRequestStatus = {
   isDataLoading: boolean;
@@ -27,6 +28,7 @@ export type ChartLoadRequestStatus = {
   isClassificationReady?: boolean;
   isRequestInFlight?: boolean;
   clientCacheStatus?: ClientCacheStatus;
+  requestPath?: RAQIV2RequestPath;
   getClientCacheStatus?: () => ClientCacheStatus | undefined;
   requestIdentity?: object | string;
   requestVersion?: number;
@@ -51,12 +53,16 @@ export type ChartDependencyStatus =
 export type ChartRenderStatus = Pick<
   ChartLoadRequestStatus,
   | 'clientCacheStatus'
+  | 'requestPath'
   | 'getClientCacheStatus'
   | 'hasNoData'
   | 'isClassificationReady'
   | 'isDataLoading'
   | 'isResponseFailed'
   | 'isUserForbidden'
+  | 'isRequestInFlight'
+  | 'requestIdentity'
+  | 'requestVersion'
 >;
 
 export type ChartLoadTelemetryBundle = {
@@ -99,15 +105,17 @@ const getErrorType = (error?: Error | null): string | undefined => {
   return KnownErrorTypes.has(error.name) ? error.name : 'other';
 };
 
-const isSuccessfulChartRender = ({
+export const isSuccessfulChartRender = ({
   isClassificationReady = true,
   isDataLoading,
+  isRequestInFlight,
   isResponseFailed,
   isUserForbidden,
   hasNoData,
 }: ChartRenderStatus): boolean =>
   isClassificationReady &&
   !isDataLoading &&
+  !isRequestInFlight &&
   !isResponseFailed &&
   !isUserForbidden &&
   hasNoData === false;
@@ -123,6 +131,7 @@ type ChartLoadAttempt = {
   timeInterval?: string;
   expectedDataPoints: number;
   clientCacheStatus?: ClientCacheStatus;
+  requestPath?: RAQIV2RequestPath;
 };
 
 const getFlagGatedLoggerState = (unifiedLogger: UnifiedLogger): FlagGatedLoggerState => {
@@ -261,7 +270,7 @@ const useChartLoadTelemetry = ({
   );
   const attemptMetadataRef = useRef(attemptMetadata);
 
-  useLayoutEffect(() => {
+  useInsertionEffect(() => {
     attemptMetadataRef.current = attemptMetadata;
   }, [attemptMetadata]);
 
@@ -290,7 +299,8 @@ const useChartLoadTelemetry = ({
     [clearDependencyTimeout],
   );
 
-  useLayoutEffect(() => {
+  // Initialize before Highcharts can report a render from a descendant layout effect.
+  useInsertionEffect(() => {
     const committedAt = performance.now();
     domCommittedAt.current = committedAt;
     beginAttempt(committedAt);
@@ -335,6 +345,7 @@ const useChartLoadTelemetry = ({
           ...(attempt.clientCacheStatus === undefined
             ? {}
             : { clientCacheStatus: attempt.clientCacheStatus }),
+          ...(attempt.requestPath === undefined ? {} : { requestPath: attempt.requestPath }),
           ...(options?.blockedOn === undefined ? {} : { blockedOn: options.blockedOn }),
           ...(errorType === undefined ? {} : { errorType }),
         },
@@ -360,28 +371,6 @@ const useChartLoadTelemetry = ({
       }, ChartDependencyTimeoutMilliseconds);
     },
     [clearDependencyTimeout, emitTerminalEvent],
-  );
-
-  const completeChartRender = useCallback(
-    (status: ChartRenderStatus, target = DefaultRenderTarget) => {
-      if (!isSuccessfulChartRender(status)) {
-        return;
-      }
-      const clientCacheStatus = status.clientCacheStatus ?? status.getClientCacheStatus?.();
-      if (clientCacheStatus !== undefined && currentAttempt.current !== undefined) {
-        currentAttempt.current.clientCacheStatus = clientCacheStatus;
-      }
-      renderedTargets.current.add(target);
-      if (renderedTargets.current.size < requiredRenderTargetCount) {
-        return;
-      }
-      hasHighchartsRendered.current = true;
-      clearDependencyTimeout();
-      if (hasSuccessfulRequestResult.current) {
-        emitTerminalEvent('success');
-      }
-    },
-    [clearDependencyTimeout, emitTerminalEvent, requiredRenderTargetCount],
   );
 
   const handleChartDependencyStatus = useCallback(
@@ -425,6 +414,7 @@ const useChartLoadTelemetry = ({
       isClassificationReady = true,
       isRequestInFlight = isDataLoading,
       clientCacheStatus,
+      requestPath,
       getClientCacheStatus,
       requestIdentity,
       requestVersion,
@@ -474,6 +464,9 @@ const useChartLoadTelemetry = ({
         beginAttempt();
       }
       lastSeenDataLoading.current = isRequestInFlight;
+      if (requestPath !== undefined && currentAttempt.current !== undefined) {
+        currentAttempt.current.requestPath = requestPath;
+      }
       const resolvedClientCacheStatus = clientCacheStatus ?? getClientCacheStatus?.();
       if (resolvedClientCacheStatus !== undefined && currentAttempt.current !== undefined) {
         currentAttempt.current.clientCacheStatus = resolvedClientCacheStatus;
@@ -511,7 +504,41 @@ const useChartLoadTelemetry = ({
     [beginAttempt, clearDependencyTimeout, emitTerminalEvent, startDependencyTimeout],
   );
 
-  useLayoutEffect(() => {
+  const completeChartRender = useCallback(
+    (status: ChartRenderStatus, target = DefaultRenderTarget) => {
+      if (!isSuccessfulChartRender(status)) {
+        return;
+      }
+      // A cached result can paint before the chart's passive request effect. Adopt its
+      // identity/version first so that effect cannot reset this completed render.
+      handleRAQIV2RequestResult(status);
+      const clientCacheStatus = status.clientCacheStatus ?? status.getClientCacheStatus?.();
+      if (clientCacheStatus !== undefined && currentAttempt.current !== undefined) {
+        currentAttempt.current.clientCacheStatus = clientCacheStatus;
+      }
+      renderedTargets.current.add(target);
+      if (renderedTargets.current.size < requiredRenderTargetCount) {
+        return;
+      }
+      hasHighchartsRendered.current = true;
+      clearDependencyTimeout();
+      if (hasSuccessfulRequestResult.current) {
+        emitTerminalEvent('success');
+      }
+    },
+    [
+      clearDependencyTimeout,
+      emitTerminalEvent,
+      handleRAQIV2RequestResult,
+      requiredRenderTargetCount,
+    ],
+  );
+
+  // Pair cleanup with the insertion-effect attempt setup. Strict Mode replays layout effects,
+  // but not insertion effects: a layout cleanup would end an attempt without restarting it.
+  // Keep both effects limited to refs and telemetry; refs are not attached yet, and insertion
+  // effects cannot schedule state updates or read the DOM.
+  useInsertionEffect(() => {
     return () => {
       emitTerminalEventRef.current('unmountWhilePending');
     };

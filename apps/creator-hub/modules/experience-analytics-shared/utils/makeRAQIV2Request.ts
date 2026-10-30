@@ -118,13 +118,25 @@ type RAQIV2QueryResultWithComparison = {
   comparisonResult?: RAQIV2QueryResult;
 };
 
-const catchRequestFail = async <T>(promise: Promise<T>): Promise<T | null> =>
-  promise.catch(() => null);
+const catchRequestFail = async <T>(
+  promise: Promise<T>,
+  onPartialFailure?: () => void,
+): Promise<T | null> =>
+  promise.catch(() => {
+    onPartialFailure?.();
+    return null;
+  });
 
-type CombinedAPIClientWrapper = {
+export type RAQIV2CombinedAPIClientWrapper = {
   platformGatewayRAQIClient: AnalyticsQueryGatewayClientWrapper;
 };
-export type { CombinedAPIClientWrapper as RAQIV2CombinedAPIClientWrapper };
+
+type RAQIV2RequestExecutionOptions = {
+  /** Optional enrichment failed; keep the primary data but allow recovery on the next fetch. */
+  onPartialFailure?: () => void;
+};
+
+type CombinedAPIClientWrapper = RAQIV2CombinedAPIClientWrapper & RAQIV2RequestExecutionOptions;
 
 export type RAQIV2PeriodSummary = AnalyticsQueryGatewayPeriodSummary;
 export type RAQIV2PeriodSummaryMethod = AnalyticsQueryGatewayPeriodSummaryMethod;
@@ -187,7 +199,10 @@ export const fetchMetricMetadata = async (
   clients: CombinedAPIClientWrapper,
   request: RAQIV2GetMetricMetadataRequest,
 ): Promise<RAQIV2MetricMetadataResult | null> => {
-  return catchRequestFail(clients.platformGatewayRAQIClient.getMetricMetadata(request));
+  return catchRequestFail(
+    clients.platformGatewayRAQIClient.getMetricMetadata(request),
+    clients.onPartialFailure,
+  );
 };
 
 const getRequestWithMetric = (
@@ -222,7 +237,7 @@ const fetchSeparateComparisonSeries = async (
 
   const result = await Promise.all([
     makeQuery(clients, apiRequest),
-    catchRequestFail(makeQuery(clients, comparisonRequest)),
+    catchRequestFail(makeQuery(clients, comparisonRequest), clients.onPartialFailure),
   ]);
   return {
     result: result[0] ?? null,
@@ -1263,6 +1278,7 @@ const buildTotalRequestIfNecessary = (
           clients,
           options.fetchComparison,
         ),
+        clients.onPartialFailure,
       )
     : undefined;
 };
@@ -1478,6 +1494,7 @@ const executeAceDagComparison = async (
   ) => Promise<RAQIV2QueryResponses>,
   baseTimeSpec: ExactRAQIV2UIQueryRequest<RAQIV2UIQueryRequest>['timeSpec'],
   comparison: FetchComparisonOptions | undefined,
+  onPartialFailure?: () => void,
 ): Promise<RAQIV2QueryResponses> => {
   if (comparison === undefined) {
     return executeForTimeSpec(baseTimeSpec);
@@ -1499,7 +1516,7 @@ const executeAceDagComparison = async (
       };
       const [primary, comparisonResult] = await Promise.all([
         executeForTimeSpec(baseTimeSpec),
-        catchRequestFail(executeForTimeSpec(comparisonTimeSpec)),
+        catchRequestFail(executeForTimeSpec(comparisonTimeSpec), onPartialFailure),
       ]);
       return {
         ...primary,
@@ -1518,7 +1535,7 @@ const executeAceDagComparison = async (
         };
         const [primary, comparisonResult] = await Promise.all([
           executeForTimeSpec(baseTimeSpec),
-          catchRequestFail(executeForTimeSpec(comparisonTimeSpec)),
+          catchRequestFail(executeForTimeSpec(comparisonTimeSpec), onPartialFailure),
         ]);
         return {
           ...primary,
@@ -1655,6 +1672,7 @@ const makeComputedMetricRequest = async ({
     : [];
   return executeWithPeriodSummaries({
     client: clients.platformGatewayRAQIClient,
+    onPartialFailure: clients.onPartialFailure,
     plan: periodSummaryMetric
       ? {
           request: {
@@ -1672,6 +1690,7 @@ const makeComputedMetricRequest = async ({
         executeForTimeSpec,
         snappedTimeSpec,
         comparison,
+        clients.onPartialFailure,
       );
       return fanoutInfo
         ? normalizeVariantBreakdownValues(responses, buildVariantDisplayMap([fanoutInfo]))
@@ -1781,6 +1800,7 @@ const makeStandardMetricVariantFanoutRequest = async ({
     executeForTimeSpec,
     snappedRequestBase.timeSpec,
     comparison,
+    clients.onPartialFailure,
   );
   return normalizeVariantBreakdownValues(responses, variantDisplayMap);
 };
@@ -1837,9 +1857,12 @@ const resolveAtomicMetricFilters = (
 
 const makeRAQIV2Request = async (
   queryRequest: RAQIV2UIQueryRequest,
-  clients: CombinedAPIClientWrapper,
+  requestClients: RAQIV2CombinedAPIClientWrapper,
   options: MakeRAQIV2RequestOptions = {},
+  executionOptions: RAQIV2RequestExecutionOptions = {},
 ): Promise<RAQIV2QueryResponses> => {
+  // Per-execution notifications stay out of resolved options and semantic cache keys.
+  const clients: CombinedAPIClientWrapper = { ...requestClients, ...executionOptions };
   const {
     metric: givenMetric,
     breakdown: givenBreakdown,
@@ -1966,6 +1989,7 @@ const makeRAQIV2Request = async (
     metricFanoutPseudoBreakdown.length === 0;
   return executeWithPeriodSummaries({
     client: clients.platformGatewayRAQIClient,
+    onPartialFailure: clients.onPartialFailure,
     plan: fetchPeriodSummaryForRequest
       ? { request: snappedRequestBase, metric: metricForTotalSeries, comparison: fetchComparison }
       : undefined,

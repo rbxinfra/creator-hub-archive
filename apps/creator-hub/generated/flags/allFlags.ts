@@ -703,6 +703,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isRaqiv2RequestQueryEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isRaqiv2RequestQueryEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorBusinessFlags.isRevenueShareAgreementsEnabled,
       metadata: {
         namespace: 'creator-business',

@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import { getCurrentDate, subMinutes } from '@modules/charts-generic/utils/dateUtils';
 import { ChartResourceType } from '@modules/clients/analytics/analyticsRAQIShared';
-import type { TUseApiRequestResponse } from '@modules/experience-analytics-shared/hooks/useApiRequest';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
+import type { RAQIV2RequestResult } from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
 import type { RAQIV2UIQueryRequest } from '@modules/experience-analytics-shared/types/RAQIV2UIQueryRequest';
-import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { getAlertGranularityStepMinutes } from '../constants/alertFormConstants';
 import type { AnalyticsAlertDetail } from '../constants/types';
 
@@ -29,7 +28,7 @@ const METRIC_STATS_OFFSET_MINUTES = 2;
  */
 export default function useAnalyticsAlertCurrentValueQuery(
   alert: AnalyticsAlertDetail,
-): TUseApiRequestResponse<RAQIV2QueryResponses> {
+): RAQIV2RequestResult {
   const { universeId, metric, filter, breakdown, granularity } = alert;
   const stepMinutes = getAlertGranularityStepMinutes(granularity);
 

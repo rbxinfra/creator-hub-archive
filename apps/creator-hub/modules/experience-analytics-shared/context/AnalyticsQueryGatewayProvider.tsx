@@ -3,6 +3,7 @@
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { AnalyticsQueryGatewayAPIApi } from '@rbx/client-analytics-query-gateway/v1';
 import { RAQIV2WithPollingDefaults } from '@modules/clients/analytics';
 import type {
@@ -169,7 +170,88 @@ const getMetricMetadataQueryKey = (request: AnalyticsQueryGatewayGetMetricMetada
   return JSON.stringify(metrics.sort());
 };
 
-const noStale = { staleTime: Infinity };
+/** Shares gateway calls independently of the composed chart request's options. */
+export const createCachedAnalyticsQueryGatewayClient = (
+  uncached: AnalyticsQueryGatewayClientWrapper,
+  tanstackCache: QueryClient,
+  {
+    staleTime = Infinity,
+    gcTime,
+    forceRefresh = false,
+    onDataUpdatedAt,
+  }: {
+    staleTime?: number;
+    gcTime?: number;
+    forceRefresh?: boolean;
+    onDataUpdatedAt?: (updatedAt: number) => void;
+  } = {},
+): AnalyticsQueryGatewayClientWrapper => {
+  // A refresh reloads only keys this request uses; other charts keep their data.
+  const cacheOptions = {
+    staleTime: forceRefresh ? 0 : staleTime,
+    ...(gcTime === undefined ? {} : { gcTime }),
+    // The query path owns retries. Keep the legacy client's existing defaults.
+    ...(staleTime === Infinity ? {} : { retry: false as const }),
+  };
+  const fetchCached = async <T,>(queryKey: unknown[], queryFn: () => Promise<T>): Promise<T> => {
+    const data = await tanstackCache.fetchQuery({ queryKey, queryFn, ...cacheOptions });
+    const state = tanstackCache.getQueryState(queryKey);
+    if (state) {
+      onDataUpdatedAt?.(state.dataUpdatedAt);
+    }
+    return data;
+  };
+  const query = async (queryRequest: AnalyticsQueryGatewayAPIQueryRequest) => {
+    const queryKey = ['analytics-query-gateway', 'query', getQueryKey(queryRequest)];
+    const makeRequest = () => uncached.query(queryRequest);
+    return fetchCached(queryKey, makeRequest);
+  };
+  const getDimensionValues = async (request: AnalyticsQueryGatewayGetDimensionValuesRequest) => {
+    const queryKey = [
+      'analytics-query-gateway',
+      'getDimension',
+      getDimensionValuesQueryKey(request),
+    ];
+    const makeRequest = () => uncached.getDimensionValues(request);
+    return fetchCached(queryKey, makeRequest);
+  };
+  const getPeriodSummary = async (request: AnalyticsQueryGatewayAPIQueryRequest) => {
+    const queryKey = ['analytics-query-gateway', 'periodSummary', getQueryKey(request)];
+    const makeRequest = async () => (await uncached.getPeriodSummary?.(request)) ?? null;
+    const result = await fetchCached(queryKey, makeRequest);
+    return result ?? undefined;
+  };
+  const getMetricMetadata = async (request: AnalyticsQueryGatewayGetMetricMetadataRequest) => {
+    const queryKey = [
+      'analytics-query-gateway',
+      'getMetricMetadata',
+      getMetricMetadataQueryKey(request),
+    ];
+    const makeRequest = () => uncached.getMetricMetadata(request);
+    return fetchCached(queryKey, makeRequest);
+  };
+  const getStatusConfig = async (request: AnalyticsQueryGatewayGetStatusConfigRequest) => {
+    const queryKey = ['analytics-query-gateway', 'getStatusConfig', request.universeId];
+    const makeRequest = () => uncached.getStatusConfig(request);
+    return fetchCached(queryKey, makeRequest);
+  };
+  const executeDag = async (request: AnalyticsQueryGatewayExecuteDagRequest) => {
+    return uncached.executeDag(request);
+  };
+  const validateDag = async (request: AnalyticsQueryGatewayValidateDagRequest) => {
+    return uncached.validateDag(request);
+  };
+  return {
+    query,
+    getPeriodSummary,
+    getDimensionValues,
+    getMetricMetadata,
+    getStatusConfig,
+    executeDag,
+    validateDag,
+  };
+};
+
 const AnalyticsQueryGatewayProvider: FC<
   React.PropsWithChildren<{ api?: AnalyticsQueryGatewayAPIApi }>
 > = ({ children, api }) => {
@@ -181,77 +263,10 @@ const AnalyticsQueryGatewayProvider: FC<
   );
 
   const tanstackCache = useQueryClient();
-  const cached: AnalyticsQueryGatewayClientWrapper = useMemo(() => {
-    const query = async (queryRequest: AnalyticsQueryGatewayAPIQueryRequest) => {
-      const queryKey = ['analytics-query-gateway', 'query', getQueryKey(queryRequest)];
-      const makeRequest = () => uncached.query(queryRequest);
-      return tanstackCache.fetchQuery({
-        queryKey,
-        queryFn: makeRequest,
-        ...noStale,
-      });
-    };
-    const getDimensionValues = async (request: AnalyticsQueryGatewayGetDimensionValuesRequest) => {
-      const queryKey = [
-        'analytics-query-gateway',
-        'getDimension',
-        getDimensionValuesQueryKey(request),
-      ];
-      const makeRequest = () => uncached.getDimensionValues(request);
-      return tanstackCache.fetchQuery({
-        queryKey,
-        queryFn: makeRequest,
-        ...noStale,
-      });
-    };
-    const getPeriodSummary = async (request: AnalyticsQueryGatewayAPIQueryRequest) => {
-      const queryKey = ['analytics-query-gateway', 'periodSummary', getQueryKey(request)];
-      const makeRequest = async () => (await uncached.getPeriodSummary?.(request)) ?? null;
-      const result = await tanstackCache.fetchQuery({
-        queryKey,
-        queryFn: makeRequest,
-        ...noStale,
-      });
-      return result ?? undefined;
-    };
-    const getMetricMetadata = async (request: AnalyticsQueryGatewayGetMetricMetadataRequest) => {
-      const queryKey = [
-        'analytics-query-gateway',
-        'getMetricMetadata',
-        getMetricMetadataQueryKey(request),
-      ];
-      const makeRequest = () => uncached.getMetricMetadata(request);
-      return tanstackCache.fetchQuery({
-        queryKey,
-        queryFn: makeRequest,
-        ...noStale,
-      });
-    };
-    const getStatusConfig = async (request: AnalyticsQueryGatewayGetStatusConfigRequest) => {
-      const queryKey = ['analytics-query-gateway', 'getStatusConfig', request.universeId];
-      const makeRequest = () => uncached.getStatusConfig(request);
-      return tanstackCache.fetchQuery({
-        queryKey,
-        queryFn: makeRequest,
-        ...noStale,
-      });
-    };
-    const executeDag = async (request: AnalyticsQueryGatewayExecuteDagRequest) => {
-      return uncached.executeDag(request);
-    };
-    const validateDag = async (request: AnalyticsQueryGatewayValidateDagRequest) => {
-      return uncached.validateDag(request);
-    };
-    return {
-      query,
-      getPeriodSummary,
-      getDimensionValues,
-      getMetricMetadata,
-      getStatusConfig,
-      executeDag,
-      validateDag,
-    };
-  }, [tanstackCache, uncached]);
+  const cached = useMemo(
+    () => createCachedAnalyticsQueryGatewayClient(uncached, tanstackCache),
+    [tanstackCache, uncached],
+  );
 
   const createCacheTrackedClient = useCallback((): CacheTrackedAnalyticsQueryGatewayClient => {
     const cacheAccesses: Array<Exclude<ClientCacheStatus, 'mixed' | 'disabled'>> = [];

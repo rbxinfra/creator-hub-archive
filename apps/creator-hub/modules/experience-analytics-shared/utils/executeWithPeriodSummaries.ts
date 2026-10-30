@@ -14,6 +14,7 @@ export type PeriodSummaryPlan = {
 const fetchPeriodSummaries = async (
   { request, metric, comparison }: PeriodSummaryPlan,
   client: Pick<AnalyticsQueryGatewayClientWrapper, 'getPeriodSummary'>,
+  onPartialFailure?: () => void,
 ): Promise<Pick<RAQIV2QueryResponses, 'periodSummary' | 'comparisonPeriodSummary'>> => {
   const { timeSpec, ...requestBase } = request;
   const summaryRequest = {
@@ -37,6 +38,7 @@ const fetchPeriodSummaries = async (
     try {
       return await client.getPeriodSummary?.(query);
     } catch {
+      onPartialFailure?.();
       return null;
     }
   };
@@ -58,12 +60,16 @@ export const executeWithPeriodSummaries = async ({
   plan,
   client,
   execute,
+  onPartialFailure,
 }: {
   plan?: PeriodSummaryPlan;
   client: Pick<AnalyticsQueryGatewayClientWrapper, 'getPeriodSummary'>;
   execute: () => Promise<RAQIV2QueryResponses>;
+  onPartialFailure?: () => void;
 }): Promise<RAQIV2QueryResponses> => {
-  const summaries = plan ? fetchPeriodSummaries(plan, client) : Promise.resolve(undefined);
+  const summaries = plan
+    ? fetchPeriodSummaries(plan, client, onPartialFailure)
+    : Promise.resolve(undefined);
   const [responses, periodSummaries] = await Promise.all([execute(), summaries]);
   return periodSummaries ? { ...responses, ...periodSummaries } : responses;
 };

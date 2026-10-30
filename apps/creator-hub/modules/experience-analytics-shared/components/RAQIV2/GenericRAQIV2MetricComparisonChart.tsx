@@ -186,6 +186,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
       requestIdentity,
       requestVersion,
       getClientCacheStatus,
+      requestPath: 'legacy' as const,
     }),
     [
       isDataLoading,
