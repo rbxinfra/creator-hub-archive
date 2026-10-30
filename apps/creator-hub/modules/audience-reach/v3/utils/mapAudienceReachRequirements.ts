@@ -211,6 +211,11 @@ const mapHighlyEngagedPlayers = (
     noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedPending) ||
     noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedCompleted);
   const players = reach.highlyEngagedPlayers;
+  // Status lags the count on the row. Promotion runs hourly.
+  const countMeetsTrigger =
+    !isRated16Plus(reach, isContentMayVary) &&
+    players.thresholdTrigger > 0 &&
+    (players.engagedPlayersCount ?? 0) >= players.thresholdTrigger;
   let state: THighlyEngagedPlayersRequirement['state'];
   let destination: TAudienceReachDestination | undefined;
 
@@ -227,7 +232,7 @@ const mapHighlyEngagedPlayers = (
       !isEngagementThresholdPending(reach, noticeKeys, isContentMayVary))
   ) {
     state = 'Exempt';
-  } else if (players.status === HighlyEngagedPlayersStatusEnum.Eligible) {
+  } else if (players.status === HighlyEngagedPlayersStatusEnum.Eligible || countMeetsTrigger) {
     state = 'Complete';
   } else {
     state = 'Incomplete';
