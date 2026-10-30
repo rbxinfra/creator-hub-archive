@@ -54,7 +54,7 @@ const instagramLink: TIconLink = {
 };
 
 export const youTubeLink: TIconLink = {
-  path: 'https://www.youtube.com/Roblox',
+  path: 'https://www.youtube.com/@RobloxCreators',
   title: 'YouTube',
   icon: YouTubeIcon,
 };

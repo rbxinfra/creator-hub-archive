@@ -11,6 +11,9 @@ const DEFAULT_FOOTER_BEHAVIOR: TFooterBehavior = {
   showGermanyOnlyLink: false,
 };
 
+// String enum members stay their own type in comparisons, so widen this one to string.
+const germanLocaleCode: string = Locale.German;
+
 export default function useFooterBehavior(): Required<TFooterBehavior> {
   const { currentProduct } = useNavigationConfigs();
   const { Dashboard, Roblox } = useProductUrls();
@@ -28,7 +31,7 @@ export default function useFooterBehavior(): Required<TFooterBehavior> {
   return useMemo(() => {
     const isDocSite = ['Documentation', 'Assistant'].includes(currentProduct);
     const settingsLink = isDocSite ? Dashboard.creatorSettings : Roblox.accountSettings;
-    const youTubeLink = isDocSite ? 'https://www.youtube.com/@RobloxLearn' : youTubeDetails.path;
+    const youTubeLink = youTubeDetails.path;
 
     if (isBehaviorError && isLocalError) {
       return { showGermanyOnlyLink: true, youTubeLink, settingsLink };
@@ -44,7 +47,7 @@ export default function useFooterBehavior(): Required<TFooterBehavior> {
         settingsLink,
         youTubeLink,
         showGermanyOnlyLink:
-          typeof robloxLocale !== 'undefined' && toLocaleCode(robloxLocale) === Locale.German,
+          typeof robloxLocale !== 'undefined' && toLocaleCode(robloxLocale) === germanLocaleCode,
       };
     }
 

@@ -57,7 +57,7 @@ const instagramLink: TLink = {
   title: 'Label.Instagram',
 };
 const youTubeLink: TLink = {
-  path: 'https://www.youtube.com/Roblox',
+  path: 'https://www.youtube.com/@RobloxCreators',
   title: 'Label.YouTube',
 };
 const companyLinks: TLink[] = [
