@@ -51,7 +51,7 @@ const ServiceConfigurationForm: FunctionComponent<
   const confirmResetServiceLimitDialog = useMemo(
     () =>
       buildConfirmResetDialog({
-        translate: translate as (key: ReturnType<typeof translationKey>) => string,
+        translate,
         onConfirm: () => {
           setValue(
             `unlockConfiguration.${serviceIndex}.resourceConfigurations.${index[0]}.isUnlocked`,
@@ -141,7 +141,7 @@ const ServiceConfigurationForm: FunctionComponent<
               name={`unlockConfiguration.${serviceIndex}.resourceConfigurations.${index[0]}`}
               control={control}
               render={({ field: resourceItem }) => (
-                <>
+                <span className='[display:contents]'>
                   {translateHTML(
                     translationKey(
                       resourceIdToUnlockTranslationKeys[resourceItem.value.resourceId].description,
@@ -150,7 +150,7 @@ const ServiceConfigurationForm: FunctionComponent<
                     pricingLinkTags(),
                     { unitCost: resourceItem.value.unitCost },
                   )}
-                </>
+                </span>
               )}
             />
           );

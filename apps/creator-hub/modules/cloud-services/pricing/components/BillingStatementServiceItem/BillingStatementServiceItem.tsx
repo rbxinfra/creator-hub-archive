@@ -82,49 +82,6 @@ const BillingStatementServiceItem: FunctionComponent<TBillingStatementServiceIte
     return sum;
   }, 0);
 
-  const renderResources = (isInBreakdown = false) => (
-    <>
-      {validResources.map((resource) => (
-        <Grid
-          data-testid={resource.resourceId}
-          container
-          item
-          key={`resource-usage-${resource.resourceId}`}
-          justifyContent='space-between'
-          alignItems='center'>
-          <Typography
-            variant='body2'
-            className={isInBreakdown ? costBreakdownResource : usageText}
-            data-testid={`${resource.resourceId}-description`}>
-            {typeof resource.paidAmount !== 'undefined' &&
-              resource.unitCost &&
-              resource.resourceId &&
-              translate(
-                translationKey(
-                  resourceIdToBillTranslationKeys[resource.resourceId],
-                  TranslationNamespace.CloudServices,
-                ),
-                {
-                  amount: resource.paidAmount.toLocaleString(locale ?? Locale.English),
-                  unitCost: resource.unitCost
-                    ? currencyMoneyFormatter(
-                        resource.price.cost ?? resource.unitCost,
-                        PRICE_MAX_DECIMALS,
-                      )
-                    : '--',
-                  unitAmount: numberFormatter(resource.price.unitAmount ?? 1),
-                },
-              )}
-          </Typography>
-          <Grid item XSmall className={invoiceLines} />
-          <Typography variant='body2'>
-            {resource.totalCost && localFormatMoney(resource.totalCost, PRICE_MAX_DECIMALS)}
-          </Typography>
-        </Grid>
-      ))}
-    </>
-  );
-
   return (
     <>
       <Grid container item justifyContent='space-between' alignItems='center'>
@@ -142,32 +99,66 @@ const BillingStatementServiceItem: FunctionComponent<TBillingStatementServiceIte
           {service.subtotalAmount && localFormatMoney(service.subtotalAmount, PRICE_MAX_DECIMALS)}
         </Typography>
       </Grid>
-      {shouldCollapse ? (
-        <>
+      {shouldCollapse && (
+        <Grid
+          container
+          item
+          className={costBreakdownHeader}
+          onClick={() => setIsExpanded(!isExpanded)}
+          justifyContent='space-between'
+          alignItems='center'>
+          <Typography variant='body2' className={usageText} style={{ fontWeight: 500 }}>
+            {translate(translationKey('Label.CostBreakdown', TranslationNamespace.CloudServices))}
+            <ArrowDropDownRoundedIcon
+              className={isExpanded ? expandedIcon : collapsedIcon}
+              style={{ fontSize: 20, verticalAlign: 'middle', marginLeft: 4 }}
+            />
+          </Typography>
+          <Grid item XSmall className={invoiceLines} />
+          <Typography variant='body2'>
+            {localFormatNumber(totalResourceCost, PRICE_MAX_DECIMALS)}
+          </Typography>
+        </Grid>
+      )}
+      {(!shouldCollapse || isExpanded) &&
+        validResources.map((resource) => (
           <Grid
+            data-testid={resource.resourceId}
             container
             item
-            className={costBreakdownHeader}
-            onClick={() => setIsExpanded(!isExpanded)}
+            key={`resource-usage-${resource.resourceId}`}
             justifyContent='space-between'
             alignItems='center'>
-            <Typography variant='body2' className={usageText} style={{ fontWeight: 500 }}>
-              {translate(translationKey('Label.CostBreakdown', TranslationNamespace.CloudServices))}
-              <ArrowDropDownRoundedIcon
-                className={isExpanded ? expandedIcon : collapsedIcon}
-                style={{ fontSize: 20, verticalAlign: 'middle', marginLeft: 4 }}
-              />
+            <Typography
+              variant='body2'
+              className={shouldCollapse ? costBreakdownResource : usageText}
+              data-testid={`${resource.resourceId}-description`}>
+              {typeof resource.paidAmount !== 'undefined' &&
+                resource.unitCost &&
+                resource.resourceId &&
+                translate(
+                  translationKey(
+                    resourceIdToBillTranslationKeys[resource.resourceId],
+                    TranslationNamespace.CloudServices,
+                  ),
+                  {
+                    amount: resource.paidAmount.toLocaleString(locale ?? Locale.English),
+                    unitCost: resource.unitCost
+                      ? currencyMoneyFormatter(
+                          resource.price.cost ?? resource.unitCost,
+                          PRICE_MAX_DECIMALS,
+                        )
+                      : '--',
+                    unitAmount: numberFormatter(resource.price.unitAmount ?? 1),
+                  },
+                )}
             </Typography>
             <Grid item XSmall className={invoiceLines} />
             <Typography variant='body2'>
-              {localFormatNumber(totalResourceCost, PRICE_MAX_DECIMALS)}
+              {resource.totalCost && localFormatMoney(resource.totalCost, PRICE_MAX_DECIMALS)}
             </Typography>
           </Grid>
-          {isExpanded && renderResources(true)}
-        </>
-      ) : (
-        renderResources(false)
-      )}
+        ))}
     </>
   );
 };
