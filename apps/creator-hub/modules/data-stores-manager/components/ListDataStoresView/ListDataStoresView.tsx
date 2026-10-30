@@ -526,10 +526,14 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
                     {dataStore.state === DataStoreState.DELETED ? (
                       <Typography variant='caption' component='p'>
                         {dataStore.name}
-                        {dataStore.expireTime
-                          ? // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing warning text; translation registration is outside this navigation fix
-                            `\n⚠️Permanent deletion begins after ${formatDate(dataStore.expireTime, locale)}`
-                          : null}
+                        {dataStore.expireTime ? (
+                          <span>
+                            {
+                              // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing warning text; translation registration is outside this navigation fix
+                              `\n⚠️Permanent deletion begins after ${formatDate(dataStore.expireTime, locale)}`
+                            }
+                          </span>
+                        ) : null}
                       </Typography>
                     ) : (
                       <>

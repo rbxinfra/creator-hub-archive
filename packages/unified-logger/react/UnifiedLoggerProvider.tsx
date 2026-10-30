@@ -3,6 +3,7 @@ import React, { createContext, useMemo, useContext, useLayoutEffect, useRef } fr
 import type { TTag } from '../core/types';
 import type UnifiedLogger from '../core/UnifiedLogger';
 import type TaggableEvent from '../event/TaggableEvent';
+import WebVitalsEvent from '../event/WebVitalsEvent';
 
 // PageLoggerConfig is exposed to the client. Do not add sensitive internal business info.
 export type PageLoggerConfig = {
@@ -87,6 +88,10 @@ export const UnifiedLoggerProvider: FC<Props> = ({
 
   useLayoutEffect(() => {
     const addPageContext = (event: TaggableEvent) => {
+      // Explicit attribution was applied at construction, including after provider teardown.
+      if (event instanceof WebVitalsEvent && event.pageContext !== undefined) {
+        return;
+      }
       const eventPageContext = isCoreWebVitalsEvent(event)
         ? initialPageContextRef.current
         : pageContextRef.current;

@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import type { DropResult } from '@hello-pangea/dnd';
+import type { DroppableProvided, DropResult } from '@hello-pangea/dnd';
 import { DragDropContext, Droppable } from '@hello-pangea/dnd';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import { CircularProgress } from '@rbx/ui';
@@ -57,48 +57,52 @@ const DraggableListContainer: FunctionComponent<
   return (
     <DragDropContext onDragStart={onDragStarted} onDragEnd={onDragEnded}>
       <Droppable droppableId='badges-list'>
-        {(provided) => (
-          <InfiniteScroll
-            dataLength={loadedItemsCount ?? loadedData?.length ?? 0}
-            next={fetchMoreData}
-            hasMore={hasMore}
-            loader={
-              <EmptyGrid>
-                <CircularProgress />
-              </EmptyGrid>
-            }
-            className={styles.infiniteScroll}
-            height={SCROLL_CONTAINER_HEIGHT_PX}>
-            <div
-              className={styles.infiniteScrollContainer}
-              ref={provided.innerRef}
-              {...provided.droppableProps}>
-              {loadedData
-                ? loadedData.map((element, index) => {
-                    const isInBatch = reorderedIds?.has(element.id) ?? false;
-                    return (
-                      <DraggableBadgeListEntry
-                        key={element.id.toString()}
-                        isReordering={isUpdatingList}
-                        index={index}
-                        badge={{
-                          id: element.id,
-                          name: element.name,
-                          isActive: element.isActive,
-                        }}
-                        isInBatch={isInBatch}
-                        isDragDisabled={isAtReorderCap && !isInBatch}
-                      />
-                    );
-                  })
-                : null}
-              {/* Keep the drag placeholder inside the fixed-height scroll container so the
-                  reserved space is absorbed by scrolling instead of expanding the page and
-                  pushing the Cancel/Save buttons down during a drag. */}
-              {provided.placeholder}
-            </div>
-          </InfiniteScroll>
-        )}
+        {(provided: DroppableProvided) => {
+          // Destructure the typed element-only placeholder so the lint rule can verify it.
+          const { placeholder } = provided;
+          return (
+            <InfiniteScroll
+              dataLength={loadedItemsCount ?? loadedData?.length ?? 0}
+              next={fetchMoreData}
+              hasMore={hasMore}
+              loader={
+                <EmptyGrid>
+                  <CircularProgress />
+                </EmptyGrid>
+              }
+              className={styles.infiniteScroll}
+              height={SCROLL_CONTAINER_HEIGHT_PX}>
+              <div
+                className={styles.infiniteScrollContainer}
+                ref={provided.innerRef}
+                {...provided.droppableProps}>
+                {loadedData
+                  ? loadedData.map((element, index) => {
+                      const isInBatch = reorderedIds?.has(element.id) ?? false;
+                      return (
+                        <DraggableBadgeListEntry
+                          key={element.id.toString()}
+                          isReordering={isUpdatingList}
+                          index={index}
+                          badge={{
+                            id: element.id,
+                            name: element.name,
+                            isActive: element.isActive,
+                          }}
+                          isInBatch={isInBatch}
+                          isDragDisabled={isAtReorderCap && !isInBatch}
+                        />
+                      );
+                    })
+                  : null}
+                {/* Keep the drag placeholder inside the fixed-height scroll container so the
+                    reserved space is absorbed by scrolling instead of expanding the page and
+                    pushing the Cancel/Save buttons down during a drag. */}
+                {placeholder}
+              </div>
+            </InfiniteScroll>
+          );
+        }}
       </Droppable>
     </DragDropContext>
   );

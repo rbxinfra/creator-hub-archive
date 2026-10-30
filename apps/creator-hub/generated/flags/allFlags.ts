@@ -26,6 +26,7 @@ import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
 import * as localizationFlags from './localization';
 import * as monetizationFlags from './monetization';
+import * as pageMigrationsFlags from './pageMigrations';
 import * as payoutsFlags from './payouts';
 import * as presetChatFlags from './presetChat';
 import * as talentHubFlags from './talentHub';
@@ -1286,6 +1287,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'monetization',
         name: 'mockShopItemsExternalEligibility',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: pageMigrationsFlags.preferencesPageMigrationEnabled,
+      metadata: {
+        namespace: 'page-migrations',
+        name: 'preferencesPageMigrationEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

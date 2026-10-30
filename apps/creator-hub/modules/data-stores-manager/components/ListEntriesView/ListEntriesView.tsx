@@ -1003,7 +1003,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                                   <Typography className={objectKeyText} color='secondary'>
                                     {parsedValue.scope}
                                   </Typography>
-                                  {' / '}
+                                  <span>{' / '}</span>
                                   <Typography className={objectKeyText}>
                                     {parsedValue.entryId}
                                   </Typography>
@@ -1018,9 +1018,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                           color='warning'
                           sx={{ display: 'block', whiteSpace: 'normal' }}>
                           ⚠️Permanent deletion begins after{' '}
-                          {entry.revisionCreateTime
-                            ? formatTimestamp(entry.revisionCreateTime, locale, 30)
-                            : null}
+                          {entry.revisionCreateTime ? (
+                            <span>{formatTimestamp(entry.revisionCreateTime, locale, 30)}</span>
+                          ) : null}
                         </Typography>
                       )}
                     </div>
@@ -1274,13 +1274,10 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                             {isLoadingInitialVersions && (
                               <CircularProgress color='secondary' size={16} />
                             )}
-                            {!isLoadingInitialVersions && (
-                              <>
-                                {listEntryVersionsData.entries?.length > 0
-                                  ? ''
-                                  : 'No versions available'}
-                              </>
-                            )}
+                            {!isLoadingInitialVersions &&
+                              (listEntryVersionsData.entries?.length > 0 ? null : (
+                                <span>No versions available</span>
+                              ))}
                           </MenuItem>
                           {!isLoadingInitialVersions &&
                             listEntryVersionsData.entries?.map((entry) => (

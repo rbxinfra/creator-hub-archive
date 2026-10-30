@@ -11,6 +11,7 @@ import {
 import ApiVitalsEvent from '../event/ApiVitalsEvent';
 import FormVitalsEvent from '../event/FormVitalsEvent';
 import type { TSessionEventName } from '../event/SessionEvent';
+import type { WebVitalsPageContext } from '../event/WebVitalsEvent';
 import {
   CreatorWebEventLogger,
   HostRoutedEventStreamLogger,
@@ -55,7 +56,7 @@ export type TRawTaggableEvent = TRawBaseEvent & { tags?: TTag[] };
 export type TRawImpressionEvent = TRawTaggableEvent;
 export type TRawClickEvent = TRawTaggableEvent;
 export type TRawHoverEvent = TRawTaggableEvent;
-export type TRawWebVitalsEvent = TRawTaggableEvent;
+export type TRawWebVitalsEvent = TRawTaggableEvent & { pageContext?: WebVitalsPageContext };
 export type TRawPageSettledEvent = {
   navigationId: number;
   page: string;
@@ -243,6 +244,7 @@ export default class UnifiedLogger {
           eventName: event.eventName,
           parameters: event.parameters,
           tags: event.tags,
+          pageContext: event.pageContext,
         });
         break;
       case 'apivitals':
@@ -352,7 +354,7 @@ export default class UnifiedLogger {
     });
   }
 
-  logWebVitalsEvent({ eventName, parameters, tags }: TRawWebVitalsEvent) {
+  logWebVitalsEvent({ eventName, parameters, tags, pageContext }: TRawWebVitalsEvent) {
     const currentUrl = getCurrentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new WebVitalsEvent({
@@ -362,6 +364,7 @@ export default class UnifiedLogger {
       eventName,
       parameters,
       tags,
+      pageContext,
     });
 
     this.events.emit('webvitals', event);

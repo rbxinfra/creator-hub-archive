@@ -470,7 +470,7 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
         content={translateHTML('Message.BadgePurchaseConfirmation', null, {
           price: (
             <span>
-              <RobuxIcon className={priceIcon} /> {badgeMetadata?.badgeCreationPrice}
+              <RobuxIcon className={priceIcon} /> <span>{badgeMetadata?.badgeCreationPrice}</span>
             </span>
           ),
         })}
