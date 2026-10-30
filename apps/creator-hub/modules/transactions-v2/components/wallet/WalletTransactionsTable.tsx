@@ -1,6 +1,6 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- TableRow renders a tr; keyboard handling supplies button behavior. */
 /* oxlint-disable react/forbid-elements -- Foundation has no control matching the original compact page-size trigger. */
-import { type FC, type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
+import { type FC, type KeyboardEvent, type ReactElement, useMemo, useState } from 'react';
 import NextLink from 'next/link';
 import { FiatTransactionStatus } from '@rbx/client-transaction-history-api/v1';
 import {
@@ -75,7 +75,7 @@ export interface WalletTransactionsTableProps {
   getRelatedVirtualHref?: (transaction: FiatTransaction) => string;
   onRelatedVirtualClick?: (transaction: FiatTransaction) => void;
   onTransactionClick?: (transaction: FiatTransaction) => void;
-  footer?: ReactNode;
+  footer?: ReactElement;
 }
 
 const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
@@ -303,7 +303,9 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
           </TableBody>
         </Table>
       </div>
-      {footer ?? (
+      {footer ? (
+        <div className='[display:contents]'>{footer}</div>
+      ) : (
         <div className='flex items-center justify-end gap-large stroke-default padding-x-large padding-y-large [border-top-style:solid] [border-top-width:1px]'>
           <div className='flex items-center gap-small'>
             <span className='text-label-medium content-emphasis'>

@@ -51,8 +51,8 @@ export const TransactionDetailsSection: FC<{
         )}
       </div>
     )}
-    {children}
-    {action}
+    <div className='[display:contents]'>{children}</div>
+    {action ? <div className='[display:contents]'>{action}</div> : null}
   </section>
 );
 

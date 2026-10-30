@@ -32,53 +32,50 @@ export interface TransactionTableSkeletonRowsProps {
 export const TransactionTableSkeletonRows: FC<TransactionTableSkeletonRowsProps> = ({
   pageSize,
   variant = 'virtual',
-}) => (
-  <>
-    {Array.from({ length: Math.min(pageSize, MaxSkeletonRows) }, (_, index) => {
-      const widths = SkeletonLineWidths[index % SkeletonLineWidths.length];
-      return (
-        <TableRow key={`skeleton-${index}`} aria-hidden='true'>
-          <TableCell className='!padding-x-medium'>
-            <span className='flex flex-col gap-xsmall'>
-              <Skeleton variant='Text' width={widths.date} height={16} />
-              <Skeleton variant='Text' width={widths.time} height={12} />
-            </span>
-          </TableCell>
-          <TableCell className='!padding-x-medium'>
-            <span className='flex min-width-0 items-center gap-small'>
+}) =>
+  Array.from({ length: Math.min(pageSize, MaxSkeletonRows) }, (_, index) => {
+    const widths = SkeletonLineWidths[index % SkeletonLineWidths.length];
+    return (
+      <TableRow key={`skeleton-${index}`} aria-hidden='true'>
+        <TableCell className='!padding-x-medium'>
+          <span className='flex flex-col gap-xsmall'>
+            <Skeleton variant='Text' width={widths.date} height={16} />
+            <Skeleton variant='Text' width={widths.time} height={12} />
+          </span>
+        </TableCell>
+        <TableCell className='!padding-x-medium'>
+          <span className='flex min-width-0 items-center gap-small'>
+            <Skeleton
+              variant='Circle'
+              className='size-800 shrink-0'
+              data-testid='source-icon-skeleton'
+            />
+            <Skeleton variant='Text' width={widths.source} height={16} />
+          </span>
+        </TableCell>
+        <TableCell className='!padding-x-medium'>
+          <span className='flex min-width-0 items-center gap-small'>
+            {variant === 'virtual' && (
               <Skeleton
-                variant='Circle'
-                className='size-800 shrink-0'
-                data-testid='source-icon-skeleton'
+                variant='Rectangle'
+                className='size-800 shrink-0 radius-small'
+                data-testid='type-thumbnail-skeleton'
               />
-              <Skeleton variant='Text' width={widths.source} height={16} />
-            </span>
-          </TableCell>
-          <TableCell className='!padding-x-medium'>
-            <span className='flex min-width-0 items-center gap-small'>
-              {variant === 'virtual' && (
-                <Skeleton
-                  variant='Rectangle'
-                  className='size-800 shrink-0 radius-small'
-                  data-testid='type-thumbnail-skeleton'
-                />
-              )}
-              <Skeleton variant='Text' width={widths.type} height={16} />
-            </span>
-          </TableCell>
-          <TableCell className='!padding-x-medium'>
-            <Skeleton variant='Rectangle' width={64} height={24} className='radius-circle' />
-          </TableCell>
-          <TableCell align='end' className='!padding-x-medium'>
-            <span className='flex justify-end'>
-              <Skeleton variant='Text' width={widths.amount} height={16} />
-            </span>
-          </TableCell>
-        </TableRow>
-      );
-    })}
-  </>
-);
+            )}
+            <Skeleton variant='Text' width={widths.type} height={16} />
+          </span>
+        </TableCell>
+        <TableCell className='!padding-x-medium'>
+          <Skeleton variant='Rectangle' width={64} height={24} className='radius-circle' />
+        </TableCell>
+        <TableCell align='end' className='!padding-x-medium'>
+          <span className='flex justify-end'>
+            <Skeleton variant='Text' width={widths.amount} height={16} />
+          </span>
+        </TableCell>
+      </TableRow>
+    );
+  });
 
 /** Placeholder rows for a details sheet transaction list, such as recent transactions or payout sources. */
 export const TransactionListSkeletonRows: FC<{ count: number }> = ({ count }) => (

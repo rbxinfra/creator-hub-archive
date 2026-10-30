@@ -115,12 +115,12 @@ const Section: FC<{
       {titleAccessory ? (
         <div className='flex items-center gap-xsmall'>
           {heading}
-          {titleAccessory}
+          <span className='[display:contents]'>{titleAccessory}</span>
         </div>
       ) : (
         heading
       )}
-      {children}
+      <div className='[display:contents]'>{children}</div>
     </section>
   );
 };
