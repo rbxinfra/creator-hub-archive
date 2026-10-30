@@ -16,6 +16,7 @@ import { getUrlForItemType } from '@modules/miscellaneous/urls';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { getPlayOnWebUrl } from '@modules/miscellaneous/urls/www';
 import useOverviewVariant, { OverviewVariant } from '../hooks/useOverviewVariant';
+import useWasmClientAvailable from '../hooks/useWasmClientAvailable';
 import {
   logEditDetailsClick,
   logEditInStudioClick,
@@ -48,6 +49,7 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
     params: { showEditInStudioButton },
   } = useIXPParameters(IXPLayers.CreatorHubNavigationUser);
   const { variant } = useOverviewVariant(universeId);
+  const isWasmClientAvailable = useWasmClientAvailable();
   const showInsightsV2Overview = variant === OverviewVariant.Insights;
   const isMobileView =
     useMediaQuery((theme) => theme.breakpoints.down('XLarge')) && enableAudienceReachOnOverviewPage;
@@ -84,7 +86,10 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
   }, [isMobileView, showInsightsV2Overview]);
 
   const shouldShowTryOnWeb =
-    isTryOnWebFlagReady && isTryOnWebEnabled && process.env.buildTarget !== 'luobu';
+    isTryOnWebFlagReady &&
+    isTryOnWebEnabled &&
+    process.env.buildTarget !== 'luobu' &&
+    isWasmClientAvailable;
 
   return (
     <Grid
