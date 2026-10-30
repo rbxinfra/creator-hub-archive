@@ -984,7 +984,8 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       {scope == null && (
         <Alert hasCloseAffordance={false} severity='Error' variant='Feedback'>
           <span>
-            <strong>{translations.unavailable}</strong> {translations.unavailableDescription}
+            <strong>{translations.unavailable}</strong>{' '}
+            <span>{translations.unavailableDescription}</span>
           </span>
         </Alert>
       )}
@@ -1003,7 +1004,8 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           severity='Error'
           variant='Feedback'>
           <span>
-            <strong>{translations.unavailable}</strong> {translations.unavailableDescription}
+            <strong>{translations.unavailable}</strong>{' '}
+            <span>{translations.unavailableDescription}</span>
           </span>
         </Alert>
       )}

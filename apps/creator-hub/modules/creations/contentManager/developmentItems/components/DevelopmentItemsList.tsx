@@ -287,7 +287,9 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             onClick={handleItemLinkClick}
             tabIndex={-1}
           />
-          {item.created == null ? undefined : getInternationalizedFormattedDate(item.created)}
+          {item.created == null ? undefined : (
+            <span>{getInternationalizedFormattedDate(item.created)}</span>
+          )}
         </TableCell>
         <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
           <a
@@ -297,7 +299,9 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             onClick={handleItemLinkClick}
             tabIndex={-1}
           />
-          {item.updated == null ? undefined : getInternationalizedFormattedDate(item.updated)}
+          {item.updated == null ? undefined : (
+            <span>{getInternationalizedFormattedDate(item.updated)}</span>
+          )}
         </TableCell>
         <TableCell
           align='end'

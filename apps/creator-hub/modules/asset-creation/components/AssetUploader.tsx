@@ -195,29 +195,31 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
 
         {assetType === Asset.Video && (
           <span>
-            {'. '}
-            {translateHTML(
-              'Label.UseAssetManagerInStudio',
-              [
-                {
-                  opening: 'aStart',
-                  closing: 'aEnd',
-                  content(chunks) {
-                    return (
-                      <Link
-                        href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ui/video-frames#upload`}
-                        target='_blank'
-                        isExternal={false}
-                        variant='Inline'
-                        underline='always'>
-                        {chunks}
-                      </Link>
-                    );
+            <span>{'. '}</span>
+            <span>
+              {translateHTML(
+                'Label.UseAssetManagerInStudio',
+                [
+                  {
+                    opening: 'aStart',
+                    closing: 'aEnd',
+                    content(chunks) {
+                      return (
+                        <Link
+                          href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ui/video-frames#upload`}
+                          target='_blank'
+                          isExternal={false}
+                          variant='Inline'
+                          underline='always'>
+                          {chunks}
+                        </Link>
+                      );
+                    },
                   },
-                },
-              ],
-              { byteLimit: '3.75GB' },
-            )}
+                ],
+                { byteLimit: '3.75GB' },
+              )}
+            </span>
           </span>
         )}
       </span>

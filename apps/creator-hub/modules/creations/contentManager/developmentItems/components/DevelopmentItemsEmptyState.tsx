@@ -30,7 +30,7 @@ const DevelopmentItemsEmptyState: FunctionComponent<DevelopmentItemsEmptyStatePr
         {actionLabel}
       </Button>
     )}
-    {children}
+    {children != null && <div className='flex flex-col items-center gap-small'>{children}</div>}
   </div>
 );
 

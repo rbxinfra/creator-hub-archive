@@ -38,8 +38,8 @@ const DevelopmentItemsInventoryHeader: FunctionComponent<DevelopmentItemsInvento
           {filterControl != null && <div className={styles.filter}>{filterControl}</div>}
         </div>
         <div className={styles.view}>
-          {sortControl}
-          {viewControl}
+          {sortControl != null && <div className='flex'>{sortControl}</div>}
+          <div className='flex'>{viewControl}</div>
         </div>
       </div>
     </div>

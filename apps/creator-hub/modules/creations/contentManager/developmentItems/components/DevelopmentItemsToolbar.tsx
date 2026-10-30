@@ -22,8 +22,8 @@ const DevelopmentItemsToolbar: FunctionComponent<DevelopmentItemsToolbarProps> =
       <div className={styles.assetType}>{assetTypeControl}</div>
       {(actionControl != null || filterControl != null) && (
         <div className={styles.actions}>
-          {actionControl}
-          {filterControl}
+          {actionControl != null && <div className='flex'>{actionControl}</div>}
+          {filterControl != null && <div className='flex'>{filterControl}</div>}
         </div>
       )}
       <div className={styles.view}>{viewControl}</div>

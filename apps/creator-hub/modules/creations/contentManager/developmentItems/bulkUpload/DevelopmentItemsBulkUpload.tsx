@@ -87,7 +87,7 @@ const DevelopmentItemsBulkUploadTrigger: FunctionComponent<DevelopmentItemsBulkU
               ariaLabel={uploadingLabel}
               aria-hidden
             />
-            {uploadingLabel}
+            <span>{uploadingLabel}</span>
           </span>
         ) : (
           uploadAssetLabel
