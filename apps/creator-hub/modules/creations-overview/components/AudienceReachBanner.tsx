@@ -25,9 +25,9 @@ import useGetExperienceSafetyStatus from '@modules/experience-analytics-shared/h
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
-import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCreatorEligibility } from '@modules/publishing-permissions/hooks/useCreatorEligibility';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 const ALL_REQUIREMENTS: CreatorEligibilityEnum[] = [
   CreatorEligibilityEnum.IdVerified,
@@ -75,8 +75,10 @@ const AudienceReachBanner: FC = () => {
   const { data: expeditedTransactionStatus, isLoading: isTransactionsLoading } =
     useCoreContentTransactionStatus(universeId, TransactionVariantEnum.Expedited);
   const expeditedIsPaid = expeditedTransactionStatus?.hasDeposit ?? false;
-  const { gameDetails } = useCurrentGame();
   const { params: gameAppealsParams } = useIXPParameters(IXPLayers.CreatorHubGameAppeals);
+  const { data: gameAppealsPermissions } = useUniversePermissions(
+    gameAppealsParams.gameAppealsEnabled ? universeId : undefined,
+  );
 
   //
   // CTA button logic
@@ -218,9 +220,9 @@ const AudienceReachBanner: FC = () => {
     /* oxlint-enable rbx/no-unwrapped-react-text */
   }, [creatorEligibility, viewDetailsButton, reasonToCta]);
 
-  // For sequestered CTA
+  // For sequestered CTA. Issues & appeals lets in anyone with Edit, on group and user-owned games alike.
   const canOpenIssuesAndAppeals =
-    gameAppealsParams.gameAppealsEnabled && gameDetails?.creator?.type === 'Group';
+    gameAppealsParams.gameAppealsEnabled && gameAppealsPermissions?.canEdit === true;
   const viewViolationHref = canOpenIssuesAndAppeals
     ? creatorHub.dashboard.getIssuesAndAppealsUrl(universeId)
     : `https://${process.env.robloxSiteDomain}/my/messages/#!/inbox`;
