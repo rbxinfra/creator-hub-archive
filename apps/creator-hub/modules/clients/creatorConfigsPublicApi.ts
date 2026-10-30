@@ -1,3 +1,23 @@
+import type {
+  ConfigRepositoryFull,
+  ConfigRepositoryValues,
+  ConfigValueFull,
+  CreatorConfigsPublicApiPublishDraftRequest as GeneratedPublishDraftRequest,
+  CreatorConfigsPublicApiUpdateDraftRequest as GeneratedUpdateDraftRequest,
+  DraftHashResponse,
+  PublishDraftResponse,
+  Repository,
+} from '@rbx/client-creator-configs-public-api/v1';
+import { CreatorConfigsPublicApiApi } from '@rbx/client-creator-configs-public-api/v1';
+import { StatusCodes } from '@rbx/core';
+import { createClientConfiguration } from './utils/createClientConfiguration';
+
+const CREATOR_CONFIGS_PUBLIC_API_SERVICE = 'creator-configs-public-api';
+
+const configuration = createClientConfiguration(CREATOR_CONFIGS_PUBLIC_API_SERVICE, 'bedev2');
+
+const creatorConfigsPublicApi = new CreatorConfigsPublicApiApi(configuration);
+
 export type CreatorConfigsPublicApiRepository =
   | 'InExperienceConfig'
   | 'RecommendationServicesConfig'
@@ -58,7 +78,7 @@ export class CreatorConfigsPublicApiHttpError extends Error {
   bodyText: string;
 
   constructor(args: { status: number; bodyText: string; message?: string }) {
-    super(args.message ?? `creator-configs-public-api request failed (${args.status})`);
+    super(args.message ?? `${CREATOR_CONFIGS_PUBLIC_API_SERVICE} request failed (${args.status})`);
     this.name = 'CreatorConfigsPublicApiHttpError';
     this.status = args.status;
     this.bodyText = args.bodyText;
@@ -67,71 +87,146 @@ export class CreatorConfigsPublicApiHttpError extends Error {
   }
 }
 
-function getCreatorConfigsPublicApiBaseUrl(): string {
-  const bedev2BaseUrl = process.env.bedev2BaseUrl ?? 'https://apis.sitetest3.robloxlabs.com';
-  return `${bedev2BaseUrl}/creator-configs-public-api`;
+const EMPTY_REPOSITORY = {
+  entries: null,
+  metadata: null,
+} satisfies CreatorConfigsPublicApiConfigRepositoryFull;
+
+type ReadableBody = {
+  text?: () => Promise<string>;
+  clone?: () => ReadableBody;
+};
+
+type HttpErrorResponse = ReadableBody & {
+  status: number;
+};
+
+function isHttpErrorResponse(value: unknown): value is HttpErrorResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'status' in value &&
+    typeof value.status === 'number'
+  );
 }
 
-let csrfToken: string | null = null;
+function getHttpErrorResponse(error: unknown): HttpErrorResponse | null {
+  if (typeof error !== 'object' || error === null || !('response' in error)) {
+    return null;
+  }
+  return isHttpErrorResponse(error.response) ? error.response : null;
+}
 
-async function request(relativePath: string, options: RequestInit & { signal?: AbortSignal } = {}) {
-  const url = `${getCreatorConfigsPublicApiBaseUrl()}${relativePath}`;
-  const attemptFetch = async (useCsrf: boolean): Promise<Response> => {
-    const headers = new Headers(options.headers ?? {});
-    headers.set('Accept', 'application/json');
-    if (options.body != null && !headers.has('Content-Type')) {
-      headers.set('Content-Type', 'application/json');
+async function readErrorBody(response: ReadableBody): Promise<string> {
+  try {
+    const source = typeof response.clone === 'function' ? response.clone() : response;
+    if (typeof source.text !== 'function') {
+      return '';
     }
-    if (useCsrf && csrfToken) {
-      headers.set('x-csrf-token', csrfToken);
-    }
+    return await source.text();
+  } catch {
+    return '';
+  }
+}
 
-    return fetch(url, {
-      credentials: 'include',
-      ...options,
-      headers,
-    });
+async function rethrowAsHttpError(error: unknown): Promise<never> {
+  const response = getHttpErrorResponse(error);
+  if (!response) {
+    throw error;
+  }
+  const bodyText = await readErrorBody(response);
+  throw new CreatorConfigsPublicApiHttpError({
+    status: response.status,
+    bodyText,
+    message: `${CREATOR_CONFIGS_PUBLIC_API_SERVICE} request failed (${response.status}): ${bodyText}`,
+  });
+}
+
+function toTimestamp(value: Date | undefined): string {
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+    return '';
+  }
+  return value.toISOString();
+}
+
+function mapMetadata(
+  metadata: { configVersion?: number } | null | undefined,
+): { configVersion: number } | null | undefined {
+  if (metadata == null) {
+    return metadata;
+  }
+  return { configVersion: metadata.configVersion ?? 0 };
+}
+
+function mapConfigValueFull(entry: ConfigValueFull): CreatorConfigsPublicApiConfigValueFull {
+  return {
+    value: entry.value,
+    description: entry.description,
+    lastModifiedTime: toTimestamp(entry.lastModifiedTime),
+    lastAccessedTime: toTimestamp(entry.lastAccessedTime),
   };
-
-  let response = await attemptFetch(true);
-  if (response.status === 403) {
-    const newCsrfToken = response.headers.get('x-csrf-token');
-    if (newCsrfToken) {
-      csrfToken = newCsrfToken;
-      response = await attemptFetch(true);
-    } else if (csrfToken) {
-      // Token can go stale (login/session change). Clear and retry once without a token
-      // to trigger a fresh token response.
-      csrfToken = null;
-      response = await attemptFetch(false);
-      const retryToken = response.headers.get('x-csrf-token');
-      if (response.status === 403 && retryToken) {
-        csrfToken = retryToken;
-        response = await attemptFetch(true);
-      }
-    }
-  }
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    throw new CreatorConfigsPublicApiHttpError({
-      status: response.status,
-      bodyText: text,
-      message: `creator-configs-public-api request failed (${response.status}): ${text}`,
-    });
-  }
-
-  return response;
 }
 
-async function requestJson<TResponse>(
-  relativePath: string,
-  options: RequestInit & { signal?: AbortSignal } = {},
-): Promise<TResponse> {
-  const response = await request(relativePath, options);
-  const json: unknown = await response.json();
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- API boundary; callers specify the expected response shape
-  return json as TResponse;
+function mapRepositoryFull(
+  repository: ConfigRepositoryFull,
+): CreatorConfigsPublicApiConfigRepositoryFull {
+  if (repository.entries == null) {
+    return {
+      entries: repository.entries,
+      metadata: mapMetadata(repository.metadata),
+    };
+  }
+
+  const entries: Record<string, CreatorConfigsPublicApiConfigValueFull> = {};
+  for (const [key, entry] of Object.entries(repository.entries)) {
+    entries[key] = mapConfigValueFull(entry);
+  }
+  return {
+    entries,
+    metadata: mapMetadata(repository.metadata),
+  };
+}
+
+function mapRepositoryValues(
+  repository: ConfigRepositoryValues,
+): CreatorConfigsPublicApiConfigRepositoryValues {
+  return {
+    entries: repository.entries,
+    metadata: mapMetadata(repository.metadata),
+  };
+}
+
+function mapDraftHash(response: DraftHashResponse): CreatorConfigsPublicApiDraftHashResponse {
+  return { draftHash: response.draftHash };
+}
+
+function mapPublishResponse(
+  response: PublishDraftResponse,
+): CreatorConfigsPublicApiPublishDraftResponse {
+  return { configVersion: response.configVersion ?? 0 };
+}
+
+function toRepository(repository: CreatorConfigsPublicApiRepository): Repository {
+  return repository;
+}
+
+function toUpdateDraftRequest(
+  body: CreatorConfigsPublicApiUpdateDraftRequest,
+): GeneratedUpdateDraftRequest {
+  return {
+    draftHash: body.draftHash,
+    entries: body.entries,
+  };
+}
+
+function toPublishDraftRequest(
+  body: CreatorConfigsPublicApiPublishDraftRequest,
+): GeneratedPublishDraftRequest {
+  return {
+    draftHash: body.draftHash,
+    message: body.message,
+    deploymentStrategy: body.deploymentStrategy,
+  };
 }
 
 export async function getConfigRepositoryFull({
@@ -139,19 +234,17 @@ export async function getConfigRepositoryFull({
   repository,
 }: CreatorConfigsPublicApiRequestOptions): Promise<CreatorConfigsPublicApiConfigRepositoryFull> {
   try {
-    return await requestJson<CreatorConfigsPublicApiConfigRepositoryFull>(
-      `/v1/configs/universes/${encodeURIComponent(universeId)}/repositories/${encodeURIComponent(
-        repository,
-      )}/full`,
-      { method: 'GET' },
-    );
-  } catch (e: unknown) {
+    const response = await creatorConfigsPublicApi.creatorConfigsPublicApiGetConfigRepositoryFull({
+      universeId,
+      repository: toRepository(repository),
+    });
+    return mapRepositoryFull(response);
+  } catch (error: unknown) {
     // A 404 means this universe has not created any configs yet.
-    // Treat it as an empty repository so callers can render their empty states.
-    if (e instanceof CreatorConfigsPublicApiHttpError && e.status === 404) {
-      return { entries: null, metadata: null };
+    if (getHttpErrorResponse(error)?.status === StatusCodes.NOT_FOUND) {
+      return EMPTY_REPOSITORY;
     }
-    throw e;
+    return rethrowAsHttpError(error);
   }
 }
 
@@ -160,19 +253,19 @@ export async function getConfigRepositoryValues({
   repository,
 }: CreatorConfigsPublicApiRequestOptions): Promise<CreatorConfigsPublicApiConfigRepositoryValues> {
   try {
-    return await requestJson<CreatorConfigsPublicApiConfigRepositoryValues>(
-      `/v1/configs/universes/${encodeURIComponent(universeId)}/repositories/${encodeURIComponent(
-        repository,
-      )}`,
-      { method: 'GET' },
+    const response = await creatorConfigsPublicApi.creatorConfigsPublicApiGetConfigRepositoryValues(
+      {
+        universeId,
+        repository: toRepository(repository),
+      },
     );
-  } catch (e: unknown) {
+    return mapRepositoryValues(response);
+  } catch (error: unknown) {
     // A 404 means this universe has not created any configs yet.
-    // Treat it as an empty repository so callers can proceed.
-    if (e instanceof CreatorConfigsPublicApiHttpError && e.status === 404) {
-      return { entries: null, metadata: null };
+    if (getHttpErrorResponse(error)?.status === StatusCodes.NOT_FOUND) {
+      return EMPTY_REPOSITORY;
     }
-    throw e;
+    return rethrowAsHttpError(error);
   }
 }
 
@@ -180,46 +273,60 @@ export async function updateDraft(
   { universeId, repository }: CreatorConfigsPublicApiRequestOptions,
   body: CreatorConfigsPublicApiUpdateDraftRequest,
 ): Promise<CreatorConfigsPublicApiDraftHashResponse> {
-  return requestJson<CreatorConfigsPublicApiDraftHashResponse>(
-    `/v1/configs/universes/${encodeURIComponent(universeId)}/repositories/${encodeURIComponent(
-      repository,
-    )}/draft`,
-    { method: 'PATCH', body: JSON.stringify(body) },
-  );
+  try {
+    const response = await creatorConfigsPublicApi.creatorConfigsPublicApiUpdateDraft({
+      universeId,
+      repository: toRepository(repository),
+      creatorConfigsPublicApiUpdateDraftRequest: toUpdateDraftRequest(body),
+    });
+    return mapDraftHash(response);
+  } catch (error: unknown) {
+    return rethrowAsHttpError(error);
+  }
 }
 
 export async function overwriteDraft(
   { universeId, repository }: CreatorConfigsPublicApiRequestOptions,
   body: CreatorConfigsPublicApiUpdateDraftRequest,
 ): Promise<CreatorConfigsPublicApiDraftHashResponse> {
-  return requestJson<CreatorConfigsPublicApiDraftHashResponse>(
-    `/v1/configs/universes/${encodeURIComponent(universeId)}/repositories/${encodeURIComponent(
-      repository,
-    )}/draft:overwrite`,
-    { method: 'PUT', body: JSON.stringify(body) },
-  );
+  try {
+    const response = await creatorConfigsPublicApi.creatorConfigsPublicApiOverwriteDraft({
+      universeId,
+      repository: toRepository(repository),
+      creatorConfigsPublicApiUpdateDraftRequest: toUpdateDraftRequest(body),
+    });
+    return mapDraftHash(response);
+  } catch (error: unknown) {
+    return rethrowAsHttpError(error);
+  }
 }
 
 export async function publishDraft(
   { universeId, repository }: CreatorConfigsPublicApiRequestOptions,
   body: CreatorConfigsPublicApiPublishDraftRequest,
 ): Promise<CreatorConfigsPublicApiPublishDraftResponse> {
-  return requestJson<CreatorConfigsPublicApiPublishDraftResponse>(
-    `/v1/configs/universes/${encodeURIComponent(universeId)}/repositories/${encodeURIComponent(
-      repository,
-    )}/publish`,
-    { method: 'POST', body: JSON.stringify(body) },
-  );
+  try {
+    const response = await creatorConfigsPublicApi.creatorConfigsPublicApiPublishDraft({
+      universeId,
+      repository: toRepository(repository),
+      creatorConfigsPublicApiPublishDraftRequest: toPublishDraftRequest(body),
+    });
+    return mapPublishResponse(response);
+  } catch (error: unknown) {
+    return rethrowAsHttpError(error);
+  }
 }
 
 export const BOOSTED_CORES_KEY = 'BoostedCoresEnabledPlaceIds';
 
 const EXTENDED_SERVICES_REPOSITORY: CreatorConfigsPublicApiRepository = 'ExtendedServicesConfig';
 
+const DEFAULT_BOOSTED_CORES_PUBLISH_MESSAGE = 'Updated boosted cores place ids through creator-hub';
+
 export async function publishExtendedServicesCoresPlaceIds(
   universeId: string,
   placeIds: number[],
-  message = 'Updated boosted cores place ids through creator-hub',
+  message = DEFAULT_BOOSTED_CORES_PUBLISH_MESSAGE,
 ): Promise<CreatorConfigsPublicApiPublishDraftResponse> {
   const opts: CreatorConfigsPublicApiRequestOptions = {
     universeId,
@@ -247,5 +354,7 @@ export async function getExtendedServicesCoresPlaceIds(universeId: string): Prom
   if (!Array.isArray(raw)) {
     return [];
   }
-  return raw.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+  return raw.filter(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  );
 }

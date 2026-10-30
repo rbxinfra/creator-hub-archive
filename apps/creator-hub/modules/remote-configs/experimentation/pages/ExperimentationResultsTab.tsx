@@ -30,25 +30,19 @@ import type {
   ValidExperimentVariantsResults,
 } from '../../api/validExperimentationTypes';
 import TargetingCriteriaChips from '../../components/TargetingCriteriaChips';
-import {
-  hasExperimentStarted,
-  isExperimentHarmDetected,
-  isExperimentRunningAndDurationMet,
-  isExperimentStoppable,
-} from '../../utils/experimentProperties';
+import { hasExperimentStarted } from '../../utils/experimentProperties';
 import {
   apiRpnTokensToRpnRuleTokens,
   hasTargetingCriteriaTokens,
 } from '../../utils/experimentTargetingTransforms';
 import getExperimentTimeSpec from '../../utils/experimentTimeSpec';
 import { getRpnTokenChipSegments } from '../../utils/getRpnTokenChipSegments';
-import EarlyHarmBanner from '../components/EarlyHarmBanner';
+import { evaluateBannerRules, resultsTabRules } from '../banners/bannerRules';
+import BannerStack from '../banners/BannerStack';
+import useResultsBannerFacts from '../banners/useResultsBannerFacts';
 import EmptyExperimentResultsCard from '../components/EmptyExperimentResultsCard';
 import ExperimentMetricsResultChart from '../components/ExperimentMetricsResultChart';
 import ExperimentMetricsResultTable from '../components/ExperimentMetricsResultTable';
-import ExperimentSignificanceNotificationArea from '../components/ExperimentSignificanceNotificationArea';
-import SRMBanner from '../components/SRMBanner';
-import StopExperimentButton from '../components/StopExperimentButton';
 import useExperiment from '../hooks/useExperiment';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
@@ -146,20 +140,6 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
       experiment == null ||
       !areMetricRequestsEnabled,
   });
-
-  const isHarmDetected = useMemo(
-    () => isExperimentHarmDetected(experimentVariantsResults),
-    [experimentVariantsResults],
-  );
-  const hasSufficientSampleSize = useMemo(
-    () =>
-      Array.from(experimentVariantsResults?.variantResults.values() ?? []).every((metricResults) =>
-        Array.from(metricResults.values()).every(
-          (metricResult) => metricResult.hasSufficientSampleSize,
-        ),
-      ),
-    [experimentVariantsResults],
-  );
 
   const {
     orderedVariants,
@@ -392,68 +372,18 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     };
   }, [experimentVariantsResults?.resultsTime, timeSpec]);
 
-  const actionInNotificationArea = useMemo(() => {
-    if (
-      !experiment ||
-      !isExperimentStoppable(experiment.state) ||
-      !isExperimentRunningAndDurationMet(experiment)
-    ) {
-      return undefined;
-    }
-
-    return (
-      <StopExperimentButton
-        buttonLabel={translate(
-          translationKey(
-            'Label.StopExperimentButton.MakeDecision',
-            TranslationNamespace.UniverseConfigAndExperimentation,
-          ),
-        )}
-        buttonColor='primaryBrand'
-        buttonVariant='contained'
-        experimentId={experimentId}
-      />
-    );
-  }, [experiment, experimentId, translate]);
-
   const { isSRMDetected, isLoading: isSRMLoading } = useExperimentSRMDetected(experimentId);
 
-  const banner = useMemo(() => {
-    if (isSRMDetected) {
-      return <SRMBanner />;
-    }
-
-    if (!experiment) {
-      return null;
-    }
-
-    return (
-      <>
-        {isEarlyHarmAnalysisPeriod ? (
-          <EarlyHarmBanner
-            experiment={experiment}
-            experimentVariantsResults={experimentVariantsResults}
-            isHarmDetected={isHarmDetected}
-            hasSufficientSampleSize={hasSufficientSampleSize}
-          />
-        ) : (
-          <ExperimentSignificanceNotificationArea
-            experiment={experiment}
-            action={actionInNotificationArea}
-            experimentVariantsResults={experimentVariantsResults}
-          />
-        )}
-      </>
-    );
-  }, [
-    actionInNotificationArea,
+  const bannerInputs = useResultsBannerFacts({
+    experimentId,
     experiment,
     experimentVariantsResults,
-    isSRMDetected,
-    isEarlyHarmAnalysisPeriod,
-    isHarmDetected,
-    hasSufficientSampleSize,
-  ]);
+    resultsSource,
+  });
+  const banners = useMemo(
+    () => (bannerInputs ? evaluateBannerRules(resultsTabRules, bannerInputs.facts) : []),
+    [bannerInputs],
+  );
 
   const targetingSegments = useMemo(() => {
     if (!isExperimentSegmentationEnabled) {
@@ -487,7 +417,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
 
   return (
     <Grid container item XSmall={12} gap='40px'>
-      {banner}
+      {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
       {isExperimentSegmentationEnabled && (
         <div className='flex flex-col gap-small width-full'>
           {targetingSegments && (

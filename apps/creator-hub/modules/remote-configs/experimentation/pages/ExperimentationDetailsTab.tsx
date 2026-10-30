@@ -54,14 +54,15 @@ import {
 } from '../../utils/experimentTargetingTransforms';
 import getExperimentTimeSpec from '../../utils/experimentTimeSpec';
 import { getRpnTokenChipSegments } from '../../utils/getRpnTokenChipSegments';
+import { detailsTabRules, evaluateBannerRules } from '../banners/bannerRules';
+import BannerStack from '../banners/BannerStack';
+import useResultsBannerFacts from '../banners/useResultsBannerFacts';
 import ExperimentCustomMetricsCard from '../components/ExperimentCustomMetricsCard';
-import SRMBanner from '../components/SRMBanner';
 import VariantTableForMatchmaking from '../components/VariantTableForMatchmaking';
 import VariantsTable from '../configs/VariantsTable';
 import useBaselinePublishedConfigEntry from '../hooks/useBaselinePublishedConfigEntry';
 import useExperiment from '../hooks/useExperiment';
 import useExperimentDetailCustomMetrics from '../hooks/useExperimentDetailCustomMetrics';
-import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import { MetricTemplateType } from '../types/MetricTemplateType';
 import { METRIC_SET_LABEL_TRANSLATION_KEYS } from '../utils/metricSetOptions';
 
@@ -604,11 +605,15 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
     );
   }, [detailCustomMetrics, isExperimentationTemplatesEnabled]);
 
-  const { isSRMDetected } = useExperimentSRMDetected(experimentId);
+  const bannerInputs = useResultsBannerFacts({ experimentId, experiment });
+  const banners = useMemo(
+    () => (bannerInputs ? evaluateBannerRules(detailsTabRules, bannerInputs.facts) : []),
+    [bannerInputs],
+  );
 
   return (
     <Grid container item XSmall={12} gap='40px'>
-      {isSRMDetected && <SRMBanner />}
+      {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
       <Section
         title={translate(
           translationKey(
