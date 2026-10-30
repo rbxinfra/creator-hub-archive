@@ -135,9 +135,11 @@ function CreatePassForm({
       <div className='flex flex-col margin-bottom-medium'>
         <span className='text-body-large'>
           {/* TODO(jeminpark): combine into one string and move to page title format */}
-          {translateHTML('Message.CreatePassInfoWithIcon', null, {
-            robuxIcon: <Icon name='icon-filled-robux' className='text-align-y-bottom' />,
-          })}
+          <span>
+            {translateHTML('Message.CreatePassInfoWithIcon', null, {
+              robuxIcon: <Icon name='icon-filled-robux' className='text-align-y-bottom' />,
+            })}
+          </span>
 
           <Link href={getPassesDocsUrl()} target='_blank' className='padding-left-xsmall'>
             {translate('Label.LearnMore')}

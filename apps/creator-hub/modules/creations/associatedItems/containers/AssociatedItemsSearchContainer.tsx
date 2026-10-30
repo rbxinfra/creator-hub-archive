@@ -173,38 +173,22 @@ const AssociatedItemsSearchContainer = ({
     [isSearching, universeId, translate, handleSearch],
   );
 
-  const itemsEnabledHeader = useMemo(() => {
-    return (
-      !isSearching &&
-      hasData && (
-        <div className='width-full'>
-          <div data-testid='itemsEnabledHeader' className='text-heading-small'>
-            {translate('Heading.ItemsEnabled')}
-          </div>
-        </div>
-      )
-    );
-  }, [isSearching, hasData, translate]);
-
   const itemsEnabledSection = useMemo(() => {
     return (
-      !isSearching && (
-        <ItemGridContainer
-          pagingParameters={pagingParameters}
-          loadItems={loadAssociatedItems}
-          getItemKey={(item) => item.assetId ?? 0}
-          GridItemComponent={ItemCardContainer}
-          errorMessage={translate('Message.LoadItemsError', {
-            itemType: translate(creationsMenuManager.getItemFullNameKey(itemType)),
-          })}
-          onLoad={onEnabledItemsLoad}
-          emptyMessage={null}
-          toggleEnableItem={toggleEnableItem}
-        />
-      )
+      <ItemGridContainer
+        pagingParameters={pagingParameters}
+        loadItems={loadAssociatedItems}
+        getItemKey={(item) => item.assetId ?? 0}
+        GridItemComponent={ItemCardContainer}
+        errorMessage={translate('Message.LoadItemsError', {
+          itemType: translate(creationsMenuManager.getItemFullNameKey(itemType)),
+        })}
+        onLoad={onEnabledItemsLoad}
+        emptyMessage={null}
+        toggleEnableItem={toggleEnableItem}
+      />
     );
   }, [
-    isSearching,
     pagingParameters,
     loadAssociatedItems,
     translate,
@@ -317,9 +301,19 @@ const AssociatedItemsSearchContainer = ({
           />
         </div>
       )}
-      {itemsEnabledHeader}
-      {itemsEnabledSection}
-      {errorState && emptyStateGrid}
+      {!isSearching && hasData && (
+        <div className='width-full'>
+          <div data-testid='itemsEnabledHeader' className='text-heading-small'>
+            {translate('Heading.ItemsEnabled')}
+          </div>
+        </div>
+      )}
+      {/* ItemGridContainer renders the grid and pagination as siblings; this nested wrapper
+      reuses the parent's wrapping flex layout so they lay out as before. */}
+      {!isSearching && (
+        <div className='flex [flex-wrap:wrap] width-full'>{itemsEnabledSection}</div>
+      )}
+      {errorState && <div className='width-full'>{emptyStateGrid}</div>}
     </div>
   );
 };

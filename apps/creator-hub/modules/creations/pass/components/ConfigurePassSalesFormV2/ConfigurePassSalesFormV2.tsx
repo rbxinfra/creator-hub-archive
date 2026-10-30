@@ -218,7 +218,7 @@ const ConfigureSalesForm = ({
       <div className='flex flex-col gap-large max-width-[678px]'>
         <div className='flex justify-between items-center'>
           <label htmlFor='price' className='text-title-large'>
-            {translate('Label.Price')}
+            <span>{translate('Label.Price')}</span>
             {/* This is a "Fake" required asterisk since we need the toggle aligned with the label */}
             {currentIsForSale && <span className='content-default'> *</span>}
           </label>

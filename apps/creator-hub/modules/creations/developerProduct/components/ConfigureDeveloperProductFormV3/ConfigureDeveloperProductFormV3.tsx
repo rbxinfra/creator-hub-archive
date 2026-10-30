@@ -216,7 +216,8 @@ function ConfigureDeveloperProductFormV3({
       {/* TODO: migrating to title */}
       <div className='flex flex-col gap-large'>
         <span className='text-body-large'>
-          {translate('Message.CreateDeveloperProductInfo')}&nbsp;
+          <span>{translate('Message.CreateDeveloperProductInfo')}</span>
+          <span>&nbsp;</span>
           <Link href={DEVELOPER_PRODUCT_LEARN_MORE_URL} target='_blank'>
             {translate('Label.LearnMore')}
           </Link>
@@ -265,7 +266,7 @@ function ConfigureDeveloperProductFormV3({
         <div className='flex flex-col gap-large'>
           <div className='flex justify-between items-center'>
             <label htmlFor='price' className='text-title-large'>
-              {translate('Label.Price')}
+              <span>{translate('Label.Price')}</span>
               {currentIsForSale && <span className='content-default'> *</span>}
             </label>
             <Controller

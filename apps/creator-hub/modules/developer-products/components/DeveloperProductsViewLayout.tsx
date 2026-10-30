@@ -23,7 +23,7 @@ function DeveloperProductsViewLayout({ universeId, isArchiveEnabled, children }:
   return (
     <div className='flex flex-col gap-xxlarge'>
       <DeveloperProductsViewChips disabled={isBulkActionPending} />
-      {children}
+      <div className='flex flex-col gap-xxlarge'>{children}</div>
     </div>
   );
 }

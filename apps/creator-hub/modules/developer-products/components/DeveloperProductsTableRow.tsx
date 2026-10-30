@@ -210,7 +210,7 @@ function DeveloperProductsTableRow({ universeId, showArchived, ...product }: Pro
           {product.isForSale ? (
             <span className='flex items-center justify-start gap-xsmall'>
               <Icon name='icon-filled-robux' size='Small' aria-label='Robux' />
-              {product.defaultPriceInRobux}
+              <span>{product.defaultPriceInRobux}</span>
             </span>
           ) : (
             <span className='content-muted'>{translate('Label.Offsale')}</span>
