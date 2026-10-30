@@ -2,8 +2,8 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useRobloxAuthentication } from '@rbx/auth';
-import type { AssetType } from '@rbx/client-assets-upload-api/v1';
-import { ModerationState } from '@rbx/client-assets-upload-api/v1';
+import { AssetType, ModerationState } from '@rbx/client-assets-upload-api/v1';
+import { Alert } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   AccessTimeIcon,
@@ -22,9 +22,12 @@ import {
 } from '@rbx/ui';
 import { CmcdInstanceType, RobloxVideoPlayer } from '@rbx/video-player';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { FileUploadBase } from '@modules/miscellaneous/components';
 import { bytesPerMB } from '@modules/miscellaneous/components/uploaders/constants/size';
 import FileRejectStatus from '@modules/miscellaneous/components/uploaders/enums/FileRejectStatus';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getAppealsPortalUrl } from '@modules/miscellaneous/urls/www';
 import type { CreatorStoreConfigurationType } from '../../creatorStore/components/CreatorStoreConfiguration/types';
 import useUploadVideoPreviewsFormStyles from './UploadVideoPreviewsForm.styles';
@@ -128,7 +131,9 @@ const UploadVideoPreviewsForm: FunctionComponent<
   // Note: We don't need a useEffect for pendingFileRef since it's just for temporary storage
   // Using ref instead of state for immediate access without async updates
 
-  const { translate, translateHTML } = useTranslation();
+  const translation = useTranslation();
+  const { translate, translateHTML } = translation;
+  const { translate: translateWithKey } = useTranslationWrapper(translation);
   const { user } = useRobloxAuthentication();
 
   // Create translated message with embedded appeal link
@@ -294,7 +299,7 @@ const UploadVideoPreviewsForm: FunctionComponent<
         title={translate('Label.UploadVideo')}
         content={
           <div>
-            {translate('Message.UploadVideoConfirmation')}
+            <span>{translate('Message.UploadVideoConfirmation')}</span>
             {fileName && (
               <div className={fileNameContainer}>{translate('Label.File', { fileName })}</div>
             )}
@@ -465,13 +470,21 @@ const UploadVideoPreviewsForm: FunctionComponent<
     return (
       <div>
         <div className={moderationStatusBoxClassName}>
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- icon contains only an icon element, never text */}
           {icon}
           <Typography variant='body2' color='secondary' className={moderationStatusMessage}>
-            {message}
+            <span>{message}</span>
           </Typography>
           {moderationState === ModerationState.Reviewing && (
             <Typography variant='body2' color='secondary' className={moderationStatusMessage}>
-              {translate('Message.CheckBackLater')}
+              {videoType === AssetType.GamePreviewVideo
+                ? translateWithKey(
+                    translationKey(
+                      'Message.CheckBackLater48Hours',
+                      TranslationNamespace.PlaceThumbnails,
+                    ),
+                  )
+                : translate('Message.CheckBackLater')}
             </Typography>
           )}
         </div>
@@ -497,9 +510,11 @@ const UploadVideoPreviewsForm: FunctionComponent<
     );
   }, [
     videoModerationState,
+    videoType,
     videoRejectionMessageOverride,
     createVideoRejectedMessageWithLink,
     translate,
+    translateWithKey,
     moderationStatusMessage,
     moderationStatusIcon,
     moderationStatusBoxClassName,
@@ -572,6 +587,20 @@ const UploadVideoPreviewsForm: FunctionComponent<
       control={control}
       render={() => (
         <Grid container spacing={2}>
+          {videoType === AssetType.GamePreviewVideo &&
+            videoModerationState === ModerationState.Reviewing &&
+            (hasVideo || videoFile) && (
+              <Grid item XSmall={12}>
+                <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+                  {translateWithKey(
+                    translationKey(
+                      'Message.VideoReviewsTakingLongerBanner',
+                      TranslationNamespace.PlaceThumbnails,
+                    ),
+                  )}
+                </Alert>
+              </Grid>
+            )}
           {/* Shared Header */}
           <Grid item container direction='column' XSmall={12}>
             {!hideTitle && (
@@ -625,6 +654,7 @@ const UploadVideoPreviewsForm: FunctionComponent<
                           {translate('Message.VideoApproved')}
                         </Typography>
                       )}
+                      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- videoRequirementsInfo is a fragment of Typography elements, never bare text */}
                       {videoRequirementsInfo}
                     </div>
                   </div>
