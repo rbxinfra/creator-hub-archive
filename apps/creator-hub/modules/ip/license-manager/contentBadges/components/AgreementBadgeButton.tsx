@@ -16,8 +16,9 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useIpSnackbar, { useNeutralIpSnackbar } from '../../../hooks/useIpSnackbar';
 import { useGetRevenueTargetsByAgreement } from '../../agreements/hooks/useGetRevenueTargetsByAgreement';
-import { canBadgeAgreement } from '../contentBadges';
+import { canBadgeAgreement, getContentBadges } from '../contentBadges';
 import { useContentBadgesEnabled } from '../hooks/useContentBadgesEnabled';
+import { useGetContentBadgesByAgreement } from '../hooks/useGetContentBadgesByAgreement';
 import { useSetContentBadgesMutation } from '../hooks/useSetContentBadgesMutation';
 import EditContentBadgeDialog from './EditContentBadgeDialog';
 
@@ -45,18 +46,24 @@ const AgreementBadgeButton: FunctionComponent<AgreementBadgeButtonProps> = ({
     agreementId,
     enabled: isBadgeable && agreement.license?.licenseType === LicenseType.MarketplaceSale,
   });
+  const contentBadgesQuery = useGetContentBadgesByAgreement({ agreementId, enabled: isBadgeable });
   const setBadgesMutation = useSetContentBadgesMutation();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const contents = useMemo(() => {
-    const collectibles = (revenueTargetsQuery.data ?? []).flatMap(
-      ({ revenueTargetType, revenueTargetId }) => {
-        const contentId = revenueTargetId?.trim();
-        return revenueTargetType === RevenueTargetType.Collectible && contentId
-          ? [{ contentType: BadgeContentType.Collectible, contentId }]
-          : [];
-      },
-    );
+    // The service rejects a request that lists the same content twice.
+    const collectibleIds = new Map<string, string>();
+    (revenueTargetsQuery.data ?? []).forEach(({ revenueTargetType, revenueTargetId }) => {
+      const contentId = revenueTargetId?.trim();
+      const key = contentId?.toLowerCase();
+      if (revenueTargetType === RevenueTargetType.Collectible && contentId && key) {
+        collectibleIds.set(key, collectibleIds.get(key) ?? contentId);
+      }
+    });
+    const collectibles = [...collectibleIds.values()].map((contentId) => ({
+      contentType: BadgeContentType.Collectible,
+      contentId,
+    }));
     return universeId
       ? [
           { contentType: BadgeContentType.Universe, contentId: universeId.toString() },
@@ -65,14 +72,26 @@ const AgreementBadgeButton: FunctionComponent<AgreementBadgeButtonProps> = ({
       : collectibles;
   }, [revenueTargetsQuery.data, universeId]);
 
+  // Selected when every creation shows the same badge, otherwise nothing is.
+  const initialBadges = useMemo(() => {
+    if (!contentBadgesQuery.isSuccess) {
+      return undefined;
+    }
+    const [first, ...rest] = contents.map(({ contentType, contentId }) =>
+      getContentBadges(contentBadgesQuery.data, contentType, contentId),
+    );
+    const isShared = rest.every((badges) => badges.join() === first?.join());
+    return first && isShared ? first : undefined;
+  }, [contentBadgesQuery.data, contentBadgesQuery.isSuccess, contents]);
+
   if (!isBadgeable || !agreementId || contents.length === 0) {
     return null;
   }
 
   const title = tPendingTranslation(
-    'Add badge',
+    'Edit badge',
     'Button and dialog title for setting one license badge on every creation in an agreement',
-    translationKey('Action.AddAgreementBadge', TranslationNamespace.Licenses),
+    translationKey('Action.EditAgreementBadge', TranslationNamespace.Licenses),
   );
   const description = tPendingTranslation(
     'Choose the badge shown on every creation in this agreement.',
@@ -88,9 +107,9 @@ const AgreementBadgeButton: FunctionComponent<AgreementBadgeButtonProps> = ({
           setIsDialogOpen(false);
           showToast(
             tPendingTranslation(
-              'Badges were added to creations.',
+              'You updated the badge for every creation.',
               'Confirmation after the IP holder sets one badge on every creation in an agreement',
-              translationKey('Message.AgreementBadgesSaved', TranslationNamespace.Licenses),
+              translationKey('Message.AgreementBadgeUpdated', TranslationNamespace.Licenses),
             ),
           );
         },
@@ -101,13 +120,18 @@ const AgreementBadgeButton: FunctionComponent<AgreementBadgeButtonProps> = ({
 
   return (
     <>
-      <Button variant='contained' color='secondary' onClick={() => setIsDialogOpen(true)}>
+      <Button
+        variant='contained'
+        color='secondary'
+        disabled={contentBadgesQuery.isLoading}
+        onClick={() => setIsDialogOpen(true)}>
         {title}
       </Button>
       {isDialogOpen ? (
         <EditContentBadgeDialog
           title={title}
           description={description}
+          initialValue={initialBadges}
           isSaving={setBadgesMutation.isPending}
           onClose={() => setIsDialogOpen(false)}
           onSave={saveBadges}

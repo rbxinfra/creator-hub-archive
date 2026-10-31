@@ -89,14 +89,6 @@ const EditContentBadgeDialog: FunctionComponent<EditContentBadgeDialogProps> = (
         </DialogBody>
         <DialogFooter className='flex flex-row gap-small width-full'>
           <Button
-            variant='Standard'
-            size='Medium'
-            className='basis-0 grow-1'
-            isDisabled={isSaving}
-            onClick={onClose}>
-            {translate('Action.Cancel')}
-          </Button>
-          <Button
             variant='Emphasis'
             size='Medium'
             className='basis-0 grow-1'
@@ -108,6 +100,14 @@ const EditContentBadgeDialog: FunctionComponent<EditContentBadgeDialogProps> = (
               }
             }}>
             {translate('Action.Save')}
+          </Button>
+          <Button
+            variant='Standard'
+            size='Medium'
+            className='basis-0 grow-1'
+            isDisabled={isSaving}
+            onClick={onClose}>
+            {translate('Action.Cancel')}
           </Button>
         </DialogFooter>
       </DialogContent>
