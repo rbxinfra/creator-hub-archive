@@ -5,7 +5,7 @@ import { defineFlag } from '@rbx/flags';
 export const showDevExWithholdingAmount = defineFlag({
     namespace: 'financial-platform',
     name: 'ShowDevExWithholdingAmount',
-    defaultValue: 0,
+    defaultValue: 100,
   });
 export const showOct20ShutoffBanner = defineFlag({
     namespace: 'financial-platform',

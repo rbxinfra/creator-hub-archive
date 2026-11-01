@@ -1007,7 +1007,7 @@ export const generatedFlags = [
       metadata: {
         namespace: 'financial-platform',
         name: 'ShowDevExWithholdingAmount',
-        defaultValue: 0,
+        defaultValue: 100,
         valueType: 'number',
         contextType: 'static',
       },
