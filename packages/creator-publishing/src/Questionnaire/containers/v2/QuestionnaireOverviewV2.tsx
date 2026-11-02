@@ -36,7 +36,9 @@ interface QuestionnaireOverviewV2Props {
   showSubmissionSuccessAlert: boolean;
   onDismissSubmissionSuccessAlert: () => void;
   onAcceptProposedQuestionnaire: () => void;
+  onEditProposedQuestionnaire: () => void;
   isAcceptingProposedQuestionnaire?: boolean;
+  isEditingProposedQuestionnaire?: boolean;
   isOverEighteenQuestionnaire: boolean;
   enableProposedIarcQuestionnaire?: boolean;
   proposedSubmissionQuestionnaireIds?: {
@@ -52,7 +54,9 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   showSubmissionSuccessAlert,
   onDismissSubmissionSuccessAlert,
   onAcceptProposedQuestionnaire,
+  onEditProposedQuestionnaire,
   isAcceptingProposedQuestionnaire = false,
+  isEditingProposedQuestionnaire = false,
   isOverEighteenQuestionnaire,
   enableProposedIarcQuestionnaire = false,
   proposedSubmissionDate,
@@ -124,6 +128,8 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   } = usePreviewMultiQuestionnaireV2(universeId);
   const hasProposedSubmission = Boolean(proposedSubmissionQuestionnaireIds);
   const hasProposedPreview = hasProposedSubmission && !isProposedPreviewError;
+  const isQuestionnaireActionLoading =
+    isAcceptingProposedQuestionnaire || isEditingProposedQuestionnaire;
 
   useEffect(() => {
     const mainQuestionnaireId = proposedSubmissionQuestionnaireIds?.mainQuestionnaireId;
@@ -260,17 +266,28 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
               size='Medium'
               onClick={onAcceptProposedQuestionnaire}
               isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
-              isLoading={isAcceptingProposedQuestionnaire}>
+              isLoading={isQuestionnaireActionLoading}>
               {translate('Button.Accept')}
             </Button>
-            {/* TODO: For users over 18, this should be an Edit button that opens the questionnaire the mod filled out */}
-            <Button
-              size='Medium'
-              variant='Standard'
-              onClick={onStartQuestionnaire}
-              isDisabled={isMetadataIncomplete}>
-              {translate('Action.StartQuestionnaire')}
-            </Button>
+            {isOverEighteenQuestionnaire ? (
+              <Button
+                size='Medium'
+                variant='Standard'
+                onClick={onEditProposedQuestionnaire}
+                isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
+                isLoading={isQuestionnaireActionLoading}>
+                {translate('Action.Edit' /* in TranslationNamespace.Controls */)}
+              </Button>
+            ) : (
+              <Button
+                size='Medium'
+                variant='Standard'
+                onClick={onStartQuestionnaire}
+                isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
+                isLoading={isQuestionnaireActionLoading}>
+                {translate('Action.StartQuestionnaire')}
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -315,7 +332,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
             size='Medium'
             variant='Emphasis'
             isDisabled={isMetadataIncomplete}
-            isLoading={isPublishStatusLoading}>
+            isLoading={isQuestionnaireActionLoading || isPublishStatusLoading}>
             {translate(
               ratingsStatus === 'NotStarted' ? 'Action.GetRating' : 'Action.GetANewRating',
             )}

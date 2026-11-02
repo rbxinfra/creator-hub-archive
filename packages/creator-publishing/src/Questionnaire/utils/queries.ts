@@ -1,10 +1,7 @@
 import type { UseMutationOptions } from '@tanstack/react-query';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { V1Beta1CreatorOverridesFromJSON } from '@rbx/client-experience-guidelines-service/v1';
-import type {
-  Questionnaire as QuestionnaireV1,
-  ValidateResponseResponse,
-} from '@rbx/client-experience-questionnaire/v1';
+import type { ValidateResponseResponse } from '@rbx/client-experience-questionnaire/v1';
 import {
   getUniverseAudienceReachQueryKey,
   pollAudienceReachUntilRated,
@@ -107,9 +104,12 @@ export const useQuestionnaire = (
   });
 };
 
+export const getAnswersByUniverseIdQueryKey = (universeId: number) =>
+  ['experienceQuestionnaire', 'getAnswersByUniverseId', universeId] as const;
+
 export const useAnswers = (universeId: number) => {
   return useQuery({
-    queryKey: ['experienceQuestionnaire', 'getAnswersByUniverseId', universeId],
+    queryKey: getAnswersByUniverseIdQueryKey(universeId),
     queryFn: async () => {
       try {
         const response = await experienceQuestionnaireClient.getAnswersByUniverseId(universeId);
@@ -163,6 +163,13 @@ export const useSaveAnswers = (
       });
     },
     ...options,
+  });
+};
+
+export const useSaveProposedResponse = (universeId: number) => {
+  return useMutation({
+    mutationKey: ['experienceQuestionnaire', 'saveProposedResponse', universeId],
+    mutationFn: () => experienceQuestionnaireClient.saveProposedResponseByUniverseId(universeId),
   });
 };
 
@@ -221,9 +228,18 @@ export const useAdditionalQuestionnaire = (
         universeId,
         localeCode,
       );
-      if (response.questionnaire) {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- preexisting and nontrivial to fix
-        return deepValidateQuestionnaire(response.questionnaire as QuestionnaireV1);
+      const additionalQuestionnaireId = response.questionnaire?.id;
+      if (additionalQuestionnaireId) {
+        // The V2 generated client only models the base Question shape and drops
+        // type-specific fields needed to render the questionnaire. Fetch the
+        // resolved ID through the V1 endpoint to preserve those fields.
+        const questionnaireResponse = await experienceQuestionnaireClient.getQuestionnaireById(
+          additionalQuestionnaireId,
+          localeCode,
+        );
+        if (questionnaireResponse.questionnaire) {
+          return deepValidateQuestionnaire(questionnaireResponse.questionnaire);
+        }
       }
     } catch (error) {
       // The additional questionnaire is unavailable until the first IARC submission exists.
@@ -247,6 +263,14 @@ export const useAdditionalQuestionnaire = (
   });
 };
 
+export const getAdditionalQuestionnaireAnswersQueryKeyPrefix = () =>
+  ['experienceQuestionnaireV2', 'getAdditionalQuestionnaireAnswers'] as const;
+
+export const getAdditionalQuestionnaireAnswersQueryKey = (
+  questionnaireId: string | undefined,
+  universeId: number,
+) => [...getAdditionalQuestionnaireAnswersQueryKeyPrefix(), questionnaireId, universeId] as const;
+
 export const useAdditionalQuestionnaireAnswers = (
   questionnaireId: string | undefined,
   universeId: number,
@@ -261,12 +285,7 @@ export const useAdditionalQuestionnaireAnswers = (
   };
 
   return useQuery({
-    queryKey: [
-      'experienceQuestionnaireV2',
-      'getAdditionalQuestionnaireAnswers',
-      questionnaireId,
-      universeId,
-    ],
+    queryKey: getAdditionalQuestionnaireAnswersQueryKey(questionnaireId, universeId),
     queryFn: typeof questionnaireId === 'undefined' ? skipToken : () => queryFn(questionnaireId),
     retry,
     gcTime: 0,

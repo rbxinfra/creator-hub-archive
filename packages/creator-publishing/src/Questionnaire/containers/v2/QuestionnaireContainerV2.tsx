@@ -11,6 +11,8 @@ import useQuestionnaireAttemptTiming from '../../hooks/useQuestionnaireAttemptTi
 import useQuestionnaireFunnelAttempt from '../../hooks/useQuestionnaireFunnelAttempt';
 import useQuestionnaireToast from '../../hooks/useQuestionnaireToast';
 import {
+  getAdditionalQuestionnaireAnswersQueryKeyPrefix,
+  getAnswersByUniverseIdQueryKey,
   getDetailedGuidelinesV2QueryKey,
   getModeratorAssistanceQueryKey,
   getQuestionnairePublishStatusListQueryKey,
@@ -23,6 +25,7 @@ import {
   usePublishQuestionnaires,
   useQuestionnaire,
   useQuestionnairePublishStatusList,
+  useSaveProposedResponse,
 } from '../../utils/queries';
 import QuestionnaireOverviewV2 from './QuestionnaireOverviewV2';
 import QuestionnaireStepperV2 from './stepper/QuestionnaireStepperV2';
@@ -77,6 +80,8 @@ const QuestionnaireContainerV2: FunctionComponent<
   });
   const { mutateAsync: publishQuestionnaires, isPending: isAcceptingProposedQuestionnaire } =
     usePublishQuestionnaires(universeId);
+  const { mutateAsync: saveProposedResponse, isPending: isSavingProposedResponse } =
+    useSaveProposedResponse(universeId);
 
   const { isLoading: isQuestionnaireLoading, isError: isQuestionnaireError } = useQuestionnaire(
     questionnaireId,
@@ -102,6 +107,28 @@ const QuestionnaireContainerV2: FunctionComponent<
       },
     });
   }, [startAttempt, host.scrollContainerId]);
+
+  const handleEditProposedQuestionnaire = useCallback(async () => {
+    try {
+      await saveProposedResponse();
+      await queryClient.invalidateQueries({
+        queryKey: getAnswersByUniverseIdQueryKey(universeId),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getAdditionalQuestionnaireAnswersQueryKeyPrefix(),
+      });
+      handleStartQuestionnaire();
+    } catch {
+      showToastError(translate('Error.Unexpected'), translate('Message.PleaseTryAgain'));
+    }
+  }, [
+    handleStartQuestionnaire,
+    queryClient,
+    saveProposedResponse,
+    showToastError,
+    translate,
+    universeId,
+  ]);
 
   const handleAcceptProposedQuestionnaire = useCallback(async () => {
     if (!proposedMainQuestionnaireId || !proposedAdditionalQuestionnaireId) {
@@ -208,7 +235,9 @@ const QuestionnaireContainerV2: FunctionComponent<
       showSubmissionSuccessAlert={showSubmissionSuccessAlert}
       onDismissSubmissionSuccessAlert={() => setShowSubmissionSuccessAlert(false)}
       onAcceptProposedQuestionnaire={handleAcceptProposedQuestionnaire}
+      onEditProposedQuestionnaire={handleEditProposedQuestionnaire}
       isAcceptingProposedQuestionnaire={isAcceptingProposedQuestionnaire}
+      isEditingProposedQuestionnaire={isSavingProposedResponse}
       isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
       enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
       proposedSubmissionDate={moderatorAssistance?.submittedUtc}

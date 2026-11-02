@@ -152,6 +152,7 @@ export interface ExperienceQuestionnaireClient {
     questionnaireId: string,
     response: Response,
   ): Promise<void>;
+  saveProposedResponseByUniverseId(universeId: number): Promise<void>;
   validateResponse(questionnaireId: string, response: Response): Promise<ValidateResponseResponse>;
   getSubmissionPreview(
     universeId: number,
@@ -203,7 +204,7 @@ const experienceQuestionnaireClient: ExperienceQuestionnaireClient = {
   ): Promise<GetQuestionnaireByIdResponse> {
     const questionnaireByIdRequest: QuestionnairesGetQuestionnaireByIdRequest = {
       questionnaireId,
-      localeCode,
+      localeCode: localeCode ?? undefined,
     };
     return getApis().questionnaireApi.questionnairesGetQuestionnaireById(questionnaireByIdRequest);
   },
@@ -226,6 +227,15 @@ const experienceQuestionnaireClient: ExperienceQuestionnaireClient = {
       universeId,
     };
     await getApis().responseApi.responsesSaveActiveResponse(saveResponseRequest);
+  },
+  async saveProposedResponseByUniverseId(universeId: number): Promise<void> {
+    const saveProposedResponseRequest: ResponsesSaveActiveResponseRequest = {
+      saveActiveResponseRequestBody: {
+        submissionState: 'Proposed',
+      },
+      universeId,
+    };
+    await getApis().responseApi.responsesSaveActiveResponse(saveProposedResponseRequest);
   },
   async validateResponse(
     questionnaireId: string,
@@ -252,7 +262,7 @@ const experienceQuestionnaireClient: ExperienceQuestionnaireClient = {
         questionnaireId,
         response,
       },
-      localeCode,
+      localeCode: localeCode ?? undefined,
     };
 
     return getApis().responseApi.responsesPreviewDescriptors(previewRequest);
