@@ -80,6 +80,14 @@ export type CreatorHubHomePageParameterResults = {
   [CreatorHubHomePageParameters.EnableVideoOnboarding]: boolean;
 };
 
+enum CreatorHomeDiscoveryParameters {
+  LicenseSwimlanePlacement = 'licenseSwimlanePlacement',
+}
+
+export type CreatorHomeDiscoveryParameterResults = {
+  [CreatorHomeDiscoveryParameters.LicenseSwimlanePlacement]: string | null;
+};
+
 enum CreatorHubHomePageOpportunitiesSectionParameters {
   EnableSignalLookup = 'enableSignalLookup',
   AlwaysShow = 'alwaysShow',
@@ -191,6 +199,7 @@ export type CreatorHubChangelogParameterResults = {
 export enum IXPLayers {
   CreatorDashboard = 'CreatorDashboard',
   CreatorHubHomePage = 'CreatorHub.HomePage.UserId',
+  CreatorHomeDiscovery = 'CreatorHomeDiscovery',
   CreatorHubHomePageExperienceTile = 'CreatorHub.HomePage.ExperienceTile.UserId',
   CreatorHubHomePageOpportunitiesSection = 'CreatorHub.HomePage.OpportunitiesSection.UserId',
   CreatorHubLandingPage = 'CreatorHub.LandingPage',
@@ -240,6 +249,7 @@ type IXPParamEnum = Record<string, string>;
 const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
   [IXPLayers.CreatorDashboard]: CreatorDashboardParameters,
   [IXPLayers.CreatorHubHomePage]: CreatorHubHomePageParameters,
+  [IXPLayers.CreatorHomeDiscovery]: CreatorHomeDiscoveryParameters,
   [IXPLayers.CreatorHubHomePageOpportunitiesSection]:
     CreatorHubHomePageOpportunitiesSectionParameters,
   [IXPLayers.CreatorHubLandingPage]: CreatorHubLandingPageParameters,
@@ -262,6 +272,7 @@ const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
 export type TIXPParameterResults = {
   [IXPLayers.CreatorDashboard]: CreatorDashboardParameterResults;
   [IXPLayers.CreatorHubHomePage]: CreatorHubHomePageParameterResults;
+  [IXPLayers.CreatorHomeDiscovery]: CreatorHomeDiscoveryParameterResults;
   [IXPLayers.CreatorHubHomePageOpportunitiesSection]: CreatorHubHomePageOpportunitiesSectionParameterResults;
   [IXPLayers.CreatorHubLandingPage]: CreatorHubLandingPageParametersResults;
   [IXPLayers.CreatorHubLandingPageUserId]: CreatorHubLandingPageUserIdParametersResults;

@@ -16,6 +16,7 @@ import {
   useCreateOrUpdateGenericCreatorSettings,
   useGetGenericCreatorSetting,
 } from '@modules/react-query/creatorSettings';
+import { useLicenseSwimlanePlacement } from '../hooks/useHomeLicenses';
 import useShowOpportunities from '../hooks/useShowOpportunities';
 import { useCreator } from '../providers/CreatorProvider';
 import { ExperienceProvider } from '../providers/ExperienceProvider';
@@ -37,6 +38,7 @@ import ContextSwitcher from './ContextSwitcher';
 import Experiences from './experiences/Experiences';
 import useHomeLayoutStyles from './Home.styles';
 import { HomeUnifiedAlertBanner } from './HomeUnifiedAlertBanner';
+import Licenses from './licenses/Licenses';
 import NextSteps from './nextSteps/NextSteps';
 import OnboardingContainer from './onboarding/OnboardingContainer';
 import Opportunities from './opportunities/Opportunities';
@@ -91,6 +93,7 @@ const Home: FunctionComponent = () => {
     useGetGenericCreatorSetting(userId, GenericCreatorSettingType.HubHomeLastViewedDate);
 
   const { show: showOpportunities } = useShowOpportunities();
+  const licenseSwimlanePlacement = useLicenseSwimlanePlacement();
   const knowledgeFeedRobloxSiteDomain =
     process.env.buildTarget !== 'luobu' &&
     isKnowledgeFeedSupportedRobloxSiteDomain(process.env.robloxSiteDomain)
@@ -178,6 +181,7 @@ const Home: FunctionComponent = () => {
             )}
             <Experiences />
             <AvatarItemsWithAnalytics />
+            {licenseSwimlanePlacement === 'aboveLearn' && <Licenses />}
             {knowledgeFeedRobloxSiteDomain && (
               <div className={classes.knowledgeFeedWrapper}>
                 <KnowledgeFeed
@@ -188,6 +192,7 @@ const Home: FunctionComponent = () => {
                 />
               </div>
             )}
+            {licenseSwimlanePlacement === 'belowLearn' && <Licenses />}
             {showOpportunities && <Opportunities />}
             <NextSteps />
             <BeginnerTools />

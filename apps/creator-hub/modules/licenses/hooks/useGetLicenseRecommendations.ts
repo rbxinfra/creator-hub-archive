@@ -16,18 +16,27 @@ export type UseGetLicenseRecommendationsResult = Omit<
   isPending: boolean;
 };
 
-const useGetLicenseRecommendations = (enabled = true): UseGetLicenseRecommendationsResult => {
+type UseGetLicenseRecommendationsOptions = {
+  /** Append featured licenses after the personalized recommendations. */
+  includeFeatured?: boolean;
+};
+
+const useGetLicenseRecommendations = (
+  enabled = true,
+  { includeFeatured = false }: UseGetLicenseRecommendationsOptions = {},
+): UseGetLicenseRecommendationsResult => {
   const { user, isFetched: isAuthenticationFetched } = useAuthentication();
   const userId = user?.id;
 
   const query = useQuery({
-    queryKey: [getLicenseRecommendationsKey, userId],
+    queryKey: [getLicenseRecommendationsKey, userId, includeFeatured],
     enabled: enabled && isAuthenticationFetched && userId != null,
     staleTime: STALE_TIME_MS,
     queryFn: () =>
       contentLicensingClient.getLicenseRecommendations({
         creatorId: String(userId),
         creatorType: CreatorType.User,
+        ...(includeFeatured && { includeFeatured }),
       }),
   });
 

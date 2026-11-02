@@ -17,6 +17,7 @@ export enum EHomepageSection {
   PersonalizationBanner = 'personalizationBanner',
   ExperienceWatchlist = 'experienceWatchlist',
   Opportunities = 'opportunities',
+  Licenses = 'licenses',
 }
 
 export const captureHomepageEvent = (
