@@ -85,9 +85,9 @@ const PayoutPreviewRow: FC<{ transaction: VirtualTransaction; locale: Locale }> 
         </span>
       </div>
       <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
-        {amountParts?.[1]}
+        {amountParts !== null && <span>{amountParts[1]}</span>}
         <Icon name='icon-regular-robux' size='Small' aria-hidden='true' />
-        {amountParts?.[2] ?? formattedAmount}
+        <span>{amountParts?.[2] ?? formattedAmount}</span>
       </span>
     </div>
   );

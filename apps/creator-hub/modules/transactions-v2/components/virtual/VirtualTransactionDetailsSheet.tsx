@@ -260,9 +260,9 @@ const RecentTransactionsCard: FC<RecentTransactionsCardProps> = ({
                 </span>
               </div>
               <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
-                {transaction.amount.direction === 'credit' ? '+' : '\u2212'}
+                <span>{transaction.amount.direction === 'credit' ? '+' : '\u2212'}</span>
                 <Icon name='icon-regular-robux' size='Small' aria-hidden='true' />
-                {formatFixedPointWholeNumber(transaction.amount.magnitude, locale)}
+                <span>{formatFixedPointWholeNumber(transaction.amount.magnitude, locale)}</span>
               </span>
             </div>
           ))}
@@ -340,9 +340,9 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
       <TransactionDetailsSection>
         <div className='flex items-center justify-between gap-medium'>
           <span className='flex items-center gap-xsmall text-heading-large content-emphasis'>
-            {transaction.amount.direction === 'credit' ? '+' : '\u2212'}
+            <span>{transaction.amount.direction === 'credit' ? '+' : '\u2212'}</span>
             <Icon name='icon-regular-robux' size='Large' aria-hidden='true' />
-            {formatFixedPointWholeNumber(transaction.amount.magnitude, activeLocale)}
+            <span>{formatFixedPointWholeNumber(transaction.amount.magnitude, activeLocale)}</span>
           </span>
           {(transaction.product !== undefined ||
             isProductThumbnailTarget(transaction.thumbnail)) && (
