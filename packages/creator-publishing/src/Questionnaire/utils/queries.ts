@@ -457,22 +457,24 @@ export const useDetailedGuidelinesV2 = (universeId: number) => {
 export const getQuestionnairePublishStatusListQueryKey = (universeId: number) =>
   ['experienceQuestionnaire', 'getQuestionnairePublishStatusList', universeId] as const;
 
-export const useQuestionnairePublishStatusList = (universeId: number) => {
-  return useQuery({
-    queryKey: getQuestionnairePublishStatusListQueryKey(universeId),
-    queryFn: async () => {
-      try {
-        return await experienceQuestionnaireClient.getQuestionnairePublishStatusList(universeId);
-      } catch (e) {
-        const status = getResponseFromError(e)?.status;
-        if (status === 404) {
-          return null;
-        }
-        throw e;
+export const getQuestionnairePublishStatusListQueryOptions = (universeId: number) => ({
+  queryKey: getQuestionnairePublishStatusListQueryKey(universeId),
+  queryFn: async () => {
+    try {
+      return await experienceQuestionnaireClient.getQuestionnairePublishStatusList(universeId);
+    } catch (e) {
+      const status = getResponseFromError(e)?.status;
+      if (status === 404) {
+        return null;
       }
-    },
-    retry,
-  });
+      throw e;
+    }
+  },
+  retry,
+});
+
+export const useQuestionnairePublishStatusList = (universeId: number) => {
+  return useQuery(getQuestionnairePublishStatusListQueryOptions(universeId));
 };
 
 export const useMetadataStatus = (universeId: number) => {
