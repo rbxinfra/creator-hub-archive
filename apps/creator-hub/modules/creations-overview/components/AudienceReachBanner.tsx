@@ -253,6 +253,23 @@ const AudienceReachBanner: FC = () => {
     return undefined;
   }
 
+  const unplayableViolationBanner = (
+    // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
+    <FeedbackBanner
+      title={translate('Heading.GameUnplayable')}
+      description={translate('Description.GameUnplayablePolicyViolation')}
+      actions={viewViolationButton}
+      severity='Error'
+      {...sharedBannerProps}
+      onDismiss={undefined} // Sequestered banners are not dismissable
+    />
+  );
+
+  // Variant: Universe is taken down. A Red takedown also clears the rating, so this goes before unrated.
+  if (safetyStatus === ExperienceSafetyStatus.Red) {
+    return unplayableViolationBanner;
+  }
+
   // Variant: Universe is unrated
   if (contentRating?.isUnrated) {
     return (
@@ -269,21 +286,8 @@ const AudienceReachBanner: FC = () => {
   }
 
   // Variant: Universe is sequestered, unplayable
-  if (
-    safetyStatus === ExperienceSafetyStatus.Red ||
-    safetyStatus === ExperienceSafetyStatus.Orange
-  ) {
-    return (
-      // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
-      <FeedbackBanner
-        title={translate('Heading.GameUnplayable')}
-        description={translate('Description.GameUnplayablePolicyViolation')}
-        actions={viewViolationButton}
-        severity='Error'
-        {...sharedBannerProps}
-        onDismiss={undefined} // Sequestered banners are not dismissable
-      />
-    );
+  if (safetyStatus === ExperienceSafetyStatus.Orange) {
+    return unplayableViolationBanner;
   }
 
   // Variant: Universe is sequestered, undiscoverable
