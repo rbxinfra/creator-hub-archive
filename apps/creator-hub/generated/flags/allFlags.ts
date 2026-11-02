@@ -379,7 +379,7 @@ export const generatedFlags = [
         name: 'isExperimentationTemplatesEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {
@@ -389,7 +389,7 @@ export const generatedFlags = [
         name: 'isCustomMetricsBackendEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {
@@ -399,7 +399,7 @@ export const generatedFlags = [
         name: 'isCustomMetricMdeEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {

@@ -300,7 +300,7 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
   const isExperimentTargetingEnabled =
     isExperimentTargetingFlagReady && (isExperimentTargetingFlagValue ?? false);
   const { ready: isExperimentationTemplatesFlagReady, value: isExperimentationTemplatesFlagValue } =
-    useFlag(isExperimentationTemplatesEnabledFlag, { universeId });
+    useFlag(isExperimentationTemplatesEnabledFlag);
   const isExperimentationTemplatesEnabled =
     isExperimentationTemplatesFlagReady && (isExperimentationTemplatesFlagValue ?? false);
   const { experiment, ...experimentQueryState } = useExperiment({

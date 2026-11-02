@@ -6,7 +6,6 @@ import { Button, Tooltip } from '@rbx/ui';
 import { isCustomMetricsBackendEnabled as isCustomMetricsBackendEnabledFlag } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   ExperimentApiErrorType,
@@ -38,7 +37,6 @@ const StartExperimentButtonBase = ({
   color = 'primaryBrand',
   size = 'medium',
 }: StartExperimentButtonProps) => {
-  const { id: universeId } = useUniverseResource();
   const showErrorMessageInToast = useShowErrorMessageInToast();
   const { translate } = useTranslationWrapper(useTranslation());
   const { canPublish, publishErrorMessage } = useCanConfigureOrPublish();
@@ -46,7 +44,6 @@ const StartExperimentButtonBase = ({
     useExperimentActionsWithOperationStatusObserver();
   const { ready: isCustomMetricsBackendReady, value: isCustomMetricsBackendValue } = useFlag(
     isCustomMetricsBackendEnabledFlag,
-    { universeId },
   );
   // Forwarded so a variant-only pre-start update never downgrades a saved
   // metricConfiguration to the legacy goal-metric field.

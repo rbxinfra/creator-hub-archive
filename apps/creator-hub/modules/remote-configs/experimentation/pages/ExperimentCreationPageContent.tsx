@@ -61,7 +61,6 @@ const ExperimentCreationPageContent: FC = () => {
 
   const { ready: isCustomMetricsBackendReady, value: isCustomMetricsBackendValue } = useFlag(
     isCustomMetricsBackendEnabledFlag,
-    { universeId },
   );
   const isCustomMetricsBackendEnabled =
     isCustomMetricsBackendReady && (isCustomMetricsBackendValue ?? false);

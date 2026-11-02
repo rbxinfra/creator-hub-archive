@@ -4,7 +4,6 @@ import { useFlag } from '@rbx/flags';
 import type { TTooltipProps } from '@rbx/ui';
 import { makeStyles, Tooltip } from '@rbx/ui';
 import { isCustomMetricMdeEnabled as isCustomMetricMdeEnabledFlag } from '@generated/flags/creatorAnalytics';
-import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { ExperimentProductType } from '../../api/universeExperimentationClientEnums';
 import { targetingClausesToTargetingCriteria } from '../../utils/experimentTargetingTransforms';
 import type { ExperimentFormData } from '../types/FormData';
@@ -71,10 +70,8 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
     ],
   });
 
-  const { id: universeId } = useUniverseResource();
   const { ready: isCustomMetricMdeFlagReady, value: isCustomMetricMdeFlagValue } = useFlag(
     isCustomMetricMdeEnabledFlag,
-    { universeId },
   );
   const isCustomMetricMdeEnabled =
     isCustomMetricMdeFlagReady && (isCustomMetricMdeFlagValue ?? false);

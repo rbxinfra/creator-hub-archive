@@ -429,6 +429,8 @@ export const docs = {
     `${docSiteUrl}/production/publishing/experience-genres#genre-accuracy`,
   getMakeExperiencePublicUrl: () =>
     `${docSiteUrl}/production/publishing/publish-experiences-and-places#make-experience-public`,
+  getPublishGamesUrl: () =>
+    `${docSiteUrl}/production/publishing/publish-games-and-places#publish-games`,
   getOwnershipTransferUrl: () => `${docSiteUrl}/projects/experience-ownership-transfer`,
   getStreamingUrl: () => `${docSiteUrl}/workspace/streaming`,
   getAnimationTransferUrl: () => `${docSiteUrl}/projects/transferring-animations`,

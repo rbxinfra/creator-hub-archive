@@ -73,7 +73,7 @@ const PromotionalTextLearnMoreLinkTag = {
   opening: 'linkStart',
   closing: 'linkEnd',
   content: (chunks: ReactNode) => (
-    <DocsHelperLink href={creatorHub.docs.getMakeExperiencePublicUrl()}>{chunks}</DocsHelperLink>
+    <DocsHelperLink href={creatorHub.docs.getPublishGamesUrl()}>{chunks}</DocsHelperLink>
   ),
 };
 
@@ -469,9 +469,11 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
           <span className='text-body-small content-muted'>
             {isGenreLocked && formattedGenreLockDate !== undefined ? (
               <>
-                {translateConfigureItem('Message.ChangesRestricted', {
-                  date: formattedGenreLockDate,
-                })}{' '}
+                <span>
+                  {translateConfigureItem('Message.ChangesRestricted', {
+                    date: formattedGenreLockDate,
+                  })}{' '}
+                </span>
                 <DocsHelperLink href={creatorHub.docs.getExperienceGenresUrl()}>
                   {translateConfigureItem('Label.LearnMore')}
                 </DocsHelperLink>
