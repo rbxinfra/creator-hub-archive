@@ -15,6 +15,7 @@ import type { Locale } from '@rbx/intl';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useFinanceAnalyticsChartFormatters, {
+  makeFinanceAnalyticsEstimatedZones,
   makeFinanceAnalyticsSnapshotSummarySpecs,
   useFinanceAnalyticsSnapshotLabels,
 } from '../../hooks/useFinanceAnalyticsChartFormatters';
@@ -43,6 +44,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
   const snapshotLabels = useFinanceAnalyticsSnapshotLabels();
   const { tooltipFormatters, xAxisFormatter, xAxisType, yAxisConfig } =
     useFinanceAnalyticsChartFormatters(locale, formatCurrency, data?.periods, data?.granularity);
+  const cashFlowYAxisConfig = useMemo(() => ({ ...yAxisConfig, centerZero: true }), [yAxisConfig]);
   const cashFlowTooltipFormatters = useMemo(
     () => ({
       ...tooltipFormatters,
@@ -53,8 +55,11 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
   );
   const incomingLabel = translate('Label.Incoming');
   const outgoingLabel = translate('Label.Outgoing');
-  const chartData = useMemo<{ series: Array<NonCategoricalSingleColumnSeries<number, number>> }>(
-    () => ({
+  const chartData = useMemo<{
+    series: Array<NonCategoricalSingleColumnSeries<number, number>>;
+  }>(() => {
+    const zones = makeFinanceAnalyticsEstimatedZones(data?.periods);
+    return {
       series: [
         {
           id: 'incoming',
@@ -63,6 +68,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
             data?.periods.map(({ timestamp, incomingUsd }) => [timestamp, incomingUsd]) ?? [],
           type: SeriesDataTypes.Normal,
           color: ChartColor.Green,
+          zones,
         },
         {
           id: OUTGOING_SERIES_ID,
@@ -71,6 +77,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
             data?.periods.map(({ timestamp, outgoingUsd }) => [timestamp, -outgoingUsd]) ?? [],
           type: SeriesDataTypes.Normal,
           color: ChartColor.Red,
+          zones,
         },
         {
           id: 'net-income',
@@ -81,11 +88,11 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
               incomingUsd - outgoingUsd,
             ]) ?? [],
           type: SeriesDataTypes.Total,
+          zones,
         },
       ],
-    }),
-    [data?.periods, incomingLabel, outgoingLabel, snapshotLabels.netIncomeUsd],
-  );
+    };
+  }, [data?.periods, incomingLabel, outgoingLabel, snapshotLabels.netIncomeUsd]);
   const chartSummarySpecs = useMemo(
     () => makeFinanceAnalyticsSnapshotSummarySpecs(data?.snapshot, snapshotLabels, formatCurrency),
     [data?.snapshot, formatCurrency, snapshotLabels],
@@ -101,7 +108,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
         tooltipFormatters={cashFlowTooltipFormatters}
         xAxisFormatter={xAxisFormatter}
         xAxisType={xAxisType}
-        yAxisConfig={yAxisConfig}
+        yAxisConfig={cashFlowYAxisConfig}
         stacking
         legendAlign='left'
         chartStyleMode={ChartStyleMode.Normal}

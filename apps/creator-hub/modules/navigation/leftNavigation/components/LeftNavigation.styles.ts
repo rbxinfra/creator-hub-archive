@@ -74,6 +74,11 @@ const useLeftNavigationStyles = makeStyles<Props>()(
           paddingLeft: '24px',
         },
       },
+      // Third-level rows add the same 12px inset as second-level rows.
+      [`& .${treeItemClasses.groupTransition} .${treeItemClasses.groupTransition} .${treeItemClasses.content}`]:
+        {
+          paddingLeft: '36px',
+        },
       [`& .${collapseClasses.wrapperInner}`]: {
         display: 'flex',
         flexDirection: 'column',

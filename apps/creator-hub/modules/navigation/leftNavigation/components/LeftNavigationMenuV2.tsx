@@ -92,11 +92,24 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-/**
- * Menu item used for LeftNavigationMenuV2
- * When target child items in activeKey and defaultExpanded keys need prefix with parent key
- * ex 'creations-overview'
- */
+const NavigationMenuItem: FunctionComponent<{ item: TMenuItem; isTopLevel?: boolean }> = ({
+  item,
+  isTopLevel = false,
+}) => (
+  <NavigationTreeItem
+    label={item.label}
+    nodeId={item.key}
+    href={item.href}
+    adornment={item.adornment}
+    variant={isTopLevel ? 'smallLabel2' : 'smallLabel1'}
+    onClick={item.onClick}>
+    {item.subItems?.map((subItem) => (
+      <NavigationMenuItem key={subItem.key} item={subItem} />
+    ))}
+  </NavigationTreeItem>
+);
+
+/** Item keys must be unique across the tree and match activeKey / defaultExpanded. */
 const LeftNavigationMenu: FunctionComponent<React.PropsWithChildren<LeftNavigationMenuProps>> = ({
   header,
   items,
@@ -128,29 +141,9 @@ const LeftNavigationMenu: FunctionComponent<React.PropsWithChildren<LeftNavigati
       )}
       {items.length > 0 && (
         <NavigationTree selected={activeKey} defaultExpanded={defaultExpanded}>
-          {items.map((item) => {
-            return (
-              <NavigationTreeItem
-                key={item.key}
-                label={item.label}
-                nodeId={item.key}
-                href={item.href}
-                adornment={item.adornment}
-                variant='smallLabel2'
-                onClick={item.onClick}>
-                {item.subItems?.map((subItem) => (
-                  <NavigationTreeItem
-                    key={`${item.key}-${subItem.key}`}
-                    label={subItem.label}
-                    nodeId={subItem.key}
-                    onClick={subItem.onClick}
-                    href={subItem.href}
-                    adornment={subItem.adornment}
-                  />
-                ))}
-              </NavigationTreeItem>
-            );
-          })}
+          {items.map((item) => (
+            <NavigationMenuItem key={item.key} item={item} isTopLevel />
+          ))}
         </NavigationTree>
       )}
     </Grid>
