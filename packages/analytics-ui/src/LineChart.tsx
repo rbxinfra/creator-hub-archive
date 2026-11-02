@@ -16,6 +16,7 @@ import type {
   RangePointFormatterFn,
   SeriesKeyForPointFormatter,
   SeriesValueForPointFormatter,
+  TooltipMetaTextFormatter,
 } from './formatters/tooltipFormatters';
 import {
   getHorizontalBlockPointFormatter,
@@ -66,8 +67,10 @@ const zoneSymbol = 'zone-symbol';
 // `unicorn/consistent-function-scoping`.
 const zonePath = (): [] => [];
 
-// Stands in for an absent range formatter, which leaves the range series without a tooltip.
-const formatNoRange = () => ({ rangeValue: '' });
+// Stands in for an absent range formatter so `useStableCallback` can always run, though
+// `hasRangeFormatter` keeps it from being used. Its type is what the hook infers its own type
+// from, so it has to be a full range formatter.
+const formatNoRange: RangePointFormatterFn<unknown, unknown> = () => ({ rangeValue: '' });
 
 // Zone series only exist to draw legend items, which must not be clickable or hoverable.
 const ZoneSeriesClassName = 'pointer-events-none';
@@ -91,6 +94,12 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
     formatSeriesValueForPoint: SeriesValueForPointFormatter<Y>;
     formatXForPoint: (x: number | string) => string;
     formatRange?: RangePointFormatterFn<RangeTag, X>;
+    /**
+     * Text, optionally a link, at the bottom of the tooltip. When given, the tooltip lists
+     * every series in one label however many there are, and stays open while the pointer
+     * moves onto it.
+     */
+    formatMetaText?: TooltipMetaTextFormatter<X>;
   };
 
   xAxisFormatter: XAxisFormatter;
@@ -151,9 +160,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   });
   const formatXForPoint = useStableCallback(tooltipFormatters.formatXForPoint);
   const hasRangeFormatter = tooltipFormatters.formatRange !== undefined;
-  const formatRange: RangePointFormatterFn<RangeTag, X> = useStableCallback(
-    tooltipFormatters.formatRange ?? formatNoRange,
-  );
+  const formatRange = useStableCallback(tooltipFormatters.formatRange ?? formatNoRange);
 
   const { series: givenSeries, range, horizontalBlocks } = data;
   const {
@@ -421,7 +428,10 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     height,
   });
 
-  const tooltipOptions = useLineChartTooltipOptions({ formatX: formatXForPoint });
+  const tooltipOptions = useLineChartTooltipOptions({
+    formatX: formatXForPoint,
+    formatMetaText: tooltipFormatters.formatMetaText,
+  });
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,

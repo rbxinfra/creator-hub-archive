@@ -66,6 +66,16 @@ export const isLastPointProjected = (zones: ChartZones, timestamps: number[]): b
   );
 };
 
+/** A projected column gets a dashed border and a translucent fill of its `color`. */
+export const getProjectedColumnStyle = (
+  color: ColorType,
+): Required<Pick<ColumnZoneOptions, 'color' | 'borderColor' | 'borderWidth' | 'dashStyle'>> => ({
+  color: Highcharts.color(color).setOpacity(ProjectedColumnFillOpacity).get(),
+  borderColor: color,
+  borderWidth: ProjectedColumnBorderWidth,
+  dashStyle: 'Dash',
+});
+
 /** Columns in a zone get a dashed border and a translucent fill of the series color. */
 export const getColumnChartZonesOptions = (
   zones: ColumnChartZones,
@@ -78,10 +88,7 @@ export const getColumnChartZonesOptions = (
     {
       // A zone excludes the point at its `value`, so it ends at the point after `end`.
       value: end === null ? undefined : timestamps.find((t) => t > end),
-      color: Highcharts.color(color).setOpacity(ProjectedColumnFillOpacity).get(),
-      borderColor: color,
-      borderWidth: ProjectedColumnBorderWidth,
-      dashStyle: 'Dash',
+      ...getProjectedColumnStyle(color),
     },
   ]),
 });

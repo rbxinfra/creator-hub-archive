@@ -38,4 +38,30 @@ const sanitizeImageUrl = (url: unknown): string => {
   return escapeHtmlString(trimmed);
 };
 
+/**
+ * Scheme allowlist for links rendered into `<a href="...">` by chart
+ * tooltips: absolute `https://` URLs and same-origin paths. A path must start
+ * with a single `/`, because browsers read `//host` and `/\host` as
+ * protocol-relative URLs to another host. Every other scheme is rejected.
+ *
+ * Like `sanitizeImageUrl`, the returned string is HTML-attribute-safe.
+ *
+ * @returns The sanitized URL, or an empty string if the input is not safe.
+ */
+export const sanitizeLinkUrl = (url: unknown): string => {
+  if (typeof url !== 'string') {
+    return '';
+  }
+  if (CONTROL_CHAR_REGEX.test(url)) {
+    return '';
+  }
+
+  const trimmed = url.trim();
+  if (!/^https:\/\//i.test(trimmed) && !/^\/(?![/\\])/.test(trimmed)) {
+    return '';
+  }
+
+  return escapeHtmlString(trimmed);
+};
+
 export default sanitizeImageUrl;

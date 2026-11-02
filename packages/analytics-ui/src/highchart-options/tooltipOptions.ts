@@ -2,8 +2,14 @@ import { useCallback, useMemo } from 'react';
 import type { TooltipOptions, Point } from 'highcharts';
 import { chartTooltipZIndex } from '../annotations/z-index';
 import { getChartThemedColors } from '../color';
-import type { MapSeriesPointFormatter, PieSliceFormatter } from '../formatters/tooltipFormatters';
+import type {
+  MapSeriesPointFormatter,
+  PieSliceFormatter,
+  PieSliceMetaTextFormatter,
+  TooltipMetaTextFormatter,
+} from '../formatters/tooltipFormatters';
 import {
+  pieSliceMetaTextHTML,
   useBarChartTooltipFormatter,
   useColumnChartTooltipFormatter,
   useLineChartTooltipFormatter,
@@ -48,64 +54,92 @@ const getBaseOptions = ({ theme }: { theme: ChartTheme }): TooltipOptions => {
   };
 };
 
-export const useLineChartTooltipOptions = ({
+/**
+ * A tooltip with meta text lists every series at the hovered x in one label,
+ * which stays put while the pointer moves onto it, so its link can be clicked.
+ * Highcharts only covers the gap to a tooltip that is not split.
+ */
+const metaTextOptions: TooltipOptions = {
+  split: false,
+  shared: true,
+  stickOnContact: true,
+};
+
+export const useLineChartTooltipOptions = <X extends string | number>({
   formatX,
+  formatMetaText,
 }: {
   formatX: (x: string | number) => string;
+  formatMetaText?: TooltipMetaTextFormatter<X>;
 }): TooltipOptions => {
   const theme = useChartTheme();
+  const hasMetaText = formatMetaText !== undefined;
 
   const tooltipFormatter = useLineChartTooltipFormatter({
     formatX,
+    formatMetaText,
   });
 
   return useMemo(
     () => ({
       ...getBaseOptions({ theme }),
+      ...(hasMetaText ? metaTextOptions : {}),
       formatter: tooltipFormatter,
     }),
-    [theme, tooltipFormatter],
+    [hasMetaText, theme, tooltipFormatter],
   );
 };
 
 export const useAreaChartTooltipOptions = useLineChartTooltipOptions;
 
-export const useColumnChartTooltipOptions = ({
+export const useColumnChartTooltipOptions = <X extends string | number>({
   formatX,
+  formatMetaText,
 }: {
   formatX: (x: string | number) => string;
+  formatMetaText?: TooltipMetaTextFormatter<X>;
 }) => {
   const theme = useChartTheme();
+  const hasMetaText = formatMetaText !== undefined;
 
   const tooltipFormatter = useColumnChartTooltipFormatter({
     formatX,
+    formatMetaText,
   });
 
   return useMemo(
     () => ({
       ...getBaseOptions({ theme }),
+      ...(hasMetaText ? metaTextOptions : {}),
       formatter: tooltipFormatter,
     }),
-    [theme, tooltipFormatter],
+    [hasMetaText, theme, tooltipFormatter],
   );
 };
 
-export const useBarChartTooltipOptions = (): TooltipOptions => {
+export const useBarChartTooltipOptions = <Category extends string>({
+  formatMetaText,
+}: {
+  formatMetaText?: TooltipMetaTextFormatter<Category>;
+}): TooltipOptions => {
   const theme = useChartTheme();
+  const hasMetaText = formatMetaText !== undefined;
 
   // bar chart doesn't show x for tooltip
   const formatX = useCallback(() => '', []);
 
   const formatter = useBarChartTooltipFormatter({
     formatX,
+    formatMetaText,
   });
 
   return useMemo(
     () => ({
       ...getBaseOptions({ theme }),
+      ...(hasMetaText ? metaTextOptions : {}),
       formatter,
     }),
-    [formatter, theme],
+    [formatter, hasMetaText, theme],
   );
 };
 
@@ -123,15 +157,21 @@ export const useMapChartTooltipOptions = (formatPoint: MapSeriesPointFormatter):
   );
 };
 
+const formatNoSliceMetaText = () => undefined;
+
 export const usePieChartTooltipOptions = <SliceName extends string, Y extends number>({
   formatSeriesKeyForSlice,
   formatSeriesValueForSlice,
+  formatMetaText: givenFormatMetaText,
 }: {
   formatSeriesKeyForSlice: PieSliceFormatter<SliceName, Y>;
   formatSeriesValueForSlice: PieSliceFormatter<SliceName, Y>;
+  formatMetaText?: PieSliceMetaTextFormatter<SliceName, Y>;
 }): TooltipOptions => {
   const theme = useChartTheme();
   const tooltipBackgroundStyle = useTooltipContainerStyle();
+  const hasMetaText = givenFormatMetaText !== undefined;
+  const formatMetaText = useStableCallback(givenFormatMetaText ?? formatNoSliceMetaText);
 
   const pointFormatter = usePieChartTooltipPointFormatter({
     formatSeriesKeyForSlice,
@@ -150,18 +190,24 @@ export const usePieChartTooltipOptions = <SliceName extends string, Y extends nu
         return formattedContent;
       }
 
-      return `<div style="${tooltipBackgroundStyle}">${formattedContent}</div>`;
+      if (!hasMetaText) {
+        return `<div style="${tooltipBackgroundStyle}">${formattedContent}</div>`;
+      }
+
+      // The outside tooltip container turns pointer events off, and children inherit it.
+      return `<div style="${tooltipBackgroundStyle}pointer-events:auto;">${formattedContent}${pieSliceMetaTextHTML(formatMetaText, this)}</div>`;
     },
-    [pointFormatter, tooltipBackgroundStyle],
+    [formatMetaText, hasMetaText, pointFormatter, tooltipBackgroundStyle],
   );
 
   return useMemo(
     () => ({
       ...getBaseOptions({ theme }),
       split: false,
+      stickOnContact: hasMetaText,
       formatter,
     }),
-    [theme, formatter],
+    [formatter, hasMetaText, theme],
   );
 };
 

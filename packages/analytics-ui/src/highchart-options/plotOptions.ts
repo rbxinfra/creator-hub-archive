@@ -38,6 +38,9 @@ export const useColumnChartPlotOptions = ({ stacking }: { stacking: boolean }): 
       column: {
         stacking: stacking ? 'normal' : undefined,
         borderWidth: 0,
+        // A shared tooltip makes Highcharts track every series by the nearest point unless
+        // told otherwise, which leaves no column under the cursor for the tooltip to single out.
+        stickyTracking: false,
       },
     }),
     [stacking],
@@ -64,6 +67,8 @@ export const useBarChartPlotOptions = ({
     () => ({
       bar: {
         grouping: false,
+        // See `useColumnChartPlotOptions`.
+        stickyTracking: false,
         dataLabels: {
           enabled: dataLabelsEnabled,
           style: {

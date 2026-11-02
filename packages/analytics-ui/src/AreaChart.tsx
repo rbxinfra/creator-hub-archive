@@ -6,6 +6,7 @@ import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateConte
 import type {
   SeriesKeyForPointFormatter,
   SeriesValueForPointFormatter,
+  TooltipMetaTextFormatter,
 } from './formatters/tooltipFormatters';
 import { usePerSeriesTooltipPointFormatter } from './formatters/tooltipFormatters';
 import GenericSeriesChart from './GenericSeriesChart';
@@ -46,6 +47,12 @@ type AreaChartProps<X extends number, Y extends number> = {
     formatSeriesKeyForPoint: SeriesKeyForPointFormatter<X>;
     formatSeriesValueForPoint: SeriesValueForPointFormatter<Y>;
     formatXForPoint: (x: number | string) => string;
+    /**
+     * Text, optionally a link, at the bottom of the tooltip. When given, the tooltip lists
+     * every series in one label however many there are, and stays open while the pointer
+     * moves onto it.
+     */
+    formatMetaText?: TooltipMetaTextFormatter<X>;
   };
 
   xAxisFormatter: XAxisFormatter;
@@ -176,6 +183,7 @@ const AreaChart = <X extends number, Y extends number>({
 
   const tooltipOptions = useAreaChartTooltipOptions({
     formatX: tooltipFormatters.formatXForPoint,
+    formatMetaText: tooltipFormatters.formatMetaText,
   });
   const smallHeightResponsiveRulesOptions = useSmallHeightResponsiveRulesOptions();
 

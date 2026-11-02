@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import type {
   FormatterCallbackFunction,
   Point,
+  Pointer,
   Series,
   Tooltip,
   TooltipFormatterCallbackFunction,
@@ -12,7 +13,7 @@ import useChartTheme from '../theme/useChartTheme';
 import { SeriesDataTypes } from '../types/BaseChart';
 import type { ChartZones } from '../types/ChartZones';
 import { escapeHtmlFn, escapeHtmlString } from '../utils/escape-html';
-import sanitizeImageUrl from '../utils/sanitize-url';
+import sanitizeImageUrl, { sanitizeLinkUrl } from '../utils/sanitize-url';
 import { breakpointDown, breakpointUp, getMediaQueryList } from '../utils/useMediaQuery';
 import useStableCallback from '../utils/useStableCallback';
 import UnicodeTokensForChartFormatters from './unicodeTokensForChartFormatters';
@@ -37,11 +38,13 @@ type PointFormatterCommonFields = {
   zones?: ChartZones;
 };
 
+type SeriesPointFormatterFields<X extends string | number> = PointFormatterCommonFields & {
+  seriesName: string;
+  x: X;
+};
+
 export type SeriesKeyForPointFormatter<X extends string | number> = (
-  fields: PointFormatterCommonFields & {
-    seriesName: string;
-    x: X;
-  },
+  fields: SeriesPointFormatterFields<X>,
 ) => string;
 
 export type SeriesValueForPointFormatter<Y extends number> = (
@@ -49,6 +52,25 @@ export type SeriesValueForPointFormatter<Y extends number> = (
     y: Y;
   },
 ) => string;
+
+/**
+ * Text shown at the bottom of a tooltip. With a `link`, the text links to it;
+ * only `https://` URLs and same-origin paths are kept.
+ */
+type TooltipMetaText = {
+  displayText: string;
+  link?: string;
+};
+
+/**
+ * Formats the text at the bottom of a tooltip. Its fields are those of the
+ * point the tooltip is anchored to, the one Highcharts hovered: the column
+ * under the cursor, or else the point nearest to it. Returning `undefined`
+ * leaves the tooltip at that point without it.
+ */
+export type TooltipMetaTextFormatter<X extends string | number> = (
+  fields: SeriesPointFormatterFields<X>,
+) => TooltipMetaText | undefined;
 
 /**
  * Reinterprets a value Highcharts hands us (typed as `any`, `string | number`,
@@ -185,6 +207,12 @@ const buildEscapedKeyWithChips = (rawKey: string, maxTextCharacters: number): st
 };
 
 /**
+ * How a row stands out in a tooltip that lists several series: `hovered` for
+ * the series under the cursor, `muted` for the others.
+ */
+type TooltipRowEmphasis = 'hovered' | 'muted';
+
+/**
  * Builds the per-series tooltip HTML.
  *
  * @description Export for testing only.
@@ -201,6 +229,7 @@ export const perSeriesHTML = ({
   theme,
   imageUrl,
   color,
+  emphasis,
 }: {
   key: string;
   value: string;
@@ -208,6 +237,7 @@ export const perSeriesHTML = ({
   theme: ChartTheme;
   imageUrl?: string;
   color?: Point['color'];
+  emphasis?: TooltipRowEmphasis;
 }) => {
   // `Point['color']` may also be a gradient or pattern object, which would
   // stringify to `[object Object]`. Only a plain color string is usable here.
@@ -229,9 +259,11 @@ export const perSeriesHTML = ({
   const keyStyle = `font-weight: 600;`;
   const formattedKey = `<span style="${keyStyle}">${shouldRenderDot ? dot : ''}${image || key}</span>`;
 
-  const formattedValue = `<span>${value}</span>`;
+  const valueStyle = emphasis === 'hovered' ? ' style="font-weight:600;"' : '';
+  const formattedValue = `<span${valueStyle}>${value}</span>`;
 
-  const containerStyle = `display:inline-flex;justify-content:space-between;flex-grow:1;font-size:11px;width:100%;align-items:center;`;
+  const mutedStyle = emphasis === 'muted' ? 'opacity:0.7;' : '';
+  const containerStyle = `display:inline-flex;justify-content:space-between;flex-grow:1;font-size:11px;width:100%;align-items:center;${mutedStyle}`;
   return `<div><span style="${containerStyle}">${formattedKey}${UnicodeTokensForChartFormatters.FigureSpace}${formattedValue}</span></div>`;
 };
 
@@ -252,6 +284,148 @@ const hasSeveralSeriesWithData = (allSeries: readonly Series[]): boolean => {
 // Tooltips format on hover, so they read the viewport then instead of re-rendering the chart
 // whenever it crosses a breakpoint.
 const matchesMediaQuery = (query: string): boolean => getMediaQueryList(query)?.matches ?? false;
+
+/**
+ * Highcharts tracks columns by the shape under the cursor (`directTouch`) and
+ * flags on the pointer whether the cursor is on one, but types neither field.
+ */
+type HoverTrackingChart = {
+  hoverPoint: (Point & { series: Series & { directTouch?: boolean } }) | null;
+  hoverPoints: Point[] | null;
+  pointer?: Pointer & { isDirectTouch?: boolean };
+};
+
+/**
+ * The point a tooltip listing several series singles out, if any.
+ *
+ * Highcharts picks the hovered point before the tooltip formats: the column
+ * under the cursor, or else the point nearest to it. Once the cursor has left
+ * every column, a column it still picks is only the nearest one in the series
+ * last hovered, so it is not singled out.
+ */
+const getEmphasizedTooltipPoint = ({
+  hoverPoint,
+  hoverPoints,
+  pointer,
+}: HoverTrackingChart): Point | undefined => {
+  if (!hoverPoint || !hoverPoints || hoverPoints.length < 2 || !hoverPoints.includes(hoverPoint)) {
+    return undefined;
+  }
+  if (hoverPoint.series.directTouch && !pointer?.isDirectTouch) {
+    return undefined;
+  }
+  return hoverPoint;
+};
+
+/**
+ * Formats the meta text of a tooltip listing `points`, in the order its rows
+ * show them, with the fields of the point Highcharts hovered, or of the top
+ * row when that one is not among them.
+ */
+const formatMetaTextForPoints = <X extends string | number>(
+  formatMetaText: TooltipMetaTextFormatter<X>,
+  { hoverPoint }: HoverTrackingChart,
+  points: readonly Point[],
+): TooltipMetaText | undefined => {
+  const point = hoverPoint && points.includes(hoverPoint) ? hoverPoint : points[0];
+  if (!point) {
+    return undefined;
+  }
+
+  const { custom, id } = point.series.userOptions;
+  const { seriesType, zones } = readSeriesCustomFields(custom);
+  return formatMetaText({
+    seriesName: point.series.name,
+    seriesType,
+    x: asCallerDeclared<X>(point.name ?? point.x),
+    seriesId: id,
+    zones,
+  });
+};
+
+const META_TEXT_STYLE = 'margin-top:4px;font-size:11px;';
+const META_TEXT_LINK_STYLE = 'color:inherit;text-decoration:underline;';
+
+/**
+ * Builds the HTML of a tooltip's meta text, set apart from the rows above it.
+ * Its text is escaped, and a link that fails `sanitizeLinkUrl` leaves the text
+ * unlinked.
+ *
+ * @description Export for testing only.
+ */
+export const metaTextHTML = (metaText: TooltipMetaText | undefined): string => {
+  if (!metaText?.displayText) {
+    return '';
+  }
+
+  const text = escapeHtmlString(metaText.displayText);
+  const href = sanitizeLinkUrl(metaText.link);
+  const content = href
+    ? `<a href="${href}" target="_blank" rel="noopener noreferrer" style="${META_TEXT_LINK_STYLE}">${text}</a>`
+    : text;
+  return `<div style="${META_TEXT_STYLE}">${content}</div>`;
+};
+
+/**
+ * Lays out the per-series rows of a tooltip in two columns, the first one
+ * holding the rows before `boundary`.
+ */
+const twoColumnsHTML = (seriesTooltips: readonly string[], boundary: number): string =>
+  `<div>${seriesTooltips.slice(0, boundary).join('')}</div><div>${seriesTooltips.slice(boundary).join('')}</div>`;
+
+/**
+ * A tooltip with meta text is one Highcharts label rather than split
+ * callouts. Only for a label that is not split does Highcharts cover the gap
+ * between the hovered point and the tooltip, so the pointer can cross it to
+ * the link without hovering other points. The x value heads the label, the
+ * series rows follow, and the meta text closes it. Small viewports get one
+ * column, so the label covers less of the chart.
+ */
+const tooltipWithMetaTextHTML = ({
+  formattedX,
+  seriesTooltips,
+  boundary,
+  metaText,
+  containerStyle,
+}: {
+  formattedX: string;
+  seriesTooltips: readonly string[];
+  boundary: number;
+  metaText: TooltipMetaText | undefined;
+  containerStyle: string;
+}): string => {
+  const rows = matchesMediaQuery(breakpointUp('Medium'))
+    ? `<div style="display:flex;column-gap:8px;">${twoColumnsHTML(seriesTooltips, boundary)}</div>`
+    : `<div>${seriesTooltips.join('')}</div>`;
+  const header = formattedX ? `<div>${formattedX}</div>` : '';
+  // The outside tooltip container turns pointer events off, and children inherit it.
+  return `<div style="${containerStyle}pointer-events:auto;">${header}${rows}${metaTextHTML(metaText)}</div>`;
+};
+
+const maxNumberOfSeriesInTooltip = 10;
+
+/**
+ * Blanks the entries of the points past the cap. When the emphasized point is
+ * one of them, it takes the last place instead, so the series under the
+ * cursor is never missing from its own tooltip. Entries past `points`, such as
+ * the footer, are kept.
+ */
+const capSeriesTooltips = (
+  seriesTooltips: readonly string[],
+  points: readonly Point[],
+  emphasizedPoint: Point | undefined,
+): string[] => {
+  const emphasizedIndex = emphasizedPoint ? points.indexOf(emphasizedPoint) : -1;
+  const numberOfOtherSeriesShown =
+    emphasizedIndex >= maxNumberOfSeriesInTooltip
+      ? maxNumberOfSeriesInTooltip - 1
+      : maxNumberOfSeriesInTooltip;
+  return seriesTooltips.map((seriesTooltip, idx) =>
+    idx < numberOfOtherSeriesShown || idx === emphasizedIndex || idx >= points.length
+      ? seriesTooltip
+      : highchartsSkipTooltipToken,
+  );
+};
 
 export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y extends number>({
   formatSeriesKeyForPoint: givenFormatSeriesKeyForPoint,
@@ -276,6 +450,18 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
 
       // Do not render dot if there's only one series in the chart
       const shouldRenderDot = hasSeveralSeriesWithData(series.chart.series);
+
+      // A hovered point drawn by another formatter, such as a range band, has
+      // no row here to stand out, so muting the rows would leave none that does.
+      const emphasizedSeriesOptions = getEmphasizedTooltipPoint(series.chart)?.series.userOptions;
+      let emphasis: TooltipRowEmphasis | undefined;
+      if (
+        emphasizedSeriesOptions &&
+        'tooltip' in emphasizedSeriesOptions &&
+        emphasizedSeriesOptions.tooltip?.pointFormatter === perSeriesFormatter
+      ) {
+        emphasis = series.chart.hoverPoint === this ? 'hovered' : 'muted';
+      }
 
       // NOTE: we intentionally do NOT escape the formatter output up front.
       // `buildEscapedKeyWithChips` splits the string into text and chip
@@ -315,6 +501,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
         color,
         imageUrl,
         shouldRenderDot,
+        emphasis,
       });
     },
     [formatSeriesKeyForPoint, formatSeriesValueForPoint, theme],
@@ -408,8 +595,6 @@ const removeSplitTooltipHeader = (tooltip: Tooltip & { tt?: { destroy: () => voi
   tooltip.tt = undefined;
 };
 
-const maxNumberOfPerSeriesTooltip = 11;
-
 export const useTooltipContainerStyle = () => {
   const theme = useChartTheme();
   const { tooltipBackground } = getChartThemedColors(theme);
@@ -417,13 +602,29 @@ export const useTooltipContainerStyle = () => {
   return style;
 };
 
-export const useLineChartTooltipFormatter = ({
+const formatNoMetaText = () => undefined;
+
+/**
+ * `useStableCallback` for an optional meta text formatter, keeping whether one
+ * was given: its presence switches the tooltip to a single label.
+ */
+const useStableMetaTextFormatter = <X extends string | number>(
+  formatMetaText: TooltipMetaTextFormatter<X> | undefined,
+): TooltipMetaTextFormatter<X> | undefined => {
+  const stableFormatMetaText = useStableCallback(formatMetaText ?? formatNoMetaText);
+  return formatMetaText ? stableFormatMetaText : undefined;
+};
+
+export const useLineChartTooltipFormatter = <X extends string | number>({
   formatX: givenFormatX,
+  formatMetaText: givenFormatMetaText,
 }: {
   formatX: (x: string | number) => string;
+  formatMetaText?: TooltipMetaTextFormatter<X>;
 }): TooltipFormatterCallbackFunction => {
   const tooltipBackgroundStyle = useTooltipContainerStyle();
   const formatX = useStableCallback(givenFormatX);
+  const formatMetaText = useStableMetaTextFormatter(givenFormatMetaText);
 
   // LineChart tooltip is rendered in two moodes - shared and non-shared
   // 1. shared mode - when there are more than 6 categories in the chart. Render all per series tooltip in
@@ -432,6 +633,7 @@ export const useLineChartTooltipFormatter = ({
   //    in a separate tooltip container.
   // Notice if view port(not chart size) is small, always render in non-shared mode. This is because shared tooltip
   // container can occupy a relative large area which obstructs the chart in small view port.
+  // A `formatMetaText` always renders in shared mode, in a single label (see `tooltipWithMetaTextHTML`).
 
   return useCallback(
     function tooltipFormatter(this: Point, tooltip: Tooltip) {
@@ -461,7 +663,9 @@ export const useLineChartTooltipFormatter = ({
         return seriesType === SeriesDataTypes.Total || seriesType === SeriesDataTypes.Normal;
       }).length;
       const shouldRenderPerSeriesTooltipInOneCallout =
-        !hasHoveredBlock && numberOfCategories > 6 && matchesMediaQuery(breakpointUp('Medium'));
+        !hasHoveredBlock &&
+        (formatMetaText !== undefined ||
+          (numberOfCategories > 6 && matchesMediaQuery(breakpointUp('Medium'))));
 
       // 2. If it should render in shared tooltip, sort the points by y value so that they are not jumbled in
       //    shared tooltip container.
@@ -485,19 +689,23 @@ export const useLineChartTooltipFormatter = ({
       // eslint-disable-next-line typescript/no-misused-spread -- see above
       const tooltipFormatterContext = { ...this, points: formatterPoints };
       const formattedTooltips = tooltip.defaultFormatter.call(tooltipFormatterContext, tooltip);
-      // The cap keeps a crowded x from stacking callouts down the chart. A
-      // hovered block renders a single callout, so it keeps every entry and
-      // stays visible however many series share its position.
-      const currentFormattedTooltips = hasHoveredBlock
-        ? formattedTooltips
-        : formattedTooltips.slice(0, maxNumberOfPerSeriesTooltip);
 
-      if (Array.isArray(currentFormattedTooltips)) {
+      if (Array.isArray(formattedTooltips)) {
         const formattedX = x === undefined ? highchartsSkipTooltipToken : escapeHtmlFn(formatX)(x);
         const formattedXWithBackground = formattedX
           ? `<div style="${tooltipBackgroundStyle}">${formattedX}</div>`
           : formattedX;
-        const [, ...tooltipWithoutX] = currentFormattedTooltips;
+        const [, ...perSeriesTooltips] = formattedTooltips;
+        // The cap keeps a crowded x from stacking callouts down the chart. A
+        // hovered block renders a single callout, so it keeps every entry and
+        // stays visible however many series share its position.
+        const tooltipWithoutX = hasHoveredBlock
+          ? perSeriesTooltips
+          : capSeriesTooltips(
+              perSeriesTooltips,
+              formatterPoints,
+              getEmphasizedTooltipPoint(tooltip.chart),
+            );
 
         if (!shouldRenderPerSeriesTooltipInOneCallout) {
           return [
@@ -519,31 +727,47 @@ export const useLineChartTooltipFormatter = ({
         }
 
         const seriesTooltips = tooltipWithoutX.filter(
-          (_perSeriesTooltip, idx) => !isHorizontalBlockPoint(formatterPoints[idx]),
+          (perSeriesTooltip, idx) =>
+            perSeriesTooltip && !isHorizontalBlockPoint(formatterPoints[idx]),
         );
         const boundary = Math.floor(seriesTooltips.length / 2);
-        const firstColumn = `<div>${seriesTooltips.slice(0, boundary).join('')}</div>`;
-        const secondColumn = `<div>${seriesTooltips.slice(boundary).join('')}</div>`;
+
+        if (formatMetaText) {
+          return tooltipWithMetaTextHTML({
+            formattedX,
+            seriesTooltips,
+            boundary,
+            metaText: formatMetaTextForPoints(
+              formatMetaText,
+              tooltip.chart,
+              formatterPoints.filter((point) => !isHorizontalBlockPoint(point)),
+            ),
+            containerStyle: tooltipBackgroundStyle,
+          });
+        }
 
         return [
           formattedXWithBackground,
-          `<div style="display:flex;column-gap:8px;${tooltipBackgroundStyle}">${firstColumn}${secondColumn}</div>`,
+          `<div style="display:flex;column-gap:8px;${tooltipBackgroundStyle}">${twoColumnsHTML(seriesTooltips, boundary)}</div>`,
         ];
       }
 
-      return currentFormattedTooltips;
+      return formattedTooltips;
     },
-    [formatX, tooltipBackgroundStyle],
+    [formatMetaText, formatX, tooltipBackgroundStyle],
   );
 };
 
-export const useColumnChartTooltipFormatter = ({
+export const useColumnChartTooltipFormatter = <X extends string | number>({
   formatX: givenFormatX,
+  formatMetaText: givenFormatMetaText,
 }: {
   formatX: (x: string | number) => string;
+  formatMetaText?: TooltipMetaTextFormatter<X>;
 }): TooltipFormatterCallbackFunction => {
   const tooltipBackgroundStyle = useTooltipContainerStyle();
   const formatX = useStableCallback(givenFormatX);
+  const formatMetaText = useStableMetaTextFormatter(givenFormatMetaText);
 
   // ColumnChart tooltip is also rendered in two moodes - shared and non-shared (see LineChart tooltip for details)
   // The difference is that 'Total' series tooltip is always on top.
@@ -556,7 +780,8 @@ export const useColumnChartTooltipFormatter = ({
       // 1. Check if we should render tooltip in shared tooltip container
       const numberOfCategories = points?.length ?? 0;
       const shouldRenderPerSeriesTooltipInOneCallout =
-        numberOfCategories > 6 && matchesMediaQuery(breakpointUp('Medium'));
+        formatMetaText !== undefined ||
+        (numberOfCategories > 6 && matchesMediaQuery(breakpointUp('Medium')));
 
       // 2. Pull 'Total' point on top
       let sortedPoints = points;
@@ -579,40 +804,58 @@ export const useColumnChartTooltipFormatter = ({
       // prototype is intentional for the `defaultFormatter` context object.
       // eslint-disable-next-line typescript/no-misused-spread -- see above
       const tooltipFormatterContext = { ...this, points: sortedPoints };
-      const currentFormattedTooltips = tooltip.defaultFormatter
-        .call(tooltipFormatterContext, tooltip)
-        .slice(0, maxNumberOfPerSeriesTooltip);
+      const formattedTooltips = tooltip.defaultFormatter.call(tooltipFormatterContext, tooltip);
 
-      if (Array.isArray(currentFormattedTooltips)) {
+      if (Array.isArray(formattedTooltips)) {
         const formattedX = x === undefined ? highchartsSkipTooltipToken : escapeHtmlFn(formatX)(x);
         const formattedXWithBackground = formattedX
           ? `<div style="${tooltipBackgroundStyle}">${formattedX}</div>`
           : formattedX;
 
-        const [, ...tooltipWithoutX] = currentFormattedTooltips;
+        const [, ...perSeriesTooltips] = formattedTooltips;
+        const cappedTooltips = capSeriesTooltips(
+          perSeriesTooltips,
+          sortedPoints ?? [],
+          getEmphasizedTooltipPoint(tooltip.chart),
+        );
 
         if (!shouldRenderPerSeriesTooltipInOneCallout) {
+          // Highcharts pairs callout `i` with point `i - 1` in the order it hovered them and skips
+          // the empty ones, so each entry, blank or not, goes back to its own point's place.
           return [
             formattedXWithBackground,
-            ...tooltipWithoutX
-              .filter(Boolean)
-              .map((t) => `<div style="${tooltipBackgroundStyle}">${t}</div>`),
+            ...(points ?? []).map((point) => {
+              const perSeriesTooltip = cappedTooltips[sortedPoints?.indexOf(point) ?? -1];
+              return perSeriesTooltip
+                ? `<div style="${tooltipBackgroundStyle}">${perSeriesTooltip}</div>`
+                : highchartsSkipTooltipToken;
+            }),
           ];
         }
 
+        const tooltipWithoutX = cappedTooltips.filter(Boolean);
+
         const boundary = Math.ceil(tooltipWithoutX.length / 2);
-        const firstColumn = `<div>${tooltipWithoutX.slice(0, boundary).join('')}</div>`;
-        const secondColumn = `<div>${tooltipWithoutX.slice(boundary).join('')}</div>`;
+
+        if (formatMetaText) {
+          return tooltipWithMetaTextHTML({
+            formattedX,
+            seriesTooltips: tooltipWithoutX,
+            boundary,
+            metaText: formatMetaTextForPoints(formatMetaText, tooltip.chart, sortedPoints ?? []),
+            containerStyle: tooltipBackgroundStyle,
+          });
+        }
 
         return [
           formattedXWithBackground,
-          `<div style="display:flex;column-gap:8px;${tooltipBackgroundStyle}">${firstColumn}${secondColumn}</div>`,
+          `<div style="display:flex;column-gap:8px;${tooltipBackgroundStyle}">${twoColumnsHTML(tooltipWithoutX, boundary)}</div>`,
         ];
       }
 
-      return currentFormattedTooltips;
+      return formattedTooltips;
     },
-    [formatX, tooltipBackgroundStyle],
+    [formatMetaText, formatX, tooltipBackgroundStyle],
   );
 };
 
@@ -651,15 +894,40 @@ export const useMapChartTooltipFormatter = ({
   );
 };
 
-export type PieSliceFormatter<SliceName extends string, Y extends number> = ({
-  sliceName,
-  sliceValue,
-  percentage,
-}: {
+type PieSliceFormatterFields<SliceName extends string, Y extends number> = {
   sliceName: SliceName;
   sliceValue: Y;
   percentage: number;
-}) => string;
+};
+
+export type PieSliceFormatter<SliceName extends string, Y extends number> = (
+  fields: PieSliceFormatterFields<SliceName, Y>,
+) => string;
+
+/**
+ * Formats the text at the bottom of a pie slice's tooltip. Returning
+ * `undefined` leaves that slice's tooltip without it.
+ */
+export type PieSliceMetaTextFormatter<SliceName extends string, Y extends number> = (
+  fields: PieSliceFormatterFields<SliceName, Y>,
+) => TooltipMetaText | undefined;
+
+/** Builds the meta text HTML for a pie slice, or nothing for a point that is not one. */
+export const pieSliceMetaTextHTML = <SliceName extends string, Y extends number>(
+  formatMetaText: PieSliceMetaTextFormatter<SliceName, Y>,
+  { name, y, percentage }: Point,
+): string => {
+  if (!name || y == null || percentage == null) {
+    return '';
+  }
+  return metaTextHTML(
+    formatMetaText({
+      sliceName: asCallerDeclared<SliceName>(name),
+      sliceValue: asCallerDeclared<Y>(y),
+      percentage,
+    }),
+  );
+};
 
 export const usePieChartTooltipPointFormatter = <SliceName extends string, Y extends number>({
   formatSeriesKeyForSlice: givenFormatSeriesKeyForSlice,

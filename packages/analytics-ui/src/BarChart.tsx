@@ -6,6 +6,7 @@ import type { DataLabelsFormatter } from './formatters/dataLabelsFormatters';
 import type {
   SeriesKeyForPointFormatter,
   SeriesValueForPointFormatter,
+  TooltipMetaTextFormatter,
 } from './formatters/tooltipFormatters';
 import { usePerSeriesTooltipPointFormatter } from './formatters/tooltipFormatters';
 import GenericSeriesChart from './GenericSeriesChart';
@@ -36,6 +37,12 @@ type BarChartProps<Category extends string, Value extends number> = {
   tooltipFormatters: {
     formatSeriesKeyForPoint: SeriesKeyForPointFormatter<Category>;
     formatSeriesValueForPoint: SeriesValueForPointFormatter<Value>;
+    /**
+     * Text, optionally a link, at the bottom of the tooltip. When given, the tooltip lists
+     * every series of the hovered category in one label, and stays open while the pointer
+     * moves onto it.
+     */
+    formatMetaText?: TooltipMetaTextFormatter<Category>;
   };
 
   dataLabelsFormatter?: DataLabelsFormatter;
@@ -150,7 +157,9 @@ const BarChart = <Category extends string, Value extends number>({
 
   const yAxisOptions = useBarChartYAxisOptions();
 
-  const tooltipOptions = useBarChartTooltipOptions();
+  const tooltipOptions = useBarChartTooltipOptions({
+    formatMetaText: tooltipFormatters.formatMetaText,
+  });
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,

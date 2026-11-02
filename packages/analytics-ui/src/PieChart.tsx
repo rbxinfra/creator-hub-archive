@@ -3,7 +3,7 @@ import type { Chart, Options, SeriesPieOptions } from 'highcharts';
 import { getChartColorHexString } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type { DataLabelsFormatter } from './formatters/dataLabelsFormatters';
-import type { PieSliceFormatter } from './formatters/tooltipFormatters';
+import type { PieSliceFormatter, PieSliceMetaTextFormatter } from './formatters/tooltipFormatters';
 import GenericSeriesChart from './GenericSeriesChart';
 import { usePieChartChartOptions } from './highchart-options/chartOptions';
 import useLegendTitleAndCreditOptions from './highchart-options/legendCreditAndTitleOptions';
@@ -69,6 +69,11 @@ type PieChartProps<SliceName extends string, Y extends number> = {
   tooltipFormatters: {
     formatSeriesKeyForSlice: PieSliceFormatter<SliceName, Y>;
     formatSeriesValueForSlice: PieSliceFormatter<SliceName, Y>;
+    /**
+     * Text, optionally a link, at the bottom of a slice's tooltip. When given, the tooltip
+     * stays open while the pointer moves onto it.
+     */
+    formatMetaText?: PieSliceMetaTextFormatter<SliceName, Y>;
   };
 
   /**
@@ -205,6 +210,7 @@ const PieChart = <SliceName extends string, Y extends number>({
   const tooltipOptions = usePieChartTooltipOptions({
     formatSeriesKeyForSlice: tooltipFormatters.formatSeriesKeyForSlice,
     formatSeriesValueForSlice: tooltipFormatters.formatSeriesValueForSlice,
+    formatMetaText: tooltipFormatters.formatMetaText,
   });
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
