@@ -247,7 +247,6 @@ export function getSalesAvenueThumbnailSize(entry: SalesAvenueSelection) {
 }
 
 interface BuildApplyToLicenseRevenueTargetsParams {
-  enableCollaborationLicensing: boolean;
   licenseType?: LicenseType;
   universeId?: number;
   collaborationSalesAvenues?: CollaborationSalesAvenues;
@@ -255,13 +254,11 @@ interface BuildApplyToLicenseRevenueTargetsParams {
 
 /** Builds apply-to-license revenue targets from license type and creator selections. */
 export function buildApplyToLicenseRevenueTargets({
-  enableCollaborationLicensing,
   licenseType,
   universeId,
   collaborationSalesAvenues,
 }: BuildApplyToLicenseRevenueTargetsParams): RevenueTargetReference[] {
-  const isCollaborationLicense =
-    enableCollaborationLicensing && licenseType === LicenseType.CollaborationInExperienceSale;
+  const isCollaborationLicense = licenseType === LicenseType.CollaborationInExperienceSale;
 
   if (licenseType === LicenseType.MarketplaceSale && universeId == null) {
     return [];

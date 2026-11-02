@@ -44,7 +44,6 @@ export interface ApplyToPublicLicenseParams {
 const useApplyToPublicLicenseMutation = (
   licenseId: string,
   enableMonetization: boolean,
-  enableCollaborationLicensing: boolean,
   licenseType?: LicenseType,
 ) => {
   const queryClient = useQueryClient();
@@ -68,7 +67,6 @@ const useApplyToPublicLicenseMutation = (
         applyCreator,
       });
       const revenueTargets = buildApplyToLicenseRevenueTargets({
-        enableCollaborationLicensing,
         licenseType,
         universeId,
         collaborationSalesAvenues,

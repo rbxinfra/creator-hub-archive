@@ -17,7 +17,6 @@ interface RevShareOnActivationNoticeProps {
   revShareValue?: number;
   licenseDuration?: LicenseDurationResponse;
   licenseType?: LicenseType;
-  enableCollaborationLicensing?: boolean;
 }
 
 /** Informational copy when rev-share timing is fixed at agreement activation (not user-selectable). */
@@ -25,7 +24,6 @@ const RevShareOnActivationNotice: FunctionComponent<RevShareOnActivationNoticePr
   revShareValue,
   licenseDuration,
   licenseType,
-  enableCollaborationLicensing = false,
 }) => {
   const translation = useTranslation();
   const { translate } = translation;
@@ -34,7 +32,6 @@ const RevShareOnActivationNotice: FunctionComponent<RevShareOnActivationNoticePr
     revShareValue,
     licenseDuration,
     licenseType,
-    enableCollaborationLicensing,
   });
   const isNonZeroRevShare = getIsNonZeroRevShareFromValue(revShareValue);
 

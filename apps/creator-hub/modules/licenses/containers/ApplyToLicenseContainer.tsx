@@ -6,10 +6,7 @@ import { useFlag } from '@rbx/flags';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Step, StepLabel, Stepper } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -86,7 +83,6 @@ const applyLicenseStepperSx = (theme: Theme) => ({
 });
 
 function getApplyToLicenseStepKeys(
-  showSetLicenseRequirementsStep: boolean,
   showExperienceSelectStep: boolean,
   showApplyAsStep: boolean,
 ): ApplyToLicenseStepKey[] {
@@ -97,11 +93,12 @@ function getApplyToLicenseStepKeys(
   if (showExperienceSelectStep) {
     keys.push('SelectExperience');
   }
-  keys.push('SelectCreationReadiness');
-  if (showSetLicenseRequirementsStep) {
-    keys.push('SetLicenseRequirements');
-  }
-  keys.push('ReviewTerms', 'SubmitApplication');
+  keys.push(
+    'SelectCreationReadiness',
+    'SetLicenseRequirements',
+    'ReviewTerms',
+    'SubmitApplication',
+  );
   return keys;
 }
 
@@ -160,13 +157,9 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     translationKey('Label.ApplyAs', TranslationNamespace.Licenses),
   );
   const { logEvent } = useLicenseManagerLogger();
-  const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
-    isInGameSalesLicensingEnabledFlag,
-  );
   const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
     isAvatarItemLicensingEnabledFlag,
   );
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
 
   const [activeStep, setActiveStep] = useState(0);
@@ -220,8 +213,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     data: license,
     refetch: refetchLicense,
   } = useGetPublicLicenseById({ licenseId });
-  const isLicenseRequestReady =
-    isInGameSalesLicensingFlagReady && isAvatarItemLicensingFlagReady && !isPending;
+  const isLicenseRequestReady = isAvatarItemLicensingFlagReady && !isPending;
   const emptyLicenseError = useMemo(() => new Error('License response was empty'), []);
   const couldNotLoadLicenseTitle = tPendingTranslation(
     "Couldn't load this license",
@@ -247,22 +239,16 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
 
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
     license?.licenseType,
-    isInGameSalesLicensingEnabled,
+    true,
     isAvatarItemLicensingEnabled,
   );
   const isAvatarLicense = isAvatarLicenseApplyFlow(effectiveLicenseType);
-  const showSetLicenseRequirementsStep = isInGameSalesLicensingEnabled;
   const showApplyAsStep = isAvatarLicense;
   const showExperienceSelectStep = !isAvatarLicense;
 
   const stepKeys = useMemo(
-    () =>
-      getApplyToLicenseStepKeys(
-        showSetLicenseRequirementsStep,
-        showExperienceSelectStep,
-        showApplyAsStep,
-      ),
-    [showSetLicenseRequirementsStep, showExperienceSelectStep, showApplyAsStep],
+    () => getApplyToLicenseStepKeys(showExperienceSelectStep, showApplyAsStep),
+    [showExperienceSelectStep, showApplyAsStep],
   );
 
   const stepLabels = useMemo(
@@ -348,7 +334,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     setIsCancelConfirmationModalOpen(false);
   }, [activeStep, activeStepKey, licenseId, logEvent, selectedExperienceId]);
 
-  if (!isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady || isPending) {
+  if (!isAvatarItemLicensingFlagReady || isPending) {
     return <PageLoading />;
   }
 
@@ -403,11 +389,10 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
               setCreatorPitchAttachments={setCreatorPitchAttachments}
               licenseDuration={license.licenseDuration ?? undefined}
               licenseType={license.licenseType}
-              enableCollaborationLicensing={isInGameSalesLicensingEnabled}
               enableMarketplaceSalesLicensing={isAvatarItemLicensingEnabled}
               dateRange={dateRange}
               setDateRange={setDateRange}
-              contentMode={showSetLicenseRequirementsStep ? 'pitchOnly' : 'full'}
+              contentMode='pitchOnly'
               showBackButton={showExperienceSelectStep || showApplyAsStep}
               onNext={onNext}
               onPrev={onPrev}
@@ -425,7 +410,6 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
               setRevShareNowTimingPreference={setRevShareNowTimingPreference}
               licenseDuration={license.licenseDuration ?? undefined}
               licenseType={license.licenseType}
-              enableCollaborationLicensing={isInGameSalesLicensingEnabled}
               enableMarketplaceSalesLicensing={isAvatarItemLicensingEnabled}
               dateRange={dateRange}
               setDateRange={setDateRange}
@@ -454,7 +438,6 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
               creatorPitch={creatorPitch}
               creatorPitchAttachments={creatorPitchAttachments}
               dateRange={dateRange}
-              enableCollaborationLicensing={isInGameSalesLicensingEnabled}
               enableMarketplaceSalesLicensing={isAvatarItemLicensingEnabled}
               collaborationSalesAvenues={collaborationSalesAvenues}
               enableMonetization={isRevShareNowTimingPreferred}

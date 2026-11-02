@@ -17,10 +17,7 @@ import {
   Typography,
   makeStyles,
 } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import {
@@ -83,9 +80,6 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     translationKey('Button.RequestLicense', TranslationNamespace.Licenses),
   );
   const { classes } = useStyles();
-  const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
-    isInGameSalesLicensingEnabledFlag,
-  );
   const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
     isAvatarItemLicensingEnabledFlag,
   );
@@ -94,7 +88,6 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
 
   const isAuthenticated = status === 'success';
   const isAuthenticationResolved = status !== 'loading';
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const licenseId = license.id ?? '';
   const listingId = license.listingId ?? '';
@@ -109,10 +102,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
   }, [isAuthenticated, licenseId, licensePosition, listingId, logEvent]);
   const accordionRef = useVisibleImpression<HTMLDivElement>(
     logLicenseImpression,
-    licenseId !== '' &&
-      isAuthenticationResolved &&
-      isInGameSalesLicensingFlagReady &&
-      isAvatarItemLicensingFlagReady,
+    licenseId !== '' && isAuthenticationResolved && isAvatarItemLicensingFlagReady,
   );
 
   const handleChange = useCallback(
@@ -133,13 +123,13 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     return null;
   }
 
-  if (!isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady) {
+  if (!isAvatarItemLicensingFlagReady) {
     return <PageLoading />;
   }
 
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
     license.licenseType,
-    isInGameSalesLicensingEnabled,
+    true,
     isAvatarItemLicensingEnabled,
   );
   const licenseTypeSummaryText = getLicenseTypeSummaryText(

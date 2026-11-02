@@ -31,7 +31,6 @@ interface SetLicenseRequirementsStepProps {
   setRevShareNowTimingPreference: (isRevShareNowTimingPreferredSelected: boolean) => void;
   licenseDuration: LicenseDurationResponse | undefined;
   licenseType?: LicenseType;
-  enableCollaborationLicensing?: boolean;
   enableMarketplaceSalesLicensing?: boolean;
   dateRange?: { startDate: Date | null; endDate: Date | null } | undefined;
   setDateRange: (range: { startDate: Date | null; endDate: Date | null } | undefined) => void;
@@ -43,13 +42,6 @@ interface SetLicenseRequirementsStepProps {
   licenseId?: string;
 }
 
-function shouldShowCollaborationSalesAvenueFields(
-  enableCollaborationLicensing: boolean,
-  licenseType: LicenseType | undefined,
-): boolean {
-  return enableCollaborationLicensing && licenseType === LicenseType.CollaborationInExperienceSale;
-}
-
 /** Apply-flow step for rev-share timing, date range, and collaboration sales avenue requirements. */
 const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepProps> = ({
   revShareValue,
@@ -58,7 +50,6 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   setRevShareNowTimingPreference,
   licenseDuration,
   licenseType,
-  enableCollaborationLicensing = false,
   enableMarketplaceSalesLicensing = false,
   dateRange,
   setDateRange,
@@ -80,20 +71,17 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   const revShareOnActivation = getApplyFlowRevShareOnActivation({
     durationType: licenseDuration?.durationType,
     licenseType,
-    enableCollaborationLicensing,
     enableMarketplaceSalesLicensing,
   });
 
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
     licenseType,
-    enableCollaborationLicensing,
+    true,
     enableMarketplaceSalesLicensing,
   );
 
-  const showCollaborationSalesAvenueFields = shouldShowCollaborationSalesAvenueFields(
-    enableCollaborationLicensing,
-    licenseType,
-  );
+  const showCollaborationSalesAvenueFields =
+    licenseType === LicenseType.CollaborationInExperienceSale;
 
   const [isRevShareNowTimingPreferredInternal, setIsRevShareNowTimingPreferredInternal] = useState<
     RevShareTiming | undefined
@@ -194,7 +182,6 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
         onRevShareTimingChange={handleRevShareTimingChange}
         licenseDuration={licenseDuration}
         licenseType={licenseType}
-        enableCollaborationLicensing={enableCollaborationLicensing}
         enableMarketplaceSalesLicensing={enableMarketplaceSalesLicensing}
         control={control}
         trigger={trigger}

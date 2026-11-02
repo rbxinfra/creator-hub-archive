@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { LicenseDurationType, LicenseType } from '@rbx/client-content-licensing-api/v1';
@@ -15,10 +15,7 @@ import {
   TableRow,
   makeStyles,
 } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -46,7 +43,6 @@ import {
 } from '../utils/publicLicenseDurationFilter';
 import ExploreLicensesEmptyState from './ExploreLicensesEmptyState';
 import LicenseDetailsModal from './LicenseDetailsModal';
-import PublicLicensesDurationFilterPills from './PublicLicensesDurationFilterPills';
 import PublicLicensesFilterChip, {
   type PublicLicensesFilterOption,
 } from './PublicLicensesFilterChip';
@@ -137,7 +133,7 @@ export type PublicLicensesTableRow = {
 };
 
 export type PublicLicensesTableProps = {
-  browseViewToolbarEndSlot?: ReactNode;
+  browseViewToolbarEndSlot?: ReactElement;
 };
 
 type PublicLicensesTableDataRowProps = {
@@ -207,13 +203,9 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
   const authentication = useAuthentication();
   const { user, isFetched: isAuthenticationFetched } = authentication;
   const isAuthenticated = user !== null;
-  const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
-    isInGameSalesLicensingEnabledFlag,
-  );
   const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
     isAvatarItemLicensingEnabledFlag,
   );
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
 
   const [isLicenseDetailsModalOpen, setIsLicenseDetailsModalOpen] = useState(false);
@@ -277,15 +269,15 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
     () =>
       buildPublicLicensesCatalogFilter({
         durationType: durationFilter,
-        licenseType: isInGameSalesLicensingEnabled ? effectiveLicenseTypeFilter : 'all',
+        licenseType: effectiveLicenseTypeFilter,
       }),
-    [durationFilter, effectiveLicenseTypeFilter, isInGameSalesLicensingEnabled],
+    [durationFilter, effectiveLicenseTypeFilter],
   );
 
   const hasActiveFilters = hasActivePublicLicenseCatalogFilters({
     durationType: durationFilter,
     licenseType: effectiveLicenseTypeFilter,
-    enableLicenseTypeFilter: isInGameSalesLicensingEnabled,
+    enableLicenseTypeFilter: true,
   });
 
   const analyticsContext = useMemo(
@@ -293,9 +285,9 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
       getPublicLicensesTableAnalyticsContext({
         durationType: durationFilter,
         licenseType: effectiveLicenseTypeFilter,
-        enableLicenseTypeFilter: isInGameSalesLicensingEnabled,
+        enableLicenseTypeFilter: true,
       }),
-    [durationFilter, effectiveLicenseTypeFilter, isInGameSalesLicensingEnabled],
+    [durationFilter, effectiveLicenseTypeFilter],
   );
   const analyticsContextDedupeKey = JSON.stringify(analyticsContext);
 
@@ -364,32 +356,23 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
   const controlsToolbar = (
     <div className={classes.controlsBar}>
       <div className={classes.controlsBarLeading}>
-        {isInGameSalesLicensingEnabled ? (
-          <>
-            <PublicLicensesFilterChip
-              filterLabel={translate('Label.LicenseType')}
-              options={licenseTypeFilterOptions}
-              selected={effectiveLicenseTypeFilter}
-              onChange={handleLicenseTypeFilterChange}
-              testId='public-licenses-license-type-filter-chip'
-            />
-            <PublicLicensesFilterChip
-              filterLabel={translateWithNamespace(
-                TranslationNamespace.AgreementsManager,
-                'Label.Duration',
-              )}
-              options={durationFilterOptions}
-              selected={durationFilter}
-              onChange={handleDurationFilterChange}
-              testId='public-licenses-duration-filter-chip'
-            />
-          </>
-        ) : (
-          <PublicLicensesDurationFilterPills
-            selected={durationFilter}
-            onChange={handleDurationFilterChange}
-          />
-        )}
+        <PublicLicensesFilterChip
+          filterLabel={translate('Label.LicenseType')}
+          options={licenseTypeFilterOptions}
+          selected={effectiveLicenseTypeFilter}
+          onChange={handleLicenseTypeFilterChange}
+          testId='public-licenses-license-type-filter-chip'
+        />
+        <PublicLicensesFilterChip
+          filterLabel={translateWithNamespace(
+            TranslationNamespace.AgreementsManager,
+            'Label.Duration',
+          )}
+          options={durationFilterOptions}
+          selected={durationFilter}
+          onChange={handleDurationFilterChange}
+          testId='public-licenses-duration-filter-chip'
+        />
       </div>
       {(hasActiveFilters || browseViewToolbarEndSlot != null) && (
         <div className={classes.controlsBarEnd}>
@@ -402,18 +385,14 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
               {resetFiltersLabel}
             </Button>
           )}
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- browseViewToolbarEndSlot is typed as a ReactElement, never text */}
           {browseViewToolbarEndSlot}
         </div>
       )}
     </div>
   );
 
-  if (
-    !isAuthenticationFetched ||
-    !isInGameSalesLicensingFlagReady ||
-    !isAvatarItemLicensingFlagReady ||
-    isPending
-  ) {
+  if (!isAuthenticationFetched || !isAvatarItemLicensingFlagReady || isPending) {
     return (
       <>
         {controlsToolbar}
@@ -451,11 +430,9 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
                     {translate('Label.RevenueShare')}
                   </TableCell>
                 )}
-                {isInGameSalesLicensingEnabled && (
-                  <TableCell className={classes.headerCell}>
-                    {translate('Label.LicenseType')}
-                  </TableCell>
-                )}
+                <TableCell className={classes.headerCell}>
+                  {translate('Label.LicenseType')}
+                </TableCell>
                 <TableCell className={classes.headerCell}>
                   {translate('Label.LicenseDuration')}
                 </TableCell>
@@ -481,15 +458,9 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
                   {isAuthenticated && 'royaltyRate' in license && (
                     <TableCell>{formatRoyaltyRate(license.royaltyRate)}</TableCell>
                   )}
-                  {isInGameSalesLicensingEnabled && (
-                    <TableCell>
-                      {getLicenseTypeTableLabel(
-                        license.licenseType,
-                        translate,
-                        tPendingTranslation,
-                      )}
-                    </TableCell>
-                  )}
+                  <TableCell>
+                    {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
+                  </TableCell>
                   <TableCell>
                     {license.licenseDuration?.durationType === LicenseDurationType.TimeLimited
                       ? translate('Label.TimeLimited')

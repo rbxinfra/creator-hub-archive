@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import Link from 'next/link';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
@@ -12,10 +13,7 @@ import {
   TableHead,
   TableRow,
 } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import IpLoadError from '../../../components/error/IpLoadError';
@@ -116,15 +114,10 @@ const IphAgreementsTable = () => {
     useAgreementFilters();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
-    isInGameSalesLicensingEnabledFlag,
-  );
   const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
     isAvatarItemLicensingEnabledFlag,
   );
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
   const isContentBadgesEnabled = useContentBadgesEnabled();
   const showBadgeColumn = isContentBadgesEnabled && hasBadgeColumn(effectiveSelectedFilter);
   const { columnHeader: badgeColumnHeader } = useContentBadgeCopy();
@@ -157,10 +150,7 @@ const IphAgreementsTable = () => {
   const emptyTableKeys = filterToEmptyTableKeys[resolvedFilter];
 
   // Check if only the agreements table is loading (filters can stay visible)
-  const isTableContentLoading =
-    iphAgreementsRequest.isPending ||
-    !isInGameSalesLicensingFlagReady ||
-    !isAvatarItemLicensingFlagReady;
+  const isTableContentLoading = iphAgreementsRequest.isPending || !isAvatarItemLicensingFlagReady;
 
   if (isDataReady) {
     if (ipListings.length === 0) {
@@ -202,7 +192,7 @@ const IphAgreementsTable = () => {
   }
 
   // Render table content based on loading/data state
-  const renderTableContent = () => {
+  const renderTableContent = (): ReactElement => {
     if (isTableContentLoading) {
       return (
         <div className={classes.loading}>
@@ -256,11 +246,9 @@ const IphAgreementsTable = () => {
                   {translate('Label.IpFamily')}
                 </TableCell>
               )}
-              {showLicenseTypeColumn && (
-                <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX}px`}>
-                  {translate(LICENSE_TYPE_TABLE_HEADER_KEY)}
-                </TableCell>
-              )}
+              <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX}px`}>
+                {translate(LICENSE_TYPE_TABLE_HEADER_KEY)}
+              </TableCell>
               {isAvatarItemLicensingEnabled && (
                 <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
                   {translate('Label.Status')}
@@ -313,6 +301,7 @@ const IphAgreementsTable = () => {
         onFilterChange={setFilter}
         filtersWithCounts={filtersWithCounts}
       />
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- renderTableContent is typed to return a ReactElement, never text */}
       {renderTableContent()}
     </>
   );

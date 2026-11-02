@@ -273,16 +273,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: contentLicensingFlags.isInGameSalesLicensingEnabled,
-      metadata: {
-        namespace: 'content-licensing',
-        name: 'isInGameSalesLicensingEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: contentLicensingFlags.maxCollectibleItemDetailsRequestCount,
       metadata: {
         namespace: 'content-licensing',

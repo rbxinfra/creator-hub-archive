@@ -8,10 +8,7 @@ import {
 import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Skeleton, TableCell, Typography } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
@@ -48,7 +45,7 @@ interface IphAgreementRowProps {
   showBadgeColumn?: boolean;
 }
 
-const IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT = 9;
+const IPH_AGREEMENTS_TABLE_COLUMN_COUNT = 10;
 
 const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
   agreement,
@@ -64,15 +61,10 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
     classes: { truncateTwoLines, ipFamilyName, twoColumnGrid },
   } = useSharedAgreementRowStyles();
   const { logEvent } = useLicenseManagerLogger();
-  const { value: inGameSalesLicensingFlagValue } = useFlag(isInGameSalesLicensingEnabledFlag);
   const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
   const columnCount =
-    (isAvatarItemLicensingEnabled
-      ? 6
-      : IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT + (showLicenseTypeColumn ? 1 : 0)) +
+    (isAvatarItemLicensingEnabled ? 6 : IPH_AGREEMENTS_TABLE_COLUMN_COUNT) +
     (showBadgeColumn ? 1 : 0);
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -178,11 +170,9 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
             <Skeleton variant='text' animate width='50%' className={cx(ipFamilyName)} />
           </TableCell>
         )}
-        {showLicenseTypeColumn && (
-          <TableCell>
-            <Skeleton variant='text' animate width='50%' />
-          </TableCell>
-        )}
+        <TableCell>
+          <Skeleton variant='text' animate width='50%' />
+        </TableCell>
         {isAvatarItemLicensingEnabled && (
           <TableCell>
             <Skeleton variant='text' animate width='60%' />
@@ -296,14 +286,12 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
           </Typography>
         </TableCell>
       )}
-      {showLicenseTypeColumn && (
-        <TableCell className='relative'>
-          {agreementLink()}
-          <Typography variant='body2' color='primary'>
-            {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
-          </Typography>
-        </TableCell>
-      )}
+      <TableCell className='relative'>
+        {agreementLink()}
+        <Typography variant='body2' color='primary'>
+          {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
+        </Typography>
+      </TableCell>
       {isAvatarItemLicensingEnabled && (
         <TableCell className='relative'>
           {agreementLink()}

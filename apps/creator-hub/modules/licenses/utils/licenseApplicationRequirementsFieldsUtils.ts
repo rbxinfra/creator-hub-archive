@@ -92,12 +92,10 @@ export function getRevShareOnActivationDescriptionKeys({
   revShareValue,
   licenseDuration,
   licenseType,
-  enableCollaborationLicensing,
 }: {
   revShareValue?: number;
   licenseDuration?: LicenseDurationResponse;
   licenseType?: LicenseType;
-  enableCollaborationLicensing: boolean;
 }): RevShareOnActivationDescriptionKey[] {
   if (!getIsNonZeroRevShareFromValue(revShareValue)) {
     return ['Description.TimeLimitedLicenseZeroRevShare'];
@@ -105,8 +103,7 @@ export function getRevShareOnActivationDescriptionKeys({
 
   const isAvatarLicense = isAvatarLicenseApplyFlow(licenseType);
   const isTimeLimited = licenseDuration?.durationType === LicenseDurationType.TimeLimited;
-  const isInExperienceSales =
-    enableCollaborationLicensing && licenseType === LicenseType.CollaborationInExperienceSale;
+  const isInExperienceSales = licenseType === LicenseType.CollaborationInExperienceSale;
 
   if (isAvatarLicense) {
     if (isTimeLimited) {

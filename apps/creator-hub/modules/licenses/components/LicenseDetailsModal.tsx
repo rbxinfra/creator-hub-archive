@@ -11,10 +11,7 @@ import { useFlag } from '@rbx/flags';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, Typography, Tooltip, makeStyles, InfoOutlinedIcon } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import LinkButton from '@modules/ip/components/LinkButton';
@@ -168,9 +165,6 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
     'Button label for starting a license request.',
     translationKey('Button.RequestLicense', TranslationNamespace.Licenses),
   );
-  const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
-    isInGameSalesLicensingEnabledFlag,
-  );
   const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
     isAvatarItemLicensingEnabledFlag,
   );
@@ -179,15 +173,14 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
     return null;
   }
 
-  if (!isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady) {
+  if (!isAvatarItemLicensingFlagReady) {
     return <PageLoading />;
   }
 
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
     license.licenseType,
-    isInGameSalesLicensingEnabled,
+    true,
     isAvatarItemLicensingEnabled,
   );
   const licenseTypeDetailText = getLicenseTypeDetailText(

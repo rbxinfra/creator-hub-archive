@@ -49,7 +49,6 @@ interface LicenseApplicationRequirementsFieldsProps {
   onRevShareTimingChange: (timing: RevShareTiming) => void;
   licenseDuration: LicenseDurationResponse | undefined;
   licenseType?: LicenseType;
-  enableCollaborationLicensing?: boolean;
   enableMarketplaceSalesLicensing?: boolean;
   control: Control<LicenseApplicationRequirementsFormValues>;
   trigger: UseFormTrigger<LicenseApplicationRequirementsFormValues>;
@@ -78,7 +77,6 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
   onRevShareTimingChange,
   licenseDuration,
   licenseType,
-  enableCollaborationLicensing = false,
   enableMarketplaceSalesLicensing = false,
   control,
   trigger,
@@ -99,14 +97,13 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
 
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
     licenseType,
-    enableCollaborationLicensing,
+    true,
     enableMarketplaceSalesLicensing,
   );
 
   const revShareOnActivation = getApplyFlowRevShareOnActivation({
     durationType: licenseDuration?.durationType,
     licenseType,
-    enableCollaborationLicensing,
     enableMarketplaceSalesLicensing,
   });
 
@@ -294,7 +291,6 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
           revShareValue={revShareValue}
           licenseDuration={licenseDuration}
           licenseType={effectiveLicenseType}
-          enableCollaborationLicensing={enableCollaborationLicensing}
         />
       )}
 

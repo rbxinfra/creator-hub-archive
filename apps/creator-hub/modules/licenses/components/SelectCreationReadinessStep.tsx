@@ -68,7 +68,6 @@ interface SelectCreationReadinessStepProps {
   dateRange?: { startDate: Date | null; endDate: Date | null } | undefined;
   setDateRange: (range: { startDate: Date | null; endDate: Date | null } | undefined) => void;
   licenseType?: LicenseType;
-  enableCollaborationLicensing?: boolean;
   enableMarketplaceSalesLicensing?: boolean;
   contentMode?: SelectCreationReadinessContentMode;
   showBackButton?: boolean;
@@ -96,7 +95,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   dateRange,
   setDateRange,
   licenseType,
-  enableCollaborationLicensing = false,
   enableMarketplaceSalesLicensing = false,
   contentMode = 'full',
   showBackButton = true,
@@ -117,7 +115,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   const revShareOnActivation = getApplyFlowRevShareOnActivation({
     durationType: licenseDuration?.durationType,
     licenseType,
-    enableCollaborationLicensing,
     enableMarketplaceSalesLicensing,
   });
 
@@ -376,7 +373,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
           onRevShareTimingChange={handleRevShareTimingChange}
           licenseDuration={licenseDuration}
           licenseType={licenseType}
-          enableCollaborationLicensing={enableCollaborationLicensing}
           enableMarketplaceSalesLicensing={enableMarketplaceSalesLicensing}
           control={control}
           trigger={trigger}

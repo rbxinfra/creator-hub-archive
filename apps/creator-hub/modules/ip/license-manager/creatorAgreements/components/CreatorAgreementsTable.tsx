@@ -14,10 +14,7 @@ import {
   TableHead,
   TableRow,
 } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import IpLoadError from '../../../components/error/IpLoadError';
@@ -91,15 +88,10 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
   const { translate } = useTranslation();
   const { classes } = useStyles();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
-    isInGameSalesLicensingEnabledFlag,
-  );
   const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
     isAvatarItemLicensingEnabledFlag,
   );
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
   const isContentBadgesEnabled = useContentBadgesEnabled();
   const showBadgeColumn = isContentBadgesEnabled && hasBadgeColumn(selectedTab);
   const { columnHeader: badgeColumnHeader } = useContentBadgeCopy();
@@ -108,11 +100,7 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
     agreementStatus: getAgreementEnumsForTab(selectedTab),
   });
 
-  if (
-    creatorAgreementsRequest.isPending ||
-    !isInGameSalesLicensingFlagReady ||
-    !isAvatarItemLicensingFlagReady
-  ) {
+  if (creatorAgreementsRequest.isPending || !isAvatarItemLicensingFlagReady) {
     return (
       <div className={classes.loading}>
         <CircularProgress />
@@ -167,11 +155,9 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
             <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_COL_WIDTH_PX}px`}>
               {translate('Label.License')}
             </TableCell>
-            {showLicenseTypeColumn && (
-              <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX}px`}>
-                {translate(LICENSE_TYPE_TABLE_HEADER_KEY)}
-              </TableCell>
-            )}
+            <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX}px`}>
+              {translate(LICENSE_TYPE_TABLE_HEADER_KEY)}
+            </TableCell>
             <TableCell width={`${IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX}px`}>
               {translate('Label.Duration')}
             </TableCell>

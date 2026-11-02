@@ -4,7 +4,6 @@ import { shouldRevShareOnActivation } from '@modules/ip/license-manager/ipListin
 interface GetApplyFlowRevShareOnActivationParams {
   durationType?: LicenseDurationType;
   licenseType?: LicenseType;
-  enableCollaborationLicensing: boolean;
   enableMarketplaceSalesLicensing: boolean;
 }
 
@@ -12,13 +11,12 @@ interface GetApplyFlowRevShareOnActivationParams {
 export function getApplyFlowRevShareOnActivation({
   durationType,
   licenseType,
-  enableCollaborationLicensing,
   enableMarketplaceSalesLicensing,
 }: GetApplyFlowRevShareOnActivationParams): boolean {
   return shouldRevShareOnActivation({
     durationType,
     licenseType,
-    enableCollaborationLicensing,
+    enableCollaborationLicensing: true,
     enableMarketplaceSalesLicensing,
   });
 }

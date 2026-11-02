@@ -8,10 +8,7 @@ import {
 import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Skeleton, TableCell, Typography } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
@@ -46,7 +43,7 @@ interface CreateAgreementRowProps {
   showBadgeColumn?: boolean;
 }
 
-const CREATOR_AGREEMENTS_TABLE_BASE_COLUMN_COUNT = 7;
+const CREATOR_AGREEMENTS_TABLE_COLUMN_COUNT = 8;
 
 const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
   agreement,
@@ -61,14 +58,10 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
   const {
     classes: { twoColumnGrid },
   } = useSharedAgreementRowStyles();
-  const { value: inGameSalesLicensingFlagValue } = useFlag(isInGameSalesLicensingEnabledFlag);
   const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
-  const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
   const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
   const columnCount =
-    CREATOR_AGREEMENTS_TABLE_BASE_COLUMN_COUNT +
-    (showLicenseTypeColumn ? 1 : 0) -
+    CREATOR_AGREEMENTS_TABLE_COLUMN_COUNT -
     (isAvatarItemLicensingEnabled ? 1 : 0) +
     (showBadgeColumn ? 1 : 0);
 
@@ -151,11 +144,9 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
             </div>
           </div>
         </TableCell>
-        {showLicenseTypeColumn && (
-          <TableCell>
-            <Skeleton variant='text' animate width='50%' />
-          </TableCell>
-        )}
+        <TableCell>
+          <Skeleton variant='text' animate width='50%' />
+        </TableCell>
         {!isAvatarItemLicensingEnabled && (
           <TableCell>
             <Skeleton variant='text' animate width='50%' />
@@ -256,14 +247,12 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
         {agreementLink()}
         <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
       </TableCell>
-      {showLicenseTypeColumn && (
-        <TableCell className='relative'>
-          {agreementLink()}
-          <Typography variant='body2' color='primary'>
-            {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
-          </Typography>
-        </TableCell>
-      )}
+      <TableCell className='relative'>
+        {agreementLink()}
+        <Typography variant='body2' color='primary'>
+          {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
+        </Typography>
+      </TableCell>
       <TableCell className='relative'>
         {agreementLink()}
         <Typography variant='body2' color='primary'>

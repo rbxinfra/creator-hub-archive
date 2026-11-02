@@ -58,7 +58,6 @@ interface SubmitApplicationStepProps {
   creatorPitchAttachments?: CreatorPitchAttachment[];
   dateRange?: { startDate: Date | null; endDate: Date | null } | undefined;
   enableMonetization?: boolean;
-  enableCollaborationLicensing?: boolean;
   enableMarketplaceSalesLicensing?: boolean;
   collaborationSalesAvenues?: CollaborationSalesAvenues;
   logClickEvent?: (eventName: LicenseManagerClickEvent) => void;
@@ -74,7 +73,6 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   creatorPitchAttachments = EMPTY_CREATOR_PITCH_ATTACHMENTS,
   dateRange,
   enableMonetization,
-  enableCollaborationLicensing = false,
   enableMarketplaceSalesLicensing = false,
   collaborationSalesAvenues,
   logClickEvent,
@@ -116,13 +114,12 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   const revShareOnActivation = getApplyFlowRevShareOnActivation({
     durationType: license.licenseDuration?.durationType,
     licenseType: license.licenseType,
-    enableCollaborationLicensing,
     enableMarketplaceSalesLicensing,
   });
 
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
     license.licenseType,
-    enableCollaborationLicensing,
+    true,
     enableMarketplaceSalesLicensing,
   );
   const isAvatarLicense = isAvatarLicenseApplyFlow(effectiveLicenseType);
@@ -131,14 +128,12 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   const applyCreatorType = selectedCreator?.creatorType;
 
   const showCollaborationSalesAvenueFields =
-    enableCollaborationLicensing &&
     license.licenseType === LicenseType.CollaborationInExperienceSale;
 
   const logFailure = useLogCreatorLicenseRequestFailure();
   const applyToLicenseMutation = useApplyToPublicLicenseMutation(
     licenseId ?? '',
     revShareOnActivation ? true : (enableMonetization ?? false),
-    enableCollaborationLicensing,
     license.licenseType,
   );
 
