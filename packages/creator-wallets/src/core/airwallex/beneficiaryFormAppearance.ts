@@ -20,6 +20,65 @@ const SEED_TOKENS: readonly (readonly [
 ];
 
 /**
+ * Whether Foundation renders the area around `container` in dark mode.
+ *
+ * Foundation's color mode classes (`color-mode-dark`, formerly `dark-theme`)
+ * set `color-scheme: dark`, and its colors resolve through `light-dark()`.
+ * Current Foundation builds no longer ship `--config-color-mode-is-dark`, so
+ * the color scheme is the reliable signal.
+ * It is read from the parent because the mount container resets its own
+ * scheme to `normal`.
+ *
+ * `mode` must agree with the seed colors. Airwallex derives the select
+ * controls from `mode` alone, so dark seeds with `mode: 'light'` paint light
+ * selects on a dark form.
+ */
+const isFoundationDarkMode = (container: Element): boolean => {
+  const themeRoot = container.parentElement ?? document.documentElement;
+  const colorScheme = window
+    .getComputedStyle(themeRoot)
+    .getPropertyValue('color-scheme')
+    .trim()
+    .split(/\s+/);
+  if (colorScheme.includes('dark') && !colorScheme.includes('light')) {
+    return true;
+  }
+
+  return (
+    window
+      .getComputedStyle(container)
+      .getPropertyValue('--config-color-mode-is-dark')
+      .trim()
+      .toLowerCase() === 'true'
+  );
+};
+
+/**
+ * Resolves `token` to a concrete color in the host's color scheme.
+ *
+ * Foundation defines its colors as `light-dark(...)`, and
+ * `getPropertyValue` returns custom properties unresolved. Passed through
+ * as-is, the iframe evaluates `light-dark()` against its own (light) scheme,
+ * so dark mode ends up with light-mode text and surfaces. A probe that
+ * re-applies the host's scheme lets the browser pick the right branch.
+ * Returns `undefined` when the browser cannot resolve it (e.g. jsdom).
+ */
+const resolveColorToken = (
+  container: Element,
+  token: string,
+  colorScheme: 'light' | 'dark',
+): string | undefined => {
+  const probe = document.createElement('span');
+  probe.hidden = true;
+  probe.style.colorScheme = colorScheme;
+  probe.style.color = `var(${token})`;
+  container.append(probe);
+  const color = window.getComputedStyle(probe).color.trim();
+  probe.remove();
+  return /^(rgb|#|color\()/i.test(color) ? color : undefined;
+};
+
+/**
  * Reads the Foundation theme active on `container` and maps it to
  * Airwallex's `appearance` option. Returns `undefined` when there is
  * nothing to read from (server render, or before the container is
@@ -34,20 +93,15 @@ export const getBeneficiaryFormAppearance = (
   }
 
   const styles = window.getComputedStyle(container);
+  const mode = isFoundationDarkMode(container) ? 'dark' : 'light';
   const variables: Payouts.BeneficiaryFormAppearanceVariables = {};
 
   for (const [seed, token] of SEED_TOKENS) {
     const value = styles.getPropertyValue(token).trim();
     if (value) {
-      variables[seed] = value;
+      variables[seed] = resolveColorToken(container, token, mode) ?? value;
     }
   }
 
-  const isDarkMode =
-    styles.getPropertyValue('--config-color-mode-is-dark').trim().toLowerCase() === 'true';
-
-  return {
-    mode: isDarkMode ? 'dark' : 'light',
-    variables,
-  };
+  return { mode, variables };
 };

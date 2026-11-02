@@ -401,14 +401,23 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
       <div
         className='relative width-full'
         data-testid={`beneficiary-form-wrapper-${id}`}
-        style={{ minHeight: BENEFICIARY_FORM_MIN_HEIGHT }}>
+        style={{
+          minHeight: BENEFICIARY_FORM_MIN_HEIGHT,
+          backgroundColor: 'var(--color-surface-0)',
+        }}>
         {/*
-          Foundation sets color-scheme on <html>, and that value inherits into
-          the Airwallex iframe. The hosted document does not declare its own
-          scheme, so the browser paints the embed canvas in the iframe's base
-          color instead of letting Creator Hub's surface show through.
-          Resetting the scheme here keeps that canvas transparent in both modes;
-          Airwallex's explicit appearance mode still controls the form colors.
+          Dark mode uses Airwallex's public appearance API
+          (`mode` + `variables` from getBeneficiaryFormAppearance).
+
+          Foundation's dark theme also sets `color-scheme: dark` on <html>,
+          which inherits into the element's iframe. Airwallex's hosted document
+          does not declare a scheme, so the mismatch makes the browser paint
+          that canvas opaque white behind correctly dark-themed fields. Reset
+          the scheme on our mount container so the iframe stays transparent,
+          and paint the Foundation surface we seed as `colorBackground` on
+          this wrapper instead: it keeps the page's scheme, whereas on the
+          reset container `light-dark()` would resolve to the light surface.
+          @see https://www.airwallex.com/docs/js/payouts/beneficiary-form-element/
         */}
         <div
           ref={containerRef}
