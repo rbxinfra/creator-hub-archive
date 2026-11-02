@@ -72,7 +72,6 @@ import {
   LicensesApi,
   LicensingDocumentsApi,
   ListingsApi,
-  SettingsApi,
   LLMModerationApi,
   RequestedScanCandidatesApi,
   AgreementCandidateType,
@@ -139,8 +138,6 @@ export class ContentLicensingApiClient {
 
   private licensingDocumentsApi: LicensingDocumentsApi;
 
-  private settingsApi: SettingsApi;
-
   private requestedScansCandidatesApi: RequestedScanCandidatesApi;
 
   private earningsApi: EarningsApi;
@@ -156,7 +153,6 @@ export class ContentLicensingApiClient {
     this.listingsApi = new ListingsApi(defaultConfiguration);
     this.licensesApi = new LicensesApi(defaultConfiguration);
     this.licensingDocumentsApi = new LicensingDocumentsApi(defaultConfiguration);
-    this.settingsApi = new SettingsApi(defaultConfiguration);
     this.licensesApi = new LicensesApi(defaultConfiguration);
     this.requestedScansCandidatesApi = new RequestedScanCandidatesApi(defaultConfiguration);
     this.earningsApi = new EarningsApi(defaultConfiguration);
@@ -706,13 +702,6 @@ export class ContentLicensingApiClient {
       pageToken,
       filter,
     });
-  }
-
-  /**
-   * Fetches settings from the content licensing settings API.
-   */
-  async getSettings(): Promise<{ [key: string]: boolean }> {
-    return this.settingsApi.settingsGetFlags();
   }
 
   /**
