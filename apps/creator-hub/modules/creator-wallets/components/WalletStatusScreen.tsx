@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import { Button, Icon } from '@rbx/foundation-ui';
@@ -13,7 +12,6 @@ interface WalletStatusScreenProps {
   /** Opens `actionHref` in a new tab, for pages outside Creator Hub such as Roblox support. */
   isActionExternal?: boolean;
   actionWidth?: 'Default' | 'Wide';
-  footer?: ReactNode;
 }
 
 const WalletStatusScreen = ({
@@ -25,7 +23,6 @@ const WalletStatusScreen = ({
   actionVariant = 'Standard',
   isActionExternal = false,
   actionWidth = 'Default',
-  footer,
 }: WalletStatusScreenProps) => (
   <div className='flex width-full flex-col items-center'>
     <div className='flex width-full justify-center padding-x-[var(--size-800)] padding-y-[160px]'>
@@ -56,7 +53,6 @@ const WalletStatusScreen = ({
         </Button>
       </div>
     </div>
-    {footer}
   </div>
 );
 

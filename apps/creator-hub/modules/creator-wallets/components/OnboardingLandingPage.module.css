@@ -13,9 +13,8 @@
 }
 
 /* The page scroll container pads by 32px (20px below 601px) and clips horizontal overflow, so the
-   banner and disclosure bleed by exactly that gutter to keep their own padding visible. */
-.draftBanner,
-.disclosure {
+   banner bleeds by exactly that gutter to keep its own padding visible. */
+.draftBanner {
   --page-gutter: 32px;
   margin-left: calc(var(--page-gutter) * -1);
   margin-right: calc(var(--page-gutter) * -1);
@@ -29,8 +28,7 @@
 }
 
 @media (max-width: 600.95px) {
-  .draftBanner,
-  .disclosure {
+  .draftBanner {
     --page-gutter: 20px;
   }
 }

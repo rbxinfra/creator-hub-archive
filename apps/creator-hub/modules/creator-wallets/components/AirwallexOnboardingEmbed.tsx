@@ -79,9 +79,10 @@ const Copy: Record<string, TranslationDescriptor> = {
 
 const MediumBreakpointWidth = 945;
 const NarrowBreakpointWidth = 661;
-const WideFooterHeight = 120;
-const MediumFooterHeight = 156;
-const NarrowFooterHeight = 228;
+// Includes the Airwallex disclosure stacked on the site footer, which wraps at narrower widths.
+const WideFooterHeight = 156;
+const MediumFooterHeight = 204;
+const NarrowFooterHeight = 300;
 const HeaderHeight = 96;
 const MarginsHeight = 16;
 // The hosted KYC page can report `ready` before it has painted its themed first frame, so

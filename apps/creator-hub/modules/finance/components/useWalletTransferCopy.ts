@@ -125,19 +125,6 @@ export const useWalletTransferCopy = (): {
         'Label for adding a transfer recipient.',
         translationKey('Action.AddRecipient', TranslationNamespace.Wallet),
       ),
-      accountLegal: (renderTermsLink) =>
-        tPendingHtmlTranslation(
-          'Only add a bank account you own or can use. Saving it confirms the details are accurate and transfers follow the {linkStart}Roblox Wallet Terms{linkEnd} and payment partner requirements.',
-          'Legal text with a movable Roblox Wallet terms link when adding an account.',
-          translationKey('Legal.AccountTerms', TranslationNamespace.Wallet),
-          [
-            {
-              opening: 'linkStart',
-              closing: 'linkEnd',
-              content: renderTermsLink,
-            },
-          ],
-        ),
       loadingRecipientAccounts: tPendingTranslation(
         'Loading recipient accounts',
         'Accessible label while recipient accounts load.',

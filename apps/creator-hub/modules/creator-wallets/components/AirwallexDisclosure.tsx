@@ -5,10 +5,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { AirwallexStateLicensesUrl } from '../consts/walletLegalLinks';
-
-type AirwallexDisclosureProps = {
-  paddingTopClassName?: string;
-};
+import styles from './AirwallexDisclosure.module.css';
 
 const renderStateLicensesLink = (chunks: ReactNode) => (
   <Link
@@ -22,16 +19,10 @@ const renderStateLicensesLink = (chunks: ReactNode) => (
   </Link>
 );
 
-const AirwallexDisclosure = ({
-  paddingTopClassName = 'padding-top-small',
-}: AirwallexDisclosureProps) => {
+const AirwallexDisclosure = () => {
   const { tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
-  // The site footer's first visible row (its icons) starts 32px below its top edge: 24px padding
-  // plus 8px icon button padding. Pulling 12px into it leaves the 20px gap from Figma, and
-  // `relative` keeps the text above the footer's opaque background.
   return (
-    <p
-      className={`relative width-full text-body-small content-default text-align-x-left margin-top-none margin-bottom-[-12px] padding-x-[28px] padding-bottom-none ${paddingTopClassName}`}>
+    <p className={`${styles.disclosure} text-body-medium content-default`}>
       {tPendingHtmlTranslation(
         'Payment services for US customers provided by {linkStart}Airwallex US, LLC{linkEnd}, a licensed money transmitter in most states (NMLS #1928093).',
         'Disclosure shown below Roblox Wallet setup steps; the company name links to Airwallex state licenses.',
@@ -44,5 +35,13 @@ const AirwallexDisclosure = ({
     </p>
   );
 };
+
+/** Pins the disclosure to the bottom of the page so it stacks directly on the site footer. */
+export const WithAirwallexDisclosure = ({ children }: { children: ReactNode }) => (
+  <div className='flex flex-col width-full min-height-full'>
+    <div className='[display:contents]'>{children}</div>
+    <AirwallexDisclosure />
+  </div>
+);
 
 export default AirwallexDisclosure;

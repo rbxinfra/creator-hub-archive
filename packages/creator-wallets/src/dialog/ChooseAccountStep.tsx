@@ -15,7 +15,6 @@ interface ChooseAccountStepProps {
   balance?: MoneyAttos;
   selectedAccount: WalletTransferRecipientAccount | null;
   onSelectRecipient: () => void;
-  onTermsOpen?: () => void;
 }
 
 interface AccountRowProps extends Omit<ComponentPropsWithoutRef<'button'>, 'title'> {
@@ -121,22 +120,12 @@ const SectionLabel: FunctionComponent<{ children: ReactNode }> = ({ children }) 
   </span>
 );
 
-const legalLinkStyle = {
-  background: 'transparent',
-  border: 'none',
-  cursor: 'pointer',
-  font: 'inherit',
-  padding: 0,
-  textDecoration: 'underline',
-} as const;
-
 export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
   copy,
   sourceWallet,
   balance,
   selectedAccount,
   onSelectRecipient,
-  onTermsOpen,
 }) => {
   const sourceLabel = sourceWallet.last4
     ? `${sourceWallet.label} - ${sourceWallet.last4}`
@@ -173,21 +162,6 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
           }
         />
       </div>
-      <p className='text-body-medium content-default margin-none'>
-        {copy.accountLegal((label) =>
-          onTermsOpen ? (
-            <button
-              type='button'
-              className='content-link'
-              style={legalLinkStyle}
-              onClick={onTermsOpen}>
-              {label}
-            </button>
-          ) : (
-            label
-          ),
-        )}
-      </p>
     </div>
   );
 };

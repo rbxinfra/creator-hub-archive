@@ -9,6 +9,7 @@ import { useInitializeKycRfiEmbedding, useOnboardingState } from '../hooks/useCr
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import { getOnboardingStatus } from '../types/creatorWalletsApi';
 import type { TranslationDescriptor } from '../types/walletTranslation';
+import { WithAirwallexDisclosure } from './AirwallexDisclosure';
 import AirwallexOnboardingEmbed from './AirwallexOnboardingEmbed';
 import OnboardingPendingScreen from './OnboardingPendingScreen';
 
@@ -141,4 +142,10 @@ const WalletRfiExperience = () => {
   );
 };
 
-export default withTranslation(WalletRfiExperience, [TranslationNamespace.Wallet]);
+const WalletRfiPage = () => (
+  <WithAirwallexDisclosure>
+    <WalletRfiExperience />
+  </WithAirwallexDisclosure>
+);
+
+export default withTranslation(WalletRfiPage, [TranslationNamespace.Wallet]);

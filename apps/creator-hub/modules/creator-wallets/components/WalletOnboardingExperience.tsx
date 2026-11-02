@@ -27,6 +27,7 @@ import {
   getResumeOnboardingStep,
   type OnboardingStep,
 } from '../utils/onboardingSteps';
+import { WithAirwallexDisclosure } from './AirwallexDisclosure';
 import AirwallexOnboardingEmbed from './AirwallexOnboardingEmbed';
 import OnboardingLandingPage, { type AgeGroup as LandingAgeGroup } from './OnboardingLandingPage';
 import AccountTypeStep from './steps/AccountTypeStep';
@@ -69,11 +70,6 @@ const Copy: Record<string, TranslationDescriptor> = {
     description:
       'Button on the Roblox Wallet landing page that opens the finance overview for creators who already have a wallet.',
   },
-  Continue: {
-    source: 'Continue',
-    key: 'Action.ContinueWalletDraft',
-    description: 'Button that resumes an unfinished Roblox Wallet application.',
-  },
   TryAgain: {
     source: 'Try again',
     key: 'Action.RetryWalletOnboardingStatus',
@@ -84,7 +80,7 @@ const Copy: Record<string, TranslationDescriptor> = {
 
 const LandingActionCopy: Record<LandingAction, TranslationDescriptor> = {
   start: Copy.GetStarted,
-  continue: Copy.Continue,
+  continue: Copy.GetStarted,
   rejected: Copy.GetStarted,
   rfi: Copy.AddInfo,
   review: Copy.UnderReview,
@@ -323,4 +319,10 @@ const WalletOnboardingExperience = () => {
   );
 };
 
-export default withTranslation(WalletOnboardingExperience, [TranslationNamespace.Wallet]);
+const WalletOnboardingPage = () => (
+  <WithAirwallexDisclosure>
+    <WalletOnboardingExperience />
+  </WithAirwallexDisclosure>
+);
+
+export default withTranslation(WalletOnboardingPage, [TranslationNamespace.Wallet]);

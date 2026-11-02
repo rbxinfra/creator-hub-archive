@@ -26,7 +26,6 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getSupportFormUrl, getUrl } from '@modules/miscellaneous/urls/www';
-import AirwallexDisclosure from './AirwallexDisclosure';
 import ChildAgeBlockDialog from './ChildAgeBlockDialog';
 import ContinueApplicationDialog from './ContinueApplicationDialog';
 import MinorParentSetupDialog from './MinorParentSetupDialog';
@@ -718,10 +717,6 @@ const OnboardingLandingPage = ({
         onPrimaryAction={handleSetUp}
         announcementLabel={copy.viewAnnouncement}
       />
-      <div className={styles.disclosure}>
-        <AirwallexDisclosure paddingTopClassName='padding-top-xxlarge' />
-      </div>
-
       <MinorParentSetupDialog
         open={isMinorDialogOpen}
         onOpenChange={setIsMinorDialogOpen}

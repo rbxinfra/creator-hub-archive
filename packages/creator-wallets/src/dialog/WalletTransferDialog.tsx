@@ -108,7 +108,6 @@ export type WalletTransferDialogProps = {
   /** Number of decimal places accepted for this transfer currency. */
   currencyScale: number;
   copy: WalletTransferCopy;
-  onAccountTermsOpen?: () => void;
   onReviewTermsOpen?: () => void;
   onSubmitted?: (
     amount: MoneyAttos,
@@ -132,7 +131,6 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   maxWithdrawAmount,
   currencyScale,
   copy,
-  onAccountTermsOpen,
   onReviewTermsOpen,
   onSubmitted,
   walletTarget,
@@ -348,7 +346,6 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 balance={maxWithdrawAmount}
                 selectedAccount={selectedAccount}
                 onSelectRecipient={() => dispatch({ type: 'showRecipients' })}
-                onTermsOpen={onAccountTermsOpen}
               />
             ) : null}
             {state.step === 'chooseAccount' && isWithdrawalLocked ? (

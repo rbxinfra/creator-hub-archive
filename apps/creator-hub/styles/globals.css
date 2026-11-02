@@ -1308,9 +1308,6 @@
 .\!margin-left-auto {
   margin-left: auto !important;
 }
-.margin-bottom-\[-12px\] {
-  margin-bottom: -12px;
-}
 .margin-bottom-\[0\.35em\] {
   margin-bottom: 0.35em;
 }
@@ -3403,10 +3400,6 @@
 .\!padding-y-xsmall {
   padding-top: var(--padding-xsmall) !important;
   padding-bottom: var(--padding-xsmall) !important;
-}
-.padding-x-\[28px\] {
-  padding-left: 28px;
-  padding-right: 28px;
 }
 .padding-x-\[48px\] {
   padding-left: 48px;

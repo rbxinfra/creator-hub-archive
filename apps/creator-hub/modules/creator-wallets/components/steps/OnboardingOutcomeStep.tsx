@@ -7,7 +7,6 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getSupportFormUrl } from '@modules/miscellaneous/urls/www';
 import { RobloxWalletRfiRoute } from '../../consts/robloxWalletRoutes';
-import AirwallexDisclosure from '../AirwallexDisclosure';
 import WalletStatusScreen from '../WalletStatusScreen';
 
 export type OnboardingOutcome = 'submitted' | 'requestedForInformation' | 'walletOpen' | 'rejected';
@@ -23,7 +22,6 @@ interface OutcomeContent {
   actionVariant: 'Emphasis' | 'Standard';
   isActionExternal?: boolean;
   actionWidth?: 'Default' | 'Wide';
-  hasDisclosure?: boolean;
 }
 
 interface OnboardingOutcomeStepProps {
@@ -73,7 +71,6 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
         ),
         actionHref: RobloxWalletRfiRoute,
         actionVariant: 'Standard',
-        hasDisclosure: true,
       },
       walletOpen: {
         icon: 'icon-regular-circle-check',
@@ -95,7 +92,6 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
         actionHref: FinanceOverviewHref,
         actionVariant: 'Emphasis',
         actionWidth: 'Wide',
-        hasDisclosure: true,
       },
       rejected: {
         icon: 'icon-regular-circle-x',
@@ -118,7 +114,6 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
         actionVariant: 'Standard',
         isActionExternal: true,
         actionWidth: 'Wide',
-        hasDisclosure: true,
       },
     }),
     [tPendingTranslation],
@@ -132,19 +127,7 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
       </div>
     );
   }
-  const { hasDisclosure, ...screen } = current;
-  return (
-    <WalletStatusScreen
-      {...screen}
-      footer={
-        hasDisclosure ? (
-          <div className='width-full margin-top-auto'>
-            <AirwallexDisclosure />
-          </div>
-        ) : undefined
-      }
-    />
-  );
+  return <WalletStatusScreen {...current} />;
 };
 
 export default OnboardingOutcomeStep;
