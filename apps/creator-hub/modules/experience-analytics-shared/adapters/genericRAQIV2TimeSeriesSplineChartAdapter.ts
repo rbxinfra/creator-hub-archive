@@ -48,7 +48,9 @@ const convertDataStatusToChartType = (status: AnalyticsDataStatus): SeriesDataTy
     case AnalyticsDataStatus.Incomplete:
     case AnalyticsDataStatus.NotMeaningful:
       return SeriesDataTypes.Projection;
-    case AnalyticsDataStatus.NotStatisticallySignificant: {
+    // A result whose test couldn't run on too few samples reads like one that found nothing.
+    case AnalyticsDataStatus.NotStatisticallySignificant:
+    case AnalyticsDataStatus.InsufficientSampleSize: {
       return SeriesDataTypes.Noise;
     }
     default: {

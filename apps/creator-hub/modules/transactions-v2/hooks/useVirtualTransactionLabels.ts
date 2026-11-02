@@ -78,6 +78,31 @@ const useVirtualTransactionLabels = () => {
         'Item sale Robux transaction type',
         translationKey('Type.ItemSale', TranslationNamespace.Wallet),
       ),
+      [VirtualTransactionType.LicensingPayout]: tPendingTranslation(
+        'Licensing payout',
+        'Robux transaction type for licensing payouts',
+        translationKey('Type.LicensingPayout', TranslationNamespace.Wallet),
+      ),
+      [VirtualTransactionType.CreatorProceeds]: tPendingTranslation(
+        'Creator proceeds',
+        'Robux transaction type for creator proceeds',
+        translationKey('Type.CreatorProceeds', TranslationNamespace.Wallet),
+      ),
+      [VirtualTransactionType.Correction]: tPendingTranslation(
+        'Correction',
+        'Robux transaction type for ledger corrections',
+        translationKey('Type.Correction', TranslationNamespace.Wallet),
+      ),
+      [VirtualTransactionType.AdsRevshare]: tPendingTranslation(
+        'Ads revenue share',
+        'Robux transaction type for ads revenue share',
+        translationKey('Type.AdsRevenueShare', TranslationNamespace.Wallet),
+      ),
+      [VirtualTransactionType.RobloxPlusDeveloperBounty]: tPendingTranslation(
+        'Roblox Plus developer bounty',
+        'Robux transaction type for Roblox Plus developer bounties',
+        translationKey('Type.RobloxPlusDeveloperBounty', TranslationNamespace.Wallet),
+      ),
       [VirtualTransactionType.Unknown]: tPendingTranslation(
         'Unknown',
         'Unknown Robux transaction type',
