@@ -75,3 +75,10 @@
     margin-left: auto;
   }
 }
+
+/* With filters applied, the filter button keeps its icon and count when space runs out. */
+@container (max-width: 560px) {
+  .filter [data-filter-trigger-label] {
+    display: none;
+  }
+}

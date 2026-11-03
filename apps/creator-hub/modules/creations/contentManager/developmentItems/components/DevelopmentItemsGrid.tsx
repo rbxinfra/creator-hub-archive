@@ -1,7 +1,6 @@
 import type { FunctionComponent, MouseEvent } from 'react';
 import { memo, useCallback, useState } from 'react';
 import { getInternationalizedFormattedDate } from '@rbx/core';
-import { Badge } from '@rbx/foundation-ui';
 import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import { useVisibleImpression } from '@modules/licenses/hooks/useVisibleImpression';
 import {
@@ -16,6 +15,7 @@ import type { DevelopmentItemToolboxIds } from '../useDevelopmentItemToolboxIds'
 import DevelopmentItemActionsMenu, {
   type DevelopmentItemArchiveStateChangeHandler,
 } from './DevelopmentItemActionsMenu';
+import DevelopmentItemAssetTypeBadge from './DevelopmentItemAssetTypeBadge';
 import DevelopmentItemContextMenu from './DevelopmentItemContextMenu';
 import type { DevelopmentItemContextMenuPosition } from './DevelopmentItemContextMenu';
 import DevelopmentItemPackageBadge from './DevelopmentItemPackageBadge';
@@ -144,7 +144,7 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
               {item.name}
             </span>
             {getAssetTypeLabel != null && (
-              <Badge label={getAssetTypeLabel(item.assetType)} size='Small' variant='Neutral' />
+              <DevelopmentItemAssetTypeBadge label={getAssetTypeLabel(item.assetType)} />
             )}
             {timestamp != null && (
               <span className='text-body-small content-default text-no-wrap text-truncate-split width-full'>

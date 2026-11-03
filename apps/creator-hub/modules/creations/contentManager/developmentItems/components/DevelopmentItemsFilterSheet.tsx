@@ -1,12 +1,13 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useRef } from 'react';
-import { Button, Checkbox, Radio, RadioGroup, SheetTrigger } from '@rbx/foundation-ui';
+import { Button, Radio, RadioGroup, SheetTrigger } from '@rbx/foundation-ui';
 import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import {
   FilterSheet,
   FilterSheetRoot,
 } from '@modules/monetization-shared/filter-sheet/FilterSheet';
 import {
+  DevelopmentItemsAssetTypeFilter,
   isDevelopmentItemArchivedViewAvailable,
   isDevelopmentItemsAllAssetTypes,
   isDevelopmentItemsAssetType,
@@ -25,6 +26,8 @@ export type DevelopmentItemsSheetFilters = {
 };
 
 export type DevelopmentItemsFilterSheetProps = {
+  /** When set and above zero, the trigger is emphasized and shows the count. */
+  activeFilterCount?: number;
   applyLabel: string;
   assetTypeLabel?: string;
   /** Omitted when the asset type is picked outside the sheet; draft asset types then stay as given. */
@@ -52,6 +55,7 @@ export type DevelopmentItemsFilterSheetProps = {
 };
 
 const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheetProps> = ({
+  activeFilterCount = 0,
   applyLabel,
   assetTypeLabel,
   assetTypeOptions,
@@ -80,17 +84,27 @@ const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheet
     },
     [onOpen],
   );
+  const hasActiveFilters = activeFilterCount > 0;
+  const activeFilterCountLabel = `(${activeFilterCount})`;
 
   return (
     <FilterSheetRoot onOpenChange={handleOpenChange}>
       <SheetTrigger>
         <Button
           as='button'
-          aria-label={triggerLabel}
+          aria-label={hasActiveFilters ? `${triggerLabel} ${activeFilterCountLabel}` : triggerLabel}
           icon='icon-regular-three-bars-horizontal-narrowing'
           size='Medium'
-          variant='Standard'>
-          {triggerLabel}
+          variant={hasActiveFilters ? 'SoftEmphasis' : 'Standard'}>
+          {hasActiveFilters ? (
+            <>
+              {/* Narrow toolbars hide this label and keep the icon and count. */}
+              <span data-filter-trigger-label>{triggerLabel} </span>
+              <span>{activeFilterCountLabel}</span>
+            </>
+          ) : (
+            triggerLabel
+          )}
         </Button>
       </SheetTrigger>
       <FilterSheet
@@ -121,63 +135,26 @@ const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheet
                   <legend className='content-emphasis padding-none text-label-large'>
                     {assetTypeLabel}
                   </legend>
-                  <div className='flex flex-col gap-small padding-top-medium'>
-                    {visibleAssetTypeOptions.map((option) => {
-                      const isAll = isDevelopmentItemsAllAssetTypes(option.value);
-                      if (isAll) {
-                        return (
-                          <Checkbox
-                            isChecked={draftFilters.assetTypes.length === 0}
-                            key={option.value}
-                            label={option.label}
-                            onCheckedChange={() => {
-                              setDraftFilters((previousFilters) => ({
-                                ...previousFilters,
-                                assetTypes: [],
-                                showArchived:
-                                  previousFilters.showArchived && isArchivedViewAvailable([]),
-                              }));
-                            }}
-                            placement='Start'
-                            size='Medium'
-                          />
-                        );
-                      }
-
-                      const optionAssetType = isDevelopmentItemsAssetType(option.value, true)
-                        ? option.value
-                        : undefined;
-                      if (optionAssetType == null) {
-                        return null;
-                      }
-
-                      return (
-                        <Checkbox
-                          isChecked={draftFilters.assetTypes.includes(optionAssetType)}
-                          key={option.value}
-                          label={option.label}
-                          onCheckedChange={(checked) => {
-                            setDraftFilters((previousFilters) => {
-                              const nextAssetTypes =
-                                checked === true
-                                  ? [...new Set([...previousFilters.assetTypes, optionAssetType])]
-                                  : previousFilters.assetTypes.filter(
-                                      (assetType) => assetType !== optionAssetType,
-                                    );
-                              return {
-                                ...previousFilters,
-                                assetTypes: nextAssetTypes,
-                                showArchived:
-                                  previousFilters.showArchived &&
-                                  isArchivedViewAvailable(nextAssetTypes),
-                              };
-                            });
-                          }}
-                          placement='Start'
-                          size='Medium'
-                        />
-                      );
-                    })}
+                  <div className='padding-top-medium'>
+                    <RadioGroup
+                      aria-label={assetTypeLabel}
+                      onValueChange={(value) => {
+                        const nextAssetTypes = isDevelopmentItemsAssetType(value, true)
+                          ? [value]
+                          : [];
+                        setDraftFilters((previousFilters) => ({
+                          ...previousFilters,
+                          assetTypes: nextAssetTypes,
+                          showArchived:
+                            previousFilters.showArchived && isArchivedViewAvailable(nextAssetTypes),
+                        }));
+                      }}
+                      size='Medium'
+                      value={draftFilters.assetTypes[0] ?? DevelopmentItemsAssetTypeFilter.All}>
+                      {visibleAssetTypeOptions.map((option) => (
+                        <Radio key={option.value} label={option.label} value={option.value} />
+                      ))}
+                    </RadioGroup>
                   </div>
                 </fieldset>
               )}

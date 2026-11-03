@@ -84,9 +84,15 @@ const useDevelopmentItemsFilters = ({
       isDevelopmentItemsArchivedViewAvailable(nextAssetTypes, isMultiAssetSearchEnabled),
     [isMultiAssetSearchEnabled],
   );
+  // The archived view ignores source, so multi asset search drops it rather than bringing it back
+  // when Archived is cleared.
   const filters = useMemo<DevelopmentItemsSheetFilters>(
-    () => ({ assetTypes, showArchived: isArchived, source }),
-    [assetTypes, isArchived, source],
+    () => ({
+      assetTypes,
+      showArchived: isArchived,
+      source: isMultiAssetSearchEnabled && isArchived ? DEFAULT_FILTERS.source : source,
+    }),
+    [assetTypes, isArchived, isMultiAssetSearchEnabled, source],
   );
   const updateFilters = useCallback(
     (nextFilters: DevelopmentItemsSheetFilters, action: DevelopmentItemsFilterAction) => {
@@ -95,8 +101,12 @@ const useDevelopmentItemsFilters = ({
         : nextFilters.showArchived
           ? nextFilters.assetTypes.filter(isDevelopmentItemArchivedViewAvailable)
           : nextFilters.assetTypes;
+      const nextSource =
+        isMultiAssetSearchEnabled && nextFilters.showArchived
+          ? DEFAULT_FILTERS.source
+          : nextFilters.source;
       const assetTypesChanged = nextAssetTypes.join(',') !== assetTypes.join(',');
-      const sourceChanged = nextFilters.source !== source;
+      const sourceChanged = nextSource !== source;
       const archiveStatusChanged = nextFilters.showArchived !== isArchived;
       if (!assetTypesChanged && !sourceChanged && !archiveStatusChanged) {
         return;
@@ -119,7 +129,7 @@ const useDevelopmentItemsFilters = ({
         assetTypes: nextAssetTypes,
         changedFilters,
         showArchived: nextFilters.showArchived,
-        source: nextFilters.source,
+        source: nextSource,
       });
 
       const queryUpdates: DevelopmentItemsFiltersQueryUpdates = {};
@@ -131,8 +141,7 @@ const useDevelopmentItemsFilters = ({
             : nextAssetTypes.join(',');
       }
       if (sourceChanged) {
-        queryUpdates.inventorySource =
-          nextFilters.source === DEFAULT_FILTERS.source ? null : nextFilters.source;
+        queryUpdates.inventorySource = nextSource === DEFAULT_FILTERS.source ? null : nextSource;
       }
       if (archiveStatusChanged && isMultiAssetSearchEnabled) {
         queryUpdates.inventoryStatus = nextFilters.showArchived
@@ -229,7 +238,9 @@ const useDevelopmentItemsFilters = ({
     if (!isArchived && source !== DEFAULT_FILTERS.source) {
       chips.push({
         id: 'inventory-source',
-        label: inventorySourceFilter(sourceLabels[source]),
+        label: isMultiAssetSearchEnabled
+          ? sourceLabels[source]
+          : inventorySourceFilter(sourceLabels[source]),
         onClear: clearSourceFilter,
       });
     }

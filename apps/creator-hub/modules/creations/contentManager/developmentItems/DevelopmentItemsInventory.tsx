@@ -23,7 +23,6 @@ import { addPublishingConsolidationReturnTo } from '../../common/utils/publishin
 import useTextDocumentGate from '../../home/hooks/useTextDocumentGate';
 import { DevelopmentItemsBulkUpload } from './bulkUpload/DevelopmentItemsBulkUpload';
 import DevelopmentItemsActiveFiltersRow from './components/DevelopmentItemsActiveFiltersRow';
-import DevelopmentItemsAssetTypeDropdown from './components/DevelopmentItemsAssetTypeDropdown';
 import DevelopmentItemsEmptyState from './components/DevelopmentItemsEmptyState';
 import DevelopmentItemsFilterSheet from './components/DevelopmentItemsFilterSheet';
 import DevelopmentItemsGrid from './components/DevelopmentItemsGrid';
@@ -38,6 +37,7 @@ import type {
   DevelopmentItemsSearchScope,
   DevelopmentItemsSearchScopeSuggestions,
 } from './components/DevelopmentItemsScopedSearch';
+import DevelopmentItemsSortControl from './components/DevelopmentItemsSortControl';
 import DevelopmentItemsToolbar from './components/DevelopmentItemsToolbar';
 import InventoryFilterDropdown from './components/InventoryFilterDropdown';
 import {
@@ -256,16 +256,14 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     if (queryAssetTypes == null || isDevelopmentItemsAllAssetTypes(queryAssetTypes)) {
       return EMPTY_ASSET_TYPES;
     }
-    return [
-      ...new Set(
-        queryAssetTypes
-          .split(',')
-          .filter((value) => isDevelopmentItemsAssetType(value, isTextDocumentEnabled))
-          .filter(
-            (value) => !narrowsArchivedAssetTypes || isDevelopmentItemArchivedViewAvailable(value),
-          ),
-      ),
-    ];
+    // Asset types are picked one at a time, so a link listing several keeps the first one.
+    return queryAssetTypes
+      .split(',')
+      .filter((value) => isDevelopmentItemsAssetType(value, isTextDocumentEnabled))
+      .filter(
+        (value) => !narrowsArchivedAssetTypes || isDevelopmentItemArchivedViewAvailable(value),
+      )
+      .slice(0, 1);
   }, [
     activeTab,
     isMultiAssetSearchEnabled,
@@ -622,7 +620,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const assetTypeOptions = useMemo(
     () => [
       {
-        label: translate('Label.All'),
+        label: translations.allAssetTypes,
         value: DevelopmentItemsAssetTypeFilter.All,
       },
       ...availableAssetTypes.map((option) => ({
@@ -630,7 +628,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         value: option,
       })),
     ],
-    [availableAssetTypes, getAssetTypeLabel, translate],
+    [availableAssetTypes, getAssetTypeLabel, translations.allAssetTypes],
   );
   const quickFilterAssetTypeOptions = useMemo(
     () =>
@@ -758,6 +756,13 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     sourceLabels,
     updateQuery,
   });
+  const { applyAssetTypeQuickFilter } = filters;
+  const handleAssetTypeQuickFilterChange = useCallback(
+    (value: string) => {
+      applyAssetTypeQuickFilter(isDevelopmentItemsAssetType(value, true) ? [value] : []);
+    },
+    [applyAssetTypeQuickFilter],
+  );
   const handleViewChange = useCallback(
     (value: string) => {
       if (isDevelopmentItemsView(value)) {
@@ -875,6 +880,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   );
   const filterSheetControl = (
     <DevelopmentItemsFilterSheet
+      activeFilterCount={isMultiAssetSearchEnabled ? filters.activeFilterChips.length : undefined}
       applyLabel={translate('Action.Apply')}
       archiveFilter={{
         activeLabel: translate('Label.Active'),
@@ -937,22 +943,17 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
             actionControl={bulkUploadControl}
             filterControl={filterSheetControl}
             quickFilterControl={
-              <DevelopmentItemsAssetTypeDropdown
+              <InventoryFilterDropdown
                 ariaLabel={translations.assetType}
-                assetTypeOptions={quickFilterAssetTypeOptions}
-                formatSelectedCount={translations.assetTypeCount}
-                onAssetTypesChange={filters.applyAssetTypeQuickFilter}
-                placeholder={translations.allAssetTypes}
-                selectedAssetTypes={assetTypes}
+                className='width-full'
+                onChange={handleAssetTypeQuickFilterChange}
+                options={quickFilterAssetTypeOptions}
+                value={assetType}
               />
             }
             searchControl={searchControl}
             sortControl={
-              <InventoryFilterDropdown
-                {...sortMenu}
-                ariaLabel={translations.sortBy}
-                menuClassName='!width-max'
-              />
+              <DevelopmentItemsSortControl {...sortMenu} ariaLabel={translations.sortBy} />
             }
             title={translate('Label.DevelopmentItems')}
             viewControl={viewControl}
@@ -975,6 +976,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           />
         ))}
       <DevelopmentItemsActiveFiltersRow
+        chipShape={isMultiAssetSearchEnabled ? 'Pill' : 'Box'}
         chips={filters.activeFilterChips}
         clearFilterLabel={translations.clearFilter}
         onReset={filters.resetFilters}
@@ -1080,6 +1082,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           getItemUrl={getItemUrl}
           items={items}
           labels={listLabels}
+          limitsNameWidth={isMultiAssetSearchEnabled}
           onArchiveStateChange={handleArchiveStateChange}
           onSelectItem={handleSelectItem}
           pagination={inventoryPagination}

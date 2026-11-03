@@ -1,22 +1,24 @@
 import { useCallback, useMemo } from 'react';
 import type { DevelopmentItemsListSorting } from './components/DevelopmentItemsList';
-import type { InventoryFilterDropdownProps } from './components/InventoryFilterDropdown';
+import type { DevelopmentItemsSortControlProps } from './components/DevelopmentItemsSortControl';
 import {
   logDevelopmentItemsSort,
   type DevelopmentItemsBrowseContext,
 } from './developmentItemsAnalytics';
-import {
-  DevelopmentItemsSort,
-  developmentItemsSortOptions,
-  isDevelopmentItemsSort,
-} from './developmentItemsInventoryUtils';
+import { DevelopmentItemsSort, isDevelopmentItemsSort } from './developmentItemsInventoryUtils';
 import useDevelopmentItemsInventoryTranslations from './useDevelopmentItemsInventoryTranslations';
 
 const SORT_BEST_MATCH = 'best_match';
+const SORT_MENU_ORDER = [
+  DevelopmentItemsSort.CreatedNewest,
+  DevelopmentItemsSort.CreatedOldest,
+  DevelopmentItemsSort.UpdatedNewest,
+  DevelopmentItemsSort.UpdatedOldest,
+] as const;
 
-export type DevelopmentItemsSortMenu = Pick<
-  InventoryFilterDropdownProps,
-  'isDisabled' | 'onChange' | 'onOpenChange' | 'options' | 'value'
+export type DevelopmentItemsSortMenu = Omit<
+  DevelopmentItemsSortControlProps,
+  'ariaLabel' | 'label'
 >;
 
 type UseDevelopmentItemsSortParams = {
@@ -35,20 +37,24 @@ const useDevelopmentItemsSort = ({
   onSortChange,
   sort,
 }: UseDevelopmentItemsSortParams) => {
-  const { sortBestMatch, sortDateAddedAsc, sortDateAddedDesc, sortUpdatedAsc, sortUpdatedDesc } =
-    useDevelopmentItemsInventoryTranslations();
+  const {
+    sortBestMatch,
+    sortCreatedNewest,
+    sortCreatedOldest,
+    sortUpdatedNewest,
+    sortUpdatedOldest,
+  } = useDevelopmentItemsInventoryTranslations();
   const sortLabels = useMemo<Record<DevelopmentItemsSort, string>>(
     () => ({
-      [DevelopmentItemsSort.CreatedNewest]: sortDateAddedDesc,
-      [DevelopmentItemsSort.CreatedOldest]: sortDateAddedAsc,
-      [DevelopmentItemsSort.UpdatedNewest]: sortUpdatedDesc,
-      [DevelopmentItemsSort.UpdatedOldest]: sortUpdatedAsc,
+      [DevelopmentItemsSort.CreatedNewest]: sortCreatedNewest,
+      [DevelopmentItemsSort.CreatedOldest]: sortCreatedOldest,
+      [DevelopmentItemsSort.UpdatedNewest]: sortUpdatedNewest,
+      [DevelopmentItemsSort.UpdatedOldest]: sortUpdatedOldest,
     }),
-    [sortDateAddedAsc, sortDateAddedDesc, sortUpdatedAsc, sortUpdatedDesc],
+    [sortCreatedNewest, sortCreatedOldest, sortUpdatedNewest, sortUpdatedOldest],
   );
   const sortOptions = useMemo(
-    () =>
-      developmentItemsSortOptions.map((option) => ({ label: sortLabels[option], value: option })),
+    () => SORT_MENU_ORDER.map((value) => ({ label: sortLabels[value], value })),
     [sortLabels],
   );
   const searchSortOptions = useMemo(

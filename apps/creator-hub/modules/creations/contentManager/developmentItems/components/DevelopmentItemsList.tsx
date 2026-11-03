@@ -2,7 +2,8 @@ import type { FunctionComponent, MouseEvent } from 'react';
 import { memo, useCallback, useState } from 'react';
 import { getInternationalizedFormattedDate } from '@rbx/core';
 import {
-  Badge,
+  clsx,
+  Icon,
   Link,
   Table,
   TableBody,
@@ -12,7 +13,6 @@ import {
   TableRow,
   VisuallyHidden,
 } from '@rbx/foundation-ui';
-import type { TTableHeaderCellProps } from '@rbx/foundation-ui';
 import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import { useVisibleImpression } from '@modules/licenses/hooks/useVisibleImpression';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
@@ -67,6 +67,8 @@ export type DevelopmentItemsListProps = {
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   items: readonly DevelopmentItemsInventoryItem[];
   labels: DevelopmentItemsListLabels;
+  /** Caps the name column and truncates longer names with an ellipsis. */
+  limitsNameWidth?: boolean;
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
   pagination: DevelopmentItemsPaginationProps;
@@ -76,26 +78,61 @@ export type DevelopmentItemsListProps = {
   toolboxIdsByAssetId: ReadonlyMap<number, DevelopmentItemToolboxIds>;
 };
 
-const getColumnSortProps = (
-  sorting: DevelopmentItemsListSorting | undefined,
-  column: DevelopmentItemsSortColumn,
-): Pick<TTableHeaderCellProps, 'onSort' | 'sortDirection' | 'sortLabel'> => {
+const NO_WRAP_CELL_CLASS = 'text-no-wrap';
+// Table cells ignore max-width, so the name link is capped to the column width minus cell padding.
+const NAME_COLUMN_WIDTH_CLASS = '[width:300px] [min-width:250px]';
+const NAME_CONTENT_MAX_WIDTH_CLASS = '[max-width:calc(300px_-_2*var(--padding-xlarge))]';
+// Pads the hover background around the label, and pulls it back by the same amount so the label
+// stays lined up with the column. The right side is smaller because the arrow glyph already has
+// space inside its icon box.
+const SORTABLE_HEADER_BUTTON_CLASS =
+  '[&>button]:width-fit [&>button]:padding-left-small [&>button]:padding-right-xsmall [&>button]:padding-y-xsmall [&>button]:[margin:calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-small)*-1)]';
+
+type DevelopmentItemsSortableHeaderCellProps = {
+  column: DevelopmentItemsSortColumn;
+  label: string;
+  sorting?: DevelopmentItemsListSorting;
+};
+
+/**
+ * Foundation only draws its arrow on the sorted column, which moves the labels when the sort
+ * changes. These headers keep room for the arrow on every sortable column instead.
+ */
+const DevelopmentItemsSortableHeaderCell: FunctionComponent<
+  DevelopmentItemsSortableHeaderCellProps
+> = ({ column, label, sorting }) => {
   if (sorting == null) {
-    return {};
+    return <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{label}</TableHeaderCell>;
   }
+  const direction = getDevelopmentItemsColumnSortDirection(sorting.sort, column);
   const nextSort = getNextDevelopmentItemsColumnSort(sorting.sort, column);
-  return {
-    onSort: () => sorting.onSortChange(nextSort),
-    sortDirection: getDevelopmentItemsColumnSortDirection(sorting.sort, column),
-    sortLabel: sorting.getSortLabel(nextSort),
-  };
+
+  return (
+    <TableHeaderCell
+      aria-sort={direction}
+      className={clsx(NO_WRAP_CELL_CLASS, SORTABLE_HEADER_BUTTON_CLASS)}
+      onSort={() => sorting.onSortChange(nextSort)}
+      sortLabel={sorting.getSortLabel(nextSort)}>
+      <span className='flex items-center gap-small'>
+        <span>{label}</span>
+        <Icon
+          className={clsx('shrink-0 content-emphasis', direction === 'none' && 'invisible')}
+          name={
+            direction === 'ascending'
+              ? 'icon-filled-arrow-medium-up'
+              : 'icon-filled-arrow-medium-down'
+          }
+          size='Medium'
+        />
+      </span>
+    </TableHeaderCell>
+  );
 };
 
 const STICKY_ACTIONS_HEADER_CLASS =
   'sticky [right:0] [z-index:2] min-width-1400 !padding-left-small !padding-right-small';
 const STICKY_ACTIONS_CELL_CLASS =
   'sticky [right:0] [z-index:1] min-width-1400 !padding-left-small !padding-right-small';
-const NO_WRAP_CELL_CLASS = 'text-no-wrap';
 
 type DevelopmentItemsListRowProps = {
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
@@ -105,6 +142,7 @@ type DevelopmentItemsListRowProps = {
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
   labels: Pick<DevelopmentItemsListLabels, 'assetIdCopied' | 'assetIdWithValue' | 'package'>;
+  limitsNameWidth: boolean;
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
   pageNumber: number;
@@ -123,6 +161,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
     isArchivable,
     item,
     labels,
+    limitsNameWidth,
     onArchiveStateChange,
     onSelectItem,
     pageNumber,
@@ -227,7 +266,10 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             tabIndex={-1}
           />
           <a
-            className='relative [z-index:2] flex items-center gap-medium min-width-0 content-inherit no-underline hover:underline focus-visible:outline-focus'
+            className={clsx(
+              'relative [z-index:2] flex items-center gap-medium min-width-0 content-inherit no-underline hover:underline focus-visible:outline-focus',
+              limitsNameWidth && NAME_CONTENT_MAX_WIDTH_CLASS,
+            )}
             href={getItemUrl(item)}
             onClick={handleItemLinkClick}>
             {/* Asset types with no visual representation omit the slot entirely rather than showing
@@ -246,14 +288,23 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
                 {item.isPackage && <DevelopmentItemPackageBadge label={labels.package} />}
               </div>
             )}
-            <span className='text-body-medium content-emphasis text-no-wrap text-truncate-split'>
+            <span
+              className='text-body-medium content-emphasis text-no-wrap text-truncate-split'
+              title={limitsNameWidth ? item.name : undefined}>
               {item.name}
             </span>
           </a>
         </TableCell>
         {getAssetTypeLabel != null && (
-          <TableCell className={NO_WRAP_CELL_CLASS}>
-            <Badge label={getAssetTypeLabel(item.assetType)} size='Small' variant='Neutral' />
+          <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+            <a
+              aria-hidden
+              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+              href={getItemUrl(item)}
+              onClick={handleItemLinkClick}
+              tabIndex={-1}
+            />
+            {getAssetTypeLabel(item.assetType)}
           </TableCell>
         )}
         <TableCell className={NO_WRAP_CELL_CLASS} onClick={handleNonNavigatingCellClick}>
@@ -340,6 +391,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   getItemUrl,
   items,
   labels,
+  limitsNameWidth = false,
   onArchiveStateChange,
   onSelectItem,
   pagination,
@@ -355,22 +407,25 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
         variant='Framed'>
         <TableHeader>
           <TableRow>
-            <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.name}</TableHeaderCell>
+            <TableHeaderCell
+              className={clsx(NO_WRAP_CELL_CLASS, limitsNameWidth && NAME_COLUMN_WIDTH_CLASS)}>
+              {labels.name}
+            </TableHeaderCell>
             {getAssetTypeLabel != null && (
               <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetType}</TableHeaderCell>
             )}
             <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetId}</TableHeaderCell>
             <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.source}</TableHeaderCell>
-            <TableHeaderCell
-              className={NO_WRAP_CELL_CLASS}
-              {...getColumnSortProps(sorting, 'created')}>
-              {labels.dateCreated}
-            </TableHeaderCell>
-            <TableHeaderCell
-              className={NO_WRAP_CELL_CLASS}
-              {...getColumnSortProps(sorting, 'updated')}>
-              {labels.lastUpdated}
-            </TableHeaderCell>
+            <DevelopmentItemsSortableHeaderCell
+              column='created'
+              label={labels.dateCreated}
+              sorting={sorting}
+            />
+            <DevelopmentItemsSortableHeaderCell
+              column='updated'
+              label={labels.lastUpdated}
+              sorting={sorting}
+            />
             <TableHeaderCell className={STICKY_ACTIONS_HEADER_CLASS}>
               <VisuallyHidden>{labels.actions}</VisuallyHidden>
             </TableHeaderCell>
@@ -387,6 +442,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
               item={item}
               key={item.id}
               labels={labels}
+              limitsNameWidth={limitsNameWidth}
               onArchiveStateChange={onArchiveStateChange}
               onSelectItem={onSelectItem}
               pageNumber={pagination.page + 1}

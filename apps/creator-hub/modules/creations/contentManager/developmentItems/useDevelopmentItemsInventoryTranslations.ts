@@ -57,16 +57,6 @@ const useDevelopmentItemsInventoryTranslations = () => {
       ),
     [tPendingTranslation],
   );
-  const assetTypeCount = useCallback(
-    (count: number) =>
-      tPendingTranslation(
-        '{count} types',
-        'Asset type filter text when the creator selects more than one Development Items asset type.',
-        translationKey('Label.DevelopmentItems.AssetTypeCount', TranslationNamespace.Creations),
-        { count: count.toString() },
-      ),
-    [tPendingTranslation],
-  );
   const searchSuggestion = useCallback(
     (query: string, assetType: string) =>
       tPendingTranslation(
@@ -85,8 +75,8 @@ const useDevelopmentItemsInventoryTranslations = () => {
     ),
     acquiredFromStore: translate('Label.CreatorStore'),
     allAssetTypes: tPendingTranslation(
-      'All Types',
-      'Asset type filter text when every Development Items asset type is included.',
+      'All types',
+      'Asset type filter option that includes every Development Items asset type.',
       translationKey('Label.DevelopmentItems.AllAssetTypes', TranslationNamespace.Creations),
     ),
     allSources: tPendingTranslation(
@@ -96,7 +86,6 @@ const useDevelopmentItemsInventoryTranslations = () => {
     ),
     assetId: translate('Label.AssetID'),
     assetIdWithValue,
-    assetTypeCount,
     assetTypesWithMore,
     assetType: tPendingTranslation(
       'Asset type',
@@ -222,25 +211,25 @@ const useDevelopmentItemsInventoryTranslations = () => {
       'Accessible label for the Development Items sort selector.',
       translationKey('Label.DevelopmentItems.SortBy', TranslationNamespace.Creations),
     ),
-    sortDateAddedAsc: tPendingTranslation(
-      'Sort by: Date added (Asc)',
-      'Development Items sort option listing the earliest created assets first. Asc is short for ascending.',
-      translationKey('Label.DevelopmentItems.SortByDateAddedAsc', TranslationNamespace.Creations),
+    sortCreatedNewest: tPendingTranslation(
+      'Sort by: Created (newest first)',
+      'Development Items sort option listing the most recently created assets first.',
+      translationKey('Label.DevelopmentItems.SortByCreatedNewest', TranslationNamespace.Creations),
     ),
-    sortDateAddedDesc: tPendingTranslation(
-      'Sort by: Date added (Desc)',
-      'Development Items sort option listing the most recently created assets first. Desc is short for descending.',
-      translationKey('Label.DevelopmentItems.SortByDateAddedDesc', TranslationNamespace.Creations),
+    sortCreatedOldest: tPendingTranslation(
+      'Sort by: Created (oldest first)',
+      'Development Items sort option listing the earliest created assets first.',
+      translationKey('Label.DevelopmentItems.SortByCreatedOldest', TranslationNamespace.Creations),
     ),
-    sortUpdatedAsc: tPendingTranslation(
-      'Sort by: Updated (Asc)',
-      'Development Items sort option listing the least recently updated assets first. Asc is short for ascending.',
-      translationKey('Label.DevelopmentItems.SortByUpdatedAsc', TranslationNamespace.Creations),
+    sortUpdatedNewest: tPendingTranslation(
+      'Sort by: Updated (newest first)',
+      'Development Items sort option listing the most recently updated assets first.',
+      translationKey('Label.DevelopmentItems.SortByUpdatedNewest', TranslationNamespace.Creations),
     ),
-    sortUpdatedDesc: tPendingTranslation(
-      'Sort by: Updated (Desc)',
-      'Development Items sort option listing the most recently updated assets first. Desc is short for descending.',
-      translationKey('Label.DevelopmentItems.SortByUpdatedDesc', TranslationNamespace.Creations),
+    sortUpdatedOldest: tPendingTranslation(
+      'Sort by: Updated (oldest first)',
+      'Development Items sort option listing the least recently updated assets first.',
+      translationKey('Label.DevelopmentItems.SortByUpdatedOldest', TranslationNamespace.Creations),
     ),
     sharedWithMe: tPendingTranslation(
       'Shared with me',
