@@ -903,6 +903,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorPlatformFlags.isCreationsNavigationReorderEnabled,
+      metadata: {
+        namespace: 'creator-platform',
+        name: 'isCreationsNavigationReorderEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorPlatformFlags.tryOnWebButtonEnabled,
       metadata: {
         namespace: 'creator-platform',
