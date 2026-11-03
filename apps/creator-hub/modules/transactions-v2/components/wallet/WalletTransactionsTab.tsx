@@ -18,6 +18,7 @@ import {
   useCreateTransactionExport,
   useInfiniteListVirtualTransactionsByFiat,
   useInfiniteSearchFiatTransactions,
+  useWalletPayoutEarningsSummary,
 } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
 import {
   EMPTY_WALLET_FILTER_STATE,
@@ -37,6 +38,7 @@ import {
   mapFiatTransactionDetail,
   mapFiatTransactions,
   mapVirtualTransactions,
+  mapWalletPayoutEarnings,
 } from '../../utils/transactionHistoryMapper';
 import { buildFiatTransactionQuery } from '../../utils/transactionHistoryQuery';
 import { WalletAmountRanges, useWalletFilterConfig } from '../../utils/walletFilterConfig';
@@ -104,6 +106,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<FiatTransaction | null>(null);
+  const [earningsSummaryOpenId, setEarningsSummaryOpenId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DefaultPageSize);
   const enabled = active && holderId.length > 0;
@@ -139,6 +142,15 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
   const detail = useFiatTransactionDetail(detailParams, {
     enabled: enabled && selectedTransaction !== null,
   });
+  const earningsSummaryOpen =
+    selectedTransaction !== null && earningsSummaryOpenId === selectedTransaction.id;
+  const earningsSummary = useWalletPayoutEarningsSummary(detailParams, {
+    enabled: enabled && earningsSummaryOpen,
+  });
+  const mappedEarningsSummary = useMemo(
+    () => mapWalletPayoutEarnings(earningsSummary.data),
+    [earningsSummary.data],
+  );
   const payoutParams = useMemo(
     () => ({
       holderType,
@@ -264,6 +276,14 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     setPageSize(nextPageSize);
     setPage(1);
   }, []);
+  const selectTransaction = useCallback((transaction: FiatTransaction) => {
+    setEarningsSummaryOpenId(null);
+    setSelectedTransaction(transaction);
+  }, []);
+  const changeEarningsSummaryOpen = useCallback(
+    (open: boolean) => setEarningsSummaryOpenId(open ? (selectedTransaction?.id ?? null) : null),
+    [selectedTransaction?.id],
+  );
   const viewAllRecent = useCallback(
     (source: TransactionSource) => {
       setDateRange(AllTimeDateRange);
@@ -499,7 +519,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
               ? (transaction) => onRelatedRobuxClick(transaction.id, [])
               : undefined
           }
-          onTransactionClick={setSelectedTransaction}
+          onTransactionClick={selectTransaction}
         />
       )}
       <TransactionFiltersDrawer
@@ -522,6 +542,13 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         payoutLoading={payoutSources.isLoading}
         payoutError={payoutSources.isError}
         payoutHasNextPage={payoutSources.hasNextPage}
+        earningsSummary={mappedEarningsSummary}
+        earningsSummaryOpen={earningsSummaryOpen}
+        earningsSummaryLoading={earningsSummary.isLoading}
+        earningsSummaryError={
+          earningsSummary.isError || (earningsSummary.isSuccess && mappedEarningsSummary === null)
+        }
+        onEarningsSummaryOpenChange={changeEarningsSummaryOpen}
         onOpenChange={(open) => {
           if (!open) {
             setSelectedTransaction(null);

@@ -17,6 +17,7 @@ import type {
   TransactionHistorySearchVirtualTransactionsRequest,
   VirtualTransactionDetail,
   VirtualTransactionTotalsResponse,
+  WalletPayoutEarningsSummary,
 } from '@rbx/client-transaction-history-api/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
@@ -172,6 +173,15 @@ export const getFiatTransactionDetail = async (
 ): Promise<FiatTransactionDetail> =>
   getTransactionHistoryClient().transactionHistoryGetFiatTransactionDetails(
     { holderType, holderId, acceptLanguage, transactionId },
+    requestInit(signal),
+  );
+
+export const getWalletPayoutEarningsSummary = async (
+  { holderType, holderId, transactionId }: GetTransactionDetailParams,
+  signal?: AbortSignal,
+): Promise<WalletPayoutEarningsSummary> =>
+  getTransactionHistoryClient().transactionHistoryGetWalletPayoutEarningsSummary(
+    { holderType, holderId, transactionId },
     requestInit(signal),
   );
 

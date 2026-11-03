@@ -21,12 +21,12 @@ export const formatFixedPointCurrencyMagnitude = (
   magnitude: string,
   currency: string,
   locale: Locale = Locale.English,
+  fractionDigits = 2,
 ): string => {
   if (currency === 'Robux') {
     const wholeUnits = roundedMinorUnits(magnitude, 0);
     return wholeUnits === null ? magnitude : formatWholeNumber(wholeUnits, locale);
   }
-  const fractionDigits = 2;
   const minorUnits = roundedMinorUnits(magnitude, fractionDigits);
   if (minorUnits === null) {
     return magnitude;

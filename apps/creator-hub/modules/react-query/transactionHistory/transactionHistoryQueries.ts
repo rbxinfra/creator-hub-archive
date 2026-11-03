@@ -8,6 +8,7 @@ import type {
   SearchVirtualTransactionsResponse,
   VirtualTransactionDetail,
   VirtualTransactionTotalsResponse,
+  WalletPayoutEarningsSummary,
 } from '@rbx/client-transaction-history-api/v1';
 import {
   createTransactionExport,
@@ -15,6 +16,7 @@ import {
   getFiatTransactionTotals,
   getVirtualTransactionDetail,
   getVirtualTransactionTotals,
+  getWalletPayoutEarningsSummary,
   listRecentFiatTransactions,
   listVirtualTransactionsByFiat,
   searchFiatTransactions,
@@ -56,6 +58,8 @@ export const transactionHistoryKeys = {
     [...TransactionHistoryKey, 'virtual-detail', params] as const,
   fiatDetail: (params: GetTransactionDetailParams) =>
     [...TransactionHistoryKey, 'fiat-detail', params] as const,
+  walletPayoutEarningsSummary: (params: GetTransactionDetailParams) =>
+    [...TransactionHistoryKey, 'wallet-payout-earnings-summary', params] as const,
   virtualTotals: (params: GetVirtualTransactionTotalsParams) =>
     [...TransactionHistoryKey, 'virtual-totals', params] as const,
   fiatTotals: (params: GetFiatTransactionTotalsParams) =>
@@ -189,6 +193,19 @@ export const useFiatTransactionDetail = (
     queryKey: transactionHistoryKeys.fiatDetail(params),
     queryFn: ({ signal }) => getFiatTransactionDetail(params, signal),
     enabled: activation.enabled,
+  });
+
+/** Expensive and expected to fail for large creators, so it never retries and is fetched at most once per payout. */
+export const useWalletPayoutEarningsSummary = (
+  params: GetTransactionDetailParams,
+  activation: TransactionQueryActivation,
+) =>
+  useQuery<WalletPayoutEarningsSummary>({
+    queryKey: transactionHistoryKeys.walletPayoutEarningsSummary(params),
+    queryFn: ({ signal }) => getWalletPayoutEarningsSummary(params, signal),
+    enabled: activation.enabled,
+    retry: false,
+    staleTime: Infinity,
   });
 
 export const useFiatTransactionTotals = (

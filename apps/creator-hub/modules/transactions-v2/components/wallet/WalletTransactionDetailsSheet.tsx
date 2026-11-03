@@ -1,6 +1,7 @@
-import { type FC, useMemo } from 'react';
+import { type FC, useId, useMemo } from 'react';
+import { FiatMovementType } from '@rbx/client-transaction-history-api/v1';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
-import { Alert, Button, Icon, VisuallyHidden } from '@rbx/foundation-ui';
+import { Alert, Button, Icon, IconButton, VisuallyHidden } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -10,13 +11,16 @@ import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels
 import useWalletTransactionLabels from '../../hooks/useWalletTransactionLabels';
 import type {
   FiatTransaction,
+  PayoutRateEarnings,
   TransactionSource,
   TransactionSourceKind,
   VirtualTransaction,
+  WalletPayoutEarnings,
 } from '../../types';
 import {
   formatFixedPointCurrency,
   formatFixedPointCurrencyMagnitude,
+  formatFixedPointWholeNumber,
 } from '../../utils/fixedPointFormatting';
 import {
   CopyableTransactionId,
@@ -42,6 +46,11 @@ export interface WalletTransactionDetailsSheetProps {
   payoutLoading: boolean;
   payoutError: boolean;
   payoutHasNextPage: boolean;
+  earningsSummary?: WalletPayoutEarnings | null;
+  earningsSummaryOpen?: boolean;
+  earningsSummaryLoading?: boolean;
+  earningsSummaryError?: boolean;
+  onEarningsSummaryOpenChange?: (open: boolean) => void;
   onOpenChange: (open: boolean) => void;
   onRetryDetail: () => void;
   onRetryPayoutSources: () => void;
@@ -51,6 +60,7 @@ export interface WalletTransactionDetailsSheetProps {
 }
 
 const MaxPreviewTransactions = 3;
+const RatePerRobuxFractionDigits = 4;
 const SignedAmountPattern = /^([+\u2212])\s(.+)$/;
 
 const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
@@ -126,6 +136,101 @@ const InlineError: FC<{ message: string; retryLabel: string; onRetry: () => void
   </div>
 );
 
+const RobuxValue: FC<{ magnitude: string; locale: Locale }> = ({ magnitude, locale }) => (
+  <span className='flex items-center justify-end gap-xsmall text-body-small content-default'>
+    <Icon name='icon-regular-robux' size='XSmall' aria-hidden='true' />
+    <span>{formatFixedPointWholeNumber(magnitude, locale)}</span>
+  </span>
+);
+
+const EarningsSummaryCard: FC<{
+  id: string;
+  summary: WalletPayoutEarnings | null;
+  loading: boolean;
+  locale: Locale;
+}> = ({ id, summary, loading, locale }) => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const categoryLabels: Record<PayoutRateEarnings['category'], string> = {
+    o18: tPendingTranslation(
+      'U.S. 18+ rate',
+      'Label for wallet payout earnings valued at the U.S. 18+ payout rate',
+      translationKey('Label.WalletO18Rate', TranslationNamespace.Wallet),
+    ),
+    standardRate: tPendingTranslation(
+      'Standard rates',
+      'Label for wallet payout earnings valued at the standard payout rate',
+      translationKey('Label.WalletStandardRate', TranslationNamespace.Wallet),
+    ),
+  };
+  return (
+    <div
+      id={id}
+      className='flex flex-col gap-large stroke-standard stroke-default radius-medium padding-medium margin-bottom-small'>
+      {loading || summary === null ? (
+        <>
+          <VisuallyHidden>
+            <output>
+              {tPendingTranslation(
+                'Loading earnings breakdown',
+                'Wallet payout earnings breakdown loading label',
+                translationKey('Loading.EarningsSummary', TranslationNamespace.Wallet),
+              )}
+            </output>
+          </VisuallyHidden>
+          <TransactionListSkeletonRows count={MaxPreviewTransactions} />
+        </>
+      ) : (
+        <>
+          <div className='flex items-center justify-between gap-medium'>
+            <span className='text-title-small content-emphasis'>
+              {tPendingTranslation(
+                'Total revenue',
+                'Label for the total Robux behind a wallet payout',
+                translationKey('Label.WalletTotalRevenue', TranslationNamespace.Wallet),
+              )}
+            </span>
+            <RobuxValue magnitude={summary.totalRobuxMagnitude} locale={locale} />
+          </div>
+          {summary.categories.map((category) => (
+            <div key={category.category} className='flex justify-between gap-medium'>
+              <div className='flex min-width-0 flex-col'>
+                <span className='text-title-small content-emphasis'>
+                  {categoryLabels[category.category]}
+                </span>
+                <span className='text-body-small content-default'>
+                  {tPendingTranslation(
+                    'Earned at {rate}',
+                    'Payout rate per Robux for a wallet payout earnings category',
+                    translationKey('Label.WalletEarnedAtRate', TranslationNamespace.Wallet),
+                    {
+                      rate: formatFixedPointCurrencyMagnitude(
+                        category.ratePerRobuxMagnitude,
+                        category.currency,
+                        locale,
+                        RatePerRobuxFractionDigits,
+                      ),
+                    },
+                  )}
+                </span>
+              </div>
+              <div className='flex shrink-0 flex-col items-end'>
+                <RobuxValue magnitude={category.robuxMagnitude} locale={locale} />
+                <span className='text-title-small content-emphasis'>
+                  {formatFixedPointCurrencyMagnitude(
+                    category.earnedMagnitude,
+                    category.currency,
+                    locale,
+                  )}
+                </span>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+};
+
 const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   open,
   transaction,
@@ -138,6 +243,11 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   payoutLoading,
   payoutError,
   payoutHasNextPage,
+  earningsSummary = null,
+  earningsSummaryOpen = false,
+  earningsSummaryLoading = false,
+  earningsSummaryError = false,
+  onEarningsSummaryOpenChange,
   onOpenChange,
   onRetryDetail,
   onRetryPayoutSources,
@@ -150,6 +260,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { movementLabel, statusLabel } = useWalletTransactionLabels();
   const sourceLabel = useTransactionSourceLabel();
+  const earningsSummaryId = useId();
   const retryLabel = tPendingTranslation(
     'Try again',
     'Retry a failed wallet transaction request',
@@ -187,6 +298,11 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
     'Wallet transaction identifier label',
     translationKey('Label.TransactionId', TranslationNamespace.Wallet),
   );
+  const canExpandEarnings =
+    onEarningsSummaryOpenChange !== undefined &&
+    transaction.movementType === FiatMovementType.WalletPayout &&
+    !earningsSummaryError;
+  const showEarnings = canExpandEarnings && earningsSummaryOpen;
 
   return (
     <TransactionDetailsSheet
@@ -285,7 +401,34 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
                 transaction.amountBreakdown.currency,
                 activeLocale,
               )}
+              {canExpandEarnings && (
+                <IconButton
+                  variant='Utility'
+                  size='XSmall'
+                  icon={
+                    showEarnings
+                      ? 'icon-regular-chevron-small-up'
+                      : 'icon-regular-chevron-small-down'
+                  }
+                  ariaLabel={tPendingTranslation(
+                    'Show earnings breakdown',
+                    "Accessible toggle for a wallet payout's earnings by payout rate",
+                    translationKey('Aria.ToggleEarningsSummary', TranslationNamespace.Wallet),
+                  )}
+                  aria-expanded={showEarnings}
+                  aria-controls={earningsSummaryId}
+                  onClick={() => onEarningsSummaryOpenChange?.(!showEarnings)}
+                />
+              )}
             </TransactionDetailRow>
+            {showEarnings && (
+              <EarningsSummaryCard
+                id={earningsSummaryId}
+                summary={earningsSummary}
+                loading={earningsSummaryLoading}
+                locale={activeLocale}
+              />
+            )}
             <TransactionDetailRow
               label={tPendingTranslation(
                 'U.S. tax withholding',

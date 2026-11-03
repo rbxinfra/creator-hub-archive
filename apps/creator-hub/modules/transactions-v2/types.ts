@@ -83,6 +83,19 @@ export interface FiatTransaction {
   amountBreakdown?: FiatAmountBreakdown;
 }
 
+export interface PayoutRateEarnings {
+  category: 'o18' | 'standardRate';
+  robuxMagnitude: string;
+  earnedMagnitude: string;
+  ratePerRobuxMagnitude: string;
+  currency: string;
+}
+
+export interface WalletPayoutEarnings {
+  totalRobuxMagnitude: string;
+  categories: PayoutRateEarnings[];
+}
+
 export interface VirtualTransaction {
   id: string;
   issuedAt: string;

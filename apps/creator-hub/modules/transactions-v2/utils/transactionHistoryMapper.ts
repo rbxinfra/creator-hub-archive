@@ -1,9 +1,11 @@
 import {
   AmountBreakdownState,
   EarningsSource,
+  EarningsSummaryState,
   EntityReferenceType,
   FiatMovementType,
   FiatTransactionStatus,
+  PayoutRateCategory,
   ProductType,
   ThumbnailTargetType,
   VirtualTransactionStatus,
@@ -13,17 +15,21 @@ import type {
   EntityReference,
   FiatTransactionDetail,
   FiatTransactionSummary,
+  PayoutRateCategoryEarnings,
   ThumbnailReference,
   VirtualTransactionDetail,
   VirtualTransactionSummary,
+  WalletPayoutEarningsSummary,
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   FiatAmountBreakdown,
   FiatTransaction,
+  PayoutRateEarnings,
   TransactionAmount,
   TransactionSource,
   TransactionThumbnailTarget,
   VirtualTransaction,
+  WalletPayoutEarnings,
 } from '../types';
 import { parseThumbnailTargetId } from './transactionThumbnails';
 
@@ -285,4 +291,63 @@ export const mapFiatTransactionDetail = (
     ...(transaction.paidAt != null ? { paidAt: transaction.paidAt.toISOString() } : {}),
     ...(amountBreakdown ? { amountBreakdown } : {}),
   };
+};
+
+const PayoutRateCategories: Partial<Record<PayoutRateCategory, PayoutRateEarnings['category']>> = {
+  [PayoutRateCategory.O18]: 'o18',
+  [PayoutRateCategory.StandardRate]: 'standardRate',
+};
+const PayoutRateCategoryOrder: readonly PayoutRateEarnings['category'][] = ['o18', 'standardRate'];
+
+const mapRobuxMagnitude = (value: string | null | undefined): string | null => {
+  const amount = mapAmount(value ?? undefined, 'Robux', true);
+  return amount?.direction === 'credit' ? amount.magnitude : null;
+};
+
+const mapPayoutRateEarnings = ({
+  category,
+  amountRobux,
+  earned,
+  ratePerRobux,
+}: PayoutRateCategoryEarnings): PayoutRateEarnings | null => {
+  const mappedCategory = PayoutRateCategories[category];
+  const robuxMagnitude = mapRobuxMagnitude(amountRobux);
+  const earnedAmount = mapAmount(earned.value, earned.currency, false);
+  const rateAmount = mapAmount(ratePerRobux.value, ratePerRobux.currency, false);
+  if (
+    mappedCategory === undefined ||
+    robuxMagnitude === null ||
+    earnedAmount?.direction !== 'credit' ||
+    rateAmount?.direction !== 'credit' ||
+    rateAmount.currency !== earnedAmount.currency
+  ) {
+    return null;
+  }
+  return {
+    category: mappedCategory,
+    robuxMagnitude,
+    earnedMagnitude: earnedAmount.magnitude,
+    ratePerRobuxMagnitude: rateAmount.magnitude,
+    currency: earnedAmount.currency,
+  };
+};
+
+// Untagged or unrecognized earnings still count toward totalRobux, so any of them makes the breakdown unshowable.
+export const mapWalletPayoutEarnings = (
+  summary: WalletPayoutEarningsSummary | undefined,
+): WalletPayoutEarnings | null => {
+  if (summary?.state !== EarningsSummaryState.Available || summary.categories.length === 0) {
+    return null;
+  }
+  const totalRobuxMagnitude = mapRobuxMagnitude(summary.totalRobux);
+  const categories = summary.categories.flatMap((category) => {
+    const mapped = mapPayoutRateEarnings(category);
+    return mapped ? [mapped] : [];
+  });
+  if (totalRobuxMagnitude === null || categories.length !== summary.categories.length) {
+    return null;
+  }
+  const rank = ({ category }: PayoutRateEarnings) => PayoutRateCategoryOrder.indexOf(category);
+  categories.sort((a, b) => rank(a) - rank(b));
+  return { totalRobuxMagnitude, categories };
 };
