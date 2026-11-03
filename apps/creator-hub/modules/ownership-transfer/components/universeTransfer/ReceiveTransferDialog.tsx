@@ -268,6 +268,7 @@ const ReceiveTransferDialog: FunctionComponent<
         <DialogTitle>{translate('Title.TransferDetails')}</DialogTitle>
         <DialogContent dividers>
           <ReceiveTransferVerificationContent
+            gameDetails={gameDetails}
             nameVerificationText={nameVerificationText}
             setNameVerificationText={setNameVerificationText}
           />
@@ -384,23 +385,22 @@ const ReceiveTransferDialog: FunctionComponent<
     );
   }, [translate, setDialogOpen]);
 
+  const receiveTransferStageDialogs: Record<ReceiveTransferDialogStage, () => React.JSX.Element> = {
+    Information: receiveTransferInformationDialog,
+    Disclaimer: receiveTransferDisclaimerDialog,
+    Verification: receiveTransferVerificationDialog,
+    DeclineConfirmation: receiveTransferDeclineConfirmationDialog,
+  };
+
   return (
     <Dialog
       open={dialogOpen}
       onClose={() => {
         setDialogOpen(false);
       }}>
-      {isUserEmailVerified ? (
-        <>
-          {transferDialogStage === 'Information' && receiveTransferInformationDialog()}
-          {transferDialogStage === 'Disclaimer' && receiveTransferDisclaimerDialog()}
-          {transferDialogStage === 'Verification' && receiveTransferVerificationDialog()}
-          {transferDialogStage === 'DeclineConfirmation' &&
-            receiveTransferDeclineConfirmationDialog()}
-        </>
-      ) : (
-        receiverNotEmailVerifiedDialog()
-      )}
+      {isUserEmailVerified
+        ? receiveTransferStageDialogs[transferDialogStage]()
+        : receiverNotEmailVerifiedDialog()}
     </Dialog>
   );
 };

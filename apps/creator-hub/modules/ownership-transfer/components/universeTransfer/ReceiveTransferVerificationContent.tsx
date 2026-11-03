@@ -3,10 +3,12 @@ import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ReturnPolicy } from '@rbx/thumbnails';
 import { Grid, TextField, Typography, Avatar, makeStyles } from '@rbx/ui';
+import type { GameDetailResponse } from '@modules/clients/games';
 import { Item, itemTypeToThumbnailType } from '@modules/miscellaneous/common';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 
 export type ReceiveTransferVerificationContentProps = {
+  gameDetails: GameDetailResponse | null;
   nameVerificationText: string;
   setNameVerificationText: React.Dispatch<React.SetStateAction<string>>;
 };
@@ -28,10 +30,10 @@ const useStyles = makeStyles()(() => ({
 
 const ReceiveTransferVerificationContent: FunctionComponent<
   React.PropsWithChildren<ReceiveTransferVerificationContentProps>
-> = ({ nameVerificationText, setNameVerificationText }) => {
+> = ({ gameDetails, nameVerificationText, setNameVerificationText }) => {
   const { translate } = useTranslation();
 
-  const { gameDetails, canConfigure } = useCurrentGame();
+  const { canConfigure } = useCurrentGame();
 
   const {
     classes: { heading, description, groupDetail },
