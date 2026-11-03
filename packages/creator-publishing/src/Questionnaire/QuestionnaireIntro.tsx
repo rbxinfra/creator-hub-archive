@@ -1,7 +1,9 @@
 import React, { type FunctionComponent, type ReactNode, useCallback, useId, useState } from 'react';
-import { Button, OptionSelector, Radio, RadioGroup } from '@rbx/foundation-ui';
+import { Alert, Button, OptionSelector, Radio, RadioGroup } from '@rbx/foundation-ui';
 import { Locale, Translate, useLocalization, useTranslationWithNamespace } from '@rbx/intl';
+import { CreatorAccountTooYoungTranslationKey } from '../Publishing/game-details/configureUniverseErrorUtils';
 import PublishingErrorAlert from '../Publishing/PublishingErrorAlert';
+import { InviteAgeRequirementTranslationKey } from '../Publishing/utils/inviteErrorUtils';
 import Link from './components/shared/Link';
 
 const NAMESPACE = 'CreatorDashboard.DeveloperQuestionnaire';
@@ -75,6 +77,11 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
 }) => {
   const locale = useLocalization().locale ?? Locale.English;
   const { translate } = useTranslationWithNamespace(NAMESPACE);
+  const { translate: translatePublishing } = useTranslationWithNamespace(PUBLISHING_NAMESPACE);
+  const showPublishFailure =
+    publishErrorKey !== undefined &&
+    publishErrorKey !== CreatorAccountTooYoungTranslationKey &&
+    publishErrorKey !== InviteAgeRequirementTranslationKey;
   const idPrefix = useId();
   const handleSelectYes = useCallback(() => onSelect('yes'), [onSelect]);
   const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
@@ -124,7 +131,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   );
   const categoryDescription = (category: TRestrictedContentCategory) => (
     <span className='text-body-medium content-muted'>
-      {restrictedContent[category].description} {learnMoreLink}
+      <span>{restrictedContent[category].description}</span> {learnMoreLink}
     </span>
   );
 
@@ -164,8 +171,14 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
     <div className='flex flex-col [box-sizing:border-box] gap-large padding-y-large max-width-[640px] [.studio-webview_&]:height-[100vh] [.studio-webview_&]:padding-none'>
       <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
         <div className='flex min-height-full flex-col gap-medium padding-x-large [.studio-webview_&]:padding-x-xxlarge'>
-          {publishErrorKey !== undefined && (
-            <PublishingErrorAlert translationKey={publishErrorKey} />
+          {showPublishFailure ? (
+            <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+              {translatePublishing('Error.SomethingWentWrongWaitAndTryAgain')}
+            </Alert>
+          ) : (
+            publishErrorKey !== undefined && (
+              <PublishingErrorAlert translationKey={publishErrorKey} />
+            )
           )}
 
           {treatment === 2 ? (
@@ -189,7 +202,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
                       className='text-title-medium content-emphasis'>
                       {restrictedContent[category].question}
                     </span>
-                    {categoryDescription(category)}
+                    <span className='[display:contents]'>{categoryDescription(category)}</span>
                   </div>
                   <RadioGroup
                     size='Small'

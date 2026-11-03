@@ -2,6 +2,7 @@ import { getErrorCodeFromHttpResponse } from '../../Publishing/utils/getErrorCod
 import { getResponseFromError } from '../../Questionnaire/clients/getResponseFromError';
 
 const MaxRetries = 2;
+const EligibilityMaxRetries = 4;
 const RateLimitStatus = 429;
 const RateLimitDelayMs = 5_000;
 const ServerErrorDelayMs = 1_000;
@@ -34,7 +35,7 @@ export const getAudienceMutationRetryOptions = () => {
     // Bound retries because the same code can also represent a lasting eligibility failure.
     retry: (failureCount: number, error: Error) =>
       options.retry(failureCount, error) ||
-      (failureCount < MaxRetries && isPublicPublishEligibilityError(error)),
+      (failureCount < EligibilityMaxRetries && isPublicPublishEligibilityError(error)),
     retryDelay: (attemptIndex: number, error: Error) =>
       isPublicPublishEligibilityError(error)
         ? EligibilityRetryDelayMs * 2 ** attemptIndex
