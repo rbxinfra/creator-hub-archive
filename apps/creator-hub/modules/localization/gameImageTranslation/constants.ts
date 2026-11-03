@@ -1,3 +1,4 @@
+import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import type { TTranslationKey } from '@rbx/intl';
 import { ReasonType } from '@modules/clients/feedback';
 import type { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -6,8 +7,7 @@ import type { TranslationNamespace } from '@modules/miscellaneous/localization';
 export const imageTranslationFeatureName = 'image-translation';
 
 /** Destination for the "Learn more" button on the not-enabled empty state. */
-export const imageTranslationLearnMoreUrl =
-  'https://create.roblox.com/docs/production/localization/automatic-translations';
+export const imageTranslationLearnMoreUrl = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/localization/image-translations`;
 
 /** Max retries per page when recursively fetching the asset-entries table. Mirrors strings. */
 export const maxRetryTimes = 5;
