@@ -1,19 +1,8 @@
 import React, { useMemo } from 'react';
-import type {
-  Chart,
-  ChartRenderCallbackFunction,
-  Options,
-  SeriesColumnOptions,
-  SeriesSplineOptions,
-} from 'highcharts';
+import type { Options, SeriesColumnOptions, SeriesSplineOptions } from 'highcharts';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
-import {
-  createSeriesColorAssigner,
-  getChartColorHexString,
-  getChartThemedColors,
-  useChartColors,
-} from './color';
+import { createSeriesColorAssigner, getChartColorHexString, useChartColors } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type {
   SeriesKeyForPointFormatter,
@@ -43,7 +32,7 @@ import { useColumnChartYAxisOptions } from './highchart-options/yAxisOptions';
 import getLineChartZonesOptions, {
   expandLineChartZones,
   getColumnChartZonesOptions,
-  getProjectedColumnStyle,
+  getZoneLegendSeriesOptions,
 } from './highchart-options/zonesOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
@@ -56,32 +45,6 @@ import type {
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
 import type { SelectionCallback } from './useOnSelectChartRegion';
-
-// Zone series only exist to draw legend items, which must not be clickable or hoverable.
-const ZoneSeriesClassName = 'pointer-events-none';
-
-/**
- * Highcharts fills a column series' legend square but leaves out its border, so after every
- * render, this gives each zone legend item the border of the columns it stands for. A hidden item
- * gets the legend's hidden color, like the fill Highcharts dims.
- */
-const drawZoneLegendBorders = (chart: Chart) => {
-  const hiddenColor = chart.legend.options.itemHiddenStyle?.color;
-  for (const { options, legendItem, visible } of chart.series) {
-    if (
-      options.type === 'column' &&
-      options.className === ZoneSeriesClassName &&
-      options.borderWidth
-    ) {
-      // `dashstyle` scales its dashes by the current `stroke-width`, so it has to come after it.
-      legendItem?.symbol?.attr({
-        stroke: visible ? options.borderColor : hiddenColor,
-        'stroke-width': options.borderWidth,
-        dashstyle: options.dashStyle,
-      });
-    }
-  }
-};
 
 type ColumnChartProps<CategoricalX extends string, X extends number, Y extends number> = {
   data:
@@ -117,9 +80,9 @@ type ColumnChartProps<CategoricalX extends string, X extends number, Y extends n
   yAxisConfig?: YAxisConfig;
 
   /**
-   * Labels the legend items for columns in a zone. A `Projection` label adds an item for projected
-   * columns, and a `Normal` label adds one for the rest, though each series' own item already
-   * shows those. Unlike `LineChart`'s, a `Projection` label is enough on its own, while a `Normal`
+   * Labels the legend items for zones, which are lines like `LineChart`'s: a `Projection` label
+   * adds a dashed line for projected columns and total line, and a `Normal` label adds a solid line
+   * for the rest. Unlike `LineChart`'s, a `Projection` label is enough on its own, while a `Normal`
    * label alone adds nothing.
    */
   zoneLegendItemFormatter?: (type: SeriesDataTypes) => string;
@@ -278,28 +241,16 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
       };
     });
 
-    // Like `LineChart`'s, zone legend items are series without data in the zone legend color,
-    // styled like the columns they stand for.
-    const zoneLegendColor = getChartThemedColors(theme).zoneLegendSymbol;
-    const zoneLegendItems = [
-      { type: SeriesDataTypes.Normal, style: { color: zoneLegendColor } },
-      { type: SeriesDataTypes.Projection, style: getProjectedColumnStyle(zoneLegendColor) },
-    ]
-      .map(({ type, style }) => ({ type, style, name: zoneLegendItemFormatter?.(type) ?? '' }))
+    // Like `LineChart`'s, zone legend items are lines that are solid for actual values and
+    // dashed for projected ones, like the total line.
+    const zoneLegendItems = [SeriesDataTypes.Normal, SeriesDataTypes.Projection]
+      .map((type) => ({ type, name: zoneLegendItemFormatter?.(type) ?? '' }))
       .filter(({ name }) => name !== '');
-    const zoneLegendSeries: SeriesColumnOptions[] =
+    const zoneLegendSeries: SeriesSplineOptions[] =
       hasZones && zoneLegendItems.some(({ type }) => type === SeriesDataTypes.Projection)
-        ? zoneLegendItems.map(({ type, style, name }) => ({
+        ? zoneLegendItems.map(({ type, name }) => ({
             id: `zone-${type}`,
-            name,
-            data: [],
-            type: ChartType.Column,
-            ...style,
-            legendIndex: results.length,
-            className: ZoneSeriesClassName,
-            // Highcharts gives every visible column series a slot of its own unless it is
-            // stacked, even one without data, which would narrow the real columns.
-            grouping: false,
+            ...getZoneLegendSeriesOptions(theme, type, name, results.length),
           }))
         : [];
 
@@ -327,19 +278,8 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
     annotations,
     onAnnotationsPositionsUpdated,
   });
-  const hasZoneLegend = series.some(({ className }) => className === ZoneSeriesClassName);
-  const onAnnotationsAndZoneLegendChartRender = useMemo<ChartRenderCallbackFunction | undefined>(
-    () =>
-      hasZoneLegend
-        ? function onZoneLegendChartRender(this: Chart, event: Event) {
-            onAnnotationsChartRender?.call(this, event);
-            drawZoneLegendBorders(this);
-          }
-        : onAnnotationsChartRender,
-    [hasZoneLegend, onAnnotationsChartRender],
-  );
   const onChartRender = useCombinedChartRenderCallback(
-    onAnnotationsAndZoneLegendChartRender,
+    onAnnotationsChartRender,
     onChartRenderCallback,
   );
   const chartOptions = useColumnChartChartOptions({

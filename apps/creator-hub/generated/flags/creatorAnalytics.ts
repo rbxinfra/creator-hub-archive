@@ -130,7 +130,7 @@ export const isCustomDashboardsLocalStorageEnabled = defineFlag({
 export const isJourneyEventsEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isJourneyEventsEnabled',
-    defaultValue: false,
+    defaultValue: true,
   });
 export const isClientSessionsEnabled = defineFlag({
     namespace: 'creator-analytics',

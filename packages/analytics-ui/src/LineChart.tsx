@@ -7,10 +7,9 @@ import type {
   SeriesSplineOptions,
   SeriesXrangeOptions,
 } from 'highcharts';
-import Highcharts from 'highcharts';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
-import { createSeriesColorAssigner, getChartThemedColors, useChartColors } from './color';
+import { createSeriesColorAssigner, useChartColors } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type {
   RangePointFormatterFn,
@@ -48,6 +47,7 @@ import type { YAxisConfig } from './highchart-options/yAxisOptions';
 import { useLineChartYAxisOptions } from './highchart-options/yAxisOptions';
 import getLineChartZonesOptions, {
   expandLineChartZones,
+  getZoneLegendSeriesOptions,
   isLastPointProjected,
 } from './highchart-options/zonesOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
@@ -60,20 +60,10 @@ import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLe
 import type { SelectionCallback } from './useOnSelectChartRegion';
 import useStableCallback from './utils/useStableCallback';
 
-const zoneSymbol = 'zone-symbol';
-
-// Empty path symbol named 'zone' used for zone series. Hoisted to module
-// scope so it isn't recreated on every `LineChart` render and to satisfy
-// `unicorn/consistent-function-scoping`.
-const zonePath = (): [] => [];
-
 // Stands in for an absent range formatter so `useStableCallback` can always run, though
 // `hasRangeFormatter` keeps it from being used. Its type is what the hook infers its own type
 // from, so it has to be a full range formatter.
 const formatNoRange: RangePointFormatterFn<unknown, unknown> = () => ({ rangeValue: '' });
-
-// Zone series only exist to draw legend items, which must not be clickable or hoverable.
-const ZoneSeriesClassName = 'pointer-events-none';
 
 const ProjectedPointMarkerLineWidth = 2;
 
@@ -150,10 +140,6 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   const palette = useChartColors();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const { updateSeriesLegendItemClickHandlers } = useCyclingTimeSeriesLegendItemClickHandler();
-
-  // Register the empty 'zone' path symbol on first render.
-  Highcharts.SVGRenderer.prototype.symbols[zoneSymbol] ??= zonePath;
-
   const perSeriesPointFormatter = usePerSeriesTooltipPointFormatter({
     formatSeriesKeyForPoint: tooltipFormatters.formatSeriesKeyForPoint,
     formatSeriesValueForPoint: tooltipFormatters.formatSeriesValueForPoint,
@@ -313,16 +299,12 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
               })
               .map((zoneType, idx) => ({
                 id: `zone-${idx}-${zoneType}`,
-                name: zoneLegendItemFormatter?.(zoneType) ?? '',
-                data: [],
-                type: ChartType.Spline,
-                marker: {
-                  symbol: zoneSymbol,
-                },
-                dashStyle: getLineStyleOptionsByDataType(theme, zoneType).dashStyle,
-                color: getChartThemedColors(theme).zoneLegendSymbol,
-                legendIndex: results.length,
-                className: ZoneSeriesClassName,
+                ...getZoneLegendSeriesOptions(
+                  theme,
+                  zoneType,
+                  zoneLegendItemFormatter?.(zoneType) ?? '',
+                  results.length,
+                ),
               }))
           : [];
     }

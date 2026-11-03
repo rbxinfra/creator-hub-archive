@@ -5,14 +5,46 @@ import type {
   SeriesZonesOptionsObject,
 } from 'highcharts';
 import Highcharts from 'highcharts';
+import { getChartThemedColors } from '../color';
 import type { ChartTheme } from '../theme/chartTheme';
-import { SeriesDataTypes } from '../types/BaseChart';
+import { ChartType, SeriesDataTypes } from '../types/BaseChart';
 import type { ChartLastZoneAnnotation, ChartZoneAnnotation, ChartZones } from '../types/ChartZones';
 import type { ColumnChartZones } from '../types/ColumnChart';
 import { getLineStyleOptionsByDataType } from './seriesStylesOptions';
 
 const ProjectedColumnFillOpacity = 0.3;
 const ProjectedColumnBorderWidth = 1;
+
+const ZoneLegendSymbol = 'zone-symbol';
+// Hoisted to module scope so it isn't recreated on every render and to satisfy
+// `unicorn/consistent-function-scoping`.
+const emptyPath = (): [] => [];
+
+/** Zone series only exist to draw legend items, which must not be clickable or hoverable. */
+const ZoneSeriesClassName = 'pointer-events-none';
+
+/**
+ * A series without data that adds a legend item for a zone `type`: a line without a marker in the
+ * zone legend gray, dashed like lines of that type.
+ */
+export const getZoneLegendSeriesOptions = (
+  theme: ChartTheme,
+  type: SeriesDataTypes,
+  name: string,
+  legendIndex: number,
+): SeriesSplineOptions => {
+  Highcharts.SVGRenderer.prototype.symbols[ZoneLegendSymbol] ??= emptyPath;
+  return {
+    name,
+    data: [],
+    type: ChartType.Spline,
+    marker: { symbol: ZoneLegendSymbol },
+    dashStyle: getLineStyleOptionsByDataType(theme, type).dashStyle,
+    color: getChartThemedColors(theme).zoneLegendSymbol,
+    legendIndex,
+    className: ZoneSeriesClassName,
+  };
+};
 
 // Highcharts' column series reads these from zones, though its zone type leaves them out.
 type ColumnZoneOptions = SeriesZonesOptionsObject & {
@@ -67,7 +99,7 @@ export const isLastPointProjected = (zones: ChartZones, timestamps: number[]): b
 };
 
 /** A projected column gets a dashed border and a translucent fill of its `color`. */
-export const getProjectedColumnStyle = (
+const getProjectedColumnStyle = (
   color: ColorType,
 ): Required<Pick<ColumnZoneOptions, 'color' | 'borderColor' | 'borderWidth' | 'dashStyle'>> => ({
   color: Highcharts.color(color).setOpacity(ProjectedColumnFillOpacity).get(),
