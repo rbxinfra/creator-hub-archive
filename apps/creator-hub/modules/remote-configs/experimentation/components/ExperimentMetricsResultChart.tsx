@@ -30,6 +30,9 @@ const emptySummarySpec = {
   aggregatedBreakdownSummaryTypes: [],
 };
 const comparisonWithoutChip = { chip: false } as const;
+// CES marks treatment points that aren't statistically significant with a data status. This chart
+// shows group means, not lift, so it draws every point as valid until the lift chart replaces it.
+const displayOptions = { hideTotalSeriesInChart: true, hideDataStatusInChart: true };
 
 type ExperimentMetricsResultChartProps = {
   experimentId: string;
@@ -143,7 +146,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
         chartType={ChartType.Spline}
         summarySpec={emptySummarySpec}
         comparison={comparisonWithoutChip}
-        displayOptions={{ hideTotalSeriesInChart: true }}
+        displayOptions={displayOptions}
       />
     );
   }, [chartSpec, definitionTooltipKey, isSRMDetected, titleLabel, translate]);

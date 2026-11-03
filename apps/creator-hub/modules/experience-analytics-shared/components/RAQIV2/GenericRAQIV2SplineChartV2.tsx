@@ -161,6 +161,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   const showBenchmarks = resolvedOverlays.benchmark.show;
   const benchmarkTypeOverride = resolvedOverlays.benchmark.benchmarkType;
   const hideTotalSeriesInChart = effectiveDisplayOptions?.hideTotalSeriesInChart ?? false;
+  const hideDataStatusInChart = effectiveDisplayOptions?.hideDataStatusInChart ?? false;
 
   const locale = useLocale();
   const translationDependencies = useRAQIV2TranslationDependencies();
@@ -336,6 +337,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
         showComparisonInChart: showComparisonInChartOverride && !hasBenchmarks,
         showComparisonChip,
         hideTotalSeriesInChart,
+        hideDataStatusInChart,
         numberContextMetadata: {
           chartSpec: spec,
           inRoundedComparisonChipContext,
@@ -348,6 +350,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
       comparisonCustomStartDate,
       hasBenchmarks,
       hideTotalSeriesInChart,
+      hideDataStatusInChart,
       inRoundedComparisonChipContext,
       raqiData,
       granularity,

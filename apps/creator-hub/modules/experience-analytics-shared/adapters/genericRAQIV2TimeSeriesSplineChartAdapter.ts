@@ -31,6 +31,8 @@ export type GenericRAQIV2TimeSeriesSplineChartAdapterProps = {
   showComparisonInChart?: boolean;
   showComparisonChip?: boolean;
   hideTotalSeriesInChart?: boolean;
+  // Draw every point as valid, ignoring data point statuses.
+  hideDataStatusInChart?: boolean;
   numberContextMetadata?: TNumberContextMetadata;
   comparisonRelativeOffset?: ComparisonOverlay['relativeOffset'];
   comparisonCustomStartDate?: ComparisonOverlay['customStartDate'];
@@ -116,6 +118,7 @@ const getCustomDataFromSeries = (series: TimeSeriesInfo): SeriesCustomMetaData |
 const decorateSeries = (
   allSeries: TimeSeriesInfoWithDataStatusZones[],
   translationDependencies: RAQIV2TranslationDependencies,
+  hideDataStatusInChart: boolean,
 ) => {
   const withComparison = allSeries.some((series) => series.isComparisonSeries);
   return allSeries.map((current) => {
@@ -126,7 +129,7 @@ const decorateSeries = (
       dataPoints,
       custom: getCustomDataFromSeries(current),
       type: getDataTypeFromSeries(current),
-      zones: convertZonesWithDataStatusToChartTypes(zones),
+      zones: hideDataStatusInChart ? [] : convertZonesWithDataStatusToChartTypes(zones),
       breakdownValues,
     };
   });
@@ -141,6 +144,7 @@ const genericRAQIV2TimeSeriesSplineChartAdapter = ({
   showComparisonInChart = false,
   showComparisonChip = true,
   hideTotalSeriesInChart = false,
+  hideDataStatusInChart = false,
   numberContextMetadata,
   comparisonRelativeOffset,
   comparisonCustomStartDate,
@@ -179,7 +183,7 @@ const genericRAQIV2TimeSeriesSplineChartAdapter = ({
   const chart = {
     unit: buildChartUnitOptions(spec, translationDependencies),
     timestamps,
-    series: decorateSeries(allSeries, translationDependencies),
+    series: decorateSeries(allSeries, translationDependencies, hideDataStatusInChart),
   };
   return {
     chart,
