@@ -1,10 +1,8 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { AgreementCandidateType } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Button, Tooltip } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import { IP_FAMILIES_HREF } from '../../../ipFamilies/urls';
@@ -29,26 +27,17 @@ const NoMatchesContent = (props: NoMatchesContentProps) => {
   const { translate } = useTranslation();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { ready: isAvatarItemLicensingFlagReady, value: isAvatarItemLicensingEnabled } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
   const isExperienceContent = props.candidateType === AgreementCandidateType.Universe;
-  const shouldShowCollectibleContent =
-    isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled;
 
   useEffect(() => {
-    if (isExperienceContent || !shouldShowCollectibleContent) {
+    if (isExperienceContent) {
       return;
     }
 
     logOnce(LicenseManagerImpressionEvent.EmptyStateMatchesTableNoMatchesImpressionEvent, {
       candidateType: props.candidateType,
     });
-  }, [isExperienceContent, logOnce, props.candidateType, shouldShowCollectibleContent]);
-
-  if (!isExperienceContent && !shouldShowCollectibleContent) {
-    return null;
-  }
+  }, [isExperienceContent, logOnce, props.candidateType]);
 
   return (
     <EmptyStateBorder>

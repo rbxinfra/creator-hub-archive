@@ -1,7 +1,6 @@
 import type { FunctionComponent } from 'react';
 import Link from 'next/link';
 import type { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   Button,
@@ -14,7 +13,6 @@ import {
   TableHead,
   TableRow,
 } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import IpLoadError from '../../../components/error/IpLoadError';
@@ -22,7 +20,6 @@ import {
   IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_CREATION_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX,
-  IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_LICENSE_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_REVENUE_SHARE_COL_WIDTH_PX,
@@ -88,10 +85,6 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
   const { translate } = useTranslation();
   const { classes } = useStyles();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const isContentBadgesEnabled = useContentBadgesEnabled();
   const showBadgeColumn = isContentBadgesEnabled && hasBadgeColumn(selectedTab);
   const { columnHeader: badgeColumnHeader } = useContentBadgeCopy();
@@ -100,7 +93,7 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
     agreementStatus: getAgreementEnumsForTab(selectedTab),
   });
 
-  if (creatorAgreementsRequest.isPending || !isAvatarItemLicensingFlagReady) {
+  if (creatorAgreementsRequest.isPending) {
     return (
       <div className={classes.loading}>
         <CircularProgress />
@@ -173,11 +166,6 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
             {showBadgeColumn && (
               <TableCell width={`${IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX}px`}>
                 {badgeColumnHeader}
-              </TableCell>
-            )}
-            {!isAvatarItemLicensingEnabled && (
-              <TableCell width={`${IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX}px`}>
-                {translate('Label.LastUpdated')}
               </TableCell>
             )}
           </TableRow>

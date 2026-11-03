@@ -1,9 +1,7 @@
 import { useCallback, useState } from 'react';
 import { AgreementCandidateType } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, makeStyles, Tab, Tabs, Tooltip, Typography } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { GridListView } from '@modules/licenses/components/GridListViewToggle';
@@ -53,9 +51,6 @@ const MatchesContainer = () => {
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { logEvent } = useLicenseManagerLogger();
-  const { ready: isAvatarItemLicensingFlagReady, value: isAvatarItemLicensingEnabled } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
   const [isManualMatchRequestDialogOpen, setIsManualMatchRequestDialogOpen] = useState(false);
   const [collectibleMatchesView, setCollectibleMatchesView] = useState<GridListView>('grid');
 
@@ -83,11 +78,10 @@ const MatchesContainer = () => {
 
   const defaultTab = MatchesTabs.MyMatches;
   const tabParam = queryParams.tab;
-  const shouldShowAvatarItemsTab = isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled;
   const activeTab =
     tabParam === MatchesTabs.MyMatches ||
     tabParam === MatchesTabs.MyRequests ||
-    (shouldShowAvatarItemsTab && tabParam === MatchesTabs.AvatarItems)
+    tabParam === MatchesTabs.AvatarItems
       ? tabParam
       : defaultTab;
 
@@ -117,7 +111,7 @@ const MatchesContainer = () => {
         openDialog={shouldDisableManualScan ? undefined : handleOpenManualMatchRequestDialog}
       />
     );
-  } else if (shouldShowAvatarItemsTab && activeTab === MatchesTabs.AvatarItems) {
+  } else if (activeTab === MatchesTabs.AvatarItems) {
     content = (
       <Matches
         key={AgreementCandidateType.Collectible}
@@ -171,13 +165,8 @@ const MatchesContainer = () => {
         onChange={handleTabChange}
         className={classes.tabsMargin}
         capitalize={false}>
-        <Tab
-          label={translate(shouldShowAvatarItemsTab ? 'Label.Experiences' : 'Label.MyMatches')}
-          value={MatchesTabs.MyMatches}
-        />
-        {shouldShowAvatarItemsTab && (
-          <Tab label={translate('Label.AvatarItems')} value={MatchesTabs.AvatarItems} />
-        )}
+        <Tab label={translate('Label.Experiences')} value={MatchesTabs.MyMatches} />
+        <Tab label={translate('Label.AvatarItems')} value={MatchesTabs.AvatarItems} />
         <Tab label={translate('Label.MyRequests')} value={MatchesTabs.MyRequests} />
       </Tabs>
       {content}

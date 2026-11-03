@@ -31,8 +31,6 @@ interface UseAgreementRevenueTargetsEligibilityImpressionParams {
   agreementId?: string;
   agreementStatus?: AgreementStatus;
   audience: AgreementRevenueTargetsAudience;
-  avatarItemLicensingEnabled: boolean;
-  avatarItemLicensingFlagReady: boolean;
   effectiveLicenseType: LicenseType;
   inGameSalesLicensingEnabled: boolean;
   inGameSalesLicensingFlagReady: boolean;
@@ -44,8 +42,6 @@ export const useAgreementRevenueTargetsEligibilityImpression = ({
   agreementId,
   agreementStatus,
   audience,
-  avatarItemLicensingEnabled,
-  avatarItemLicensingFlagReady,
   effectiveLicenseType,
   inGameSalesLicensingEnabled,
   inGameSalesLicensingFlagReady,
@@ -59,12 +55,8 @@ export const useAgreementRevenueTargetsEligibilityImpression = ({
       : licenseType === LicenseType.CollaborationInExperienceSale
         ? 'inGameSalesLicensing'
         : undefined;
-  const isFeatureFlagReady =
-    feature === 'avatarItemLicensing'
-      ? avatarItemLicensingFlagReady
-      : inGameSalesLicensingFlagReady;
-  const isFeatureEnabled =
-    feature === 'avatarItemLicensing' ? avatarItemLicensingEnabled : inGameSalesLicensingEnabled;
+  const isFeatureFlagReady = feature === 'avatarItemLicensing' || inGameSalesLicensingFlagReady;
+  const isFeatureEnabled = feature === 'avatarItemLicensing' || inGameSalesLicensingEnabled;
 
   useEffect(() => {
     if (!isPageReady || feature == null || !isFeatureFlagReady) {
@@ -76,7 +68,8 @@ export const useAgreementRevenueTargetsEligibilityImpression = ({
       {
         agreementStatus: getAgreementStatusAnalyticsValue(agreementStatus),
         audience,
-        avatarItemLicensingEnabled,
+        // Retained so the event schema stays stable until analytics consumers drop the field.
+        avatarItemLicensingEnabled: true,
         effectiveLicenseType,
         feature,
         featureFlagEnabled: isFeatureEnabled,
@@ -89,7 +82,6 @@ export const useAgreementRevenueTargetsEligibilityImpression = ({
     agreementId,
     agreementStatus,
     audience,
-    avatarItemLicensingEnabled,
     effectiveLicenseType,
     feature,
     inGameSalesLicensingEnabled,

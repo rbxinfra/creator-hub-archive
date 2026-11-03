@@ -5,13 +5,10 @@ import {
   LicenseType,
   type HydratedListAgreementResponse,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Skeleton, TableCell, Typography } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
-import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
 import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
@@ -43,7 +40,7 @@ interface CreateAgreementRowProps {
   showBadgeColumn?: boolean;
 }
 
-const CREATOR_AGREEMENTS_TABLE_COLUMN_COUNT = 8;
+const CREATOR_AGREEMENTS_TABLE_COLUMN_COUNT = 7;
 
 const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
   agreement,
@@ -58,12 +55,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
   const {
     classes: { twoColumnGrid },
   } = useSharedAgreementRowStyles();
-  const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const columnCount =
-    CREATOR_AGREEMENTS_TABLE_COLUMN_COUNT -
-    (isAvatarItemLicensingEnabled ? 1 : 0) +
-    (showBadgeColumn ? 1 : 0);
+  const columnCount = CREATOR_AGREEMENTS_TABLE_COLUMN_COUNT + (showBadgeColumn ? 1 : 0);
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const agreementId = agreement.id;
@@ -147,11 +139,6 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
-        {!isAvatarItemLicensingEnabled && (
-          <TableCell>
-            <Skeleton variant='text' animate width='50%' />
-          </TableCell>
-        )}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
@@ -283,16 +270,6 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
         <TableCell className='relative'>
           {agreementLink()}
           <AgreementBadgeCell agreement={{ ...agreement, revenueTargetCounts }} />
-        </TableCell>
-      )}
-      {!isAvatarItemLicensingEnabled && (
-        <TableCell className='relative'>
-          {agreementLink()}
-          <Typography variant='body2' color='primary'>
-            {agreement.updatedAt
-              ? formatDate(agreement.updatedAt, locale ?? Locale.English)
-              : translate('Label.Unknown')}
-          </Typography>
         </TableCell>
       )}
     </IpTableRow>

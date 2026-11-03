@@ -581,8 +581,6 @@ const LicenseForm = ({
   const shouldEnforceRevShareOnActivation = shouldRevShareOnActivation({
     durationType,
     licenseType: licenseType ?? undefined,
-    enableCollaborationLicensing: true,
-    enableMarketplaceSalesLicensing: true,
   });
 
   useEffect(() => {

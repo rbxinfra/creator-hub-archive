@@ -2,12 +2,14 @@ import { useCallback, useMemo } from 'react';
 import {
   EarningsSource,
   FiatMovementType,
+  FiatTransactionItemType,
   FiatTransactionStatus,
 } from '@rbx/client-transaction-history-api/v1';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import type { FiatTransaction } from '../types';
 
 const useWalletTransactionLabels = () => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -40,9 +42,9 @@ const useWalletTransactionLabels = () => {
         translationKey('Type.Adjustment', TranslationNamespace.Wallet),
       ),
       [FiatMovementType.Withdrawal]: tPendingTranslation(
-        'Withdrawal',
-        'Wallet withdrawal transaction type',
-        translationKey('Type.Withdrawal', TranslationNamespace.Wallet),
+        'Transfer',
+        'Wallet transaction type for a transfer from the wallet to a bank account',
+        translationKey('Type.Transfer', TranslationNamespace.Wallet),
       ),
       [FiatMovementType.RobuxPurchase]: tPendingTranslation(
         'Robux purchase',
@@ -120,6 +122,24 @@ const useWalletTransactionLabels = () => {
     [movementLabels],
   );
 
+  const withdrawalFeeLabel = useMemo(
+    () =>
+      tPendingTranslation(
+        'Transfer - Fee',
+        'Wallet transaction type for the fee charged on a withdrawal',
+        translationKey('Type.TransferFee', TranslationNamespace.Wallet),
+      ),
+    [tPendingTranslation],
+  );
+
+  const transactionTypeLabel = useCallback(
+    ({ movementType, itemType }: Pick<FiatTransaction, 'movementType' | 'itemType'>): string =>
+      itemType === FiatTransactionItemType.Fee && movementType === FiatMovementType.Withdrawal
+        ? withdrawalFeeLabel
+        : movementLabels[movementType],
+    [movementLabels, withdrawalFeeLabel],
+  );
+
   const statusLabel = useCallback(
     (status: FiatTransactionStatus): string => statusLabels[status],
     [statusLabels],
@@ -147,7 +167,7 @@ const useWalletTransactionLabels = () => {
     [tPendingTranslation],
   );
 
-  return { movementLabel, statusLabel, earningsLabel, relatedRobuxLabel };
+  return { movementLabel, transactionTypeLabel, statusLabel, earningsLabel, relatedRobuxLabel };
 };
 
 export default useWalletTransactionLabels;

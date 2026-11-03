@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react';
 import Link from 'next/link';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   Button,
@@ -13,7 +12,6 @@ import {
   TableHead,
   TableRow,
 } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import IpLoadError from '../../../components/error/IpLoadError';
@@ -38,13 +36,9 @@ import {
   IP_AGREEMENTS_TABLE_BADGE_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_CREATION_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX,
-  IP_AGREEMENTS_TABLE_IP_FAMILY_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_LICENSE_COL_WIDTH_PX,
-  IP_AGREEMENTS_TABLE_LIFETIME_VISITS_RANGE_COL_WIDTH_PX,
-  IP_AGREEMENTS_TABLE_REVENUE_SHARE_COL_WIDTH_PX,
-  IP_AGREEMENTS_TABLE_REVENUE_SHARE_TIMING_COL_WIDTH_PX,
   IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX,
 } from './IpAgreementsTable.style';
 import IphAgreementRow from './IphAgreementRow';
@@ -114,10 +108,6 @@ const IphAgreementsTable = () => {
     useAgreementFilters();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const isContentBadgesEnabled = useContentBadgesEnabled();
   const showBadgeColumn = isContentBadgesEnabled && hasBadgeColumn(effectiveSelectedFilter);
   const { columnHeader: badgeColumnHeader } = useContentBadgeCopy();
@@ -150,7 +140,7 @@ const IphAgreementsTable = () => {
   const emptyTableKeys = filterToEmptyTableKeys[resolvedFilter];
 
   // Check if only the agreements table is loading (filters can stay visible)
-  const isTableContentLoading = iphAgreementsRequest.isPending || !isAvatarItemLicensingFlagReady;
+  const isTableContentLoading = iphAgreementsRequest.isPending;
 
   if (isDataReady) {
     if (ipListings.length === 0) {
@@ -241,40 +231,16 @@ const IphAgreementsTable = () => {
               <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_COL_WIDTH_PX}px`}>
                 {translate('Label.License')}
               </TableCell>
-              {!isAvatarItemLicensingEnabled && (
-                <TableCell width={`${IP_AGREEMENTS_TABLE_IP_FAMILY_COL_WIDTH_PX}px`}>
-                  {translate('Label.IpFamily')}
-                </TableCell>
-              )}
               <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX}px`}>
                 {translate(LICENSE_TYPE_TABLE_HEADER_KEY)}
               </TableCell>
-              {isAvatarItemLicensingEnabled && (
-                <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
-                  {translate('Label.Status')}
-                </TableCell>
-              )}
-              {isAvatarItemLicensingEnabled && badgeHeaderCell}
+              <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
+                {translate('Label.Status')}
+              </TableCell>
+              {badgeHeaderCell}
               <TableCell width={`${IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX}px`}>
                 {translate('Label.Duration')}
               </TableCell>
-              {!isAvatarItemLicensingEnabled && (
-                <>
-                  <TableCell width={`${IP_AGREEMENTS_TABLE_REVENUE_SHARE_COL_WIDTH_PX}px`}>
-                    {translate('Label.RevenueShare')}
-                  </TableCell>
-                  <TableCell width={`${IP_AGREEMENTS_TABLE_REVENUE_SHARE_TIMING_COL_WIDTH_PX}px`}>
-                    {translate('Label.RevenueShareTiming')}
-                  </TableCell>
-                  <TableCell width={`${IP_AGREEMENTS_TABLE_LIFETIME_VISITS_RANGE_COL_WIDTH_PX}px`}>
-                    {translate('Label.LifetimeVisitsRange')}
-                  </TableCell>
-                  <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
-                    {translate('Label.Status')}
-                  </TableCell>
-                  {badgeHeaderCell}
-                </>
-              )}
               <TableCell width={`${IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX}px`}>
                 {translate('Label.LastUpdated')}
               </TableCell>

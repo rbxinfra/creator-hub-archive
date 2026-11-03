@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/router';
@@ -22,15 +22,11 @@ import {
   ThumbnailTypes,
 } from '@rbx/thumbnails';
 import { Button, CircularProgress, Link as UILink, OpenInNewIcon, Typography } from '@rbx/ui';
-import {
-  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
-  isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag,
-} from '@generated/flags/contentLicensing';
+import { isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { GridListView } from '@modules/licenses/components/GridListViewToggle';
 import { PageLoading } from '@modules/miscellaneous/components';
-import { PageNotFound } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getBundleUrl, getCatalogUrl } from '@modules/miscellaneous/urls/www';
@@ -124,16 +120,10 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
   const offerPanelOpenedAtRef = useRef<number | null>(null);
   const offerPanelStateRef = useRef<'loading' | 'ready' | 'error'>('loading');
 
-  const { ready: isAvatarItemLicensingFlagReady, value: isAvatarItemLicensingEnabled } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
   const collectibleItemId = candidate.candidateId;
   const collectibleItemIds = useMemo(
-    () =>
-      isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled && collectibleItemId
-        ? [collectibleItemId]
-        : [],
-    [collectibleItemId, isAvatarItemLicensingEnabled, isAvatarItemLicensingFlagReady],
+    () => (collectibleItemId ? [collectibleItemId] : []),
+    [collectibleItemId],
   );
   const itemDetailsQuery = useCollectibleMatchItemDetails(collectibleItemIds);
   const details = collectibleItemId ? itemDetailsQuery.data?.[collectibleItemId] : undefined;
@@ -205,8 +195,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
     [agreementCandidateId, agreementState, entryAnalyticsContext, presentation],
   );
   const isPageReady =
-    isAvatarItemLicensingFlagReady &&
-    isAvatarItemLicensingEnabled &&
     !waitingOnAgreementStatus &&
     !itemDetailsQuery.isPending &&
     !itemDetailsQuery.isError &&
@@ -214,8 +202,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
     presentation != null &&
     Boolean(itemName);
   const hasPageLoadFailure =
-    isAvatarItemLicensingFlagReady &&
-    isAvatarItemLicensingEnabled &&
     !itemDetailsQuery.isPending &&
     (itemDetailsQuery.isError || details == null || presentation == null || !itemName);
 
@@ -333,14 +319,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
     setIsIgnorePanelOpen(true);
   }, [entryAnalyticsContext, logEvent]);
 
-  if (!isAvatarItemLicensingFlagReady) {
-    return <PageLoading />;
-  }
-
-  if (!isAvatarItemLicensingEnabled) {
-    return <PageNotFound />;
-  }
-
   if (itemDetailsQuery.isPending) {
     return <PageLoading />;
   }
@@ -371,7 +349,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
     </div>
   );
 
-  let primaryCta: ReactNode;
+  let primaryCta: ReactElement;
   if (waitingOnAgreementStatus) {
     primaryCta = (
       <Button variant='contained' color='primaryBrand' size='large' disabled>

@@ -96,7 +96,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { movementLabel, relatedRobuxLabel, statusLabel } = useWalletTransactionLabels();
+  const { transactionTypeLabel, relatedRobuxLabel, statusLabel } = useWalletTransactionLabels();
   const sourceLabel = useTransactionSourceLabel();
   const thumbnailUrls = useTransactionThumbnails(transactions);
   const columns = useMemo(
@@ -250,7 +250,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                   <TableCell className={BodyCellClass}>
                     <span className='flex min-width-0 flex-col'>
                       <span className='text-body-medium content-default'>
-                        {movementLabel(transaction.movementType)}
+                        {transactionTypeLabel(transaction)}
                       </span>
                       {(transaction.relatedVirtualTransactionCount ?? 0) > 0 &&
                         (getRelatedVirtualHref ? (

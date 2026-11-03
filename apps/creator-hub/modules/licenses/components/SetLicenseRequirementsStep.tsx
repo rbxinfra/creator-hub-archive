@@ -31,7 +31,6 @@ interface SetLicenseRequirementsStepProps {
   setRevShareNowTimingPreference: (isRevShareNowTimingPreferredSelected: boolean) => void;
   licenseDuration: LicenseDurationResponse | undefined;
   licenseType?: LicenseType;
-  enableMarketplaceSalesLicensing?: boolean;
   dateRange?: { startDate: Date | null; endDate: Date | null } | undefined;
   setDateRange: (range: { startDate: Date | null; endDate: Date | null } | undefined) => void;
   collaborationSalesAvenues: CollaborationSalesAvenues;
@@ -50,7 +49,6 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   setRevShareNowTimingPreference,
   licenseDuration,
   licenseType,
-  enableMarketplaceSalesLicensing = false,
   dateRange,
   setDateRange,
   collaborationSalesAvenues,
@@ -71,14 +69,9 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   const revShareOnActivation = getApplyFlowRevShareOnActivation({
     durationType: licenseDuration?.durationType,
     licenseType,
-    enableMarketplaceSalesLicensing,
   });
 
-  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
-    licenseType,
-    true,
-    enableMarketplaceSalesLicensing,
-  );
+  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(licenseType);
 
   const showCollaborationSalesAvenueFields =
     licenseType === LicenseType.CollaborationInExperienceSale;
@@ -182,7 +175,6 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
         onRevShareTimingChange={handleRevShareTimingChange}
         licenseDuration={licenseDuration}
         licenseType={licenseType}
-        enableMarketplaceSalesLicensing={enableMarketplaceSalesLicensing}
         control={control}
         trigger={trigger}
         showCollaborationSalesAvenueFields={showCollaborationSalesAvenueFields}

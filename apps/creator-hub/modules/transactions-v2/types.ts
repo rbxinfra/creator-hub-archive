@@ -1,6 +1,7 @@
 import type {
   EarningsSource,
   FiatMovementType,
+  FiatTransactionItemType,
   FiatTransactionStatus,
   ProductType,
   ThumbnailTargetType,
@@ -75,6 +76,8 @@ export interface FiatTransaction {
   issuedAt: string;
   source: TransactionSource;
   movementType: FiatMovementType;
+  /** Which part of the movement the row shows, such as a withdrawal's fee. */
+  itemType?: FiatTransactionItemType;
   earningsSources: EarningsSource[];
   status: FiatTransactionStatus;
   amount: TransactionAmount;

@@ -4,6 +4,7 @@ import {
   EarningsSummaryState,
   EntityReferenceType,
   FiatMovementType,
+  FiatTransactionItemType,
   FiatTransactionStatus,
   PayoutRateCategory,
   ProductType,
@@ -40,6 +41,7 @@ const CurrencyPattern = /^[A-Z]{3}$/;
 const FiatStatuses: readonly string[] = Object.values(FiatTransactionStatus);
 const VirtualStatuses: readonly string[] = Object.values(VirtualTransactionStatus);
 const FiatMovementTypes: readonly string[] = Object.values(FiatMovementType);
+const FiatTransactionItemTypes: readonly string[] = Object.values(FiatTransactionItemType);
 const VirtualTransactionTypes: readonly string[] = Object.values(VirtualTransactionType);
 const EarningsSources: readonly string[] = Object.values(EarningsSource);
 const ThumbnailTargetTypes: readonly string[] = Object.values(ThumbnailTargetType);
@@ -232,11 +234,13 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
     return null;
   }
 
+  const itemType = transaction.itemType ?? undefined;
   return {
     id: transactionId,
     issuedAt: issuedAt.toISOString(),
     source,
     movementType,
+    ...(hasValue(FiatTransactionItemTypes, itemType) ? { itemType } : {}),
     earningsSources,
     status,
     amount,

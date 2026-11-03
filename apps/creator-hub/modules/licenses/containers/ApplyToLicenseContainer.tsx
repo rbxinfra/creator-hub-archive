@@ -2,11 +2,9 @@ import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import type { Theme } from '@mui/material/styles';
-import { useFlag } from '@rbx/flags';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Step, StepLabel, Stepper } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -157,10 +155,6 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     translationKey('Label.ApplyAs', TranslationNamespace.Licenses),
   );
   const { logEvent } = useLicenseManagerLogger();
-  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
 
   const [activeStep, setActiveStep] = useState(0);
   const [selectedExperienceId, setSelectedExperienceId] = useState<number | null>(
@@ -213,7 +207,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     data: license,
     refetch: refetchLicense,
   } = useGetPublicLicenseById({ licenseId });
-  const isLicenseRequestReady = isAvatarItemLicensingFlagReady && !isPending;
+  const isLicenseRequestReady = !isPending;
   const emptyLicenseError = useMemo(() => new Error('License response was empty'), []);
   const couldNotLoadLicenseTitle = tPendingTranslation(
     "Couldn't load this license",
@@ -237,11 +231,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     },
   );
 
-  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
-    license?.licenseType,
-    true,
-    isAvatarItemLicensingEnabled,
-  );
+  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(license?.licenseType);
   const isAvatarLicense = isAvatarLicenseApplyFlow(effectiveLicenseType);
   const showApplyAsStep = isAvatarLicense;
   const showExperienceSelectStep = !isAvatarLicense;
@@ -334,7 +324,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     setIsCancelConfirmationModalOpen(false);
   }, [activeStep, activeStepKey, licenseId, logEvent, selectedExperienceId]);
 
-  if (!isAvatarItemLicensingFlagReady || isPending) {
+  if (isPending) {
     return <PageLoading />;
   }
 
@@ -389,7 +379,6 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
               setCreatorPitchAttachments={setCreatorPitchAttachments}
               licenseDuration={license.licenseDuration ?? undefined}
               licenseType={license.licenseType}
-              enableMarketplaceSalesLicensing={isAvatarItemLicensingEnabled}
               dateRange={dateRange}
               setDateRange={setDateRange}
               contentMode='pitchOnly'
@@ -410,7 +399,6 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
               setRevShareNowTimingPreference={setRevShareNowTimingPreference}
               licenseDuration={license.licenseDuration ?? undefined}
               licenseType={license.licenseType}
-              enableMarketplaceSalesLicensing={isAvatarItemLicensingEnabled}
               dateRange={dateRange}
               setDateRange={setDateRange}
               collaborationSalesAvenues={collaborationSalesAvenues}
@@ -438,7 +426,6 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
               creatorPitch={creatorPitch}
               creatorPitchAttachments={creatorPitchAttachments}
               dateRange={dateRange}
-              enableMarketplaceSalesLicensing={isAvatarItemLicensingEnabled}
               collaborationSalesAvenues={collaborationSalesAvenues}
               enableMonetization={isRevShareNowTimingPreferred}
               onCancel={onClickCancel}

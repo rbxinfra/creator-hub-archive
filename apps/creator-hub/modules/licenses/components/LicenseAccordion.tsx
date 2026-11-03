@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import { useRobloxAuthentication } from '@rbx/auth';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { LicenseDurationType } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   InfoOutlinedIcon,
@@ -17,7 +16,6 @@ import {
   Typography,
   makeStyles,
 } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import {
@@ -26,7 +24,7 @@ import {
   useLicenseManagerLogger,
 } from '@modules/ip/license-manager/utils/logger';
 import { getDurationRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
-import { Link, PageLoading } from '@modules/miscellaneous/components';
+import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useVisibleImpression } from '../hooks/useVisibleImpression';
 import { LICENSE_APPLY_HREF } from '../urls';
@@ -80,15 +78,11 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     translationKey('Button.RequestLicense', TranslationNamespace.Licenses),
   );
   const { classes } = useStyles();
-  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
   const { status, login } = useRobloxAuthentication();
   const { logEvent } = useLicenseManagerLogger();
 
   const isAuthenticated = status === 'success';
   const isAuthenticationResolved = status !== 'loading';
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
   const licenseId = license.id ?? '';
   const listingId = license.listingId ?? '';
 
@@ -102,7 +96,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
   }, [isAuthenticated, licenseId, licensePosition, listingId, logEvent]);
   const accordionRef = useVisibleImpression<HTMLDivElement>(
     logLicenseImpression,
-    licenseId !== '' && isAuthenticationResolved && isAvatarItemLicensingFlagReady,
+    licenseId !== '' && isAuthenticationResolved,
   );
 
   const handleChange = useCallback(
@@ -123,15 +117,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     return null;
   }
 
-  if (!isAvatarItemLicensingFlagReady) {
-    return <PageLoading />;
-  }
-
-  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
-    license.licenseType,
-    true,
-    isAvatarItemLicensingEnabled,
-  );
+  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(license.licenseType);
   const licenseTypeSummaryText = getLicenseTypeSummaryText(
     effectiveLicenseType,
     translate,

@@ -5,12 +5,9 @@ import {
   LicenseType,
   type HydratedListAgreementResponse,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Skeleton, TableCell, Typography } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
 import IpTableCellLink from '../../../components/IpTableCellLink';
@@ -22,11 +19,9 @@ import { useIpListingQuery } from '../../ipListings/hooks/ipListings';
 import { IPH_AGREEMENT_DETAILS_HREF } from '../../urls';
 import { getAgreementTargetOwnerType } from '../../utils/agreementCreator';
 import { normalizeCreatorType } from '../../utils/creatorName';
-import { getLifetimeVisitsRangeLabelFromEnum } from '../../utils/dauEnum';
 import { getLicenseTypeTableLabel } from '../../utils/licenseTypeTableLabelKeys';
 import { licenseUsesUniverseAgreementTarget } from '../../utils/licenseUsesUniverseAgreementTarget';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
-import { getRevShareTimingKey } from '../../utils/revShareTiming';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
 import useMarketplaceAgreementAssetCount from '../hooks/useMarketplaceAgreementAssetCount';
@@ -45,7 +40,7 @@ interface IphAgreementRowProps {
   showBadgeColumn?: boolean;
 }
 
-const IPH_AGREEMENTS_TABLE_COLUMN_COUNT = 10;
+const IPH_AGREEMENTS_TABLE_COLUMN_COUNT = 6;
 
 const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
   agreement,
@@ -57,15 +52,10 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const {
-    cx,
-    classes: { truncateTwoLines, ipFamilyName, twoColumnGrid },
+    classes: { twoColumnGrid },
   } = useSharedAgreementRowStyles();
   const { logEvent } = useLicenseManagerLogger();
-  const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const columnCount =
-    (isAvatarItemLicensingEnabled ? 6 : IPH_AGREEMENTS_TABLE_COLUMN_COUNT) +
-    (showBadgeColumn ? 1 : 0);
+  const columnCount = IPH_AGREEMENTS_TABLE_COLUMN_COUNT + (showBadgeColumn ? 1 : 0);
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const agreementId = agreement.id;
@@ -165,40 +155,16 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
             </div>
           </div>
         </TableCell>
-        {!isAvatarItemLicensingEnabled && (
-          <TableCell>
-            <Skeleton variant='text' animate width='50%' className={cx(ipFamilyName)} />
-          </TableCell>
-        )}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
-        {isAvatarItemLicensingEnabled && (
-          <TableCell>
-            <Skeleton variant='text' animate width='60%' />
-          </TableCell>
-        )}
-        {isAvatarItemLicensingEnabled && badgeSkeletonCell}
+        <TableCell>
+          <Skeleton variant='text' animate width='60%' />
+        </TableCell>
+        {badgeSkeletonCell}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
-        {!isAvatarItemLicensingEnabled && (
-          <>
-            <TableCell>
-              <Skeleton variant='text' animate width='50%' />
-            </TableCell>
-            <TableCell>
-              <Skeleton variant='text' animate width='50%' />
-            </TableCell>
-            <TableCell>
-              <Skeleton variant='text' animate width='50%' />
-            </TableCell>
-            <TableCell>
-              <Skeleton variant='text' animate width='60%' />
-            </TableCell>
-            {badgeSkeletonCell}
-          </>
-        )}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
@@ -275,30 +241,17 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
         {agreementLink()}
         <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
       </TableCell>
-      {!isAvatarItemLicensingEnabled && (
-        <TableCell className='relative'>
-          {agreementLink()}
-          <Typography
-            variant='body2'
-            color='primary'
-            className={cx(truncateTwoLines, ipFamilyName)}>
-            {ipFamily.name}
-          </Typography>
-        </TableCell>
-      )}
       <TableCell className='relative'>
         {agreementLink()}
         <Typography variant='body2' color='primary'>
           {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
         </Typography>
       </TableCell>
-      {isAvatarItemLicensingEnabled && (
-        <TableCell className='relative'>
-          {agreementLink()}
-          <IphAgreementStatusLabel agreement={agreement} isCompact />
-        </TableCell>
-      )}
-      {isAvatarItemLicensingEnabled && badgeCell}
+      <TableCell className='relative'>
+        {agreementLink()}
+        <IphAgreementStatusLabel agreement={agreement} isCompact />
+      </TableCell>
+      {badgeCell}
       <TableCell className='relative'>
         {agreementLink()}
         <Typography variant='body2' color='primary'>
@@ -307,41 +260,6 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
             : translate('Label.Perpetual')}
         </Typography>
       </TableCell>
-      {!isAvatarItemLicensingEnabled && (
-        <>
-          <TableCell className='relative'>
-            {agreementLink()}
-            <Typography variant='body2' color='primary'>
-              {license.royaltyRate && license.royaltyRate > 0
-                ? formatRoyaltyRate(license.royaltyRate)
-                : translate('Label.NotMonetized')}
-            </Typography>
-          </TableCell>
-          <TableCell className='relative'>
-            {agreementLink()}
-            <Typography variant='body2' color='primary'>
-              {translate(getRevShareTimingKey(agreement))}
-            </Typography>
-          </TableCell>
-          <TableCell className='relative'>
-            {agreementLink()}
-            <Typography variant='body2' color='primary'>
-              {translate(
-                usesUniverseTarget
-                  ? getLifetimeVisitsRangeLabelFromEnum(
-                      agreement.creatorLifetimeVisitBucket ?? undefined,
-                    )
-                  : 'Label.NotApplicable',
-              )}
-            </Typography>
-          </TableCell>
-          <TableCell className='relative'>
-            {agreementLink()}
-            <IphAgreementStatusLabel agreement={agreement} isCompact />
-          </TableCell>
-          {badgeCell}
-        </>
-      )}
       <TableCell className='relative'>
         {agreementLink()}
         <Typography variant='body2' color='primary'>

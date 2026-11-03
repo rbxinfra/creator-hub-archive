@@ -58,7 +58,6 @@ interface SubmitApplicationStepProps {
   creatorPitchAttachments?: CreatorPitchAttachment[];
   dateRange?: { startDate: Date | null; endDate: Date | null } | undefined;
   enableMonetization?: boolean;
-  enableMarketplaceSalesLicensing?: boolean;
   collaborationSalesAvenues?: CollaborationSalesAvenues;
   logClickEvent?: (eventName: LicenseManagerClickEvent) => void;
 }
@@ -73,7 +72,6 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   creatorPitchAttachments = EMPTY_CREATOR_PITCH_ATTACHMENTS,
   dateRange,
   enableMonetization,
-  enableMarketplaceSalesLicensing = false,
   collaborationSalesAvenues,
   logClickEvent,
 }) => {
@@ -114,14 +112,9 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   const revShareOnActivation = getApplyFlowRevShareOnActivation({
     durationType: license.licenseDuration?.durationType,
     licenseType: license.licenseType,
-    enableMarketplaceSalesLicensing,
   });
 
-  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
-    license.licenseType,
-    true,
-    enableMarketplaceSalesLicensing,
-  );
+  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(license.licenseType);
   const isAvatarLicense = isAvatarLicenseApplyFlow(effectiveLicenseType);
   const requiresExperienceSelection = !isAvatarLicense;
   const applyCreatorId = selectedCreator?.creatorId;

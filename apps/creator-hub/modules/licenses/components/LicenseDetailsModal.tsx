@@ -7,11 +7,9 @@ import {
   ResellingPermission,
   type LicenseResponse,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, Typography, Tooltip, makeStyles, InfoOutlinedIcon } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import LinkButton from '@modules/ip/components/LinkButton';
@@ -23,7 +21,7 @@ import {
 } from '@modules/ip/license-manager/utils/logger';
 import { getMaturityRatingLabel } from '@modules/ip/license-manager/utils/maturityRating';
 import { getDurationRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
-import { Link, PageLoading } from '@modules/miscellaneous/components';
+import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { LICENSE_APPLY_HREF, type LicenseRequestCancelReturnToValue } from '../urls';
 import { getCreatorEarningsRequirementText } from '../utils/creatorEarningsRequirementText';
@@ -165,24 +163,12 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
     'Button label for starting a license request.',
     translationKey('Button.RequestLicense', TranslationNamespace.Licenses),
   );
-  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
 
   if (!license) {
     return null;
   }
 
-  if (!isAvatarItemLicensingFlagReady) {
-    return <PageLoading />;
-  }
-
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
-    license.licenseType,
-    true,
-    isAvatarItemLicensingEnabled,
-  );
+  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(license.licenseType);
   const licenseTypeDetailText = getLicenseTypeDetailText(
     effectiveLicenseType,
     translate,

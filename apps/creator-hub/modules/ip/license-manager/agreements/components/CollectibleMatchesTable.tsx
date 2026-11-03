@@ -7,7 +7,6 @@ import {
   AgreementCandidateIndexSortBy,
   type AgreementCandidateIndexSortDirection,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
 import { Thumbnail2d } from '@rbx/thumbnails';
 import {
@@ -22,7 +21,6 @@ import {
   TableRow,
   Typography,
 } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -158,7 +156,7 @@ const CollectibleMatchRow = ({
       </TableCell>
       <TableCell className='relative'>
         {matchLink()}
-        {match.ipFamilyName ?? translate('Label.Unknown')}
+        <span>{match.ipFamilyName ?? translate('Label.Unknown')}</span>
       </TableCell>
       <TableCell className='relative'>
         {matchLink()}
@@ -166,17 +164,21 @@ const CollectibleMatchRow = ({
       </TableCell>
       <TableCell className='relative'>
         {matchLink()}
-        {getCreatorEarningsBucketLabel(
-          match.creatorEarningsBucket,
-          translate,
-          tPendingTranslation,
-        ) ?? translate('Label.Unknown')}
+        <span>
+          {getCreatorEarningsBucketLabel(
+            match.creatorEarningsBucket,
+            translate,
+            tPendingTranslation,
+          ) ?? translate('Label.Unknown')}
+        </span>
       </TableCell>
       <TableCell className='relative'>
         {matchLink()}
-        {match.discoveredAt
-          ? formatDate(match.discoveredAt, locale ?? Locale.English)
-          : translate('Label.Unknown')}
+        <span>
+          {match.discoveredAt
+            ? formatDate(match.discoveredAt, locale ?? Locale.English)
+            : translate('Label.Unknown')}
+        </span>
       </TableCell>
     </IpTableRow>
   );
@@ -238,11 +240,6 @@ const CollectibleMatchesTable = ({
   const { translate: translateCreations } = useTranslationWithNamespace(
     TranslationNamespace.Creations,
   );
-  const { ready: isAvatarItemLicensingFlagReady, value: isAvatarItemLicensingEnabled } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
-  const isCollectibleMatchesEnabled =
-    isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled;
   const itemLabel = tPendingTranslation(
     'Item',
     'Column header text to designate items like avatar items, bundles, or other assets',
@@ -260,13 +257,7 @@ const CollectibleMatchesTable = ({
     ],
     [allAgreementCandidates],
   );
-  const itemDetailsQuery = useCollectibleMatchItemDetails(
-    isCollectibleMatchesEnabled ? collectibleItemIds : [],
-  );
-
-  if (!isCollectibleMatchesEnabled) {
-    return null;
-  }
+  const itemDetailsQuery = useCollectibleMatchItemDetails(collectibleItemIds);
 
   let rows: React.ReactNode;
   if (collectibleItemIds.length > 0 && itemDetailsQuery.isPending) {

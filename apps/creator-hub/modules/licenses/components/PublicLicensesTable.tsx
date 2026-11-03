@@ -2,7 +2,6 @@ import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { LicenseDurationType, LicenseType } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Button,
@@ -15,7 +14,6 @@ import {
   TableRow,
   makeStyles,
 } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -203,10 +201,6 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
   const authentication = useAuthentication();
   const { user, isFetched: isAuthenticationFetched } = authentication;
   const isAuthenticated = user !== null;
-  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
 
   const [isLicenseDetailsModalOpen, setIsLicenseDetailsModalOpen] = useState(false);
   const [isGuidelinesAndRestrictionsModalOpen, setIsGuidelinesAndRestrictionsModalOpen] =
@@ -214,28 +208,22 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
   const [selectedLicense, setSelectedLicense] = useState<LicenseResponse | null>(null);
   const [durationFilter, setDurationFilter] = useState<PublicLicenseDurationFilter>('all');
   const [licenseTypeFilter, setLicenseTypeFilter] = useState<PublicLicenseTypeFilter>('all');
-  const effectiveLicenseTypeFilter =
-    licenseTypeFilter === LicenseType.MarketplaceSale && !isAvatarItemLicensingEnabled
-      ? 'all'
-      : licenseTypeFilter;
   const licenseTypeFilterOptions =
     useMemo((): PublicLicensesFilterOption<PublicLicenseTypeFilter>[] => {
       const options = LICENSE_TYPE_FILTER_OPTIONS.map((option) => ({
         value: option.value,
         label: translate(option.label),
       }));
-      if (isAvatarItemLicensingEnabled) {
-        options.push({
-          value: LicenseType.MarketplaceSale,
-          label: getLicenseTypeTableLabel(
-            LicenseType.MarketplaceSale,
-            translate,
-            tPendingTranslation,
-          ),
-        });
-      }
+      options.push({
+        value: LicenseType.MarketplaceSale,
+        label: getLicenseTypeTableLabel(
+          LicenseType.MarketplaceSale,
+          translate,
+          tPendingTranslation,
+        ),
+      });
       return options;
-    }, [isAvatarItemLicensingEnabled, tPendingTranslation, translate]);
+    }, [tPendingTranslation, translate]);
   const durationFilterOptions = useMemo(
     (): PublicLicensesFilterOption<PublicLicenseDurationFilter>[] =>
       DURATION_FILTER_OPTIONS.map((option) => ({
@@ -269,14 +257,14 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
     () =>
       buildPublicLicensesCatalogFilter({
         durationType: durationFilter,
-        licenseType: effectiveLicenseTypeFilter,
+        licenseType: licenseTypeFilter,
       }),
-    [durationFilter, effectiveLicenseTypeFilter],
+    [durationFilter, licenseTypeFilter],
   );
 
   const hasActiveFilters = hasActivePublicLicenseCatalogFilters({
     durationType: durationFilter,
-    licenseType: effectiveLicenseTypeFilter,
+    licenseType: licenseTypeFilter,
     enableLicenseTypeFilter: true,
   });
 
@@ -284,10 +272,10 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
     () =>
       getPublicLicensesTableAnalyticsContext({
         durationType: durationFilter,
-        licenseType: effectiveLicenseTypeFilter,
+        licenseType: licenseTypeFilter,
         enableLicenseTypeFilter: true,
       }),
-    [durationFilter, effectiveLicenseTypeFilter],
+    [durationFilter, licenseTypeFilter],
   );
   const analyticsContextDedupeKey = JSON.stringify(analyticsContext);
 
@@ -359,7 +347,7 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
         <PublicLicensesFilterChip
           filterLabel={translate('Label.LicenseType')}
           options={licenseTypeFilterOptions}
-          selected={effectiveLicenseTypeFilter}
+          selected={licenseTypeFilter}
           onChange={handleLicenseTypeFilterChange}
           testId='public-licenses-license-type-filter-chip'
         />
@@ -392,7 +380,7 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
     </div>
   );
 
-  if (!isAuthenticationFetched || !isAvatarItemLicensingFlagReady || isPending) {
+  if (!isAuthenticationFetched || isPending) {
     return (
       <>
         {controlsToolbar}

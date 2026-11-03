@@ -12,11 +12,9 @@ import {
   LicenseVisibility,
 } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxGamesApiModelsResponseGameDetailResponse } from '@rbx/client-games/v1';
-import { useFlag } from '@rbx/flags';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Link, makeStyles } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { EXPLORE_LISTING_DETAILS } from '@modules/licenses/urls';
@@ -91,11 +89,7 @@ const CreationDetails: React.FC<{
     universe?.rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(universe.rootPlaceId) : undefined;
   const badgeOverlays = useContentBadgeOverlays({ agreement, universeId: universe?.id });
 
-  const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-
-  const isMarketplaceSaleLicense =
-    effectiveLicenseType === LicenseType.MarketplaceSale && isAvatarItemLicensingEnabled;
+  const isMarketplaceSaleLicense = effectiveLicenseType === LicenseType.MarketplaceSale;
   const showAgreementRevenueTargets =
     effectiveLicenseType === LicenseType.CollaborationInExperienceSale || isMarketplaceSaleLicense;
 
@@ -196,15 +190,7 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
   const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
   const { logEvent } = useLicenseManagerLogger();
-  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
-  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
-  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
-    license.licenseType,
-    true,
-    isAvatarItemLicensingEnabled,
-  );
+  const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(license.licenseType);
   const licenseTypeDetailText = getLicenseTypeDetailText(
     effectiveLicenseType,
     translate,
@@ -226,8 +212,6 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
     agreementId: agreement.id ?? undefined,
     agreementStatus: agreement.status,
     audience: 'creator',
-    avatarItemLicensingEnabled: isAvatarItemLicensingEnabled,
-    avatarItemLicensingFlagReady: isAvatarItemLicensingFlagReady,
     effectiveLicenseType,
     inGameSalesLicensingEnabled: true,
     inGameSalesLicensingFlagReady: true,

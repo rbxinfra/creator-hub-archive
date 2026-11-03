@@ -5,27 +5,18 @@ import type { MonitorType as MonitorTypeValue } from '../components/licenseFormT
 export interface RevShareOnActivationParams {
   durationType?: LicenseDurationType;
   licenseType?: LicenseType;
-  enableCollaborationLicensing: boolean;
-  enableMarketplaceSalesLicensing: boolean;
 }
 
 /** Collaboration, marketplace sale, and time-limited licenses require rev share on activation. */
 export function shouldRevShareOnActivation({
   durationType,
   licenseType,
-  enableCollaborationLicensing,
-  enableMarketplaceSalesLicensing,
 }: RevShareOnActivationParams): boolean {
-  if (durationType === LicenseDurationType.TimeLimited) {
-    return true;
-  }
-  if (enableCollaborationLicensing && licenseType === LicenseType.CollaborationInExperienceSale) {
-    return true;
-  }
-  if (enableMarketplaceSalesLicensing && licenseType === LicenseType.MarketplaceSale) {
-    return true;
-  }
-  return false;
+  return (
+    durationType === LicenseDurationType.TimeLimited ||
+    licenseType === LicenseType.CollaborationInExperienceSale ||
+    licenseType === LicenseType.MarketplaceSale
+  );
 }
 
 /** Resolves `enableMonetization` for IP holder license create and edit requests. */
@@ -33,17 +24,8 @@ export function resolveEnableMonetization({
   durationType,
   licenseType,
   monitorType,
-}: Pick<RevShareOnActivationParams, 'durationType' | 'licenseType'> & {
-  monitorType: MonitorTypeValue | null;
-}): boolean {
-  if (
-    shouldRevShareOnActivation({
-      durationType,
-      licenseType,
-      enableCollaborationLicensing: true,
-      enableMarketplaceSalesLicensing: true,
-    })
-  ) {
+}: RevShareOnActivationParams & { monitorType: MonitorTypeValue | null }): boolean {
+  if (shouldRevShareOnActivation({ durationType, licenseType })) {
     return true;
   }
   return monitorType === MonitorType.MonitorAndRevshare;

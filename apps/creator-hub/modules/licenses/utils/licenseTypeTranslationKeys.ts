@@ -89,17 +89,9 @@ export function getLicenseTypeDetailText(
   return translate(getLicenseTypeTranslationKeys(licenseType).detail);
 }
 
-/** Falls back to Full Experience when the runtime flag for the API license type is disabled. */
+/** Falls back to Full Experience when the API omits the license type. */
 export function getEffectiveLicenseTypeForDisplay(
   licenseType: LicenseType | undefined,
-  enableInGameSalesLicensing: boolean,
-  enableMarketplaceSalesLicensing: boolean,
 ): LicenseType {
-  if (
-    (licenseType === LicenseType.CollaborationInExperienceSale && !enableInGameSalesLicensing) ||
-    (licenseType === LicenseType.MarketplaceSale && !enableMarketplaceSalesLicensing)
-  ) {
-    return LicenseType.FullExperience;
-  }
   return licenseType ?? LicenseType.FullExperience;
 }

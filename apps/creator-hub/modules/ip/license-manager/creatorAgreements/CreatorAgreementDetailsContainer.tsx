@@ -3,10 +3,8 @@ import { useEffect, useState, useCallback } from 'react';
 import type { DisputeReason } from '@rbx/client-content-licensing-api/v1';
 import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import { StatusCodes } from '@rbx/core';
-import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled } from '@generated/flags/contentLicensing';
 import { getResponseFromError } from '@modules/clients/utils';
 import { isCreatorPitchAttachmentsRequired } from '@modules/licenses/utils/creatorPitchAttachmentTypes';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -74,7 +72,6 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   const { logEvent } = useLicenseManagerLogger();
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
-  const { value: avatarItemLicensingEnabled } = useFlag(isAvatarItemLicensingEnabled);
   const [queryParams, setQueryParams] = useQueryParams(['tab']);
   const rawTab = queryParams.tab;
   const tabParam = Array.isArray(rawTab) ? rawTab[0] : (rawTab ?? undefined);
@@ -281,7 +278,6 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
       : creator;
   const activityLog = agreement.activityLog ?? [];
   const isAvatarAnalyticsAvailable =
-    avatarItemLicensingEnabled &&
     agreement.status === AgreementStatus.Active &&
     license.licenseType === LicenseType.MarketplaceSale;
   const currentTab =

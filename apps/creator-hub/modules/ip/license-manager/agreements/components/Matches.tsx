@@ -13,10 +13,8 @@ import {
   AgreementCandidateType,
   AvatarCategory,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles, CircularProgress, Button, FilterListIcon } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import GridListViewToggle, {
   type GridListView,
 } from '@modules/licenses/components/GridListViewToggle';
@@ -269,13 +267,8 @@ const Matches: React.FC<MatchesProps> = ({
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
   const queryClient = useQueryClient();
-  const { ready: isAvatarItemLicensingFlagReady, value: isAvatarItemLicensingEnabled } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
   const isCollectibleMatchesRequest = candidateType === AgreementCandidateType.Collectible;
   const analyticsCandidateType = candidateType ?? AgreementCandidateType.Universe;
-  const isCollectibleMatchesEnabled =
-    isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled;
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
@@ -358,7 +351,6 @@ const Matches: React.FC<MatchesProps> = ({
     priceMin: isCollectibleMatchesRequest ? filters.collectiblePriceRange.min : undefined,
     priceMax: isCollectibleMatchesRequest ? filters.collectiblePriceRange.max : undefined,
     loadAgreementStatuses: true,
-    enabled: !isCollectibleMatchesRequest || isCollectibleMatchesEnabled,
     onRequestCompleted: handleMatchesRequestCompleted,
   });
 
@@ -395,10 +387,7 @@ const Matches: React.FC<MatchesProps> = ({
   const hasNoMatches = allAgreementCandidates.length === 0;
   const hasNoIpFamilies = ipFamiliesReq.data?.ipFamilies.length === 0;
   const showCollectibleViewToggle =
-    isCollectibleMatchesRequest &&
-    isCollectibleMatchesEnabled &&
-    candidatesQuery.isSuccess &&
-    !hasNoMatches;
+    isCollectibleMatchesRequest && candidatesQuery.isSuccess && !hasNoMatches;
 
   const handleIpFamilyFilterChange = (selectedId: string | undefined) => {
     const nextFilters = { ...filtersRef.current, ipFamilyId: selectedId };
@@ -897,19 +886,8 @@ const Matches: React.FC<MatchesProps> = ({
     logOnce,
   ]);
 
-  let content;
-  if (isCollectibleMatchesRequest && !isAvatarItemLicensingFlagReady) {
-    content = (
-      <div className={classes.loading}>
-        <CircularProgress />
-      </div>
-    );
-  } else if (isCollectibleMatchesRequest && !isAvatarItemLicensingEnabled) {
-    content = null;
-  } else if (
-    candidatesQuery.isPending ||
-    (!isCollectibleMatchesRequest && ipFamiliesReq.isPending)
-  ) {
+  let content: React.ReactElement;
+  if (candidatesQuery.isPending || (!isCollectibleMatchesRequest && ipFamiliesReq.isPending)) {
     content = (
       <div className={classes.loading}>
         <CircularProgress />
@@ -1031,12 +1009,9 @@ const Matches: React.FC<MatchesProps> = ({
             selectedRatings={filters.contentMaturities}
             onFilterChange={handleContentMaturityChange}
           />
-          {isAvatarItemLicensingFlagReady && !isAvatarItemLicensingEnabled && (
-            <div className={classes.filterButtonContainer}>{filterButton}</div>
-          )}
         </div>
       )}
-      {isCollectibleMatchesRequest && isCollectibleMatchesEnabled && (
+      {isCollectibleMatchesRequest && (
         <div className={classes.filtersContainer}>
           <IpFamilyFilterChip
             selectedIpFamilyId={filters.ipFamilyId}

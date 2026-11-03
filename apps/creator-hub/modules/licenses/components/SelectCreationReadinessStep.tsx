@@ -68,7 +68,6 @@ interface SelectCreationReadinessStepProps {
   dateRange?: { startDate: Date | null; endDate: Date | null } | undefined;
   setDateRange: (range: { startDate: Date | null; endDate: Date | null } | undefined) => void;
   licenseType?: LicenseType;
-  enableMarketplaceSalesLicensing?: boolean;
   contentMode?: SelectCreationReadinessContentMode;
   showBackButton?: boolean;
   licenseId?: string;
@@ -95,7 +94,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   dateRange,
   setDateRange,
   licenseType,
-  enableMarketplaceSalesLicensing = false,
   contentMode = 'full',
   showBackButton = true,
   licenseId,
@@ -115,7 +113,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   const revShareOnActivation = getApplyFlowRevShareOnActivation({
     durationType: licenseDuration?.durationType,
     licenseType,
-    enableMarketplaceSalesLicensing,
   });
 
   const { logOnce } = useLicenseManagerLoggerLogOnce();
@@ -287,7 +284,7 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
           flexDirection='column'
           spacing={1}
           data-testid={moderationError ? 'apply-to-license-creator-pitch-error' : undefined}>
-          {licenseType === LicenseType.MarketplaceSale && enableMarketplaceSalesLicensing && (
+          {licenseType === LicenseType.MarketplaceSale && (
             <Grid item paddingBottom={1}>
               <Alert
                 className='width-full'
@@ -373,7 +370,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
           onRevShareTimingChange={handleRevShareTimingChange}
           licenseDuration={licenseDuration}
           licenseType={licenseType}
-          enableMarketplaceSalesLicensing={enableMarketplaceSalesLicensing}
           control={control}
           trigger={trigger}
         />

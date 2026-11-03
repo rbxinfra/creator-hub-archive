@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Button, Skeleton } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import CellError from '../../../components/error/CellError';
 import { CollectibleItemTile } from '../../components/CollectibleItemTile';
 import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
@@ -27,11 +25,6 @@ const CollectibleMatchesGrid = ({
   selectedMatchId,
 }: CollectibleMatchesGridProps) => {
   const { translate } = useTranslation();
-  const { ready: isAvatarItemLicensingFlagReady, value: isAvatarItemLicensingEnabled } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
-  const isCollectibleMatchesEnabled =
-    isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled;
   const { allAgreementCandidates, fetchNextPage, hasNextPage, isFetchingNextPage } = dataReq;
   const collectibleItemIds = useMemo(
     () => [
@@ -43,13 +36,7 @@ const CollectibleMatchesGrid = ({
     ],
     [allAgreementCandidates],
   );
-  const itemDetailsQuery = useCollectibleMatchItemDetails(
-    isCollectibleMatchesEnabled ? collectibleItemIds : [],
-  );
-
-  if (!isCollectibleMatchesEnabled) {
-    return null;
-  }
+  const itemDetailsQuery = useCollectibleMatchItemDetails(collectibleItemIds);
 
   let items;
   if (collectibleItemIds.length > 0 && itemDetailsQuery.isPending) {

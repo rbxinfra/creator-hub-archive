@@ -44,8 +44,6 @@ function mapLicenseResponseToFormDefaults(license: LicenseResponse): LicenseForm
     monitorType: shouldRevShareOnActivation({
       durationType,
       licenseType,
-      enableCollaborationLicensing: true,
-      enableMarketplaceSalesLicensing: true,
     })
       ? MonitorType.MonitorAndRevshare
       : license.enableMonetization

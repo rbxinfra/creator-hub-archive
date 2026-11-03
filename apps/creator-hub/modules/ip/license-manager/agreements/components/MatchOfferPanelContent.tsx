@@ -12,7 +12,6 @@ import {
   type LicenseResponse,
   type ModerationResponse,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { Button, Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -24,7 +23,6 @@ import {
   Alert,
   FormHelperText,
 } from '@rbx/ui';
-import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { getResponseFromError } from '@modules/clients/utils';
@@ -248,9 +246,6 @@ const MatchOfferPanelContent = ({
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const { ready: isAvatarItemLicensingFlagReady, value: isAvatarItemLicensingEnabled } = useFlag(
-    isAvatarItemLicensingEnabledFlag,
-  );
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
   const panelOpenedAtRef = useRef(Date.now());
@@ -627,16 +622,14 @@ const MatchOfferPanelContent = ({
 
   const noLicensesDescriptionContent =
     noLicensesDescription ??
-    (isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled
-      ? tPendingTranslation(
-          'In order to send license offers, you need to create at least one perpetual, full game license for this IP Family.',
-          'Empty-state description when a rights holder has no perpetual full-game license available for a Universe match offer.',
-          translationKey(
-            'Description.NoPerpetualFullGameLicensesForIpFamily',
-            TranslationNamespace.AgreementsManager,
-          ),
-        )
-      : translate('Description.NoPerpetualLicensesForIpFamily'));
+    tPendingTranslation(
+      'In order to send license offers, you need to create at least one perpetual, full game license for this IP Family.',
+      'Empty-state description when a rights holder has no perpetual full-game license available for a Universe match offer.',
+      translationKey(
+        'Description.NoPerpetualFullGameLicensesForIpFamily',
+        TranslationNamespace.AgreementsManager,
+      ),
+    );
 
   if (!eligibleLicenses || eligibleLicenses.length === 0) {
     return (

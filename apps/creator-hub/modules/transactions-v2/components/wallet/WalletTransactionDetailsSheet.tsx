@@ -258,7 +258,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { movementLabel, statusLabel } = useWalletTransactionLabels();
+  const { transactionTypeLabel, statusLabel } = useWalletTransactionLabels();
   const sourceLabel = useTransactionSourceLabel();
   const earningsSummaryId = useId();
   const retryLabel = tPendingTranslation(
@@ -346,7 +346,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               'Wallet transaction type label',
               translationKey('Label.Type', TranslationNamespace.Wallet),
             )}>
-            {movementLabel(transaction.movementType)}
+            {transactionTypeLabel(transaction)}
           </TransactionDetailRow>
           <TransactionDetailRow
             labelTone='default'
@@ -588,7 +588,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
                   key={recent.id}
                   transaction={recent}
                   locale={activeLocale}
-                  label={movementLabel(recent.movementType)}
+                  label={transactionTypeLabel(recent)}
                 />
               ))}
             </div>
