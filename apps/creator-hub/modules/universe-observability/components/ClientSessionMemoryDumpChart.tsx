@@ -11,7 +11,6 @@ import type {
 import {
   ChartAbnormalStatus,
   ChartStyleMode,
-  EmptyChart,
   SingleChartCardContainer,
   TreemapChart,
 } from '@rbx/analytics-ui';
@@ -120,20 +119,14 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
       headerActions={isStale ? <ClientSessionDumpLoadingIndicator /> : undefined}
       titleLabel={titleLabel}>
       <div aria-busy={isStale} className={isStale ? STALE_DUMP_CLASS_NAME : FRESH_DUMP_CLASS_NAME}>
-        {/* The treemap does not clear itself in an abnormal state the way series charts do, so an
-            empty chart holds the card's height under the placeholder instead. */}
-        {abnormalState ? (
-          <EmptyChart height={CARD_GRID_CARD_CONTENT_HEIGHT_PX} />
-        ) : (
-          <TreemapChart
-            chartStyleMode={ChartStyleMode.Normal}
-            data={data}
-            formatDataLabel={formatDataLabel}
-            height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
-            rootName={memorySnapshotLabel}
-            tooltipFormatter={formatTooltip}
-          />
-        )}
+        <TreemapChart
+          chartStyleMode={ChartStyleMode.Normal}
+          data={data}
+          formatDataLabel={formatDataLabel}
+          height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
+          rootName={memorySnapshotLabel}
+          tooltipFormatter={formatTooltip}
+        />
       </div>
     </SingleChartCardContainer>
   );

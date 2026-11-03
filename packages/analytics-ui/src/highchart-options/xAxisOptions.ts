@@ -17,6 +17,13 @@ export type AxisType =
 
 export type XAxisFormatter = ({ value }: { value: string | number }) => string;
 
+// `chart.update` merges into the axis' previous options, so bounds must be cleared with `null`
+// rather than left out, or the axis keeps the old ones and still draws without data.
+const getXAxisBoundsOptions = (
+  xAxisBounds: [number, number] | undefined,
+): Pick<XAxisOptions, 'min' | 'max'> =>
+  xAxisBounds ? { min: xAxisBounds[0], max: xAxisBounds[1] } : { min: null, max: null };
+
 export const useLineChartXAxisOptions = ({
   xAxisFormatter: givenXAxisFormatter,
   axisType,
@@ -47,7 +54,7 @@ export const useLineChartXAxisOptions = ({
       tickLength: 0,
       width: '100%',
       plotBands: plotBandsOptions,
-      ...(xAxisBounds ? { min: xAxisBounds[0], max: xAxisBounds[1] } : {}),
+      ...getXAxisBoundsOptions(xAxisBounds),
     };
 
     switch (type) {
@@ -133,7 +140,7 @@ export const useColumnChartXAxisOptions = ({
         formatter: xAxisFormatter,
       },
       plotBands: plotBandsOptions,
-      ...(xAxisBounds ? { min: xAxisBounds[0], max: xAxisBounds[1] } : {}),
+      ...getXAxisBoundsOptions(xAxisBounds),
     };
 
     switch (type) {

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import type { Options, SeriesTreemapOptions } from 'highcharts';
+import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type { DataLabelsFormatter } from './formatters/dataLabelsFormatters';
 import GenericSeriesChart from './GenericSeriesChart';
 import { useTreemapBreadcrumbOptions } from './highchart-options/breadcrumbsOptions';
@@ -59,8 +60,12 @@ const TreemapChart = ({
   const tooltipOptions = useTreemapTooltipOptions(tooltipFormatter);
   const colorAxisOptions = useTreemapColorAxisOptions();
   const breadcrumbOptions = useTreemapBreadcrumbOptions();
+  const isChartInAbnormalState = useChartIsInAbnormalState();
 
   const series: SeriesTreemapOptions[] = useMemo(() => {
+    if (isChartInAbnormalState) {
+      return [];
+    }
     const {
       data: seriesData,
       rootId,
@@ -81,7 +86,14 @@ const TreemapChart = ({
         breadcrumbs: breadcrumbOptions,
       },
     ];
-  }, [data, minDisplayPercentage, rootNameProp, colorBySiblingProportion, breadcrumbOptions]);
+  }, [
+    isChartInAbnormalState,
+    data,
+    minDisplayPercentage,
+    rootNameProp,
+    colorBySiblingProportion,
+    breadcrumbOptions,
+  ]);
 
   const plotOptions = useTreemapPlotOptions({ formatDataLabel, onRootNodeChanged });
 
