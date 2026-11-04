@@ -803,16 +803,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorCreationsFlags.isMomentsPostCreationEnabled,
-      metadata: {
-        namespace: 'creator-creations',
-        name: 'isMomentsPostCreationEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: creatorCreationsFlags.isMomentsModeratedTabEnabled,
       metadata: {
         namespace: 'creator-creations',

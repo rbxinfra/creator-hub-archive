@@ -1,8 +1,5 @@
 import { md5 } from 'js-md5';
-import type {
-  ContentCapturesSharedModelsMomentPublishData as MomentPublishData,
-  ContentCapturesApiModelsResponsePresignedUploadUrl as PresignedUploadUrl,
-} from '@rbx/client-content-captures-api/v1';
+import type { ContentCapturesApiModelsResponsePresignedUploadUrl as PresignedUploadUrl } from '@rbx/client-content-captures-api/v1';
 import type { Locale } from '@rbx/intl';
 import contentCapturesApiClient from '@modules/clients/contentCapturesApi';
 import type { DraftMomentCreation } from '../types/MomentCreation';
@@ -16,11 +13,6 @@ export type PublishMomentRequest = {
   displayName: string;
   uiLocale?: Locale | null;
   sendVideoContentLanguage?: boolean;
-  /**
-   * Publish the moment as a Post asset via the content-captures create-post/complete-post
-   * two-step flow instead of the legacy single create-influencer-moment-from-video call.
-   */
-  usePostCreation?: boolean;
 };
 
 export type PublishMomentResult = {
@@ -46,28 +38,6 @@ function resolveVideoContentType(file: File): string {
   }
 
   return file.name.toLowerCase().endsWith('.mov') ? QUICKTIME_CONTENT_TYPE : MP4_CONTENT_TYPE;
-}
-
-function buildMomentPublishData(
-  moment: DraftMomentCreation,
-  durationSeconds: number,
-): MomentPublishData {
-  return {
-    metadata: {
-      captureType: 'Video',
-      description: moment.description,
-      universeId: moment.experienceId,
-      placeId: moment.rootPlaceId,
-      assetTotalDuration: durationSeconds,
-      edits: {},
-    },
-    feedRegistrationInfo: {
-      contentType: 'moment',
-      duration: durationSeconds,
-      attributes: [],
-      customTags: [],
-    },
-  };
 }
 
 /** Ordered chunk sizes the video is split into for the multipart upload. */
@@ -157,47 +127,7 @@ async function uploadVideoChunks(
 }
 
 /**
- * Legacy single-call publish: uploads the video server-side via
- * create-influencer-moment-from-video. Retained behind the `usePostCreation` flag until the
- * create-post/complete-post rollout completes.
- */
-async function publishMomentViaInfluencerEndpoint({
-  moment,
-  file,
-  displayName,
-  uiLocale,
-  sendVideoContentLanguage = true,
-}: PublishMomentRequest): Promise<PublishMomentResult> {
-  const durationSeconds = await getVideoDurationSeconds(file);
-  const momentPublishData = buildMomentPublishData(moment, durationSeconds);
-
-  const response = await contentCapturesApiClient.contentCapturesCreateInfluencerMomentFromVideo({
-    files: [file],
-    name: displayName,
-    description: moment.description,
-    universeId: moment.experienceId,
-    momentPublishData: JSON.stringify(momentPublishData),
-    ...(sendVideoContentLanguage
-      ? {
-          videoContentLanguage: toVideoContentLanguage(
-            resolveMomentPublishLocale(moment, uiLocale),
-          ),
-        }
-      : {}),
-  });
-
-  const operationId = response.operationId;
-  if (operationId == null || operationId === '') {
-    throw new Error('Publish operation id is missing from the response');
-  }
-
-  return {
-    operationId,
-  };
-}
-
-/**
- * New two-step publish: create-post initializes the Post and returns pre-signed upload targets,
+ * Two-step publish: create-post initializes the Post and returns pre-signed upload targets,
  * the client uploads the video bytes to S3, then complete-post finalizes the upload. The moment is
  * created as a Post asset instead of a datastore record.
  */
@@ -295,7 +225,5 @@ export async function publishMoment(request: PublishMomentRequest): Promise<Publ
     throw new Error('Moment video file must not be empty');
   }
 
-  return request.usePostCreation
-    ? publishMomentAsPost(request)
-    : publishMomentViaInfluencerEndpoint(request);
+  return publishMomentAsPost(request);
 }

@@ -37,11 +37,6 @@ export const isMomentsShareLinkEnabled = defineFlag({
     name: 'isMomentsShareLinkEnabled',
     defaultValue: false,
   });
-export const isMomentsPostCreationEnabled = defineFlag({
-    namespace: 'creator-creations',
-    name: 'isMomentsPostCreationEnabled',
-    defaultValue: false,
-  });
 export const isMomentsModeratedTabEnabled = defineFlag({
     namespace: 'creator-creations',
     name: 'isMomentsModeratedTabEnabled',
