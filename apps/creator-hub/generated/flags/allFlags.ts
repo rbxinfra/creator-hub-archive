@@ -333,6 +333,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentSuitabilityFlags.enableStudioQuestionnaireV2,
+      metadata: {
+        namespace: 'content-suitability',
+        name: 'enableStudioQuestionnaireV2',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.analyticsChartLoadEventstreamEnabled,
       metadata: {
         namespace: 'creator-analytics',

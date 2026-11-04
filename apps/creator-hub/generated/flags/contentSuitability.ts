@@ -17,3 +17,8 @@ export const enableProposedIarcQuestionnaire = defineFlag({
     name: 'enableProposedIarcQuestionnaire',
     defaultValue: false,
   });
+export const enableStudioQuestionnaireV2 = defineFlag({
+    namespace: 'content-suitability',
+    name: 'enableStudioQuestionnaireV2',
+    defaultValue: false,
+  });
