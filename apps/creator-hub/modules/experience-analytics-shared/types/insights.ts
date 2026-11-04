@@ -121,8 +121,15 @@ export type AssistantReportCardSpec<
   type: T;
 };
 
-export type SummaryReportCardSpec = AssistantReportCardSpec<InsightTypeV2.SummaryReport>;
-export type SummaryReport7DaysCardSpec = AssistantReportCardSpec<InsightTypeV2.SummaryReport7Days>;
+type SummaryReportMetricChanges = {
+  revenuePercentChange?: number;
+  dauPercentChange?: number;
+};
+
+export type SummaryReportCardSpec = AssistantReportCardSpec<InsightTypeV2.SummaryReport> &
+  SummaryReportMetricChanges;
+export type SummaryReport7DaysCardSpec = AssistantReportCardSpec<InsightTypeV2.SummaryReport7Days> &
+  SummaryReportMetricChanges;
 export type FeedbackReportCardSpec = AssistantReportCardSpec<
   InsightTypeV2.PlayerFeedbackReport7Days | InsightTypeV2.PlayerFeedbackReport28Days
 >;

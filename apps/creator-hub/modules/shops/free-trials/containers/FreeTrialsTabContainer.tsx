@@ -9,6 +9,7 @@ import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllP
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
 import FreeTrialsTable from '../components/FreeTrialsTable';
+import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
 
 type Props = {
   universeId: number;
@@ -56,6 +57,7 @@ function FreeTrialsTabContainer({ universeId }: Props) {
 
   return (
     <div className='flex flex-col gap-xlarge'>
+      <FreeTrialTopBarChipToggle universeId={universeId} />
       <FreeTrialsAnalyticsSummary universeId={universeId} />
       <FreeTrialsTable universeId={universeId} passes={passes} />
     </div>

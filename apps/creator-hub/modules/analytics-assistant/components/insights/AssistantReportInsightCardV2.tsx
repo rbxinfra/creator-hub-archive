@@ -13,7 +13,6 @@ import {
   BoltIcon,
 } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { formatDateRange } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpressionObserver';
 import { analyticsAssistantNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import useLocale from '@modules/charts-generic/context/useLocale';
@@ -26,16 +25,16 @@ import type {
   SummaryReportCardSpec,
 } from '@modules/experience-analytics-shared/types/insights';
 import InsightActionMenu from '@modules/experience-analytics/components/insights/InsightActionMenu';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSnoozeInsight } from '@modules/react-query/universeAnalyticsInsights';
-import AssistantSummaryDisplayConfigs from '../../constants/AssistantSummaryDisplayConfigs';
 import {
   AssistantClickEventName,
   logAssistantEvent,
   AssistantImpressionEventName,
 } from '../../utils/AssistantLogger';
+import getAssistantReportTitle from '../../utils/getAssistantReportTitle';
 import useAssistantCardStyles from '../AssistantCard.styles';
 import MDX from '../markdown/MDX';
 
@@ -83,15 +82,12 @@ const AssistantReportInsightCardV2: React.FC<{
     });
   }, [snoozeInsight, unifiedLogger, universeId, spec.type]);
   const { translate } = useRAQIV2TranslationDependencies();
-  const { insight, summary } = AssistantSummaryDisplayConfigs[spec.type];
   const { reportSummary, newSignalCount } = spec;
 
-  const titleKey = useMemo(() => {
-    if (insight) {
-      return insight.titleKey;
-    }
-    return summary.titleKey;
-  }, [insight, summary]);
+  const title = useMemo(
+    () => getAssistantReportTitle(spec, locale, translate),
+    [spec, locale, translate],
+  );
 
   const href = useMemo(
     () =>
@@ -173,16 +169,7 @@ const AssistantReportInsightCardV2: React.FC<{
           <Flex justifyContent='space-between' alignItems='center'>
             <Grid container alignItems='inherit' direction='row'>
               <Typography variant='h6' color='primary' className={titleItem}>
-                {translate(titleKey, {
-                  dateRange: formatDateRange(
-                    locale,
-                    spec.startDate,
-                    spec.endDate,
-                    'UTC',
-                    true,
-                    true,
-                  ),
-                })}
+                {title}
               </Typography>
               {adornment}
             </Grid>

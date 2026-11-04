@@ -13,6 +13,9 @@ export const MAX_SHOP_CATEGORIES = 15;
 // Name of the global shop icon "entry point" in the shops platform
 export const GLOBAL_ICON_ENTRY_POINT_NAME = 'InExperienceGlobalIconEnabled';
 
+// Name of the free trial top bar chip notification setting in the shops platform
+export const FREE_TRIAL_TOP_BAR_CHIP_NOTIFICATION_NAME = 'FreeTrialTopBarChip';
+
 /**
  * Query parameter set when navigating from the item catalog to an item's
  * configure page, so a "Back to Shop" backlink is rendered.

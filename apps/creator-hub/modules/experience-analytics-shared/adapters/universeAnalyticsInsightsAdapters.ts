@@ -1,4 +1,9 @@
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { InsightType, SignalType } from '@rbx/client-universe-analytics-insights/v1';
+import {
+  RAQIV2DateRangeType,
+  RAQIV2Metric,
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-hub-analytics-config';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { Chart, Insight, Recommendation } from '@modules/clients/analytics';
 import { RecommendationType } from '@modules/clients/analytics';
@@ -268,27 +273,29 @@ const validateSummaryReportEvidence = (
   reportSummary: string;
   recommendations: RecommendationType[];
   newSignalCount: number;
+  revenuePercentChange?: number;
+  dauPercentChange?: number;
 } => {
   if (!insightDetail.summaryReportEvidence) {
     throw new Error('GetInsightsResponse with SummaryReport type missing summaryReportEvidence');
   }
 
   if (
-    insightDetail.insightType !== InsightTypeV2.SummaryReport &&
-    insightDetail.insightType !== InsightTypeV2.SummaryReport7Days
+    insightDetail.insightType !== InsightType.SummaryReport &&
+    insightDetail.insightType !== InsightType.SummaryReport7Days
   ) {
     throw new Error('GetInsightsResponse with SummaryReport type has invalid insightType');
   }
 
   const evidence = insightDetail.summaryReportEvidence;
-  const signals = evidence.signals || [];
+  const signals = evidence.signals ?? [];
 
   if (signals.length === 0) {
     throw new Error('SummaryReport evidence missing signals data');
   }
 
   const insightType =
-    insightDetail.insightType === InsightTypeV2.SummaryReport
+    insightDetail.insightType === InsightType.SummaryReport
       ? InsightTypeV2.SummaryReport
       : InsightTypeV2.SummaryReport7Days;
 
@@ -311,12 +318,45 @@ const validateSummaryReportEvidence = (
     return total + (section.metadata?.newSignalCount ?? 0);
   }, 0);
 
-  return { startDate, endDate, reportSummary, recommendations, newSignalCount };
+  const getMetricChange = (metric: RAQIV2Metric): number | undefined => {
+    // Only use overall KPI changes covering this report's full period. The API
+    // stores percentChange as a ratio (e.g. -0.07 represents -7%).
+    const signal = insightDetail.summaryReportEvidence?.signals?.find(
+      (candidate) =>
+        candidate.metric === metric &&
+        candidate.signalType === SignalType.KpiChange &&
+        Date.parse(candidate.startUtcTime ?? '') === startDate.getTime() &&
+        Date.parse(candidate.endUtcTime ?? '') === endDate.getTime() &&
+        !candidate.kpiChange?.breakdowns?.length &&
+        !candidate.kpiChange?.filters?.length &&
+        !candidate.kpiChange?.impactOverallDimensions?.length &&
+        candidate.kpiChange?.previousValue !== 0 &&
+        Number.isFinite(candidate.kpiChange?.percentChange),
+    );
+    return signal?.kpiChange?.percentChange;
+  };
+
+  return {
+    startDate,
+    endDate,
+    reportSummary,
+    recommendations,
+    newSignalCount,
+    revenuePercentChange: getMetricChange(RAQIV2Metric.DailyRevenue),
+    dauPercentChange: getMetricChange(RAQIV2Metric.DailyActiveUsers),
+  };
 };
 
 export const adaptSummaryReport = (insightDetail: Insight): SummaryReportCardSpec => {
-  const { startDate, endDate, reportSummary, recommendations, newSignalCount } =
-    validateSummaryReportEvidence(insightDetail);
+  const {
+    startDate,
+    endDate,
+    reportSummary,
+    recommendations,
+    newSignalCount,
+    revenuePercentChange,
+    dauPercentChange,
+  } = validateSummaryReportEvidence(insightDetail);
 
   return {
     type: InsightTypeV2.SummaryReport,
@@ -325,6 +365,8 @@ export const adaptSummaryReport = (insightDetail: Insight): SummaryReportCardSpe
     reportSummary,
     recommendations,
     newSignalCount,
+    revenuePercentChange,
+    dauPercentChange,
     // Only the fields above are used. The rest defined here are meaningless, only populated to comply to type.
     ...adaptGeneralInsightField(insightDetail),
     chartKey: RAQIV2PredefinedChartKey.AcquisitionHomeRecommendationQualifiedPTR,
@@ -348,8 +390,15 @@ export const adaptSummaryReport = (insightDetail: Insight): SummaryReportCardSpe
 };
 
 export const adaptSummaryReport7Days = (insightDetail: Insight): SummaryReport7DaysCardSpec => {
-  const { startDate, endDate, reportSummary, recommendations, newSignalCount } =
-    validateSummaryReportEvidence(insightDetail);
+  const {
+    startDate,
+    endDate,
+    reportSummary,
+    recommendations,
+    newSignalCount,
+    revenuePercentChange,
+    dauPercentChange,
+  } = validateSummaryReportEvidence(insightDetail);
 
   return {
     type: InsightTypeV2.SummaryReport7Days,
@@ -358,6 +407,8 @@ export const adaptSummaryReport7Days = (insightDetail: Insight): SummaryReport7D
     reportSummary,
     recommendations,
     newSignalCount,
+    revenuePercentChange,
+    dauPercentChange,
     // Only the fields above are used. The rest defined here are meaningless, only populated to comply to type.
     ...adaptGeneralInsightField(insightDetail),
     chartKey: RAQIV2PredefinedChartKey.AcquisitionHomeRecommendationQualifiedPTR,
