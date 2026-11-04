@@ -12,6 +12,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import HighlightingCodeBlock, {
   HighlightingCodeBlockLanguage,
 } from '@modules/charts-generic/components/HighlightingCodeBlock/HighlightingCodeBlock';
+import { AnalyticsFormPageLayout } from '@modules/charts-generic/layout/AnalyticsFormPageLayout';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import generateJourneySnippet from '../generateJourneySnippet';
@@ -23,6 +24,22 @@ enum JourneyStep {
   Configure = 0,
   AddToCode = 1,
 }
+
+type JourneyDoneActionProps = {
+  container: HTMLElement;
+  label: string;
+  onDone: () => void;
+};
+
+// Portals are calls, so rendering one directly beside other children looks like bare text to
+// rbx/no-unwrapped-react-text. A component return keeps the portal out of that child list.
+const JourneyDoneAction: FC<JourneyDoneActionProps> = ({ container, label, onDone }) =>
+  createPortal(
+    <Button type='button' variant='Emphasis' size='Medium' onClick={onDone}>
+      {label}
+    </Button>,
+    container,
+  );
 
 export type JourneyConfigWizardProps = {
   universeId: number;
@@ -118,7 +135,7 @@ const JourneyConfigWizard: FC<JourneyConfigWizardProps> = ({
         />
       )}
 
-      <div className='width-full [max-width:720px]'>
+      <AnalyticsFormPageLayout>
         <div className='margin-bottom-medium'>
           <Stepper steps={steps} currentStepIndex={activeStep} size='Medium' showDescription />
         </div>
@@ -176,20 +193,20 @@ const JourneyConfigWizard: FC<JourneyConfigWizardProps> = ({
               </Button>
             </div>
 
-            {actionBarContainer &&
-              createPortal(
-                <Button type='button' variant='Emphasis' size='Medium' onClick={onDone}>
-                  {tPendingTranslation(
-                    'Done',
-                    'Done',
-                    translationKey('Action.Done', TranslationNamespace.Controls),
-                  )}
-                </Button>,
-                actionBarContainer,
-              )}
+            {actionBarContainer !== null && (
+              <JourneyDoneAction
+                container={actionBarContainer}
+                label={tPendingTranslation(
+                  'Done',
+                  'Done',
+                  translationKey('Action.Done', TranslationNamespace.Controls),
+                )}
+                onDone={onDone}
+              />
+            )}
           </div>
         )}
-      </div>
+      </AnalyticsFormPageLayout>
 
       {/* Action bar — pushed to page bottom via margin-top-auto */}
       <div ref={setActionBarContainer} className='padding-y-large margin-top-auto' />

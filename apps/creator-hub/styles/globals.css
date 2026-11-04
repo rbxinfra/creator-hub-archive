@@ -5397,6 +5397,9 @@
 .\[grid-column\:2\] {
   grid-column: 2;
 }
+.\[grid-column\:span_12\] {
+  grid-column: span 12;
+}
 .\[grid-row\:1\] {
   grid-row: 1;
 }
@@ -5432,6 +5435,9 @@
 }
 .\[grid-template-columns\:minmax\(320px\2c 1fr\)_minmax\(0\2c min\(571px\2c 48\%\)\)\] {
   grid-template-columns: minmax(320px,1fr) minmax(0,min(571px, 48%));
+}
+.\[grid-template-columns\:repeat\(12\2c minmax\(0\2c 1fr\)\)\] {
+  grid-template-columns: repeat(12,minmax(0,1fr));
 }
 .\[grid-template-columns\:repeat\(2\2c minmax\(0\2c 1fr\)\)\] {
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -5733,9 +5739,6 @@
 }
 .\[max-width\:643px\] {
   max-width: 643px;
-}
-.\[max-width\:720px\] {
-  max-width: 720px;
 }
 .\[max-width\:75px\] {
   max-width: 75px;
@@ -7185,9 +7188,6 @@ html.studio-webview,
   .medium\:width-\[70\%\] {
     width: 70%;
   }
-  .medium\:width-\[75\%\] {
-    width: 75%;
-  }
   .medium\:width-\[90px\] {
     width: 90px;
   }
@@ -7385,6 +7385,9 @@ html.studio-webview,
     font: var(--typography-title-large-font);
     letter-spacing: var(--typography-title-large-letter-spacing);
   }
+  .large\:\[grid-column\:span_8\] {
+    grid-column: span 8;
+  }
   .large\:\[grid-template-columns\:3fr_1fr\] {
     grid-template-columns: 3fr 1fr;
   }
@@ -7411,8 +7414,8 @@ html.studio-webview,
   }
 }
 @media (min-width: 1521px) {
-  .xlarge\:width-\[50\%\] {
-    width: 50%;
+  .xlarge\:\[grid-column\:span_6\] {
+    grid-column: span 6;
   }
   .xlarge\:\[max-width\:calc\(10\/12\*100\%\)\] {
     max-width: calc(10 / 12 * 100%);

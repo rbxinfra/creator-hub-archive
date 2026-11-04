@@ -1,5 +1,6 @@
 export const authorityIDByRegion = {
   Australia: 7,
+  Generic: 6,
 } as const;
 
 // Currently only contains Australia since that's the only region with an effective date planned at the moment,

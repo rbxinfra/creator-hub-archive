@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@rbx/foundation-ui';
-import { useLocalization, useTranslation } from '@rbx/intl';
+import { useTranslation } from '@rbx/intl';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
 import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
 import ContextBanner from '../../components/ContextBanner';
@@ -32,7 +32,7 @@ import { TranslationNamespace } from '../../constants/translationNamespaces';
 import AvailabilityByLocationTable, {
   type AvailabilityByLocationTableRow,
 } from './AvailabilityByLocationTable';
-import { authorityIDToEffectiveDate } from './constants';
+import IarcRatingsTable from './IarcRatingsTable';
 import IarcSummaryTable from './IarcSummaryTable';
 
 export type BadgeStatus = 'NotStarted' | 'Assigned' | 'Pending' | 'Rejected';
@@ -80,7 +80,6 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
   isOverEighteenQuestionnaire,
 }) => {
   const { translate, translateHTML, translateWithNamespace } = useTranslation();
-  const { locale } = useLocalization();
 
   if (isDetailedGuidelinesLoading || isProposedPreviewLoading) {
     return <PageLoading />;
@@ -111,23 +110,17 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
     : detailedDescriptorUsages
         .map((usage) => usage.descriptorDisplayName)
         .filter((name): name is string => Boolean(name));
-  const sortedRatingEntries = robloxProducts
-    .flatMap((product) =>
-      (product.iarcProduct?.ratingList ?? []).map((rating) => ({
-        product,
-        rating,
-      })),
-    )
-    .sort((a, b) =>
-      (a.rating.ratingAuthorityShortText ?? '').localeCompare(
-        b.rating.ratingAuthorityShortText ?? '',
-      ),
-    );
+  const ratingEntries = robloxProducts.flatMap((product) =>
+    (product.iarcProduct?.ratingList ?? []).map((rating) => ({
+      product,
+      rating,
+    })),
+  );
 
   // UCS-2672: publishStatusListData can stay 'assigned' after a game loses its IARC rating.
   // Only show 'Assigned' when there are actual rating entries; preserve Pending/Rejected from parent.
   const iarcBadgeStatus: BadgeStatus =
-    sortedRatingEntries.length > 0
+    ratingEntries.length > 0
       ? 'Assigned'
       : ratingsStatus === 'Assigned'
         ? 'NotStarted'
@@ -163,7 +156,7 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
 
   return (
     <div className='flex flex-col gap-medium'>
-      {isU18 && sortedRatingEntries.length === 0 && (
+      {isU18 && ratingEntries.length === 0 && (
         <ContextBanner
           description={translateWithNamespace(
             TranslationNamespace.DeveloperQuestionnaire,
@@ -275,134 +268,11 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                     {translate('Description.PendingRatingsAutoUpdate')}
                   </Alert>
                 ))}
-              <QuestionnaireTable>
-                <TableHeader>
-                  <TableRow>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Title.Location')}
-                    </QuestionnaireTableHeaderCell>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Label.Rating')}
-                    </QuestionnaireTableHeaderCell>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Label.InteractiveElements')}
-                    </QuestionnaireTableHeaderCell>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Label.IARCDescriptors')}
-                    </QuestionnaireTableHeaderCell>
-                    <QuestionnaireTableHeaderCell>
-                      {translate('Label.RobloxDescriptors')}
-                    </QuestionnaireTableHeaderCell>
-                    {enableProposedIarcQuestionnaire && (
-                      <QuestionnaireTableHeaderCell>
-                        {translate('Label.Status')}
-                      </QuestionnaireTableHeaderCell>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sortedRatingEntries.length > 0 ? (
-                    sortedRatingEntries.map(({ product, rating }) => (
-                      <TableRow
-                        key={`${product.productId ?? ''}-${rating.ratingAuthorityID ?? ''}-${rating.ageRatingID ?? ''}`}>
-                        <QuestionnaireTableCell>
-                          <span className='text-body-medium'>
-                            {rating.localizedRegionText ?? '—'}
-                          </span>
-                        </QuestionnaireTableCell>
-                        <QuestionnaireTableCell>
-                          <div className='flex wrap items-center gap-small'>
-                            {rating.ageRatingIconUrl && (
-                              <img
-                                src={rating.ageRatingIconUrl}
-                                alt={rating.localizedDisplayText ?? ''}
-                                className='height-[32px] width-[32px] radius-small'
-                              />
-                            )}
-                            <span className='text-body-medium'>
-                              {`${rating.localizedDisplayText ?? '—'} (${rating.ratingAuthorityShortText ?? '—'})`}
-                            </span>
-                          </div>
-                        </QuestionnaireTableCell>
-                        <QuestionnaireTableCell>
-                          <div className='flex flex-col'>
-                            {(rating.interactiveElementList ?? [])
-                              .map((el) => el.localizedDisplayText ?? el.interactiveElementText)
-                              .filter(Boolean)
-                              .map((text) => (
-                                <span key={text} className='text-body-medium'>
-                                  {text}
-                                </span>
-                              ))}
-                            {!rating.interactiveElementList?.length && (
-                              <span className='text-body-medium'>—</span>
-                            )}
-                          </div>
-                        </QuestionnaireTableCell>
-                        <QuestionnaireTableCell>
-                          <span className='text-body-medium'>
-                            {rating.descriptorList
-                              ?.map((d) => d.localizedDisplayText ?? d.descriptorText)
-                              .join(', ') ?? '—'}
-                          </span>
-                        </QuestionnaireTableCell>
-                        <QuestionnaireTableCell>
-                          <div className='flex flex-col'>
-                            {robloxDescriptors.map((name) => (
-                              <span key={name} className='text-body-medium'>
-                                {name}
-                              </span>
-                            ))}
-                            {robloxDescriptors.length === 0 && (
-                              <span className='text-body-medium'>—</span>
-                            )}
-                          </div>
-                        </QuestionnaireTableCell>
-                        {enableProposedIarcQuestionnaire && (
-                          <QuestionnaireTableCell>
-                            <span className='text-body-medium'>
-                              {rating.ratingAuthorityID !== undefined &&
-                              authorityIDToEffectiveDate[rating.ratingAuthorityID]
-                                ? translate('Label.EffectiveDate', {
-                                    date: new Intl.DateTimeFormat(locale ?? undefined, {
-                                      month: 'short',
-                                      day: 'numeric',
-                                      year: 'numeric',
-                                      timeZone: 'UTC',
-                                    }).format(authorityIDToEffectiveDate[rating.ratingAuthorityID]),
-                                  })
-                                : translate('Label.DatePending')}
-                            </span>
-                          </QuestionnaireTableCell>
-                        )}
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>—</span>
-                      </QuestionnaireTableCell>
-                      {enableProposedIarcQuestionnaire && (
-                        <QuestionnaireTableCell>
-                          <span className='text-body-medium'>—</span>
-                        </QuestionnaireTableCell>
-                      )}
-                    </TableRow>
-                  )}
-                </TableBody>
-              </QuestionnaireTable>
+              <IarcRatingsTable
+                ratings={ratingEntries}
+                robloxDescriptors={robloxDescriptors}
+                enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
+              />
             </div>
           </AccordionItemContent>
         </AccordionItem>

@@ -5,6 +5,7 @@ import { withTranslation } from '@rbx/intl';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import wellKnownAnalyticsTranslationNamespaces from '@modules/analytics-translations/wellKnownAnalyticsTranslationNamespaces';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { AnalyticsFormPageLayout } from '@modules/charts-generic/layout/AnalyticsFormPageLayout';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { RAQIV2ChartResource } from '@modules/clients/analytics';
 import gameUpdateNotificationsClient from '@modules/clients/gameUpdateNotifications';
@@ -227,39 +228,41 @@ const ExperienceAlertForm: FC<ExperienceAlertFormProps> = ({
             void handleSubmit(handleSubmitWithErrorHandling)(e);
           }}
           noValidate>
-          <div className='width-full padding-large gap-xlarge flex flex-col medium:width-[75%] xlarge:width-[50%]'>
-            <h1 className='margin-none content-emphasis text-heading-medium'>
-              {translate(pageTitleKey)}
-            </h1>
+          <AnalyticsFormPageLayout>
+            <div className='padding-large gap-xlarge flex flex-col'>
+              <h1 className='margin-none content-emphasis text-heading-medium'>
+                {translate(pageTitleKey)}
+              </h1>
 
-            <ExperienceAlertNameDescriptionFields />
+              <ExperienceAlertNameDescriptionFields />
 
-            <div className='gap-medium flex flex-row items-start'>
-              <div className='grow'>
-                <ExperienceAlertMetricField />
+              <div className='gap-medium flex flex-row items-start'>
+                <div className='grow'>
+                  <ExperienceAlertMetricField />
+                </div>
+                <ViewMetricInExploreModeButton universeId={resource.id} />
               </div>
-              <ViewMetricInExploreModeButton universeId={resource.id} />
+
+              <ExperienceAlertGranularityField metric={metric} />
+
+              <ExperienceAlertConditionFields metric={metric} />
+
+              <ExperienceAlertFilterRows metric={metric} resource={resource} />
+
+              <ExperienceAlertBreakdownFields metric={metric} resource={resource} />
+
+              <ExperienceAlertOccurrencesField />
+
+              <ExperienceAlertSeverityFields />
+
+              <div className='text-label-large margin-top-small'>
+                {translate(
+                  translationKey('Label.WhoToNotify', TranslationNamespace.ExperienceAlerts),
+                )}
+              </div>
+              <ExperienceAlertWebhookField universeId={resource.id} />
             </div>
-
-            <ExperienceAlertGranularityField metric={metric} />
-
-            <ExperienceAlertConditionFields metric={metric} />
-
-            <ExperienceAlertFilterRows metric={metric} resource={resource} />
-
-            <ExperienceAlertBreakdownFields metric={metric} resource={resource} />
-
-            <ExperienceAlertOccurrencesField />
-
-            <ExperienceAlertSeverityFields />
-
-            <div className='text-label-large margin-top-small'>
-              {translate(
-                translationKey('Label.WhoToNotify', TranslationNamespace.ExperienceAlerts),
-              )}
-            </div>
-            <ExperienceAlertWebhookField universeId={resource.id} />
-          </div>
+          </AnalyticsFormPageLayout>
 
           <div className='width-full margin-top-large shrink-0'>
             <Divider variant='Standard' />

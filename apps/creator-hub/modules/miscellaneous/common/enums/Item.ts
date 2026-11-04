@@ -19,6 +19,7 @@ enum Item {
   Look = 'Look',
   Alert = 'Alert',
   Journey = 'Journey',
+  DataCapture = 'DataCapture',
 }
 
 const itemValues = Object.values<string>(Item);

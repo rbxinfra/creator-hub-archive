@@ -164,10 +164,11 @@ export default function useNavigationItemGroupState() {
     if (pathname.includes(BreadcrumbItemType.AvatarCreationTokens)) {
       return Item.AvatarCreationToken;
     }
-    // Journeys are nested under the experience URL, so they also need to be
-    // checked before experiences.
     if (pathname.includes(itemTypeToPath[Item.Journey])) {
       return Item.Journey;
+    }
+    if (pathname.includes(itemTypeToPath[Item.DataCapture])) {
+      return Item.DataCapture;
     }
     if (pathname.includes(BreadcrumbItemType.Experiences)) {
       return Item.Game;
