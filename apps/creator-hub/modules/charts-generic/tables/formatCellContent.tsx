@@ -68,10 +68,22 @@ const formatCellContent = <
       );
     case ColumnType.Text: {
       const displayValue = cellValue.highlightedValue ?? cellValue.value;
-      if (containsHighlightTags(displayValue)) {
-        return <HighlightedTagText text={displayValue} />;
+      const textNode = containsHighlightTags(displayValue) ? (
+        <HighlightedTagText text={displayValue} />
+      ) : (
+        displayValue
+      );
+      if (cellValue.hoverSubText) {
+        return (
+          <div>
+            <div>{textNode}</div>
+            <div data-row-hover-reveal className='text-body-small content-muted'>
+              {cellValue.hoverSubText}
+            </div>
+          </div>
+        );
       }
-      return displayValue;
+      return textNode;
     }
     case ColumnType.Number: {
       const { value, comparisonChipSpec } = cellValue;

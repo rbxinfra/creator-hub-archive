@@ -120,12 +120,27 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
       );
     }
 
-    return (
+    const align = config.columnAlignment ?? ColumnTypeToAlign[config.columnType];
+    const titleContent = (
       <GenericCellContentWithTooltip
         content={resolveTableColumnTitle(translate, titleKey, titleOverride)}
         tooltip={config.tooltipKey ? translate(config.tooltipKey) : undefined}
-        align={config.columnAlignment ?? ColumnTypeToAlign[config.columnType]}
+        align={align}
       />
+    );
+    if (!config.subtitle) {
+      return titleContent;
+    }
+    return (
+      <div>
+        {titleContent}
+        <div
+          className='text-body-small content-muted'
+          style={{ textAlign: align === 'inherit' ? undefined : align }}
+          data-testid={`${config.columnKey}-header-subtitle`}>
+          {config.subtitle}
+        </div>
+      </div>
     );
   }, [config, translate]);
 

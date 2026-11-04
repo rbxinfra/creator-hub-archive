@@ -186,14 +186,23 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   const totals = useVirtualTransactionTotals(totalsParams, {
     enabled: searchEnabled && snapshotTime !== undefined,
   });
+  const selectedIssuedAt = selectedTransaction?.issuedAt;
   const detailParams = useMemo(
     () => ({
       holderType,
       holderId,
       transactionId: selectedTransaction?.id ?? '',
       ...(!isWalletPayoutView && snapshotTime !== undefined ? { asOfTime: snapshotTime } : {}),
+      ...(selectedIssuedAt === undefined ? {} : { issuedAt: new Date(selectedIssuedAt) }),
     }),
-    [holderId, holderType, isWalletPayoutView, selectedTransaction?.id, snapshotTime],
+    [
+      holderId,
+      holderType,
+      isWalletPayoutView,
+      selectedIssuedAt,
+      selectedTransaction?.id,
+      snapshotTime,
+    ],
   );
   const detail = useVirtualTransactionDetail(detailParams, {
     enabled:

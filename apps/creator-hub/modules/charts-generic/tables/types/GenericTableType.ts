@@ -77,6 +77,8 @@ type TextCellType = BaseCellType & {
   fontFamily?: string;
   /** When true, limit text content to one line with trailing ellipsis */
   truncated?: boolean;
+  /** Secondary line under the text that only becomes visible while the row is hovered or focused. */
+  hoverSubText?: string;
 };
 
 type BoldTextCellType = BaseCellType & {

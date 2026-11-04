@@ -54,6 +54,7 @@ import {
   resultsMetricLabel,
   resultsMetricRaqiMetric,
 } from '../utils/resultsMetric';
+import { isPayingUsersSampleSize } from '../utils/sampleSize';
 import ConfidenceIntervalDialog, {
   type ConfidenceIntervalDialogContentProps,
 } from './ConfidenceIntervalDialog';
@@ -102,6 +103,13 @@ type ExperimentMetricsResultTableProps = {
    * the RAQI response (`MetricResultType` breakdown) instead of the results API.
    */
   useV2Metrics?: boolean;
+  /** Users enrolled in each variant, keyed by variant label. Shown under the variant's column header. */
+  variantSampleSizes?: Map<string, number>;
+  /**
+   * Users each metric's result is based on, keyed by the stable results-metric key
+   * (see `resultsMetricKey`). Shown under the metric's name while its row is hovered.
+   */
+  metricSampleSizes?: Map<string, number>;
 };
 
 const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
@@ -118,12 +126,24 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   isSRMDetected,
   isEarlyHarmAnalysisPeriod = false,
   useV2Metrics = false,
+  variantSampleSizes,
+  metricSampleSizes,
 }) => {
   const {
     classes: { tooltipIcon },
   } = useStyles();
   const locale = useLocale();
   const { translate } = useTranslationWrapper(useTranslation());
+
+  const formatSampleSize = useCallback(
+    (count: number) =>
+      formatNumberWithSpec(
+        count,
+        { abbreviate: false, numberFormatOptions: { maximumFractionDigits: 0 } },
+        { locale, translate },
+      ),
+    [locale, translate],
+  );
 
   const baselineVariant = useMemo(
     () => orderedExperimentVariants.find((v) => v.isBaseline),
@@ -200,22 +220,36 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           TranslationNamespace.UniverseConfigAndExperimentation,
         ),
         titleOverride: undefined,
+        subtitle: undefined,
         columnType: isEarlyHarmAnalysisPeriod ? ColumnType.TextWithTooltip : ColumnType.Text,
         endAdormentColumnKeyInCompactView: ActionColumnKey,
         columnAlignment: undefined,
       },
-      ...orderedExperimentVariants.map(({ variantId, label }) => ({
-        columnKey: variantId,
-        columnTitleKey: translationKey(
-          'Title.Column.Metric',
-          TranslationNamespace.UniverseConfigAndExperimentation,
-        ),
-        // use titleOverride if column is a variant
-        titleOverride: label,
-        columnType: ColumnType.Number,
-        endAdormentColumnKeyInCompactView: undefined,
-        columnAlignment: 'right' as const,
-      })),
+      ...orderedExperimentVariants.map(({ variantId, label }) => {
+        const sampleSize = variantSampleSizes?.get(label);
+        return {
+          columnKey: variantId,
+          columnTitleKey: translationKey(
+            'Title.Column.Metric',
+            TranslationNamespace.UniverseConfigAndExperimentation,
+          ),
+          // use titleOverride if column is a variant
+          titleOverride: label,
+          subtitle:
+            sampleSize === undefined
+              ? undefined
+              : translate(
+                  translationKey(
+                    'Label.ExperimentResultTable.VariantEnrolled',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                  { count: formatSampleSize(sampleSize) },
+                ),
+          columnType: ColumnType.Number,
+          endAdormentColumnKeyInCompactView: undefined,
+          columnAlignment: 'right' as const,
+        };
+      }),
       {
         columnKey: ActionColumnKey,
         columnTitleKey: translationKey(
@@ -223,6 +257,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           TranslationNamespace.UniverseConfigAndExperimentation,
         ),
         titleOverride: undefined,
+        subtitle: undefined,
         columnType: ColumnType.Actions,
         endAdormentColumnKeyInCompactView: '',
         columnAlignment: undefined,
@@ -233,6 +268,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       ({
         columnKey,
         titleOverride,
+        subtitle,
         columnTitleKey,
         columnType,
         endAdormentColumnKeyInCompactView,
@@ -241,6 +277,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
         return {
           titleKey: columnTitleKey,
           titleOverride,
+          subtitle,
           columnKey,
           columnType,
           endAdormentColumnKeyInCompactView: endAdormentColumnKeyInCompactView ?? undefined,
@@ -248,7 +285,13 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
         };
       },
     );
-  }, [orderedExperimentVariants, isEarlyHarmAnalysisPeriod]);
+  }, [
+    orderedExperimentVariants,
+    isEarlyHarmAnalysisPeriod,
+    variantSampleSizes,
+    formatSampleSize,
+    translate,
+  ]);
 
   const updateCellValue = useCallback(
     ({
@@ -570,6 +613,28 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
           const metricTitle = metricLabel(resultsMetric);
 
+          // The users this metric's result is based on, shown while the row is hovered.
+          const metricSampleSize = metricSampleSizes?.get(key);
+          let metricSampleSizeText: string | undefined;
+          if (metricSampleSize !== undefined) {
+            const count = formatSampleSize(metricSampleSize);
+            metricSampleSizeText = isPayingUsersSampleSize(resultsMetric)
+              ? translate(
+                  translationKey(
+                    'Label.ExperimentResultTable.MetricPayingUsersSampleSize',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                  { count },
+                )
+              : translate(
+                  translationKey(
+                    'Label.ExperimentResultTable.MetricSampleSize',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                  { count },
+                );
+          }
+
           // A custom metric can legitimately return rows for only some variants
           // (e.g. the tracked event never fired for the baseline), so the
           // baseline cell may be absent — guard the access to avoid crashing the
@@ -677,6 +742,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
               : {
                   type: ColumnType.Text,
                   value: metricTitle,
+                  hoverSubText: metricSampleSizeText,
                 },
           );
 
@@ -718,7 +784,9 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       experimentVariantsResults,
       isEarlyHarmAnalysisPeriod,
       isSRMDetected,
+      formatSampleSize,
       metricLabel,
+      metricSampleSizes,
       metricsByKey,
       metricsSortOrder,
       onViewConfidenceIntervalActionInvoked,

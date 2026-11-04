@@ -1,0 +1,114 @@
+import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
+import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
+import type { ResultsMetric } from './resultsMetric';
+
+/**
+ * Key for the experiment's own sample size (the users each variant's results are
+ * based on), alongside the results-metric keys (see `resultsMetricKey`).
+ */
+export const EXPERIMENT_SAMPLE_SIZE_KEY = 'experiment';
+
+/**
+ * Per-metric sample-size result metrics, which count the users a metric's own
+ * result is based on (for example, only paying users for ARPPU). Both maps are
+ * keyed by the result metric the results table queries for the metric: a metric
+ * with no entry has no sample size to show.
+ */
+const BUILT_IN_SAMPLE_SIZE_METRIC: Partial<Record<ExperimentMetric, RAQIV2Metric>> = {
+  [ExperimentMetric.PlaytimePerUser]: RAQIV2Metric.ExperimentMetricPlaytimePerUserSampleSize,
+  [ExperimentMetric.Day1Retention]: RAQIV2Metric.ExperimentMetricDay1RetentionSampleSize,
+  [ExperimentMetric.Day7Retention]: RAQIV2Metric.ExperimentMetricDay7RetentionSampleSize,
+  [ExperimentMetric.PayerConversionRate]:
+    RAQIV2Metric.ExperimentMetricPayerConversionRateSampleSize,
+  [ExperimentMetric.AverageRevenuePerUser]:
+    RAQIV2Metric.ExperimentMetricAverageRevenuePerUserSampleSize,
+  [ExperimentMetric.AverageRevenuePerPayingUser]:
+    RAQIV2Metric.ExperimentMetricAverageRevenuePerPayingUserSampleSize,
+  [ExperimentMetric.AverageSessionTime]: RAQIV2Metric.ExperimentMetricAverageSessionTimeSampleSize,
+  [ExperimentMetric.AdsPublisherReportingArpu]: RAQIV2Metric.ExperimentMetricAdsArpuSampleSize,
+  [ExperimentMetric.AdsPublisherReportingVideo2DAdsPerDUV]:
+    RAQIV2Metric.ExperimentMetricAdsFrequencySampleSize,
+  [ExperimentMetric.AdsPublisherReportingVideo2DReachRatio]:
+    RAQIV2Metric.ExperimentMetricAdsOptInRateSampleSize,
+  [ExperimentMetric.AdsPublisherReportingVideo2DImpressions]:
+    RAQIV2Metric.ExperimentMetricAdsImpressionsSampleSize,
+  [ExperimentMetric.AdsPublisherReportingVideo2DRevenueRobux]:
+    RAQIV2Metric.ExperimentMetricAdsEarningsSampleSize,
+};
+
+// A custom metric is queried through the result metric of its calculation (see
+// `customMetricCalculationToRAQIV2Metric`); this maps that metric to its counterpart.
+const CUSTOM_SAMPLE_SIZE_METRIC_BY_RESULT_METRIC: Partial<Record<string, RAQIV2Metric>> = {
+  [RAQIV2Metric.ExperimentMetricAverageCustomValue]:
+    RAQIV2Metric.ExperimentMetricAverageCustomValueSampleSize,
+  [RAQIV2Metric.ExperimentMetricAverageCustomValueAllUsers]:
+    RAQIV2Metric.ExperimentMetricAverageCustomValueAllUsersSampleSize,
+  [RAQIV2Metric.ExperimentMetricCustomPenetration]:
+    RAQIV2Metric.ExperimentMetricCustomPenetrationSampleSize,
+  [RAQIV2Metric.ExperimentMetricAverageNetCurrencyDelta]:
+    RAQIV2Metric.ExperimentMetricAverageNetCurrencyDeltaSampleSize,
+  [RAQIV2Metric.ExperimentMetricAverageCurrencySourceDelta]:
+    RAQIV2Metric.ExperimentMetricAverageCurrencySourceDeltaSampleSize,
+  [RAQIV2Metric.ExperimentMetricAverageCurrencySinkDelta]:
+    RAQIV2Metric.ExperimentMetricAverageCurrencySinkDeltaSampleSize,
+  [RAQIV2Metric.ExperimentMetricPerUserFunnelConversion]:
+    RAQIV2Metric.ExperimentMetricPerUserFunnelConversionSampleSize,
+  [RAQIV2Metric.ExperimentMetricPerSessionFunnelConversion]:
+    RAQIV2Metric.ExperimentMetricPerSessionFunnelConversionSampleSize,
+};
+
+/** The sample-size metric for a results metric, or undefined when it has none. */
+export const resultsMetricSampleSizeMetric = (metric: ResultsMetric): RAQIV2Metric | undefined =>
+  metric.type === 'builtIn'
+    ? BUILT_IN_SAMPLE_SIZE_METRIC[metric.metric]
+    : CUSTOM_SAMPLE_SIZE_METRIC_BY_RESULT_METRIC[metric.raqiMetric];
+
+/** Whether a metric's sample size counts only paying users rather than all enrolled users. */
+export const isPayingUsersSampleSize = (metric: ResultsMetric): boolean =>
+  metric.type === 'builtIn' && metric.metric === ExperimentMetric.AverageRevenuePerPayingUser;
+
+const isSampleSizeCount = (value: number | undefined): value is number =>
+  value !== undefined && Number.isFinite(value) && value >= 0;
+
+/**
+ * The sample size of each variant (by variant label) from the experiment sample
+ * size response, which is broken down by `ExperimentVariant`.
+ */
+export const parseVariantSampleSizes = (
+  response: RAQIV2QueryResponses | null | undefined,
+): Map<string, number> => {
+  const sampleSizes = new Map<string, number>();
+  response?.response?.values?.forEach(({ breakdownValue, dataPoints }) => {
+    const label = breakdownValue?.find(
+      ({ dimension }) => dimension === RAQIV2Dimension.ExperimentVariant,
+    )?.value;
+    const count = dataPoints?.[0]?.value;
+    if (label !== undefined && isSampleSizeCount(count)) {
+      sampleSizes.set(label, count);
+    }
+  });
+  return sampleSizes;
+};
+
+/**
+ * A metric's total sample size across variants, or undefined when the response
+ * has none. `experimentMetricKey` picks a custom metric's rows from a response
+ * broken down by `ExperimentMetricKey`; leave it undefined for built-ins.
+ */
+export const parseMetricSampleSize = (
+  response: RAQIV2QueryResponses | null | undefined,
+  experimentMetricKey?: string,
+): number | undefined => {
+  const value = response?.response?.values?.find(
+    ({ breakdownValue }) =>
+      experimentMetricKey === undefined ||
+      breakdownValue?.some(
+        ({ dimension, value: breakdownValueValue }) =>
+          dimension === RAQIV2Dimension.ExperimentMetricKey &&
+          breakdownValueValue === experimentMetricKey,
+      ),
+  );
+  const count = value?.dataPoints?.[0]?.value;
+  return isSampleSizeCount(count) ? count : undefined;
+};

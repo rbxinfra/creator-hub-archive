@@ -56,6 +56,8 @@ export interface ListVirtualTransactionsByFiatParams extends TransactionHolder {
 export interface GetTransactionDetailParams extends TransactionHolder {
   transactionId: string;
   asOfTime?: Date;
+  /** The row's issuedAt from search. Lets the API skip most of a large holder's history. */
+  issuedAt?: Date;
 }
 
 export interface GetFiatTransactionTotalsParams extends TransactionHolder {
@@ -159,11 +161,18 @@ export const listVirtualTransactionsByFiat = async (
   );
 
 export const getVirtualTransactionDetail = async (
-  { holderType, holderId, acceptLanguage, transactionId, asOfTime }: GetTransactionDetailParams,
+  {
+    holderType,
+    holderId,
+    acceptLanguage,
+    transactionId,
+    asOfTime,
+    issuedAt,
+  }: GetTransactionDetailParams,
   signal?: AbortSignal,
 ): Promise<VirtualTransactionDetail> =>
   getTransactionHistoryClient().transactionHistoryGetVirtualTransactionDetails(
-    { holderType, holderId, acceptLanguage, transactionId, asOfTime },
+    { holderType, holderId, acceptLanguage, transactionId, asOfTime, issuedAt },
     requestInit(signal),
   );
 

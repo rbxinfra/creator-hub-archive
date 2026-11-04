@@ -663,6 +663,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isExperimentSampleSizeEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isExperimentSampleSizeEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isExperimentMetricsV2Enabled,
       metadata: {
         namespace: 'creator-analytics',

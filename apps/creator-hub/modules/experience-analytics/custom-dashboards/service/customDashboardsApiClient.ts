@@ -45,7 +45,14 @@ export type WritableDashboardMetadataPatch = Pick<
 
 export type ApiErrorBody = {
   readonly code?: string | number;
+  readonly reason?: string | number;
   readonly message?: string;
+  readonly errors?: ReadonlyArray<{
+    readonly code?: string | number;
+    readonly message?: string;
+    readonly details?: Readonly<Record<string, unknown>>;
+    readonly referenceId?: string;
+  }>;
   readonly error?: {
     readonly code?: string | number;
     readonly message?: string;
@@ -154,11 +161,27 @@ function asErrorBody(error: unknown): ApiErrorBody | undefined {
   if (!isObjectRecord(error)) {
     return undefined;
   }
-  const { code, message, error: nestedError, details } = error;
+  const { code, reason, message, errors, error: nestedError, details } = error;
   const parsedNestedError = asNestedError(nestedError);
+  const firstError: unknown = Array.isArray(errors) ? errors[0] : undefined;
+  const parsedFirstError = asNestedError(firstError);
   return {
     ...(typeof code === 'string' || typeof code === 'number' ? { code } : {}),
+    ...(typeof reason === 'string' || typeof reason === 'number' ? { reason } : {}),
     ...(typeof message === 'string' ? { message } : {}),
+    ...(parsedFirstError && isObjectRecord(firstError)
+      ? {
+          errors: [
+            {
+              ...parsedFirstError,
+              ...(isObjectRecord(firstError.details) ? { details: firstError.details } : {}),
+              ...(typeof firstError.referenceId === 'string'
+                ? { referenceId: firstError.referenceId }
+                : {}),
+            },
+          ],
+        }
+      : {}),
     ...(parsedNestedError ? { error: parsedNestedError } : {}),
     ...(Array.isArray(details) ? { details } : {}),
   };
@@ -167,7 +190,10 @@ function asErrorBody(error: unknown): ApiErrorBody | undefined {
 function throwRequestError(response: Response | undefined, error: unknown): never {
   const status = response?.status ?? 0;
   const body = asErrorBody(error);
-  const message = body?.message ?? body?.error?.message ?? `HTTP ${status}`;
+  const message =
+    [body?.errors?.[0]?.message, body?.message, body?.error?.message].find((candidate) =>
+      candidate?.trim(),
+    ) ?? `HTTP ${status}`;
   throw new CustomDashboardsApiRequestError(status, message, body);
 }
 

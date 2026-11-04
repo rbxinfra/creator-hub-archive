@@ -1,13 +1,18 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import { startOfToday, subDays } from '@rbx/core';
-import { RAQIV2Dimension, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  RAQIV2Metric,
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-hub-analytics-config';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { CircularProgress, Grid } from '@rbx/ui';
 import {
   isEhdResultsEnabled as isEhdResultsEnabledFlag,
   isExperimentMetricsV2Enabled as isExperimentMetricsV2EnabledFlag,
+  isExperimentSampleSizeEnabled as isExperimentSampleSizeEnabledFlag,
   isExperimentSegmentationEnabled as isExperimentSegmentationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -18,6 +23,7 @@ import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/
 import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
+import { isRAQIV2LoadingException } from '@modules/experience-analytics-shared/utils/RAQIV2InternalException';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
@@ -49,10 +55,17 @@ import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults'
 import type { ResultsMetric } from '../utils/resultsMetric';
 import {
   builtInRaqiResultsMetric,
+  resultsMetricExperimentMetricKey,
   resultsMetricKey,
   resultsMetricQueryMetric,
   toResultsMetrics,
 } from '../utils/resultsMetric';
+import {
+  EXPERIMENT_SAMPLE_SIZE_KEY,
+  parseMetricSampleSize,
+  parseVariantSampleSizes,
+  resultsMetricSampleSizeMetric,
+} from '../utils/sampleSize';
 
 const emptyArray: never[] = [];
 
@@ -114,6 +127,11 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     isExperimentMetricsV2EnabledFlag,
   );
   const isMetricsV2Enabled = isMetricsV2FlagReady && (isMetricsV2FlagValue ?? false);
+  const { ready: isSampleSizeFlagReady, value: isSampleSizeFlagValue } = useFlag(
+    isExperimentSampleSizeEnabledFlag,
+    { universeId: resource.id },
+  );
+  const isSampleSizeFlagEnabled = isSampleSizeFlagReady && (isSampleSizeFlagValue ?? false);
   const { experiment, isDataLoading: isExperimentLoading } = useExperiment({
     experimentId,
   });
@@ -360,6 +378,135 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     return options;
   }, [goalResultsMetrics, learningResultsMetrics]);
 
+  // Sample sizes: the experiment's per-variant enrolled users, and for each metric
+  // that has one, the users its own result is based on. Early-harm results come
+  // from the results API (not RAQI), so they carry no sample sizes.
+  const isSampleSizeEnabled = isSampleSizeFlagEnabled && !isEarlyHarmAnalysisPeriod;
+  const sampleSizeKeys = useMemo(
+    () =>
+      isSampleSizeEnabled
+        ? [
+            EXPERIMENT_SAMPLE_SIZE_KEY,
+            ...availableMetricOptions
+              .filter((metric) => resultsMetricSampleSizeMetric(metric) !== undefined)
+              .map(resultsMetricKey),
+          ]
+        : emptyArray,
+    [availableMetricOptions, isSampleSizeEnabled],
+  );
+
+  const makeSampleSizeRequests = useCallback(
+    async (keys: string[]) => {
+      const responses = await Promise.all(
+        keys.map(async (key) => {
+          const resultsMetric = metricsByKey.get(key);
+          const experimentFilter = {
+            dimension: RAQIV2Dimension.Experiment,
+            values: [experimentId],
+          };
+          let query: {
+            metric: NonNullable<ReturnType<typeof resultsMetricSampleSizeMetric>>;
+            breakdown: RAQIV2Dimension[];
+            filter: Array<{ dimension: RAQIV2Dimension; values: string[] }>;
+          } | null = null;
+          if (key === EXPERIMENT_SAMPLE_SIZE_KEY) {
+            // One count per variant, including the control.
+            query = {
+              metric: RAQIV2Metric.ExperimentSampleSize,
+              breakdown: [RAQIV2Dimension.ExperimentVariant],
+              filter: [experimentFilter],
+            };
+          } else if (resultsMetric) {
+            const metric = resultsMetricSampleSizeMetric(resultsMetric);
+            const experimentMetricKey = resultsMetricExperimentMetricKey(resultsMetric);
+            if (metric) {
+              // A metric's own count is a total across variants. A custom metric is
+              // filtered by its ExperimentMetricKey, which also requires the breakdown.
+              query =
+                experimentMetricKey === undefined
+                  ? { metric, breakdown: [], filter: [experimentFilter] }
+                  : {
+                      metric,
+                      breakdown: [RAQIV2Dimension.ExperimentMetricKey],
+                      filter: [
+                        experimentFilter,
+                        {
+                          dimension: RAQIV2Dimension.ExperimentMetricKey,
+                          values: [experimentMetricKey],
+                        },
+                      ],
+                    };
+            }
+          }
+          if (!query) {
+            return { key, response: { response: null } };
+          }
+
+          try {
+            const response = await makeRAQIV2Request(
+              {
+                resource,
+                ...query,
+                granularity: RAQIV2MetricGranularity.None,
+                timeSpec,
+              },
+              raqiClient,
+            );
+            return { key, response };
+          } catch (e) {
+            if (isRAQIV2LoadingException(e)) {
+              throw e;
+            }
+            // Sample sizes are supplementary: a failed request hides that count
+            // instead of failing the results.
+            return { key, response: { response: null } };
+          }
+        }),
+      );
+      return new Map(responses.map(({ key, response }) => [key, response]));
+    },
+    [experimentId, metricsByKey, raqiClient, resource, timeSpec],
+  );
+
+  // Wait for the experiment (its time range and metrics) and for the same flags the metric
+  // requests wait on. `areRaqiRequestsEnabled` also holds back an early-harm experiment until
+  // the EHD results flag is ready, so one never sends a query that is later skipped. Without
+  // this, the experiment total would go out against an empty time range before the experiment
+  // loads, then be discarded and refetched once `makeSampleSizeRequests` changes.
+  const areSampleSizeRequestsEnabled =
+    isSampleSizeFlagReady && experiment != null && areRaqiRequestsEnabled;
+  const { data: sampleSizeResponses } = useMappedApiRequest(
+    sampleSizeKeys,
+    makeSampleSizeRequests,
+    areSampleSizeRequestsEnabled,
+  );
+
+  const variantSampleSizes = useMemo(
+    () =>
+      isSampleSizeEnabled
+        ? parseVariantSampleSizes(sampleSizeResponses.get(EXPERIMENT_SAMPLE_SIZE_KEY))
+        : undefined,
+    [isSampleSizeEnabled, sampleSizeResponses],
+  );
+
+  const metricSampleSizes = useMemo(() => {
+    const sampleSizes = new Map<string, number>();
+    if (!isSampleSizeEnabled) {
+      return sampleSizes;
+    }
+    availableMetricOptions.forEach((metric) => {
+      const key = resultsMetricKey(metric);
+      const sampleSize = parseMetricSampleSize(
+        sampleSizeResponses.get(key),
+        resultsMetricExperimentMetricKey(metric),
+      );
+      if (sampleSize !== undefined) {
+        sampleSizes.set(key, sampleSize);
+      }
+    });
+    return sampleSizes;
+  }, [availableMetricOptions, isSampleSizeEnabled, sampleSizeResponses]);
+
   const chartTimeSpec = useMemo(() => {
     const resultsTime = experimentVariantsResults?.resultsTime;
     if (!resultsTime || resultsTime.getTime() >= timeSpec.endTime.getTime()) {
@@ -454,6 +601,8 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
         useV2Metrics={isMetricsV2Enabled}
+        variantSampleSizes={variantSampleSizes}
+        metricSampleSizes={metricSampleSizes}
       />
       <ExperimentMetricsResultTable
         orderedExperimentVariants={orderedVariants}
@@ -473,6 +622,8 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
         useV2Metrics={isMetricsV2Enabled}
+        variantSampleSizes={variantSampleSizes}
+        metricSampleSizes={metricSampleSizes}
       />
       {/* TODO (ELO-202): Show chart for EHD when enrolled in CAS */}
       {!isEarlyHarmAnalysisPeriod && isNonEmptyArray(availableMetricOptions) && (

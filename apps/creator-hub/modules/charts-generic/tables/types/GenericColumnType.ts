@@ -78,6 +78,8 @@ export type TableColumnConfig<TColumnKey> = {
   titleKey: TranslationKey | FormattedText;
   /** When provided, it overrides titleKey as the column header */
   titleOverride?: string;
+  /** Optional secondary line rendered under the column header, e.g. a count for the column. */
+  subtitle?: string;
   tooltipKey?: TranslationKey;
   sort?: TableSort<TColumnKey>;
   selection?: TableRowSelection;
