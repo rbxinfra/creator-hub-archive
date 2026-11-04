@@ -2,8 +2,8 @@
 
 import type { FC, ReactNode } from 'react';
 import React, { useCallback } from 'react';
-import { Button, Link, useMediaQuery } from '@rbx/ui';
-import { StaticInsightType } from '@modules/clients/analytics';
+import { Button, useMediaQuery } from '@rbx/ui';
+import { StaticInsightType } from '@modules/clients/analytics/developerAnalyticsAggregations';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useCopyUniverseLink from './useCopyUniverseLink';
 import useStudioEditPlaceLauncher from './useStudioEditPlaceLauncher';
@@ -14,9 +14,10 @@ export enum InsightActionType {
   CopyLink = 'CopyLink',
 }
 
-const hideInMobile = new Set<StaticInsightType>([StaticInsightType.OnboardRegularUpdates]);
-
-const ONBOARD_CORE_LOOP_DOC_LINK = '/docs/production/analytics/retention#improve-day-1-retention';
+const hideInMobile = new Set<StaticInsightType>([
+  StaticInsightType.OnboardRegularUpdates,
+  StaticInsightType.OnboardImproveCoreLoop,
+]);
 
 type InsightActionProps = {
   insightType: StaticInsightType;
@@ -35,17 +36,6 @@ const InsightAction: FC<InsightActionProps> = ({ insightType, actionText }) => {
 
   // 'md' is used here because tablets should not display the actions if insight type is configured to hide.
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Large'));
-
-  const renderLink = useCallback(
-    (actionLink: string) => (
-      <Link data-testid='actionLink' href={actionLink}>
-        <Button color='secondary' size='small' variant='text'>
-          {actionText}
-        </Button>
-      </Link>
-    ),
-    [actionText],
-  );
 
   const renderButton = useCallback(
     (isLoading: boolean, onButtonClick: () => Promise<void>) => (
@@ -69,13 +59,13 @@ const InsightAction: FC<InsightActionProps> = ({ insightType, actionText }) => {
   }
 
   switch (insightType) {
-    case StaticInsightType.OnboardImproveCoreLoop: {
-      return renderLink(ONBOARD_CORE_LOOP_DOC_LINK);
-    }
+    case StaticInsightType.OnboardImproveCoreLoop:
     case StaticInsightType.OnboardRegularUpdates: {
       return (
         <>
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- renderButton returns a Button element. */}
           {renderButton(isEditInStudioLoading, launchStudio)}
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- The Studio hook returns dialog elements, never bare text. */}
           {studioDialog}
         </>
       );

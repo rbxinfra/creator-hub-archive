@@ -1,6 +1,7 @@
 'use memo';
 
-import type { FC, ComponentProps, ComponentType } from 'react';
+import type { FC, ComponentProps, ComponentType, ReactNode } from 'react';
+import { Link } from '@rbx/foundation-ui';
 import {
   Card,
   CardActionArea,
@@ -13,8 +14,7 @@ import {
   ShareIcon,
   makeStyles,
 } from '@rbx/ui';
-import type { TranslationKey } from '@modules/analytics-translations/types';
-import { StaticInsightType } from '@modules/clients/analytics';
+import { StaticInsightType } from '@modules/clients/analytics/developerAnalyticsAggregations';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -56,60 +56,73 @@ const insightIcons: Record<
 
 const namespace = TranslationNamespace.Insights;
 
-const StaticInsightTypeStrings: Record<
-  StaticInsightType,
-  {
-    headerKey: TranslationKey;
-    descriptionKey: TranslationKey;
-    actionKey: TranslationKey;
-  }
-> = {
-  [StaticInsightType.OnboardRegularUpdates]: {
-    headerKey: { key: 'Header.OnboardRegularUpdates', namespace },
-    descriptionKey: { key: 'Description.OnboardRegularUpdates', namespace },
-    actionKey: { key: 'Action.OpenStudio', namespace },
-  },
-  [StaticInsightType.OnboardImproveCoreLoop]: {
-    headerKey: { key: 'Header.OnboardImproveCoreLoop', namespace },
-    descriptionKey: { key: 'Description.OnboardImproveCoreLoop', namespace },
-    actionKey: { key: 'Action.LearnMore', namespace },
-  },
-  [StaticInsightType.OnboardInviteUsers]: {
-    headerKey: { key: 'Header.OnboardInviteUsers', namespace },
-    descriptionKey: { key: 'Description.OnboardInviteUsers', namespace },
-    actionKey: { key: 'Action.CopyLink', namespace },
-  },
-};
-
 type StaticInsightCardProps = {
   insightType: StaticInsightType;
 };
 
 const StaticInsightCard: FC<StaticInsightCardProps> = ({ insightType }) => {
-  const { translateHTML } = useRAQIV2TranslationDependencies();
+  const { translate, translateHTML } = useRAQIV2TranslationDependencies();
   const Icon = insightIcons[insightType];
   const {
     classes: { card, cardContent, header, actionContainer },
   } = useInsightCardStyles();
 
-  const { headerKey, descriptionKey, actionKey } = StaticInsightTypeStrings[insightType];
-  const headerText = translateHTML(headerKey);
-  const descriptionText = translateHTML(descriptionKey);
-  const actionText = translateHTML(actionKey);
+  const contentByType: Record<
+    StaticInsightType,
+    {
+      headerText: ReactNode;
+      descriptionText: ReactNode;
+      actionText: ReactNode;
+      learnMoreHref?: string;
+    }
+  > = {
+    [StaticInsightType.OnboardRegularUpdates]: {
+      headerText: translateHTML({ key: 'Header.OnboardRegularUpdates', namespace }),
+      descriptionText: translateHTML({ key: 'Description.OnboardRegularUpdates', namespace }),
+      actionText: translateHTML({ key: 'Action.OpenStudio', namespace }),
+    },
+    [StaticInsightType.OnboardImproveCoreLoop]: {
+      headerText: translate({ key: 'Header.OnboardHourlyMetrics', namespace }),
+      descriptionText: translate({ key: 'Description.OnboardHourlyMetrics', namespace })
+        .split(/(\/rbx-instrument-analytics)/)
+        .map((part) =>
+          part === '/rbx-instrument-analytics' ? (
+            <span key={part} className='text-no-wrap'>
+              {part}
+            </span>
+          ) : (
+            part
+          ),
+        ),
+      actionText: translate({ key: 'Action.SetUpAnalyticsInStudio', namespace }),
+      learnMoreHref: '/docs/production/analytics/event-types',
+    },
+    [StaticInsightType.OnboardInviteUsers]: {
+      headerText: translateHTML({ key: 'Header.OnboardInviteUsers', namespace }),
+      descriptionText: translateHTML({ key: 'Description.OnboardInviteUsers', namespace }),
+      actionText: translateHTML({ key: 'Action.CopyLink', namespace }),
+    },
+  };
+  const { headerText, descriptionText, actionText, learnMoreHref } = contentByType[insightType];
 
   return (
     <Card className={card}>
-      <CardActionArea disableRipple sx={{ padding: '16px', height: '100%' }}>
+      <CardActionArea
+        component={learnMoreHref ? 'div' : 'button'}
+        role={learnMoreHref ? 'presentation' : undefined}
+        tabIndex={learnMoreHref ? -1 : 0}
+        disableRipple
+        sx={{ padding: '16px', height: '100%' }}>
         <CardContent className={cardContent}>
           <Flex flexDirection='column' justifyContent='flex-start' alignItems='flex-start'>
             <Grid container item direction='column' XSmall={12}>
-              <Grid className={header} item container spacing={1}>
-                <Grid item>
+              <Grid className={header} item container spacing={1} wrap='nowrap'>
+                <Grid item className='shrink-0'>
                   <Avatar alt={insightType}>
                     <Icon fontSize='small' />
                   </Avatar>
                 </Grid>
-                <Grid item>
+                <Grid item className='min-width-0 grow-1'>
                   <Typography variant='h6' color='primary'>
                     {headerText}
                   </Typography>
@@ -118,6 +131,18 @@ const StaticInsightCard: FC<StaticInsightCardProps> = ({ insightType }) => {
               <Grid item>
                 <Typography variant='body1' color='primary'>
                   {descriptionText}
+                  {learnMoreHref && (
+                    <>
+                      {' '}
+                      <Link
+                        href={learnMoreHref}
+                        variant='Inline'
+                        underline='always'
+                        isExternal={false}>
+                        {translateHTML({ key: 'Action.LearnMore', namespace })}
+                      </Link>
+                    </>
+                  )}
                 </Typography>
               </Grid>
             </Grid>

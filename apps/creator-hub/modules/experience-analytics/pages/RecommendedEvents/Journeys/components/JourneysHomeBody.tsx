@@ -5,7 +5,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { DialogTemplate, useDialog } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
@@ -21,10 +20,8 @@ import { EmptyState, Link } from '@modules/miscellaneous/components';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard, docs } from '@modules/miscellaneous/urls/creatorHub';
-import {
-  useJourneyConfigs,
-  useDeleteJourneyConfig,
-} from '../../JourneysCreate/useJourneyConfigStorage';
+import { useJourneyConfigs } from '../../JourneysCreate/useJourneyConfigStorage';
+import JourneyDeleteConfirmDialog from './JourneyDeleteConfirmDialog';
 import JourneysCreateAction from './JourneysCreateAction';
 
 type JourneyAction = 'view' | 'edit' | 'delete';
@@ -38,78 +35,20 @@ enum Col {
 const PageSizeOptions = [5, 10, 25, 50];
 const DefaultPageSize = 10;
 
-const JourneyDeleteConfirmContent: FC<{
-  journeyName: string;
-  universeId: number;
-  onDismiss: () => void;
-}> = ({ journeyName, universeId, onDismiss }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { mutate: deleteJourney, isPending: isDeleting } = useDeleteJourneyConfig(universeId);
-  const [deleteError, setDeleteError] = useState(false);
-
-  const handleConfirm = useCallback(() => {
-    setDeleteError(false);
-    deleteJourney(journeyName, {
-      onSuccess: onDismiss,
-      onError: () => setDeleteError(true),
-    });
-  }, [journeyName, onDismiss, deleteJourney]);
-
-  return (
-    <DialogTemplate
-      color='destructive'
-      variant='alert'
-      title={tPendingTranslation(
-        'Delete journey?',
-        'Title of the delete journey confirmation dialog',
-        translationKey('Dialog.DeleteJourney.Title', TranslationNamespace.Analytics),
-      )}
-      content={
-        <>
-          {tPendingTranslation(
-            'Are you sure you want to delete "{name}"? This action cannot be undone.',
-            'Body text of the delete journey confirmation dialog',
-            translationKey('Dialog.DeleteJourney.Body', TranslationNamespace.Analytics),
-            { name: journeyName },
-          )}
-          {deleteError && (
-            <div className='text-body-small content-system-alert margin-top-small'>
-              {tPendingTranslation(
-                'Failed to delete. Please try again.',
-                'Error message when journey deletion fails',
-                translationKey('Error.DeleteJourney', TranslationNamespace.Analytics),
-              )}
-            </div>
-          )}
-        </>
-      }
-      confirmText={tPendingTranslation(
-        'Delete',
-        'Menu item that deletes the selected tile from the custom dashboard editor canvas.',
-        translationKey('Action.Delete', TranslationNamespace.Analytics),
-      )}
-      cancelText={tPendingTranslation(
-        'Cancel',
-        'Button label for canceling the current action.',
-        translationKey('Action.Cancel', TranslationNamespace.Analytics),
-      )}
-      loading={isDeleting}
-      onConfirm={handleConfirm}
-      onCancel={onDismiss}
-    />
-  );
-};
-
 const JourneysHomeBody: FC<{ resource: RAQIV2ChartResource }> = ({ resource }) => {
   const { tPendingTranslation, tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
   const router = useRouter();
   const universeId = resource.id;
 
   const { data: configs, isLoading, error, refetch } = useJourneyConfigs(universeId);
-  const { open, close, configure } = useDialog();
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(DefaultPageSize);
+  const [deletingJourneyName, setDeletingJourneyName] = useState<string | null>(null);
+
+  const handleDismissDelete = useCallback(() => {
+    setDeletingJourneyName(null);
+  }, []);
 
   const handleAction = useCallback(
     (actionType: JourneyAction, journeyName: string) => {
@@ -118,17 +57,10 @@ const JourneysHomeBody: FC<{ resource: RAQIV2ChartResource }> = ({ resource }) =
       } else if (actionType === 'edit') {
         void router.push(dashboard.getAnalyticsJourneysEditUrl(universeId, journeyName));
       } else if (actionType === 'delete') {
-        configure(
-          <JourneyDeleteConfirmContent
-            journeyName={journeyName}
-            universeId={universeId}
-            onDismiss={close}
-          />,
-        );
-        open();
+        setDeletingJourneyName(journeyName);
       }
     },
-    [universeId, router, configure, open, close],
+    [universeId, router],
   );
 
   const columnConfigs: TableColumnConfig<Col>[] = useMemo(
@@ -333,6 +265,11 @@ const JourneysHomeBody: FC<{ resource: RAQIV2ChartResource }> = ({ resource }) =
         isDataLoading={false}
         isResponseFailed={false}
         isUserForbidden={false}
+      />
+      <JourneyDeleteConfirmDialog
+        journeyName={deletingJourneyName}
+        universeId={universeId}
+        onDismiss={handleDismissDelete}
       />
     </div>
   );
