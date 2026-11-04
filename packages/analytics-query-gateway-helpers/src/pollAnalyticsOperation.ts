@@ -116,9 +116,44 @@ export const ANALYTICS_POLLING_DEFAULTS: RAQIClientOptions = {
   maxAccumulativeDelayToStartBackoff: 1000,
 };
 
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
+/**
+ * Reject this caller promptly on abort, independently of when the promise settles.
+ * Transport cancellation still requires forwarding a signal to the underlying client.
+ * Shared requests may continue for other callers after this caller aborts.
+ */
+export const withAnalyticsAbort = <T>(
+  makeRequest: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> => {
+  signal?.throwIfAborted();
+  if (!signal) {
+    return makeRequest();
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    Promise.resolve()
+      .then(() => {
+        signal.throwIfAborted();
+        return makeRequest();
+      })
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', onAbort));
+  });
+};
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    signal?.throwIfAborted();
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 
 /**
@@ -135,8 +170,9 @@ export async function pollAnalyticsOperation<TResult, TOperationResult = unknown
   makeRequest: () => Promise<TRAQIOperation<TOperationResult>>,
   operationToResult: (operation: TRAQIOperation<TOperationResult>) => TResult | undefined,
   options: RAQIClientOptions = ANALYTICS_POLLING_DEFAULTS,
+  signal?: AbortSignal,
 ): Promise<TResult> {
-  let operation = await makeRequest();
+  let operation = await withAnalyticsAbort(makeRequest, signal);
 
   const { maxAttempts, initialPollingInterval, maxAccumulativeDelayToStartBackoff } = options;
   let attempts = 1;
@@ -160,10 +196,10 @@ export async function pollAnalyticsOperation<TResult, TOperationResult = unknown
           )
         : initialPollingInterval;
 
-    await sleep(delay);
+    await sleep(delay, signal);
     accumulativeDelay += delay;
 
-    operation = await makeRequest();
+    operation = await withAnalyticsAbort(makeRequest, signal);
     attempts += 1;
   }
 
@@ -182,6 +218,7 @@ export async function pollAnalyticsOperation<TResult, TOperationResult = unknown
     );
   }
 
+  signal?.throwIfAborted();
   const result = operationToResult(operation);
   if (!result) {
     // Operation is done, has no error, and produced no result. This

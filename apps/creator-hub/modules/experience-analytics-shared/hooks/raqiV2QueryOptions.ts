@@ -9,14 +9,16 @@ import type { MakeRAQIV2RequestOptions } from '../utils/makeRAQIV2Request';
 import makeRAQIV2Request from '../utils/makeRAQIV2Request';
 import stripFetchComparisonForBreakdown from '../utils/stripFetchComparisonForBreakdown';
 import { validateRAQIV2Request } from '../utils/validateRAQIV2Request';
+import { assertRAQIV2TransportScope, withRAQIV2Transport } from '../utils/withRAQIV2Transport';
 import {
   AnalyticsQueryGcTime,
   AnalyticsQueryStaleTime,
   getAnalyticsQueryRetryDelay,
   shouldRetryAnalyticsQuery,
 } from './analyticsQueryPolicy';
+import type { RAQIV2ExecutionScope } from './useRAQIV2ExecutionScope';
 
-export const RaqiV2QueryKeyRoot = ['analytics', 'raqi', 1] as const;
+export const RaqiV2QueryKeyRoot = ['analytics', 'raqi', 2] as const;
 
 // Keyed by the cache entry, so observer churn does not renew reused gateway data.
 // Removed entries can be collected along with their deadlines.
@@ -84,6 +86,7 @@ type GetRAQIV2QueryOptionsParameters = {
   queryClient: QueryClient;
   options: MakeRAQIV2RequestOptions | undefined;
   enabled: boolean;
+  scope: RAQIV2ExecutionScope;
   ignoreCache?: boolean;
 };
 
@@ -93,19 +96,20 @@ export const getRAQIV2QueryOptions = ({
   queryClient,
   options,
   enabled,
+  scope,
   ignoreCache = false,
 }: GetRAQIV2QueryOptionsParameters) => {
   const semanticRequest = getSemanticRAQIV2QueryRequest(request);
   const resolvedOptions = resolveRAQIV2RequestOptions(semanticRequest, options);
   const isActive = enabled && request.resource.isLoading !== true;
-  const queryKey = [...RaqiV2QueryKeyRoot, semanticRequest, resolvedOptions] as const;
+  const queryKey = [...RaqiV2QueryKeyRoot, scope, semanticRequest, resolvedOptions] as const;
 
   return {
     isActive,
     resolvedOptions,
     options: queryOptions<RAQIV2QueryResponses>({
       queryKey,
-      queryFn: async (): Promise<RAQIV2QueryResponses> => {
+      queryFn: async ({ signal }): Promise<RAQIV2QueryResponses> => {
         const executionRequest = getExecutionRAQIV2QueryRequest(request);
         const validationErrors = validateRAQIV2Request(executionRequest);
         if (validationErrors.length > 0) {
@@ -125,6 +129,7 @@ export const getRAQIV2QueryOptions = ({
                 queryClient,
                 {
                   staleTime: AnalyticsQueryStaleTime,
+                  getScope: () => scope,
                   // Shared legacy readers rely on the gateway's default collection time.
                   // The one-hour retention below belongs only to the composed result.
                   forceRefresh: state?.data !== undefined || (state?.errorUpdatedAt ?? 0) > 0,
@@ -134,13 +139,20 @@ export const getRAQIV2QueryOptions = ({
                 },
               ),
             };
-        const data = await makeRAQIV2Request(executionRequest, requestClient, resolvedOptions, {
-          onPartialFailure: () => {
-            // Composition can suppress optional errors, including DAG execution errors.
-            // Display the usable data, but don't reuse an incomplete result as fresh.
-            freshUntil = 0;
+        const data = await makeRAQIV2Request(
+          executionRequest,
+          withRAQIV2Transport(requestClient, signal, scope.mrRouterEnv),
+          resolvedOptions,
+          {
+            onPartialFailure: () => {
+              // Composition can suppress optional errors, including DAG execution errors.
+              // Display the usable data, but don't reuse an incomplete result as fresh.
+              freshUntil = 0;
+            },
           },
-        });
+        );
+        // Optional fallbacks must not turn a cancelled execution into cached success.
+        assertRAQIV2TransportScope(signal, scope.mrRouterEnv);
         const cacheEntry = queryClient.getQueryCache().find({ queryKey, exact: true });
         if (cacheEntry) {
           gatewayFreshUntil.set(

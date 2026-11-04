@@ -1,6 +1,8 @@
 import { type FC, useCallback, useMemo, useState } from 'react';
+import type { UseQueryResult } from '@tanstack/react-query';
 import {
   ExportFormat,
+  type FiatTransactionDetail,
   HolderType,
   TransactionSurface,
 } from '@rbx/client-transaction-history-api/v1';
@@ -14,6 +16,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import {
   useFiatTransactionDetail,
+  useFiatTransactionDetails,
   useFiatTransactionTotals,
   useCreateTransactionExport,
   useInfiniteListVirtualTransactionsByFiat,
@@ -68,6 +71,16 @@ const settleQuery = (request: Promise<unknown>): undefined => {
   request.catch(() => undefined);
   return undefined;
 };
+const combineLinkedDetails = (results: UseQueryResult<FiatTransactionDetail>[]) => ({
+  transactions: results.flatMap((result) => {
+    const mapped = mapFiatTransactionDetail(result.data);
+    return mapped ? [mapped] : [];
+  }),
+  isLoading: results.some((result) => result.isLoading),
+  isError: results.some((result) => result.isError),
+  refetchFailed: () =>
+    results.filter((result) => result.isError).forEach((result) => settleQuery(result.refetch())),
+});
 const truncateFilterValues = (values: readonly string[]): string => {
   const joined = values.join(', ');
   return joined.length <= FilterListMaxLength ? joined : `${joined.slice(0, FilterListMaxLength)}…`;
@@ -174,6 +187,16 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     () => mapFiatTransactionDetail(detail.data) ?? selectedTransaction,
     [detail.data, selectedTransaction],
   );
+  const linkedParams = useMemo(
+    () =>
+      (selectedDetail?.linkedTransactionIds ?? []).map((transactionId) => ({
+        holderType,
+        holderId,
+        transactionId,
+      })),
+    [holderId, holderType, selectedDetail?.linkedTransactionIds],
+  );
+  const linked = useFiatTransactionDetails(linkedParams, { enabled }, combineLinkedDetails);
   // Wallet recents share the open row's movement type, and its counterparty when that is searchable.
   const recentFilters = useMemo((): WalletFilterState | null => {
     if (selectedTransaction === null) {
@@ -558,6 +581,11 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         onRetryPayoutSources={() => settleQuery(payoutSources.refetch())}
         onLoadMorePayoutSources={() => settleQuery(payoutSources.fetchNextPage())}
         onViewAllRecent={viewAllRecent}
+        linkedTransactions={linked.transactions}
+        linkedLoading={linked.isLoading}
+        linkedError={linked.isError}
+        onRetryLinked={linked.refetchFailed}
+        onViewLinked={setSelectedTransaction}
         onViewRelatedRobux={
           onRelatedRobuxClick
             ? () => {

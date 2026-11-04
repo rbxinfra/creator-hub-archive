@@ -3,10 +3,14 @@ import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { isRAQIQueryError } from '@modules/clients/analytics';
 import { getResponseFromError } from '@modules/clients/utils';
 import { isAceDagExecutionError } from '../utils/AceDagExecutionError';
+import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
 import { RAQIV2ValidationError } from '../utils/validateRAQIV2Request';
 import { isAnalyticsFetchError } from './analyticsQueryPolicy';
 
 const reportAnalyticsRequestError = (error: unknown): void => {
+  if (isAnalyticsAbortError(error)) {
+    return;
+  }
   const responseError = getResponseFromError(error);
   if (responseError) {
     return;

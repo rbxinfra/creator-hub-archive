@@ -5673,6 +5673,9 @@
 .\[max-width\:75px\] {
   max-width: 75px;
 }
+.\[max-width\:calc\(168px_-_2\*var\(--padding-xlarge\)\)\] {
+  max-width: calc(168px - 2 * var(--padding-xlarge));
+}
 .\[max-width\:calc\(300px_-_2\*var\(--padding-xlarge\)\)\] {
   max-width: calc(300px - 2 * var(--padding-xlarge));
 }
@@ -6085,6 +6088,9 @@
 }
 .\[width\:150px\] {
   width: 150px;
+}
+.\[width\:168px\] {
+  width: 168px;
 }
 .\[width\:192px\] {
   width: 192px;

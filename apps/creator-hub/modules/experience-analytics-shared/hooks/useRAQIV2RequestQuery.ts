@@ -6,6 +6,7 @@ import { getResponseFromError } from '@modules/clients/utils';
 import { HttpStatusCodes } from '@modules/miscellaneous/common';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
+import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
 import type { MakeRAQIV2RequestOptions } from '../utils/makeRAQIV2Request';
 import useRAQIV2Query from './useRAQIV2Query';
 import type { RAQIV2RequestResult } from './useRAQIV2Request';
@@ -166,14 +167,19 @@ const useRAQIV2RequestQuery = (
   }, [isActive, refetch]);
 
   const { error } = query;
+  // Transport AbortErrors can be recorded as query errors rather than TanStack cancellation.
+  // Stay loading without old-scope values until a replacement or refresh succeeds.
+  const isCancelled = isAnalyticsAbortError(error);
 
   return {
-    data: query.data ?? null,
-    isDataLoading: query.isPending || query.isFetching,
-    isResponseFailed: query.isError,
+    data: isCancelled ? null : (query.data ?? null),
+    isDataLoading: isCancelled || query.isPending || query.isFetching,
+    isResponseFailed: query.isError && !isCancelled,
     isUserForbidden:
-      query.isError && getResponseFromError(error)?.status === HttpStatusCodes.FORBIDDEN,
-    error,
+      query.isError &&
+      !isCancelled &&
+      getResponseFromError(error)?.status === HttpStatusCodes.FORBIDDEN,
+    error: isCancelled ? null : error,
     refresh,
     getClientCacheStatus,
     requestPath: 'query',

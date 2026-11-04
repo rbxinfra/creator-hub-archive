@@ -13,7 +13,9 @@ import makeRAQIV2Request from '../utils/makeRAQIV2Request';
 import { maybeThrowRAQIV2InternalException } from '../utils/RAQIV2InternalException';
 import stripFetchComparisonForBreakdown from '../utils/stripFetchComparisonForBreakdown';
 import { validateRAQIV2Request } from '../utils/validateRAQIV2Request';
+import { withRAQIV2Transport } from '../utils/withRAQIV2Transport';
 import useApiRequest from './useApiRequest';
+import { useRAQIV2ExecutionScope } from './useRAQIV2ExecutionScope';
 import useRAQIV2RequestQuery from './useRAQIV2RequestQuery';
 
 export type RAQIV2RequestPath = 'query' | 'legacy';
@@ -42,6 +44,7 @@ const useRAQIV2RequestLegacy = (
   shouldFetch: boolean,
 ): RAQIV2RequestResult => {
   const { clearCache, createClientCacheTracking } = useRAQIV2Client(ignoreCache);
+  const scope = useRAQIV2ExecutionScope(shouldFetch);
   const clientCacheStatus = useRef<ClientCacheStatus | undefined>(undefined);
 
   const resolvedOptions = useMemo((): MakeRAQIV2RequestOptions => {
@@ -80,18 +83,24 @@ const useRAQIV2RequestLegacy = (
     }
     maybeThrowRAQIV2InternalException(request.resource, 'useRAQIV2Request');
     try {
-      const result = await makeRAQIV2Request(request, cacheTracking.client, resolvedOptions);
+      const scopedClient = withRAQIV2Transport(
+        cacheTracking.client,
+        new AbortController().signal,
+        scope.mrRouterEnv,
+      );
+      const result = await makeRAQIV2Request(request, scopedClient, resolvedOptions);
       clientCacheStatus.current = cacheTracking.getClientCacheStatus();
       return result;
     } catch (error) {
       clientCacheStatus.current = cacheTracking.getClientCacheStatus();
       throw error;
     }
-  }, [createClientCacheTracking, resolvedOptions, request]);
+  }, [createClientCacheTracking, resolvedOptions, request, scope]);
 
   const response = useApiRequest(makeRaqiRequest, {
     enabled: shouldFetch,
     refetchShouldSetLoading: true,
+    keepLoadingOnAbort: true,
     invalidateCache: ignoreCache ? clearCache : undefined,
     trackRequestVersion: true,
   });

@@ -84,6 +84,8 @@ export interface FiatTransaction {
   relatedVirtualTransactionCount?: number;
   paidAt?: string;
   amountBreakdown?: FiatAmountBreakdown;
+  /** Row IDs of the same movement's other rows, such as a withdrawal's fee. Details only. */
+  linkedTransactionIds?: string[];
 }
 
 export interface PayoutRateEarnings {

@@ -887,13 +887,10 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         archivedLabel: translate('Label.Archived'),
         sectionLabel: translate('Label.Status'),
       }}
-      assetTypeLabel={translations.assetType}
-      assetTypeOptions={isMultiAssetSearchEnabled ? assetTypeOptions : undefined}
       closeLabel={translate('Action.Close')}
       defaultFilters={filters.defaultFilters}
       filters={filters.filters}
       isArchivedViewAvailable={filters.isArchivedViewAvailable}
-      narrowsArchivedAssetTypes={isMultiAssetSearchEnabled}
       onFiltersChange={filters.applyFilters}
       onOpen={filters.logFiltersOpen}
       resetLabel={translate('Action.ResetAll')}

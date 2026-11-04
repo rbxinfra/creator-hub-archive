@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  type UseQueryResult,
+  useInfiniteQuery,
+  useMutation,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query';
 import type {
   FiatTransactionDetail,
   FiatTransactionTotalsResponse,
@@ -206,6 +212,25 @@ export const useWalletPayoutEarningsSummary = (
     enabled: activation.enabled,
     retry: false,
     staleTime: Infinity,
+  });
+
+/**
+ * Details for several Fiat rows at once, such as a withdrawal's linked fee row. `combine` must be a
+ * stable reference; its result is only recomputed when a query result changes.
+ */
+export const useFiatTransactionDetails = <TCombined>(
+  params: readonly GetTransactionDetailParams[],
+  activation: TransactionQueryActivation,
+  combine: (results: UseQueryResult<FiatTransactionDetail>[]) => TCombined,
+) =>
+  useQueries({
+    queries: params.map((detailParams) => ({
+      queryKey: transactionHistoryKeys.fiatDetail(detailParams),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getFiatTransactionDetail(detailParams, signal),
+      enabled: activation.enabled,
+    })),
+    combine,
   });
 
 export const useFiatTransactionTotals = (

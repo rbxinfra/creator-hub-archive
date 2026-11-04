@@ -2,9 +2,12 @@
 
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { QueryObserver, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
+import { useRobloxAuthentication } from '@rbx/auth';
 import type { AnalyticsQueryGatewayAPIApi } from '@rbx/client-analytics-query-gateway/v1';
+import { getMrRouterEnvName } from '@rbx/clients-core/mr-router';
 import { RAQIV2WithPollingDefaults } from '@modules/clients/analytics';
 import type {
   AnalyticsQueryGatewayAPIQueryRequest,
@@ -16,6 +19,8 @@ import type {
   AnalyticsQueryGatewayValidateDagRequest,
 } from '@modules/clients/analytics/analyticsQueryGateway';
 import { makeAnalyticsQueryGatewayClient } from '@modules/clients/analytics/analyticsQueryGateway';
+import type { RAQIV2ExecutionScope } from '../hooks/useRAQIV2ExecutionScope';
+import { assertRAQIV2TransportScope } from '../utils/withRAQIV2Transport';
 
 export const AnalyticsQueryGatewayContext = React.createContext<{
   uncached: AnalyticsQueryGatewayClientWrapper;
@@ -170,6 +175,20 @@ const getMetricMetadataQueryKey = (request: AnalyticsQueryGatewayGetMetricMetada
   return JSON.stringify(metrics.sort());
 };
 
+const getDefaultScope = (): RAQIV2ExecutionScope => ({
+  userId: null,
+  environment: process.env.targetEnvironment,
+  buildTarget: process.env.buildTarget,
+  mrRouterEnv: getMrRouterEnvName(),
+});
+
+const getScopedGatewayKey = (
+  operation: string,
+  requestKey: string | number | undefined,
+  scope: RAQIV2ExecutionScope,
+  queryKeyRoot: readonly string[] = ['analytics-query-gateway'],
+) => [...queryKeyRoot, scope, operation, requestKey];
+
 /** Shares gateway calls independently of the composed chart request's options. */
 export const createCachedAnalyticsQueryGatewayClient = (
   uncached: AnalyticsQueryGatewayClientWrapper,
@@ -179,11 +198,15 @@ export const createCachedAnalyticsQueryGatewayClient = (
     gcTime,
     forceRefresh = false,
     onDataUpdatedAt,
+    getScope = getDefaultScope,
+    queryKeyRoot,
   }: {
     staleTime?: number;
     gcTime?: number;
     forceRefresh?: boolean;
     onDataUpdatedAt?: (updatedAt: number) => void;
+    getScope?: () => RAQIV2ExecutionScope;
+    queryKeyRoot?: readonly string[];
   } = {},
 ): AnalyticsQueryGatewayClientWrapper => {
   // A refresh reloads only keys this request uses; other charts keep their data.
@@ -193,53 +216,110 @@ export const createCachedAnalyticsQueryGatewayClient = (
     // The query path owns retries. Keep the legacy client's existing defaults.
     ...(staleTime === Infinity ? {} : { retry: false as const }),
   };
-  const fetchCached = async <T,>(queryKey: unknown[], queryFn: () => Promise<T>): Promise<T> => {
-    const data = await tanstackCache.fetchQuery({ queryKey, queryFn, ...cacheOptions });
-    const state = tanstackCache.getQueryState(queryKey);
-    if (state) {
-      onDataUpdatedAt?.(state.dataUpdatedAt);
+  const fetchCached = async <T,>(
+    operation: string,
+    requestKey: string | number | undefined,
+    makeRequest: (signal: AbortSignal) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> => {
+    signal?.throwIfAborted();
+    const scope = getScope();
+    const queryKey = getScopedGatewayKey(operation, requestKey, scope, queryKeyRoot);
+    const options = {
+      queryKey,
+      queryFn: async ({ signal: sharedSignal }: { signal: AbortSignal }) => {
+        assertRAQIV2TransportScope(sharedSignal, scope.mrRouterEnv);
+        const data = await withAnalyticsAbort(() => makeRequest(sharedSignal), sharedSignal);
+        assertRAQIV2TransportScope(sharedSignal, scope.mrRouterEnv);
+        return data;
+      },
+      ...cacheOptions,
+    };
+    // Each caller owns a subscription, including legacy callers without a signal.
+    // The shared query owns transport; only its last caller can cancel it.
+    // Keep fetching explicit so a subscription cannot trigger a second refresh.
+    const observer = new QueryObserver(tanstackCache, { ...options, enabled: false });
+    const detach = observer.subscribe(() => {});
+    signal?.addEventListener('abort', detach, { once: true });
+    try {
+      const data = await withAnalyticsAbort(() => tanstackCache.fetchQuery(options), signal);
+      const state = tanstackCache.getQueryState(queryKey);
+      if (state) {
+        onDataUpdatedAt?.(state.dataUpdatedAt);
+      }
+      return data;
+    } finally {
+      signal?.removeEventListener('abort', detach);
+      detach();
     }
-    return data;
   };
-  const query = async (queryRequest: AnalyticsQueryGatewayAPIQueryRequest) => {
-    const queryKey = ['analytics-query-gateway', 'query', getQueryKey(queryRequest)];
-    const makeRequest = () => uncached.query(queryRequest);
-    return fetchCached(queryKey, makeRequest);
+  const query = async (
+    queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
+    signal?: AbortSignal,
+  ) => {
+    return fetchCached(
+      'query',
+      getQueryKey(queryRequest),
+      (sharedSignal) => uncached.query(queryRequest, sharedSignal),
+      signal,
+    );
   };
-  const getDimensionValues = async (request: AnalyticsQueryGatewayGetDimensionValuesRequest) => {
-    const queryKey = [
-      'analytics-query-gateway',
+  const getDimensionValues = async (
+    request: AnalyticsQueryGatewayGetDimensionValuesRequest,
+    signal?: AbortSignal,
+  ) => {
+    return fetchCached(
       'getDimension',
       getDimensionValuesQueryKey(request),
-    ];
-    const makeRequest = () => uncached.getDimensionValues(request);
-    return fetchCached(queryKey, makeRequest);
+      (sharedSignal) => uncached.getDimensionValues(request, sharedSignal),
+      signal,
+    );
   };
-  const getPeriodSummary = async (request: AnalyticsQueryGatewayAPIQueryRequest) => {
-    const queryKey = ['analytics-query-gateway', 'periodSummary', getQueryKey(request)];
-    const makeRequest = async () => (await uncached.getPeriodSummary?.(request)) ?? null;
-    const result = await fetchCached(queryKey, makeRequest);
+  const getPeriodSummary = async (
+    request: AnalyticsQueryGatewayAPIQueryRequest,
+    signal?: AbortSignal,
+  ) => {
+    const result = await fetchCached(
+      'periodSummary',
+      getQueryKey(request),
+      async (sharedSignal) => (await uncached.getPeriodSummary?.(request, sharedSignal)) ?? null,
+      signal,
+    );
     return result ?? undefined;
   };
-  const getMetricMetadata = async (request: AnalyticsQueryGatewayGetMetricMetadataRequest) => {
-    const queryKey = [
-      'analytics-query-gateway',
+  const getMetricMetadata = async (
+    request: AnalyticsQueryGatewayGetMetricMetadataRequest,
+    signal?: AbortSignal,
+  ) => {
+    return fetchCached(
       'getMetricMetadata',
       getMetricMetadataQueryKey(request),
-    ];
-    const makeRequest = () => uncached.getMetricMetadata(request);
-    return fetchCached(queryKey, makeRequest);
+      (sharedSignal) => uncached.getMetricMetadata(request, sharedSignal),
+      signal,
+    );
   };
-  const getStatusConfig = async (request: AnalyticsQueryGatewayGetStatusConfigRequest) => {
-    const queryKey = ['analytics-query-gateway', 'getStatusConfig', request.universeId];
-    const makeRequest = () => uncached.getStatusConfig(request);
-    return fetchCached(queryKey, makeRequest);
+  const getStatusConfig = async (
+    request: AnalyticsQueryGatewayGetStatusConfigRequest,
+    signal?: AbortSignal,
+  ) => {
+    return fetchCached(
+      'getStatusConfig',
+      request.universeId,
+      (sharedSignal) => uncached.getStatusConfig(request, sharedSignal),
+      signal,
+    );
   };
-  const executeDag = async (request: AnalyticsQueryGatewayExecuteDagRequest) => {
-    return uncached.executeDag(request);
+  const executeDag = async (
+    request: AnalyticsQueryGatewayExecuteDagRequest,
+    signal?: AbortSignal,
+  ) => {
+    return uncached.executeDag(request, signal);
   };
-  const validateDag = async (request: AnalyticsQueryGatewayValidateDagRequest) => {
-    return uncached.validateDag(request);
+  const validateDag = async (
+    request: AnalyticsQueryGatewayValidateDagRequest,
+    signal?: AbortSignal,
+  ) => {
+    return uncached.validateDag(request, signal);
   };
   return {
     query,
@@ -263,54 +343,51 @@ const AnalyticsQueryGatewayProvider: FC<
   );
 
   const tanstackCache = useQueryClient();
+  const { user } = useRobloxAuthentication();
+  const userId = user?.id ?? null;
+  // Read the route at invocation time without starting a timer for legacy readers.
+  const getScope = useCallback(() => ({ ...getDefaultScope(), userId }), [userId]);
   const cached = useMemo(
-    () => createCachedAnalyticsQueryGatewayClient(uncached, tanstackCache),
-    [tanstackCache, uncached],
+    () => createCachedAnalyticsQueryGatewayClient(uncached, tanstackCache, { getScope }),
+    [getScope, tanstackCache, uncached],
   );
 
   const createCacheTrackedClient = useCallback((): CacheTrackedAnalyticsQueryGatewayClient => {
     const cacheAccesses: Array<Exclude<ClientCacheStatus, 'mixed' | 'disabled'>> = [];
-    const recordCacheAccess = (queryKey: unknown[]) => {
+    const recordCacheAccess = (operation: string, requestKey: string | number | undefined) => {
+      const queryKey = getScopedGatewayKey(operation, requestKey, getScope());
       cacheAccesses.push(tanstackCache.getQueryData(queryKey) === undefined ? 'miss' : 'hit');
     };
     const recordUncachedAccess = () => cacheAccesses.push('miss');
 
     const client: AnalyticsQueryGatewayClientWrapper = {
-      query: (request) => {
-        recordCacheAccess(['analytics-query-gateway', 'query', getQueryKey(request)]);
-        return cached.query(request);
+      query: (request, signal) => {
+        recordCacheAccess('query', getQueryKey(request));
+        return cached.query(request, signal);
       },
-      getPeriodSummary: (request) => {
-        recordCacheAccess(['analytics-query-gateway', 'periodSummary', getQueryKey(request)]);
-        return cached.getPeriodSummary?.(request) ?? Promise.resolve(undefined);
+      getPeriodSummary: (request, signal) => {
+        recordCacheAccess('periodSummary', getQueryKey(request));
+        return cached.getPeriodSummary?.(request, signal) ?? Promise.resolve(undefined);
       },
-      getDimensionValues: (request) => {
-        recordCacheAccess([
-          'analytics-query-gateway',
-          'getDimension',
-          getDimensionValuesQueryKey(request),
-        ]);
-        return cached.getDimensionValues(request);
+      getDimensionValues: (request, signal) => {
+        recordCacheAccess('getDimension', getDimensionValuesQueryKey(request));
+        return cached.getDimensionValues(request, signal);
       },
-      getMetricMetadata: (request) => {
-        recordCacheAccess([
-          'analytics-query-gateway',
-          'getMetricMetadata',
-          getMetricMetadataQueryKey(request),
-        ]);
-        return cached.getMetricMetadata(request);
+      getMetricMetadata: (request, signal) => {
+        recordCacheAccess('getMetricMetadata', getMetricMetadataQueryKey(request));
+        return cached.getMetricMetadata(request, signal);
       },
-      getStatusConfig: (request) => {
-        recordCacheAccess(['analytics-query-gateway', 'getStatusConfig', request.universeId]);
-        return cached.getStatusConfig(request);
+      getStatusConfig: (request, signal) => {
+        recordCacheAccess('getStatusConfig', request.universeId);
+        return cached.getStatusConfig(request, signal);
       },
-      executeDag: (request) => {
+      executeDag: (request, signal) => {
         recordUncachedAccess();
-        return cached.executeDag(request);
+        return cached.executeDag(request, signal);
       },
-      validateDag: (request) => {
+      validateDag: (request, signal) => {
         recordUncachedAccess();
-        return cached.validateDag(request);
+        return cached.validateDag(request, signal);
       },
     };
 
@@ -318,7 +395,7 @@ const AnalyticsQueryGatewayProvider: FC<
       client,
       getClientCacheStatus: () => getCacheStatus(cacheAccesses),
     };
-  }, [cached, tanstackCache]);
+  }, [cached, getScope, tanstackCache]);
 
   const clearCache = useCallback(() => {
     /**

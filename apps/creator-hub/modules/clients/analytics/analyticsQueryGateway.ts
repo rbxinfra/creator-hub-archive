@@ -37,6 +37,7 @@ import {
   FilterOperation as AnalyticsQueryGatewayAPIFilterOperation,
   DataStatus as AnalyticsDataStatus,
 } from '@rbx/client-analytics-query-gateway/v1';
+import { getMrRouterEnvName } from '@rbx/clients-core/mr-router';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2Dimension, TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
@@ -152,24 +153,31 @@ export type AnalyticsQueryGatewayValidateDagResult = AnalyticsQueryGatewayAPIVal
 export type AnalyticsQueryGatewayClientWrapper = {
   query(
     queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
+    signal?: AbortSignal,
   ): Promise<AnalyticsQueryGatewayAPIQueryResult>;
   getPeriodSummary?: (
     queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
+    signal?: AbortSignal,
   ) => Promise<AnalyticsQueryGatewayPeriodSummary | undefined>;
   getDimensionValues: (
     request: AnalyticsQueryGatewayGetDimensionValuesRequest,
+    signal?: AbortSignal,
   ) => Promise<AnalyticsQueryGatewayAPIDimensionValuesResult>;
   getMetricMetadata: (
     request: AnalyticsQueryGatewayGetMetricMetadataRequest,
+    signal?: AbortSignal,
   ) => Promise<AnalyticsQueryGatewayAPIMetricMetadataResult>;
   getStatusConfig: (
     request: AnalyticsQueryGatewayGetStatusConfigRequest,
+    signal?: AbortSignal,
   ) => Promise<AnalyticsQueryGatewayGetStatusConfigResult>;
   executeDag: (
     request: AnalyticsQueryGatewayExecuteDagRequest,
+    signal?: AbortSignal,
   ) => Promise<AnalyticsQueryGatewayExecuteDagResult>;
   validateDag: (
     request: AnalyticsQueryGatewayValidateDagRequest,
+    signal?: AbortSignal,
   ) => Promise<AnalyticsQueryGatewayValidateDagResult>;
 };
 
@@ -185,8 +193,12 @@ const analyticsQueryGatewayOperationResponseToResult = ({
 const analyticsQueryGatewayMakeQueryRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
   request: V1MetricsResourceResourceTypeIdResourceIdPostRequest,
+  signal?: AbortSignal,
 ): Promise<AnalyticsQueryGatewayAPIOperation> => {
-  const { operation } = await api.v1MetricsResourceResourceTypeIdResourceIdPost(request);
+  const { operation } = await api.v1MetricsResourceResourceTypeIdResourceIdPost(
+    request,
+    signal ? { signal } : undefined,
+  );
 
   if (!operation) {
     throw new Error('Error: no operation in analytics-query-gateway query response');
@@ -251,6 +263,7 @@ const getPeriodSummary = (
 export const fetchAnalyticsQueryGatewayPeriodSummary = async (
   queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
   options: RAQIClientOptions = RAQIV2WithPollingDefaults,
+  signal?: AbortSignal,
 ): Promise<AnalyticsQueryGatewayPeriodSummary | undefined> => {
   // The backend computes period summaries only for a `METRIC_GRANULARITY_NONE`
   // query that opts in via `requestSummary`; without it the engine skips the
@@ -281,6 +294,7 @@ export const fetchAnalyticsQueryGatewayPeriodSummary = async (
             requestSummary: true,
           },
         },
+        signal,
       },
     );
     if (error || !data?.operation) {
@@ -290,7 +304,7 @@ export const fetchAnalyticsQueryGatewayPeriodSummary = async (
   };
 
   return pollAnalyticsOperation(
-    makeRequest,
+    onCurrentRoute(makeRequest, signal),
     (operation: AnalyticsQueryGatewayPeriodSummaryOperation) =>
       operation.queryResult
         ? {
@@ -298,6 +312,7 @@ export const fetchAnalyticsQueryGatewayPeriodSummary = async (
           }
         : undefined,
     options,
+    signal,
   ).then(({ periodSummary }) => periodSummary);
 };
 
@@ -313,8 +328,12 @@ const analyticsQueryGatewayGetDimensionResponseToResult = ({
 const analyticsQueryGatewayMakeGetDimensionValuesRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
   request: V1DimensionsResourceResourceTypeIdResourceIdPostRequest,
+  signal?: AbortSignal,
 ): Promise<AnalyticsQueryGatewayAPIOperation> => {
-  const { operation } = await api.v1DimensionsResourceResourceTypeIdResourceIdPost(request);
+  const { operation } = await api.v1DimensionsResourceResourceTypeIdResourceIdPost(
+    request,
+    signal ? { signal } : undefined,
+  );
 
   if (!operation) {
     throw new Error('Error: no operation in analytics-query-gateway dimension response');
@@ -334,8 +353,9 @@ const analyticsQueryGatewayGetMetricMetadataResponseToResult = ({
 const analyticsQueryGatewayMakeGetMetricMetadataRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
   request: V1MetricsMetadataPostOperationRequest,
+  signal?: AbortSignal,
 ): Promise<AnalyticsQueryGatewayAPIOperation> => {
-  const { operation } = await api.v1MetricsMetadataPost(request);
+  const { operation } = await api.v1MetricsMetadataPost(request, signal ? { signal } : undefined);
 
   if (!operation) {
     throw new Error('Error: no operation in analytics-query-gateway metric metadata response');
@@ -346,15 +366,30 @@ const analyticsQueryGatewayMakeGetMetricMetadataRequest = async (
 const analyticsQueryGatewayMakeExecuteDagRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
   request: V1DagExecutePostOperationRequest,
+  signal?: AbortSignal,
 ): Promise<AnalyticsQueryGatewayExecuteDagResult> => {
-  return api.v1DagExecutePost(request);
+  return api.v1DagExecutePost(request, signal ? { signal } : undefined);
 };
 
 const analyticsQueryGatewayMakeValidateDagRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
   request: V1DagValidatePostOperationRequest,
+  signal?: AbortSignal,
 ): Promise<AnalyticsQueryGatewayValidateDagResult> => {
-  return api.v1DagValidatePost(request);
+  return api.v1DagValidatePost(request, signal ? { signal } : undefined);
+};
+
+// The middleware reads its route for each HTTP call. Prevent a pending operation
+// from polling another world before the TanStack Query observer notices the route change.
+const onCurrentRoute = <T>(call: () => Promise<T>, signal?: AbortSignal) => {
+  const route = getMrRouterEnvName();
+  return () => {
+    signal?.throwIfAborted();
+    if (signal && getMrRouterEnvName() !== route) {
+      throw new DOMException('Analytics route changed', 'AbortError');
+    }
+    return call();
+  };
 };
 
 export const makeAnalyticsQueryGatewayClient = (
@@ -363,6 +398,7 @@ export const makeAnalyticsQueryGatewayClient = (
 ): AnalyticsQueryGatewayClientWrapper => {
   const query = async (
     queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
+    signal?: AbortSignal,
   ): Promise<AnalyticsQueryGatewayAPIQueryResult> => {
     const resourceFields = {
       resourceType: mapChartResourceTypeToTargetResourceType(
@@ -388,13 +424,17 @@ export const makeAnalyticsQueryGatewayClient = (
     };
 
     return pollAnalyticsOperation(
-      () => analyticsQueryGatewayMakeQueryRequest(api, request),
+      onCurrentRoute(() => analyticsQueryGatewayMakeQueryRequest(api, request, signal), signal),
       analyticsQueryGatewayOperationResponseToResult,
       options,
+      signal,
     );
   };
 
-  const getDimensionValues = async (request: AnalyticsQueryGatewayGetDimensionValuesRequest) => {
+  const getDimensionValues = async (
+    request: AnalyticsQueryGatewayGetDimensionValuesRequest,
+    signal?: AbortSignal,
+  ) => {
     const resourceFields = {
       resourceType: mapChartResourceTypeToTargetResourceType(
         request.resource.type,
@@ -418,13 +458,21 @@ export const makeAnalyticsQueryGatewayClient = (
     };
 
     return pollAnalyticsOperation(
-      () => analyticsQueryGatewayMakeGetDimensionValuesRequest(api, dimensionValuesRequest),
+      onCurrentRoute(
+        () =>
+          analyticsQueryGatewayMakeGetDimensionValuesRequest(api, dimensionValuesRequest, signal),
+        signal,
+      ),
       analyticsQueryGatewayGetDimensionResponseToResult,
       options,
+      signal,
     );
   };
 
-  const getMetricMetadata = async (request: AnalyticsQueryGatewayGetMetricMetadataRequest) => {
+  const getMetricMetadata = async (
+    request: AnalyticsQueryGatewayGetMetricMetadataRequest,
+    signal?: AbortSignal,
+  ) => {
     const metricMetadataRequest: V1MetricsMetadataPostOperationRequest = {
       v1MetricsMetadataPostRequest: {
         query: {
@@ -433,36 +481,56 @@ export const makeAnalyticsQueryGatewayClient = (
       },
     };
     return pollAnalyticsOperation(
-      () => analyticsQueryGatewayMakeGetMetricMetadataRequest(api, metricMetadataRequest),
+      onCurrentRoute(
+        () => analyticsQueryGatewayMakeGetMetricMetadataRequest(api, metricMetadataRequest, signal),
+        signal,
+      ),
       analyticsQueryGatewayGetMetricMetadataResponseToResult,
       options,
+      signal,
     );
   };
 
-  const getStatusConfig = async (request: AnalyticsQueryGatewayGetStatusConfigRequest) => {
-    return api.v1StatusConfigGet({ universeId: request.universeId });
+  const getStatusConfig = async (
+    request: AnalyticsQueryGatewayGetStatusConfigRequest,
+    signal?: AbortSignal,
+  ) => {
+    return api.v1StatusConfigGet(
+      { universeId: request.universeId },
+      signal ? { signal } : undefined,
+    );
   };
 
   const executeDag = async (
     request: AnalyticsQueryGatewayExecuteDagRequest,
+    signal?: AbortSignal,
   ): Promise<AnalyticsQueryGatewayExecuteDagResult> => {
-    return analyticsQueryGatewayMakeExecuteDagRequest(api, {
-      v1DagExecutePostRequest: sanitizeDagRequest(request),
-    });
+    return analyticsQueryGatewayMakeExecuteDagRequest(
+      api,
+      {
+        v1DagExecutePostRequest: sanitizeDagRequest(request),
+      },
+      signal,
+    );
   };
 
   const validateDag = async (
     request: AnalyticsQueryGatewayValidateDagRequest,
+    signal?: AbortSignal,
   ): Promise<AnalyticsQueryGatewayValidateDagResult> => {
-    return analyticsQueryGatewayMakeValidateDagRequest(api, {
-      v1DagValidatePostRequest: sanitizeDagRequest(request),
-    });
+    return analyticsQueryGatewayMakeValidateDagRequest(
+      api,
+      {
+        v1DagValidatePostRequest: sanitizeDagRequest(request),
+      },
+      signal,
+    );
   };
 
   return {
     query,
-    getPeriodSummary: (queryRequest: AnalyticsQueryGatewayAPIQueryRequest) =>
-      fetchAnalyticsQueryGatewayPeriodSummary(queryRequest, options),
+    getPeriodSummary: (queryRequest: AnalyticsQueryGatewayAPIQueryRequest, signal?: AbortSignal) =>
+      fetchAnalyticsQueryGatewayPeriodSummary(queryRequest, options, signal),
     getDimensionValues,
     getMetricMetadata,
     getStatusConfig,

@@ -82,6 +82,9 @@ const NO_WRAP_CELL_CLASS = 'text-no-wrap';
 // Table cells ignore max-width, so the name link is capped to the column width minus cell padding.
 const NAME_COLUMN_WIDTH_CLASS = '[width:300px] [min-width:250px]';
 const NAME_CONTENT_MAX_WIDTH_CLASS = '[max-width:calc(300px_-_2*var(--padding-xlarge))]';
+// Fits "Models & Packages", so the column keeps its width as sorting changes the rows.
+const ASSET_TYPE_COLUMN_WIDTH_CLASS = '[width:168px]';
+const ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS = '[max-width:calc(168px_-_2*var(--padding-xlarge))]';
 // Pads the hover background around the label, and pulls it back by the same amount so the label
 // stays lined up with the column. The right side is smaller because the arrow glyph already has
 // space inside its icon box.
@@ -304,7 +307,11 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
               onClick={handleItemLinkClick}
               tabIndex={-1}
             />
-            {getAssetTypeLabel(item.assetType)}
+            <span
+              className={clsx('block text-truncate-split', ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS)}
+              title={getAssetTypeLabel(item.assetType)}>
+              {getAssetTypeLabel(item.assetType)}
+            </span>
           </TableCell>
         )}
         <TableCell className={NO_WRAP_CELL_CLASS} onClick={handleNonNavigatingCellClick}>
@@ -412,7 +419,9 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
               {labels.name}
             </TableHeaderCell>
             {getAssetTypeLabel != null && (
-              <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetType}</TableHeaderCell>
+              <TableHeaderCell className={clsx(NO_WRAP_CELL_CLASS, ASSET_TYPE_COLUMN_WIDTH_CLASS)}>
+                {labels.assetType}
+              </TableHeaderCell>
             )}
             <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetId}</TableHeaderCell>
             <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.source}</TableHeaderCell>

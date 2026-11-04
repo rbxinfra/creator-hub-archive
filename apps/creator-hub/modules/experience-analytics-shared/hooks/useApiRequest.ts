@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import { getResponseFromError } from '@modules/clients/utils';
 import { HttpStatusCodes } from '@modules/miscellaneous/common';
+import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
 import { isRAQIV2LoadingException } from '../utils/RAQIV2InternalException';
 import reportAnalyticsRequestError from './reportAnalyticsRequestError';
 
@@ -18,6 +19,8 @@ export type TUseApiRequestOptions = {
    * `completedMakeRequest` can never catch up.
    */
   refetchShouldSetLoading?: boolean;
+  /** Keep cancellation loading while a scoped caller supplies a replacement request. */
+  keepLoadingOnAbort?: boolean;
   invalidateCache?: () => void;
   trackRequestVersion?: boolean;
 };
@@ -72,6 +75,7 @@ const useApiRequest = <ResponseType>(
   const {
     enabled = true,
     refetchShouldSetLoading = false,
+    keepLoadingOnAbort = false,
     invalidateCache,
     trackRequestVersion = false,
   } = options ?? {};
@@ -110,6 +114,21 @@ const useApiRequest = <ResponseType>(
           return;
         }
 
+        if (isAnalyticsAbortError(e)) {
+          // A transport can cancel independently of this hook's controller (e.g. a route
+          // change). Scoped callers can keep loading while they replace makeRequest.
+          // Other callers settle because they may never supply a replacement.
+          setData(null);
+          setResponseFailure(false);
+          setUserForbidden(false);
+          setError(null);
+          setDataLoading(keepLoadingOnAbort);
+          if (!keepLoadingOnAbort && refetchShouldSetLoading) {
+            setCompletedMakeRequest(() => makeRequest);
+          }
+          return;
+        }
+
         if (isRAQIV2LoadingException(e)) {
           // not a failure, actually still loading...
           return;
@@ -133,7 +152,7 @@ const useApiRequest = <ResponseType>(
       }
     };
     void updateStateFromRequest();
-  }, [makeRequest, refetchShouldSetLoading, trackRequestVersion]);
+  }, [makeRequest, refetchShouldSetLoading, keepLoadingOnAbort, trackRequestVersion]);
 
   useEffect(() => {
     if (enabled) {

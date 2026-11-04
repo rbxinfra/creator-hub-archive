@@ -7,10 +7,7 @@ import {
   FilterSheetRoot,
 } from '@modules/monetization-shared/filter-sheet/FilterSheet';
 import {
-  DevelopmentItemsAssetTypeFilter,
   isDevelopmentItemArchivedViewAvailable,
-  isDevelopmentItemsAllAssetTypes,
-  isDevelopmentItemsAssetType,
   isDevelopmentItemsSourceSelection,
   type DevelopmentItemsSourceSelection,
 } from '../developmentItemsInventoryUtils';
@@ -29,9 +26,6 @@ export type DevelopmentItemsFilterSheetProps = {
   /** When set and above zero, the trigger is emphasized and shows the count. */
   activeFilterCount?: number;
   applyLabel: string;
-  assetTypeLabel?: string;
-  /** Omitted when the asset type is picked outside the sheet; draft asset types then stay as given. */
-  assetTypeOptions?: readonly InventoryFilterOption[];
   archiveFilter?: {
     activeLabel: string;
     archivedLabel: string;
@@ -42,8 +36,6 @@ export type DevelopmentItemsFilterSheetProps = {
   filters: DevelopmentItemsSheetFilters;
   /** Defaults to the legacy archived view, which lists one archivable asset type at a time. */
   isArchivedViewAvailable?: (assetTypes: readonly CreatorInventoryAssetType[]) => boolean;
-  /** Lists only the asset types that can be archived while Archived is selected. */
-  narrowsArchivedAssetTypes?: boolean;
   onFiltersChange: (filters: DevelopmentItemsSheetFilters) => void;
   onOpen?: () => void;
   resetLabel: string;
@@ -57,14 +49,11 @@ export type DevelopmentItemsFilterSheetProps = {
 const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheetProps> = ({
   activeFilterCount = 0,
   applyLabel,
-  assetTypeLabel,
-  assetTypeOptions,
   archiveFilter,
   closeLabel,
   defaultFilters,
   filters,
   isArchivedViewAvailable = isLegacyArchivedViewAvailable,
-  narrowsArchivedAssetTypes = false,
   onFiltersChange,
   onOpen,
   resetLabel,
@@ -118,46 +107,9 @@ const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheet
         {({ draftFilters, setDraftFilters }) => {
           const showArchiveFilter =
             archiveFilter != null && isArchivedViewAvailable(draftFilters.assetTypes);
-          const visibleAssetTypeOptions =
-            narrowsArchivedAssetTypes && draftFilters.showArchived
-              ? assetTypeOptions?.filter(
-                  (option) =>
-                    isDevelopmentItemsAllAssetTypes(option.value) ||
-                    (isDevelopmentItemsAssetType(option.value, true) &&
-                      isDevelopmentItemArchivedViewAvailable(option.value)),
-                )
-              : assetTypeOptions;
 
           return (
             <div className='flex flex-col gap-xxlarge'>
-              {visibleAssetTypeOptions != null && (
-                <fieldset className='flex flex-col gap-medium margin-none padding-none stroke-none'>
-                  <legend className='content-emphasis padding-none text-label-large'>
-                    {assetTypeLabel}
-                  </legend>
-                  <div className='padding-top-medium'>
-                    <RadioGroup
-                      aria-label={assetTypeLabel}
-                      onValueChange={(value) => {
-                        const nextAssetTypes = isDevelopmentItemsAssetType(value, true)
-                          ? [value]
-                          : [];
-                        setDraftFilters((previousFilters) => ({
-                          ...previousFilters,
-                          assetTypes: nextAssetTypes,
-                          showArchived:
-                            previousFilters.showArchived && isArchivedViewAvailable(nextAssetTypes),
-                        }));
-                      }}
-                      size='Medium'
-                      value={draftFilters.assetTypes[0] ?? DevelopmentItemsAssetTypeFilter.All}>
-                      {visibleAssetTypeOptions.map((option) => (
-                        <Radio key={option.value} label={option.label} value={option.value} />
-                      ))}
-                    </RadioGroup>
-                  </div>
-                </fieldset>
-              )}
               {showSourceFilter && !draftFilters.showArchived && (
                 <fieldset className='flex flex-col gap-medium margin-none padding-none stroke-none'>
                   <legend className='content-emphasis padding-none text-label-large'>
@@ -193,19 +145,10 @@ const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheet
                     <RadioGroup
                       aria-label={archiveFilter.sectionLabel}
                       onValueChange={(value) => {
-                        setDraftFilters((previousFilters) => {
-                          const showArchived = value === 'Archived';
-                          return {
-                            ...previousFilters,
-                            assetTypes:
-                              narrowsArchivedAssetTypes && showArchived
-                                ? previousFilters.assetTypes.filter(
-                                    isDevelopmentItemArchivedViewAvailable,
-                                  )
-                                : previousFilters.assetTypes,
-                            showArchived,
-                          };
-                        });
+                        setDraftFilters((previousFilters) => ({
+                          ...previousFilters,
+                          showArchived: value === 'Archived',
+                        }));
                       }}
                       size='Medium'
                       value={draftFilters.showArchived ? 'Archived' : 'Active'}>

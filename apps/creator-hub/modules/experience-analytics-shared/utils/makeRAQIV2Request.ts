@@ -129,6 +129,7 @@ const catchRequestFail = async <T>(
 
 export type RAQIV2CombinedAPIClientWrapper = {
   platformGatewayRAQIClient: AnalyticsQueryGatewayClientWrapper;
+  signal?: AbortSignal;
 };
 
 type RAQIV2RequestExecutionOptions = {

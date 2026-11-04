@@ -1,10 +1,11 @@
 import { type FC, useId, useMemo } from 'react';
-import { FiatMovementType } from '@rbx/client-transaction-history-api/v1';
+import { FiatMovementType, FiatTransactionItemType } from '@rbx/client-transaction-history-api/v1';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import { Alert, Button, Icon, IconButton, VisuallyHidden } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
 import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
@@ -57,9 +58,16 @@ export interface WalletTransactionDetailsSheetProps {
   onLoadMorePayoutSources: () => void;
   onViewAllRecent: (source: TransactionSource) => void;
   onViewRelatedRobux?: () => void;
+  /** The movement's other rows, such as a withdrawal's fee, from `transaction.linkedTransactionIds`. */
+  linkedTransactions?: readonly FiatTransaction[];
+  linkedLoading?: boolean;
+  linkedError?: boolean;
+  onRetryLinked?: () => void;
+  onViewLinked?: (transaction: FiatTransaction) => void;
 }
 
 const MaxPreviewTransactions = 3;
+const NoLinkedTransactions: readonly FiatTransaction[] = [];
 const RatePerRobuxFractionDigits = 4;
 const SignedAmountPattern = /^([+\u2212])\s(.+)$/;
 
@@ -118,6 +126,49 @@ const RecentPreviewRow: FC<{
     <span className='shrink-0 text-body-medium content-default'>
       {formatFixedPointCurrency(transaction.amount, locale)}
     </span>
+  </div>
+);
+
+const isWithdrawalFee = ({ movementType, itemType }: FiatTransaction): boolean =>
+  itemType === FiatTransactionItemType.Fee && movementType === FiatMovementType.Withdrawal;
+
+const LinkedPreviewRow: FC<{
+  title: string;
+  subtitle: string;
+  amount: string;
+  feeTooltip?: string;
+  viewLabel: string;
+  viewAriaLabel: string;
+  onView?: () => void;
+}> = ({ title, subtitle, amount, feeTooltip, viewLabel, viewAriaLabel, onView }) => (
+  <div className='flex flex-col gap-small'>
+    <div className={TransactionListRowClassName}>
+      <div className='flex min-width-0 flex-col'>
+        <span className='text-title-medium content-emphasis'>{title}</span>
+        <span className='text-body-small content-default'>{subtitle}</span>
+      </div>
+      <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
+        <span>{amount}</span>
+        {feeTooltip && (
+          <InfoTooltip
+            position='bottom-end'
+            hasBeak
+            title={feeTooltip}
+            iconAriaLabel={feeTooltip}
+          />
+        )}
+      </span>
+    </div>
+    {onView && (
+      <Button
+        variant='Standard'
+        size='Medium'
+        className='width-full'
+        aria-label={viewAriaLabel}
+        onClick={onView}>
+        {viewLabel}
+      </Button>
+    )}
   </div>
 );
 
@@ -254,12 +305,49 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   onLoadMorePayoutSources,
   onViewAllRecent,
   onViewRelatedRobux,
+  linkedTransactions = NoLinkedTransactions,
+  linkedLoading = false,
+  linkedError = false,
+  onRetryLinked,
+  onViewLinked,
 }) => {
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
+  // Table rows carry no linked IDs, so hold the section's place until the details bring them.
+  const showLinkedSkeleton =
+    linkedLoading ||
+    (detailLoading &&
+      transaction?.movementType === FiatMovementType.Withdrawal &&
+      transaction.linkedTransactionIds === undefined);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { transactionTypeLabel, statusLabel } = useWalletTransactionLabels();
   const sourceLabel = useTransactionSourceLabel();
+  const feeNotRefundable = tPendingTranslation(
+    "This fee isn't refunded when a withdrawal fails.",
+    'Tooltip on a withdrawal fee row explaining that the fee is kept even if the withdrawal fails',
+    translationKey('Description.WithdrawalFeeNotRefundable', TranslationNamespace.Wallet),
+  );
+  const linkedTitle = (linked: FiatTransaction): string =>
+    linked.movementType === FiatMovementType.Withdrawal && !isWithdrawalFee(linked)
+      ? tPendingTranslation(
+          'Withdrawal to {name}',
+          'Title of a related wallet withdrawal in a fee details sheet; {name} is the bank account it was sent to',
+          translationKey('Label.WithdrawalToDestination', TranslationNamespace.Wallet),
+          { name: sourceLabel(linked.source) },
+        )
+      : transactionTypeLabel(linked);
+  const linkedSubtitle = (linked: FiatTransaction): string =>
+    linked.paidAt
+      ? tPendingTranslation(
+          '{status} · {date}',
+          'Status and paid date of a related wallet transaction, such as Paid · Oct 10, 2025, 12:21 pm',
+          translationKey('Label.LinkedTransactionStatusDate', TranslationNamespace.Wallet),
+          {
+            status: statusLabel(linked.status),
+            date: formatTransactionDateTime(linked.paidAt, activeLocale),
+          },
+        )
+      : statusLabel(linked.status);
   const earningsSummaryId = useId();
   const retryLabel = tPendingTranslation(
     'Try again',
@@ -346,7 +434,15 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               'Wallet transaction type label',
               translationKey('Label.Type', TranslationNamespace.Wallet),
             )}>
-            {transactionTypeLabel(transaction)}
+            <span>{transactionTypeLabel(transaction)}</span>
+            {isWithdrawalFee(transaction) && (
+              <InfoTooltip
+                position='bottom-end'
+                hasBeak
+                title={feeNotRefundable}
+                iconAriaLabel={feeNotRefundable}
+              />
+            )}
           </TransactionDetailRow>
           <TransactionDetailRow
             labelTone='default'
@@ -382,6 +478,64 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
           </TransactionDetailRow>
         </div>
       </TransactionDetailsSection>
+      {(showLinkedSkeleton || linkedError || linkedTransactions.length > 0) && (
+        <TransactionDetailsSection
+          heading={tPendingTranslation(
+            'Related transaction',
+            'Heading for the other rows of the same wallet transaction, such as a withdrawal and its fee',
+            translationKey('Heading.WalletLinkedTransactions', TranslationNamespace.Wallet),
+          )}>
+          {showLinkedSkeleton ? (
+            <>
+              <VisuallyHidden>
+                <output>
+                  {tPendingTranslation(
+                    'Loading related transactions',
+                    'Loading label for the other rows of the same wallet transaction',
+                    translationKey('Loading.WalletLinkedTransactions', TranslationNamespace.Wallet),
+                  )}
+                </output>
+              </VisuallyHidden>
+              <TransactionListSkeletonRows count={transaction.linkedTransactionIds?.length ?? 1} />
+            </>
+          ) : (
+            <div className='flex flex-col gap-large'>
+              {linkedTransactions.map((linked) => (
+                <LinkedPreviewRow
+                  key={linked.id}
+                  title={linkedTitle(linked)}
+                  subtitle={linkedSubtitle(linked)}
+                  amount={formatFixedPointCurrency(linked.amount, activeLocale)}
+                  feeTooltip={isWithdrawalFee(linked) ? feeNotRefundable : undefined}
+                  viewLabel={tPendingTranslation(
+                    'View details',
+                    'Button that opens the details of a related wallet transaction',
+                    translationKey('Action.ViewLinkedTransaction', TranslationNamespace.Wallet),
+                  )}
+                  viewAriaLabel={tPendingTranslation(
+                    'View details for {title}',
+                    'Accessible label for the button that opens a related wallet transaction; {title} is its title, such as Withdrawal - Fee',
+                    translationKey('Aria.ViewLinkedTransaction', TranslationNamespace.Wallet),
+                    { title: linkedTitle(linked) },
+                  )}
+                  onView={onViewLinked ? () => onViewLinked(linked) : undefined}
+                />
+              ))}
+              {linkedError && (
+                <InlineError
+                  message={tPendingTranslation(
+                    'Related transactions could not be loaded.',
+                    'Error loading the other rows of the same wallet transaction',
+                    translationKey('Error.WalletLinkedTransactions', TranslationNamespace.Wallet),
+                  )}
+                  retryLabel={retryLabel}
+                  onRetry={() => onRetryLinked?.()}
+                />
+              )}
+            </div>
+          )}
+        </TransactionDetailsSection>
+      )}
       {transaction.amountBreakdown && (
         <TransactionDetailsSection
           heading={tPendingTranslation(

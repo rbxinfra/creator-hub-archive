@@ -207,10 +207,13 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                   aria-label={
                     onTransactionClick
                       ? tPendingTranslation(
-                          'View transaction {transactionId}',
-                          'Accessible wallet transaction row action',
-                          translationKey('Aria.ViewTransaction', TranslationNamespace.Wallet),
-                          { transactionId: transaction.id },
+                          'View {type} transaction {transactionId}',
+                          'Accessible wallet transaction row action; {type} is the row type, such as Withdrawal or Withdrawal - Fee, which tells apart rows that share a transaction ID',
+                          translationKey('Aria.ViewTypedTransaction', TranslationNamespace.Wallet),
+                          {
+                            type: transactionTypeLabel(transaction),
+                            transactionId: transaction.id,
+                          },
                         )
                       : undefined
                   }

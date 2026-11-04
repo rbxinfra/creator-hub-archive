@@ -42,9 +42,9 @@ const useWalletTransactionLabels = () => {
         translationKey('Type.Adjustment', TranslationNamespace.Wallet),
       ),
       [FiatMovementType.Withdrawal]: tPendingTranslation(
-        'Transfer',
-        'Wallet transaction type for a transfer from the wallet to a bank account',
-        translationKey('Type.Transfer', TranslationNamespace.Wallet),
+        'Withdrawal',
+        'Wallet withdrawal transaction type',
+        translationKey('Type.Withdrawal', TranslationNamespace.Wallet),
       ),
       [FiatMovementType.RobuxPurchase]: tPendingTranslation(
         'Robux purchase',
@@ -125,9 +125,9 @@ const useWalletTransactionLabels = () => {
   const withdrawalFeeLabel = useMemo(
     () =>
       tPendingTranslation(
-        'Transfer - Fee',
+        'Withdrawal - Fee',
         'Wallet transaction type for the fee charged on a withdrawal',
-        translationKey('Type.TransferFee', TranslationNamespace.Wallet),
+        translationKey('Type.WithdrawalFee', TranslationNamespace.Wallet),
       ),
     [tPendingTranslation],
   );

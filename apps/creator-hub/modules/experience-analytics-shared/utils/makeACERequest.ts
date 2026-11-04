@@ -22,6 +22,7 @@ const aceDagExecutionPollOptions: RAQIClientOptions = {
 
 export type ACERequestClients = {
   platformGatewayRAQIClient: Pick<AnalyticsQueryGatewayClientWrapper, 'executeDag'>;
+  signal?: AbortSignal;
 };
 
 export type DagResultAdapter<TResult> = (
@@ -78,6 +79,7 @@ export const executeDagRequest = async <TResult>(
       return adaptedResult;
     },
     aceDagExecutionPollOptions,
+    clients.signal,
   );
 };
 

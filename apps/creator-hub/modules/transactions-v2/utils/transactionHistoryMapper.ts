@@ -290,10 +290,16 @@ export const mapFiatTransactionDetail = (
     return null;
   }
   const amountBreakdown = mapAmountBreakdown(transaction.amountBreakdown);
+  const linkedTransactionIds = [
+    ...new Set(
+      transaction.linkedTransactionIds?.filter((id) => id.length > 0 && id !== mapped.id) ?? [],
+    ),
+  ];
   return {
     ...mapped,
     ...(transaction.paidAt != null ? { paidAt: transaction.paidAt.toISOString() } : {}),
     ...(amountBreakdown ? { amountBreakdown } : {}),
+    ...(linkedTransactionIds.length > 0 ? { linkedTransactionIds } : {}),
   };
 };
 
