@@ -1,97 +1,36 @@
-import { makeStyles } from '@rbx/ui';
+import type { CSSProperties } from 'react';
+import type { TableColumnConfig } from './types/GenericColumnType';
+import { TableCellBackgroundColor } from './types/TableCellBackgroundColor';
 
-const useGenericRAQIV2TableContentStyles = makeStyles()((theme) => ({
-  tableLayout: {
-    tableLayout: 'fixed',
-    overflowX: 'auto',
-  },
+export const tableClasses = {
+  tableLayout: '[table-layout:fixed] scroll-x',
+  withColumnDivider:
+    'medium:[border-top-width:var(--stroke-standard)] medium:[border-top-style:solid] stroke-default medium:[&_tr>td]:[border-right-width:var(--stroke-standard)] medium:[&_tr>td]:[border-right-style:solid] medium:[&_th]:[border-right-width:var(--stroke-standard)] medium:[&_th]:[border-right-style:solid] [&_td]:stroke-default [&_th]:stroke-default',
+  stickyFirstCellInRow:
+    'medium:max-[1520.95px]:[&_tr>td:first-of-type]:sticky medium:max-[1520.95px]:[&_tr>td:first-of-type]:left-[0px] medium:max-[1520.95px]:[&_tr>td:first-of-type]:bg-surface-0 medium:max-[1520.95px]:[&_tr>td:first-of-type]:[z-index:10] medium:max-[1520.95px]:[&_tr>td:first-of-type]:[box-shadow:4px_0px_2px_-2px_rgba(0,0,0,0.7)] medium:max-[1520.95px]:[&_tr>td:first-of-type]:[border-right-width:0]',
+  stickyLastCellInRow:
+    '[&_tr>td:last-of-type]:sticky [&_tr>td:last-of-type]:right-[0px] [&_tr>td:last-of-type]:[z-index:10] [&_tr>td:last-of-type]:[box-shadow:4px_0px_2px_-2px_rgba(0,0,0,0.7)]',
+  tableContainerBorder:
+    'medium:radius-large medium:stroke-standard stroke-default medium:max-[1520.95px]:[border-right-width:0]',
+  reorderableTableFrame: 'relative width-full',
+  reorderableTableFrameBorder:
+    "medium:after:radius-large medium:after:stroke-standard after:stroke-default after:bottom-[0px] after:[box-sizing:border-box] after:[--tw-content:''] after:left-[0px] after:pointer-events-none after:absolute after:right-[0px] after:top-[var(--size-300)] medium:max-[1520.95px]:after:[border-right-width:0]",
+  reorderableTableContainer: 'scroll-x padding-top-medium',
+  tabbedTableContainer:
+    'medium:[border-top-left-radius:0] medium:[border-top-right-radius:0] medium:after:[border-top-left-radius:0] medium:after:[border-top-right-radius:0]',
+  disabledRow: 'opacity-[0.5]',
+};
 
-  withColumnDivider: {
-    [theme.breakpoints.up('Medium')]: {
-      borderTop: `1px solid ${theme.palette.components.divider}`,
-      '& tr > td, th': {
-        borderRight: `1px solid ${theme.palette.components.divider}`,
-      },
-    },
-  },
+const backgroundColors: Record<TableCellBackgroundColor, string> = {
+  [TableCellBackgroundColor.Positive]: 'var(--color-system-success)',
+  [TableCellBackgroundColor.Negative]: 'var(--color-system-alert)',
+  [TableCellBackgroundColor.Progression]: 'var(--color-system-emphasis)',
+  [TableCellBackgroundColor.Highlight]: 'var(--color-surface-100)',
+};
 
-  stickyFirstCellInRow: {
-    '& tr > td:first-of-type': {
-      [theme.breakpoints.between('Medium', 'XLarge')]: {
-        position: 'sticky',
-        left: 0,
-        background: theme.palette.surface[0],
-        zIndex: 10,
-        boxShadow: `4px 0px 2px -2px rgba(0, 0, 0, 0.7)`,
-        borderRight: 'none',
-      },
-    },
-  },
-
-  stickyLastCellInRow: {
-    '& tr > td:last-of-type': {
-      position: 'sticky',
-      right: 0,
-      zIndex: 10,
-      boxShadow: `4px 0px 2px -2px rgba(0, 0, 0, 0.7)`,
-    },
-  },
-
-  tableContainerBorder: {
-    [theme.breakpoints.up('Medium')]: {
-      ...theme.border.radius.large,
-      border: `1px solid ${theme.palette.components.divider}`,
-    },
-    [theme.breakpoints.between('Medium', 'XLarge')]: {
-      borderRight: 'none',
-    },
-  },
-  reorderableTableFrame: {
-    position: 'relative',
-    width: '100%',
-  },
-  reorderableTableFrameBorder: {
-    [theme.breakpoints.up('Medium')]: {
-      '&::after': {
-        ...theme.border.radius.large,
-        border: `1px solid ${theme.palette.components.divider}`,
-        bottom: 0,
-        boxSizing: 'border-box',
-        content: '""',
-        left: 0,
-        pointerEvents: 'none',
-        position: 'absolute',
-        right: 0,
-        top: theme.spacing(1.5),
-      },
-    },
-    [theme.breakpoints.between('Medium', 'XLarge')]: {
-      '&::after': {
-        borderRight: 'none',
-      },
-    },
-  },
-  reorderableTableContainer: {
-    // Reserve half of the 24px handle inside the scrollport. The frame draws
-    // its border at the table edge without offsetting the sortable coordinate space.
-    overflowX: 'auto',
-    paddingTop: theme.spacing(1.5),
-  },
-
-  tabbedTableContainer: {
-    [theme.breakpoints.up('Medium')]: {
-      borderTopLeftRadius: 0,
-      borderTopRightRadius: 0,
-      '&::after': {
-        borderTopLeftRadius: 0,
-        borderTopRightRadius: 0,
-      },
-    },
-  },
-
-  disabledRow: {
-    opacity: 0.5,
-  },
-}));
-
-export default useGenericRAQIV2TableContentStyles;
+export const formatFoundationHeaderBackgroundStyle = <TColumnKey extends string | number>(
+  config: TableColumnConfig<TColumnKey>,
+): CSSProperties | undefined =>
+  config.headerBackground
+    ? { background: backgroundColors[config.headerBackground.color] }
+    : undefined;

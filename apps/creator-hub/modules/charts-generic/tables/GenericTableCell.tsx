@@ -1,10 +1,16 @@
 import type { ForwardRefRenderFunction, ReactNode } from 'react';
 import React, { forwardRef } from 'react';
-import type { TTableCellProps } from '@rbx/ui';
-import { TableCell, Typography, useMediaQuery } from '@rbx/ui';
-import useGenericTableCellStyles from './GenericTableCell.styles';
+import type { TTableCellProps } from '@rbx/foundation-ui';
+import { clsx, TableCell } from '@rbx/foundation-ui';
+import type { TableCellAlignment } from './GenericTableCell.styles';
+import {
+  CompactTableQuery,
+  foundationCellAlignment,
+  useTableMediaQuery,
+} from './GenericTableCell.styles';
 
-export type GenericTableCellProps = TTableCellProps & {
+export type GenericTableCellProps = Omit<TTableCellProps, 'align'> & {
+  align?: TableCellAlignment;
   mobileLabel?: ReactNode;
   stickLeft?: boolean;
   'data-testid'?: string;
@@ -14,42 +20,50 @@ const GenericTableCell: ForwardRefRenderFunction<HTMLTableCellElement, GenericTa
   props,
   ref,
 ) => {
-  const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
-  const { mobileLabel, children, className, ...otherProps } = props;
-  const {
-    classes: { mobileTableCell, titleCell, tableCell, mobileCell, mobileTableCellContent },
-
-    cx,
-  } = useGenericTableCellStyles();
+  const isCompactView = useTableMediaQuery(CompactTableQuery);
+  const { mobileLabel, children, className, align, stickLeft: _stickLeft, ...otherProps } = props;
+  const cellClasses = clsx(
+    '![word-break:break-word] !text-align-y-center !padding-y-large',
+    className,
+  );
+  const mobileClasses =
+    'flex flex-row !stroke-none !padding-y-small !padding-x-large items-start !height-[auto]';
 
   if (isCompactView) {
-    // NOTE(@yhe-cn 03/14/2024): we don't pass otherProps when isCompactView true
-    // because props like align, width, etc. should not apply to mobile view.
+    // Desktop dimensions and alignment do not apply to label/value blocks.
     if (!mobileLabel) {
       return (
         <TableCell
-          className={cx(className, tableCell, titleCell, mobileTableCell)}
+          className={clsx(cellClasses, mobileClasses, 'bg-action-standard radius-medium')}
           ref={ref}
           data-testid={otherProps['data-testid']}>
-          <Typography variant='tableHead' component='div' width='100%'>
+          <div className='text-label-medium ![font-weight:var(--font-weight-700)] width-full'>
             {children}
-          </Typography>
+          </div>
         </TableCell>
       );
     }
     return (
       <TableCell
-        className={cx(className, tableCell, mobileTableCell)}
+        className={clsx(cellClasses, mobileClasses)}
         ref={ref}
         data-testid={otherProps['data-testid']}>
-        <div className={mobileCell}>{mobileLabel}</div>
-        <div className={cx(mobileCell, mobileTableCellContent)}>{children}</div>
+        <div className='[flex:1]'>{mobileLabel}</div>
+        <div className='[flex:1] text-align-x-right max-width-[80%]'>{children}</div>
       </TableCell>
     );
   }
 
   return (
-    <TableCell {...otherProps} className={cx(className, tableCell)} ref={ref}>
+    <TableCell
+      {...otherProps}
+      align={foundationCellAlignment(align)}
+      className={clsx(
+        cellClasses,
+        align === 'justify' && '![text-align:justify]',
+        align === 'inherit' && '![text-align:inherit]',
+      )}
+      ref={ref}>
       {children}
     </TableCell>
   );

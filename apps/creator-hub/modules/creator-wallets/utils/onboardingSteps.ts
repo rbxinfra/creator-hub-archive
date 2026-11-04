@@ -1,13 +1,5 @@
-import {
-  areOnboardingRequirementsMet,
-  hasAcceptedOnboardingTerms,
-  KycPrerequisite,
-} from '../types/creatorWalletsApi';
-import type {
-  OnboardingDraft,
-  OnboardingRequirements,
-  OnboardingStatus,
-} from '../types/creatorWalletsApi';
+import { hasAcceptedOnboardingTerms, KycPrerequisite } from '../types/creatorWalletsApi';
+import type { OnboardingDraft, OnboardingStatus } from '../types/creatorWalletsApi';
 
 export type OnboardingStep =
   | 'accountType'
@@ -37,35 +29,26 @@ export function getNextOnboardingStep(step: OnboardingStep): OnboardingStep | nu
 interface ResumeStepInput {
   status: OnboardingStatus | null;
   draft: OnboardingDraft | undefined;
-  /** Omitted while the requirements query has not resolved. */
-  requirements: OnboardingRequirements | undefined;
 }
 
 /**
- * The first step the creator has not finished. Preparation is informational,
- * so a resumed draft skips it. The KYC gate re-checks the requirements and the
- * terms on every call, so a draft with accepted terms still resumes at
- * VerifyInformation until the requirements, including a clear sanctions
- * screening, are met.
+ * The step a resumed application opens at. A draft without accepted terms
+ * resumes at preparation so the creator reviews it and confirms the basic
+ * information themselves, even when the requirements are already met. The KYC
+ * gate re-checks the requirements and the terms on every call and routes back
+ * to the first unmet step.
  */
-export function getResumeOnboardingStep({
-  status,
-  draft,
-  requirements,
-}: ResumeStepInput): OnboardingStep {
+export function getResumeOnboardingStep({ status, draft }: ResumeStepInput): OnboardingStep {
   if (status === 'accountOnboardingInitiated') {
     return 'kyc';
   }
   if (!draft) {
     return 'accountType';
   }
-  if (!areOnboardingRequirementsMet(requirements)) {
-    return 'verifyInformation';
+  if (hasAcceptedOnboardingTerms(draft)) {
+    return 'kyc';
   }
-  if (!hasAcceptedOnboardingTerms(draft)) {
-    return 'termsAndConditions';
-  }
-  return 'kyc';
+  return 'preparation';
 }
 
 /** `landing` means onboarding cannot continue from any step, e.g. for a group wallet. */

@@ -1,25 +1,25 @@
 import type { FC } from 'react';
-import React from 'react';
-import { makeStyles, FileCopyOutlinedIcon, IconButton } from '@rbx/ui';
+import { IconButton } from '@rbx/foundation-ui';
+import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 
-const useStyles = makeStyles()((theme) => ({
-  iconButtonColor: {
-    color: theme.palette.states.active,
-  },
-}));
 type CopyRawJSONButtonProps = {
   onClick: () => void;
 };
 
 const CopyRawJSONButton: FC<CopyRawJSONButtonProps> = ({ onClick }) => {
-  const {
-    classes: { iconButtonColor },
-  } = useStyles();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Controls);
+
   return (
-    <IconButton aria-label='copy' onClick={onClick}>
-      <FileCopyOutlinedIcon classes={{ root: iconButtonColor }} />
-    </IconButton>
+    <IconButton
+      ariaLabel={translate('Action.Copy')}
+      onClick={onClick}
+      icon='icon-regular-two-stacked-squares'
+      variant='Utility'
+      size='Small'
+      className='!size-900 [&>span.icon]:content-system-neutral'
+    />
   );
 };
 
-export default CopyRawJSONButton;
+export default withTranslation(CopyRawJSONButton, [TranslationNamespace.Controls]);

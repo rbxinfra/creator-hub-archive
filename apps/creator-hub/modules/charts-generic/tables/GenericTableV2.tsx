@@ -1,16 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { clsx, Table, useResolvedColorMode } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  ExpandLessIcon,
-  ExpandMoreIcon,
-  Grid,
-  IconButton,
-  Table,
-  TableContainer,
-  useMediaQuery,
-  useTheme,
-} from '@rbx/ui';
+import { darkTheme, lightTheme, TableContainer } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import type ChartFooter from '../charts/ChartFooter';
@@ -20,12 +12,14 @@ import formatCellContent from './formatCellContent';
 import { formatCellBackgroundStyle, formatCellTextStyle } from './formatCellStyles';
 import GenericTableBodyWrapper from './GenericTableBodyWrapper';
 import GenericTableCell from './GenericTableCell';
+import { CompactTableQuery, useTableMediaQuery } from './GenericTableCell.styles';
 import GenericTableColumnReordering from './GenericTableColumnReordering';
 import GenericTableHeaderRows from './GenericTableHeaderRow';
 import GenericTablePagination from './GenericTablePagination';
 import GenericTableRow from './GenericTableRow';
-import useGenericRAQIV2TableContentStyles from './GenericTableV2.styles';
+import { tableClasses } from './GenericTableV2.styles';
 import useLocalPaginatedAdapter from './hooks/useLocalPaginatedAdapter';
+import TableRowExpansionButton from './TableRowExpansionButton';
 import { getComparator } from './tableSortUtils';
 import type { TableColumnConfig } from './types/GenericColumnType';
 import { ColumnTypeToAlign, resolveTableColumnTitle } from './types/GenericColumnType';
@@ -161,24 +155,22 @@ const GenericTableV2 = <
   validateColumnKeys(columnConfigs);
 
   const { translate } = useTranslationWrapper(useTranslation());
-  const theme = useTheme();
+  const currentTheme = useResolvedColorMode();
+  const theme = currentTheme === 'dark' ? darkTheme : lightTheme;
   const locale = useLocale();
   const {
-    classes: {
-      tableLayout,
-      stickyFirstCellInRow,
-      stickyLastCellInRow,
-      withColumnDivider,
-      tableContainerBorder,
-      reorderableTableFrame,
-      reorderableTableFrameBorder,
-      reorderableTableContainer,
-      tabbedTableContainer,
-      disabledRow,
-    },
-    cx,
-  } = useGenericRAQIV2TableContentStyles();
-  const isCompactView = useMediaQuery((t) => t.breakpoints.down('Medium'));
+    tableLayout,
+    stickyFirstCellInRow,
+    stickyLastCellInRow,
+    withColumnDivider,
+    tableContainerBorder,
+    reorderableTableFrame,
+    reorderableTableFrameBorder,
+    reorderableTableContainer,
+    tabbedTableContainer,
+    disabledRow,
+  } = tableClasses;
+  const isCompactView = useTableMediaQuery(CompactTableQuery);
 
   const defaultActiveSortColumnKey = tableConfig?.defaultActiveSort;
   const defaultActiveSortDirection = columnConfigs.find(
@@ -405,15 +397,15 @@ const GenericTableV2 = <
       const parentRow = (
         <GenericTableRow
           key={rowKey}
-          className={isRowDisabled ? disabledRow : undefined}
+          className={clsx(
+            isRowDisabled && disabledRow,
+            isGroupHovered && !isRowSelected && '!bg-[var(--color-state-hover)]',
+          )}
           hover={isRowHoverEnabled}
           selected={isRowSelected}
           onMouseEnter={handleGroupMouseEnter}
           onMouseLeave={handleGroupMouseLeave}
-          style={{
-            ...rowHeightStyle,
-            ...(isGroupHovered ? { backgroundColor: theme.palette.states.hover } : undefined),
-          }}
+          style={rowHeightStyle}
           onClick={
             rowExpansion?.expandOnRowClick && isRowExpandable
               ? (event) => {
@@ -464,16 +456,10 @@ const GenericTableV2 = <
             );
             const toggleContent =
               colIndex === expansionToggleColumnIndex && showExpansionToggle ? (
-                <IconButton
-                  aria-label={isRowExpanded ? 'Collapse row' : 'Expand row'}
-                  size='small'
-                  color='secondary'
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    toggleThisRowExpansion();
-                  }}>
-                  {isRowExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                </IconButton>
+                <TableRowExpansionButton
+                  isExpanded={isRowExpanded}
+                  onToggle={toggleThisRowExpansion}
+                />
               ) : null;
             const toggleWrapper = (
               <span data-disable-row-expansion-toggle='true' className='inline-flex items-center'>
@@ -653,11 +639,13 @@ const GenericTableV2 = <
           return (
             <GenericTableRow
               key={expandedRowKey}
-              className={isRowDisabled ? disabledRow : undefined}
+              className={clsx(
+                isRowDisabled && disabledRow,
+                isGroupHovered && !isRowSelected && '!bg-[var(--color-state-hover)]',
+              )}
               selected={isRowSelected}
               onMouseEnter={handleGroupMouseEnter}
-              onMouseLeave={handleGroupMouseLeave}
-              style={isGroupHovered ? { backgroundColor: theme.palette.states.hover } : undefined}>
+              onMouseLeave={handleGroupMouseLeave}>
               {expandedCells}
             </GenericTableRow>
           );
@@ -700,22 +688,25 @@ const GenericTableV2 = <
     <TableContainer
       ref={tableContainerRef}
       data-table-column-reorder-boundary
-      className={cx(
+      className={clsx(
         {
           [tableContainerBorder]:
             onColumnOrderChange === undefined && (tableConfig?.tableBorder ?? true),
           [reorderableTableContainer]: onColumnOrderChange !== undefined,
           [tabbedTableContainer]: onColumnOrderChange === undefined && isInTabSwitchedContext,
         },
+        'width-full scroll-x [&>div]:bg-none',
         classes?.tableContainer,
       )}>
       <Table
-        className={cx(tableLayout, {
+        className={clsx(tableLayout, {
           [withColumnDivider]: !!tableConfig?.columnDivider,
           [stickyFirstCellInRow]: !!tableConfig?.stickyFirstColumn,
           [stickyLastCellInRow]: !!tableConfig?.stickyLastColumn,
+          'medium:[&_thead_th]:sticky medium:[&_thead_th]:top-[0px] medium:[&_thead_th]:[z-index:2] medium:[&_thead_th]:bg-surface-0':
+            !!tableConfig?.stickyHeader,
         })}
-        stickyHeader={!!tableConfig?.stickyHeader}>
+        size='Small'>
         <GenericTableHeaderRows
           columnConfigs={renderedColumnConfigs}
           order={order}
@@ -739,18 +730,14 @@ const GenericTableV2 = <
   );
 
   return (
-    <Grid container item XSmall={12} direction='row'>
-      {tableHeader && (
-        <Grid item XSmall={12}>
-          {tableHeader}
-        </Grid>
-      )}
+    <div className='flex flex-row wrap width-full'>
+      {tableHeader && <div className='width-full'>{tableHeader}</div>}
       <GenericTableColumnReordering reordering={columnReordering}>
         {onColumnOrderChange === undefined ? (
           tableContent
         ) : (
           <div
-            className={cx(reorderableTableFrame, {
+            className={clsx(reorderableTableFrame, {
               [reorderableTableFrameBorder]: tableConfig?.tableBorder ?? true,
               [tabbedTableContainer]: isInTabSwitchedContext,
             })}>
@@ -759,12 +746,12 @@ const GenericTableV2 = <
         )}
       </GenericTableColumnReordering>
       {effectivePagination && (
-        <Grid item XSmall={12} container justifyContent='flex-end'>
+        <div className='flex flex-row wrap width-full justify-end'>
           <GenericTablePagination {...effectivePagination} component='div' />
-        </Grid>
+        </div>
       )}
-      {footer}
-    </Grid>
+      <span className='[display:contents]'>{footer}</span>
+    </div>
   );
 };
 

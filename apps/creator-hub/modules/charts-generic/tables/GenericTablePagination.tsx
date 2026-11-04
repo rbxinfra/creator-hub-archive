@@ -1,14 +1,15 @@
 import type { FC } from 'react';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback } from 'react';
+import { Dropdown, IconButton, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { TablePagination } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import useGenericTablePaginationStyles from './GenericTablePagination.styles';
 
 export const unknownDueToCursorBasedPagination = -1;
+
+const FullTableColumnSpan = 1000;
 
 export type GenericTablePaginationSpec = {
   page: number;
@@ -25,21 +26,10 @@ export type GenericTablePaginationSpec = {
 };
 
 export type GenericTablePaginationProps = GenericTablePaginationSpec & {
-  /**
-   * Element the pagination renders as. Defaults to `td` (MUI's default), which is only valid
-   * inside a table row. Pass `div` when the pagination is rendered outside of table markup,
-   * otherwise the `td` produces a hydration mismatch.
-   */
+  /** Use `div` outside a table row. */
   component?: 'div' | 'td';
 };
 
-/**
- * Wrapper around the webblox TablePagination component to provide for generic pagination controls
- * via callback integration with pagination request hooks (e.g. usePaginatedSearchUniverses). Also localizes table labels.
- *
- * Highly recommend using in it inside a Table component as the table footer for UI consistency but
- * technically there is no limitation to where this component can be used.
- */
 const GenericTablePagination: FC<GenericTablePaginationProps> = ({
   page,
   total,
@@ -53,93 +43,93 @@ const GenericTablePagination: FC<GenericTablePaginationProps> = ({
   component = 'td',
   disabled = false,
 }) => {
-  const { translate } = useTranslationWrapper(useTranslation());
-  const {
-    classes: { footerBottomBorder },
-  } = useGenericTablePaginationStyles();
-
-  const onPageChange = useCallback(
-    (_event: React.MouseEvent<HTMLButtonElement> | null, newPage: number) => {
-      if (newPage > page) {
-        onNextPage();
-      } else if (newPage < page) {
-        onPreviousPage();
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const previousPageLabel = tPendingTranslation(
+    'Previous page',
+    'Accessible label shared across AdaptiveDataTable tables for the previous-page button.',
+    translationKey('Action.PreviousPage', TranslationNamespace.Table),
+  );
+  const nextPageLabel = tPendingTranslation(
+    'Next page',
+    'Accessible label shared across AdaptiveDataTable tables for the next-page button.',
+    translationKey('Action.NextPage', TranslationNamespace.Table),
+  );
+  const onPageSizeChange = useCallback(
+    (value: string) => {
+      const rowsPerPage = Number(value);
+      if (!disabled && pageSizeOptions.includes(rowsPerPage)) {
+        setPageSize(rowsPerPage);
       }
     },
-    [page, onNextPage, onPreviousPage],
+    [disabled, pageSizeOptions, setPageSize],
   );
-
-  const onPageSizeChange = useCallback<
-    NonNullable<React.ComponentProps<typeof TablePagination>['onRowsPerPageChange']>
-  >(
-    (event) => {
-      const rowsPerPage = Number(event.target.value);
-      if (!pageSizeOptions.includes(rowsPerPage)) {
-        return;
-      }
-      setPageSize(rowsPerPage);
-    },
-    [pageSizeOptions, setPageSize],
+  const count = total ?? unknownDueToCursorBasedPagination;
+  const from = count === 0 ? 0 : page * pageSize + 1;
+  const to =
+    count === unknownDueToCursorBasedPagination
+      ? (page + 1) * pageSize
+      : Math.min((page + 1) * pageSize, count);
+  const rangeLabel =
+    count === unknownDueToCursorBasedPagination
+      ? `${from}-${to}`
+      : translate(translationKey('Label.PageRange', TranslationNamespace.Table), {
+          pageRange: `${from}-${to}`,
+          totalPageCount: `${count}`,
+        });
+  const rowsPerPageLabel = translate(
+    translationKey('Label.RowsPerPage', TranslationNamespace.Table),
   );
-
-  const labelDisplayedRows = useCallback<
-    NonNullable<React.ComponentProps<typeof TablePagination>['labelDisplayedRows']>
-  >(
-    ({ from, to, count: totalPageCount }) => {
-      if (totalPageCount === unknownDueToCursorBasedPagination) {
-        return `${from}-${to}`;
-      }
-      return translate(translationKey('Label.PageRange', TranslationNamespace.Table), {
-        pageRange: `${from}-${to}`,
-        totalPageCount: `${totalPageCount}`,
-      });
-    },
-    [translate],
-  );
-
-  const paginationFooter = useMemo(() => {
-    const effectiveTotal = total ?? unknownDueToCursorBasedPagination;
-    return (
-      <TablePagination
-        component={component}
-        className={footerBottomBorder}
-        data-testid='tablePagination'
-        count={effectiveTotal}
-        page={page}
-        rowsPerPage={pageSize}
-        onPageChange={onPageChange}
-        rowsPerPageOptions={pageSizeOptions}
-        onRowsPerPageChange={onPageSizeChange}
-        labelRowsPerPage={translate(
-          translationKey('Label.RowsPerPage', TranslationNamespace.Table),
+  const pagination = (
+    <div className='flex items-center justify-end' data-testid='tablePagination'>
+      <div className='flex items-center gap-xlarge padding-x-medium padding-y-small text-body-medium content-default'>
+        {pageSizeOptions.length > 1 && (
+          <div className='flex items-center gap-small'>
+            <span>{rowsPerPageLabel}</span>
+            <Dropdown
+              ariaLabel={rowsPerPageLabel}
+              size='XSmall'
+              className='min-width-1600'
+              value={`${pageSize}`}
+              placeholder={rowsPerPageLabel}
+              isDisabled={disabled}
+              onValueChange={onPageSizeChange}>
+              <Menu>
+                {pageSizeOptions.map((option) => (
+                  <MenuItem key={option} value={`${option}`} title={`${option}`} />
+                ))}
+              </Menu>
+            </Dropdown>
+          </div>
         )}
-        slotProps={{
-          actions: {
-            nextButton: { disabled: disabled || !hasNext },
-            previousButton: { disabled: disabled || !hasPrevious },
-          },
-        }}
-        disabled={disabled}
-        labelDisplayedRows={labelDisplayedRows}
-      />
-    );
-  }, [
-    component,
-    footerBottomBorder,
-    total,
-    page,
-    pageSize,
-    onPageChange,
-    pageSizeOptions,
-    onPageSizeChange,
-    translate,
-    hasNext,
-    hasPrevious,
-    disabled,
-    labelDisplayedRows,
-  ]);
-
-  return paginationFooter;
+        <span>{rangeLabel}</span>
+      </div>
+      <div className='flex gap-small'>
+        <IconButton
+          ariaLabel={previousPageLabel}
+          icon='icon-filled-chevron-large-left'
+          variant='Utility'
+          size='Small'
+          isDisabled={disabled || !hasPrevious}
+          onClick={onPreviousPage}
+        />
+        <IconButton
+          ariaLabel={nextPageLabel}
+          icon='icon-filled-chevron-large-right'
+          variant='Utility'
+          size='Small'
+          isDisabled={disabled || !hasNext}
+          onClick={onNextPage}
+        />
+      </div>
+    </div>
+  );
+  return component === 'td' ? (
+    <td colSpan={FullTableColumnSpan} className='stroke-none padding-none'>
+      {pagination}
+    </td>
+  ) : (
+    pagination
+  );
 };
 
 export default withNamespaceSwitchedTranslation(GenericTablePagination, [

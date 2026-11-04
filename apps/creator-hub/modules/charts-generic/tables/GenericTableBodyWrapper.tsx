@@ -1,20 +1,12 @@
 import type { FC, ReactNode } from 'react';
 import React from 'react';
+import { ProgressCircle, TableBody, TableCell, TableRow } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  CircularProgress,
-  Grid,
-  TableBody,
-  TableCell,
-  TableRow,
-  Typography,
-  useMediaQuery,
-} from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKeyWithoutNamespace } from '@modules/analytics-translations/wrapperFunctions';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import type { GenericChartState } from '../charts/types/ChartTypes';
-import useGenericTableBodyWrapperStyles from './GenericTableBodyWrapper.styles';
+import { CompactTableQuery, useTableMediaQuery } from './GenericTableCell.styles';
 
 type GenericTableBodyWrapperProps = GenericChartState & {
   columns?: number; // used to determine colSpan when showing status
@@ -39,55 +31,69 @@ const GenericTableBodyWrapper: FC<React.PropsWithChildren<GenericTableBodyWrappe
   isV2,
   emptyStateTableHeight,
 }) => {
-  const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
-  const { translate } = useTranslationWrapper(useTranslation());
-  const {
-    classes: { emptyState },
-  } = useGenericTableBodyWrapperStyles({ emptyStateTableHeight });
+  const isCompactView = useTableMediaQuery(CompactTableQuery);
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const wrapped = (body: ReactNode) => {
     if (isCompactView && isV2) {
       return (
-        <Grid container item XSmall={12} data-testid='table-container' component='tbody'>
+        <TableBody className='flex flex-row wrap width-full' data-testid='table-container'>
           {body}
-        </Grid>
+        </TableBody>
       );
     }
-    return <TableBody>{body}</TableBody>;
+    // Remaining legacy table parents do not provide Foundation's table context.
+    return isV2 ? <TableBody>{body}</TableBody> : <tbody>{body}</tbody>;
   };
 
   const emptyTable = (body: ReactNode) => {
     if (isCompactView && isV2) {
       return wrapped(<EmptyGrid>{body}</EmptyGrid>);
     }
+    const Row = isV2 ? TableRow : 'tr';
+    const Cell = isV2 ? TableCell : 'td';
     return wrapped(
-      <TableRow className={emptyState}>
-        <TableCell colSpan={columns}>
+      <Row style={{ height: emptyStateTableHeight === 0 ? undefined : emptyStateTableHeight }}>
+        <Cell colSpan={columns} className='!padding-large !text-align-y-center'>
           <EmptyGrid>{body}</EmptyGrid>
-        </TableCell>
-      </TableRow>,
+        </Cell>
+      </Row>,
     );
   };
 
   if (isDataLoading) {
-    return emptyTable(<CircularProgress color='secondary' data-testid='loadingIndicator' />);
+    return emptyTable(
+      <ProgressCircle
+        size='Large'
+        variant='Indeterminate'
+        className='!size-1000 [&>svg]:size-1000'
+        ariaLabel={tPendingTranslation(
+          'Loading',
+          'Accessible label for a table loading indicator.',
+          translationKeyWithoutNamespace('Label.Loading'),
+        )}
+        data-testid='loadingIndicator'
+      />,
+    );
   }
   if (isUserForbidden) {
     return emptyTable(
-      <Typography>
+      <span className='text-body-large'>
         {translate(translationKeyWithoutNamespace('Message.UserHasNoPermission'))}
-      </Typography>,
+      </span>,
     );
   }
   if (isResponseFailed) {
     return emptyTable(
-      <Typography>
+      <span className='text-body-large'>
         {translate(translationKeyWithoutNamespace('Message.RequestFailure'))}
-      </Typography>,
+      </span>,
     );
   }
   if (showNoDataMessage) {
     return emptyTable(
-      <Typography>{translate(translationKeyWithoutNamespace('Message.NoDataReturn'))}</Typography>,
+      <span className='text-body-large'>
+        {translate(translationKeyWithoutNamespace('Message.NoDataReturn'))}
+      </span>,
     );
   }
   return wrapped(children);

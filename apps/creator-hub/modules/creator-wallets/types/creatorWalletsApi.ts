@@ -7,7 +7,6 @@ import type {
   CreatorWalletSanctionsScreening,
   EmailVerificationStatus,
   OnboardingDraft,
-  OnboardingRequirements,
 } from '@rbx/creator-wallets/core';
 import { AcceptedOnboardingTermsVersion } from '../consts/onboardingTerms';
 
@@ -105,17 +104,6 @@ export function isSanctionsScreeningClear(
   screening: CreatorWalletSanctionsScreening | undefined,
 ): boolean {
   return screening?.status === CreatorWalletSanctionsScreeningStatus.Clear;
-}
-
-/** Whether the server-checked requirements (birth date, email and sanctions screening) are met. */
-export function areOnboardingRequirementsMet(
-  requirements: OnboardingRequirements | undefined,
-): boolean {
-  return (
-    isBirthdateEligible(requirements?.birthdateStatus) &&
-    isEmailVerificationConfirmed(requirements?.emailVerificationStatus) &&
-    isSanctionsScreeningClear(requirements?.sanctionsScreening)
-  );
 }
 
 /** A draft that accepted older documents must accept the current ones before the KYC gate lets it through. */

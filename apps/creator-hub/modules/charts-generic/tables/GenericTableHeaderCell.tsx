@@ -2,22 +2,19 @@ import { useMemo, useCallback, useState } from 'react';
 import { closestCenter } from '@dnd-kit/collision';
 import { useDragOperation } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
+import { Checkbox, clsx, IconButton, TableHeaderCell } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  Checkbox,
-  DragHandleIcon,
-  IconButton,
-  TableSortLabel,
-  useMediaQuery,
-  useTheme,
-} from '@rbx/ui';
+import { DragHandleIcon, TableSortLabel } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import formatHeaderBackgroundStyle from './formatHeaderBackgroundStyle';
 import GenericCellContentWithTooltip from './GenericCellContentWithTooltip';
-import GenericTableCell from './GenericTableCell';
-import useGenericTableHeaderCellStyles from './GenericTableHeaderCell.styles';
+import {
+  foundationCellAlignment,
+  ScrollableTableQuery,
+  useTableMediaQuery,
+} from './GenericTableCell.styles';
+import { formatFoundationHeaderBackgroundStyle } from './GenericTableV2.styles';
 import { TABLE_COLUMN_SORTABLE_MODIFIERS } from './tableColumnDragModifiers';
 import { SORTABLE_TRANSITION_DISABLED } from './tableColumnReorderAnimation';
 import type { TableColumnConfig } from './types/GenericColumnType';
@@ -49,18 +46,13 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
   isReorderable = false,
   reorderIndex,
 }: TGenericTableHeaderCellProps<TColumnKey>) => {
-  const theme = useTheme();
-  const isScrollableView = useMediaQuery((t) => t.breakpoints.between('Medium', 'XLarge'));
+  const isScrollableView = useTableMediaQuery(ScrollableTableQuery);
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const reorderColumnLabel = tPendingTranslation(
     'Reorder metric column',
     'Accessible label for a table metric column drag handle.',
     translationKey('Action.ExploreMode.ReorderTableColumn', TranslationNamespace.Analytics),
   );
-  const {
-    classes: { headerCell, hiddenSortIcon, label, labelIcon, dragHandle, dragHandleVisible },
-    cx,
-  } = useGenericTableHeaderCellStyles();
   const { handleRef, ref } = useSortable({
     id: String(config.columnKey),
     index: reorderIndex,
@@ -104,6 +96,10 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
       : TableSortOrderToSortLabel[config.sort?.direction ?? TableSortOrder.desc];
   }, [config, order, orderBy]);
 
+  const alignment = foundationCellAlignment(
+    config.columnAlignment ?? ColumnTypeToAlign[config.columnType],
+  );
+
   const cellContent = useMemo(() => {
     const { columnType, selection, titleOverride, titleKey } = config;
 
@@ -112,16 +108,14 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
         selection.headerCellSelectionData;
       return (
         <Checkbox
-          size='medium'
-          disableRipple
+          size='Medium'
+          placement='Start'
+          className='!inline-flex size-[42px] items-center justify-center'
+          aria-label={resolveTableColumnTitle(translate, titleKey, titleOverride)}
           value={rowKey}
-          checked={checked}
-          indeterminate={indeterminate}
-          disabled={disabled}
-          color='secondary'
-          onChange={(e, givenChecked) => {
-            onChange?.(e.target.value, givenChecked);
-          }}
+          isChecked={indeterminate ? 'indeterminate' : checked}
+          isDisabled={disabled}
+          onCheckedChange={(givenChecked) => onChange?.(rowKey, givenChecked === true)}
         />
       );
     }
@@ -136,11 +130,10 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
   }, [config, translate]);
 
   return (
-    <GenericTableCell
-      className={headerCell}
-      align={config.columnAlignment ?? ColumnTypeToAlign[config.columnType]}
+    <TableHeaderCell
+      className='bg-none relative !text-align-y-center !padding-y-large [&>div]:text-label-medium [&>div]:![font-weight:var(--font-weight-700)] [&>div]:content-default [&>div]:items-start [&>div>span]:no-clip [&>div>span]:width-full'
+      align={alignment}
       key={config.columnKey}
-      width={columnWidth}
       ref={ref}
       data-table-column-key={String(config.columnKey)}
       data-table-reorder-header
@@ -148,35 +141,56 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
       onMouseLeave={() => setIsDragHandleVisible(false)}
       onFocusCapture={() => setIsDragHandleVisible(true)}
       onBlurCapture={() => setIsDragHandleVisible(false)}
-      style={formatHeaderBackgroundStyle(config, theme)}>
+      style={{ ...formatFoundationHeaderBackgroundStyle(config), width: columnWidth }}>
+      {/* Keep the held drag glyph over the Foundation button until its migration. */}
       {isReorderable ? (
-        <IconButton
-          ref={handleRef}
-          aria-label={reorderColumnLabel}
+        <span
           data-table-column-drag-handle
-          size='small'
-          color='onMediaLight'
-          variant='contained'
-          className={cx(dragHandle, isDragHandleVisible && !dragSource && dragHandleVisible)}
-          onClick={(event) => event.stopPropagation()}>
-          <DragHandleIcon fontSize='small' />
-        </IconButton>
+          className={clsx(
+            'absolute top-[0px] left-[50%] [transform:translate(-50%,-50%)] [z-index:1050] transition-opacity duration-[120ms] ease-[ease]',
+            isDragHandleVisible && !dragSource
+              ? 'opacity-[1] pointer-events-auto'
+              : 'opacity-[0] pointer-events-none',
+          )}>
+          <IconButton
+            ref={handleRef}
+            ariaLabel={reorderColumnLabel}
+            size='XSmall'
+            variant='OverMedia'
+            icon='icon-filled-minus'
+            className='[&>span.icon]:invisible'
+            onClick={(event) => event.stopPropagation()}
+          />
+          <DragHandleIcon
+            fontSize='small'
+            className='absolute top-[50%] left-[50%] [transform:translate(-50%,-50%)] pointer-events-none content-[var(--color-extended-white-100)]'
+          />
+        </span>
       ) : null}
-      {!config.sort ? (
-        cellContent
-      ) : (
-        <TableSortLabel
-          component='div'
-          classes={{ root: label, icon: config.sort.hideSortIcon ? hiddenSortIcon : labelIcon }}
-          active={orderBy === config.columnKey}
-          disabled={isDataLoading}
-          direction={direction}
-          hideSortIcon={config.sort.hideSortIcon}
-          onClick={sortOnClick}>
-          {cellContent}
-        </TableSortLabel>
-      )}
-    </GenericTableCell>
+      <span className='[display:contents]'>
+        {!config.sort ? (
+          cellContent
+        ) : (
+          <TableSortLabel
+            component='div'
+            classes={{
+              root: clsx('flex items-start', {
+                '!justify-start': alignment === 'start',
+                '!justify-center': alignment === 'center',
+                '!justify-end': alignment === 'end',
+              }),
+              icon: config.sort.hideSortIcon ? 'hidden' : 'self-start',
+            }}
+            active={orderBy === config.columnKey}
+            disabled={isDataLoading}
+            direction={direction}
+            hideSortIcon={config.sort.hideSortIcon}
+            onClick={sortOnClick}>
+            {cellContent}
+          </TableSortLabel>
+        )}
+      </span>
+    </TableHeaderCell>
   );
 };
 export default GenericTableHeaderCell;

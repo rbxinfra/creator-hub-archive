@@ -1,5 +1,5 @@
 import { ChartStyleMode } from '@rbx/analytics-ui';
-import type { TTheme } from '@rbx/ui';
+import type { lightTheme, TTheme } from '@rbx/ui';
 import { TableCellBackgroundColor } from '../tables/types/TableCellBackgroundColor';
 
 export const chartDefaultHeight = 450;
@@ -115,17 +115,21 @@ const toRgbTuple = (color: string): string => {
  */
 export const getTableCellBackgroundRgbTuple = (
   color: TableCellBackgroundColor,
-  theme: TTheme,
+  theme: Pick<TTheme | typeof lightTheme, 'palette'>,
 ): string => {
+  const { palette } = theme;
+  if (!('actionV2' in palette) || !('surface' in palette)) {
+    throw new Error('Theme is missing table background colors');
+  }
   switch (color) {
     case TableCellBackgroundColor.Positive:
-      return toRgbTuple(theme.palette.actionV2.active.fill);
+      return toRgbTuple(palette.actionV2.active.fill);
     case TableCellBackgroundColor.Negative:
-      return toRgbTuple(theme.palette.actionV2.important.fill);
+      return toRgbTuple(palette.actionV2.important.fill);
     case TableCellBackgroundColor.Progression:
-      return toRgbTuple(theme.palette.actionV2.primaryBrand.fill);
+      return toRgbTuple(palette.actionV2.primaryBrand.fill);
     case TableCellBackgroundColor.Highlight:
-      return toRgbTuple(theme.palette.surface[100]);
+      return toRgbTuple(palette.surface[100]);
     default: {
       const exhaustiveCheck: never = color;
       throw new Error(`Unhandled TableCellBackgroundColor: ${exhaustiveCheck as string}`);

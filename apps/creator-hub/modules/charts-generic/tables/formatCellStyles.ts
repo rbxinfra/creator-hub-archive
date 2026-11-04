@@ -1,4 +1,3 @@
-import type { TTheme } from '@rbx/ui';
 import { getTableCellBackgroundRgbTuple } from '../charts/options';
 import formatProgressionLinearGradient from '../utils/formatProgressionLinearGradient';
 import type { TableColumnConfig } from './types/GenericColumnType';
@@ -30,7 +29,7 @@ export const formatCellBackgroundStyle = <
 >(
   cellValue: CellDataType<TActionType, TActionOn>,
   config: TableColumnConfig<TColumnKey>,
-  theme: TTheme,
+  theme: Parameters<typeof getTableCellBackgroundRgbTuple>[1],
 ): React.CSSProperties | undefined => {
   const { analyticsNumberFormattingSpec, columnType } = config;
   const cellBackground =

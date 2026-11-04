@@ -1,7 +1,8 @@
 import type { ReactNode, Ref, RefObject } from 'react';
 import { useLayoutEffect, useRef } from 'react';
 import { DragOverlay } from '@dnd-kit/react';
-import { DragHandleIcon, IconButton } from '@rbx/ui';
+import { IconButton } from '@rbx/foundation-ui';
+import { DragHandleIcon } from '@rbx/ui';
 import type { ColumnDragGhost } from './tableColumnDragDom';
 import {
   TABLE_COLUMN_DRAG_DURATION_MS,
@@ -50,7 +51,7 @@ function TableColumnDragGhostFrame({
       style={{ width: ghost.width }}
       aria-hidden='true'>
       <ClonedGhostContent ghost={ghost} />
-      {decoration}
+      <span className='[display:contents]'>{decoration}</span>
     </div>
   );
 }
@@ -74,16 +75,21 @@ export function TableColumnDragOverlay({ ghost, ...frameProps }: TableColumnDrag
 /** The header drag handle, drawn centered on the ghost's top border. */
 export function TableColumnDragHandleDecoration({ label }: { readonly label: string }) {
   return (
-    <IconButton
-      aria-hidden='true'
-      aria-label={label}
-      tabIndex={-1}
-      size='small'
-      color='onMediaLight'
-      variant='contained'
-      className={styles.columnHandle}>
-      <DragHandleIcon fontSize='small' />
-    </IconButton>
+    <span className={styles.columnHandle}>
+      <IconButton
+        aria-hidden='true'
+        ariaLabel={label}
+        tabIndex={-1}
+        size='XSmall'
+        variant='OverMedia'
+        icon='icon-filled-minus'
+        className='[&>span.icon]:invisible'
+      />
+      <DragHandleIcon
+        fontSize='small'
+        className='absolute top-[50%] left-[50%] [transform:translate(-50%,-50%)] pointer-events-none content-[var(--color-extended-white-100)]'
+      />
+    </span>
   );
 }
 

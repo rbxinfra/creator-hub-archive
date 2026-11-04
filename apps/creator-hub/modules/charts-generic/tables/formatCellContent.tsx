@@ -1,16 +1,7 @@
 import type { ReactNode } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
+import { Button, Checkbox, Icon, Link, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
-import {
-  Button,
-  Checkbox,
-  checkboxClasses,
-  Link,
-  Tooltip,
-  Typography,
-  ErrorOutlineOutlinedIcon,
-  WarningIcon,
-} from '@rbx/ui';
 import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { Flex } from '@modules/miscellaneous/components';
@@ -34,7 +25,7 @@ import GenericCellContentWithTooltip from './GenericCellContentWithTooltip';
 import InlinePriceWithRobuxIcon from './InlinePriceWithRobuxIcon';
 import StatusChip from './StatusChip';
 import type { TableColumnConfig } from './types/GenericColumnType';
-import { ColumnType, ColumnTypeToAlign } from './types/GenericColumnType';
+import { ColumnType, ColumnTypeToAlign, resolveTableColumnTitle } from './types/GenericColumnType';
 import type { CellDataType } from './types/GenericTableType';
 
 const formatCellContent = <
@@ -69,9 +60,11 @@ const formatCellContent = <
   switch (type) {
     case ColumnType.BoldText:
       return (
-        <Typography variant='tableHead' data-testid='boldtext-cell'>
+        <span
+          className='text-label-medium ![font-weight:var(--font-weight-700)]'
+          data-testid='boldtext-cell'>
           {cellValue.value}
-        </Typography>
+        </span>
       );
     case ColumnType.Text: {
       const displayValue = cellValue.highlightedValue ?? cellValue.value;
@@ -173,7 +166,9 @@ const formatCellContent = <
     case ColumnType.TextWithLink: {
       return (
         <Link
-          target={cellValue.newTab ? '_blank' : ''}
+          className='!content-link ![font-weight:var(--font-weight-500)]'
+          target={cellValue.newTab ? '_blank' : undefined}
+          isExternal={false}
           href={cellValue.href}
           onClick={cellValue.onClick}>
           {cellValue.text}
@@ -186,34 +181,26 @@ const formatCellContent = <
       const { rowKey, checked, disabled, indeterminate, onChange, tooltip } = cellValue;
       const checkboxComponent = (
         <Checkbox
-          size='medium'
-          disableRipple
-          sx={{
-            [`&.${checkboxClasses.root}`]: {
-              width: '28px',
-              height: '28px',
-            },
-          }}
+          size='Medium'
+          placement='Start'
+          className='!inline-flex size-700 items-center justify-center'
+          aria-label={resolveTableColumnTitle(translate, config.titleKey, config.titleOverride)}
           value={rowKey}
-          checked={checked}
-          indeterminate={indeterminate}
-          disabled={disabled}
-          color='secondary'
-          onChange={
-            onChange
-              ? (e, givenChecked) => {
-                  onChange(e.target.value, givenChecked);
-                }
-              : undefined
+          isChecked={indeterminate ? 'indeterminate' : checked}
+          isDisabled={disabled}
+          onCheckedChange={
+            onChange ? (givenChecked) => onChange(rowKey, givenChecked === true) : undefined
           }
         />
       );
       return tooltip ? (
-        <Tooltip title={tooltip} placement='right' arrow>
-          {/** Need to wrap Checkbox with a <span> element because
-           * Tooltip component does not work on a disabled checkbox with pointer-event: none
-           */}
-          <span>{checkboxComponent}</span>
+        <Tooltip title={tooltip} position='right-center' delayDurationMs={100}>
+          <TooltipTrigger asChild>
+            {/** Need to wrap Checkbox with a <span> element because
+             * Tooltip component does not work on a disabled checkbox with pointer-event: none
+             */}
+            <span>{checkboxComponent}</span>
+          </TooltipTrigger>
         </Tooltip>
       ) : (
         checkboxComponent
@@ -247,9 +234,10 @@ const formatCellContent = <
 
       const imageButton = (
         <Button
-          disableRipple
+          variant='Utility'
           onClick={onClick}
-          disabled={!onClick}
+          isDisabled={!onClick}
+          className='!opacity-[1] !bg-none !padding-none radius-xsmall min-width-0 max-width-full [&>div]:hidden'
           aria-label={
             typeof text === 'string'
               ? text
@@ -262,13 +250,8 @@ const formatCellContent = <
             backgroundRepeat: 'no-repeat',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            backgroundColor: 'transparent',
-            padding: 0,
-            borderRadius: '4px',
             width: width ?? '100%',
             height: height ?? '100%',
-            minWidth: 'unset',
-            maxWidth: '100%',
             aspectRatio: width && height ? `${width}/${height}` : undefined,
           }}
           data-id={dataId}
@@ -281,7 +264,7 @@ const formatCellContent = <
         const textContent = link ? (
           <Link href={link}>{text}</Link>
         ) : (
-          <Typography>{text}</Typography>
+          <span className='text-body-large'>{text}</span>
         );
         return (
           <Flex alignItems='center' gap={8}>
@@ -289,9 +272,7 @@ const formatCellContent = <
             {description ? (
               <Flex flexDirection='column'>
                 {textContent}
-                <Typography variant='caption' color='secondary'>
-                  {description}
-                </Typography>
+                <span className='text-body-small content-muted'>{description}</span>
               </Flex>
             ) : (
               textContent
@@ -303,7 +284,7 @@ const formatCellContent = <
       return description ? (
         <span>
           {imageButton}
-          <Typography marginLeft='8px'>{description}</Typography>
+          <span className='text-body-large margin-left-small'>{description}</span>
         </span>
       ) : (
         imageButton
@@ -321,10 +302,22 @@ const formatCellContent = <
       const { severity, message } = tooltip;
       switch (severity) {
         case 'error':
-          icon = <ErrorOutlineOutlinedIcon color='error' fontSize='small' />;
+          icon = (
+            <Icon
+              name='icon-regular-triangle-exclamation'
+              size='XSmall'
+              className='content-system-alert'
+            />
+          );
           break;
         case 'warning':
-          icon = <WarningIcon color='warning' fontSize='small' />;
+          icon = (
+            <Icon
+              name='icon-filled-triangle-exclamation'
+              size='XSmall'
+              className='content-system-warning'
+            />
+          );
           break;
         default: {
           const exhaustiveCheck: never = severity;
@@ -334,9 +327,9 @@ const formatCellContent = <
 
       return (
         <Flex alignItems='center' gap={8}>
-          <Typography>{value}</Typography>
-          <Tooltip title={message} placement='bottom' arrow>
-            {icon}
+          <span className='text-body-large'>{value}</span>
+          <Tooltip title={message} position='bottom-center' delayDurationMs={100}>
+            <TooltipTrigger asChild>{icon}</TooltipTrigger>
           </Tooltip>
         </Flex>
       );

@@ -9,7 +9,6 @@ import { FinanceOverviewRoute, RobloxWalletRfiRoute } from '../consts/robloxWall
 import {
   creatorWalletsKeys,
   useInitializeKycEmbedding,
-  useOnboardingRequirements,
   useOnboardingState,
 } from '../hooks/useCreatorWalletsApi';
 import {
@@ -128,7 +127,6 @@ const WalletOnboardingExperience = () => {
     : null;
   const draft = onboardingState.data?.onboardingDraft;
   const hasApplicationInProgress = draft !== undefined || status === 'accountOnboardingInitiated';
-  const requirements = useOnboardingRequirements({ enabled: draft !== undefined });
   const eligible = onboardingState.data?.eligibility?.eligible;
   const isIneligible = onboardingState.data?.eligibility?.ineligible !== undefined;
   // A failed fetch must not fall through to a stale or default call to action.
@@ -194,13 +192,7 @@ const WalletOnboardingExperience = () => {
     switch (action) {
       case 'start':
       case 'continue':
-        showStep(
-          getResumeOnboardingStep({
-            status,
-            draft,
-            requirements: requirements.data?.requirements,
-          }),
-        );
+        showStep(getResumeOnboardingStep({ status, draft }));
         break;
       case 'rfi':
         openRfi();
@@ -218,7 +210,7 @@ const WalletOnboardingExperience = () => {
         throw new Error(`Unhandled wallet landing action: ${String(unhandledAction)}`);
       }
     }
-  }, [action, draft, openRfi, refreshState, requirements.data, showStep, status]);
+  }, [action, draft, openRfi, refreshState, showStep, status]);
   const startNewApplication = useCallback(() => {
     if (action === 'start') {
       showStep('accountType');

@@ -1,7 +1,28 @@
-import React, { useState, useCallback, useRef, useMemo } from 'react';
-import { IconButton, Menu, MenuItem, MoreVertIcon, Typography } from '@rbx/ui';
-import { Link } from '@modules/miscellaneous/components';
-import type { ActionCellAction } from './types/GenericTableType';
+import { useState, useCallback } from 'react';
+import NextLink from 'next/link';
+import {
+  clsx,
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSection,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import type { ActionCellAction, TTableActionColor } from './types/GenericTableType';
+
+const optionColors: Record<TTableActionColor, string> = {
+  primary: 'content-emphasis',
+  error: 'content-system-alert dark:content-[var(--color-extended-red-700)]',
+  info: 'content-[var(--color-extended-blue-800)] dark:content-[var(--color-extended-blue-600)]',
+  success: 'content-[var(--color-extended-green-800)] dark:content-system-success',
+  warning: 'content-[var(--color-extended-yellow-800)] dark:content-system-warning',
+};
 
 type OptionMenuProps<TActionType extends string, TActionOn = string> = {
   options: ActionCellAction<TActionType, TActionOn>[];
@@ -14,80 +35,75 @@ const OptionMenu = <TActionType extends string, TActionOn>({
   selectedOptions,
   onSelected,
 }: OptionMenuProps<TActionType, TActionOn>) => {
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const buttonClick = useCallback(() => {
-    setOpen((prev) => !prev);
-  }, []);
-  const closeMenu = useCallback(() => {
-    setOpen(false);
-  }, []);
-
-  const valueToOptions = useMemo(() => {
-    return options.reduce((acc, option) => {
-      acc.set(option.actionType, option);
-      return acc;
-    }, new Map<TActionType, ActionCellAction<TActionType, TActionOn>>());
-  }, [options]);
-
-  const onOptionSelect = useCallback(
-    (e: React.MouseEvent<HTMLLIElement>) => {
-      const value = e.currentTarget.getAttribute('value');
-      const option = value !== null ? valueToOptions.get(value as TActionType) : null;
-      if (option != null) {
-        onSelected(option);
-      }
-      closeMenu();
-    },
-    [closeMenu, onSelected, valueToOptions],
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const moreLabel = tPendingTranslation(
+    'More options',
+    'Aria label for the more options menu button.',
+    translationKey('Action.ExploreMode.MoreOptions', TranslationNamespace.Analytics),
   );
+  const closeMenu = useCallback(() => setOpen(false), []);
 
   return (
-    <>
-      <IconButton
-        onClick={buttonClick}
-        data-testid='option-menu-icon-button'
-        aria-label='more'
-        ref={buttonRef}
-        disableRipple
-        size='small'
-        color='secondary'>
-        <MoreVertIcon />
-      </IconButton>
-      <Menu
-        open={open}
-        anchorEl={buttonRef.current}
-        onClose={closeMenu}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'right',
-        }}>
-        {options.map(({ actionType: value, color, displayLabel, disabled, href }) => {
-          const menuItem = (
-            <MenuItem
-              key={value}
-              selected={
-                selectedOptions?.find((selected) => selected.actionType === value) !== undefined
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <IconButton
+          data-testid='option-menu-icon-button'
+          ariaLabel={moreLabel}
+          icon='icon-filled-three-dots-vertical'
+          size='Small'
+          className='!inline-flex !size-700'
+          variant='Utility'
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        ariaLabel={moreLabel}
+        side='bottom'
+        align='end'
+        sideOffset={0}
+        alignOffset={14}
+        className='!padding-none !bg-none !stroke-none ![box-shadow:none]'>
+        <Menu size='Medium'>
+          <MenuSection>
+            {options.map((option) => {
+              const { actionType, color, displayLabel, disabled, href } = option;
+              const selected = selectedOptions?.some(
+                (selectedOption) => selectedOption.actionType === actionType,
+              );
+              const commonProps = {
+                value: actionType,
+                title: displayLabel,
+                disabled,
+                'data-selected': selected ? true : undefined,
+                className: clsx(
+                  '!text-body-large min-height-1200 medium:min-height-0 [&_.foundation-web-menu-item-title]:content-inherit',
+                  color && optionColors[color],
+                  selected && 'bg-shift-200',
+                ),
+                onSelect: href
+                  ? closeMenu
+                  : () => {
+                      onSelected(option);
+                      closeMenu();
+                    },
+              };
+              if (href && !disabled) {
+                return (
+                  <MenuItem key={actionType} {...commonProps} asChild>
+                    <NextLink href={href} className='no-underline' />
+                  </MenuItem>
+                );
               }
-              value={value}
-              onClick={href ? undefined : onOptionSelect}
-              disabled={disabled}
-              disableRipple>
-              <Typography color={color}>{displayLabel}</Typography>
-            </MenuItem>
-          );
-
-          return href && !disabled ? (
-            <Link key={value} href={href} underline='none' onClick={closeMenu}>
-              {menuItem}
-            </Link>
-          ) : (
-            menuItem
-          );
-        })}
-      </Menu>
-    </>
+              return href ? (
+                <MenuItem key={actionType} {...commonProps} as='a' href={href} />
+              ) : (
+                <MenuItem key={actionType} {...commonProps} />
+              );
+            })}
+          </MenuSection>
+        </Menu>
+      </PopoverContent>
+    </Popover>
   );
 };
 

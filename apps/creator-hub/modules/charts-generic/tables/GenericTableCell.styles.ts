@@ -1,32 +1,36 @@
-import { makeStyles } from '@rbx/ui';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import type { TTableCellProps } from '@rbx/foundation-ui';
+import type { TableColumnConfig } from './types/GenericColumnType';
 
-const useGenericTableCellStyles = makeStyles()((theme) => ({
-  mobileTableCell: {
-    display: 'flex',
-    flexDirection: 'row',
-    borderBottom: 'none',
-    padding: '8px 16px',
-    alignItems: 'start',
-  },
+export const CompactTableQuery = '(max-width: 600.95px)';
+export const ScrollableTableQuery = '(min-width: 601px) and (max-width: 1520.95px)';
 
-  titleCell: {
-    backgroundColor: theme.palette.actionV2.secondary.fill,
-    borderRadius: '8px',
-  },
+const getServerSnapshot = () => false;
 
-  tableCell: {
-    wordBreak: 'break-word',
-    verticalAlign: 'middle',
-  },
+export const useTableMediaQuery = (query: string) => {
+  const media = useMemo(
+    () => (typeof window === 'undefined' ? undefined : window.matchMedia?.(query)),
+    [query],
+  );
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      media?.addEventListener('change', onChange);
+      return () => media?.removeEventListener('change', onChange);
+    },
+    [media],
+  );
+  const getSnapshot = useCallback(() => media?.matches ?? false, [media]);
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+};
 
-  mobileCell: {
-    flex: 1,
-  },
+export type TableCellAlignment = TableColumnConfig<string>['columnAlignment'];
 
-  mobileTableCellContent: {
-    textAlign: 'right',
-    maxWidth: '80%',
-  },
-}));
-
-export default useGenericTableCellStyles;
+export const foundationCellAlignment = (align: TableCellAlignment): TTableCellProps['align'] => {
+  if (align === 'right') {
+    return 'end';
+  }
+  if (align === 'center') {
+    return 'center';
+  }
+  return 'start';
+};

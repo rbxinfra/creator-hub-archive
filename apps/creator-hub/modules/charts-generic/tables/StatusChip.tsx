@@ -1,43 +1,40 @@
 import type { FC } from 'react';
 import { useMemo } from 'react';
-import { Badge } from '@rbx/foundation-ui';
-import {
-  BlockIcon,
-  CheckCircleOutlineIcon,
-  ErrorOutlineOutlinedIcon,
-  makeStyles,
-  ScheduleIcon,
-  Typography,
-  useTheme,
-} from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Badge, Icon } from '@rbx/foundation-ui';
+import { BlockIcon } from '@rbx/ui';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import type { TDotStatus, TIconStatus, TStatus } from './types/GenericTableType';
 import { Status } from './types/GenericTableType';
 
-const useStyles = makeStyles()((theme) => ({
-  root: {
-    display: 'inline-flex',
-    backgroundColor: theme.palette.surface[300],
-    padding: '6px',
-    ...theme.border.radius.small,
-  },
-}));
+const dotColors: Record<TDotStatus['color'], string> = {
+  primary: 'bg-[var(--color-extended-blue-800)]',
+  secondary: 'bg-system-neutral',
+  info: 'bg-[var(--color-extended-blue-700)] dark:bg-[var(--color-extended-blue-500)]',
+  error: 'bg-system-alert',
+  success: 'bg-system-success',
+  warning: 'bg-system-warning',
+};
 
 type IconStatusChipProps = { status: TIconStatus };
 const IconStatusChip: FC<IconStatusChipProps> = ({ status }) => {
-  const {
-    classes: { root },
-  } = useStyles();
   const { preset, label } = status;
 
   const icon = useMemo(() => {
     switch (preset) {
       case Status.Success:
-        return <CheckCircleOutlineIcon color='success' fontSize='small' />;
+        return (
+          <Icon name='icon-regular-circle-check' size='Small' className='content-system-success' />
+        );
       case Status.Warning:
-        return <ScheduleIcon color='warning' fontSize='small' />;
+        return <Icon name='icon-regular-clock' size='Small' className='content-system-warning' />;
       case Status.Error:
-        return <ErrorOutlineOutlinedIcon color='error' fontSize='small' />;
+        return (
+          <Icon
+            name='icon-regular-triangle-exclamation'
+            size='Small'
+            className='content-system-alert'
+          />
+        );
       case Status.Disabled:
         return <BlockIcon color='disabled' fontSize='small' />;
       default: {
@@ -48,25 +45,26 @@ const IconStatusChip: FC<IconStatusChipProps> = ({ status }) => {
   }, [preset]);
 
   return (
-    <Flex alignItems='center' gap={4} classes={{ root }}>
+    <Flex
+      alignItems='center'
+      gap={4}
+      className='inline-flex bg-surface-300 padding-[var(--size-150)] radius-small'>
       {icon}
-      <Typography variant='chip'>{label}</Typography>
+      <span className='text-label-medium ![font-weight:var(--font-weight-700)]'>{label}</span>
     </Flex>
   );
 };
 
 type DotStatusChipProps = { status: TDotStatus };
 const DotStatusChip: FC<DotStatusChipProps> = ({ status }) => {
-  const {
-    classes: { root },
-  } = useStyles();
   const { color: themeColor, label } = status;
-  const theme = useTheme();
-  const dotColor = useMemo(() => theme.palette[themeColor].main, [themeColor, theme.palette]);
   return (
-    <Flex alignItems='center' gap={6} classes={{ root }}>
-      <div style={{ backgroundColor: dotColor, width: 8, height: 8, borderRadius: '50%' }} />
-      <Typography variant='chip'>{label}</Typography>
+    <Flex
+      alignItems='center'
+      gap={6}
+      className='inline-flex bg-surface-300 padding-[var(--size-150)] radius-small'>
+      <div className={`size-200 radius-circle ${dotColors[themeColor]}`} />
+      <span className='text-label-medium ![font-weight:var(--font-weight-700)]'>{label}</span>
     </Flex>
   );
 };

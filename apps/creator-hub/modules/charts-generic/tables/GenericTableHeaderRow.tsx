@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
+import { TableHeader, TableRow } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { TableHead, TableRow, useMediaQuery, useTheme } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import formatHeaderBackgroundStyle from './formatHeaderBackgroundStyle';
 import GenericTableCell from './GenericTableCell';
+import { CompactTableQuery, useTableMediaQuery } from './GenericTableCell.styles';
 import GenericTableHeaderCell from './GenericTableHeaderCell';
 import GenericTableRow from './GenericTableRow';
+import { formatFoundationHeaderBackgroundStyle } from './GenericTableV2.styles';
 import type { TableColumnConfig } from './types/GenericColumnType';
 import { ColumnTypeToAlign, resolveTableColumnTitle } from './types/GenericColumnType';
 import type { TableSortOrder } from './types/TableSort';
@@ -32,8 +33,7 @@ const GenericTableHeaderRows = <TColumnKey extends string | number>({
   onColumnOrderChange,
 }: TGenericTableHeaderRowsProps<TColumnKey>) => {
   const { translate } = useTranslationWrapper(useTranslation());
-  const theme = useTheme();
-  const isCompactView = useMediaQuery((t) => t.breakpoints.down('Medium'));
+  const isCompactView = useTableMediaQuery(CompactTableQuery);
   const showSummaryRow = !!summaryRowContent?.length;
   const showHeaderRow = !isCompactView;
   const reorderableColumnKeySet = useMemo(
@@ -69,7 +69,7 @@ const GenericTableHeaderRows = <TColumnKey extends string | number>({
   }
 
   return (
-    <TableHead>
+    <TableHeader>
       {showHeaderRow && (
         <TableRow>
           {columnConfigs
@@ -99,14 +99,14 @@ const GenericTableHeaderRows = <TColumnKey extends string | number>({
                 key={config.columnKey}
                 data-table-column-key={String(config.columnKey)}
                 mobileLabel={colIndex === 0 ? undefined : title}
-                style={formatHeaderBackgroundStyle(config, theme)}>
+                style={formatFoundationHeaderBackgroundStyle(config)}>
                 {content}
               </GenericTableCell>
             );
           })}
         </GenericTableRow>
       )}
-    </TableHead>
+    </TableHeader>
   );
 };
 
