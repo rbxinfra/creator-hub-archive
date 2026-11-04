@@ -185,7 +185,6 @@ const useApiRequest = <ResponseType>(
   // oxlint-disable-next-line react/refs -- a ref-backed counter avoids rendering and re-firing the request effect for each attempt
   const requestVersion = requestVersionRef.current;
 
-  // oxlint-disable-next-line react/refs -- expose the request-scoped counter without making it render state
   return {
     isDataLoading:
       enabled && refetchShouldSetLoading && completedMakeRequest !== makeRequest

@@ -183,7 +183,6 @@ export const ShopCategoryComboboxField = memo(
       <ShopCategoryCombobox
         availableCategories={availableCategories}
         value={value}
-        // oxlint-disable-next-line react/refs -- incorrectly flags ref usage from react-hook-form
         onValueChange={field.onChange}
         // adds error on blur and removes error when the user is typing
         onFocus={() => setIsFocused(true)}
@@ -191,9 +190,7 @@ export const ShopCategoryComboboxField = memo(
           setIsFocused(false);
           field.onBlur();
         }}
-        // oxlint-disable-next-line react/refs -- incorrectly flags ref usage from react-hook-form
         name={field.name}
-        // oxlint-disable-next-line react/refs -- incorrectly flags ref usage from react-hook-form
         ref={field.ref}
         label={translate('Label.Category')}
         labelTooltip={translate('Message.CategoryDropdown')}

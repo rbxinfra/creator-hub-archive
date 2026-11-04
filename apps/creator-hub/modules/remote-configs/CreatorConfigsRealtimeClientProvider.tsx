@@ -111,11 +111,11 @@ const parseEventDetail = (detail: string): CreatorConfigUpdateEventDetail | unde
   try {
     // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment
     const parsed = JSON.parse(detail);
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment -- parsed event detail JSON is untyped
     const {
       UpdateType: updateType,
       ResourceId: universeIdStr,
       ResourceType: resourceType,
-      // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment -- parsed event detail JSON is untyped
     } = parsed;
     if (resourceType !== 'Experience') {
       return undefined;

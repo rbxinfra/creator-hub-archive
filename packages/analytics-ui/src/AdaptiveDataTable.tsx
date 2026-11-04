@@ -474,7 +474,7 @@ const MenuCellItem: FC<MenuCellItemProps> = ({ item, onClose }) => {
       />
     );
 
-  return <>{withTooltip(item.tooltip, menuItem, 'item')}</>;
+  return withTooltip(item.tooltip, menuItem, 'item');
 };
 
 type MenuCellProps = {
@@ -900,6 +900,7 @@ const DataRowContent = <TRow extends AdaptiveDataTableRow>({
                     justifyContent: GridCellJustificationByAlignment[alignment],
                   }
             }>
+            {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- pre-existing; text cells render bare, and wrapping them changes the cell DOM these tests pin, so it's left to the translation-safety migration */}
             {isSmallScreen ? (
               <>
                 <div className={CompactCellLabelClassName}>{cellConfig.header ?? ''}</div>
@@ -1030,9 +1031,9 @@ const ExpandedRowsContentRowContent = <TExpandedRow extends AdaptiveDataTableRow
 );
 
 // memo() erases generic type parameters; cast through unknown to restore them
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring generic type params erased by memo()
 const ExpandedRowsContentRow = React.memo(
   ExpandedRowsContentRowContent,
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring generic type params erased by memo()
 ) as unknown as typeof ExpandedRowsContentRowContent;
 
 type StateRowProps = {

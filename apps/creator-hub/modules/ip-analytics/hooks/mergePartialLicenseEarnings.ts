@@ -22,7 +22,7 @@ const partialMetricByFullMetric: Partial<Record<TRAQIV2APIMetric, RAQIV2Metric>>
 /**
  * Returns the partial-license request to add to a Full Experience IPH request, or null when the
  * request is not for an IPH metric or the partial metric cannot honor its breakdown, filters, or
- * granularity. Dropping an unsupported dimension (e.g. EarningsType) would misattribute partial
+ * granularity. Dropping an unsupported dimension (e.g. AgreementId) would misattribute partial
  * earnings, so those requests stay Full Experience only.
  */
 export const getPartialLicenseRequest = (

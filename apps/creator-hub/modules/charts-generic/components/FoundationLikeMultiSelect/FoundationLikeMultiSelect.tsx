@@ -118,6 +118,7 @@ const defaultFormatValue = (selectedValues: string[]): string => {
   return `${selectedValues.length} selected`;
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- forwardRef cast required to restore generic prop constraints via TForwardRefComponent
 export const FoundationLikeMultiSelect = forwardRef(
   (
     {
@@ -474,6 +475,7 @@ export const FoundationLikeMultiSelect = forwardRef(
             />
           </button>
 
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- createPortal returns a portal, never text */}
           {open &&
             portalContainer &&
             createPortal(
@@ -502,7 +504,6 @@ export const FoundationLikeMultiSelect = forwardRef(
       </DropdownContext.Provider>
     );
   },
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- forwardRef cast required to restore generic prop constraints via TForwardRefComponent
 ) as TForwardRefComponent<TMultiSelectProps>;
 
 FoundationLikeMultiSelect.displayName = 'FoundationLikeMultiSelect';

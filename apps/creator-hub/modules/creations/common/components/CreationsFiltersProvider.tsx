@@ -87,10 +87,7 @@ const CreationsFiltersProvider: FunctionComponent<React.PropsWithChildren> = ({ 
     ],
   );
 
-  return (
-    // oxlint-disable-next-line react/refs -- keeps the sort object referentially stable while localStorage returns a new object with the same values
-    <FiltersContext.Provider value={contextValue}>{children}</FiltersContext.Provider>
-  );
+  return <FiltersContext.Provider value={contextValue}>{children}</FiltersContext.Provider>;
 };
 
 export default CreationsFiltersProvider;
