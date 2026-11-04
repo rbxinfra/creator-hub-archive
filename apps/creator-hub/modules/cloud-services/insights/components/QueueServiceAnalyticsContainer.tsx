@@ -26,6 +26,7 @@ const queueServiceTimeRangeOptions = {
     RAQIV2DateRangeType.Last1Hour,
     RAQIV2DateRangeType.Last1Day,
     RAQIV2DateRangeType.Last7Days,
+    RAQIV2DateRangeType.Last28Days,
     RAQIV2DateRangeType.Custom,
   ],
   defaultRange: RAQIV2DateRangeType.Last1Day,
@@ -53,6 +54,12 @@ const queueServicePageConfig = {
   docLinks: [],
   resourceTypes: [RAQIV2ChartResourceType.Universe],
   title: translationKey('Heading.QueueService', TranslationNamespace.Navigation),
+  description: {
+    standard: translationKey(
+      'Description.QueueServiceObservability',
+      TranslationNamespace.CloudServices,
+    ),
+  },
   timeRangeOptions: queueServiceTimeRangeOptions,
   surfaceAnnotationOptions: queueServiceSurfaceAnnotationOptions,
   granularity: {

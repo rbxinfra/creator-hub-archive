@@ -61,6 +61,10 @@ export const controlledSubcontextConfigQueueServiceRequests = {
 export const chartConfigQueueServiceBytes = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey('Title.QueueServiceBytes', TranslationNamespace.CloudServices),
+  definitionTooltipKey: translationKey(
+    'Description.QueueServiceBytes',
+    TranslationNamespace.CloudServices,
+  ),
   chartType: ChartType.MultipleMetricSpline,
   metricsConfig: [
     { metric: RAQIV2Metric.QueueServicePublishedBytes, overrides: {} },
