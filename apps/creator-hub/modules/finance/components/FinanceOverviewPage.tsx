@@ -37,7 +37,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
     () => (currentGroup ? { groupId: String(currentGroup.id) } : undefined),
     [currentGroup],
   );
-  const onboardingState = useOnboardingState(walletTarget);
+  const onboardingState = useOnboardingState(walletTarget, { staleTime: 0 });
   const onboardingStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;

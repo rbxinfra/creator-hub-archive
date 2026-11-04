@@ -54,7 +54,7 @@ const RfiNoAction = ({ onBack }: RfiStatusProps) => {
 const WalletRfiExperience = () => {
   const router = useRouter();
   const { ready, translateDescriptor } = useWalletTranslation();
-  const onboardingState = useOnboardingState();
+  const onboardingState = useOnboardingState(undefined, { staleTime: 0 });
   const { mutateAsync: initializeKycRfiEmbedding } = useInitializeKycRfiEmbedding();
   const [result, setResult] = useState<'form' | 'complete' | 'noAction'>('form');
   const status = onboardingState.data?.onboardingState

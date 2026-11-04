@@ -21,6 +21,7 @@ import {
   useVirtualTransactionDetail,
   useVirtualTransactionTotals,
 } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
+import useWalletTransactionsAccess from '../../hooks/useWalletTransactionsAccess';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type TransactionDateRange,
@@ -92,7 +93,8 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   onViewWalletTransaction,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const filterConfig = useVirtualFilterConfig();
+  const { hasWalletTransactions } = useWalletTransactionsAccess();
+  const filterConfig = useVirtualFilterConfig(hasWalletTransactions);
   const [sortOrder, setSortOrder] = useState<TransactionSortOrder>('date_desc');
   const [dateRange, setDateRange] = useState<TransactionDateRange>(() =>
     initialTransactionIds?.length || walletTransactionId
@@ -243,6 +245,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   const linkedWalletDetail = useFiatTransactionDetail(linkedWalletDetailParams, {
     enabled:
       enabled &&
+      hasWalletTransactions &&
       mappedSelectedDetail?.walletPayout?.status === 'paid' &&
       mappedSelectedDetail.walletPayout.transactionId.length > 0,
   });
@@ -724,6 +727,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
         onRetry={() => settleQuery(detail.refetch())}
         onViewAll={viewAllRecent}
         onViewWalletTransaction={onViewWalletTransaction}
+        showWalletPayout={hasWalletTransactions}
       />
     </div>
   );

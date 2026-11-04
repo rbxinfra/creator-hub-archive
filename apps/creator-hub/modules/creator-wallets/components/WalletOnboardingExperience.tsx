@@ -120,7 +120,7 @@ const WalletOnboardingExperience = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { ready, translateDescriptor } = useWalletTranslation();
-  const onboardingState = useOnboardingState();
+  const onboardingState = useOnboardingState(undefined, { staleTime: 0 });
   const { mutateAsync: initializeKycEmbedding } = useInitializeKycEmbedding();
   const [view, setView] = useState<View>(LandingView);
   const status = onboardingState.data?.onboardingState

@@ -28,7 +28,9 @@ const VirtualStatusOrder = [
   VirtualTransactionStatus.Failed,
 ] as const;
 
-export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
+export const useVirtualFilterConfig = (
+  usePayoutStatusFilter: boolean,
+): TransactionFiltersConfig => {
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -37,7 +39,7 @@ export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
     () => ({
       statusField: 'virtualStatuses',
       transactionIdKind: 'robux',
-      usePayoutStatusFilter: true,
+      usePayoutStatusFilter,
       amountTooltip: tPendingTranslation(
         'Ranges matches both Robux earned and spent.',
         'Tooltip explaining that Robux amount ranges compare the absolute amount of incoming and outgoing transactions',
@@ -118,6 +120,6 @@ export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
         };
       }),
     }),
-    [activeLocale, statusLabel, tPendingTranslation, typeLabel],
+    [activeLocale, statusLabel, tPendingTranslation, typeLabel, usePayoutStatusFilter],
   );
 };

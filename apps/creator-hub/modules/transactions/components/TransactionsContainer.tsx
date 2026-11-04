@@ -77,6 +77,12 @@ const TransactionsContainer: FunctionComponent<
   const [activeTab, setActiveTab] = useState<TransactionTab>(() =>
     resolveActiveTab(urlQueryTab, urlPaymentType, tabs),
   );
+  // The selected tab can disappear without a URL change, e.g. Wallet after switching to a group.
+  const [firstTab] = tabs;
+  if (firstTab && !tabs.some((tab) => tab.key === activeTab)) {
+    const resolvedTab = resolveActiveTab(urlQueryTab, urlPaymentType, tabs);
+    setActiveTab(tabs.some((tab) => tab.key === resolvedTab) ? resolvedTab : firstTab.key);
+  }
   const hasWalletTab = tabs.some((tab) => tab.key === TransactionTab.Wallet);
   const hasRobuxTab = tabs.some((tab) => tab.key === TransactionTab.Robux);
   const hasExternalTab = tabs.some((tab) => tab.key === TransactionTab.External);
@@ -87,7 +93,7 @@ const TransactionsContainer: FunctionComponent<
   const hasLegacyTab = tabs.some((tab) => tab.key === TransactionTab.Legacy);
   const groupId = currentGroup?.id;
   const [walletTransactionId, setWalletTransactionId] = useState<string | null>(() =>
-    activeTab === TransactionTab.Robux && typeof urlWalletTransactionId === 'string'
+    hasWalletTab && activeTab === TransactionTab.Robux && typeof urlWalletTransactionId === 'string'
       ? urlWalletTransactionId
       : null,
   );
@@ -127,7 +133,9 @@ const TransactionsContainer: FunctionComponent<
       const nextTab = resolveActiveTab(urlQueryTab, urlPaymentType, tabs);
       setActiveTab((current) => (current === nextTab ? current : nextTab));
       setWalletTransactionId(
-        nextTab === TransactionTab.Robux && typeof urlWalletTransactionId === 'string'
+        hasWalletTab &&
+          nextTab === TransactionTab.Robux &&
+          typeof urlWalletTransactionId === 'string'
           ? urlWalletTransactionId
           : null,
       );
@@ -166,6 +174,7 @@ const TransactionsContainer: FunctionComponent<
     activeWalletTransactionId,
     groupId,
     hasRobuxTab,
+    hasWalletTab,
     router,
     tabs,
     urlPaymentType,
@@ -234,7 +243,7 @@ const TransactionsContainer: FunctionComponent<
         return (
           <TabsTrigger key={tab.key} value={tab.key} className='padding-x-large'>
             <span className='flex items-center gap-small'>
-              {'label' in tab ? tab.label : translate(tab.translationKey)}
+              <span>{'label' in tab ? tab.label : translate(tab.translationKey)}</span>
               {isExternalAction && (
                 <Icon
                   name='icon-regular-arrow-up-right-from-square'

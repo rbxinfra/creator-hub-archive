@@ -48,6 +48,7 @@ export interface VirtualTransactionDetailsSheetProps {
   onRetry: () => void;
   onViewAll: (source: TransactionSource) => void;
   onViewWalletTransaction?: (walletTransactionId: string) => void;
+  showWalletPayout?: boolean;
 }
 
 /** Opens `href` on roblox.com in a new tab; renders the value unlinked when there is no URL. */
@@ -284,6 +285,7 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
   onRetry,
   onViewAll,
   onViewWalletTransaction,
+  showWalletPayout = false,
 }) => {
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
@@ -310,7 +312,7 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
     return null;
   }
 
-  const payout = resolveWalletPayout(transaction);
+  const payout = showWalletPayout ? resolveWalletPayout(transaction) : null;
   const transactionIdLabel = tPendingTranslation(
     'Transaction ID',
     'Robux transaction identifier label',

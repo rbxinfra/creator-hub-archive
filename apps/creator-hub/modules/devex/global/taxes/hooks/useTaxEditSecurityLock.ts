@@ -24,7 +24,8 @@ export type TaxEditSecurityLock = {
 export const useTaxEditSecurityLock = (): TaxEditSecurityLock => {
   const { ready: isWalletFlagReady, value: isWalletFlagEnabled } = useFlag(newCreatorWallets);
   const isWalletEnabled = isWalletFlagReady && isWalletFlagEnabled;
-  const onboardingState = useOnboardingState(undefined, { enabled: isWalletEnabled });
+  // A cached pre-verification status would leave the lock off after security is turned off.
+  const onboardingState = useOnboardingState(undefined, { enabled: isWalletEnabled, staleTime: 0 });
   const onboardingStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;

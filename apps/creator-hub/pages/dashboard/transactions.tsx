@@ -12,6 +12,7 @@ import getFinanceLayout from '@modules/finance/getFinanceLayout';
 import MarketplacePublishingRequirementsContextProvider from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsProvider';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
+import useWalletTransactionsAccess from '@modules/transactions-v2/hooks/useWalletTransactionsAccess';
 import TransactionsContainer from '@modules/transactions/components/TransactionsContainer';
 import useSyncCreatorContextFromQuery from '@modules/transactions/hooks/useSyncCreatorContextFromQuery';
 import type { TransactionTabType } from '@modules/transactions/types';
@@ -23,6 +24,7 @@ const Transactions: NextLayoutPage = () => {
   );
   const { ready: isNewTransactionsFlagReady, value: areNewTransactionsEnabled } =
     useFlag(newTransactionsFlag);
+  const { hasWalletTransactions, isLoading: isWalletAccessLoading } = useWalletTransactionsAccess();
   // Honor a `?groupId=<id>` or `?userId=<id>` deep link (e.g. redirected from roblox.com) by
   // switching the active creator context before the transactions load.
   const { isResolving: isResolvingCreatorContext } = useSyncCreatorContextFromQuery();
@@ -48,16 +50,16 @@ const Transactions: NextLayoutPage = () => {
       },
     ];
     if (areNewTransactionsEnabled) {
-      tabs.unshift(
-        {
+      tabs.unshift({
+        key: TransactionTab.Robux,
+        translationKey: 'Label.Robux',
+      });
+      if (hasWalletTransactions) {
+        tabs.unshift({
           key: TransactionTab.Wallet,
           translationKey: 'Label.Wallet',
-        },
-        {
-          key: TransactionTab.Robux,
-          translationKey: 'Label.Robux',
-        },
-      );
+        });
+      }
     } else if (isVirtualTabEnabled) {
       // Preserve the legacy Virtual presentation unless the new Robux view supersedes it.
       tabs.unshift({
@@ -66,9 +68,9 @@ const Transactions: NextLayoutPage = () => {
       });
     }
     return tabs;
-  }, [areNewTransactionsEnabled, isVirtualTabEnabled]);
+  }, [areNewTransactionsEnabled, hasWalletTransactions, isVirtualTabEnabled]);
 
-  const flagsReady = isVirtualFlagReady && isNewTransactionsFlagReady;
+  const flagsReady = isVirtualFlagReady && isNewTransactionsFlagReady && !isWalletAccessLoading;
 
   return (
     <Authenticated>
