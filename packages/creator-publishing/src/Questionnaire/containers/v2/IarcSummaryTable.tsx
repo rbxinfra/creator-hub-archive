@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { TableBody, TableHeader, TableRow } from '@rbx/foundation-ui';
-import { useTranslationWithNamespace } from '@rbx/intl';
+import { useLocalization, useTranslationWithNamespace } from '@rbx/intl';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
 import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
 import {
@@ -11,9 +11,11 @@ import {
 } from '../../components/shared/QuestionnaireTable';
 import { CONTENT_UNRATED } from '../../constants/links';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
+import { authorityIDByRegion, authorityIDToEffectiveDate } from './constants';
 
-// IARC Classification Board rating authority ID.
-const AUSTRALIA_RATING_AUTHORITY_ID = 7;
+// Truncate to two lines. The webkit tags are needed to make the ellipsis work, text-truncate-end and max-height:2lh alone won't do the job
+const SUMMARY_DESCRIPTORS_CLASS_NAME =
+  'block text-truncate-end [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]';
 
 interface IarcSummaryTableProps {
   detailedGuidelines?: GetDetailedGuidelinesResponseV2;
@@ -25,6 +27,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
   proposedPreview,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
+  const { locale } = useLocalization();
   const ageRecommendationDetails = detailedGuidelines?.ageRecommendationDetails;
   const detailedAgeRecommendation =
     ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation;
@@ -59,7 +62,18 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
     : detailedGuidelines?.robloxProducts;
   const australiaIarcRating = iarcProducts
     ?.flatMap((product) => product.iarcProduct?.ratingList ?? [])
-    .find((iarcRating) => iarcRating.ratingAuthorityID === AUSTRALIA_RATING_AUTHORITY_ID);
+    .find((iarcRating) => iarcRating.ratingAuthorityID === authorityIDByRegion.Australia);
+  const australiaEffectiveDate = australiaIarcRating?.ratingAuthorityID
+    ? authorityIDToEffectiveDate[australiaIarcRating.ratingAuthorityID]
+    : undefined;
+  const formattedAustraliaEffectiveDate = australiaEffectiveDate
+    ? new Intl.DateTimeFormat(locale ?? undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(australiaEffectiveDate)
+    : '';
   const australiaRating = australiaIarcRating?.localizedDisplayText ?? '';
   const australiaDescriptors = proposedPreview
     ? (proposedAustraliaRestriction?.displayDescriptorName ?? '')
@@ -119,6 +133,11 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
 
   return (
     <QuestionnaireTable>
+      <colgroup>
+        <col className='[width:15%]' />
+        <col className='[width:15%]' />
+        <col className='[width:70%]' />
+      </colgroup>
       <TableHeader>
         <TableRow>
           <QuestionnaireTableHeaderCell>{translate('Title.Location')}</QuestionnaireTableHeaderCell>
@@ -137,13 +156,20 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
             <span className='text-body-medium'>{rating}</span>
           </QuestionnaireTableCell>
           <QuestionnaireTableCell>
-            <span className='text-body-medium'>{descriptors}</span>
+            <span className={`text-body-medium ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
+              {descriptors}
+            </span>
           </QuestionnaireTableCell>
         </TableRow>
         {australiaIarcRating && (
           <TableRow>
             <QuestionnaireTableCell>
-              <span className='text-body-medium'>{australiaIarcRating.localizedRegionText}</span>
+              <span className='text-body-medium'>
+                {translate('Label.RegionEffectiveDate', {
+                  region: australiaIarcRating.localizedRegionText ?? '',
+                  date: formattedAustraliaEffectiveDate,
+                })}
+              </span>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell>
               <div className='flex wrap items-center gap-small'>
@@ -158,7 +184,9 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
               </div>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell>
-              <span className='text-body-medium'>{australiaDescriptors}</span>
+              <span className={`text-body-medium ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
+                {australiaDescriptors}
+              </span>
             </QuestionnaireTableCell>
           </TableRow>
         )}
@@ -168,7 +196,9 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
               <span className='text-body-medium'>{restrictedLocationsLabel}</span>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell colSpan={2}>
-              <span className='text-body-medium'>{restrictedReasonLabel}</span>
+              <span className={`text-body-medium ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
+                {restrictedReasonLabel}
+              </span>
             </QuestionnaireTableCell>
           </TableRow>
         )}

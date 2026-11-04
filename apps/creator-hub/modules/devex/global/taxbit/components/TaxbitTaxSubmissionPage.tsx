@@ -54,7 +54,7 @@ import {
 import { useGetOrCreateTaxOnboarding } from '../queries/useGetOrCreateTaxOnboarding';
 import { resolveTaxbitSubmissionMode } from '../utils/taxbitSubmissionMode';
 import type { TaxbitCuringDocumentationProps } from './TaxbitCuringDocumentation';
-import type { TaxbitTaxSubmissionQuestionnaireProps } from './TaxbitTaxSubmissionQuestionnaire';
+import TaxbitTaxSubmissionQuestionnaire from './TaxbitTaxSubmissionQuestionnaire';
 
 const TAXES_ROUTE = '/dashboard/devex/taxes';
 const TAX_SUPPORT_URL = `https://${process.env.robloxSiteDomain}/support`;
@@ -71,14 +71,6 @@ const TaxbitSdkLoading: FunctionComponent = () => {
 
   return <TaxesLoading context='taxbit' label={getLoadingTaxFormLabel(tPendingTranslation)} />;
 };
-
-const TaxbitTaxSubmissionQuestionnaire = dynamic<TaxbitTaxSubmissionQuestionnaireProps>(
-  () => import('./TaxbitTaxSubmissionQuestionnaire'),
-  {
-    ssr: false,
-    loading: () => <TaxbitSdkLoading />,
-  },
-);
 
 const TaxbitCuringDocumentation = dynamic<TaxbitCuringDocumentationProps>(
   () => import('./TaxbitCuringDocumentation'),

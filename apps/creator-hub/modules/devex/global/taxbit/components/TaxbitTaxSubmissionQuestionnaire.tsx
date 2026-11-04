@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TaxbitQuestionnaire } from '@taxbit/react-sdk';
+import dynamic from 'next/dynamic';
 import type { Locale as TaxbitLocale } from '@taxbit/react-sdk';
 import { Locale as RobloxLocale, useLocalization } from '@rbx/intl';
 import TaxesLoading from '../../taxes/components/TaxesLoading';
@@ -11,6 +11,11 @@ import {
 } from '../../taxes/utils/taxTelemetry';
 import TaxbitHelpCenter, { type TaxbitProgress } from './TaxbitHelpCenter';
 import styles from './TaxbitTaxSubmissionQuestionnaire.module.css';
+
+const TaxbitQuestionnaire = dynamic(
+  () => import('@taxbit/react-sdk').then((sdk) => sdk.TaxbitQuestionnaire),
+  { ssr: false },
+);
 
 const ENABLE_TREATY_CLAIMS = true;
 // Preserve the royalty treaty claims offered by SDK 4; SDK 5+ requires an explicit income type.

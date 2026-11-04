@@ -2,10 +2,11 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { V2Beta1ModerationStatus } from '@rbx/client-experience-guidelines-service/v1';
-import { Alert, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@rbx/foundation-ui';
+import { Alert, Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation, useLocalization } from '@rbx/intl';
 import { MetadataStatus } from '../../clients/experienceQuestionnaire';
 import Link from '../../components/shared/Link';
+import PageLoading from '../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
 import type { ActivityEvent } from '../../interfaces/types';
 import {
@@ -78,19 +79,28 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         .replace(/\b(AM|PM)\b/, (period) => period.toLowerCase())
     : '';
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState('ratings');
   const [showInfoBanner, setShowInfoBanner] = useState(true);
   const [showModerationBanner, setShowModerationBanner] = useState(true);
   const [isModerationDialogOpen, setIsModerationDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('ratings');
   const deepLinkHandled = useRef(false);
   const proposedPreviewRequestedRef = useRef<string | undefined>(undefined);
   const [deepLinkEvent, setDeepLinkEvent] = useState<ActivityEvent | null>(null);
 
   const activityLogId =
     typeof router.query.activityLogId === 'string' ? router.query.activityLogId : undefined;
+  const [initialActivityLogId] = useState(activityLogId);
 
-  const { data: activityEvents = [] } = useActivityLog(universeId);
-  const { data: deepLinkActivityData } = useActivityLogById(universeId, activityLogId);
+  const { data: activityEvents = [], isLoading: isActivityLoading } = useActivityLog(universeId);
+  const { data: deepLinkActivityData, isLoading: isDeepLinkActivityLoading } = useActivityLogById(
+    universeId,
+    activityLogId,
+  );
+  const hasActivity = activityEvents.length > 0 || deepLinkActivityData != null;
+  const isInitialDeepLinkActivityLoading =
+    initialActivityLogId !== undefined &&
+    activityLogId === initialActivityLogId &&
+    isDeepLinkActivityLoading;
 
   useEffect(() => {
     if (deepLinkHandled.current || !activityLogId || !deepLinkActivityData) {
@@ -117,7 +127,8 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   );
   const { data: detailedGuidelines, isLoading: isDetailedGuidelinesLoading } =
     useDetailedGuidelinesV2(universeId);
-  const { data: metadataStatusData } = useMetadataStatus(universeId);
+  const { data: metadataStatusData, isLoading: isMetadataStatusLoading } =
+    useMetadataStatus(universeId);
   const { data: publishStatusListData, isLoading: isPublishStatusLoading } =
     useQuestionnairePublishStatusList(universeId);
   const {
@@ -128,6 +139,9 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   } = usePreviewMultiQuestionnaireV2(universeId);
   const hasProposedSubmission = Boolean(proposedSubmissionQuestionnaireIds);
   const hasProposedPreview = hasProposedSubmission && !isProposedPreviewError;
+  const isProposedPreviewLoading =
+    hasProposedSubmission &&
+    (isProposedPreviewPending || (!proposedPreview && !isProposedPreviewError));
   const isQuestionnaireActionLoading =
     isAcceptingProposedQuestionnaire || isEditingProposedQuestionnaire;
 
@@ -174,6 +188,17 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
 
   const moderation = detailedGuidelines?.moderation;
   const hasModerationFeedback = moderation?.moderationStatus === V2Beta1ModerationStatus.Rejected;
+
+  if (
+    isActivityLoading ||
+    isInitialDeepLinkActivityLoading ||
+    isDetailedGuidelinesLoading ||
+    isMetadataStatusLoading ||
+    isPublishStatusLoading ||
+    isProposedPreviewLoading
+  ) {
+    return <PageLoading />;
+  }
 
   return (
     <div className='flex flex-col gap-xxlarge'>
@@ -260,32 +285,44 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         <h1 className='text-heading-large margin-none'>
           {translate('Heading.MaturityAndComplianceQuestionnaireV2')}
         </h1>
-        {hasProposedPreview && (
+        {enableProposedIarcQuestionnaire && (
           <div className='flex gap-medium'>
+            {hasProposedPreview && (
+              <Button
+                size='Medium'
+                onClick={onAcceptProposedQuestionnaire}
+                isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
+                isLoading={isQuestionnaireActionLoading}>
+                {translate('Button.Accept')}
+              </Button>
+            )}
             <Button
               size='Medium'
-              onClick={onAcceptProposedQuestionnaire}
-              isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
+              variant={
+                ratingsStatus === 'NotStarted' && !hasProposedPreview ? 'Emphasis' : 'Standard'
+              }
+              onClick={
+                isOverEighteenQuestionnaire && hasProposedPreview
+                  ? onEditProposedQuestionnaire // Only O18 can edit a proposed questionnaire
+                  : onStartQuestionnaire
+              }
+              isDisabled={
+                isMetadataIncomplete ||
+                (hasProposedPreview && (!proposedPreview || isProposedPreviewPending))
+              }
               isLoading={isQuestionnaireActionLoading}>
-              {translate('Button.Accept')}
+              {ratingsStatus === 'NotStarted'
+                ? translate('Action.StartQuestionnaire')
+                : translate('Action.Edit')}
             </Button>
-            {isOverEighteenQuestionnaire ? (
+            {hasModerationFeedback && (
               <Button
+                onClick={() => setIsModerationDialogOpen(true)}
                 size='Medium'
-                variant='Standard'
-                onClick={onEditProposedQuestionnaire}
-                isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
-                isLoading={isQuestionnaireActionLoading}>
-                {translate('Action.Edit' /* in TranslationNamespace.Controls */)}
-              </Button>
-            ) : (
-              <Button
-                size='Medium'
-                variant='Standard'
-                onClick={onStartQuestionnaire}
-                isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
-                isLoading={isQuestionnaireActionLoading}>
-                {translate('Action.StartQuestionnaire')}
+                variant='Standard'>
+                {translate(
+                  'Action.ReviewModeratorFeedback' /* in TranslationNamespace.DeveloperQuestionnaire */,
+                )}
               </Button>
             )}
           </div>
@@ -325,7 +362,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         )}
       </div>
 
-      {!hasProposedPreview && (
+      {!enableProposedIarcQuestionnaire && (
         <div className='flex gap-small items-center'>
           <Button
             onClick={onStartQuestionnaire}
@@ -358,39 +395,53 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         />
       )}
 
-      <Tabs
-        value={activeTab}
-        onValueChange={setActiveTab}
-        size='Large'
-        variant='Contained'
-        fitBehavior='Fit'>
-        <TabsList>
-          <TabsTrigger value='ratings'>{translate('Tab.Ratings')}</TabsTrigger>
-          <TabsTrigger value='activity'>{translate('Tab.Activity')}</TabsTrigger>
-        </TabsList>
-        <TabsContent value='ratings'>
-          <RatingsContent
-            ratingsStatus={ratingsStatus}
-            enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
-            hasProposedSubmission={hasProposedPreview}
-            isDetailedGuidelinesLoading={isDetailedGuidelinesLoading}
-            isProposedPreviewLoading={
-              hasProposedSubmission &&
-              (isProposedPreviewPending || (!proposedPreview && !isProposedPreviewError))
-            }
-            detailedGuidelines={detailedGuidelines ?? undefined}
-            proposedPreview={hasProposedPreview ? proposedPreview : undefined}
-            isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
-          />
-        </TabsContent>
-        <TabsContent value='activity'>
-          <Timeline
-            events={activityEvents}
-            initialSelectedEvent={deepLinkEvent}
-            onSelectedEventChange={handleSelectedEventChange}
-          />
-        </TabsContent>
-      </Tabs>
+      {hasActivity || !enableProposedIarcQuestionnaire ? (
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          size='Large'
+          variant='Contained'
+          fitBehavior='Fit'>
+          <TabsList>
+            <TabsTrigger value='ratings' className='padding-x-small'>
+              {translate('Tab.Ratings')}
+            </TabsTrigger>
+            <TabsTrigger value='activity' className='padding-x-small'>
+              {translate('Tab.Activity')}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value='ratings'>
+            <RatingsContent
+              ratingsStatus={ratingsStatus}
+              enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
+              hasProposedSubmission={hasProposedPreview}
+              isDetailedGuidelinesLoading={isDetailedGuidelinesLoading}
+              isProposedPreviewLoading={isProposedPreviewLoading}
+              detailedGuidelines={detailedGuidelines ?? undefined}
+              proposedPreview={hasProposedPreview ? proposedPreview : undefined}
+              isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
+            />
+          </TabsContent>
+          <TabsContent value='activity'>
+            <Timeline
+              events={activityEvents}
+              initialSelectedEvent={deepLinkEvent}
+              onSelectedEventChange={handleSelectedEventChange}
+            />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <RatingsContent
+          ratingsStatus={ratingsStatus}
+          enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
+          hasProposedSubmission={hasProposedPreview}
+          isDetailedGuidelinesLoading={isDetailedGuidelinesLoading}
+          isProposedPreviewLoading={isProposedPreviewLoading}
+          detailedGuidelines={detailedGuidelines ?? undefined}
+          proposedPreview={hasProposedPreview ? proposedPreview : undefined}
+          isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
+        />
+      )}
     </div>
   );
 };

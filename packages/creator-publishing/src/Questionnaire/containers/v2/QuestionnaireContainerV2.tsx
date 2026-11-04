@@ -20,7 +20,6 @@ import {
   useAnswers,
   useDetailedGuidelinesV2,
   useLatestQuestionnaireId,
-  useLatestSubmission,
   useMetadataStatus,
   useModeratorAssistance,
   usePublishQuestionnaires,
@@ -94,7 +93,6 @@ const QuestionnaireContainerV2: FunctionComponent<
     locale,
   );
   const { isLoading: isAnswerLoading } = useAnswers(universeId);
-  const { isLoading: isSubmissionLoading } = useLatestSubmission(universeId);
 
   useQuestionnaireAttemptTiming(universeId, questionnaireId, viewState === ViewState.Stepper);
 
@@ -282,7 +280,6 @@ const QuestionnaireContainerV2: FunctionComponent<
   if (
     isLatestQuestionnaireIdLoading ||
     isAnswerLoading ||
-    isSubmissionLoading ||
     isQuestionnaireLoading ||
     isDetailedGuidelinesLoading ||
     isModeratorAssistanceLoading ||

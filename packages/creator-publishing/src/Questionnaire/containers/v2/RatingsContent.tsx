@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { useLocalization, useTranslation } from '@rbx/intl';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
 import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
 import ContextBanner from '../../components/ContextBanner';
@@ -32,6 +32,7 @@ import { TranslationNamespace } from '../../constants/translationNamespaces';
 import AvailabilityByLocationTable, {
   type AvailabilityByLocationTableRow,
 } from './AvailabilityByLocationTable';
+import { authorityIDToEffectiveDate } from './constants';
 import IarcSummaryTable from './IarcSummaryTable';
 
 export type BadgeStatus = 'NotStarted' | 'Assigned' | 'Pending' | 'Rejected';
@@ -79,6 +80,7 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
   isOverEighteenQuestionnaire,
 }) => {
   const { translate, translateHTML, translateWithNamespace } = useTranslation();
+  const { locale } = useLocalization();
 
   if (isDetailedGuidelinesLoading || isProposedPreviewLoading) {
     return <PageLoading />;
@@ -291,6 +293,11 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                     <QuestionnaireTableHeaderCell>
                       {translate('Label.RobloxDescriptors')}
                     </QuestionnaireTableHeaderCell>
+                    {enableProposedIarcQuestionnaire && (
+                      <QuestionnaireTableHeaderCell>
+                        {translate('Label.Status')}
+                      </QuestionnaireTableHeaderCell>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -351,6 +358,23 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                             )}
                           </div>
                         </QuestionnaireTableCell>
+                        {enableProposedIarcQuestionnaire && (
+                          <QuestionnaireTableCell>
+                            <span className='text-body-medium'>
+                              {rating.ratingAuthorityID !== undefined &&
+                              authorityIDToEffectiveDate[rating.ratingAuthorityID]
+                                ? translate('Label.EffectiveDate', {
+                                    date: new Intl.DateTimeFormat(locale ?? undefined, {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      year: 'numeric',
+                                      timeZone: 'UTC',
+                                    }).format(authorityIDToEffectiveDate[rating.ratingAuthorityID]),
+                                  })
+                                : translate('Label.DatePending')}
+                            </span>
+                          </QuestionnaireTableCell>
+                        )}
                       </TableRow>
                     ))
                   ) : (
@@ -370,6 +394,11 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                       <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
                       </QuestionnaireTableCell>
+                      {enableProposedIarcQuestionnaire && (
+                        <QuestionnaireTableCell>
+                          <span className='text-body-medium'>—</span>
+                        </QuestionnaireTableCell>
+                      )}
                     </TableRow>
                   )}
                 </TableBody>
