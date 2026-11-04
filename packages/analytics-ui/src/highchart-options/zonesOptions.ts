@@ -86,14 +86,16 @@ export const expandLineChartZones = (zones: ChartZones, timestamps: number[]) =>
     };
   });
 
-/** Whether the series' last point falls inside a `Projection` zone. */
+/** Whether the series' last point falls inside a projected or incomplete zone. */
 export const isLastPointProjected = (zones: ChartZones, timestamps: number[]): boolean => {
   const last = timestamps.at(-1);
   return (
     last !== undefined &&
     zones.some(
       ({ start, end, type }) =>
-        type === SeriesDataTypes.Projection && start <= last && (end === null || last <= end),
+        (type === SeriesDataTypes.Projection || type === SeriesDataTypes.Incomplete) &&
+        start <= last &&
+        (end === null || last <= end),
     )
   );
 };

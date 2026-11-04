@@ -52,6 +52,10 @@ export enum SeriesDataTypes {
   Total = 'Total',
   Benchmark = 'Benchmark',
   Projection = 'Projection',
+  /**
+   * Dashed like a projection, with its own legend. Used for incomplete data only.
+   */
+  Incomplete = 'Incomplete',
   Quota = 'Quota',
   Comparison = 'Comparison',
   Scatter = 'Scatter',

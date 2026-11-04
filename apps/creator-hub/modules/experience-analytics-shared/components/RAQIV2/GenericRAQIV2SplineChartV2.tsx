@@ -20,7 +20,10 @@ import { useXAxisFormatter } from '@modules/charts-generic/charts/formatters/axi
 import useChartSummarySpecs from '@modules/charts-generic/charts/hooks/useChartSummarySpecs';
 import useTimeSeriesChartTooltipFormatters from '@modules/charts-generic/charts/hooks/useTimeSeriesChartTooltipFormatters';
 import useTimeSeriesChartYAxisConfig from '@modules/charts-generic/charts/hooks/useTimeSeriesChartYAxisConfig';
-import getTypeLegendDescription from '@modules/charts-generic/charts/TimeSeriesRangeAnnotationLegend';
+import {
+  getIncompleteDataStatusLegend,
+  zoneLegendLabel,
+} from '@modules/charts-generic/charts/TimeSeriesRangeAnnotationLegend';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type {
   GenericTimeSeriesChartSpec,
@@ -560,10 +563,20 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
       : undefined;
   }, [showStartAndEndXAxisTickOnly, timeSpec.endTime, timeSpec.startTime]);
 
+  const incompleteLegend = useMemo(() => getIncompleteDataStatusLegend(metric), [metric]);
+
   const zoneLegendItemFormatter = useCallback(
-    (type: SeriesDataTypes) =>
-      getTypeLegendDescription(type, translationDependencies.translate) ?? '',
-    [translationDependencies.translate],
+    (type: SeriesDataTypes) => {
+      const zoneTypes = dataForLineChart.series.flatMap((series) => series.zones ?? []);
+      return zoneLegendLabel({
+        type,
+        hasIncompleteZone: zoneTypes.some((zone) => zone.type === SeriesDataTypes.Incomplete),
+        hasProjectionZone: zoneTypes.some((zone) => zone.type === SeriesDataTypes.Projection),
+        legend: incompleteLegend,
+        translate: translationDependencies.translate,
+      });
+    },
+    [dataForLineChart.series, incompleteLegend, translationDependencies.translate],
   );
 
   const latestDataTimestamp = useMemo(() => {

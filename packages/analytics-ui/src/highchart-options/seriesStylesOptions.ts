@@ -68,6 +68,7 @@ export const getLineStyleOptionsByDataType = (
         opacity,
       };
     case SeriesDataTypes.Projection:
+    case SeriesDataTypes.Incomplete:
       return {
         color: specifiedColor,
         dashStyle: 'Dash',
