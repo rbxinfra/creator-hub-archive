@@ -24,7 +24,7 @@ export function useUpdateNotificationSettings(
   return useMutation({
     mutationFn: ({ shopId, notificationSettings }: MutationVariables) =>
       shopsApiClient.batchUpdateShopItems(shopId, {
-        changedNotificationOverrides: notificationSettings,
+        changedNotificationSettings: notificationSettings,
       }),
 
     onMutate: async ({ shopId, notificationSettings: changedSettings }, context) => {
