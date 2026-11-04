@@ -1,6 +1,6 @@
 'use memo';
 
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useMemo } from 'react';
 import { useThemeMode } from '@rbx/settings';
 import { Button, Grid, Typography } from '@rbx/ui';
@@ -15,6 +15,7 @@ type RecommendedEventsZeroStateProps = {
   headingKey: TranslationKey;
   descriptionKey: TranslationKey;
   primaryHref: string;
+  actions?: ReactNode;
   image: {
     src: string;
     altKey: TranslationKey;
@@ -31,6 +32,7 @@ const RecommendedEventsZeroState = ({
   descriptionKey,
   primaryHref,
   image,
+  actions,
 }: RecommendedEventsZeroStateProps): ReactElement => {
   const { translate, translateHTML } = useRAQIV2TranslationDependencies();
   const {
@@ -73,10 +75,12 @@ const RecommendedEventsZeroState = ({
               {translateHTML(descriptionKey, [ListTag, ListItemTag, BoldTag])}
             </Typography>
           </Grid>
-          <Grid item className={actionButton}>
-            <Button size='large' variant='contained' color='primary' href={primaryHref}>
-              {translate(translationKey('Action.GetStarted', TranslationNamespace.Analytics))}
-            </Button>
+          <Grid item className={actions ? undefined : actionButton}>
+            {actions ?? (
+              <Button size='large' variant='contained' color='primary' href={primaryHref}>
+                {translate(translationKey('Action.GetStarted', TranslationNamespace.Analytics))}
+              </Button>
+            )}
           </Grid>
         </Grid>
         {image.absolute ? (

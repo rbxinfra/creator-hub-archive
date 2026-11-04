@@ -11,6 +11,7 @@ import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDo
 import ExperimentsNUXBanner from '@modules/experience-analytics-shared/components/Banners/ExperimentsNUXBanner';
 import GenericAnalyticsDataLastUpdatedOnDisclaimer from '@modules/experience-analytics-shared/components/RAQIV2/GenericAnalyticsLatestDataPointDisclaimer';
 import type { ArbitraryComponentConfig } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsArbitraryComponent';
+import RecommendedEventsInstrumentationActions from '@modules/experience-analytics-shared/components/RecommendedEventsZeroState/RecommendedEventsInstrumentationActions';
 import RecommendedEventsZeroState from '@modules/experience-analytics-shared/components/RecommendedEventsZeroState/RecommendedEventsZeroState';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import type {
@@ -87,6 +88,7 @@ export const arbitraryComponentConfigRecommendedEventsFunnelsZeroState = {
             altKey: translationKey('Heading.Funnels', TranslationNamespace.Analytics),
             absolute: false,
           }}
+          actions={<RecommendedEventsInstrumentationActions />}
         />
       );
     },

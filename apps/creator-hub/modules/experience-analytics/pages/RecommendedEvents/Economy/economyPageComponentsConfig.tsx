@@ -2,6 +2,7 @@ import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsC
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
 import type { ArbitraryComponentConfig } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsArbitraryComponent';
+import RecommendedEventsInstrumentationActions from '@modules/experience-analytics-shared/components/RecommendedEventsZeroState/RecommendedEventsInstrumentationActions';
 import RecommendedEventsZeroState from '@modules/experience-analytics-shared/components/RecommendedEventsZeroState/RecommendedEventsZeroState';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LiveEventsButtonWithDialog from './components/LiveEventsButtonWithDialog';
@@ -31,6 +32,7 @@ export const arbitraryComponentConfigRecommendedEventsEconomyZeroState = {
             altKey: translationKey('Heading.Economy', TranslationNamespace.Analytics),
             absolute: true,
           }}
+          actions={<RecommendedEventsInstrumentationActions />}
         />
       );
     },
