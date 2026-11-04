@@ -392,16 +392,23 @@ export const isDevelopmentItemsView = (value: string | undefined): value is Deve
 export const getLegacyDevelopmentItemsAssetType = (assetType: CreatorInventoryAssetType): Asset =>
   developmentItemsAssetTypeToAsset[assetType];
 
+/** Multi asset search opens on every source; the legacy experience opens on the creator's uploads. */
+export const getDefaultDevelopmentItemsSource = (
+  isMultiAssetSearchEnabled: boolean,
+): DevelopmentItemsSourceSelection =>
+  isMultiAssetSearchEnabled ? DevelopmentItemsSourceFilter.All : CreatorInventorySourceType.Created;
+
 export const hasActiveDevelopmentItemsInventoryFilters = ({
+  defaultSource,
   query,
   showArchived,
   source,
 }: {
+  defaultSource: DevelopmentItemsSourceSelection;
   query: string;
   showArchived: boolean;
   source: DevelopmentItemsSourceSelection;
-}): boolean =>
-  query.trim().length > 0 || showArchived || source !== CreatorInventorySourceType.Created;
+}): boolean => query.trim().length > 0 || showArchived || source !== defaultSource;
 
 export const filterDevelopmentItemsByArchivedState = (
   items: DevelopmentItemsInventoryItem[],

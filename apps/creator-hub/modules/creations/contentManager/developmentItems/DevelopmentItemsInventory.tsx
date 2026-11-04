@@ -60,6 +60,7 @@ import {
   DevelopmentItemsStatusFilter,
   filterDevelopmentItemsByArchivedState,
   getCreatorInventoryOrderBy,
+  getDefaultDevelopmentItemsSource,
   getDevelopmentItemsAssetTypes,
   getDevelopmentItemsSearchAssetTypes,
   hasActiveDevelopmentItemsInventoryFilters,
@@ -291,10 +292,11 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     selectedAssetType ?? DevelopmentItemsAssetTypeFilter.All;
   const legacyAssetType = selectedAssetType ?? CreatorInventoryAssetType.Model;
 
+  const defaultSource = getDefaultDevelopmentItemsSource(isMultiAssetSearchEnabled);
   const querySource = getQueryValue(queryParams.inventorySource);
   const source: DevelopmentItemsSourceSelection = isDevelopmentItemsSourceSelection(querySource)
     ? querySource
-    : CreatorInventorySourceType.Created;
+    : defaultSource;
 
   const queryView = getQueryValue(queryParams.inventoryView);
   const [storedView, setStoredView] = useLocalStorage<DevelopmentItemsView>(
@@ -790,6 +792,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     sort,
   });
   const hasActiveFilters = hasActiveDevelopmentItemsInventoryFilters({
+    defaultSource,
     query,
     showArchived: isArchived,
     source,

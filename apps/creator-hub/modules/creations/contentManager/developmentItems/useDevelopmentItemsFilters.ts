@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
-import { CreatorInventorySourceType } from '@modules/clients/creatorInventory';
 import type { DevelopmentItemsActiveFilterChip } from './components/DevelopmentItemsActiveFiltersRow';
 import type { DevelopmentItemsSheetFilters } from './components/DevelopmentItemsFilterSheet';
 import {
@@ -13,6 +12,7 @@ import {
 import {
   DevelopmentItemsAssetTypeFilter,
   DevelopmentItemsStatusFilter,
+  getDefaultDevelopmentItemsSource,
   isDevelopmentItemArchivedViewAvailable,
   isDevelopmentItemsArchivedViewAvailable,
   type DevelopmentItemsAssetTypesSelection,
@@ -20,11 +20,7 @@ import {
 } from './developmentItemsInventoryUtils';
 import useDevelopmentItemsInventoryTranslations from './useDevelopmentItemsInventoryTranslations';
 
-const DEFAULT_FILTERS: DevelopmentItemsSheetFilters = {
-  assetTypes: [],
-  showArchived: false,
-  source: CreatorInventorySourceType.Created,
-};
+const NO_ASSET_TYPES: DevelopmentItemsAssetTypesSelection = [];
 const VISIBLE_ASSET_TYPE_CHIP_COUNT = 3;
 
 type DevelopmentItemsFilterAction =
@@ -84,15 +80,16 @@ const useDevelopmentItemsFilters = ({
       isDevelopmentItemsArchivedViewAvailable(nextAssetTypes, isMultiAssetSearchEnabled),
     [isMultiAssetSearchEnabled],
   );
+  const defaultSource = getDefaultDevelopmentItemsSource(isMultiAssetSearchEnabled);
   // The archived view ignores source, so multi asset search drops it rather than bringing it back
   // when Archived is cleared.
   const filters = useMemo<DevelopmentItemsSheetFilters>(
     () => ({
       assetTypes,
       showArchived: isArchived,
-      source: isMultiAssetSearchEnabled && isArchived ? DEFAULT_FILTERS.source : source,
+      source: isMultiAssetSearchEnabled && isArchived ? defaultSource : source,
     }),
-    [assetTypes, isArchived, isMultiAssetSearchEnabled, source],
+    [assetTypes, defaultSource, isArchived, isMultiAssetSearchEnabled, source],
   );
   const updateFilters = useCallback(
     (nextFilters: DevelopmentItemsSheetFilters, action: DevelopmentItemsFilterAction) => {
@@ -102,9 +99,7 @@ const useDevelopmentItemsFilters = ({
           ? nextFilters.assetTypes.filter(isDevelopmentItemArchivedViewAvailable)
           : nextFilters.assetTypes;
       const nextSource =
-        isMultiAssetSearchEnabled && nextFilters.showArchived
-          ? DEFAULT_FILTERS.source
-          : nextFilters.source;
+        isMultiAssetSearchEnabled && nextFilters.showArchived ? defaultSource : nextFilters.source;
       const assetTypesChanged = nextAssetTypes.join(',') !== assetTypes.join(',');
       const sourceChanged = nextSource !== source;
       const archiveStatusChanged = nextFilters.showArchived !== isArchived;
@@ -141,7 +136,7 @@ const useDevelopmentItemsFilters = ({
             : nextAssetTypes.join(',');
       }
       if (sourceChanged) {
-        queryUpdates.inventorySource = nextSource === DEFAULT_FILTERS.source ? null : nextSource;
+        queryUpdates.inventorySource = nextSource === defaultSource ? null : nextSource;
       }
       if (archiveStatusChanged && isMultiAssetSearchEnabled) {
         queryUpdates.inventoryStatus = nextFilters.showArchived
@@ -162,6 +157,7 @@ const useDevelopmentItemsFilters = ({
       assetTypes,
       browseContext,
       clearSearchInput,
+      defaultSource,
       isArchived,
       isMultiAssetSearchEnabled,
       setLegacyIsArchived,
@@ -170,8 +166,12 @@ const useDevelopmentItemsFilters = ({
     ],
   );
   const defaultFilters = useMemo<DevelopmentItemsSheetFilters>(
-    () => (isMultiAssetSearchEnabled ? DEFAULT_FILTERS : { ...DEFAULT_FILTERS, assetTypes }),
-    [assetTypes, isMultiAssetSearchEnabled],
+    () => ({
+      assetTypes: isMultiAssetSearchEnabled ? NO_ASSET_TYPES : assetTypes,
+      showArchived: false,
+      source: defaultSource,
+    }),
+    [assetTypes, defaultSource, isMultiAssetSearchEnabled],
   );
   const applyFilters = useCallback(
     (nextFilters: DevelopmentItemsSheetFilters) => {
@@ -200,17 +200,17 @@ const useDevelopmentItemsFilters = ({
     logDevelopmentItemsFilter({ ...browseContext, action: 'open' });
   }, [browseContext]);
   const resetFilters = useCallback(() => {
-    updateFilters(DEFAULT_FILTERS, 'reset');
-  }, [updateFilters]);
+    updateFilters(defaultFilters, 'reset');
+  }, [defaultFilters, updateFilters]);
   const clearSourceFilter = useCallback(() => {
-    updateFilters({ ...filters, source: DEFAULT_FILTERS.source }, 'clear_source');
-  }, [filters, updateFilters]);
+    updateFilters({ ...filters, source: defaultSource }, 'clear_source');
+  }, [defaultSource, filters, updateFilters]);
   const clearAssetTypeFilter = useCallback(() => {
     updateFilters(
       {
         ...filters,
-        assetTypes: DEFAULT_FILTERS.assetTypes,
-        showArchived: filters.showArchived && isArchivedViewAvailable(DEFAULT_FILTERS.assetTypes),
+        assetTypes: NO_ASSET_TYPES,
+        showArchived: filters.showArchived && isArchivedViewAvailable(NO_ASSET_TYPES),
       },
       'clear_asset_type',
     );
@@ -235,7 +235,7 @@ const useDevelopmentItemsFilters = ({
         onClear: clearAssetTypeFilter,
       });
     }
-    if (!isArchived && source !== DEFAULT_FILTERS.source) {
+    if (!isArchived && source !== defaultSource) {
       chips.push({
         id: 'inventory-source',
         label: isMultiAssetSearchEnabled
@@ -258,6 +258,7 @@ const useDevelopmentItemsFilters = ({
     clearArchivedFilter,
     clearAssetTypeFilter,
     clearSourceFilter,
+    defaultSource,
     getAssetTypeLabel,
     inventorySourceFilter,
     isArchived,

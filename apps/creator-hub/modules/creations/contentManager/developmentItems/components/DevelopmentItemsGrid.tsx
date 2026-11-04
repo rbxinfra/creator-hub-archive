@@ -15,7 +15,6 @@ import type { DevelopmentItemToolboxIds } from '../useDevelopmentItemToolboxIds'
 import DevelopmentItemActionsMenu, {
   type DevelopmentItemArchiveStateChangeHandler,
 } from './DevelopmentItemActionsMenu';
-import DevelopmentItemAssetTypeBadge from './DevelopmentItemAssetTypeBadge';
 import DevelopmentItemContextMenu from './DevelopmentItemContextMenu';
 import type { DevelopmentItemContextMenuPosition } from './DevelopmentItemContextMenu';
 import DevelopmentItemPackageBadge from './DevelopmentItemPackageBadge';
@@ -144,7 +143,11 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
               {item.name}
             </span>
             {getAssetTypeLabel != null && (
-              <DevelopmentItemAssetTypeBadge label={getAssetTypeLabel(item.assetType)} />
+              <span
+                className='text-body-small content-default text-no-wrap text-truncate-split width-full'
+                title={getAssetTypeLabel(item.assetType)}>
+                {getAssetTypeLabel(item.assetType)}
+              </span>
             )}
             {timestamp != null && (
               <span className='text-body-small content-default text-no-wrap text-truncate-split width-full'>
