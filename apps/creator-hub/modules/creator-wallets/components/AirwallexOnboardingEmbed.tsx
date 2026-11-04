@@ -350,23 +350,28 @@ const AirwallexOnboardingEmbed = ({
         Foundation sets color-scheme on <html>, and it inherits into the Airwallex iframe, whose
         document declares none, so the browser paints an opaque canvas behind the widget.
         Resetting it keeps the canvas transparent; `appearance` still controls the widget colors.
+        The hosted RFI widget does not paint `colorBackground`, so the surface is painted on the
+        wrapper instead. It keeps the page's scheme, whereas on the reset container
+        `light-dark()` would resolve to the light surface.
         While loading, KYC is hidden with opacity rather than visibility: browsers throttle
         rendering of visibility-hidden cross-origin iframes, so they paint late on reveal.
       */}
-      <div
-        ref={containerRef}
-        id={`airwallex-container-${id}`}
-        className='margin-x-[-32px] min-height-[300px] width-[calc(100%+64px)]'
-        style={{
-          colorScheme: 'normal',
-          height: getContainerHeight(windowWidth),
-          ...(mode === 'kyc' && {
-            opacity: isLoading ? 0 : 1,
-            pointerEvents: isLoading ? 'none' : 'auto',
-            transition: KycRevealTransition,
-          }),
-        }}
-      />
+      <div className='bg-surface-0 margin-x-[-32px] width-[calc(100%+64px)]'>
+        <div
+          ref={containerRef}
+          id={`airwallex-container-${id}`}
+          className='min-height-[300px] width-full'
+          style={{
+            colorScheme: 'normal',
+            height: getContainerHeight(windowWidth),
+            ...(mode === 'kyc' && {
+              opacity: isLoading ? 0 : 1,
+              pointerEvents: isLoading ? 'none' : 'auto',
+              transition: KycRevealTransition,
+            }),
+          }}
+        />
+      </div>
       {isLoading && (
         <div className='pointer-events-none absolute inset-[0px] flex flex-col items-center justify-center gap-medium'>
           <ProgressCircle
