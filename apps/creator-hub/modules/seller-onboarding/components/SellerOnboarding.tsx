@@ -5,7 +5,6 @@ import { AgeBracketEnum } from '@rbx/client-core-content-api/v1';
 import type { RobloxLocaleApiCountryRegion } from '@rbx/client-locale/v1';
 import { RobloxPaymentsSharedV1SellerStatus as SellerStatus } from '@rbx/client-marketplace-fiat-service/v1';
 import { Restriction } from '@rbx/client-marketplace-publishing-requirements-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Alert,
@@ -21,7 +20,6 @@ import {
   useDialog,
   useSnackbar,
 } from '@rbx/ui';
-import { isPricingEligibilityV2Enabled } from '@generated/flags/contentAccessAndInventory';
 import { useAuthentication } from '@modules/authentication/providers';
 import marketplaceFiatService from '@modules/clients/creatorStoreProduct/marketplaceFiatService';
 import OverviewInlineUrlTranslationLabel from '@modules/creations/common/components/OverviewInlineUrlTranslationLabel';
@@ -64,7 +62,6 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
   const { enqueue } = useSnackbar();
   const { translate } = useTranslation();
   const { open, close: closeDialog, configure } = useDialog();
-  const { value: isPricingEligibilityV2 } = useFlag(isPricingEligibilityV2Enabled);
 
   const [currentCountryCode, setCurrentCountryCode] = useState<RobloxLocaleApiCountryRegion | null>(
     null,
@@ -102,13 +99,10 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
     data: creatorEligibilityResponse,
     isLoading: isCreatorEligibilityLoading,
     isError: isCreatorEligibilityError,
-  } = useCreatorEligibility({
-    isReady: isPricingEligibilityV2 ?? false,
-  });
+  } = useCreatorEligibility();
   const ageBracket = creatorEligibilityResponse?.ageBracket ?? AgeBracketEnum.Unknown;
   const isAgeBracketResolved =
-    !isPricingEligibilityV2 ||
-    (!isCreatorEligibilityLoading && (!!creatorEligibilityResponse || isCreatorEligibilityError));
+    !isCreatorEligibilityLoading && (!!creatorEligibilityResponse || isCreatorEligibilityError);
 
   const isSetupCompleted = sellerStatusResponse && sellerStatusResponse.setupCompleted;
   const sellerStatus = sellerStatusResponse && sellerStatusResponse.sellerStatus;
@@ -155,10 +149,6 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
   }, []);
 
   const onClickIdVerifyLink = useCallback(() => {
-    if (!isPricingEligibilityV2) {
-      window.open(www.getAccountSettingsUrl());
-      return;
-    }
     if (!isAgeBracketResolved) {
       return;
     }
@@ -169,7 +159,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
     } else {
       window.open(idVerificationActionUrl, '_blank');
     }
-  }, [isPricingEligibilityV2, isAgeBracketResolved, ageBracket]);
+  }, [isAgeBracketResolved, ageBracket]);
 
   const onContinueWithId = useCallback(() => {
     window.open(idVerificationActionUrl, '_blank');
@@ -283,9 +273,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
     open();
   }, [configure, currentCountryCode?.code, open, redirectToOnboardingDialog, savedCountry]);
 
-  const restrictionsToCheck = isPricingEligibilityV2
-    ? [Restriction.Authorization, Restriction.Moderation]
-    : [Restriction.Authorization, Restriction.Moderation, Restriction.ModerationHistory];
+  const restrictionsToCheck = [Restriction.Authorization, Restriction.Moderation];
   const isModerationEligible =
     !!onboardingRestrictions &&
     !restrictionsToCheck.some((restriction) =>
@@ -297,9 +285,8 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
     !onboardingRestrictions.onboardingRestrictions.includes(Restriction.Verification);
 
   const isTwoStepVerificationEligible =
-    !isPricingEligibilityV2 ||
-    (!!onboardingRestrictions &&
-      !onboardingRestrictions.onboardingRestrictions.includes(Restriction.TwoStepVerification));
+    !!onboardingRestrictions &&
+    !onboardingRestrictions.onboardingRestrictions.includes(Restriction.TwoStepVerification);
 
   useEffect(() => {
     if (
@@ -394,7 +381,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
             </Grid>
             {isOnboardingRestrictionsLoading ||
             hasOnboardingRestrictionsError ||
-            (isPricingEligibilityV2 && isCreatorEligibilityLoading) ? (
+            isCreatorEligibilityLoading ? (
               <Grid container item data-testid='eligibility-loading-id'>
                 <CircularProgress />
               </Grid>
@@ -405,13 +392,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
                     descriptionText={
                       isModerationEligible ? undefined : (
                         <Typography variant='body2' color='inherit'>
-                          <Grid item>
-                            {translate(
-                              isPricingEligibilityV2
-                                ? 'Message.AccountStatusDoesNotQualify'
-                                : 'Message.ModerationHistoryDoesNotQualify',
-                            )}
-                          </Grid>
+                          <Grid item>{translate('Message.AccountStatusDoesNotQualify')}</Grid>
                           <Grid item>
                             <Link href={docs.getSellingOnCreatorStoreUrl()} target='_blank'>
                               {translate('Action.LearnMore')}
@@ -420,9 +401,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
                         </Typography>
                       )
                     }
-                    headerText={translate(
-                      isPricingEligibilityV2 ? 'Label.AccountStatus' : 'Label.ModerationHistory',
-                    )}
+                    headerText={translate('Label.AccountStatus')}
                     isLowerCaseLink
                     linkText={
                       isModerationEligible ? undefined : translate('Action.ViewModerationHistory')
@@ -434,7 +413,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
                   />
                   <EligibilityRow
                     headerText={translate(
-                      isPricingEligibilityV2 && ageBracket === AgeBracketEnum.Under13
+                      ageBracket === AgeBracketEnum.Under13
                         ? 'Label.ParentVerification'
                         : 'Label.IdAndAgeVerification',
                     )}
@@ -442,32 +421,28 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
                     onClickLink={isVerified ? undefined : onClickIdVerifyLink}
                     status={isVerified ? EligibilityStatus.Completed : EligibilityStatus.Warning}
                   />
-                  {isPricingEligibilityV2 && (
-                    <TranslatedIdVerificationDialog
-                      open={isIdVerificationDialogOpen}
-                      onOpenChange={setIsIdVerificationDialogOpen}
-                      onContinueWithId={onContinueWithId}
-                      onAddParent={onAddParent}
-                    />
-                  )}
-                  {isPricingEligibilityV2 && (
-                    <EligibilityRow
-                      headerText={translate('Label.TwoStepVerification')}
-                      linkText={
-                        isTwoStepVerificationEligible
-                          ? undefined
-                          : translate('Action.EnableTwoStepVerification')
-                      }
-                      onClickLink={
-                        isTwoStepVerificationEligible ? undefined : onClickTwoStepVerificationLink
-                      }
-                      status={
-                        isTwoStepVerificationEligible
-                          ? EligibilityStatus.Completed
-                          : EligibilityStatus.Warning
-                      }
-                    />
-                  )}
+                  <TranslatedIdVerificationDialog
+                    open={isIdVerificationDialogOpen}
+                    onOpenChange={setIsIdVerificationDialogOpen}
+                    onContinueWithId={onContinueWithId}
+                    onAddParent={onAddParent}
+                  />
+                  <EligibilityRow
+                    headerText={translate('Label.TwoStepVerification')}
+                    linkText={
+                      isTwoStepVerificationEligible
+                        ? undefined
+                        : translate('Action.EnableTwoStepVerification')
+                    }
+                    onClickLink={
+                      isTwoStepVerificationEligible ? undefined : onClickTwoStepVerificationLink
+                    }
+                    status={
+                      isTwoStepVerificationEligible
+                        ? EligibilityStatus.Completed
+                        : EligibilityStatus.Warning
+                    }
+                  />
                 </Grid>
               </Grid>
             )}
@@ -521,6 +496,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
                                   size={20}
                                 />
                               ) : null}
+                              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- MUI Autocomplete's endAdornment is its clear/popup icon buttons, never text */}
                               {params.InputProps.endAdornment}
                             </>
                           ),

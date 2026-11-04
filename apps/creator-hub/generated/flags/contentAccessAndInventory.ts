@@ -27,11 +27,6 @@ export const isCreatorStoreVideoMultipartUploadEnabled = defineFlag({
     name: 'isCreatorStoreVideoMultipartUploadEnabled',
     defaultValue: false,
   });
-export const isPricingEligibilityV2Enabled = defineFlag({
-    namespace: 'content-access-and-inventory',
-    name: 'isPricingEligibilityV2Enabled',
-    defaultValue: false,
-  });
 export const isPublishBeforeExposeEnabled = defineFlag({
     namespace: 'content-access-and-inventory',
     name: 'isPublishBeforeExposeEnabled',
