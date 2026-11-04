@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { QueryObserver, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
+import { throwIfAborted, withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
 import { useRobloxAuthentication } from '@rbx/auth';
 import type { AnalyticsQueryGatewayAPIApi } from '@rbx/client-analytics-query-gateway/v1';
 import { getMrRouterEnvName } from '@rbx/clients-core/mr-router';
@@ -222,7 +222,7 @@ export const createCachedAnalyticsQueryGatewayClient = (
     makeRequest: (signal: AbortSignal) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<T> => {
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
     const scope = getScope();
     const queryKey = getScopedGatewayKey(operation, requestKey, scope, queryKeyRoot);
     const options = {

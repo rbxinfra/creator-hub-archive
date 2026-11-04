@@ -1,10 +1,10 @@
-import { withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
+import { throwIfAborted, withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
 import { getMrRouterEnvName } from '@rbx/clients-core/mr-router';
 import type { AnalyticsQueryGatewayClientWrapper } from '@modules/clients/analytics/analyticsQueryGateway';
 import type { RAQIV2CombinedAPIClientWrapper } from './makeRAQIV2Request';
 
 export const assertRAQIV2TransportScope = (signal: AbortSignal, mrRouterEnv: string) => {
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   if (getMrRouterEnvName() !== mrRouterEnv) {
     throw new DOMException('Analytics route changed', 'AbortError');
   }

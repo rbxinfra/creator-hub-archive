@@ -1,5 +1,5 @@
 import type { RAQIClientOptions } from '@rbx/analytics-query-gateway-helpers';
-import { pollAnalyticsOperation } from '@rbx/analytics-query-gateway-helpers';
+import { pollAnalyticsOperation, throwIfAborted } from '@rbx/analytics-query-gateway-helpers';
 import createFetchClient from '@rbx/client-analytics-query-gateway';
 import type {
   components as AnalyticsQueryGatewayComponents,
@@ -384,7 +384,7 @@ const analyticsQueryGatewayMakeValidateDagRequest = async (
 const onCurrentRoute = <T>(call: () => Promise<T>, signal?: AbortSignal) => {
   const route = getMrRouterEnvName();
   return () => {
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
     if (signal && getMrRouterEnvName() !== route) {
       throw new DOMException('Analytics route changed', 'AbortError');
     }

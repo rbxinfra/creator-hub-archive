@@ -14,6 +14,7 @@ import RAQIQueryError, {
   RAQIQueryValidationField,
 } from './RAQIQueryError';
 import type { RAQIQueryValidationDetails } from './RAQIQueryError';
+import { abortReason, throwIfAborted } from './throwIfAborted';
 
 /**
  * Translate the canonical proto-JSON enum name for `QueryValidationField`
@@ -125,16 +126,16 @@ export const withAnalyticsAbort = <T>(
   makeRequest: () => Promise<T>,
   signal?: AbortSignal,
 ): Promise<T> => {
-  signal?.throwIfAborted();
+  throwIfAborted(signal);
   if (!signal) {
     return makeRequest();
   }
   return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(signal.reason);
+    const onAbort = () => reject(abortReason(signal));
     signal.addEventListener('abort', onAbort, { once: true });
     Promise.resolve()
       .then(() => {
-        signal.throwIfAborted();
+        throwIfAborted(signal);
         return makeRequest();
       })
       .then(resolve, reject)
@@ -144,10 +145,12 @@ export const withAnalyticsAbort = <T>(
 
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
     const onAbort = () => {
       clearTimeout(timer);
-      reject(signal?.reason);
+      if (signal) {
+        reject(abortReason(signal));
+      }
     };
     const timer = setTimeout(() => {
       signal?.removeEventListener('abort', onAbort);
@@ -218,7 +221,7 @@ export async function pollAnalyticsOperation<TResult, TOperationResult = unknown
     );
   }
 
-  signal?.throwIfAborted();
+  throwIfAborted(signal);
   const result = operationToResult(operation);
   if (!result) {
     // Operation is done, has no error, and produced no result. This
