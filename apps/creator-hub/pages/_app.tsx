@@ -1,7 +1,8 @@
 // Must stay first: `BigInt` has to be installed before any module that evaluates zod.
 import '@rbx/polyfills';
 import React, { type FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react';
-import '@rbx/webfont';
+import '@rbx/webfont/builder-sans';
+import '@rbx/webfont/builder-extended';
 // Foundation UI ships its component CSS as a standalone stylesheet rather than injecting it at
 // import time, so its components render without elevation, stacking, and theme variables
 // unless this is imported once globally.

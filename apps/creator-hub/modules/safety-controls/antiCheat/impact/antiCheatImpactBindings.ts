@@ -7,4 +7,5 @@ export const ANTI_CHEAT_IMPACT_METRIC_BINDINGS: AntiCheatImpactMetricBindings = 
   robuxSpent: RAQIV2Metric.DeviceTrustRobuxSpentLast28Days,
   trustLevelDimension: RAQIV2Dimension.DeviceTrustLevel,
   operatingSystemDimension: RAQIV2Dimension.OperatingSystem,
+  platformDimension: RAQIV2Dimension.Platform,
 };
