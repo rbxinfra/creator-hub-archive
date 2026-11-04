@@ -31,7 +31,7 @@ export const getZoneLegendSeriesOptions = (
   theme: ChartTheme,
   type: SeriesDataTypes,
   name: string,
-  legendIndex: number,
+  legendIndex?: number,
 ): SeriesSplineOptions => {
   Highcharts.SVGRenderer.prototype.symbols[ZoneLegendSymbol] ??= emptyPath;
   return {
@@ -41,7 +41,7 @@ export const getZoneLegendSeriesOptions = (
     marker: { symbol: ZoneLegendSymbol },
     dashStyle: getLineStyleOptionsByDataType(theme, type).dashStyle,
     color: getChartThemedColors(theme).zoneLegendSymbol,
-    legendIndex,
+    ...(legendIndex !== undefined && { legendIndex }),
     className: ZoneSeriesClassName,
   };
 };

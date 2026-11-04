@@ -203,6 +203,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.isUnifiedMatchesEnabled,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'isUnifiedMatchesEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentLicensingFlags.isExperiencePreviewEnabled,
       metadata: {
         namespace: 'content-licensing',

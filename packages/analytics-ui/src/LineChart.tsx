@@ -15,6 +15,7 @@ import type {
   RangePointFormatterFn,
   SeriesKeyForPointFormatter,
   SeriesValueForPointFormatter,
+  SharedTooltipRowFormatter,
   TooltipMetaTextFormatter,
 } from './formatters/tooltipFormatters';
 import {
@@ -38,7 +39,10 @@ import buildSeriesHorizontalBlocksOptions, {
   centerHorizontalBlocksInTracks,
   getHorizontalBlocksTrackBoundaries,
 } from './highchart-options/seriesHorizontalBlocksOptions';
-import buildSeriesRangeOptions from './highchart-options/seriesRangeOptions';
+import buildSeriesRangeOptions, {
+  buildLinkedRangeOptions,
+  setLinkedRangesHovered,
+} from './highchart-options/seriesRangeOptions';
 import { getLineStyleOptionsByDataType } from './highchart-options/seriesStylesOptions';
 import { useLineChartTooltipOptions } from './highchart-options/tooltipOptions';
 import type { AxisType, XAxisFormatter } from './highchart-options/xAxisOptions';
@@ -54,7 +58,12 @@ import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
 import type { ChartDependencyStatus, ChartLegendAlign, ChartUpdatePolicy } from './types/BaseChart';
-import type { SingleLineSeries, LineRange, HorizontalBlocks } from './types/LineChart';
+import type {
+  SingleLineSeries,
+  LineRange,
+  LinkedLineRange,
+  HorizontalBlocks,
+} from './types/LineChart';
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
 import type { SelectionCallback } from './useOnSelectChartRegion';
@@ -67,10 +76,24 @@ const formatNoRange: RangePointFormatterFn<unknown, unknown> = () => ({ rangeVal
 
 const ProjectedPointMarkerLineWidth = 2;
 
+// A line shows its linked bands while it is hovered (see `LinkedLineRange`).
+const linkedRangeHoverEvents: Pick<SeriesSplineOptions, 'events'> = {
+  events: {
+    mouseOver() {
+      setLinkedRangesHovered(this, true);
+    },
+    mouseOut() {
+      setLinkedRangesHovered(this, false);
+    },
+  },
+};
+
 type LineChartProps<X extends number, Y extends number, RangeTag> = {
   data: {
     series: Array<SingleLineSeries<X, Y>>;
     range?: LineRange<X, Y, RangeTag>;
+    /** Bands that belong to one line each, such as confidence intervals. See `LinkedLineRange`. */
+    ranges?: Array<LinkedLineRange<X, Y>>;
     horizontalBlocks?: HorizontalBlocks<X>;
   };
 
@@ -90,6 +113,11 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
      * moves onto it.
      */
     formatMetaText?: TooltipMetaTextFormatter<X>;
+    /**
+     * When given, the tooltip lists every line at the hovered x in one label, with a row per line
+     * formatted by this function, instead of a callout per line.
+     */
+    formatSharedRow?: SharedTooltipRowFormatter;
   };
 
   xAxisFormatter: XAxisFormatter;
@@ -148,7 +176,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   const hasRangeFormatter = tooltipFormatters.formatRange !== undefined;
   const formatRange = useStableCallback(tooltipFormatters.formatRange ?? formatNoRange);
 
-  const { series: givenSeries, range, horizontalBlocks } = data;
+  const { series: givenSeries, range, ranges, horizontalBlocks } = data;
   const {
     series,
     minYAxisOverride,
@@ -169,12 +197,23 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
           dataPoints.map(([x]) => x),
         ),
     );
-    // The hollow marker is outlined in its series color, so it has to be known up front.
-    const pinsColors = marksLastPoint.some(Boolean);
+    // The hollow marker is outlined in its series color, and a linked band is filled in its line's
+    // color, so both need the colors known up front. A legend-only entry without its own color
+    // takes a palette slot too, and the lines after it must be pinned past that slot.
+    const pinsColors =
+      marksLastPoint.some(Boolean) ||
+      !!ranges?.length ||
+      givenSeries.some(({ legendOnly }) => legendOnly);
+    const colorBySeriesId = new Map<string, string>();
+    // A linked band is drawn on its line's y-axis. Highcharts' `linkedTo` doesn't carry it over.
+    const yAxisIdBySeriesId = new Map<string, string | undefined>();
+    const idsWithLinkedRanges = new Set(ranges?.map(({ linkedSeriesId }) => linkedSeriesId));
     const assignSeriesColor = createSeriesColorAssigner(palette);
     const zoneTypes = new Set<SeriesDataTypes>();
     const results: Array<SeriesSplineOptions | SeriesAreasplinerangeOptions | SeriesXrangeOptions> =
       [];
+    // Pushed after `data.range`, whose band links to the series before it, so that series is a line.
+    const legendOnlyResults: SeriesSplineOptions[] = [];
 
     for (const [
       idx,
@@ -190,8 +229,22 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         showMarker,
         opacity,
         showInLegend,
+        legendOnly,
       },
     ] of givenSeries.entries()) {
+      if (legendOnly) {
+        const legendLineStyle = getLineStyleOptionsByDataType(theme, type, color);
+        const { color: legendColor } = assignSeriesColor(legendLineStyle.color);
+        legendOnlyResults.push({
+          ...getZoneLegendSeriesOptions(theme, type, name),
+          id,
+          color: legendColor,
+          dashStyle: legendLineStyle.dashStyle,
+          enableMouseTracking: false,
+          custom: { legendOnly: true },
+        });
+        continue;
+      }
       for (const [, y] of dataPoints) {
         if (y !== null && y < minDataPoint) {
           minDataPoint = y;
@@ -209,6 +262,12 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         opacity,
       );
       const { color: seriesColor, colorIndex } = assignSeriesColor(lineStyleOptions.color);
+      if (id !== undefined && typeof seriesColor === 'string') {
+        colorBySeriesId.set(id, seriesColor);
+      }
+      if (id !== undefined) {
+        yAxisIdBySeriesId.set(id, yAxisId);
+      }
       const lastDataPoint = dataPoints.at(-1);
 
       // 1. Create series options for each provided series
@@ -247,6 +306,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         },
         yAxis: yAxisId,
         ...(showInLegend === undefined ? {} : { showInLegend }),
+        ...(id !== undefined && idsWithLinkedRanges.has(id) && linkedRangeHoverEvents),
       };
       results.push(result);
 
@@ -305,6 +365,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
                   zoneLegendItemFormatter?.(zoneType) ?? '',
                   results.length,
                 ),
+                custom: { legendOnly: true },
               }))
           : [];
     }
@@ -317,6 +378,25 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         rangeFormatter: hasRangeFormatter ? getRangePointFormatter({ formatRange }) : undefined,
       });
       results.push(rangeResult);
+    }
+    results.push(...legendOnlyResults);
+
+    // After `range`, whose band links to the series before it (`linkedTo: ':previous'`), so that
+    // series stays the last line rather than a linked band.
+    for (const [rangeIndex, linkedRange] of (ranges ?? []).entries()) {
+      for (const [, low] of linkedRange.bottomDataPoints) {
+        if (low !== null && low < minDataPoint) {
+          minDataPoint = low;
+        }
+      }
+      results.push(
+        buildLinkedRangeOptions({
+          range: linkedRange,
+          rangeIndex,
+          color: colorBySeriesId.get(linkedRange.linkedSeriesId),
+          yAxisId: yAxisIdBySeriesId.get(linkedRange.linkedSeriesId),
+        }),
+      );
     }
 
     if (horizontalBlocks) {
@@ -352,6 +432,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     palette,
     perSeriesPointFormatter,
     range,
+    ranges,
     theme,
     zoneLegendItemFormatter,
   ]);
@@ -413,6 +494,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   const tooltipOptions = useLineChartTooltipOptions({
     formatX: formatXForPoint,
     formatMetaText: tooltipFormatters.formatMetaText,
+    formatSharedRow: tooltipFormatters.formatSharedRow,
   });
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({

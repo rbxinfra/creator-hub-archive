@@ -1,6 +1,14 @@
 import { useCallback, useMemo } from 'react';
 
 /**
+ * Whether a series takes part in legend cycling. A linked series, such as a band, follows its
+ * parent's visibility (`setVisible` passes it on), and a legend-only series is never toggled.
+ */
+const isToggleableSeries = (series: Highcharts.Series) =>
+  !series.linkedParent &&
+  (series.options?.custom as { legendOnly?: unknown } | undefined)?.legendOnly !== true;
+
+/**
  * Batch update visibility of all series in a chart.
  * Disables animations during the update to prevent animation timer conflicts.
  */
@@ -14,7 +22,7 @@ const batchUpdateVisibility = (
   chart.update({ chart: { animation: false } }, redraw);
 
   // Batch visibility changes without redrawing
-  chart.series.forEach((series) => {
+  chart.series.filter(isToggleableSeries).forEach((series) => {
     series.setVisible(shouldBeVisible(series), redraw);
   });
 
@@ -27,7 +35,12 @@ const useNewTimeSeriesLegendItemClickHandler = () => {
     (e: Highcharts.SeriesLegendItemClickEventObject) => {
       const clickedSeries = e.target;
       const { chart } = clickedSeries;
-      const allSeries = chart.series;
+      // A series outside cycling, such as a benchmark band linked to a line, keeps Highcharts' own
+      // toggle. Cycling it would hide every line, since none of them is the clicked series.
+      if (!isToggleableSeries(clickedSeries)) {
+        return;
+      }
+      const allSeries = chart.series.filter(isToggleableSeries);
 
       // NOTE: Highcharts has ALREADY toggled the clicked series visibility before this handler runs.
       // We detect the resulting state and adjust if needed to implement cycling behavior.

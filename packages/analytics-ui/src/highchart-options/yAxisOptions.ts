@@ -38,6 +38,17 @@ export type YAxisConfig = {
    * directions. The axis is not tick-aligned with other y-axes, which would add ticks to one end.
    */
   centerZero?: boolean;
+  /**
+   * Horizontal reference lines, such as a 0% line. They are drawn in the axis color unless a color
+   * is given.
+   */
+  plotLines?: Array<{ value: number; color?: string; width?: number }>;
+  /**
+   * The axis reaches at least down to `softMin` and up to `softMax`, and further when the data
+   * does. For example, a lift axis that always shows a few percent on both sides of 0.
+   */
+  softMin?: number;
+  softMax?: number;
 };
 
 export type YAxisFormatter = ({ value }: { value: string | number }) => string;
@@ -171,7 +182,17 @@ export const useLineChartYAxisOptions = ({
 
   const getYAxisOptionsByConfig = useCallback(
     (yAxisConfig: YAxisConfig): YAxisOptions => {
-      const { yAxisTitle, yAxisFormatter, visible, id, decimalPrecision, centerZero } = yAxisConfig;
+      const {
+        yAxisTitle,
+        yAxisFormatter,
+        visible,
+        id,
+        decimalPrecision,
+        centerZero,
+        plotLines,
+        softMin,
+        softMax,
+      } = yAxisConfig;
 
       function wrappedYAxisFormatter(this: AxisLabelsFormatterContextObject): string {
         const { value } = this;
@@ -205,10 +226,26 @@ export const useLineChartYAxisOptions = ({
         // override default visibility if provided
         visible: visible ?? defaultYAxisOptions.visible,
         allowDecimals: decimalPrecision !== undefined && decimalPrecision === 0 ? false : undefined,
+        softMin,
+        softMax,
+        // Highcharts ignores softMin while a hard min is set, and the default options set one
+        // whenever the data dips below 0. Fold softMin into that min so the axis still reaches it.
+        ...(softMin !== undefined &&
+          minYAxisOverride !== undefined && { min: Math.min(minYAxisOverride, softMin) }),
         ...(centerZero && getCenterZeroOptions(theme)),
+        ...(plotLines && {
+          plotLines: [
+            ...(centerZero ? (getZeroPlotLines(theme) ?? []) : []),
+            ...plotLines.map(({ value, color, width }) => ({
+              value,
+              color: color ?? getChartThemedColors(theme).axis,
+              width: width ?? 1,
+            })),
+          ],
+        }),
       };
     },
-    [defaultYAxisOptions, theme],
+    [defaultYAxisOptions, minYAxisOverride, theme],
   );
 
   return useMemo(() => {
