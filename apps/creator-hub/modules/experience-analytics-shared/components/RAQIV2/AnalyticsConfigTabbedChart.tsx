@@ -18,6 +18,7 @@ import {
   getNonMetricRelatedConfigFromPredefinedChart,
   getOverlays,
   getDisplayOptions,
+  getQuotaConfigFromPredefinedChart,
 } from '../../constants/RAQIV2PredefinedChartConfig';
 import type { TabbedChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedTabbedChartConfig';
 import { getTabbedConfigFromKeyOrConfig } from '../../constants/RAQIV2PredefinedTabbedChartConfig';
@@ -137,6 +138,7 @@ const AnalyticsConfigTabbedChart = ({
           chartKeyOrConfig: chart,
           tabLabel: translate(tabLabel),
           ...partialPredefinedChartConfig,
+          quotaConfig: getQuotaConfigFromPredefinedChart(chart),
           spec: chartSpec,
           onSelectChartRegion,
           footerProps,
