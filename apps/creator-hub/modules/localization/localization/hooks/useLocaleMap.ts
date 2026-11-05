@@ -2,7 +2,15 @@ import { useState, useEffect, useMemo } from 'react';
 import { toRobloxLocale, Locale, useLocalization } from '@rbx/intl';
 import localeClient from '@modules/clients/locale';
 
-export function useLocaleMapGivenCurrentLanguage(locale: Locale | null) {
+type UseLocaleMapOptions = {
+  /** When false, skips the locale list request and returns empty maps. Defaults to true. */
+  enabled?: boolean;
+};
+
+export function useLocaleMapGivenCurrentLanguage(
+  locale: Locale | null,
+  { enabled = true }: UseLocaleMapOptions = {},
+) {
   const [localesMap, setLocalesMap] = useState<Map<string, string>>(() => new Map());
   const [languagesMap, setLanguagesMap] = useState<Map<string, string>>(() => new Map());
   const requestedLocale: Locale = useMemo(() => {
@@ -14,6 +22,9 @@ export function useLocaleMapGivenCurrentLanguage(locale: Locale | null) {
 
   // get localized locale display names for charts
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     async function getLocalizedLocalesAndLanguages() {
       try {
         const locales = await localeClient.getSupportedLocalesForCreators({
@@ -47,16 +58,16 @@ export function useLocaleMapGivenCurrentLanguage(locale: Locale | null) {
         // do nothing
       }
     }
-    getLocalizedLocalesAndLanguages();
-  }, [locale, requestedLocale]);
+    void getLocalizedLocalesAndLanguages();
+  }, [enabled, locale, requestedLocale]);
 
   return {
     localesMap,
     languagesMap,
   };
 }
-function useLocaleMap() {
+function useLocaleMap(options?: UseLocaleMapOptions) {
   const { locale } = useLocalization();
-  return useLocaleMapGivenCurrentLanguage(locale);
+  return useLocaleMapGivenCurrentLanguage(locale, options);
 }
 export default useLocaleMap;

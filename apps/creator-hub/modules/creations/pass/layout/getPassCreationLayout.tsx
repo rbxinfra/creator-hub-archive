@@ -4,9 +4,12 @@ import LanguageManagementProvider from '@modules/localization/localization/provi
 import getCreationsPageLayout from '../../common/implementations/getCreationsPageLayout';
 
 const getPassCreationLayout = (page: React.ReactNode) => {
-  return getCreationsPageLayout(<LanguageManagementProvider>{page}</LanguageManagementProvider>, {
-    title: <Translate namespace='CreatorDashboard.Passes' translationKey='Heading.CreatePass' />,
-  });
+  return getCreationsPageLayout(
+    <LanguageManagementProvider sourceLanguageOnly>{page}</LanguageManagementProvider>,
+    {
+      title: <Translate namespace='CreatorDashboard.Passes' translationKey='Heading.CreatePass' />,
+    },
+  );
 };
 
 export default getPassCreationLayout;

@@ -15,7 +15,7 @@ const getPassConfigurationLayout = (
     <Authenticated>
       <CreationsCustomSettingsProvider>
         <GameProvider>
-          <LanguageManagementProvider>
+          <LanguageManagementProvider sourceLanguageOnly>
             <PassProvider>
               <CreatorHubLayout title={title} leftNavigationContents={<PassItemLeftNavigation />}>
                 {page}

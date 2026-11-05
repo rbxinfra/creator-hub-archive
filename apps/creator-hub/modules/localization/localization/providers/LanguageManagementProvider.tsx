@@ -23,9 +23,21 @@ import type { LanguageBriefInfo, LanguageDetailedInfo } from '../types/LanguageI
 import type { LocaleBriefInfo } from '../types/LocaleInfo';
 import LanguageManagementContext from './LanguageManagementContext';
 
-const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
+type LanguageManagementProviderProps = React.PropsWithChildren<{
+  /**
+   * Load only the experience's source language, for pages that just read `sourceLanguageCode`
+   * (for example, pass forms). Skips the language list, auto-translation and translation-count
+   * requests that only the Localization page uses.
+   */
+  sourceLanguageOnly?: boolean;
+}>;
+
+const LanguageManagementProvider: FunctionComponent<LanguageManagementProviderProps> = ({
+  children,
+  sourceLanguageOnly = false,
+}) => {
   const { trackerClient } = useEventTrackerProvider();
-  const { languagesMap } = useLocaleMap();
+  const { languagesMap } = useLocaleMap({ enabled: !sourceLanguageOnly });
   const [sourceLanguageCode, setSourceLanguageCode] = useState<string | null>(null);
   const [allLanguagesBriefInfoList, setAllLanguagesBriefInfoList] = useState<LanguageBriefInfo[]>(
     [],
@@ -303,7 +315,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
     if (!sourceLanguageCode) {
       // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: data fetch on mount
       void getSourceLanguage();
-    } else {
+    } else if (!sourceLanguageOnly) {
       void fetchResource(sourceLanguageCode, gameId);
     }
   }, [
@@ -312,6 +324,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
     getSourceLanguage,
     isImageTranslationEnrollmentReady,
     sourceLanguageCode,
+    sourceLanguageOnly,
   ]);
 
   const eligibleLanguagesBriefInfoList = useMemo(() => {
