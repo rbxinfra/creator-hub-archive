@@ -8,21 +8,12 @@ import {
   AccordionItemTrigger,
   Alert,
   Button,
-  TableBody,
-  TableHeader,
-  TableRow,
 } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
-import type { PreviewSubmissionsResponse } from '../../../clients/experienceQuestionnaire';
 import ContextBanner from '../../../components/ContextBanner';
 import FailureView from '../../../components/shared/FailureView';
 import Link from '../../../components/shared/Link';
 import PageLoading from '../../../components/shared/PageLoading';
-import {
-  QuestionnaireTable,
-  QuestionnaireTableCell,
-  QuestionnaireTableHeaderCell,
-} from '../../../components/shared/QuestionnaireTable';
 import {
   ACCORDION_DIVIDER_CLASS_NAME,
   ACCORDION_TRIGGER_CLASS_NAME,
@@ -35,6 +26,20 @@ import {
   fetchQuestionnairePublishStatusIds,
   waitForQuestionnairePublishStatus,
 } from '../../../utils/questionnairePublishStatus';
+import EmbeddedPreviewContent from './EmbeddedPreviewContent';
+import {
+  getPreviewPolicies,
+  getSortedPreviewRatings,
+  RESTRICTED_CONTENT_POLICY_URL,
+  RESTRICTED_MINIMUM_AGE,
+} from './questionnairePreviewData';
+import {
+  PreviewIarcRatingsTable,
+  PreviewMaturityRatingTable,
+  PreviewRegionalLimitationsTable,
+  PreviewVersionsTable,
+} from './QuestionnairePreviewTables';
+import QuestionnaireStepFooter from './QuestionnaireStepFooter';
 import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
 import StepActionBarPortal from './StepActionBarPortal';
 import StepLoadFallback from './StepLoadFallback';
@@ -55,18 +60,10 @@ interface QuestionnairePreviewV2Props {
   onBusyChange?: (isBusy: boolean) => void;
   /** Called when the preview, not its loading or failure view, shows. */
   onContentShown?: () => void;
-}
-
-interface RatingEntry {
-  systemName: string;
-  systemLabel: string;
-  regionName: string;
-  ratingCode: string;
-  ratingLabel: string;
-  ageRatingIconUrl: string;
-  interactiveElements: string;
-  iarcDescriptors: string;
-  robloxDescriptors: string[];
+  /** `Embedded` only: `Submit` saves the rating without the publish copy. */
+  submitAction?: 'Publish' | 'Submit';
+  /** `Embedded` only: when false, the host runs age verification next, so the action continues. */
+  canSkipAgeVerification?: boolean;
 }
 
 enum PreviewPage {
@@ -80,25 +77,6 @@ const gridContentStyle: CSSProperties = {
   gap: 'var(--gap-large)',
 };
 
-const generateVersions = (policyList: { id: string; label: string }[]) => {
-  const numPolicies = policyList.length;
-  const numVersions = 2 ** numPolicies;
-  const versions: Record<string, boolean>[] = [];
-
-  for (let i = 0; i < numVersions; i += 1) {
-    const version: Record<string, boolean> = {};
-    policyList.forEach((policy, index) => {
-      const bit = Math.floor(i / 2 ** index) % 2;
-      version[policy.id] = bit === 1;
-    });
-    versions.push(version);
-  }
-
-  return versions;
-};
-
-const formatVersionLabel = (index: number): string => `${index + 1}`;
-
 const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = ({
   universeId,
   mainQuestionnaireId,
@@ -111,6 +89,8 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   layout = 'Page',
   onBusyChange,
   onContentShown,
+  submitAction = 'Publish',
+  canSkipAgeVerification = true,
 }) => {
   const isEmbedded = layout === 'Embedded';
   const queryClient = useQueryClient();
@@ -130,7 +110,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
 
   const {
     mutateAsync: previewMultiQuestionnaire,
-    data: previewData,
+    data: preview,
     isPending: isPreviewPending,
     isError: isPreviewError,
     isSuccess: isPreviewSuccess,
@@ -164,63 +144,10 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
     requestPreview();
   }, [additionalQuestionnaireId, mainQuestionnaireId, requestPreview]);
 
-  const preview: PreviewSubmissionsResponse | undefined = previewData;
-
-  const policies =
-    preview?.referencedContentDescriptors
-      ?.filter((contentDescriptor) => contentDescriptor.complianceApiSupported)
-      .map((contentDescriptor) => ({
-        id: contentDescriptor.displayName ?? '',
-        label: contentDescriptor.displayName ?? '',
-      })) ?? [];
-
-  const versions = generateVersions(policies);
-
-  const descriptorUsages = preview?.ageRecommendationDetails?.descriptorUsages ?? [];
-
+  const policies = getPreviewPolicies(preview);
   const ageRecommendation = preview?.ageRecommendationDetails?.summary?.ageRecommendation;
-  const contentMaturityLabel = ageRecommendation?.displayName ?? '';
-  const isRestricted = (ageRecommendation?.minimumAge ?? 0) >= 18;
-
-  const restrictedCountries = preview?.restrictedCountries ?? [];
-
-  const robloxDescriptors =
-    preview?.ageRecommendationDetails?.descriptorUsages
-      ?.map((usage) => usage.descriptor?.displayName)
-      .filter((name): name is string => Boolean(name)) ?? [];
-
-  const ratings =
-    preview?.robloxProducts?.flatMap((product) => {
-      return (
-        product.iarcProduct?.ratingList?.map((rating) => {
-          const interactiveElements =
-            rating.interactiveElementList
-              ?.map((elem) => elem.localizedDisplayText)
-              .filter(Boolean)
-              .join(', ') ?? '';
-
-          const iarcDescriptors =
-            rating.descriptorList
-              ?.map((desc) => desc.localizedDisplayText)
-              .filter(Boolean)
-              .join(', ') ?? '';
-
-          return {
-            systemName: rating.ratingAuthorityShortText ?? '',
-            systemLabel: rating.ratingAuthorityShortText ?? '',
-            regionName: rating.localizedRegionText ?? '',
-            ratingCode: rating.ageRatingShortText ?? '',
-            ratingLabel: rating.localizedDisplayText ?? '',
-            ageRatingIconUrl: rating.ageRatingIconUrl ?? '',
-            interactiveElements,
-            iarcDescriptors,
-            robloxDescriptors,
-          };
-        }) ?? []
-      );
-    }) ?? [];
-
-  const sortedRatings = [...ratings].sort((a, b) => a.systemName.localeCompare(b.systemName));
+  const isRestricted = (ageRecommendation?.minimumAge ?? 0) >= RESTRICTED_MINIMUM_AGE;
+  const sortedRatings = getSortedPreviewRatings(preview);
 
   const { mutateAsync: publishQuestionnaires, isPending: isPublishing } =
     usePublishQuestionnaires(universeId);
@@ -276,7 +203,66 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
     }
   };
   const isSubmitting = isPublishing || isFinishing;
-  const isExitDisabled = isEmbedded && isSubmitting;
+  const isSubmitDisabled = isSubmitting || !!preview?.disableSubmitButton;
+
+  useEffect(() => {
+    if (isPreviewSuccess) {
+      onContentShown?.();
+    }
+  }, [isPreviewSuccess, onContentShown]);
+
+  if (isEmbedded) {
+    // Covers the idle render before the request starts, as well as loading and failure.
+    if (!preview) {
+      return (
+        <StepLoadFallback
+          isLoading={!isPreviewError || isPreviewPending}
+          onRetry={requestPreview}
+          onBack={onBack}
+          onCancel={onCancel}
+          actionBarContainer={actionBarContainer}
+        />
+      );
+    }
+
+    // Mirrors V1: a host that verifies age next continues to it, and `Submit` only saves the rating.
+    let submitLabel = translate('Button.Continue');
+    let disclaimer: string | undefined;
+    if (submitAction === 'Submit') {
+      submitLabel = translate('Button.Submit');
+    } else if (canSkipAgeVerification) {
+      submitLabel = translate('Button.SubmitAndPublish');
+      disclaimer = translateWithNamespace(
+        TranslationNamespace.DeveloperQuestionnaire,
+        'Description.SubmitAndPublish',
+      );
+    }
+
+    return (
+      <>
+        <EmbeddedPreviewContent
+          preview={preview}
+          isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
+        />
+        <StepActionBarPortal container={actionBarContainer}>
+          <QuestionnaireStepFooter
+            onCancel={onCancel}
+            cancelVariant='Button'
+            description={disclaimer}
+            isExitDisabled={isSubmitting}
+            primaryAction={{
+              label: submitLabel,
+              onClick: () => {
+                void handlePublish();
+              },
+              isDisabled: isSubmitDisabled,
+              isLoading: isSubmitting,
+            }}
+          />
+        </StepActionBarPortal>
+      </>
+    );
+  }
 
   const handleContinue = () => {
     setCurrentPage(PreviewPage.MaturityLabelsAndRatings);
@@ -286,31 +272,8 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
     setCurrentPage(PreviewPage.VersionsTable);
   };
 
-  const formatPolicyValue = (isVisible: boolean): string => {
-    return isVisible ? translate('Label.On') : translate('Label.Off');
-  };
-
   const hasPolicies = policies.length > 0;
   const isVersionsPage = hasPolicies && currentPage === PreviewPage.VersionsTable;
-
-  useEffect(() => {
-    if (isPreviewSuccess) {
-      onContentShown?.();
-    }
-  }, [isPreviewSuccess, onContentShown]);
-
-  // Covers the idle render before the request starts, as well as loading and failure.
-  if (isEmbedded && !preview) {
-    return (
-      <StepLoadFallback
-        isLoading={!isPreviewError || isPreviewPending}
-        onRetry={requestPreview}
-        onBack={onBack}
-        onCancel={onCancel}
-        actionBarContainer={actionBarContainer}
-      />
-    );
-  }
 
   if (isPreviewPending) {
     return <PageLoading />;
@@ -328,7 +291,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   const actionBar = (
     <div className='flex justify-between items-center gap-medium padding-top-medium'>
       <div className='flex items-center gap-medium'>
-        <Button variant='Utility' size='Medium' onClick={onCancel} isDisabled={isExitDisabled}>
+        <Button variant='Utility' size='Medium' onClick={onCancel}>
           {translate('Button.Cancel')}
         </Button>
         {!isVersionsPage && isSubmitting && (
@@ -350,15 +313,14 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
             <Button
               variant='Utility'
               size='Medium'
-              onClick={hasPolicies ? handleBackToVersions : onBack}
-              isDisabled={isExitDisabled}>
+              onClick={hasPolicies ? handleBackToVersions : onBack}>
               {translate('Button.Back')}
             </Button>
             <Button
               variant='Emphasis'
               size='Medium'
               onClick={handlePublish}
-              isDisabled={isSubmitting || !!preview?.disableSubmitButton}
+              isDisabled={isSubmitDisabled}
               isLoading={isSubmitting}>
               {translate('Action.Send')}
             </Button>
@@ -382,41 +344,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
               </p>
             </div>
 
-            <QuestionnaireTable>
-              <TableHeader>
-                <TableRow>
-                  <QuestionnaireTableHeaderCell>
-                    {translate('Label.QuestionnaireVersionColumn')}
-                  </QuestionnaireTableHeaderCell>
-                  {policies.map((policy) => (
-                    <QuestionnaireTableHeaderCell key={policy.id}>
-                      {policy.label}
-                    </QuestionnaireTableHeaderCell>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {versions.map((version, index) => {
-                  const versionKey = `version-${index}-${policies
-                    .map((p) => (version[p.id] ? '1' : '0'))
-                    .join('')}`;
-                  return (
-                    <TableRow key={versionKey}>
-                      <QuestionnaireTableCell>
-                        <span className='text-body-medium'>{formatVersionLabel(index)}</span>
-                      </QuestionnaireTableCell>
-                      {policies.map((policy) => (
-                        <QuestionnaireTableCell key={policy.id}>
-                          <span className='text-body-medium'>
-                            {formatPolicyValue(version[policy.id])}
-                          </span>
-                        </QuestionnaireTableCell>
-                      ))}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </QuestionnaireTable>
+            <PreviewVersionsTable policies={policies} />
           </>
         ) : (
           <div className='flex flex-col gap-medium'>
@@ -427,10 +355,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                 hasCloseAffordance={false}
                 primaryActionLabel={translate('Action.LearnMore')}
                 primaryActionLinkTarget={
-                  <a
-                    href='https://en.help.roblox.com/hc/en-us/articles/15869919570708-Restricted-Content-Policy'
-                    target='_blank'
-                    rel='noopener noreferrer'>
+                  <a href={RESTRICTED_CONTENT_POLICY_URL} target='_blank' rel='noopener noreferrer'>
                     {translate('Action.LearnMore')}
                   </a>
                 }>
@@ -450,40 +375,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                       {translate('Description.RobloxMaturityLabel')}
                     </p>
 
-                    <QuestionnaireTable>
-                      <TableHeader>
-                        <TableRow>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Label.Rating')}
-                          </QuestionnaireTableHeaderCell>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('TableHead.Descriptors')}
-                          </QuestionnaireTableHeaderCell>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        <TableRow>
-                          <QuestionnaireTableCell>
-                            <span className='text-body-medium'>{contentMaturityLabel || '—'}</span>
-                          </QuestionnaireTableCell>
-                          <QuestionnaireTableCell>
-                            <div className='flex flex-col'>
-                              {descriptorUsages
-                                .map((usage) => usage.descriptor?.displayName)
-                                .filter(Boolean)
-                                .map((name) => (
-                                  <span key={name} className='text-body-medium'>
-                                    {name}
-                                  </span>
-                                ))}
-                              {descriptorUsages.length === 0 && (
-                                <span className='text-body-medium'>—</span>
-                              )}
-                            </div>
-                          </QuestionnaireTableCell>
-                        </TableRow>
-                      </TableBody>
-                    </QuestionnaireTable>
+                    <PreviewMaturityRatingTable preview={preview} />
                   </div>
                 </AccordionItemContent>
               </AccordionItem>
@@ -519,99 +411,11 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                           'Description.U18IARCUnsupported',
                         )}
                         linkLabel={translate('Action.LearnMore')}
-                        linkHref='https://en.help.roblox.com/hc/en-us/articles/15869919570708-Restricted-Content-Policy'
+                        linkHref={RESTRICTED_CONTENT_POLICY_URL}
                       />
                     )}
 
-                    <QuestionnaireTable>
-                      <TableHeader>
-                        <TableRow>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Label.RatingSystem')}
-                          </QuestionnaireTableHeaderCell>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Label.Rating')}
-                          </QuestionnaireTableHeaderCell>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Label.InteractiveElements')}
-                          </QuestionnaireTableHeaderCell>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Label.IARCDescriptors')}
-                          </QuestionnaireTableHeaderCell>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Label.RobloxDescriptors')}
-                          </QuestionnaireTableHeaderCell>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {sortedRatings.length > 0 ? (
-                          sortedRatings.map((rating: RatingEntry) => (
-                            <TableRow key={`${rating.systemName}-${rating.ratingCode}`}>
-                              <QuestionnaireTableCell>
-                                <div className='flex flex-col gap-xsmall'>
-                                  <span className='text-body-medium'>{rating.systemName}</span>
-                                  {rating.regionName && (
-                                    <span className='text-body-small content-muted'>
-                                      {rating.regionName}
-                                    </span>
-                                  )}
-                                </div>
-                              </QuestionnaireTableCell>
-                              <QuestionnaireTableCell>
-                                <div className='flex wrap items-center gap-small'>
-                                  {rating.ageRatingIconUrl && (
-                                    <img
-                                      src={rating.ageRatingIconUrl}
-                                      alt={rating.ratingCode}
-                                      className='height-[32px] width-[32px] radius-small'
-                                    />
-                                  )}
-                                  <span className='text-body-medium'>{rating.ratingLabel}</span>
-                                </div>
-                              </QuestionnaireTableCell>
-                              <QuestionnaireTableCell>
-                                <span className='text-body-medium'>
-                                  {rating.interactiveElements}
-                                </span>
-                              </QuestionnaireTableCell>
-                              <QuestionnaireTableCell>
-                                <span className='text-body-medium'>{rating.iarcDescriptors}</span>
-                              </QuestionnaireTableCell>
-                              <QuestionnaireTableCell>
-                                <div className='flex flex-col'>
-                                  {rating.robloxDescriptors.map((name) => (
-                                    <span key={name} className='text-body-medium'>
-                                      {name}
-                                    </span>
-                                  ))}
-                                  {rating.robloxDescriptors.length === 0 && (
-                                    <span className='text-body-medium'>—</span>
-                                  )}
-                                </div>
-                              </QuestionnaireTableCell>
-                            </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </QuestionnaireTable>
+                    <PreviewIarcRatingsTable ratings={sortedRatings} />
                   </div>
                 </AccordionItemContent>
               </AccordionItem>
@@ -642,56 +446,9 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                       ])}
                     </p>
 
-                    <QuestionnaireTable>
-                      <TableHeader>
-                        <TableRow>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Title.Location')}
-                          </QuestionnaireTableHeaderCell>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('TableHead.Descriptors')}
-                          </QuestionnaireTableHeaderCell>
-                          <QuestionnaireTableHeaderCell>
-                            {translate('Title.GuidelinesAgeRestriction')}
-                          </QuestionnaireTableHeaderCell>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {restrictedCountries.length > 0 ? (
-                          restrictedCountries.map((country, index) => (
-                            <TableRow key={country.countryCode ?? index}>
-                              <QuestionnaireTableCell>
-                                <span className='text-body-medium'>
-                                  {country.displayCountryName ?? '—'}
-                                </span>
-                              </QuestionnaireTableCell>
-                              <QuestionnaireTableCell>
-                                <span className='text-body-medium'>
-                                  {country.displayDescriptorName ?? '—'}
-                                </span>
-                              </QuestionnaireTableCell>
-                              <QuestionnaireTableCell>
-                                <span className='text-body-medium'>
-                                  {country.displayAgeRangeName ?? '—'}
-                                </span>
-                              </QuestionnaireTableCell>
-                            </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                            <QuestionnaireTableCell>
-                              <span className='text-body-medium'>—</span>
-                            </QuestionnaireTableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </QuestionnaireTable>
+                    <PreviewRegionalLimitationsTable
+                      restrictedCountries={preview?.restrictedCountries ?? []}
+                    />
                   </div>
                 </AccordionItemContent>
               </AccordionItem>

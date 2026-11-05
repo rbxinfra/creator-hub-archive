@@ -29,7 +29,7 @@ import type { TPublishingQuestionnaireProps } from '../PublishingQuestionnaire';
 import QuestionnaireStepperV2 from './stepper/QuestionnaireStepperV2';
 import StepLoadFallback from './stepper/StepLoadFallback';
 
-// `variant`, `submitAction` and `canSkipAgeVerification` shape the embedded chrome in later changes.
+// `variant` is ignored: no V2 host renders the questionnaire in a dialog yet.
 const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireProps> = ({
   universeId,
   onBack,
@@ -38,6 +38,8 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
   entryPoint: explicitEntryPoint,
   onBusyChange,
   gameDetails,
+  submitAction = 'Publish',
+  canSkipAgeVerification,
 }) => {
   const queryClient = useQueryClient();
   const { surface } = useQuestionnaireHost();
@@ -211,7 +213,10 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
   const handleCompleted = useCallback(async () => {
     if (!hasCompletedRef.current) {
       hasCompletedRef.current = true;
-      completeAttempt();
+      completeAttempt({
+        submit_action: submitAction.toLowerCase(),
+        can_skip_age_verification: String(canSkipAgeVerification),
+      });
       void queryClient.invalidateQueries({
         queryKey: getQuestionnairePublishStatusListQueryKey(universeId),
       });
@@ -220,7 +225,7 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
     }
     // The host's next screen confirms success, so there is no toast here.
     await onSubmitted();
-  }, [completeAttempt, onSubmitted, queryClient, universeId]);
+  }, [canSkipAgeVerification, completeAttempt, onSubmitted, queryClient, submitAction, universeId]);
 
   if (!isStepperVisible) {
     return (
@@ -251,6 +256,8 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
           telemetryParameters={telemetryParameters}
           onStepViewed={handleStepViewed}
           gameDetails={gameDetails}
+          submitAction={submitAction}
+          canSkipAgeVerification={canSkipAgeVerification}
         />
       </div>
     </>

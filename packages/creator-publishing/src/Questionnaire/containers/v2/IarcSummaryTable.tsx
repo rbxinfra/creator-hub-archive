@@ -5,6 +5,7 @@ import { useLocalization, useTranslationWithNamespace } from '@rbx/intl';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
 import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
 import {
+  QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME,
   QuestionnaireTable,
   QuestionnaireTableCell,
   QuestionnaireTableHeaderCell,
@@ -150,13 +151,16 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
       <TableBody>
         <TableRow>
           <QuestionnaireTableCell>
-            <span className='text-body-medium'>{translate('Label.GlobalRating')}</span>
+            <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>
+              {translate('Label.GlobalRating')}
+            </span>
           </QuestionnaireTableCell>
           <QuestionnaireTableCell>
-            <span className='text-body-medium'>{rating}</span>
+            <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>{rating}</span>
           </QuestionnaireTableCell>
           <QuestionnaireTableCell>
-            <span className={`text-body-medium ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
+            <span
+              className={`${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
               {descriptors}
             </span>
           </QuestionnaireTableCell>
@@ -164,7 +168,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
         {australiaIarcRating && (
           <TableRow>
             <QuestionnaireTableCell>
-              <span className='text-body-medium'>
+              <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>
                 {translate('Label.RegionEffectiveDate', {
                   region: australiaIarcRating.localizedRegionText ?? '',
                   date: formattedAustraliaEffectiveDate,
@@ -180,11 +184,12 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
                     className='height-[32px] width-[32px] radius-small'
                   />
                 )}
-                <span className='text-body-medium'>{australiaRating}</span>
+                <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>{australiaRating}</span>
               </div>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell>
-              <span className={`text-body-medium ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
+              <span
+                className={`${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
                 {australiaDescriptors}
               </span>
             </QuestionnaireTableCell>
@@ -193,10 +198,13 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
         {restrictedLocationNames.length > 0 && (
           <TableRow>
             <QuestionnaireTableCell>
-              <span className='text-body-medium'>{restrictedLocationsLabel}</span>
+              <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>
+                {restrictedLocationsLabel}
+              </span>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell colSpan={2}>
-              <span className={`text-body-medium ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
+              <span
+                className={`${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
                 {restrictedReasonLabel}
               </span>
             </QuestionnaireTableCell>

@@ -23,7 +23,8 @@ interface StartAttemptOptions {
 
 interface UseQuestionnaireFunnelAttemptResult {
   attemptId: string;
-  completeAttempt: () => void;
+  /** `extraParameters` are added to the completed event only. */
+  completeAttempt: (extraParameters?: Readonly<Record<string, string>>) => void;
   entryPoint: string;
   startAttempt: (options?: StartAttemptOptions) => boolean;
 }
@@ -63,20 +64,23 @@ const useQuestionnaireFunnelAttempt = ({
     [explicitEntryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId],
   );
 
-  const completeAttempt = useCallback(() => {
-    if (questionnaireId) {
-      logQuestionnaireCompleted(unifiedLogger, {
-        attemptId,
-        entryPoint,
-        locale,
-        questionnaireId,
-        universeId,
-        parameters,
-      });
-      clearQuestionnaireAttemptId(universeId, questionnaireId);
-    }
-    setAttemptId('');
-  }, [attemptId, entryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId]);
+  const completeAttempt = useCallback(
+    (extraParameters?: Readonly<Record<string, string>>) => {
+      if (questionnaireId) {
+        logQuestionnaireCompleted(unifiedLogger, {
+          attemptId,
+          entryPoint,
+          locale,
+          questionnaireId,
+          universeId,
+          parameters: extraParameters ? { ...parameters, ...extraParameters } : parameters,
+        });
+        clearQuestionnaireAttemptId(universeId, questionnaireId);
+      }
+      setAttemptId('');
+    },
+    [attemptId, entryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId],
+  );
 
   return { attemptId, completeAttempt, entryPoint, startAttempt };
 };

@@ -58,6 +58,8 @@ interface QuestionnaireStepperV2Props {
   onStepViewed?: (view: QuestionnaireStepView) => void;
   /** Adds a Game details step first. `Embedded` only. */
   gameDetails?: TPublishingQuestionnaireGameDetails;
+  submitAction?: 'Publish' | 'Submit';
+  canSkipAgeVerification?: boolean;
 }
 
 const hasGameDetailsStep = ({
@@ -85,6 +87,8 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   telemetryParameters,
   onStepViewed,
   gameDetails,
+  submitAction,
+  canSkipAgeVerification,
 }) => {
   const isEmbedded = layout === 'Embedded';
   const showsGameDetailsStep = hasGameDetailsStep({ layout, gameDetails });
@@ -462,6 +466,8 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
           layout={layout}
           onBusyChange={handleStepBusyChange}
           onContentShown={handleStepContentShown}
+          submitAction={submitAction}
+          canSkipAgeVerification={canSkipAgeVerification}
         />
       )}
     </>

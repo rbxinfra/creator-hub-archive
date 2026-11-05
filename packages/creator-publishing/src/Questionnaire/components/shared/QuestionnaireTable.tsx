@@ -19,6 +19,10 @@ import { Table, TableCell, TableHeaderCell } from '@rbx/foundation-ui';
 // (Safari 12, Chrome 64).
 const BREAK_LONG_WORDS_CLASS_NAME = '[overflow-wrap:anywhere] [word-break:break-word]';
 
+/** Body text for questionnaire table cells; Studio's WebView uses the smaller size. */
+export const QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME =
+  'text-body-medium [.studio-webview_&]:text-body-small';
+
 type QuestionnaireTableProps = PropsWithChildren<{
   'aria-label'?: string;
 }>;
@@ -43,7 +47,7 @@ export const QuestionnaireTableHeaderCell: FunctionComponent<PropsWithChildren> 
   // Labels also hyphenate per the document `lang` (`-webkit-` prefixed by the hosts' autoprefixer).
   <TableHeaderCell className='width-2400 !padding-y-large [&_.text-truncate-end]:text-truncate-none'>
     <span
-      className={`text-label-medium content-emphasis [hyphens:auto] ${BREAK_LONG_WORDS_CLASS_NAME}`}>
+      className={`text-label-medium [.studio-webview_&]:text-title-small content-emphasis [hyphens:auto] ${BREAK_LONG_WORDS_CLASS_NAME}`}>
       {children}
     </span>
   </TableHeaderCell>
