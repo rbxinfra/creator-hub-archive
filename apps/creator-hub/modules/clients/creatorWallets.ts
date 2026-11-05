@@ -6,6 +6,7 @@ import {
 import {
   wrapError,
   type AcceptOnboardingTermsResponse,
+  type AcknowledgeOnboardingStatusResponse,
   type CreatorWalletsClient,
   type GetOnboardingRequirementsResponse,
   type GetOnboardingStateResponse,
@@ -130,6 +131,20 @@ const creatorWalletsClient: CreatorWalletsClient = {
 
   deleteOnboardingDraft(): Promise<object> {
     return wrapError(api.v1SelfOnboardingDraftDelete({}));
+  },
+
+  acknowledgeOnboardingStatus(request, groupId): Promise<AcknowledgeOnboardingStatusResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfOnboardingStatusacknowledgePost({
+            acknowledgeOnboardingStatusRequest: request,
+          })
+        : api.v1GroupCreatorWalletIdGroupIdOnboardingStatusacknowledgePost({
+            creatorWalletIdGroupId,
+            acknowledgeOnboardingStatusRequest: request,
+          }),
+    );
   },
 
   getSanctionsScreening(init): Promise<GetSanctionsScreeningResponse> {

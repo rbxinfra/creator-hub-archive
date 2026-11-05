@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocalStorage } from '@rbx/react-utilities';
+import { useEffect, useRef, useState } from 'react';
 import { useAuthentication } from '@modules/authentication/providers';
-import { isWalletAccountOpen, type OnboardingStatus } from '../types/creatorWalletsApi';
+import {
+  AnnouncedOnboardingOutcome,
+  isWalletAccountOpen,
+  type OnboardingStatus,
+} from '../types/creatorWalletsApi';
+import { useAcknowledgeOnboardingStatus } from './useCreatorWalletsApi';
 
-/** Statuses whose full-page screen is shown once per creator. */
+/** Statuses whose full-page screen is shown once per wallet. */
 export type AnnouncedOutcome = 'requestedForInformation' | 'walletOpen' | 'rejected';
 
 const AnnouncedOutcomes: readonly AnnouncedOutcome[] = [
@@ -12,8 +16,23 @@ const AnnouncedOutcomes: readonly AnnouncedOutcome[] = [
   'rejected',
 ];
 
+/**
+ * Where this device records the screens it showed until the server confirms their
+ * acknowledgement, so a failed acknowledgement does not show the screen again on every visit.
+ */
 export const announcedOutcomesKey = (userId: number) =>
   `creatorWallets.${userId}.announcedOutcomes`;
+
+const ContractOutcomes: Record<AnnouncedOutcome, AnnouncedOnboardingOutcome> = {
+  requestedForInformation: AnnouncedOnboardingOutcome.RequestedForInformation,
+  walletOpen: AnnouncedOnboardingOutcome.WalletOpen,
+  rejected: AnnouncedOnboardingOutcome.Rejected,
+};
+
+/** The contract's name for an outcome, as sent to and returned by the acknowledgement API. */
+export const toAnnouncedOnboardingOutcome = (
+  outcome: AnnouncedOutcome,
+): AnnouncedOnboardingOutcome => ContractOutcomes[outcome];
 
 const isAnnouncedOutcome = (value: unknown): value is AnnouncedOutcome =>
   AnnouncedOutcomes.some((outcome) => outcome === value);
@@ -22,13 +41,37 @@ const isAnnouncedOutcome = (value: unknown): value is AnnouncedOutcome =>
 export const parseAnnouncedOutcomes = (value: unknown): AnnouncedOutcome[] =>
   Array.isArray(value) ? value.filter(isAnnouncedOutcome) : [];
 
-// The hook's value can lag one render behind a changed key, so writes merge with a fresh read.
-const readAnnouncedOutcomes = (key: string): AnnouncedOutcome[] => {
+interface LocalAnnouncedOutcomes {
+  key: string | null;
+  /** `null` when nothing is stored under `key`. */
+  outcomes: AnnouncedOutcome[] | null;
+}
+
+const readLocalAnnouncedOutcomes = (key: string | null): LocalAnnouncedOutcomes => {
+  if (key === null) {
+    return { key, outcomes: null };
+  }
   try {
     const item = window.localStorage.getItem(key);
-    return item ? parseAnnouncedOutcomes(JSON.parse(item)) : [];
+    return { key, outcomes: item === null ? null : parseAnnouncedOutcomes(JSON.parse(item)) };
   } catch {
-    return [];
+    return { key, outcomes: [] };
+  }
+};
+
+const writeLocalAnnouncedOutcomes = (key: string, outcomes: AnnouncedOutcome[]) => {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(outcomes));
+  } catch {
+    // Without site storage, the screen shows again until an acknowledgement succeeds.
+  }
+};
+
+const removeLocalAnnouncedOutcomes = (key: string) => {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Blocked site storage has nothing to remove.
   }
 };
 
@@ -46,49 +89,61 @@ export const getAnnouncedOutcome = (status: OnboardingStatus | null): AnnouncedO
 };
 
 /**
- * Returns `outcome` while its screen should show: the first time this creator sees it, and for the
- * rest of that visit. It counts as seen as soon as it renders. Without a signed-in user nothing is
- * stored, so the screen shows on every visit rather than never.
+ * Returns `outcome` while its screen should show: until the creator acknowledges it, and for the
+ * rest of the visit in which it first shows. Showing it records it on this device and acknowledges
+ * it on the server. An outcome this device already showed is acknowledged again without showing
+ * it, and the device's record is removed once an acknowledgement succeeds.
  */
 export const useWalletStatusAnnouncement = (
   outcome: AnnouncedOutcome | null,
+  acknowledgedStatus: AnnouncedOnboardingOutcome | undefined,
 ): AnnouncedOutcome | null => {
   const { user } = useAuthentication();
-  const userId = user?.id;
-  const key = announcedOutcomesKey(userId ?? -1);
-  const [stored, setStored] = useLocalStorage<unknown>(key, []);
-  const seen = useMemo(
-    () => (userId === undefined ? [] : parseAnnouncedOutcomes(stored)),
-    [stored, userId],
-  );
+  const localKey = user ? announcedOutcomesKey(user.id) : null;
+  const [local, setLocal] = useState(() => readLocalAnnouncedOutcomes(localKey));
+  if (local.key !== localKey) {
+    setLocal(readLocalAnnouncedOutcomes(localKey));
+  }
+  const { mutate: acknowledge } = useAcknowledgeOnboardingStatus();
+  const acknowledgementsSent = useRef(new Set<AnnouncedOutcome>());
   const [shownOutcome, setShownOutcome] = useState<AnnouncedOutcome | null>(null);
+  const shownOnThisDevice = outcome !== null && local.outcomes?.includes(outcome) === true;
+  const acknowledged =
+    outcome !== null && toAnnouncedOnboardingOutcome(outcome) === acknowledgedStatus;
   const announcement =
-    outcome !== null && (shownOutcome === outcome || !seen.includes(outcome)) ? outcome : null;
+    outcome !== null && (shownOutcome === outcome || (!acknowledged && !shownOnThisDevice))
+      ? outcome
+      : null;
   if (announcement !== null && announcement !== shownOutcome) {
     setShownOutcome(announcement);
   }
 
   useEffect(() => {
-    if (announcement === null || userId === undefined) {
+    if (outcome === null) {
       return;
     }
-    const persisted = readAnnouncedOutcomes(key);
-    if (!persisted.includes(announcement)) {
-      setStored([...persisted, announcement]);
+    const { key, outcomes } = local;
+    const removeLocal = () => {
+      if (key !== null) {
+        removeLocalAnnouncedOutcomes(key);
+      }
+    };
+    if (acknowledged) {
+      if (outcomes !== null) {
+        removeLocal();
+      }
+      return;
     }
-  }, [announcement, key, setStored, userId]);
+    // A ref rather than state, so Strict Mode's repeated effects and later renders send it once.
+    if (acknowledgementsSent.current.has(outcome)) {
+      return;
+    }
+    acknowledgementsSent.current.add(outcome);
+    if (key !== null && !shownOnThisDevice) {
+      writeLocalAnnouncedOutcomes(key, [...(outcomes ?? []), outcome]);
+    }
+    acknowledge({ status: toAnnouncedOnboardingOutcome(outcome) }, { onSuccess: removeLocal });
+  }, [acknowledge, acknowledged, local, outcome, shownOnThisDevice]);
 
   return announcement;
-};
-
-/** Forgets which screens this creator has seen, e.g. after their application is discarded. */
-export const useResetWalletStatusAnnouncements = () => {
-  const { user } = useAuthentication();
-  const userId = user?.id;
-  const [, setStored] = useLocalStorage<unknown>(announcedOutcomesKey(userId ?? -1), []);
-  return useCallback(() => {
-    if (userId !== undefined) {
-      setStored([]);
-    }
-  }, [setStored, userId]);
 };

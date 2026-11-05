@@ -99,7 +99,7 @@ function centerZeroTickPositioner(this: Axis): AxisTickPositionsArray {
   return mirrorTicksAcrossZero(this.tickPositions ?? []);
 }
 
-const ZeroPlotLineWidth = 3;
+const ZeroPlotLineWidth = 0.5;
 
 const getZeroPlotLines = (theme: ChartTheme): YAxisOptions['plotLines'] => [
   { color: getChartThemedColors(theme).axis, width: ZeroPlotLineWidth, value: 0 },

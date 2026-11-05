@@ -131,8 +131,15 @@ const WalletOnboardingExperience = () => {
   const isIneligible = onboardingState.data?.eligibility?.ineligible !== undefined;
   // A failed fetch must not fall through to a stale or default call to action.
   const action = onboardingState.isError ? 'unknown' : getLandingAction(status, isIneligible);
+  // The cached state restored from localStorage can predate an acknowledgement made elsewhere, and
+  // an announcement stays up for the visit once shown, so only state fetched since mount decides it.
+  // Restoring counts as a fetch but keeps the stored update time, so compare that to the mount time.
+  const [mountedAt] = useState(Date.now);
   const announcement = useWalletStatusAnnouncement(
-    onboardingState.isError ? null : getAnnouncedOutcome(status),
+    onboardingState.isError || onboardingState.dataUpdatedAt < mountedAt
+      ? null
+      : getAnnouncedOutcome(status),
+    onboardingState.data?.acknowledgedStatus,
   );
   const outcome = view.type === 'outcome' ? getOutcome(status) : announcement;
   useWalletPageTitle(

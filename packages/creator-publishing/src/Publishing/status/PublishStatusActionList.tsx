@@ -49,7 +49,9 @@ const GrowAudienceCard: FunctionComponent<TGrowAudienceCardProps> = ({
   onSelect,
   size = 'Small',
 }) => (
-  <List className='grow-1 basis-0 min-width-0 stroke-standard stroke-default radius-large padding-none clip'>
+  // Grid stretches the item to the card both ways (a flex row sizes it to its content). The button
+  // rounds and clips itself, so the card doesn't clip its focus ring.
+  <List className='grid grow-1 basis-0 min-width-0 stroke-standard stroke-default radius-large padding-none'>
     <ListItem
       title={title}
       description={description}
@@ -58,6 +60,7 @@ const GrowAudienceCard: FunctionComponent<TGrowAudienceCardProps> = ({
       alignment='Top'
       divider='None'
       onSelect={onSelect}
+      className='size-full items-start radius-large'
       trailing={<ListItemTrailingIcon name='icon-regular-chevron-small-right' />}
     />
   </List>

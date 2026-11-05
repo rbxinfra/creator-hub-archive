@@ -6,6 +6,8 @@ import { withInvalidation } from './queryCompat';
 import type {
   AcceptOnboardingTermsRequest,
   AcceptOnboardingTermsResponse,
+  AcknowledgeOnboardingStatusRequest,
+  AcknowledgeOnboardingStatusResponse,
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetSanctionsScreeningResponse,
@@ -217,6 +219,15 @@ type DeleteOnboardingDraftMutationOptions = Omit<
   'mutationFn'
 >;
 
+type AcknowledgeOnboardingStatusMutationOptions = Omit<
+  UseMutationOptions<
+    AcknowledgeOnboardingStatusResponse,
+    CreatorWalletsApiError,
+    AcknowledgeOnboardingStatusRequest
+  >,
+  'mutationFn'
+>;
+
 type StartSanctionsScreeningMutationOptions = Omit<
   UseMutationOptions<StartSanctionsScreeningResponse, CreatorWalletsApiError>,
   'mutationFn'
@@ -276,6 +287,29 @@ export function useDeleteOnboardingDraft(options?: DeleteOnboardingDraftMutation
     mutationFn: () => client.deleteOnboardingDraft(),
     onSuccess: withInvalidation(
       () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingState() }),
+      options?.onSuccess,
+    ),
+  });
+}
+
+/** Records that the creator has seen the status screen for the wallet's current announced outcome. */
+export function useAcknowledgeOnboardingStatus(
+  target?: WalletTarget,
+  options?: AcknowledgeOnboardingStatusMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+  const groupId = target?.groupId;
+
+  return useMutation<
+    AcknowledgeOnboardingStatusResponse,
+    CreatorWalletsApiError,
+    AcknowledgeOnboardingStatusRequest
+  >({
+    ...options,
+    mutationFn: (request) => client.acknowledgeOnboardingStatus(request, groupId),
+    onSuccess: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.all }),
       options?.onSuccess,
     ),
   });

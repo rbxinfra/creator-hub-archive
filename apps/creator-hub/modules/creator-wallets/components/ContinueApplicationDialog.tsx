@@ -11,7 +11,7 @@ import { useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import { useDeleteWalletDraft } from '../hooks/useDeleteWalletDraft';
+import { useDeleteOnboardingDraft } from '../hooks/useCreatorWalletsApi';
 
 interface ContinueApplicationDialogProps {
   open: boolean;
@@ -39,7 +39,7 @@ const ContinueApplicationDialog = ({
 }: ContinueApplicationDialogProps) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
-  const deleteDraft = useDeleteWalletDraft();
+  const deleteDraft = useDeleteOnboardingDraft();
   const formattedDraftDate = useMemo(
     () =>
       draftSavedAt

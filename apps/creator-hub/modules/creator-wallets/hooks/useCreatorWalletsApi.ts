@@ -10,6 +10,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 export {
   creatorWalletsKeys,
   useAcceptOnboardingTerms,
+  useAcknowledgeOnboardingStatus,
   useDeleteOnboardingDraft,
   useInitializeKycEmbedding,
   useInitializeKycRfiEmbedding,

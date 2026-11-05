@@ -20,6 +20,8 @@ import { wrapError } from './errors';
 import type {
   AcceptOnboardingTermsRequest,
   AcceptOnboardingTermsResponse,
+  AcknowledgeOnboardingStatusRequest,
+  AcknowledgeOnboardingStatusResponse,
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetSanctionsScreeningResponse,
@@ -70,6 +72,11 @@ export interface CreatorWalletsClient {
     request: AcceptOnboardingTermsRequest,
   ): Promise<AcceptOnboardingTermsResponse>;
   deleteOnboardingDraft(): Promise<object>;
+  /** `request.status` must be the wallet's current announced outcome, or the server rejects it. */
+  acknowledgeOnboardingStatus(
+    request: AcknowledgeOnboardingStatusRequest,
+    groupId?: string,
+  ): Promise<AcknowledgeOnboardingStatusResponse>;
   /** Sanctions screening exists only for the signed-in user's own wallet. Responses must not be cached. */
   getSanctionsScreening(init?: RequestInit): Promise<GetSanctionsScreeningResponse>;
   /** Starts screening only when the user has no decision and no screening in progress. */
@@ -203,6 +210,20 @@ export function createCreatorWalletsClient(
 
     deleteOnboardingDraft() {
       return wrapError(api.v1SelfOnboardingDraftDelete({}));
+    },
+
+    acknowledgeOnboardingStatus(request, groupId) {
+      const creatorWalletIdGroupId = parseGroupId(groupId);
+      return wrapError(
+        creatorWalletIdGroupId === undefined
+          ? api.v1SelfOnboardingStatusacknowledgePost({
+              acknowledgeOnboardingStatusRequest: request,
+            })
+          : api.v1GroupCreatorWalletIdGroupIdOnboardingStatusacknowledgePost({
+              creatorWalletIdGroupId,
+              acknowledgeOnboardingStatusRequest: request,
+            }),
+      );
     },
 
     getSanctionsScreening(init) {

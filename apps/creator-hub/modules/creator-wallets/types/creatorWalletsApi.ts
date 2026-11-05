@@ -42,6 +42,7 @@ export type {
 
 export {
   AgeGroup,
+  AnnouncedOnboardingOutcome,
   BirthdateRequirementStatus,
   CreatorWalletSanctionsScreeningStatus,
   KycPrerequisite,
