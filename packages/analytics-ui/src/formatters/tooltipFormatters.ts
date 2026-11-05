@@ -211,12 +211,6 @@ const buildEscapedKeyWithChips = (rawKey: string, maxTextCharacters: number): st
 };
 
 /**
- * How a row stands out in a tooltip that lists several series: `hovered` for
- * the series under the cursor, `muted` for the others.
- */
-type TooltipRowEmphasis = 'hovered' | 'muted';
-
-/**
  * Builds the per-series tooltip HTML.
  *
  * @description Export for testing only.
@@ -233,7 +227,7 @@ export const perSeriesHTML = ({
   theme,
   imageUrl,
   color,
-  emphasis,
+  isHovered = false,
 }: {
   key: string;
   value: string;
@@ -241,7 +235,8 @@ export const perSeriesHTML = ({
   theme: ChartTheme;
   imageUrl?: string;
   color?: Point['color'];
-  emphasis?: TooltipRowEmphasis;
+  /** Whether this is the row of the series under the cursor, in a tooltip that lists several. */
+  isHovered?: boolean;
 }) => {
   // `Point['color']` may also be a gradient or pattern object, which would
   // stringify to `[object Object]`. Only a plain color string is usable here.
@@ -259,15 +254,15 @@ export const perSeriesHTML = ({
   const safeImageUrl = sanitizeImageUrl(imageUrl);
   const image = safeImageUrl ? `<img src="${safeImageUrl}" alt="" style="${imageStyle}"/>` : '';
 
+  // The key is always semibold, so the hovered row goes up to extra bold to stand out from it.
+  const keyStyle = isHovered ? `font-weight:800;` : `font-weight: 600;`;
   // use image as key if a safe imageUrl is provided
-  const keyStyle = `font-weight: 600;`;
   const formattedKey = `<span style="${keyStyle}">${shouldRenderDot ? dot : ''}${image || key}</span>`;
 
-  const valueStyle = emphasis === 'hovered' ? ' style="font-weight:600;"' : '';
+  const valueStyle = isHovered ? ' style="font-weight:800;"' : '';
   const formattedValue = `<span${valueStyle}>${value}</span>`;
 
-  const mutedStyle = emphasis === 'muted' ? 'opacity:0.7;' : '';
-  const containerStyle = `display:inline-flex;justify-content:space-between;flex-grow:1;font-size:11px;width:100%;align-items:center;${mutedStyle}`;
+  const containerStyle = `display:inline-flex;justify-content:space-between;flex-grow:1;font-size:11px;width:100%;align-items:center;`;
   return `<div><span style="${containerStyle}">${formattedKey}${UnicodeTokensForChartFormatters.FigureSpace}${formattedValue}</span></div>`;
 };
 
@@ -455,17 +450,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
       // Do not render dot if there's only one series in the chart
       const shouldRenderDot = hasSeveralSeriesWithData(series.chart.series);
 
-      // A hovered point drawn by another formatter, such as a range band, has
-      // no row here to stand out, so muting the rows would leave none that does.
-      const emphasizedSeriesOptions = getEmphasizedTooltipPoint(series.chart)?.series.userOptions;
-      let emphasis: TooltipRowEmphasis | undefined;
-      if (
-        emphasizedSeriesOptions &&
-        'tooltip' in emphasizedSeriesOptions &&
-        emphasizedSeriesOptions.tooltip?.pointFormatter === perSeriesFormatter
-      ) {
-        emphasis = series.chart.hoverPoint === this ? 'hovered' : 'muted';
-      }
+      const isHovered = getEmphasizedTooltipPoint(series.chart) === this;
 
       // NOTE: we intentionally do NOT escape the formatter output up front.
       // `buildEscapedKeyWithChips` splits the string into text and chip
@@ -506,7 +491,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
         color,
         imageUrl,
         shouldRenderDot,
-        emphasis,
+        isHovered,
       });
     },
     [formatSeriesKeyForPoint, formatSeriesValueForPoint, theme],
