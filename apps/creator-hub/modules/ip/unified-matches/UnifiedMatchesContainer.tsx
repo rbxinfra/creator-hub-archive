@@ -5,6 +5,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useCurrentAccountContext } from '../components/AccountProvider';
 import {
   getUnifiedMatchesTab,
   UNIFIED_MATCHES_TABS,
@@ -17,6 +18,7 @@ const UnifiedMatchesContainer = () => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { features } = useCurrentAccountContext();
   const [queryParams, setQueryParams] = useQueryParams(UNIFIED_MATCHES_QUERY_PARAM_KEYS);
   const selectedTab = getUnifiedMatchesTab(queryParams.tab);
   const handleTabChange = useCallback(
@@ -27,32 +29,53 @@ const UnifiedMatchesContainer = () => {
   );
 
   return (
-    <Tabs
-      value={selectedTab}
-      onValueChange={handleTabChange}
-      fitBehavior='Fit'
-      size='Medium'
-      variant='Inlined'>
-      <TabsList aria-label={translate('Label.Matches')}>
-        {UNIFIED_MATCHES_TABS.map(({ value, translationKey: tabTranslationKey }) => (
-          <TabsTrigger className='padding-x-medium' key={value} value={value}>
-            {value === UnifiedMatchesTab.Games
-              ? tPendingTranslation(
-                  'Games',
-                  'Header text for Games / experiences / universes',
-                  translationKey('Heading.Games', TranslationNamespace.AgreementsManager),
-                )
-              : translate(tabTranslationKey)}
-          </TabsTrigger>
+    <>
+      <p className='content-muted text-body-large margin-bottom-small'>
+        {features?.enableClaimsAndDisputes
+          ? tPendingTranslation(
+              'Review matches that may use content from your IP Library. Check each one before you send a license offer or submit a claim.',
+              'Description of the Matches page for accounts that can submit claims.',
+              translationKey(
+                'Description.UnifiedMatchesClaims',
+                TranslationNamespace.AgreementsManager,
+              ),
+            )
+          : tPendingTranslation(
+              'Review matches that may use content from your IP Library. Check each one before you send a license offer or submit a removal request.',
+              'Description of the Matches page for accounts that can submit removal requests.',
+              translationKey(
+                'Description.UnifiedMatchesRemovalRequests',
+                TranslationNamespace.AgreementsManager,
+              ),
+            )}
+      </p>
+      <Tabs
+        value={selectedTab}
+        onValueChange={handleTabChange}
+        fitBehavior='Fit'
+        size='Medium'
+        variant='Inlined'>
+        <TabsList aria-label={translate('Label.Matches')}>
+          {UNIFIED_MATCHES_TABS.map(({ value, translationKey: tabTranslationKey }) => (
+            <TabsTrigger className='padding-x-medium' key={value} value={value}>
+              {value === UnifiedMatchesTab.Games
+                ? tPendingTranslation(
+                    'Games',
+                    'Header text for Games / experiences / universes',
+                    translationKey('Heading.Games', TranslationNamespace.AgreementsManager),
+                  )
+                : translate(tabTranslationKey)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <Divider />
+        {UNIFIED_MATCHES_TABS.map(({ value }) => (
+          <TabsContent forceMount key={value} value={value}>
+            {null}
+          </TabsContent>
         ))}
-      </TabsList>
-      <Divider />
-      {UNIFIED_MATCHES_TABS.map(({ value }) => (
-        <TabsContent forceMount key={value} value={value}>
-          {null}
-        </TabsContent>
-      ))}
-    </Tabs>
+      </Tabs>
+    </>
   );
 };
 

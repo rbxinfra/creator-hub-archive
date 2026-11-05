@@ -18,6 +18,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
+import PlusGrantLapseBanner from '@modules/roblox-plus/components/PlusGrantLapseBanner';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
 import { isOnItemTab } from '../../avatarItem/utils/avatarMenuMapUtils';
 import {
@@ -413,6 +414,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       />
       <section className={section}>
         <Grid container direction='column' className={container}>
+          <PlusGrantLapseBanner />
           <AgeVerificationUpsellBanner trackingPage={AgeVerificationUpsellPage.Creations} />
           {!showDevelopmentItemsInventory && (
             <CreationsIANavigationControls
@@ -423,6 +425,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
             />
           )}
           {shouldRenderGrowthBannerOnTab && <AudienceReachGrowthOpportunitiesBanner />}
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- assetsGridContainer always returns an element, never text */}
           {assetsGridContainer}
         </Grid>
       </section>

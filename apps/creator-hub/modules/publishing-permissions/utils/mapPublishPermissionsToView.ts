@@ -31,7 +31,7 @@ export const isRequiredForTier = (
 
 export const mapPublishPermissionsToView = (response: CreatorPublishPermissionsResponse) => {
   const isVietnam = response.countryCode === VIETNAM_COUNTRY_CODE;
-  const noticeKeys = new Set(response.notices.map((notice) => notice.key));
+  const noticeKeys = new Set<string>(response.notices.map((notice) => notice.key));
   const hasCurrentTierAllowlisted = noticeKeys.has(CreatorNoticeKeyEnum.CurrentTierAllowlisted);
 
   const requirements: PublishPermissionRequirement[] = response.requirements.flatMap(
@@ -68,5 +68,6 @@ export const mapPublishPermissionsToView = (response: CreatorPublishPermissionsR
       : undefined,
     showPlusEligibilityBanner: noticeKeys.has(CreatorNoticeKeyEnum.PlusEligibility),
     showParentLinkExpirationBanner: noticeKeys.has(CreatorNoticeKeyEnum.ParentLinkExpiration),
+    noticeKeys,
   };
 };

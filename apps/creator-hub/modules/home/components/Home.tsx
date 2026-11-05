@@ -16,6 +16,7 @@ import {
   useCreateOrUpdateGenericCreatorSettings,
   useGetGenericCreatorSetting,
 } from '@modules/react-query/creatorSettings';
+import PlusGrantLapseBanner from '@modules/roblox-plus/components/PlusGrantLapseBanner';
 import { useLicenseSwimlanePlacement } from '../hooks/useHomeLicenses';
 import useShowOpportunities from '../hooks/useShowOpportunities';
 import { useCreator } from '../providers/CreatorProvider';
@@ -173,6 +174,7 @@ const Home: FunctionComponent = () => {
         <div className={homeLayoutClassName}>
           <div className={classes.mainColumn}>
             <OnboardingContainer />
+            <PlusGrantLapseBanner />
             <HomeUnifiedAlertBanner />
             <AudienceReachGrowthOpportunitiesBanner />
             <BannerContainer />
