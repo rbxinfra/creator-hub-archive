@@ -30,6 +30,11 @@ import {
   getSubmitSimplifiedRatingMutationOptions,
   hasContentRatingFromAgeRecommendations,
 } from '../../queries/experienceGuidelinesQueries';
+import {
+  isRatingPropagationError,
+  RatingPropagationWindowMs,
+  retryActivationWhileRatingPropagates,
+} from '../../queries/utils/publishingRetry';
 import type { TPublishingQuestionnaireProps } from '../../Questionnaire/containers/PublishingQuestionnaire';
 import type { TIntroChoice } from '../../Questionnaire/QuestionnaireIntro';
 import {
@@ -366,6 +371,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const publishAwaitingAgeVerification = useRef(false);
   const hasCompletedFlow = useRef(false);
   const hasExitedFlow = useRef(false);
+  const ratingSubmittedAt = useRef<number | null>(null);
   const stopAgeVerificationPolling = useRef(ageVerification.stopPolling);
   useEffect(() => {
     stopAgeVerificationPolling.current = ageVerification.stopPolling;
@@ -695,6 +701,12 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       if (!isMounted.current) {
         return;
       }
+      // Develop's gates can still see a rating submitted moments ago as missing.
+      const isRatingPropagating =
+        submitRating ||
+        (ratingSubmittedAt.current !== null &&
+          Date.now() - ratingSubmittedAt.current < RatingPropagationWindowMs);
+      let developRequest: 'audience' | 'activation' | undefined;
       setIsPublishing(true);
       setPublishErrorKey(undefined);
       publishOperationStartedAt.current = Date.now();
@@ -702,6 +714,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       try {
         if (submitRating) {
           await submitSimplifiedRating();
+          ratingSubmittedAt.current = Date.now();
           // A submitted rating is authoritative for this mounted flow, even before its query
           // refreshes, so the cached unrated recommendations don't block later access changes.
           if (isMounted.current) {
@@ -718,12 +731,22 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         }
 
         // Finish the publication once started, even if its host unmounts between requests.
+        developRequest = 'audience';
         await updateAudience(releaseTypeToAudiences('Public'));
-        await activateUniverse();
+        developRequest = 'activation';
+        await (isRatingPropagating
+          ? retryActivationWhileRatingPropagates(() => activateUniverse())
+          : activateUniverse());
         completePublishOperation(PublishingOperationStatus.Success);
         finishFlow();
       } catch (error) {
-        completePublishOperation(PublishingOperationStatus.Failure);
+        completePublishOperation(
+          isRatingPropagating &&
+            developRequest !== undefined &&
+            isRatingPropagationError(error, developRequest)
+            ? PublishingOperationStatus.Timeout
+            : PublishingOperationStatus.Failure,
+        );
         if (isMounted.current) {
           setPublishErrorKey(getPublishErrorTranslationKey(error));
           if (returnToStatusOnFailure) {
@@ -791,6 +814,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     hasAcceptedQuestionnaireSubmission.current = true;
     telemetry.logActionClicked(PublishingAction.CompleteQuestionnaire);
     setHasCompletedQuestionnaire(true);
+    ratingSubmittedAt.current = Date.now();
     void queryClient.invalidateQueries({ queryKey: getAgeRecommendationsQueryKey(universeId) });
     if (questionnairePurpose === 'rating') {
       // Rating only: show the rating on the checklist, then return to status. The service assigns
