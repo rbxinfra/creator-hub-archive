@@ -279,9 +279,17 @@ export const useAdditionalQuestionnaireAnswers = (
     if (!qid) {
       return [];
     }
-    const response = await experienceQuestionnaireV2Client.getActiveAdditionalResponse(universeId);
-    const answers = response.response?.answers ?? [];
-    return validateAnswers(answers);
+    try {
+      const response =
+        await experienceQuestionnaireV2Client.getActiveAdditionalResponse(universeId);
+      return validateAnswers(response.response?.answers ?? []);
+    } catch (error) {
+      // A 404 means the experience has no Roblox questions response yet.
+      if (getResponseFromError(error)?.status === 404) {
+        return [];
+      }
+      throw error;
+    }
   };
 
   return useQuery({
@@ -477,9 +485,12 @@ export const useQuestionnairePublishStatusList = (universeId: number) => {
   return useQuery(getQuestionnairePublishStatusListQueryOptions(universeId));
 };
 
+export const getMetadataStatusQueryKey = (universeId: number) =>
+  ['experienceQuestionnaire', 'getMetadataStatus', universeId] as const;
+
 export const useMetadataStatus = (universeId: number) => {
   return useQuery({
-    queryKey: ['experienceQuestionnaire', 'getMetadataStatus', universeId],
+    queryKey: getMetadataStatusQueryKey(universeId),
     queryFn: () => experienceQuestionnaireClient.getMetadataStatus(universeId),
     retry,
   });

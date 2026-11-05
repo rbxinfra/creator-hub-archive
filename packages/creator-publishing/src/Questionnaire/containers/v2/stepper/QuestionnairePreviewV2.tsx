@@ -1,6 +1,6 @@
 import type { CSSProperties, FunctionComponent, ReactNode } from 'react';
-import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Accordion,
   AccordionItem,
@@ -31,16 +31,28 @@ import {
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
 import { usePublishQuestionnaires, usePreviewMultiQuestionnaireV2 } from '../../../utils/queries';
+import {
+  fetchQuestionnairePublishStatusIds,
+  waitForQuestionnairePublishStatus,
+} from '../../../utils/questionnairePublishStatus';
+import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
+import StepActionBarPortal from './StepActionBarPortal';
+import StepLoadFallback from './StepLoadFallback';
 
 interface QuestionnairePreviewV2Props {
   universeId: number;
   mainQuestionnaireId: string;
   additionalQuestionnaireId: string;
-  onPublish: () => void;
+  /** Called after a successful publish; the publish button stays loading until it settles. */
+  onPublish: () => void | Promise<void>;
   onBack: () => void;
   onCancel: () => void;
   actionBarContainer?: HTMLElement | null;
   isOverEighteenQuestionnaire: boolean;
+  /** `Embedded` waits for the submission to register before `onPublish` and locks exits meanwhile. */
+  layout?: TQuestionnaireStepperLayout;
+  /** Reports whether publishing is in flight. */
+  onBusyChange?: (isBusy: boolean) => void;
 }
 
 interface RatingEntry {
@@ -94,11 +106,22 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   onCancel,
   actionBarContainer,
   isOverEighteenQuestionnaire,
+  layout = 'Page',
+  onBusyChange,
 }) => {
+  const isEmbedded = layout === 'Embedded';
+  const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState<PreviewPage>(PreviewPage.VersionsTable);
-  const { showToastUserError } = useQuestionnaireToast();
+  const { showToastError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const { translate, translateHTML, translateWithNamespace } = useTranslation();
+  // These keys live in the questionnaire namespace, not `CreatorDashboard.Error`.
+  const showUnexpectedError = useCallback(() => {
+    showToastError(
+      translateWithNamespace(TranslationNamespace.DeveloperQuestionnaire, 'Error.Unexpected'),
+      translateWithNamespace(TranslationNamespace.DeveloperQuestionnaire, 'Message.PleaseTryAgain'),
+    );
+  }, [showToastError, translateWithNamespace]);
 
   const isU18 = !isOverEighteenQuestionnaire;
 
@@ -109,25 +132,33 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
     isError: isPreviewError,
   } = usePreviewMultiQuestionnaireV2(universeId);
 
+  const requestPreview = useCallback(() => {
+    previewMultiQuestionnaire({
+      questionnaireIds: [mainQuestionnaireId, additionalQuestionnaireId],
+      localeCode: locale,
+    }).catch(() => {
+      // The embedded failure view already reports the error and offers a retry.
+      if (!isEmbedded) {
+        showUnexpectedError();
+      }
+    });
+  }, [
+    additionalQuestionnaireId,
+    isEmbedded,
+    locale,
+    mainQuestionnaireId,
+    previewMultiQuestionnaire,
+    showUnexpectedError,
+  ]);
+
   const previewRequestedRef = useRef(false);
   useEffect(() => {
     if (!mainQuestionnaireId || !additionalQuestionnaireId || previewRequestedRef.current) {
       return;
     }
     previewRequestedRef.current = true;
-    previewMultiQuestionnaire({
-      questionnaireIds: [mainQuestionnaireId, additionalQuestionnaireId],
-      localeCode: locale,
-    }).catch(() => {
-      showToastUserError('Error.Unexpected', 'Message.PleaseTryAgain');
-    });
-  }, [
-    locale,
-    previewMultiQuestionnaire,
-    mainQuestionnaireId,
-    additionalQuestionnaireId,
-    showToastUserError,
-  ]);
+    requestPreview();
+  }, [additionalQuestionnaireId, mainQuestionnaireId, requestPreview]);
 
   const preview: PreviewSubmissionsResponse | undefined = previewData;
 
@@ -189,23 +220,59 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
 
   const { mutateAsync: publishQuestionnaires, isPending: isPublishing } =
     usePublishQuestionnaires(universeId);
+  const [isFinishing, setIsFinishing] = useState(false);
+  // Retries never republish a successful publish or re-poll a confirmed one; they call `onPublish`.
+  const hasPublishedRef = useRef(false);
+  const hasConfirmedRef = useRef(false);
+  const existingStatusIdsRef = useRef<ReadonlySet<number>>(new Set());
 
   const handlePublish = async () => {
     if (!mainQuestionnaireId || !additionalQuestionnaireId) {
-      showToastUserError('Error.Unexpected', 'Message.PleaseTryAgain');
+      showUnexpectedError();
       return;
     }
 
+    setIsFinishing(true);
+    onBusyChange?.(true);
     try {
-      await publishQuestionnaires({
-        mainQuestionnaireId,
-        additionalQuestionnaireId,
-      });
-      onPublish();
+      if (!hasPublishedRef.current) {
+        if (isEmbedded) {
+          existingStatusIdsRef.current = await fetchQuestionnairePublishStatusIds(
+            queryClient,
+            universeId,
+          );
+        }
+        await publishQuestionnaires({
+          mainQuestionnaireId,
+          additionalQuestionnaireId,
+        });
+        hasPublishedRef.current = true;
+      }
+      if (isEmbedded && !hasConfirmedRef.current) {
+        const outcome = await waitForQuestionnairePublishStatus(queryClient, {
+          universeId,
+          mainQuestionnaireId,
+          additionalQuestionnaireId,
+          existingStatusIds: existingStatusIdsRef.current,
+        });
+        if (outcome === 'failed') {
+          hasPublishedRef.current = false;
+          showUnexpectedError();
+          return;
+        }
+        // A timeout means the status list is slow, not that the successful publish failed.
+        hasConfirmedRef.current = true;
+      }
+      await onPublish();
     } catch {
-      showToastUserError('Error.Unexpected', 'Message.PleaseTryAgain');
+      showUnexpectedError();
+    } finally {
+      onBusyChange?.(false);
+      setIsFinishing(false);
     }
   };
+  const isSubmitting = isPublishing || isFinishing;
+  const isExitDisabled = isEmbedded && isSubmitting;
 
   const handleContinue = () => {
     setCurrentPage(PreviewPage.MaturityLabelsAndRatings);
@@ -221,6 +288,19 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
 
   const hasPolicies = policies.length > 0;
   const isVersionsPage = hasPolicies && currentPage === PreviewPage.VersionsTable;
+
+  // Covers the idle render before the request starts, as well as loading and failure.
+  if (isEmbedded && !preview) {
+    return (
+      <StepLoadFallback
+        isLoading={!isPreviewError || isPreviewPending}
+        onRetry={requestPreview}
+        onBack={onBack}
+        onCancel={onCancel}
+        actionBarContainer={actionBarContainer}
+      />
+    );
+  }
 
   if (isPreviewPending) {
     return <PageLoading />;
@@ -238,10 +318,10 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   const actionBar = (
     <div className='flex justify-between items-center gap-medium padding-top-medium'>
       <div className='flex items-center gap-medium'>
-        <Button variant='Utility' size='Medium' onClick={onCancel}>
+        <Button variant='Utility' size='Medium' onClick={onCancel} isDisabled={isExitDisabled}>
           {translate('Button.Cancel')}
         </Button>
-        {!isVersionsPage && isPublishing && (
+        {!isVersionsPage && isSubmitting && (
           <span className='text-body-small content-muted'>{translate('Progress.Publishing')}</span>
         )}
       </div>
@@ -260,15 +340,16 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
             <Button
               variant='Utility'
               size='Medium'
-              onClick={hasPolicies ? handleBackToVersions : onBack}>
+              onClick={hasPolicies ? handleBackToVersions : onBack}
+              isDisabled={isExitDisabled}>
               {translate('Button.Back')}
             </Button>
             <Button
               variant='Emphasis'
               size='Medium'
               onClick={handlePublish}
-              isDisabled={isPublishing || !!preview?.disableSubmitButton}
-              isLoading={isPublishing}>
+              isDisabled={isSubmitting || !!preview?.disableSubmitButton}
+              isLoading={isSubmitting}>
               {translate('Action.Send')}
             </Button>
           </>
@@ -608,7 +689,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
           </div>
         )}
       </div>
-      {actionBarContainer && createPortal(actionBar, actionBarContainer)}
+      <StepActionBarPortal container={actionBarContainer}>{actionBar}</StepActionBarPortal>
     </>
   );
 };

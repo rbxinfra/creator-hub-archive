@@ -14,6 +14,8 @@ import AdditionalQuestionnaire from './AdditionalQuestionnaire';
 import GuidanceSideSheet, { GuidanceFloatingButton } from './GuidanceSideSheet';
 import MainQuestionnaire from './MainQuestionnaire';
 import QuestionnairePreviewV2 from './QuestionnairePreviewV2';
+import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
+import StepLoadFallback from './StepLoadFallback';
 
 function findScrollParent(node: HTMLElement): HTMLElement | null {
   let parent = node.parentElement;
@@ -31,8 +33,16 @@ interface QuestionnaireStepperV2Props {
   attemptId: string;
   entryPoint: string;
   universeId: number;
-  onComplete: () => void;
+  /** Called after publishing; the publish button stays loading until a returned promise settles. */
+  onComplete: () => void | Promise<void>;
   onCancel: () => void;
+  layout?: TQuestionnaireStepperLayout;
+  /** Called by Back on the first step; defaults to `onCancel`. */
+  onBackFromFirstStep?: () => void;
+  /** Reports whether publishing is in flight. */
+  onBusyChange?: (isBusy: boolean) => void;
+  /** Extra parameters for the steps' section and question view events. */
+  telemetryParameters?: Readonly<Record<string, string>>;
 }
 
 const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = ({
@@ -41,7 +51,12 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   universeId,
   onComplete,
   onCancel,
+  layout = 'Page',
+  onBackFromFirstStep,
+  onBusyChange,
+  telemetryParameters,
 }) => {
+  const isEmbedded = layout === 'Embedded';
   const { locale } = useLocalization();
   const { translate } = useTranslation();
   const host = useQuestionnaireHost();
@@ -49,14 +64,18 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const {
     data: questionnaireIdData,
     isLoading: isQuestionnaireIdLoading,
+    isFetching: isQuestionnaireIdFetching,
     isError: isQuestionnaireIdError,
+    refetch: refetchQuestionnaireId,
   } = useLatestQuestionnaireId(universeId);
   const questionnaireId = questionnaireIdData?.questionnaireId;
   const isOverEighteenQuestionnaire = questionnaireIdData?.isOverEighteenQuestionnaire ?? true;
   const {
     data: questionnaireData,
     isLoading: isQuestionnaireLoading,
+    isFetching: isQuestionnaireFetching,
     isError: isQuestionnaireError,
+    refetch: refetchQuestionnaire,
   } = useQuestionnaire(questionnaireId, localeCode);
   const shouldUseAppTypeQuestion = (questionnaireData?.sections?.length ?? 0) === 1;
   const mainQuestionsLabel = isOverEighteenQuestionnaire
@@ -216,12 +235,42 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     goToStep(previewStepIndex);
   };
 
-  const handlePublish = () => {
-    // After publish, go back to overview
-    onComplete();
-  };
+  const handleStepBack = useCallback(() => {
+    if (activeStep === 0) {
+      if (!isEmbedded) {
+        // Like goToStep, so the page's overview opens at the top.
+        document.getElementById(host.scrollContainerId)?.scrollTo(0, 0);
+      }
+      (onBackFromFirstStep ?? onCancel)();
+      return;
+    }
+    goToStep(activeStep - 1);
+  }, [activeStep, goToStep, host.scrollContainerId, isEmbedded, onBackFromFirstStep, onCancel]);
 
-  if (isQuestionnaireIdError || isQuestionnaireError) {
+  const handleRetryLoad = useCallback(() => {
+    void refetchQuestionnaireId();
+    if (questionnaireId !== undefined) {
+      void refetchQuestionnaire();
+    }
+  }, [questionnaireId, refetchQuestionnaire, refetchQuestionnaireId]);
+
+  if (isEmbedded) {
+    // A failed background refetch keeps the loaded data, so only missing data blocks the flow.
+    const hasLoadFailure =
+      (isQuestionnaireIdError && !questionnaireIdData) ||
+      (isQuestionnaireError && !questionnaireData);
+    if (hasLoadFailure || !questionnaireData) {
+      return (
+        <StepLoadFallback
+          isLoading={!hasLoadFailure || isQuestionnaireIdFetching || isQuestionnaireFetching}
+          onRetry={handleRetryLoad}
+          onBack={onBackFromFirstStep ?? onCancel}
+          onCancel={onCancel}
+          isFooterInline
+        />
+      );
+    }
+  } else if (isQuestionnaireIdError || isQuestionnaireError) {
     return (
       <FailureView
         message={translate('Message.FailedToLoadPage')}
@@ -239,7 +288,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       <div className='flex gap-xlarge fill' style={{ alignItems: 'flex-start' }}>
         <div className='flex flex-col gap-xlarge min-width-[0px] fill'>
           <div
-            className='sticky top-[0px] padding-y-medium bg-surface-0 clip'
+            className='sticky top-[0px] padding-y-medium bg-surface-0 [.studio-webview_&]:bg-[var(--studio-background-color)] clip'
             style={{ zIndex: 10 }}>
             {/* Stepper hides its scrollbar only via `scrollbar-width`, which WebKit < 18.2 ignores. */}
             <Stepper
@@ -257,20 +306,14 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
               entryPoint={entryPoint}
               activeStep={activeStep}
               onNext={() => goToStep((current) => current + 1)}
-              onBack={() =>
-                goToStep((current) => {
-                  if (current <= 0) {
-                    onCancel();
-                    return 0;
-                  }
-                  return current - 1;
-                })
-              }
+              onBack={handleStepBack}
               onCancel={onCancel}
               onComplete={handleMainQuestionnaireComplete}
               onActiveSectionChange={handleActiveSectionChange}
               onViolation={handleViolation}
               actionBarContainer={actionBarContainer}
+              layout={layout}
+              telemetryParameters={telemetryParameters}
             />
           )}
 
@@ -284,6 +327,8 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
               onCancel={onCancel}
               onViolation={handleViolation}
               actionBarContainer={actionBarContainer}
+              layout={layout}
+              telemetryParameters={telemetryParameters}
             />
           )}
 
@@ -292,11 +337,13 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
               universeId={universeId}
               mainQuestionnaireId={mainQuestionnaireId ?? ''}
               additionalQuestionnaireId={additionalQuestionnaireId ?? ''}
-              onPublish={handlePublish}
+              onPublish={onComplete}
               onBack={() => goToStep(additionalStepIndex)}
               onCancel={onCancel}
               actionBarContainer={actionBarContainer}
               isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
+              layout={layout}
+              onBusyChange={onBusyChange}
             />
           )}
         </div>
@@ -333,7 +380,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
         ref={(node: HTMLDivElement | null) => {
           setActionBarContainer(node);
         }}
-        className='sticky bottom-[0px] padding-y-large bg-surface-0'
+        className='sticky bottom-[0px] padding-y-large bg-surface-0 [.studio-webview_&]:bg-[var(--studio-background-color)]'
         style={{ zIndex: 10 }}
       />
     </div>

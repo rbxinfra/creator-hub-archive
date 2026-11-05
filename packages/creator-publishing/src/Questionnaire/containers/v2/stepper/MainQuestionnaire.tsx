@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import type { Question, Section } from '../../../clients/experienceQuestionnaire';
@@ -31,6 +30,9 @@ import {
 import useQuestionnaireTraverser from '../../../utils/useQuestionnaireTraverser';
 import { validateQuestions, validateSections } from '../../../utils/validationHelpers';
 import QuestionnaireQuestionContainer from '../../QuestionnaireQuestionContainer';
+import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
+import StepActionBarPortal from './StepActionBarPortal';
+import StepLoadFallback from './StepLoadFallback';
 
 interface MainQuestionnaireProps {
   attemptId: string;
@@ -44,6 +46,8 @@ interface MainQuestionnaireProps {
   onActiveSectionChange?: (sectionId: string | null) => void;
   onViolation?: (isViolating: boolean, violatedIds?: Set<string>) => void;
   actionBarContainer?: HTMLElement | null;
+  layout?: TQuestionnaireStepperLayout;
+  telemetryParameters?: Readonly<Record<string, string>>;
 }
 
 const noop = () => {};
@@ -87,7 +91,10 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   onActiveSectionChange,
   onViolation,
   actionBarContainer,
+  layout = 'Page',
+  telemetryParameters,
 }) => {
+  const isEmbedded = layout === 'Embedded';
   const { translate } = useTranslation();
   const { showToastUserError } = useQuestionnaireToast();
   const [errors, setErrors] = useState<QuestionnaireResponseErrors>({});
@@ -106,6 +113,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     locale,
     questionnaireId,
     universeId,
+    parameters: telemetryParameters,
   });
 
   const { data: questionnaireData, isLoading: isQuestionnaireLoading } = useQuestionnaire(
@@ -117,6 +125,8 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     data: answersData,
     isLoading: isAnswersLoading,
     isFetching: isAnswersFetching,
+    isError: isAnswersError,
+    refetch: refetchAnswers,
   } = useAnswers(universeId);
   const { mutateAsync: saveAnswers } = useSaveAnswers(universeId);
   const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId);
@@ -328,6 +338,10 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     onViolation,
   ]);
 
+  const handleRetryAnswers = useCallback(() => {
+    void refetchAnswers();
+  }, [refetchAnswers]);
+
   const initialQuestion = appTypeQuestion;
   const hasAnsweredInitialQuestion = initialQuestion
     ? pendingAnswers.some((a) => a.questionId === initialQuestion.id)
@@ -367,38 +381,85 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   };
   const saveStatusLabel = getSaveStatusLabel();
 
-  const renderActionBar = (actions: React.ReactNode) => {
-    if (!actionBarContainer) {
-      return null;
-    }
-    return createPortal(
-      <div className='flex justify-between items-center gap-medium padding-top-medium'>
-        <div className='flex items-center gap-medium'>
-          <Button variant='Utility' size='Medium' onClick={onCancel}>
-            {translate('Button.Cancel')}
-          </Button>
-          {saveStatusLabel && (
-            <span className='flex items-center gap-xsmall text-body-small content-muted'>
-              {saveStatus === 'saved' && <Icon name='icon-regular-check' size='Small' />}
-              <span>{saveStatusLabel}</span>
-            </span>
-          )}
-        </div>
-        <div className='flex gap-small'>{actions}</div>
-      </div>,
-      actionBarContainer,
-    );
-  };
+  const actionBarStatus = (
+    <div className='flex items-center gap-medium'>
+      <Button variant='Utility' size='Medium' onClick={onCancel}>
+        {translate('Button.Cancel')}
+      </Button>
+      {saveStatusLabel && (
+        <span className='flex items-center gap-xsmall text-body-small content-muted'>
+          {saveStatus === 'saved' && <Icon name='icon-regular-check' size='Small' />}
+          <span>{saveStatusLabel}</span>
+        </span>
+      )}
+    </div>
+  );
 
   const isWaitingForAnswers = isAnswersLoading || (saveStatus === null && isAnswersFetching);
-  if (
+  const isLoadingStep =
     isQuestionnaireLoading ||
     isWaitingForAnswers ||
     !questionnaireData ||
-    !remainingSectionsQuestionnaire
-  ) {
+    !remainingSectionsQuestionnaire;
+  // Without saved answers the form would start blank and autosave over the draft.
+  const hasAnswersLoadFailure = answersData === undefined && isAnswersError;
+  if (isEmbedded && (hasAnswersLoadFailure || isLoadingStep)) {
+    return (
+      <StepLoadFallback
+        isLoading={!hasAnswersLoadFailure || isAnswersFetching}
+        onRetry={handleRetryAnswers}
+        onBack={onBack}
+        onCancel={onCancel}
+        actionBarContainer={actionBarContainer}
+      />
+    );
+  }
+  if (isLoadingStep) {
     return <PageLoading />;
   }
+
+  const appTypeActionBar = (
+    <StepActionBarPortal container={actionBarContainer}>
+      <div className='flex justify-between items-center gap-medium padding-top-medium'>
+        {actionBarStatus}
+        <div className='flex gap-small'>
+          {/* Embedded hosts leave the first step through Back; the page keeps Cancel only. */}
+          {isEmbedded && (
+            <Button variant='Utility' size='Medium' onClick={onBack}>
+              {translate('Button.Back')}
+            </Button>
+          )}
+          <Button
+            variant='Emphasis'
+            size='Medium'
+            onClick={onNext}
+            isDisabled={!hasAnsweredInitialQuestion || isSaving || isAppTypeViolative}>
+            {translate('Button.Continue')}
+          </Button>
+        </div>
+      </div>
+    </StepActionBarPortal>
+  );
+  const contentActionBar = (
+    <StepActionBarPortal container={actionBarContainer}>
+      <div className='flex justify-between items-center gap-medium padding-top-medium'>
+        {actionBarStatus}
+        <div className='flex gap-small'>
+          <Button variant='Utility' size='Medium' onClick={onBack}>
+            {translate('Button.Back')}
+          </Button>
+          <Button
+            variant='Emphasis'
+            size='Medium'
+            onClick={handleSubmit}
+            isDisabled={!isMainQuestionnaireComplete || isSaving}
+            isLoading={isSaving}>
+            {translate('Button.Continue')}
+          </Button>
+        </div>
+      </div>
+    </StepActionBarPortal>
+  );
 
   return (
     <div className='flex flex-col gap-xxlarge width-full'>
@@ -446,17 +507,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
               await handleSave(newAnswers);
             }}
           />
-          <span className='[display:contents]'>
-            {renderActionBar(
-              <Button
-                variant='Emphasis'
-                size='Medium'
-                onClick={onNext}
-                isDisabled={!hasAnsweredInitialQuestion || isSaving || isAppTypeViolative}>
-                {translate('Button.Continue')}
-              </Button>,
-            )}
-          </span>
+          {appTypeActionBar}
         </>
       )}
 
@@ -483,23 +534,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
               violatedSectionIds={violatedSectionIds}
             />
           </QuestionnaireTelemetryProvider>
-          <span className='[display:contents]'>
-            {renderActionBar(
-              <>
-                <Button variant='Utility' size='Medium' onClick={onBack}>
-                  {translate('Button.Back')}
-                </Button>
-                <Button
-                  variant='Emphasis'
-                  size='Medium'
-                  onClick={handleSubmit}
-                  isDisabled={!isMainQuestionnaireComplete || isSaving}
-                  isLoading={isSaving}>
-                  {translate('Button.Continue')}
-                </Button>
-              </>,
-            )}
-          </span>
+          {contentActionBar}
         </>
       )}
     </div>

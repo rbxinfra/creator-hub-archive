@@ -13,6 +13,8 @@ interface UseQuestionnaireFunnelAttemptOptions {
   locale: string | null;
   questionnaireId: string | undefined;
   universeId: number;
+  /** Extra event parameters for the attempt's started and completed events. */
+  parameters?: Readonly<Record<string, string>>;
 }
 
 interface StartAttemptOptions {
@@ -31,6 +33,7 @@ const useQuestionnaireFunnelAttempt = ({
   locale,
   questionnaireId,
   universeId,
+  parameters,
 }: UseQuestionnaireFunnelAttemptOptions): UseQuestionnaireFunnelAttemptResult => {
   const unifiedLogger = useQuestionnaireTelemetryLogger();
   const [attemptId, setAttemptId] = useState('');
@@ -52,11 +55,12 @@ const useQuestionnaireFunnelAttempt = ({
         locale,
         questionnaireId,
         universeId,
+        parameters,
       });
       options?.onStarted?.();
       return true;
     },
-    [explicitEntryPoint, locale, questionnaireId, unifiedLogger, universeId],
+    [explicitEntryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId],
   );
 
   const completeAttempt = useCallback(() => {
@@ -67,11 +71,12 @@ const useQuestionnaireFunnelAttempt = ({
         locale,
         questionnaireId,
         universeId,
+        parameters,
       });
       clearQuestionnaireAttemptId(universeId, questionnaireId);
     }
     setAttemptId('');
-  }, [attemptId, entryPoint, locale, questionnaireId, unifiedLogger, universeId]);
+  }, [attemptId, entryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId]);
 
   return { attemptId, completeAttempt, entryPoint, startAttempt };
 };

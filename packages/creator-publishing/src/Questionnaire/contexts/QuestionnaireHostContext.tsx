@@ -32,6 +32,8 @@ export type QuestionnaireNotificationHandler = (notification: QuestionnaireNotif
 
 export type QuestionnaireQuestionPromptTypography = 'BodySmall' | 'BodyMedium' | 'BodyLarge';
 
+export type QuestionnaireSurface = 'creatorHub' | 'studio';
+
 export interface QuestionnaireHostContextValue {
   /** DOM id of the host scroll container, used for scroll-to-top. */
   scrollContainerId: string;
@@ -57,6 +59,8 @@ export interface QuestionnaireHostContextValue {
   };
   /** Displays translated questionnaire feedback using the host application's notification UI. */
   onNotify?: QuestionnaireNotificationHandler;
+  /** Host app reported as `surface` on publishing questionnaire telemetry; omitted when unset. */
+  surface?: QuestionnaireSurface;
 }
 
 const ignoreNotification: QuestionnaireNotificationHandler = () => undefined;
@@ -98,6 +102,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
   questionnaireTypography,
   questionnaireStepper,
   onNotify = DEFAULT_HOST_VALUE.onNotify,
+  surface,
 }) => {
   const value = useMemo<QuestionnaireHostContextValue>(
     () => ({
@@ -105,6 +110,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       isHostReady,
       startOnQuestionnaire,
       onNotify,
+      surface,
       questionnaireVersion: {
         ...DEFAULT_HOST_VALUE.questionnaireVersion,
         ...questionnaireVersion,
@@ -123,6 +129,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       isHostReady,
       startOnQuestionnaire,
       onNotify,
+      surface,
       questionnaireVersion,
       questionnaireTypography,
       questionnaireStepper,

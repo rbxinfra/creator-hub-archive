@@ -12,6 +12,8 @@ interface UseQuestionnaireTelemetryOptions {
   locale: string | null;
   questionnaireId?: string;
   universeId: number;
+  /** Extra event parameters for section and question views. */
+  parameters?: Readonly<Record<string, string>>;
 }
 
 const useQuestionnaireTelemetry = ({
@@ -20,6 +22,7 @@ const useQuestionnaireTelemetry = ({
   locale,
   questionnaireId,
   universeId,
+  parameters,
 }: UseQuestionnaireTelemetryOptions): QuestionnaireTelemetryContextValue => {
   const unifiedLogger = useQuestionnaireTelemetryLogger();
 
@@ -32,12 +35,12 @@ const useQuestionnaireTelemetry = ({
       }
       logQuestionnaireSectionViewed(
         unifiedLogger,
-        { attemptId, entryPoint, locale, questionnaireId, universeId },
+        { attemptId, entryPoint, locale, questionnaireId, universeId, parameters },
         sectionId,
         timing,
       );
     },
-    [attemptId, entryPoint, locale, questionnaireId, unifiedLogger, universeId],
+    [attemptId, entryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId],
   );
 
   const onQuestionViewed = useCallback<
@@ -49,12 +52,12 @@ const useQuestionnaireTelemetry = ({
       }
       logQuestionnaireQuestionViewed(
         unifiedLogger,
-        { attemptId, entryPoint, locale, questionnaireId, universeId },
+        { attemptId, entryPoint, locale, questionnaireId, universeId, parameters },
         questionId,
         timing,
       );
     },
-    [attemptId, entryPoint, locale, questionnaireId, unifiedLogger, universeId],
+    [attemptId, entryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId],
   );
 
   return useMemo(

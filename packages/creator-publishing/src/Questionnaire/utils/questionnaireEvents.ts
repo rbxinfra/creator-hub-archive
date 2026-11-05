@@ -19,6 +19,8 @@ export interface QuestionnaireEventContext {
   locale: string | null;
   questionnaireId: string;
   universeId: number;
+  /** Host-supplied parameters added to every event; they cannot replace the shared ones. */
+  parameters?: Readonly<Record<string, string>>;
 }
 
 export interface QuestionnaireViewTiming {
@@ -96,6 +98,7 @@ const getCommonParameters = (
   context: QuestionnaireEventContext,
   clientTimestamp: string,
 ): Record<string, string> => ({
+  ...context.parameters,
   attempt_id: context.attemptId,
   entry_point: context.entryPoint,
   event_timestamp: clientTimestamp,

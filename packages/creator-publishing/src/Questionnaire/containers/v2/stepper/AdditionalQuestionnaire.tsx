@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import QuestionnaireAccordions from '../../../components/QuestionnaireAccordions';
@@ -21,6 +20,9 @@ import {
   useSaveAnswers,
   useSubmitAnswersV2,
 } from '../../../utils/queries';
+import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
+import StepActionBarPortal from './StepActionBarPortal';
+import StepLoadFallback from './StepLoadFallback';
 
 interface AdditionalQuestionnaireProps {
   attemptId: string;
@@ -31,9 +33,15 @@ interface AdditionalQuestionnaireProps {
   onCancel: () => void;
   onViolation?: (isViolating: boolean, violatedIds?: Set<string>) => void;
   actionBarContainer?: HTMLElement | null;
+  layout?: TQuestionnaireStepperLayout;
+  telemetryParameters?: Readonly<Record<string, string>>;
 }
 
 const noop = () => {};
+
+// The questionnaire is unavailable (409) until the main submission registers, so retry briefly.
+const UNAVAILABLE_RETRY_DELAY_MS = 1000;
+const UNAVAILABLE_MAX_RETRIES = 3;
 
 const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> = ({
   attemptId,
@@ -44,7 +52,10 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   onCancel,
   onViolation,
   actionBarContainer,
+  layout = 'Page',
+  telemetryParameters,
 }) => {
+  const isEmbedded = layout === 'Embedded';
   const { locale } = useLocalization();
   const { translate } = useTranslation();
   const { showToastUserError } = useQuestionnaireToast();
@@ -57,11 +68,13 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   const { data: questionnaireIdData } = useLatestQuestionnaireId(universeId);
   const questionnaireId = questionnaireIdData?.questionnaireId;
 
-  const { data: questionnaireData, isLoading: isQuestionnaireLoading } = useAdditionalQuestionnaire(
-    questionnaireId,
-    universeId,
-    locale,
-  );
+  const {
+    data: questionnaireData,
+    isLoading: isQuestionnaireLoading,
+    isFetching: isQuestionnaireFetching,
+    isError: isQuestionnaireError,
+    refetch: refetchQuestionnaire,
+  } = useAdditionalQuestionnaire(questionnaireId, universeId, locale);
   const additionalQuestionnaireId = questionnaireData?.id;
   const telemetry = useQuestionnaireTelemetry({
     attemptId,
@@ -69,13 +82,29 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     locale,
     questionnaireId: additionalQuestionnaireId,
     universeId,
+    parameters: telemetryParameters,
   });
 
   const {
     data: savedAnswersData,
     isLoading: isSavedAnswersLoading,
     isFetching: isSavedAnswersFetching,
+    isError: isSavedAnswersError,
+    refetch: refetchSavedAnswers,
   } = useAdditionalQuestionnaireAnswers(questionnaireId, universeId);
+
+  const [unavailableRetryCount, setUnavailableRetryCount] = useState(0);
+  const isUnavailable = questionnaireData === null && !isQuestionnaireFetching;
+  useEffect(() => {
+    if (!isEmbedded || !isUnavailable || unavailableRetryCount >= UNAVAILABLE_MAX_RETRIES) {
+      return undefined;
+    }
+    const timeoutId = window.setTimeout(() => {
+      setUnavailableRetryCount((count) => count + 1);
+      void refetchQuestionnaire();
+    }, UNAVAILABLE_RETRY_DELAY_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [isEmbedded, isUnavailable, refetchQuestionnaire, unavailableRetryCount]);
 
   const { mutateAsync: saveAnswers } = useSaveAnswers(universeId);
   const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId);
@@ -195,18 +224,48 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
 
   const totalSectionsCount = questionnaireData?.sections.length ?? 0;
 
+  const handleRetryLoad = useCallback(() => {
+    setUnavailableRetryCount(0);
+    if (!questionnaireData) {
+      void refetchQuestionnaire();
+    }
+    if (isSavedAnswersError) {
+      void refetchSavedAnswers();
+    }
+  }, [isSavedAnswersError, questionnaireData, refetchQuestionnaire, refetchSavedAnswers]);
+
   const isWaitingForSavedAnswers =
     isSavedAnswersLoading || (saveStatus === null && isSavedAnswersFetching);
-  if (isQuestionnaireLoading || isWaitingForSavedAnswers || !questionnaireData) {
+  const isLoadingStep = isQuestionnaireLoading || isWaitingForSavedAnswers || !questionnaireData;
+  // Show a failure rather than a blank form that would autosave over the draft.
+  const hasLoadFailure =
+    (isQuestionnaireError && !questionnaireData) ||
+    (isUnavailable && unavailableRetryCount >= UNAVAILABLE_MAX_RETRIES) ||
+    (isSavedAnswersError && savedAnswersData === undefined);
+  if (isEmbedded && (hasLoadFailure || isLoadingStep)) {
+    return (
+      <StepLoadFallback
+        isLoading={!hasLoadFailure || isQuestionnaireFetching || isSavedAnswersFetching}
+        onRetry={handleRetryLoad}
+        onBack={onBack}
+        onCancel={onCancel}
+        actionBarContainer={actionBarContainer}
+      />
+    );
+  }
+  if (isLoadingStep) {
     return <PageLoading />;
   }
 
+  const sectionsCompletedText = translate('Progress.SectionsCompleted', {
+    completed: completedSectionsCount.toString(),
+    total: totalSectionsCount.toString(),
+  });
+
   return (
     <div className='flex flex-col gap-xxlarge width-full'>
-      {translate('Progress.SectionsCompleted', {
-        completed: completedSectionsCount.toString(),
-        total: totalSectionsCount.toString(),
-      })}
+      {/* The string can be missing; an empty span would still add a gap. */}
+      {sectionsCompletedText !== '' && <span>{sectionsCompletedText}</span>}
       <QuestionnaireTelemetryProvider value={telemetry}>
         <QuestionnaireAccordions
           questionnaire={questionnaireData}
@@ -221,46 +280,42 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
           violatedSectionIds={violatedSectionIds}
         />
       </QuestionnaireTelemetryProvider>
-      {actionBarContainer &&
-        createPortal(
-          <div className='flex justify-between items-center gap-medium padding-top-medium'>
-            <div className='flex items-center gap-medium'>
-              <Button variant='Utility' size='Medium' onClick={onCancel}>
-                {translate('Button.Cancel')}
-              </Button>
-              {isSaving && (
-                <span className='text-body-small content-muted'>
-                  {translate('Progress.Saving')}
-                </span>
-              )}
-              {!isSaving && saveStatus === 'saved' && (
-                <span className='flex items-center gap-xsmall text-body-small content-muted'>
-                  <Icon name='icon-regular-check' size='Small' />
-                  {translate('Label.Saved')}
-                </span>
-              )}
-              {!isSaving && saveStatus === 'unsaved' && (
-                <span className='text-body-small content-muted'>
-                  {translate('Label.UnsavedChanges')}
-                </span>
-              )}
-            </div>
-            <div className='flex gap-small'>
-              <Button variant='Utility' size='Medium' onClick={onBack}>
-                {translate('Button.Back')}
-              </Button>
-              <Button
-                variant='Emphasis'
-                size='Medium'
-                onClick={handleSubmit}
-                isDisabled={!isAdditionalQuestionnaireComplete || isSaving}
-                isLoading={isSaving}>
-                {translate('Button.Continue')}
-              </Button>
-            </div>
-          </div>,
-          actionBarContainer,
-        )}
+      <StepActionBarPortal container={actionBarContainer}>
+        <div className='flex justify-between items-center gap-medium padding-top-medium'>
+          <div className='flex items-center gap-medium'>
+            <Button variant='Utility' size='Medium' onClick={onCancel}>
+              {translate('Button.Cancel')}
+            </Button>
+            {isSaving && (
+              <span className='text-body-small content-muted'>{translate('Progress.Saving')}</span>
+            )}
+            {!isSaving && saveStatus === 'saved' && (
+              <span className='flex items-center gap-xsmall text-body-small content-muted'>
+                <Icon name='icon-regular-check' size='Small' />
+                <span>{translate('Label.Saved')}</span>
+              </span>
+            )}
+            {!isSaving && saveStatus === 'unsaved' && (
+              <span className='text-body-small content-muted'>
+                {translate('Label.UnsavedChanges')}
+              </span>
+            )}
+          </div>
+          <div className='flex gap-small'>
+            <Button variant='Utility' size='Medium' onClick={onBack}>
+              {translate('Button.Back')}
+            </Button>
+            <Button
+              variant='Emphasis'
+              size='Medium'
+              onClick={handleSubmit}
+              isDisabled={!isAdditionalQuestionnaireComplete || isSaving}
+              isLoading={isSaving}>
+              {translate('Button.Continue')}
+            </Button>
+          </div>
+        </div>
+      </StepActionBarPortal>
     </div>
   );
 };
