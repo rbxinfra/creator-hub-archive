@@ -16,6 +16,7 @@ import type {
   EntityReference,
   FiatTransactionDetail,
   FiatTransactionSummary,
+  MoneyAmount,
   PayoutRateCategoryEarnings,
   ThumbnailReference,
   VirtualTransactionDetail,
@@ -24,6 +25,7 @@ import type {
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   FiatAmountBreakdown,
+  FiatPurchaseBreakdown,
   FiatTransaction,
   PayoutRateEarnings,
   TransactionAmount,
@@ -32,6 +34,7 @@ import type {
   VirtualTransaction,
   WalletPayoutEarnings,
 } from '../types';
+import { compareDecimalMagnitudes, subtractDecimalMagnitudes } from './transactionFilters';
 import { parseThumbnailTargetId } from './transactionThumbnails';
 
 const DecimalPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
@@ -211,6 +214,35 @@ export const mapVirtualTransactionDetail = (
   };
 };
 
+const PurchaseMovementTypes: readonly FiatMovementType[] = [
+  FiatMovementType.RobuxPurchase,
+  FiatMovementType.AdPurchase,
+];
+
+// The amount already includes the tax, so a tax in another currency or larger than the amount is unusable.
+// THS sends a zero tax for an untaxed purchase, which would only repeat the total.
+const mapPurchaseBreakdown = (
+  movementType: FiatMovementType,
+  salesTax: MoneyAmount | null | undefined,
+  amount: TransactionAmount,
+): FiatPurchaseBreakdown | undefined => {
+  if (!PurchaseMovementTypes.includes(movementType)) {
+    return undefined;
+  }
+  const tax = mapAmount(salesTax?.value, salesTax?.currency, false);
+  if (
+    tax?.direction !== 'credit' ||
+    tax.currency !== amount.currency ||
+    compareDecimalMagnitudes(tax.magnitude, '0') !== 1
+  ) {
+    return undefined;
+  }
+  const subtotalMagnitude = subtractDecimalMagnitudes(amount.magnitude, tax.magnitude);
+  return subtotalMagnitude === null
+    ? undefined
+    : { subtotalMagnitude, taxMagnitude: tax.magnitude, currency: amount.currency };
+};
+
 export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTransaction | null => {
   const { transactionId, issuedAt, status, movementType } = transaction;
   if (
@@ -235,6 +267,8 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
   }
 
   const itemType = transaction.itemType ?? undefined;
+  const productName = transaction.productName?.trim();
+  const purchaseBreakdown = mapPurchaseBreakdown(movementType, transaction.salesTax, amount);
   return {
     id: transactionId,
     issuedAt: issuedAt.toISOString(),
@@ -245,6 +279,8 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
     status,
     amount,
     ...(relatedCount !== undefined ? { relatedVirtualTransactionCount: relatedCount } : {}),
+    ...(productName ? { productName } : {}),
+    ...(purchaseBreakdown ? { purchaseBreakdown } : {}),
   };
 };
 
@@ -308,6 +344,8 @@ const PayoutRateCategories: Partial<Record<PayoutRateCategory, PayoutRateEarning
   [PayoutRateCategory.StandardRate]: 'standardRate',
 };
 const PayoutRateCategoryOrder: readonly PayoutRateEarnings['category'][] = ['o18', 'standardRate'];
+const payoutRateRank = ({ category }: PayoutRateEarnings) =>
+  PayoutRateCategoryOrder.indexOf(category);
 
 const mapRobuxMagnitude = (value: string | null | undefined): string | null => {
   const amount = mapAmount(value ?? undefined, 'Robux', true);
@@ -357,7 +395,6 @@ export const mapWalletPayoutEarnings = (
   if (totalRobuxMagnitude === null || categories.length !== summary.categories.length) {
     return null;
   }
-  const rank = ({ category }: PayoutRateEarnings) => PayoutRateCategoryOrder.indexOf(category);
-  categories.sort((a, b) => rank(a) - rank(b));
+  categories.sort((a, b) => payoutRateRank(a) - payoutRateRank(b));
   return { totalRobuxMagnitude, categories };
 };

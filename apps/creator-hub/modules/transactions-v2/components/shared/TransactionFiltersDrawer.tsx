@@ -310,7 +310,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
   const earningsSources = useController({ control, name: 'earningsSources' });
   const virtualTransactionTypes = useController({ control, name: 'virtualTransactionTypes' });
   const virtualRefunds = useController({ control, name: 'virtualRefunds' });
-  const fiatAdSpending = useController({ control, name: 'fiatAdSpending' });
   const statuses = useController({ control, name: config.statusField });
   const amountRangeKeys = useController({ control, name: 'amountRangeKeys' });
   const hasDraftFilters =
@@ -323,7 +322,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
     earningsSources.field.value.length > 0 ||
     virtualTransactionTypes.field.value.length > 0 ||
     virtualRefunds.field.value ||
-    fiatAdSpending.field.value ||
     statuses.field.value.length > 0 ||
     amountRangeKeys.field.value.length > 0;
 
@@ -372,8 +370,8 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
     [setValue],
   );
   const flagFields = useMemo(
-    () => ({ virtualRefunds: virtualRefunds.field, fiatAdSpending: fiatAdSpending.field }),
-    [fiatAdSpending.field, virtualRefunds.field],
+    () => ({ virtualRefunds: virtualRefunds.field }),
+    [virtualRefunds.field],
   );
   const isTypeSelected = useCallback(
     (option: TransactionTypeFilterOption): boolean => {
@@ -424,10 +422,8 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
     earningsSources.field.onChange([]);
     virtualTransactionTypes.field.onChange([]);
     virtualRefunds.field.onChange(false);
-    fiatAdSpending.field.onChange(false);
   }, [
     earningsSources.field,
-    fiatAdSpending.field,
     fiatMovementTypes.field,
     virtualRefunds.field,
     virtualTransactionTypes.field,
@@ -604,8 +600,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                     fiatMovementTypes.field.value.length === 0 &&
                     earningsSources.field.value.length === 0 &&
                     virtualTransactionTypes.field.value.length === 0 &&
-                    !virtualRefunds.field.value &&
-                    !fiatAdSpending.field.value
+                    !virtualRefunds.field.value
                   }
                   onCheckedChange={clearTypes}
                 />

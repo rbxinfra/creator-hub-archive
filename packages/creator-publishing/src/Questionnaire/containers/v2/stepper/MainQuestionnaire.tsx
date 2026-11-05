@@ -10,6 +10,7 @@ import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import { QuestionnaireTelemetryProvider } from '../../../contexts/QuestionnaireTelemetryContext';
 import useQuestionnaireTelemetry from '../../../hooks/useQuestionnaireTelemetry';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
+import useStepAnswerSave from '../../../hooks/useStepAnswerSave';
 import useTimedQuestionnaireView from '../../../hooks/useTimedQuestionnaireView';
 import networkRequestManager from '../../../implementations/QuestionnaireNetworkRequestManager';
 import type {
@@ -24,7 +25,6 @@ import {
   useLatestQuestionnaireId,
   useQuestionnaire,
   useAnswers,
-  useSaveAnswers,
   useSubmitAnswersV2,
 } from '../../../utils/queries';
 import useQuestionnaireTraverser from '../../../utils/useQuestionnaireTraverser';
@@ -45,6 +45,7 @@ interface MainQuestionnaireProps {
   onBack: () => void;
   onCancel: () => void;
   onComplete: (questionnaireId: string) => void;
+  /** `true` as a save or the submit starts, `false` as it settles; calls can overlap. */
   onBusyChange?: (isBusy: boolean) => void;
   /** Called when the step's content, not its loading or failure view, shows. */
   onContentShown?: () => void;
@@ -105,8 +106,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   const { translate } = useTranslation();
   const { showToastUserError } = useQuestionnaireToast();
   const [errors, setErrors] = useState<QuestionnaireResponseErrors>({});
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingAnswers, setPendingAnswers] = useState<ValidatedAnswer[]>([]);
   const [violatedSectionIds, setViolatedSectionIds] = useState<Set<string>>(new Set());
 
@@ -135,7 +135,14 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     isError: isAnswersError,
     refetch: refetchAnswers,
   } = useAnswers(universeId);
-  const { mutateAsync: saveAnswers } = useSaveAnswers(universeId);
+  const { handleSave, isAutosaving, saveStatus, setSaveStatus } = useStepAnswerSave({
+    universeId,
+    questionnaireId,
+    pendingAnswers,
+    isEmbedded,
+    onBusyChange,
+  });
+  const isSaving = isAutosaving || isSubmitting;
   const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId);
   const { traverseQuestionsForQuestionIds, traverseSectionsForQuestionIds } =
     useQuestionnaireTraverser();
@@ -272,35 +279,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
         setErrors(errorsCopy);
       }
     },
-    [errors],
-  );
-
-  const handleSave = useCallback(
-    async (answersToSave?: ValidatedAnswer[]): Promise<boolean> => {
-      if (!questionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
-        );
-        return false;
-      }
-
-      try {
-        setIsSaving(true);
-        await saveAnswers({
-          questionnaireId,
-          answers: answersToSave ?? pendingAnswers,
-        });
-        setSaveStatus('saved');
-        return true;
-      } catch (e) {
-        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
-        return false;
-      } finally {
-        setIsSaving(false);
-      }
-    },
-    [questionnaireId, showToastUserError, saveAnswers, pendingAnswers],
+    [errors, setSaveStatus],
   );
 
   const handleSubmit = useCallback(async () => {
@@ -313,7 +292,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     }
 
     try {
-      setIsSaving(true);
+      setIsSubmitting(true);
       onBusyChange?.(true);
       const response = await submitAnswers({ questionnaireId, answers: pendingAnswers });
 
@@ -334,7 +313,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     } catch (e) {
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
-      setIsSaving(false);
+      setIsSubmitting(false);
       onBusyChange?.(false);
     }
   }, [
@@ -436,11 +415,13 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   }
 
   const footerSaveStatus = isSaving ? 'saving' : saveStatus;
+  // Leaving mid-save would let a revisit load stale answers and save alongside this step.
   const appTypeActionBar = isEmbedded ? (
     <StepActionBarPortal container={actionBarContainer}>
       <QuestionnaireStepFooter
         onCancel={onCancel}
         onBack={onBack}
+        isBackDisabled={isAutosaving}
         saveStatus={footerSaveStatus}
         primaryAction={{
           label: translate('Button.Continue'),
@@ -470,6 +451,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
       <QuestionnaireStepFooter
         onCancel={onCancel}
         onBack={onBack}
+        isBackDisabled={isAutosaving}
         progress={{ completed: completedSectionsCount, total: totalSectionsCount }}
         saveStatus={footerSaveStatus}
         primaryAction={{
@@ -502,7 +484,8 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   );
 
   return (
-    <div className='flex flex-col gap-xxlarge width-full'>
+    // The submit sends the answers as they were, so they can't change until it settles.
+    <div className='flex flex-col gap-xxlarge width-full' inert={isEmbedded && isSubmitting}>
       {isStep0 && initialQuestion && (
         <>
           <QuestionnaireQuestionContainer

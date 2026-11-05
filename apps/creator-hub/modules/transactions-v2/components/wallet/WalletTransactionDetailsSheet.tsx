@@ -444,6 +444,17 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               />
             )}
           </TransactionDetailRow>
+          {transaction.productName && (
+            <TransactionDetailRow
+              labelTone='default'
+              label={tPendingTranslation(
+                'Description',
+                'Label for the product bought with a wallet purchase, such as a Robux package',
+                translationKey('Label.WalletPurchaseDescription', TranslationNamespace.Wallet),
+              )}>
+              <span className='text-truncate-end'>{transaction.productName}</span>
+            </TransactionDetailRow>
+          )}
           <TransactionDetailRow
             labelTone='default'
             label={tPendingTranslation(
@@ -604,6 +615,53 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               {formatFixedPointCurrencyMagnitude(
                 transaction.amountBreakdown.netMagnitude,
                 transaction.amountBreakdown.currency,
+                activeLocale,
+              )}
+            </TransactionDetailRow>
+          </div>
+        </TransactionDetailsSection>
+      )}
+      {transaction.purchaseBreakdown && (
+        <TransactionDetailsSection
+          heading={tPendingTranslation(
+            'Summary',
+            "Heading for the card showing a wallet purchase's subtotal, sales tax, and total",
+            translationKey('Heading.WalletPurchaseSummary', TranslationNamespace.Wallet),
+          )}>
+          <div>
+            <TransactionDetailRow
+              label={tPendingTranslation(
+                'Subtotal',
+                "Label for a wallet purchase's price before sales tax",
+                translationKey('Label.WalletPurchaseSubtotal', TranslationNamespace.Wallet),
+              )}>
+              {formatFixedPointCurrencyMagnitude(
+                transaction.purchaseBreakdown.subtotalMagnitude,
+                transaction.purchaseBreakdown.currency,
+                activeLocale,
+              )}
+            </TransactionDetailRow>
+            <TransactionDetailRow
+              label={tPendingTranslation(
+                'Sales tax',
+                'Label for the sales tax added to a wallet purchase',
+                translationKey('Label.WalletSalesTax', TranslationNamespace.Wallet),
+              )}>
+              {`+ ${formatFixedPointCurrencyMagnitude(
+                transaction.purchaseBreakdown.taxMagnitude,
+                transaction.purchaseBreakdown.currency,
+                activeLocale,
+              )}`}
+            </TransactionDetailRow>
+            <TransactionDetailRow
+              label={tPendingTranslation(
+                'Total',
+                "Label for a wallet purchase's price including sales tax",
+                translationKey('Label.WalletPurchaseTotal', TranslationNamespace.Wallet),
+              )}>
+              {formatFixedPointCurrencyMagnitude(
+                transaction.amount.magnitude,
+                transaction.purchaseBreakdown.currency,
                 activeLocale,
               )}
             </TransactionDetailRow>

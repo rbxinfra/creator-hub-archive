@@ -64,7 +64,7 @@ interface QuestionnaireStepperV2Props {
   layout?: TQuestionnaireStepperLayout;
   /** Called by Back on the first step; defaults to `onCancel`. */
   onBackFromFirstStep?: () => void;
-  /** Reports whether a step's submit or publish is in flight. */
+  /** Reports whether a step's save, submit or publish is in flight. */
   onBusyChange?: (isBusy: boolean) => void;
   /** Extra parameters for the steps' section and question view events. */
   telemetryParameters?: Readonly<Record<string, string>>;
@@ -76,7 +76,10 @@ interface QuestionnaireStepperV2Props {
   gameDetails?: TPublishingQuestionnaireGameDetails;
   submitAction?: 'Publish' | 'Submit';
   canSkipAgeVerification?: boolean;
-  /** Set while the host hides the steps, which reports the guidance panel closed. `Embedded` only. */
+  /**
+   * Set while the host hides the steps: the guidance panel reports closed, and a step that completes
+   * doesn't advance, so the host can show it again. `Embedded` only.
+   */
   isHidden?: boolean;
 }
 
@@ -184,6 +187,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const [warningDismissed, setWarningDismissed] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const scrollBodyRef = useRef<HTMLDivElement>(null);
+  // Steps' saves, submits and publishes in flight; they can overlap.
   const busyStepCountRef = useRef(0);
   const [isStepBusy, setIsStepBusy] = useState(false);
   // Changes on every step change, so each visit can tell itself apart from later ones.
@@ -393,34 +397,39 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     () => !isEmbedded || navigationIdRef.current === navigationId,
     [isEmbedded, navigationId],
   );
+  const isHiddenRef = useRef(isHidden);
+  useEffect(() => {
+    isHiddenRef.current = isHidden;
+  }, [isHidden]);
+  const canAdvance = useCallback(() => isVisitCurrent() && !isHiddenRef.current, [isVisitCurrent]);
 
   const handleMainQuestionnaireComplete = useCallback(
     (id: string) => {
-      if (!isVisitCurrent()) {
+      if (!canAdvance()) {
         return;
       }
       setMainQuestionnaireId(id);
       goToStep('robloxQuestions');
     },
-    [goToStep, isVisitCurrent],
+    [canAdvance, goToStep],
   );
 
   const handleGameDetailsComplete = useCallback(() => {
-    if (!isVisitCurrent()) {
+    if (!canAdvance()) {
       return;
     }
     goToStep(stepKeys[activeStepIndex + 1]);
-  }, [activeStepIndex, goToStep, isVisitCurrent, stepKeys]);
+  }, [activeStepIndex, canAdvance, goToStep, stepKeys]);
 
   const handleAdditionalQuestionnaireComplete = useCallback(
     (id: string) => {
-      if (!isVisitCurrent()) {
+      if (!canAdvance()) {
         return;
       }
       setAdditionalQuestionnaireId(id);
       goToStep('preview');
     },
-    [goToStep, isVisitCurrent],
+    [canAdvance, goToStep],
   );
 
   const handleStepViolation = useCallback(
@@ -477,7 +486,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     }
   }, [questionnaireId, refetchQuestionnaire, refetchQuestionnaireId]);
 
-  // Only completed steps are clickable; none while a step submits or publishes.
+  // Only completed steps are clickable; none while a step saves, submits or publishes.
   const handleStepClick = useCallback(
     (index: number) => {
       if (!isStepBusy && index >= 0 && index < activeStepIndex) {

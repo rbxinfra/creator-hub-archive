@@ -74,13 +74,14 @@ export const useWalletFilterConfig = (): TransactionFiltersConfig => {
           label: earningsLabel(EarningsSource.GroupPayment),
         },
         {
-          field: 'flag',
-          value: 'fiatAdSpending',
-          label: tPendingTranslation(
-            'Ad spending',
-            'Wallet transaction type filter option for advertising spend',
-            translationKey('Type.AdSpending', TranslationNamespace.Wallet),
-          ),
+          field: 'fiatMovementTypes',
+          value: FiatMovementType.RobuxPurchase,
+          label: movementLabel(FiatMovementType.RobuxPurchase),
+        },
+        {
+          field: 'fiatMovementTypes',
+          value: FiatMovementType.AdPurchase,
+          label: movementLabel(FiatMovementType.AdPurchase),
         },
         {
           field: 'earningsSources',

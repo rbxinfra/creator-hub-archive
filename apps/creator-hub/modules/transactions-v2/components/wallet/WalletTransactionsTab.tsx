@@ -32,11 +32,7 @@ import {
   type TransactionSortOrder,
   type WalletFilterState,
 } from '../../types';
-import {
-  fiatFiltersMatchNothing,
-  hasActiveTransactionFilters,
-  sameSourceFilters,
-} from '../../utils/transactionFilters';
+import { hasActiveTransactionFilters, sameSourceFilters } from '../../utils/transactionFilters';
 import {
   mapFiatTransactionDetail,
   mapFiatTransactions,
@@ -123,8 +119,6 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DefaultPageSize);
   const enabled = active && holderId.length > 0;
-  const matchesNothing = fiatFiltersMatchNothing(filters);
-  const queryEnabled = enabled && !matchesNothing;
   const query = useMemo(
     () => buildFiatTransactionQuery(filters, dateRange, sortOrder, WalletAmountRanges),
     [dateRange, filters, sortOrder],
@@ -137,12 +131,12 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     }),
     [holderId, holderType, pageSize, query],
   );
-  const search = useInfiniteSearchFiatTransactions(searchParams, { enabled: queryEnabled });
+  const search = useInfiniteSearchFiatTransactions(searchParams, { enabled });
   const totalsParams = useMemo(
     () => ({ holderType, holderId, request: { query } }),
     [holderId, holderType, query],
   );
-  const totals = useFiatTransactionTotals(totalsParams, { enabled: queryEnabled });
+  const totals = useFiatTransactionTotals(totalsParams, { enabled });
   const exportMutation = useCreateTransactionExport();
   const detailParams = useMemo(
     () => ({
@@ -180,8 +174,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       (selectedTransaction.relatedVirtualTransactionCount ?? 0) > 0,
   });
   const transactions = useMemo(
-    () => (matchesNothing ? [] : mapFiatTransactions(search.data?.pages[page - 1]?.transactions)),
-    [matchesNothing, page, search.data?.pages],
+    () => mapFiatTransactions(search.data?.pages[page - 1]?.transactions),
+    [page, search.data?.pages],
   );
   const selectedDetail = useMemo(
     () => mapFiatTransactionDetail(detail.data) ?? selectedTransaction,
@@ -240,8 +234,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       ),
     [payoutSources.data?.pages],
   );
-  const hasNextPage =
-    !matchesNothing && (page < (search.data?.pages.length ?? 0) || search.hasNextPage);
+  const hasNextPage = page < (search.data?.pages.length ?? 0) || search.hasNextPage;
   const retryLabel = tPendingTranslation(
     'Try again',
     'Retry a wallet transaction request',
@@ -417,7 +410,6 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
             earningsSources: [],
             virtualTransactionTypes: [],
             virtualRefunds: false,
-            fiatAdSpending: false,
           }),
       });
     }
@@ -473,7 +465,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         }}
         onOpenFilters={() => setFiltersOpen(true)}
         onDownload={download}
-        isDownloadDisabled={!queryEnabled}
+        isDownloadDisabled={!enabled}
       />
       <AppliedFiltersChips chips={chips} />
       {totals.isError && (

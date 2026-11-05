@@ -71,6 +71,13 @@ export interface FiatAmountBreakdown {
   currency: string;
 }
 
+/** A wallet purchase's subtotal and sales tax. The transaction amount is their sum. */
+export interface FiatPurchaseBreakdown {
+  subtotalMagnitude: string;
+  taxMagnitude: string;
+  currency: string;
+}
+
 export interface FiatTransaction {
   id: string;
   issuedAt: string;
@@ -84,6 +91,10 @@ export interface FiatTransaction {
   relatedVirtualTransactionCount?: number;
   paidAt?: string;
   amountBreakdown?: FiatAmountBreakdown;
+  /** What a wallet purchase bought, also set on its refund. Never set on Recent rows. */
+  productName?: string;
+  /** Set only on wallet purchases with a non-zero sales tax. Never set on Recent rows. */
+  purchaseBreakdown?: FiatPurchaseBreakdown;
   /** Row IDs of the same movement's other rows, such as a withdrawal's fee. Details only. */
   linkedTransactionIds?: string[];
 }
@@ -139,11 +150,9 @@ export interface WalletFilterState {
   virtualTransactionTypes: VirtualTransactionType[];
   /** Robux "Refunds" type. Transaction history has no refund type to query yet. */
   virtualRefunds: boolean;
-  /** Wallet "Ad spending" type. Transaction history has no wallet ad spend type to query. */
-  fiatAdSpending: boolean;
 }
 
-export type TransactionTypeFlag = 'virtualRefunds' | 'fiatAdSpending';
+export type TransactionTypeFlag = 'virtualRefunds';
 
 export const EMPTY_WALLET_FILTER_STATE: WalletFilterState = {
   transactionIds: [],
@@ -158,5 +167,4 @@ export const EMPTY_WALLET_FILTER_STATE: WalletFilterState = {
   earningsSources: [],
   virtualTransactionTypes: [],
   virtualRefunds: false,
-  fiatAdSpending: false,
 };

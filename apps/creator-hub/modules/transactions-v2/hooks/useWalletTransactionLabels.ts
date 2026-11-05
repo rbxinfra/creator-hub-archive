@@ -51,6 +51,11 @@ const useWalletTransactionLabels = () => {
         'Wallet transaction type for buying Robux with wallet funds',
         translationKey('Type.RobuxPurchase', TranslationNamespace.Wallet),
       ),
+      [FiatMovementType.AdPurchase]: tPendingTranslation(
+        'Ads purchase',
+        'Wallet transaction type for buying ads with wallet funds',
+        translationKey('Type.AdsPurchase', TranslationNamespace.Wallet),
+      ),
       [FiatMovementType.Unknown]: tPendingTranslation(
         'Unknown',
         'Unknown Robux transaction type',

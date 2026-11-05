@@ -16,6 +16,8 @@ interface QuestionnaireStepFooterProps {
   description?: ReactNode;
   /** Disables Cancel and Back. */
   isExitDisabled?: boolean;
+  /** Disables only Back. */
+  isBackDisabled?: boolean;
   progress?: { completed: number; total: number };
   saveStatus?: TQuestionnaireStepSaveStatus;
   primaryAction?: {
@@ -35,6 +37,7 @@ const QuestionnaireStepFooter: FunctionComponent<QuestionnaireStepFooterProps> =
   cancelVariant = 'Link',
   description,
   isExitDisabled = false,
+  isBackDisabled = false,
   progress,
   saveStatus = null,
   primaryAction,
@@ -98,7 +101,11 @@ const QuestionnaireStepFooter: FunctionComponent<QuestionnaireStepFooterProps> =
           </Button>
         )}
         {onBack && (
-          <Button variant='Standard' size='Small' onClick={onBack} isDisabled={isExitDisabled}>
+          <Button
+            variant='Standard'
+            size='Small'
+            onClick={onBack}
+            isDisabled={isExitDisabled || isBackDisabled}>
             {translate('Button.Back')}
           </Button>
         )}

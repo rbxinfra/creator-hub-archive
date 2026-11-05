@@ -9,6 +9,7 @@ import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import { QuestionnaireTelemetryProvider } from '../../../contexts/QuestionnaireTelemetryContext';
 import useQuestionnaireTelemetry from '../../../hooks/useQuestionnaireTelemetry';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
+import useStepAnswerSave from '../../../hooks/useStepAnswerSave';
 import networkRequestManager from '../../../implementations/QuestionnaireNetworkRequestManager';
 import type { ValidatedAnswer, QuestionnaireResponseErrors } from '../../../interfaces/types';
 import getViolatedSectionIds from '../../../utils/getViolatedSectionIds';
@@ -17,7 +18,6 @@ import {
   useLatestQuestionnaireId,
   useAdditionalQuestionnaire,
   useAdditionalQuestionnaireAnswers,
-  useSaveAnswers,
   useSubmitAnswersV2,
 } from '../../../utils/queries';
 import QuestionnaireStepFooter from './QuestionnaireStepFooter';
@@ -30,6 +30,7 @@ interface AdditionalQuestionnaireProps {
   entryPoint: string;
   universeId: number;
   onComplete: (questionnaireId: string) => void;
+  /** `true` as a save or the submit starts, `false` as it settles; calls can overlap. */
   onBusyChange?: (isBusy: boolean) => void;
   /** Called when the step's content, not its loading or failure view, shows. */
   onContentShown?: () => void;
@@ -68,8 +69,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   const { translate } = useTranslation();
   const { showToastUserError } = useQuestionnaireToast();
   const [errors, setErrors] = useState<QuestionnaireResponseErrors>({});
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingAnswers, setPendingAnswers] = useState<ValidatedAnswer[]>([]);
   const [violatedSectionIds, setViolatedSectionIds] = useState<Set<string>>(new Set());
 
@@ -114,7 +114,14 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     return () => window.clearTimeout(timeoutId);
   }, [isEmbedded, isUnavailable, refetchQuestionnaire, unavailableRetryCount]);
 
-  const { mutateAsync: saveAnswers } = useSaveAnswers(universeId);
+  const { handleSave, isAutosaving, saveStatus, setSaveStatus } = useStepAnswerSave({
+    universeId,
+    questionnaireId: additionalQuestionnaireId,
+    pendingAnswers,
+    isEmbedded,
+    onBusyChange,
+  });
+  const isSaving = isAutosaving || isSubmitting;
   const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId);
 
   useEffect(() => {
@@ -136,35 +143,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
         setErrors(errorsCopy);
       }
     },
-    [errors],
-  );
-
-  const handleSave = useCallback(
-    async (answersToSave?: ValidatedAnswer[]): Promise<boolean> => {
-      if (!additionalQuestionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
-        );
-        return false;
-      }
-
-      try {
-        setIsSaving(true);
-        await saveAnswers({
-          questionnaireId: additionalQuestionnaireId,
-          answers: answersToSave ?? pendingAnswers,
-        });
-        setSaveStatus('saved');
-        return true;
-      } catch (e) {
-        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
-        return false;
-      } finally {
-        setIsSaving(false);
-      }
-    },
-    [additionalQuestionnaireId, showToastUserError, saveAnswers, pendingAnswers],
+    [errors, setSaveStatus],
   );
 
   const handleSubmit = useCallback(async () => {
@@ -177,7 +156,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     }
 
     try {
-      setIsSaving(true);
+      setIsSubmitting(true);
       onBusyChange?.(true);
       const response = await submitAnswers({
         questionnaireId: additionalQuestionnaireId,
@@ -201,7 +180,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     } catch (e) {
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
-      setIsSaving(false);
+      setIsSubmitting(false);
       onBusyChange?.(false);
     }
   }, [
@@ -275,15 +254,9 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     return <PageLoading />;
   }
 
-  const sectionsCompletedText = translate('Progress.SectionsCompleted', {
-    completed: completedSectionsCount.toString(),
-    total: totalSectionsCount.toString(),
-  });
-
   return (
-    <div className='flex flex-col gap-xxlarge width-full'>
-      {/* The string can be missing; an empty span would still add a gap. */}
-      {!isEmbedded && sectionsCompletedText !== '' && <span>{sectionsCompletedText}</span>}
+    // The submit sends the answers as they were, so they can't change until it settles.
+    <div className='flex flex-col gap-xxlarge width-full' inert={isEmbedded && isSubmitting}>
       <QuestionnaireTelemetryProvider value={telemetry}>
         <QuestionnaireAccordions
           questionnaire={questionnaireData}
@@ -305,6 +278,8 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
           <QuestionnaireStepFooter
             onCancel={onCancel}
             onBack={onBack}
+            // Leaving mid-save would let a revisit load stale answers and save alongside this step.
+            isBackDisabled={isAutosaving}
             progress={{ completed: completedSectionsCount, total: totalSectionsCount }}
             saveStatus={isSaving ? 'saving' : saveStatus}
             primaryAction={{

@@ -31,6 +31,9 @@ import type { TPublishingQuestionnaireProps } from '../PublishingQuestionnaire';
 import QuestionnaireStepperV2 from './stepper/QuestionnaireStepperV2';
 import StepLoadFallback from './stepper/StepLoadFallback';
 
+// Leaving waits this long at most for the steps to settle, so a stalled save can't trap the creator.
+const STEPPER_IDLE_TIMEOUT_MS = 10_000;
+
 // `variant` is ignored: no V2 host renders the questionnaire in a dialog yet.
 const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireProps> = ({
   universeId,
@@ -69,8 +72,29 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
   );
   // An unmount mid-operation (e.g. after a successful publish) skips the handlers' resets.
   useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
+  const stepperIdleWaitersRef = useRef<Array<() => void>>([]);
+  const waitForStepperIdle = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        const timeoutId = window.setTimeout(resolve, STEPPER_IDLE_TIMEOUT_MS);
+        stepperIdleWaitersRef.current.push(() => {
+          window.clearTimeout(timeoutId);
+          resolve();
+        });
+      }),
+    [],
+  );
   const handleStepperBusyChange = useCallback(
-    (isStepperBusy: boolean) => reportBusy({ isStepperBusy }),
+    (isStepperBusy: boolean) => {
+      reportBusy({ isStepperBusy });
+      if (!isStepperBusy) {
+        const waiters = stepperIdleWaitersRef.current;
+        stepperIdleWaitersRef.current = [];
+        for (const resolve of waiters) {
+          resolve();
+        }
+      }
+    },
     [reportBusy],
   );
 
@@ -194,6 +218,10 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
       }
       setIsLeaving(true);
       try {
+        // Leaving mid-save could drop the latest answers, so wait for the steps to settle.
+        if (busyRef.current.isStepperBusy) {
+          await waitForStepperIdle();
+        }
         await onExit();
       } catch (error) {
         // These keys live in the questionnaire namespace, not `CreatorDashboard.Error`.
@@ -209,7 +237,7 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
         }
       }
     },
-    [setIsLeaving, showToastError, translateWithNamespace],
+    [setIsLeaving, showToastError, translateWithNamespace, waitForStepperIdle],
   );
   const handleBack = useCallback(() => {
     void handleExit(onBack);
