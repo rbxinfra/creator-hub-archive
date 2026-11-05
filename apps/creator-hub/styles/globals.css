@@ -2398,6 +2398,9 @@
 .max-width-800 {
   max-width: var(--size-800);
 }
+.max-width-\[1000px\] {
+  max-width: 1000px;
+}
 .max-width-\[1085px\] {
   max-width: 1085px;
 }
@@ -4010,6 +4013,9 @@
 .bg-\[color-mix\(in_srgb\2c var\(--color-surface-0\)_80\%\2c transparent\)\] {
   background-color: color-mix(in srgb,var(--color-surface-0) 80%,transparent);
 }
+.bg-\[rgb\(from_var\(--color-action-emphasis-background\)_r_g_b\/0\.12\)\] {
+  background-color: rgb(from var(--color-action-emphasis-background) r g b/0.12);
+}
 .bg-\[rgb\(from_var\(--color-system-alert\)_r_g_b_\/_0\.2\)\] {
   background-color: rgb(from var(--color-system-alert) r g b / 0.2);
 }
@@ -5348,6 +5354,9 @@
 }
 .\[font-size\:var\(--font-size-250\)\] {
   font-size: var(--font-size-250);
+}
+.\[font-variant-numeric\:tabular-nums\] {
+  font-variant-numeric: tabular-nums;
 }
 .\[font-weight\:200\] {
   font-weight: 200;
@@ -7039,6 +7048,9 @@ html.studio-webview,
   }
   .medium\:self-end {
     align-self: flex-end;
+  }
+  .medium\:margin-left-auto {
+    margin-left: auto;
   }
   .medium\:margin-top-medium {
     margin-top: var(--margin-medium);

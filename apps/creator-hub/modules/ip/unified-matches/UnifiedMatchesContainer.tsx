@@ -6,6 +6,8 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../components/AccountProvider';
+import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
+import { UnifiedMatchesSelectionProvider } from './selection/UnifiedMatchesSelectionProvider';
 import {
   getUnifiedMatchesTab,
   UNIFIED_MATCHES_TABS,
@@ -71,7 +73,9 @@ const UnifiedMatchesContainer = () => {
         <Divider />
         {UNIFIED_MATCHES_TABS.map(({ value }) => (
           <TabsContent forceMount key={value} value={value}>
-            {null}
+            <UnifiedMatchesSelectionProvider>
+              <UnifiedMatchesSelectionBar />
+            </UnifiedMatchesSelectionProvider>
           </TabsContent>
         ))}
       </Tabs>

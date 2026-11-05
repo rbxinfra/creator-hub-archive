@@ -1,0 +1,38 @@
+export const MAX_ENFORCEMENT_SELECTIONS = 250;
+export const MAX_LICENSING_SELECTIONS = 10;
+
+export interface UnifiedMatchesSelectionItem {
+  id: string;
+  displayName: string;
+  ipFamilyId?: string;
+  isLicensingEligible: boolean;
+  isEnforcementEligible: boolean;
+}
+
+export enum UnifiedMatchesActionDisabledReason {
+  NoSelection = 'no-selection',
+  SelectionLimitExceeded = 'selection-limit-exceeded',
+  ContainsIneligibleItems = 'contains-ineligible-items',
+  MissingIpFamily = 'missing-ip-family',
+  MixedIpFamilies = 'mixed-ip-families',
+}
+
+export interface UnifiedMatchesActionAvailability {
+  isAvailable: boolean;
+  disabledReason?: UnifiedMatchesActionDisabledReason;
+}
+
+export enum UnifiedMatchesOfferResultStatus {
+  Succeeded = 'SUCCEEDED',
+  RetryableFailed = 'RETRYABLE_FAILED',
+  TerminalFailed = 'TERMINAL_FAILED',
+  Indeterminate = 'INDETERMINATE',
+  NotAttempted = 'NOT_ATTEMPTED',
+}
+
+export interface UnifiedMatchesOfferResult {
+  selectionId: string;
+  status: UnifiedMatchesOfferResultStatus;
+  agreementId?: string;
+  errorMessage?: string;
+}
