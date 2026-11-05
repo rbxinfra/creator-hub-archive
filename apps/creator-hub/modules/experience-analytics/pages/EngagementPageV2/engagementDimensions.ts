@@ -7,11 +7,10 @@ const engagementDimensions: ReadonlyArray<TRAQIV2Dimension> = [
   RAQIV2Dimension.Platform,
   RAQIV2Dimension.OperatingSystem,
   RAQIV2Dimension.Gender,
+  RAQIV2Dimension.FirstPlayAcquisitionSource,
   RAQIV2Dimension.IsNewUser,
   RAQIV2UIPseudoDimension.TopCountries,
   RAQIV2UIPseudoDimension.TopLocales,
-  RAQIV2Dimension.FirstPlayAcquisitionSource,
-  RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources,
   ...USER_SEGMENTATION_DIMENSIONS,
   RAQIV2Dimension.UserO18Eligibility,
 ] as const;
