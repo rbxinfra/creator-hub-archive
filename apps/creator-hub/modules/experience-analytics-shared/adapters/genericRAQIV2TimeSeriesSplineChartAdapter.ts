@@ -10,13 +10,14 @@ import type {
   TimeSeriesInfo,
   Timestamp,
 } from '@modules/charts-generic/charts/types/TimeSeriesTypes';
-import { AnalyticsDataStatus } from '@modules/clients/analytics';
+import type { AnalyticsDataStatus } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
 import type { ComparisonOverlay } from '../types/RAQIV2ChartSpec';
 import type { RAQIV2TranslationDependencies } from '../types/RAQIV2DimensionRenderer';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 import combineRAQIV2QueryResponses from '../utils/combineRAQIV2QueryResponses';
+import { convertDataStatusToChartType } from '../utils/dataStatusZones';
 import type { TimeSeriesInfoWithDataStatusZones } from './genericRAQIV2ChartAdapter';
 import { buildChartUnitOptions } from './genericRAQIV2ChartAdapter';
 import { adaptAllRaqiV2SeriesWithComparisonAndSummary } from './genericRAQIV2ChartAdapterWithComparison';
@@ -36,32 +37,6 @@ export type GenericRAQIV2TimeSeriesSplineChartAdapterProps = {
   numberContextMetadata?: TNumberContextMetadata;
   comparisonRelativeOffset?: ComparisonOverlay['relativeOffset'];
   comparisonCustomStartDate?: ComparisonOverlay['customStartDate'];
-};
-
-// Convert DataStatus to chart data types for zones
-const convertDataStatusToChartType = (status: AnalyticsDataStatus): SeriesDataTypes => {
-  switch (status) {
-    case AnalyticsDataStatus.Valid:
-    case AnalyticsDataStatus.Invalid:
-      return SeriesDataTypes.Normal;
-    case AnalyticsDataStatus.Projected:
-    case AnalyticsDataStatus.InProgress:
-    case AnalyticsDataStatus.NotMeaningful:
-      return SeriesDataTypes.Projection;
-    case AnalyticsDataStatus.Incomplete:
-      return SeriesDataTypes.Incomplete;
-    // A result whose test couldn't run on too few samples reads like one that found nothing.
-    case AnalyticsDataStatus.NotStatisticallySignificant:
-    case AnalyticsDataStatus.InsufficientSampleSize: {
-      return SeriesDataTypes.Noise;
-    }
-    default: {
-      const exhaustiveCheck: never = status;
-      throw new Error(
-        `Unhandled AnalyticsDataStatus in convertDataStatusToChartType: ${String(exhaustiveCheck)}`,
-      );
-    }
-  }
 };
 
 // Convert zones with DataStatus to zones with chart data types

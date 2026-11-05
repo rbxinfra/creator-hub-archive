@@ -24,7 +24,8 @@ import type {
   RAQIV2MetricValue,
   RAQIV2QueryResult,
 } from '@modules/clients/analytics';
-import { RAQIV2ReservedDimensionValues, AnalyticsDataStatus } from '@modules/clients/analytics';
+import type { AnalyticsDataStatus } from '@modules/clients/analytics';
+import { RAQIV2ReservedDimensionValues } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import getDimensionRenderer from '../components/getDimensionRenderer';
@@ -39,6 +40,7 @@ import type {
   RAQIV2TranslationDependencies,
 } from '../types/RAQIV2DimensionRenderer';
 import { generateAnalyticsNumberFormattingSpec } from '../utils/analyticsNumberFormattingSpec';
+import { buildDataStatusZones, normalizeDataStatus } from '../utils/dataStatusZones';
 import { getDisplayUnitFromMetricLike } from '../utils/metricLikeSemantics';
 import { snapToLatestEndTime, snapToLatestStartTime } from '../utils/snapToLatestTimestep';
 import sortRAQIV2SeriesByBreakdowns from './sortRAQIV2SeriesByBreakdowns';
@@ -285,20 +287,6 @@ const interpolateTimestampsFromGranularity = (
   return result.toReversed();
 };
 
-/**
- * Normalizes the data status to a consistent value.
- * Valid, Invalid, undefined, and null are all treated as Valid (the default).
- */
-const normalizeDataStatus = (
-  status: AnalyticsDataStatus | undefined | null,
-): AnalyticsDataStatus =>
-  status === AnalyticsDataStatus.Valid ||
-  status === AnalyticsDataStatus.Invalid ||
-  status === undefined ||
-  status === null
-    ? AnalyticsDataStatus.Valid
-    : status;
-
 // Transform data series into highcharts series format while pad / interpolate data series to have the same timestamps with nulls or 0s
 const buildHighchartsSeriesWithInterpolation = (
   series: RAQIV2MetricValue,
@@ -334,31 +322,9 @@ const buildHighchartsSeriesWithInterpolation = (
   });
 
   // Create zones based on status changes (for chart styling)
-  const zones: Array<{ start: Timestamp; end: Timestamp; status: AnalyticsDataStatus }> = [];
-  formattedData.forEach((dataPoint, idx) => {
-    const timestamp = dataPoint[0];
-    const status = dataPoint[2];
-    if (idx === 0) {
-      zones.push({
-        start: timestamp,
-        end: timestamp,
-        status,
-      });
-      return;
-    }
-    const currentZone = zones[zones.length - 1];
-    if (status === currentZone.status) {
-      // zone continues, update end time
-      currentZone.end = timestamp;
-    } else {
-      zones.push({
-        start: timestamp,
-        end: timestamp,
-        status,
-      });
-    }
-  });
-  const effectiveZones = zones.filter((zone) => zone.status !== AnalyticsDataStatus.Valid);
+  const effectiveZones = buildDataStatusZones(
+    formattedData.map(([timestamp, , status]) => [timestamp, status] as const),
+  );
   return { dataPoints: formattedData, zones: effectiveZones };
 };
 

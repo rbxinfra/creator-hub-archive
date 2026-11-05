@@ -683,6 +683,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isExperimentLiftChartEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isExperimentLiftChartEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isClientSessionDetailsV2Enabled,
       metadata: {
         namespace: 'creator-analytics',

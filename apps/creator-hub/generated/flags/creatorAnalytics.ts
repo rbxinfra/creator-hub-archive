@@ -172,6 +172,11 @@ export const isExperimentMetricsV2Enabled = defineFlag({
     name: 'isExperimentMetricsV2Enabled',
     defaultValue: false,
   });
+export const isExperimentLiftChartEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isExperimentLiftChartEnabled',
+    defaultValue: false,
+  });
 export const isClientSessionDetailsV2Enabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isClientSessionDetailsV2Enabled',

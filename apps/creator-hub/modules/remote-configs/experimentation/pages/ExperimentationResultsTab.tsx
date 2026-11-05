@@ -11,6 +11,7 @@ import { useTranslation } from '@rbx/intl';
 import { CircularProgress, Grid } from '@rbx/ui';
 import {
   isEhdResultsEnabled as isEhdResultsEnabledFlag,
+  isExperimentLiftChartEnabled as isExperimentLiftChartEnabledFlag,
   isExperimentMetricsV2Enabled as isExperimentMetricsV2EnabledFlag,
   isExperimentSampleSizeEnabled as isExperimentSampleSizeEnabledFlag,
   isExperimentSegmentationEnabled as isExperimentSegmentationEnabledFlag,
@@ -47,6 +48,7 @@ import { evaluateBannerRules, resultsTabRules } from '../banners/bannerRules';
 import BannerStack from '../banners/BannerStack';
 import useResultsBannerFacts from '../banners/useResultsBannerFacts';
 import EmptyExperimentResultsCard from '../components/EmptyExperimentResultsCard';
+import ExperimentLiftChart from '../components/ExperimentLiftChart';
 import ExperimentMetricsResultChart from '../components/ExperimentMetricsResultChart';
 import ExperimentMetricsResultTable from '../components/ExperimentMetricsResultTable';
 import useExperiment from '../hooks/useExperiment';
@@ -127,6 +129,10 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     isExperimentMetricsV2EnabledFlag,
   );
   const isMetricsV2Enabled = isMetricsV2FlagReady && (isMetricsV2FlagValue ?? false);
+  const { ready: isLiftChartFlagReady, value: isLiftChartFlagValue } = useFlag(
+    isExperimentLiftChartEnabledFlag,
+  );
+  const isLiftChartEnabled = isLiftChartFlagReady && (isLiftChartFlagValue ?? false);
   const { ready: isSampleSizeFlagReady, value: isSampleSizeFlagValue } = useFlag(
     isExperimentSampleSizeEnabledFlag,
     { universeId: resource.id },
@@ -626,15 +632,27 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         metricSampleSizes={metricSampleSizes}
       />
       {/* TODO (ELO-202): Show chart for EHD when enrolled in CAS */}
-      {!isEarlyHarmAnalysisPeriod && isNonEmptyArray(availableMetricOptions) && (
-        <ExperimentMetricsResultChart
-          experimentId={experimentId}
-          metrics={availableMetricOptions}
-          timeSpec={chartTimeSpec}
-          isSRMDetected={isSRMDetected}
-          useV2Metrics={isMetricsV2Enabled}
-        />
-      )}
+      {!isEarlyHarmAnalysisPeriod &&
+        isNonEmptyArray(availableMetricOptions) &&
+        (isLiftChartEnabled ? (
+          <Grid item XSmall={12}>
+            <ExperimentLiftChart
+              experimentId={experimentId}
+              metrics={availableMetricOptions}
+              orderedVariants={orderedVariants}
+              timeSpec={chartTimeSpec}
+              isSRMDetected={isSRMDetected}
+            />
+          </Grid>
+        ) : (
+          <ExperimentMetricsResultChart
+            experimentId={experimentId}
+            metrics={availableMetricOptions}
+            timeSpec={chartTimeSpec}
+            isSRMDetected={isSRMDetected}
+            useV2Metrics={isMetricsV2Enabled}
+          />
+        ))}
     </Grid>
   );
 };

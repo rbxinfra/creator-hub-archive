@@ -10,6 +10,8 @@ import ChartSummary from './ChartSummary';
 
 export type SingleChartCardContainerProps = Omit<ChartCardProps, 'subTitle'> & {
   chartSummarySpecs: Array<ChartSummaryProps & { key: string }>;
+  /** A line under the title that says what the chart shows, above the summaries. */
+  subtitleLabel?: string;
   chartControl?: React.ReactNode;
   dragAndDropOptions?: ChartCardDragDropOptions;
   resizeOptions?: ChartCardResizeOptions;
@@ -26,6 +28,7 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
   overflowMenuContent,
   secondaryAction,
   chartSummarySpecs,
+  subtitleLabel,
   chartControl,
   abnormalState,
   dragAndDropOptions,
@@ -35,12 +38,15 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
 }) => {
   const isCompactView = useMediaQuery(breakpointDown('Medium'));
   const subTitle = useMemo(() => {
+    const subtitle = subtitleLabel ? (
+      <div className='text-body-medium content-default padding-top-xsmall'>{subtitleLabel}</div>
+    ) : null;
     if (chartSummarySpecs.length === 0 && (isCompactView || !chartControl)) {
-      return null;
+      return subtitle;
     }
     // Bottom-aligned so a control's field lines up with the summary value, whether or not
     // the control has a label above it.
-    return (
+    const summaries = (
       <div className='flex wrap justify-between items-end gap-small padding-top-medium padding-bottom-small'>
         <div className='flex min-width-0 max-width-full justify-start wrap gap-x-large gap-y-small'>
           {chartSummarySpecs.map((chartSummarySpec) => (
@@ -58,7 +64,15 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
         )}
       </div>
     );
-  }, [abnormalState?.status, chartControl, chartSummarySpecs, isCompactView]);
+    return subtitle ? (
+      <>
+        {subtitle}
+        {summaries}
+      </>
+    ) : (
+      summaries
+    );
+  }, [abnormalState?.status, chartControl, chartSummarySpecs, isCompactView, subtitleLabel]);
 
   return (
     <ChartCardDragAndResizeContainer
