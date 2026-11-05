@@ -70,7 +70,6 @@ const LicenseTile: FunctionComponent<TLicenseTileProps> = ({
               imgClassName='size-full [object-fit:cover]'
               includeBackground={false}
               returnPolicy={ReturnPolicy.PlaceHolder}
-              // oxlint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
               size={AssetThumbnailSize._768x432}
               targetId={thumbnailAssetId}
               type={ThumbnailTypes.assetThumbnail}

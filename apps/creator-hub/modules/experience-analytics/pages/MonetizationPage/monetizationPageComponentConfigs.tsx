@@ -29,7 +29,9 @@ import ManagedPricingPromotionBanner from '@modules/managed-pricing/banners/Mana
 import { useManagedPricingPromotionBanner } from '@modules/managed-pricing/banners/useManagedPricingPromotionBanner';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
+import FreeTrialsPromotionBanner from '@modules/shops/banners/FreeTrialsPromotionBanner';
 import PersonalizedShopPromotionBanner from '@modules/shops/banners/PersonalizedShopPromotionBanner';
+import { useIsFreeTrialsPromotionBannerShown } from '@modules/shops/banners/useFreeTrialsPromotionBanner';
 import { useIsPersonalizedShopPromotionBannerShown } from '@modules/shops/banners/usePersonalizedShopPromotionBanner';
 import MonetizationSubpageDiscoveryCards from './components/MonetizationSubpageDiscoveryCards';
 
@@ -157,6 +159,52 @@ export const arbitraryComponentConfigMonetizationHourlyChart = {
   },
 } as const satisfies ArbitraryComponentConfig;
 
+/**
+ * Caps the overview at two promotion banners, prioritized in page order:
+ * free trials, personalized shop, managed pricing, then DevEx O18.
+ */
+function useOverviewPromotionBanners(universeId: number) {
+  const isFreeTrialsBannerShown = !!useIsFreeTrialsPromotionBannerShown(universeId);
+  const isPersonalizedShopBannerShown = useIsPersonalizedShopPromotionBannerShown(universeId);
+  const { isOpen: isManagedPricingBannerOpen } = useManagedPricingPromotionBanner({
+    universeId,
+    page: 'monetization/overview',
+  });
+
+  const isManagedPricingBannerShown =
+    isManagedPricingBannerOpen && !(isFreeTrialsBannerShown && isPersonalizedShopBannerShown);
+  const shownCount = [
+    isFreeTrialsBannerShown,
+    isPersonalizedShopBannerShown,
+    isManagedPricingBannerShown,
+  ].filter(Boolean).length;
+
+  return {
+    isFreeTrialsBannerShown,
+    isPersonalizedShopBannerShown,
+    isManagedPricingBannerShown,
+    isDevExO18BannerShown: shownCount < 2,
+  };
+}
+
+export const arbitraryComponentConfigFreeTrialsPromotionBanner = {
+  type: AnalyticsComponentType.NonGeneric,
+  metrics: [],
+  renderer: {
+    type: 'isolated',
+    render: function FreeTrialsPromotionBannerRenderer() {
+      const { universeId = 0 } = useUniverseId();
+      const { isFreeTrialsBannerShown } = useOverviewPromotionBanners(universeId);
+
+      if (!isFreeTrialsBannerShown) {
+        return null;
+      }
+
+      return <FreeTrialsPromotionBanner universeId={universeId} className='margin-bottom-medium' />;
+    },
+  },
+} as const satisfies ArbitraryComponentConfig;
+
 export const arbitraryComponentConfigPersonalizedShopPromotionBanner = {
   type: AnalyticsComponentType.NonGeneric,
   metrics: [],
@@ -164,14 +212,19 @@ export const arbitraryComponentConfigPersonalizedShopPromotionBanner = {
     type: 'isolated',
     render: function PersonalizedShopPromotionBannerRenderer() {
       const { universeId = 0 } = useUniverseId();
-      const isPersonalizedShopBannerShown = useIsPersonalizedShopPromotionBannerShown(universeId);
+      const { isPersonalizedShopBannerShown, isFreeTrialsBannerShown } =
+        useOverviewPromotionBanners(universeId);
 
       if (!isPersonalizedShopBannerShown) {
         return null;
       }
 
       return (
-        <PersonalizedShopPromotionBanner universeId={universeId} className='margin-bottom-medium' />
+        <PersonalizedShopPromotionBanner
+          universeId={universeId}
+          emphasizePrimaryButton={!isFreeTrialsBannerShown}
+          className='margin-bottom-medium'
+        />
       );
     },
   },
@@ -184,13 +237,21 @@ export const arbitraryComponentConfigMonetizationFeaturePromotionBanner = {
     type: 'isolated',
     render: function MonetizationFeaturePromotionBanner() {
       const { universeId = 0 } = useUniverseId();
-      const isPersonalizedShopBannerShown = useIsPersonalizedShopPromotionBannerShown(universeId);
+      const {
+        isManagedPricingBannerShown,
+        isFreeTrialsBannerShown,
+        isPersonalizedShopBannerShown,
+      } = useOverviewPromotionBanners(universeId);
+
+      if (!isManagedPricingBannerShown) {
+        return null;
+      }
 
       return (
         <ManagedPricingPromotionBanner
           universeId={universeId}
           page='monetization/overview'
-          emphasizePrimaryButton={!isPersonalizedShopBannerShown}
+          emphasizePrimaryButton={!isFreeTrialsBannerShown && !isPersonalizedShopBannerShown}
           className='margin-bottom-medium'
         />
       );
@@ -206,18 +267,9 @@ export const arbitraryComponentConfigDevExO18PromotionBanner = {
     render: function DevExO18PromotionBannerRenderer() {
       const { universeId = 0 } = useUniverseId();
       const { o18Eligibility } = useDevExO18EligibilityState(universeId);
-      const isPersonalizedShopBannerShown = useIsPersonalizedShopPromotionBannerShown(universeId);
+      const { isDevExO18BannerShown } = useOverviewPromotionBanners(universeId);
 
-      const { isOpen: isManagedPricingBannerShown } = useManagedPricingPromotionBanner({
-        universeId,
-        page: 'monetization/overview',
-      });
-
-      // Only surface this banner if the shop or the managed-pricing banner is no longer taking the slot
-      if (
-        !Number.isFinite(universeId) ||
-        (isPersonalizedShopBannerShown && isManagedPricingBannerShown)
-      ) {
+      if (!Number.isFinite(universeId) || !isDevExO18BannerShown) {
         return null;
       }
 

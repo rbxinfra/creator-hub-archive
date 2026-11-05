@@ -63,7 +63,7 @@ type ColumnChartProps<CategoricalX extends string, X extends number, Y extends n
    */
   tooltipFormatters: {
     formatSeriesKeyForPoint: SeriesKeyForPointFormatter<CategoricalX | X>;
-    formatSeriesValueForPoint: SeriesValueForPointFormatter<Y>;
+    formatSeriesValueForPoint: SeriesValueForPointFormatter<Y, X>;
     formatXForPoint: (x: number | string) => string;
     /**
      * Text, optionally a link, at the bottom of the tooltip. When given, the tooltip lists

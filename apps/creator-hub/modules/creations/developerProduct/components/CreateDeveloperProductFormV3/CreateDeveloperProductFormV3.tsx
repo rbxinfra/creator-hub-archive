@@ -105,10 +105,8 @@ function CreateDeveloperProductFormV3({
           imageFile: values.file,
           isForSale: Boolean(values.isForSale),
           price: isForSaleSubmit ? price : undefined,
-          // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-          // that components are reused. This should be changed to isManagedPricingEnabled in the future.
           isManagedPricingEnabled: isForSaleSubmit
-            ? values.isRegionalPricingEnabled || undefined
+            ? values.isManagedPricingEnabled || undefined
             : undefined,
         });
 
@@ -157,9 +155,7 @@ function CreateDeveloperProductFormV3({
       await withManagedPricingSubmitGuard({
         universeId,
         currentStatus: false,
-        // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-        // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-        targetStatus: data.isForSale && data.isRegionalPricingEnabled ? true : undefined,
+        targetStatus: data.isForSale && data.isManagedPricingEnabled ? true : undefined,
         onboardingStatus: managedPricingOnboardingStatus,
         giftingTradingStatus,
         page: '/creations/developer-product/create',
@@ -276,11 +272,11 @@ function CreateDeveloperProductFormV3({
               {translate('Label.ManagedPricing')}
             </span>
             <Controller
-              name='isRegionalPricingEnabled'
+              name='isManagedPricingEnabled'
               control={control}
               render={({ field }) => (
                 <Toggle
-                  id='isRegionalPricingEnabled'
+                  id='isManagedPricingEnabled'
                   label={translate('Label.Enabled')}
                   size='Medium'
                   placement='Start'
@@ -349,9 +345,7 @@ function CreateDeveloperProductFormContainer(props: Props) {
       // the create payload entirely (see comment in `saveChanges`).
       isForSale: true,
       file: null, // use null as a placeholder for whether file is NOT changed
-      // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-      // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-      isRegionalPricingEnabled: true, // default to true if eligible
+      isManagedPricingEnabled: true, // default to true if eligible
       categoryName: null,
     },
   });

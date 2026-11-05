@@ -49,9 +49,6 @@ const constantBandAdapter = (
     name: label,
     range: {
       name: label,
-      // The band means the same thing for every series, so it must not inherit
-      // the visibility of whichever breakdown series happens to be plotted last.
-      linkToPreviousSeries: false,
       topDataPoints: chart.timestamps.map((timestamp): BandPoint => [timestamp, config.high]),
       bottomDataPoints: chart.timestamps.map((timestamp): BandPoint => [timestamp, config.low]),
       tags: chart.timestamps.map((timestamp): BandTag => [timestamp, tag]),

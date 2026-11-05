@@ -2,7 +2,6 @@
 
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
-import type { LineRange } from '@rbx/analytics-ui';
 import {
   ChartStyleMode,
   LineChart,
@@ -431,8 +430,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   const rangeSpec = rangeBenchmarkSpec ?? constantBandSpec;
 
   const dataForLineChart: {
-    series: Array<SingleLineSeries<number, number>>;
-    range?: LineRange<number, number, TagFormatterFn>;
+    series: Array<SingleLineSeries<number, number, TagFormatterFn>>;
   } = useMemo(() => {
     let { series } = chart;
 
@@ -449,16 +447,22 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
 
     // Strip the status (third element) from data points before passing to chart component
     // The status is internal to charts-generic and used for CSV export
-    const seriesForChart = series.map((s) => ({
-      ...s,
-      dataPoints: s.dataPoints.map(([x, y]) => [x, y] as [number, number | null]),
-      color: s.color ?? getBreakdownColor(s.breakdownValues ?? []),
-    }));
+    // The band hides and highlights with the line it is on. A percentile benchmark describes the
+    // total. A constant band applies to every line, so it goes with the total too, or with the
+    // first line when there is no total.
+    const range = rangeSpec?.range;
+    const totalIndex = series.findIndex((s) => s.type === SeriesDataTypes.Total);
+    const rangeLineIndex = totalIndex === -1 ? 0 : totalIndex;
+    const seriesForChart = series.map(
+      (s, idx): SingleLineSeries<number, number, TagFormatterFn> => ({
+        ...s,
+        dataPoints: s.dataPoints.map(([x, y]) => [x, y] as [number, number | null]),
+        color: s.color ?? getBreakdownColor(s.breakdownValues ?? []),
+        ...(range && idx === rangeLineIndex && { range }),
+      }),
+    );
 
-    return {
-      series: seriesForChart,
-      range: rangeSpec?.range,
-    };
+    return { series: seriesForChart };
   }, [chart, rangeBenchmarkSpec, rangeSpec, getBreakdownColor]);
 
   const timeAxisSpec = useTimeAxisSpecFromChartContext({

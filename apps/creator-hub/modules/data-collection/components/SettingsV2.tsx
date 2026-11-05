@@ -1,10 +1,8 @@
-/* oxlint-disable unicorn/prefer-string-slice -- pre-existing pattern in this file. */
 /* oxlint-disable typescript-eslint/no-non-null-assertion -- pre-existing pattern in this file; non-`null` ids are guaranteed by the table data pipeline. */
 /* oxlint-disable typescript-eslint/no-floating-promises -- pre-existing pattern in this file; existing async work is fire-and-forget by design. */
 /* oxlint-disable typescript-eslint/no-unsafe-type-assertion -- pre-existing pattern in this file; widening assertions are intentional for the foundation-ui table column wiring. */
 /* oxlint-disable typescript-eslint/no-unsafe-enum-comparison -- pre-existing pattern in this file; entity-type / column-key comparisons are validated upstream. */
 /* oxlint-disable typescript-eslint/no-unsafe-assignment -- pre-existing pattern in this file. */
-/* oxlint-disable typescript-eslint/consistent-return -- pre-existing pattern in this file. */
 /* oxlint-disable typescript-eslint/prefer-nullish-coalescing -- pre-existing pattern in this file. */
 /* oxlint-disable typescript-eslint/restrict-template-expressions -- pre-existing pattern in this file. */
 import type { FunctionComponent, ReactElement } from 'react';

@@ -36,7 +36,6 @@ export const getDeveloperItemDistributionQuota = async (assetType: string) => {
     typeof quota.duration !== 'undefined' &&
     quota.duration in QuotaDuration
   ) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: API client types don't narrow QuotaDuration
     return {
       capacity: quota.capacity,
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: API client types don't narrow QuotaDuration

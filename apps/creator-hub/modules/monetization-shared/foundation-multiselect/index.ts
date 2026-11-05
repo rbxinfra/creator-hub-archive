@@ -1,4 +1,4 @@
-/* oxlint-disable check-file/no-index, oxc/no-barrel-file -- Intentional compound component barrel for the multiselect API. */
+/* oxlint-disable check-file/no-index -- Intentional compound component barrel for the multiselect API. */
 import {
   MultiSelect as FoundationBasedMultiSelect,
   multiSelectSizes,

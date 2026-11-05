@@ -170,13 +170,11 @@ export const listUserViolations = async (userId: number): Promise<MomentViolatio
 
   for (let page = 0; page < LIST_VIOLATIONS_MAX_PAGES; page += 1) {
     // Pages must be fetched in order: each request needs the previous page's token.
-    // oxlint-disable-next-line no-await-in-loop
     const response = await moderationAppealServiceClient.listViolationsRaw({
       userId: String(userId),
       pageSize: LIST_VIOLATIONS_PAGE_SIZE,
       pageToken,
     });
-    // oxlint-disable-next-line no-await-in-loop
     const json: unknown = await response.raw.json();
     if (!isRecord(json)) {
       break;

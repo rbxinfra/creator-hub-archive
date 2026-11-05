@@ -123,7 +123,7 @@ const ViolationDetails = ({ violation, decisionMethod }: ViolationDetailsProps) 
       key
         ? translateWithNamespace(
             TranslationNamespace.NotApproved,
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion (Keys come from endpoint)
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Keys come from endpoint
             key as TTranslationKey<typeof TranslationNamespace.NotApproved>,
           )
         : abuseType,
@@ -172,7 +172,7 @@ const ViolationDetails = ({ violation, decisionMethod }: ViolationDetailsProps) 
                   image.altLabelKey &&
                   translateWithNamespace(
                     TranslationNamespace.AppealsPortal,
-                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion (Keys come from endpoint)
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Keys come from endpoint
                     image.altLabelKey as TTranslationKey<typeof TranslationNamespace.AppealsPortal>,
                   )
                 }
@@ -197,14 +197,14 @@ const ViolationDetails = ({ violation, decisionMethod }: ViolationDetailsProps) 
                 key={element.labelKey}
                 label={translateWithNamespace(
                   TranslationNamespace.AppealsPortal,
-                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion (Keys come from endpoint)
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Keys come from endpoint
                   element.labelKey as TTranslationKey<typeof TranslationNamespace.AppealsPortal>,
                 )}
                 value={
                   element.text ??
                   translateWithNamespace(
                     TranslationNamespace.AppealsPortal,
-                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion (Keys come from endpoint)
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Keys come from endpoint
                     (element.textKey ?? '') as TTranslationKey<
                       typeof TranslationNamespace.AppealsPortal
                     >,
@@ -221,7 +221,7 @@ const ViolationDetails = ({ violation, decisionMethod }: ViolationDetailsProps) 
                 key={element.labelKey}
                 label={translateWithNamespace(
                   TranslationNamespace.NotApproved,
-                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion (Keys come from endpoint)
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Keys come from endpoint
                   element.labelKey as TTranslationKey<typeof TranslationNamespace.NotApproved>,
                 )}
                 value={formatDate(element.unix * 1000)}

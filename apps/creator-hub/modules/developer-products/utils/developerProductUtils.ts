@@ -19,10 +19,6 @@ function isSelectableForManagedPricing(product: DeveloperProductConfigV2): boole
   );
 }
 
-export function hasRegionalPricingEnabled(product: DeveloperProductConfigV2): boolean {
-  return product.priceInformation?.enabledFeatures?.includes('RegionalPricing') ?? false;
-}
-
 export function hasManagedPricingEnabled(product: DeveloperProductConfigV2): boolean {
   return product.isManagedPricingEnabled;
 }
@@ -39,8 +35,6 @@ export function parseDeveloperProductConfig(
     defaultPriceInRobux: developerProduct.priceInformation?.defaultPriceInRobux ?? null,
     isInActivePriceOptimizationExperiment:
       developerProduct.priceInformation?.enabledFeatures?.includes('PriceOptimization') ?? false,
-    isRegionalPricingEnabled:
-      developerProduct.priceInformation?.enabledFeatures?.includes('RegionalPricing') ?? false,
     isImmutable: developerProduct.isImmutable,
     updatedTimestamp: developerProduct.updatedTimestamp,
     isManagedPricingEnabled: developerProduct.isManagedPricingEnabled,

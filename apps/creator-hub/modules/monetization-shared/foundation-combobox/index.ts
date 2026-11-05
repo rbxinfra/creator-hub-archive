@@ -1,4 +1,4 @@
-/* oxlint-disable check-file/no-index, oxc/no-barrel-file -- Intentional compound component barrel for the combobox API. */
+/* oxlint-disable check-file/no-index -- Intentional compound component barrel for the combobox API. */
 import {
   Combobox as FoundationBasedCombobox,
   comboboxSizes,

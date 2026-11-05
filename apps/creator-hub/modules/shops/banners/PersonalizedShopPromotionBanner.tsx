@@ -20,9 +20,11 @@ const promoBannerIllustrationLink = `${process.env.assetPathPrefix}/shops/promo-
 
 function PersonalizedShopPromotionBanner({
   universeId,
+  emphasizePrimaryButton = true,
   className,
 }: {
   universeId: number;
+  emphasizePrimaryButton?: boolean;
   className?: string;
 }) {
   const { translate } = useTranslation();
@@ -83,7 +85,7 @@ function PersonalizedShopPromotionBanner({
       title={translate('Heading.PersonalizedShopPromotionBanner')}
       description={translate('Description.PersonalizedShopPromotionBanner')}
       primary={
-        <Button asChild variant='Emphasis' size='Medium'>
+        <Button asChild variant={emphasizePrimaryButton ? 'Emphasis' : 'Standard'} size='Medium'>
           <NextLink href={getItemCatalogHref(universeId)} onClick={handleReviewItems}>
             {translate('Action.ReviewItems')}
           </NextLink>

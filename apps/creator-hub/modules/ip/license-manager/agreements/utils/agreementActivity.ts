@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/switch-exhaustiveness-check typescript/no-non-null-assertion -- partial transition handling with intentional default fallthrough */
+/* oxlint-disable typescript/switch-exhaustiveness-check -- partial transition handling with intentional default fallthrough */
 import type {
   AgreementActivityResponse,
   HydratedAgreementWithHydratedTargetsResponse,

@@ -47,9 +47,13 @@ export type SeriesKeyForPointFormatter<X extends string | number> = (
   fields: SeriesPointFormatterFields<X>,
 ) => string;
 
-export type SeriesValueForPointFormatter<Y extends number> = (
+export type SeriesValueForPointFormatter<
+  Y extends number,
+  X extends string | number = string | number,
+> = (
   fields: PointFormatterCommonFields & {
     y: Y;
+    x: X;
   },
 ) => string;
 
@@ -432,7 +436,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
   formatSeriesValueForPoint: givenFormatSeriesValueForPoint,
 }: {
   formatSeriesKeyForPoint: SeriesKeyForPointFormatter<X>;
-  formatSeriesValueForPoint: SeriesValueForPointFormatter<Y>;
+  formatSeriesValueForPoint: SeriesValueForPointFormatter<Y, X>;
 }): FormatterCallbackFunction<Point> => {
   const formatSeriesKeyForPoint = useStableCallback(givenFormatSeriesKeyForPoint);
   const formatSeriesValueForPoint = useStableCallback(givenFormatSeriesValueForPoint);
@@ -493,6 +497,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
         key: finalKey,
         value: escapeHtmlFn(formatSeriesValueForPoint)({
           y: asCallerDeclared<Y>(y),
+          x: asCallerDeclared<X>(name ?? x),
           seriesType,
           seriesId: id,
           zones,
@@ -755,88 +760,6 @@ export const useLineChartTooltipFormatter = <X extends string | number>({
       return formattedTooltips;
     },
     [formatMetaText, formatX, tooltipBackgroundStyle],
-  );
-};
-
-/** A point in a shared tooltip, which lists every line at the hovered x. */
-export type SharedTooltipPoint = {
-  x: number;
-  y: number | null;
-  seriesId: string | undefined;
-  seriesName: string;
-  /** Whether this is the point under the pointer. Its row is emphasized. */
-  isHovered: boolean;
-};
-
-/** One row of a shared tooltip, as plain text. The chart escapes it. */
-export type SharedTooltipRow = {
-  label: string;
-  value: string;
-  /** Further facts about the point, shown after the value. */
-  details?: string[];
-};
-
-export type SharedTooltipRowFormatter = (point: SharedTooltipPoint) => SharedTooltipRow | null;
-
-const sharedTooltipDetailSeparator = ' · ';
-
-/**
- * A tooltip that lists every line at the hovered x in one label, one row per line as formatted by
- * `formatRow`, in series order. A row of `null` is left out, as are bands and other series that
- * aren't lines.
- */
-export const useSharedLineChartTooltipFormatter = ({
-  formatX: givenFormatX,
-  formatRow: givenFormatRow,
-}: {
-  formatX: (x: string | number) => string;
-  formatRow: SharedTooltipRowFormatter;
-}): TooltipFormatterCallbackFunction => {
-  const theme = useChartTheme();
-  const tooltipBackgroundStyle = useTooltipContainerStyle();
-  const formatX = useStableCallback(givenFormatX);
-  const formatRow = useStableCallback(givenFormatRow);
-
-  return useCallback(
-    function sharedTooltipFormatter(this: Point, tooltip: Tooltip) {
-      const { chart } = tooltip;
-      const points = (chart.hoverPoints ?? [this])
-        .filter((point) => point.series.type === 'spline' || point.series.type === 'line')
-        .sort((a, b) => a.series.index - b.series.index);
-      const rows = points.flatMap((point) => {
-        const row = formatRow({
-          x: point.x,
-          y: point.y ?? null,
-          seriesId: point.series.options.id,
-          seriesName: point.series.name,
-          isHovered: chart.hoverPoint === point,
-        });
-        if (!row) {
-          return [];
-        }
-        const details = row.details?.length
-          ? `${UnicodeTokensForChartFormatters.FigureSpace}<span style="opacity:0.7;">${escapeHtmlString(
-              row.details.join(sharedTooltipDetailSeparator),
-            )}</span>`
-          : '';
-        return [
-          perSeriesHTML({
-            key: escapeHtmlString(row.label),
-            value: `${escapeHtmlString(row.value)}${details}`,
-            shouldRenderDot: true,
-            theme,
-            color: point.color,
-            emphasis: chart.hoverPoint === point ? 'hovered' : undefined,
-          }),
-        ];
-      });
-      if (!rows.length) {
-        return false;
-      }
-      const formattedX = this.x === undefined ? '' : escapeHtmlString(formatX(this.x));
-      return `<div style="${tooltipBackgroundStyle}">${formattedX ? `<div>${formattedX}</div>` : ''}${rows.join('')}</div>`;
-    },
-    [formatRow, formatX, theme, tooltipBackgroundStyle],
   );
 };
 

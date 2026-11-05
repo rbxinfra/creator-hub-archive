@@ -183,7 +183,6 @@ const DevelopmentItemsScopedSearch: FunctionComponent<DevelopmentItemsScopedSear
         onFocus={handleFocus}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SearchInput renders a native <input>; the role establishes the WAI-ARIA combobox pattern.
         role={scopeSuggestions == null ? 'searchbox' : 'combobox'}
         size='Medium'
         tabIndex={0}

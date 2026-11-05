@@ -11,10 +11,6 @@ const isPassEligibleForManagedPricing = (pass: GamePass): boolean =>
   !pass.isInActivePriceOptimizationExperiment &&
   pass.defaultPriceInRobux !== null;
 
-function hasRegionalPricingEnabled(pass: GamePassConfigV2): boolean {
-  return pass.priceInformation?.enabledFeatures?.includes('RegionalPricing') ?? false;
-}
-
 export function hasManagedPricingEnabled(pass: GamePassConfigV2): boolean {
   return pass.isManagedPricingEnabled;
 }
@@ -27,7 +23,6 @@ export function transformGamePassesForTable(passes: GamePassConfigV2[]): GamePas
         passId: gamePass.gamePassId,
         thumbnailId: gamePass.iconAssetId,
         defaultPriceInRobux: gamePass.priceInformation?.defaultPriceInRobux ?? null,
-        isRegionalPricingEnabled: hasRegionalPricingEnabled(gamePass),
         isManagedPricingEnabled: hasManagedPricingEnabled(gamePass),
         isForSale: gamePass.isForSale,
         isInActivePriceOptimizationExperiment:

@@ -242,7 +242,6 @@ const usePaginatedRequest = <RequestType, DataType>(
       };
       // NOTE(shumingxu, 08/23/2023): Type assertion is a bit hacky but Typescript refuses to acknowledge that Omit<A, B> & B = A
       // Seems like it's a known and ongoing issue with Typescript: https://github.com/microsoft/TypeScript/issues/28884#issuecomment-448356158
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- spreading pagination fields restores the omitted request shape.
       const paginatedRequest = {
         ...nonPaginatedRequest,
         ...paginationRequest,

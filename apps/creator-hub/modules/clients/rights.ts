@@ -563,7 +563,7 @@ export class RightsClient {
     return this.rightsApi.getIpContent(params);
   }
 
-  // eslint-disable-next-line class-methods-use-this, @typescript-eslint/no-unused-vars -- temporary
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- temporary
   deleteIpFamily(_params: { accountId: string; ipFamilyId: string }) {
     // eslint-disable-next-line no-alert -- temporary
     alert('deleteIpFamily API is not implemented');

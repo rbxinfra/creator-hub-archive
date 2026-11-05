@@ -16,6 +16,8 @@ import GenericTabbedPageLayout, {
 } from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
 import GamePassesTableContainer from '@modules/passes/containers/GamePassesTableContainer';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
+import FreeTrialsPromotionBanner from '@modules/shops/banners/FreeTrialsPromotionBanner';
+import { useIsFreeTrialsPromotionBannerShown } from '@modules/shops/banners/useFreeTrialsPromotionBanner';
 import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
 import { useItemMonetizationClient } from '../../context/ItemMonetizationClientProvider';
 import useExperienceTransactionPageUrl from '../../hooks/useExperienceTransactionPageUrl';
@@ -31,6 +33,8 @@ function GamePassesPageContent({ universeId }: { universeId: number }) {
 
   const { data: managedPricingStatus, isLoading: isLoadingManagedPricingStatus } =
     useGetManagedPricingStatus(universeId);
+
+  const isFreeTrialsBannerShown = useIsFreeTrialsPromotionBannerShown(universeId);
 
   const managedPricingOnboardingStatus = managedPricingStatus?.status;
   const hasRegionalPricingSource = managedPricingStatus?.sources?.includes('RegionalPricing');
@@ -95,11 +99,16 @@ function GamePassesPageContent({ universeId }: { universeId: number }) {
 
   return (
     <div className='flex flex-col gap-xxlarge margin-bottom-large'>
-      <ManagedPricingPromotionBanner
-        universeId={universeId}
-        page='monetization/passes'
-        fromRegionalPricing={hasRegionalPricingSource}
-      />
+      {isFreeTrialsBannerShown !== undefined &&
+        (isFreeTrialsBannerShown ? (
+          <FreeTrialsPromotionBanner universeId={universeId} />
+        ) : (
+          <ManagedPricingPromotionBanner
+            universeId={universeId}
+            page='monetization/passes'
+            fromRegionalPricing={hasRegionalPricingSource}
+          />
+        ))}
 
       <GenericTabbedPageLayout
         tabs={orderedTabs}

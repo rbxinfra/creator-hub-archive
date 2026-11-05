@@ -310,7 +310,6 @@ export async function getEntry(
   } catch (error) {
     const response = getResponseFromError(error);
     if (response?.status === 400) {
-      // oxlint-disable-next-line typescript(no-unnecessary-type-assertion)
       return {
         id: entryName,
         isError: true,
@@ -367,7 +366,6 @@ export async function getEntryVersion(
   } catch (error) {
     const response = getResponseFromError(error);
     if (response?.status === 400) {
-      // oxlint-disable-next-line typescript(no-unnecessary-type-assertion)
       return {
         id: entryName,
         isError: true,
@@ -454,7 +452,6 @@ export async function getDataStoreStorage(
         });
       });
 
-      /* oxlint-disable typescript-eslint/no-unsafe-type-assertion */
       /* oxlint-disable typescript/no-unnecessary-type-assertion */
       const dataStoreList = listResponse.dataStores.map(
         (dataStore) =>
@@ -466,7 +463,6 @@ export async function getDataStoreStorage(
             expireTime: dataStore.expireTime,
           }) as DataStore,
       );
-      /* oxlint-enable typescript-eslint/no-unsafe-type-assertion */
       /* oxlint-enable typescript/no-unnecessary-type-assertion */
 
       // Add any data stores that exist in list response but not in storage response

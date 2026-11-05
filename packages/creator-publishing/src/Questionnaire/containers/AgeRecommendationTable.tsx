@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-floating-promises, typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback } from 'react';
 import { useRouter } from 'next/router';

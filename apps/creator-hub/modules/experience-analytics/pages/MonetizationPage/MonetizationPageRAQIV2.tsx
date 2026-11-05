@@ -41,6 +41,7 @@ import {
   chartConfigMonetizationDailyRevenueBySource,
   chartConfigMonetizationDailyRevenueByBalanceType,
   arbitraryComponentConfigPersonalizedShopPromotionBanner,
+  arbitraryComponentConfigFreeTrialsPromotionBanner,
 } from './monetizationPageComponentConfigs';
 
 const monetizationDocLink: AnalyticsDocLink = '/docs/production/analytics/monetization';
@@ -144,6 +145,10 @@ const MonetizationPageRAQIV2 = () => {
         ],
         preControlCharts: [
           // Promo announcement banner for monetization features
+          {
+            type: RAQIV2SpecialLayoutType.FullWidthLayout,
+            items: [arbitraryComponentConfigFreeTrialsPromotionBanner],
+          },
           {
             type: RAQIV2SpecialLayoutType.FullWidthLayout,
             items: [arbitraryComponentConfigPersonalizedShopPromotionBanner],

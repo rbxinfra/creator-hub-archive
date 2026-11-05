@@ -5,7 +5,6 @@ import useCreatorPitchAttachmentLabels from '../hooks/useCreatorPitchAttachmentL
 import { CreatorPitchAttachmentErrorType, CreatorPitchAttachmentStatus } from '../utils/constants';
 import type { CreatorPitchAttachment } from '../utils/creatorPitchAttachmentTypes';
 
-// oxlint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
 const ATTACHMENT_THUMBNAIL_SIZE = AssetThumbnailSize._768x432;
 
 /**

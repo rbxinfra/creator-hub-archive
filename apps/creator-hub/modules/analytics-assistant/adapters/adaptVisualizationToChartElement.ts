@@ -1,5 +1,5 @@
 import { SeriesDataTypes, XAxisGranularity, AreaSeriesDataTypes } from '@rbx/analytics-ui';
-import type { TAreaSeriesDataTypes } from '@rbx/analytics-ui';
+import type { LineRange, TAreaSeriesDataTypes } from '@rbx/analytics-ui';
 import { RAQIV2MetricGranularity, RAQIV2MetricUnit } from '@rbx/creator-hub-analytics-config';
 import type { Locale } from '@rbx/intl';
 import {
@@ -150,32 +150,30 @@ function adaptSplineVisualization(
 ): VisualizationLineChartElement {
   const xAxisType = makeTimeSeriesXAxisType(artifact.xAxis?.granularity);
   const base = makeBaseElement(artifact, index);
+  const { range } = artifact;
+  const lineRange: LineRange<number, number, string> | undefined = range
+    ? {
+        id: range.id,
+        name: range.name,
+        topDataPoints: range.points.map((point) => makeTimeDataPoint(point.x, point.upper)),
+        bottomDataPoints: range.points.map((point) => makeTimeDataPoint(point.x, point.lower)),
+        tags: range.points.map((point) => makeRangeTagDataPoint(point.x, range.name)),
+      }
+    : undefined;
+  const lastSeriesIndex = artifact.series.length - 1;
   return {
     ...base,
     type: ChartType.Spline,
     seriesValueFormats: makeSeriesValueFormats(artifact.series),
     data: {
-      series: artifact.series.map((series) => ({
+      // The artifact doesn't say which series its range belongs to, so it goes with the last one.
+      series: artifact.series.map((series, idx) => ({
         id: getSeriesValueFormatKey(series.id, series.name),
         name: series.name,
         dataPoints: series.points.map((point) => makeTimeDataPoint(point.x, point.y)),
         type: series.style ?? SeriesDataTypes.Normal,
+        ...(idx === lastSeriesIndex && lineRange && { range: lineRange }),
       })),
-      range: artifact.range
-        ? {
-            id: artifact.range.id,
-            name: artifact.range.name,
-            topDataPoints: artifact.range.points.map((point) =>
-              makeTimeDataPoint(point.x, point.upper),
-            ),
-            bottomDataPoints: artifact.range.points.map((point) =>
-              makeTimeDataPoint(point.x, point.lower),
-            ),
-            tags: artifact.range.points.map((point) =>
-              makeRangeTagDataPoint(point.x, artifact.range?.name ?? ''),
-            ),
-          }
-        : undefined,
     },
     xAxisType,
   };

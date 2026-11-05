@@ -17,14 +17,12 @@ import {
   analyticsItemMonetizationAvatarItemsNavigationItem,
   analyticsItemMonetizationDeveloperProductsNavigationItem,
   analyticsItemMonetizationPassesNavigationItem,
-  analyticsMatchmakingNavigationItem,
   analyticsMemoryStoresNavigationItem,
   analyticsMessagingServiceNavigationItem,
   analyticsQueueServiceNavigationItem,
   analyticsBountyPayoutsNavigationItem,
   analyticsPerformanceNavigationItem,
   analyticsAvatarCreationTokensNavigationItem,
-  analyticsRecommendationServiceNavigationItem,
   analyticsRecommendedEventsEconomyNavigationItem,
   analyticsRecommendedEventsFunnelsNavigationItem,
   analyticsRecommendedEventsJourneyNavigationItem,
@@ -38,18 +36,11 @@ import {
 } from '@modules/charts-generic/constants/analyticsNavigationItems';
 /* oxlint-disable typescript/prefer-nullish-coalescing -- this file inherits master's `||` defaults for `boolean | undefined` setting chains; flipping every site to `??` would change semantics. Justified per file-level rather than annotating each site. */
 import type { UniversePermissions } from '@modules/clients/universePermissions';
-import AnalyticsNavigationNewBadge from '@modules/experience-analytics-shared/components/AnalyticsNavigationNewBadge';
-import ExploreModeNewChip from '@modules/experience-analytics-shared/components/ExploreModeNewChip';
 import type { AnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
-import SubscriptionsNewChip from '@modules/experience-navigation/components/SubscriptionsNewChip';
-import ManagedPricingNewChip from '@modules/managed-pricing/common/ManagedPricingNewChip';
 import { Item } from '@modules/miscellaneous/common';
 import { www } from '@modules/miscellaneous/urls';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
-import PlayerSupportNewChip from '@modules/player-support/components/PlayerSupportNewChip';
-import PersonalizedShopsNewChip from '@modules/shops/components/PersonalizedShopsNewChip';
-import AnalyticsPageNewChip from './components/AnalyticsPageNewChip';
 import type CreationsCustomSettings from './interfaces/CreationsCustomSettings';
 
 const { getSponsorExperienceUrl } = www;
@@ -201,7 +192,6 @@ const playerSupportFeature: Feature<CreationsFeatureSettings> = {
   key: 'playerSupport',
   nameKey: 'Heading.PlayerSupport',
   path: '/player-support',
-  adornment: <PlayerSupportNewChip />,
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     settings?.enablePlayerSupport ?? false,
 };
@@ -226,7 +216,6 @@ const matchmakingFeature: Feature<CreationsFeatureSettings> = {
   path: '/matchmaking',
   sectionTitleKey: 'Heading.Access',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) => settings?.canConfigure ?? false,
-  adornment: <AnalyticsPageNewChip pagePath={analyticsMatchmakingNavigationItem.path} />,
 };
 
 const serverManagementFeature: Feature<CreationsFeatureSettings> = {
@@ -374,7 +363,6 @@ const recommendationServiceFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Community',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     settings?.userCanViewAnalyticsForUniverse ?? false,
-  adornment: <AnalyticsPageNewChip pagePath={analyticsRecommendationServiceNavigationItem.path} />,
 };
 
 // Analytics
@@ -449,7 +437,6 @@ const exploreModeFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Analytics',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     settings?.userCanViewAnalyticsForUniverse ?? false,
-  adornment: <ExploreModeNewChip />,
 };
 
 const selectEligibility: Feature<CreationsFeatureSettings> = {
@@ -469,7 +456,6 @@ const remoteConfigsFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Analytics',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.canConfigure ?? false) || (settings?.userCanViewAnalyticsForUniverse ?? false),
-  adornment: <AnalyticsPageNewChip pagePath={analyticsConfigsNavigationItem.path} />,
 };
 
 const experimentsFeature: Feature<CreationsFeatureSettings> = {
@@ -480,7 +466,6 @@ const experimentsFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Analytics',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.canConfigure ?? false) || (settings?.userCanViewAnalyticsForUniverse ?? false),
-  adornment: <AnalyticsPageNewChip pagePath={analyticsExperimentsNavigationItem.path} />,
 };
 
 const alertsFeature: Feature<CreationsFeatureSettings> = {
@@ -490,7 +475,6 @@ const alertsFeature: Feature<CreationsFeatureSettings> = {
   altMatchPaths: ['/alerts/create', /\/alerts\/[^/]+\/configure$/],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     settings?.userCanManageAnalyticsAlertForUniverse ?? false,
-  adornment: <AnalyticsPageNewChip pagePath={analyticsAlertsNavigationItem.path} />,
 };
 
 // Monetization
@@ -513,7 +497,6 @@ const monetizationManagedPricingFeature: Feature<CreationsFeatureSettings> = {
       (settings?.permissions?.canViewAnalytics ?? false)) &&
       settings?.isManagedPricingEnabled) ??
     false,
-  adornment: <ManagedPricingNewChip />,
 };
 
 const monetizationPersonalizedShopFeature: Feature<CreationsFeatureSettings> = {
@@ -523,7 +506,6 @@ const monetizationPersonalizedShopFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Monetization',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.permissions?.canMonetize || settings?.permissions?.canViewAnalytics) ?? false,
-  adornment: <PersonalizedShopsNewChip />,
 };
 
 const monetizationDeveloperProductsFeature: Feature<CreationsFeatureSettings> = {
@@ -573,7 +555,6 @@ const monetizationSubscriptionsFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.permissions?.canMonetize ?? false) ||
     (settings?.userCanViewAnalyticsForUniverse ?? false),
-  adornment: <SubscriptionsNewChip />,
 };
 
 const monetizationCommerceFeature: Feature<CreationsFeatureSettings> = {
@@ -647,7 +628,6 @@ const errorReportFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.RealtimeMonitoring',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     settings?.canViewMonitoringNavigation ?? false,
-  adornment: <AnalyticsPageNewChip pagePath={analyticsErrorReportNavigationItem.path} />,
 };
 
 const memoryStoresFeature: Feature<CreationsFeatureSettings> = {
@@ -722,7 +702,6 @@ const videoServiceFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.RealtimeMonitoring',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     settings?.canViewMonitoringNavigation ?? false,
-  adornment: <AnalyticsPageNewChip pagePath={analyticsVideoServiceNavigationItem.path} />,
 };
 
 const generativeAIFeature: Feature<CreationsFeatureSettings> = {
@@ -885,9 +864,6 @@ const customDashboardsManageFeature: Feature<CreationsFeatureSettings> = {
   path: analyticsCustomDashboardsManageNavigationItem.path,
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     settings?.userCanViewAnalyticsForUniverse ?? false,
-  adornment: (
-    <AnalyticsNavigationNewBadge pagePath={analyticsCustomDashboardsManageNavigationItem.path} />
-  ),
 };
 
 const customDashboardsCategoryFeature: Feature<CreationsFeatureSettings> = {

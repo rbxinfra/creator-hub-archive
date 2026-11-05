@@ -183,6 +183,41 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     return option?.childSections ? validateChildSections(option.childSections) : null;
   }, [appTypeQuestion, selectedAppTypeOptionId, shouldUseAppTypeQuestion]);
 
+  const isViolativeAppTypeOption = useCallback(
+    (optionId: string | null | undefined) => {
+      if (!optionId || !appTypeQuestion || !('options' in appTypeQuestion)) {
+        return false;
+      }
+      const option = appTypeQuestion.options.find((opt) => opt.id === optionId);
+      return option?.metadata?.ViolativeOption?.toLowerCase() === 'true';
+    },
+    [appTypeQuestion],
+  );
+
+  const isAppTypeViolative = isViolativeAppTypeOption(selectedAppTypeOptionId);
+
+  const getAppTypeViolation = useCallback(
+    (answers: ValidatedAnswer[]): Set<string> | undefined => {
+      if (!appTypeQuestion || !appTypeSectionId) {
+        return undefined;
+      }
+      const answer = answers.find((a) => a.questionId === appTypeQuestion.id);
+      const optionId = answer ? parseSelectedOptionIds(answer.value)[0] : undefined;
+      return isViolativeAppTypeOption(optionId) ? new Set([appTypeSectionId]) : undefined;
+    },
+    [appTypeQuestion, appTypeSectionId, isViolativeAppTypeOption],
+  );
+
+  useEffect(() => {
+    if (!isStep0 || saveStatus !== null || !answersData) {
+      return;
+    }
+    const violated = getAppTypeViolation(answersData);
+    if (violated) {
+      onViolation?.(true, violated);
+    }
+  }, [isStep0, saveStatus, answersData, getAppTypeViolation, onViolation]);
+
   const remainingSectionsQuestionnaire: DeepValidatedQuestionnaire | null = useMemo(() => {
     if (!questionnaireData) {
       return null;
@@ -345,7 +380,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
           {saveStatusLabel && (
             <span className='flex items-center gap-xsmall text-body-small content-muted'>
               {saveStatus === 'saved' && <Icon name='icon-regular-check' size='Small' />}
-              {saveStatusLabel}
+              <span>{saveStatusLabel}</span>
             </span>
           )}
         </div>
@@ -406,27 +441,33 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
                 { questionId, value },
               ];
               setAnswers(questionId, newAnswers);
+              const violated = getAppTypeViolation(newAnswers);
+              onViolation?.(!!violated, violated);
               await handleSave(newAnswers);
             }}
           />
-          {renderActionBar(
-            <Button
-              variant='Emphasis'
-              size='Medium'
-              onClick={onNext}
-              isDisabled={!hasAnsweredInitialQuestion || isSaving}>
-              {translate('Button.Continue')}
-            </Button>,
-          )}
+          <span className='[display:contents]'>
+            {renderActionBar(
+              <Button
+                variant='Emphasis'
+                size='Medium'
+                onClick={onNext}
+                isDisabled={!hasAnsweredInitialQuestion || isSaving || isAppTypeViolative}>
+                {translate('Button.Continue')}
+              </Button>,
+            )}
+          </span>
         </>
       )}
 
       {isStep1 && (
         <>
-          {translate('Progress.SectionsCompleted', {
-            completed: completedSectionsCount.toString(),
-            total: totalSectionsCount.toString(),
-          })}
+          <span>
+            {translate('Progress.SectionsCompleted', {
+              completed: completedSectionsCount.toString(),
+              total: totalSectionsCount.toString(),
+            })}
+          </span>
           <QuestionnaireTelemetryProvider value={telemetry}>
             <QuestionnaireAccordions
               questionnaire={remainingSectionsQuestionnaire}
@@ -442,21 +483,23 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
               violatedSectionIds={violatedSectionIds}
             />
           </QuestionnaireTelemetryProvider>
-          {renderActionBar(
-            <>
-              <Button variant='Utility' size='Medium' onClick={onBack}>
-                {translate('Button.Back')}
-              </Button>
-              <Button
-                variant='Emphasis'
-                size='Medium'
-                onClick={handleSubmit}
-                isDisabled={!isMainQuestionnaireComplete || isSaving}
-                isLoading={isSaving}>
-                {translate('Button.Continue')}
-              </Button>
-            </>,
-          )}
+          <span className='[display:contents]'>
+            {renderActionBar(
+              <>
+                <Button variant='Utility' size='Medium' onClick={onBack}>
+                  {translate('Button.Back')}
+                </Button>
+                <Button
+                  variant='Emphasis'
+                  size='Medium'
+                  onClick={handleSubmit}
+                  isDisabled={!isMainQuestionnaireComplete || isSaving}
+                  isLoading={isSaving}>
+                  {translate('Button.Continue')}
+                </Button>
+              </>,
+            )}
+          </span>
         </>
       )}
     </div>

@@ -74,7 +74,6 @@ const DateRangeControl: FC<DateRangeControlProps> = ({
     (preset: DateRangePreset): ReactNode => {
       const label = presetLabels[preset];
       if (label === undefined) {
-        // oxlint-disable-next-line no-console -- surface missing translations for callers
         console.error(
           `[DateRangeControl] Missing presetLabels entry for '${preset}'. ` +
             `Every preset in dateRangeOptions must have a corresponding label.`,

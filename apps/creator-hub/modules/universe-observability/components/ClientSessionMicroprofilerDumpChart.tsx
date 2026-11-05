@@ -1,5 +1,3 @@
-/* oxlint-disable typescript/no-deprecated -- Client Sessions explicitly opts into evaluating the experimental analytics-ui card container. */
-
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import type {

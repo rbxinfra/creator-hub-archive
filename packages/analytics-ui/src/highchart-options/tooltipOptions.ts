@@ -6,7 +6,6 @@ import type {
   MapSeriesPointFormatter,
   PieSliceFormatter,
   PieSliceMetaTextFormatter,
-  SharedTooltipRowFormatter,
   TooltipMetaTextFormatter,
 } from '../formatters/tooltipFormatters';
 import {
@@ -16,7 +15,6 @@ import {
   useLineChartTooltipFormatter,
   useMapChartTooltipFormatter,
   usePieChartTooltipPointFormatter,
-  useSharedLineChartTooltipFormatter,
   useTooltipContainerStyle,
   highchartsSkipTooltipToken,
 } from '../formatters/tooltipFormatters';
@@ -67,51 +65,29 @@ const metaTextOptions: TooltipOptions = {
   stickOnContact: true,
 };
 
-/** One label listing every line at the hovered x. */
-const sharedRowsOptions: TooltipOptions = {
-  split: false,
-  shared: true,
-};
-
-const formatNoSharedRow = () => null;
-
 export const useLineChartTooltipOptions = <X extends string | number>({
   formatX,
   formatMetaText,
-  formatSharedRow,
 }: {
   formatX: (x: string | number) => string;
   formatMetaText?: TooltipMetaTextFormatter<X>;
-  /** When given, the tooltip lists every line at the hovered x in one label, one row each. */
-  formatSharedRow?: SharedTooltipRowFormatter;
 }): TooltipOptions => {
   const theme = useChartTheme();
   const hasMetaText = formatMetaText !== undefined;
-  const hasSharedRows = formatSharedRow !== undefined;
 
   const tooltipFormatter = useLineChartTooltipFormatter({
     formatX,
     formatMetaText,
   });
-  const sharedTooltipFormatter = useSharedLineChartTooltipFormatter({
-    formatX,
-    formatRow: formatSharedRow ?? formatNoSharedRow,
-  });
 
-  return useMemo(() => {
-    if (hasSharedRows) {
-      return {
-        ...getBaseOptions({ theme }),
-        ...sharedRowsOptions,
-        formatter: sharedTooltipFormatter,
-      };
-    }
-    return {
+  return useMemo(
+    () => ({
       ...getBaseOptions({ theme }),
       ...(hasMetaText ? metaTextOptions : {}),
       formatter: tooltipFormatter,
-    };
-  }, [hasMetaText, hasSharedRows, sharedTooltipFormatter, theme, tooltipFormatter]);
+    }),
+    [hasMetaText, theme, tooltipFormatter],
+  );
 };
 
 export const useAreaChartTooltipOptions = useLineChartTooltipOptions;

@@ -285,7 +285,6 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
     for (const itemType of itemTypesToCreate) {
       const tokenIdempotencyKey =
         itemTypesToCreate.length > 1 ? getItemTypeIdempotencyKey(itemType) : curIdempotencyKey;
-      // oxlint-disable-next-line oxc/no-await-in-loop -- sequential so a failure attributes to one item type and leaves the rest uncreated
       const request = await MakeCreateAvatarCreationTokenRequest(
         {
           ...data,
@@ -299,7 +298,6 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
         tokenIdempotencyKey,
         itemType,
       );
-      // oxlint-disable-next-line oxc/no-await-in-loop -- sequential so a failure attributes to one item type and leaves the rest uncreated
       const errorKey = await createAvatarCreationTokenAsync(request);
 
       if (errorKey !== undefined) {

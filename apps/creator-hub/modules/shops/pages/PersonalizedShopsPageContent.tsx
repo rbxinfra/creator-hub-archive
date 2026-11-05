@@ -11,7 +11,9 @@ import GenericTabbedPageLayout, {
   type TabConfig,
 } from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
+import FreeTrialsPromotionBanner from '../banners/FreeTrialsPromotionBanner';
 import PersonalizedShopPromotionBanner from '../banners/PersonalizedShopPromotionBanner';
+import { useIsFreeTrialsPromotionBannerShown } from '../banners/useFreeTrialsPromotionBanner';
 import ExternalEligibilityWarningBanner from '../components/ExternalEligibilityWarningBanner';
 import { GLOBAL_ICON_ENTRY_POINT_NAME } from '../constants';
 import FreeTrialsTabContainer from '../free-trials/containers/FreeTrialsTabContainer';
@@ -51,6 +53,7 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
   const { data: isGamePassTrialsEnabled = false } = useGetShopFeatureEligibility({
     select: (data) => data.isGamePassTrialsEnabled ?? false,
   });
+  const isFreeTrialsBannerShown = useIsFreeTrialsPromotionBannerShown(universeId);
   const noGlobalIconEntryPoint =
     !!shop && !shop.entryPoints.some((ep) => ep.name === GLOBAL_ICON_ENTRY_POINT_NAME);
 
@@ -124,7 +127,13 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
 
   return (
     <div className='flex flex-col gap-xxlarge margin-bottom-medium'>
-      <PersonalizedShopPromotionBanner universeId={universeId} />
+      {/* Wait for this to fully load before showing the banner */}
+      {isFreeTrialsBannerShown !== undefined &&
+        (isFreeTrialsBannerShown ? (
+          <FreeTrialsPromotionBanner universeId={universeId} />
+        ) : (
+          <PersonalizedShopPromotionBanner universeId={universeId} />
+        ))}
       <ExternalEligibilityWarningBanner shopId={shop.shopId} universeId={universeId} />
       <GenericTabbedPageLayout tabs={tabs} defaultTab='overview' />
     </div>

@@ -27,8 +27,8 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
   const [isAllCountriesRegionalPricingModalOpen, setIsAllCountriesRegionalPricingModalOpen] =
     useState(false);
 
-  const [isForSale, isRegionalPricingEnabled, price] = useWatch({
-    name: ['isForSale', 'isRegionalPricingEnabled', 'price'],
+  const [isForSale, isManagedPricingEnabled, price] = useWatch({
+    name: ['isForSale', 'isManagedPricingEnabled', 'price'],
     control,
   });
 
@@ -38,7 +38,7 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
   const { data: regionalPrices } = useGetRegionalPricingPreview(
     // oxlint-disable-next-line typescript/no-non-null-assertion -- guarded by enabled flag
     { universeId, productType: 'GamePass', price: price! },
-    { enabled: price !== null && price > 0 && !!isRegionalPricingEnabled },
+    { enabled: price !== null && price > 0 && !!isManagedPricingEnabled },
   );
 
   // TODO(jeminpark,VEO-228): fix regional prices table props here
@@ -73,11 +73,11 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
     setIsAllCountriesRegionalPricingModalOpen(true);
   }, []);
 
-  if (!isRegionalPricingEnabled && shouldUnmount) {
+  if (!isManagedPricingEnabled && shouldUnmount) {
     return null;
   }
 
-  const isDimmed = !isForSale || !isRegionalPricingEnabled;
+  const isDimmed = !isForSale || !isManagedPricingEnabled;
 
   return (
     <>

@@ -62,7 +62,6 @@ async function computeVideoMd5(file: Blob): Promise<string> {
 
   for (let start = 0; start < file.size; start += UPLOAD_CHUNK_SIZE_BYTES) {
     const end = Math.min(start + UPLOAD_CHUNK_SIZE_BYTES, file.size);
-    // eslint-disable-next-line no-await-in-loop -- holding one chunk at a time is the point
     hasher.update(await file.slice(start, end).arrayBuffer());
   }
 
@@ -104,7 +103,6 @@ async function uploadVideoChunks(
       );
     }
 
-    // eslint-disable-next-line no-await-in-loop -- chunks upload sequentially to bound memory/requests
     const response = await fetch(uploadUrl.url, {
       method: uploadUrl.httpVerb ?? 'PUT',
       body: chunk,

@@ -25,15 +25,13 @@ export const configurePassMetadataSchema = {
 const MIN_PASS_PRICE = 1;
 const MAX_PASS_PRICE = 999_999_999;
 
-// NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-// that components are reused. This should be changed to isManagedPricingEnabled in the future.
 // NOTE(@jeminpark): note this is distinct from the old schema as this handles for native input validation rather than MUI TextField
 export const configurePassSalesSchema = {
   price: {
     min: { value: MIN_PASS_PRICE, message: 'InputError.PriceTooLow' },
     max: { value: MAX_PASS_PRICE, message: 'InputError.PriceTooHigh' },
     valueAsNumber: true,
-    validate: (value, { isForSale, isRegionalPricingEnabled: isManagedPricingEnabled }) => {
+    validate: (value, { isForSale, isManagedPricingEnabled }) => {
       if (value !== null && Number.isNaN(value)) {
         return 'InputError.InvalidPrice';
       }

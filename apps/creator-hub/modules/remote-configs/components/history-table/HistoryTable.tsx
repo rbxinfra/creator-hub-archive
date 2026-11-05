@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-/* oxlint-disable typescript/restrict-template-expressions typescript/switch-exhaustiveness-check typescript/no-import-type-side-effects eslint/no-useless-return typescript/prefer-nullish-coalescing -- pre-existing history table lint debt */
+/* oxlint-disable typescript/restrict-template-expressions, typescript/switch-exhaustiveness-check, typescript/no-import-type-side-effects, typescript/prefer-nullish-coalescing -- pre-existing history table lint debt */
 import { getCurrentYear } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';

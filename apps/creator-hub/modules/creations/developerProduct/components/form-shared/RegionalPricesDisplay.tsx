@@ -24,8 +24,8 @@ type Props = {
 function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, className }: Props) {
   const { translate } = useTranslation();
 
-  const [isRegionalPricingEnabled, price, watchedIsForSale] = useWatch({
-    name: ['isRegionalPricingEnabled', 'price', 'isForSale'],
+  const [isManagedPricingEnabled, price, watchedIsForSale] = useWatch({
+    name: ['isManagedPricingEnabled', 'price', 'isForSale'],
     control,
   });
 
@@ -38,7 +38,7 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
   const { data: regionalPrices } = useGetRegionalPricingPreview(
     // oxlint-disable-next-line typescript/no-non-null-assertion -- guarded by enabled flag
     { universeId, productType: 'DeveloperProduct', price: price! },
-    { enabled: price !== null && price > 0 && isRegionalPricingEnabled },
+    { enabled: price !== null && price > 0 && isManagedPricingEnabled },
   );
 
   const [isAllCountriesRegionalPricingModalOpen, setIsAllCountriesRegionalPricingModalOpen] =
@@ -77,11 +77,11 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
     setIsAllCountriesRegionalPricingModalOpen(true);
   }, []);
 
-  if (!isRegionalPricingEnabled && shouldUnmount) {
+  if (!isManagedPricingEnabled && shouldUnmount) {
     return null;
   }
 
-  const isDimmed = !isForSale || !isRegionalPricingEnabled;
+  const isDimmed = !isForSale || !isManagedPricingEnabled;
 
   return (
     <>

@@ -21,9 +21,7 @@ export function parseDeveloperProductConfig(
     isInActivePriceOptimizationExperiment:
       developerProductConfig.priceInformation?.enabledFeatures?.includes('PriceOptimization') ??
       false,
-    isRegionalPricingEnabled:
-      developerProductConfig.priceInformation?.enabledFeatures?.includes('RegionalPricing') ??
-      false,
+    isManagedPricingEnabled: developerProductConfig.isManagedPricingEnabled,
     isImmutable: developerProductConfig.isImmutable,
     isArchived: developerProductConfig.isArchived ?? false,
   } satisfies DeveloperProduct;

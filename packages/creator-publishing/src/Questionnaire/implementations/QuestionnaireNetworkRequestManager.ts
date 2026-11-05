@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-enum-comparison -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import { StatusCodes } from '@rbx/core';
 /**
  * This network request manager exists because occassionally API Gateway calls

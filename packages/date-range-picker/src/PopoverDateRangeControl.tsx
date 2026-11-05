@@ -84,7 +84,6 @@ const PopoverDateRangeControl: FC<PopoverDateRangeControlProps> = ({
 }) => {
   useEffect(() => {
     if (customLabel !== undefined && onCustomDateRangeChangeConfirmed === undefined) {
-      // oxlint-disable-next-line no-console -- surface misconfiguration for callers
       console.error(
         `[PopoverDateRangeControl] 'customLabel' is set but 'onCustomDateRangeChangeConfirmed' ` +
           `is missing. The Custom row will render, but clicking Apply in the picker will silently ` +
@@ -106,7 +105,6 @@ const PopoverDateRangeControl: FC<PopoverDateRangeControlProps> = ({
     (preset: DateRangePreset): ReactNode | undefined => {
       const value = presetLabels[preset];
       if (value === undefined) {
-        // oxlint-disable-next-line no-console -- surface missing translations for callers
         console.error(
           `[PopoverDateRangeControl] Missing presetLabels entry for '${preset}'. ` +
             `Every preset in presetOptions must have a corresponding label.`,

@@ -28,6 +28,16 @@ import { generatePKCE } from './pkce';
 const BENEFICIARY_FORM_MIN_HEIGHT = 520;
 
 const ENABLED_ELEMENTS = ['payouts'] as const;
+
+/**
+ * Creator payouts launch US-only, so the bank country and account currency
+ * dropdowns are restricted to the single supported value.
+ * @see https://www.airwallex.com/docs/js/payouts/beneficiary-form-element/#createElement.beneficiaryForm.parameters.options.customizations.fields
+ */
+const BENEFICIARY_FORM_FIELDS = {
+  'beneficiary.bank_details.bank_country_code': { whitelist: ['US'] },
+  'beneficiary.bank_details.account_currency': { whitelist: ['USD'] },
+} satisfies Payouts.BeneficiaryFormCustomizationsFields;
 const RECOVERABLE_SCHEMA_ERROR_CODE = 'SCHEMA_NOT_FOUND';
 const VALIDATION_ERROR_CODE = 'VALIDATION_FAILED';
 const EMPTY_BENEFICIARY_FORM_VALUES = { beneficiary: {} } satisfies Payouts.BeneficiaryFormValue;
@@ -319,6 +329,7 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
           const element = await createElement('beneficiaryForm', {
             appearance: getBeneficiaryFormAppearance(container),
             customizations: {
+              fields: BENEFICIARY_FORM_FIELDS,
               minHeight: BENEFICIARY_FORM_MIN_HEIGHT,
               ui: {
                 hideFeeConfig: true,

@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { PropsWithChildren } from 'react';
 import React, { forwardRef } from 'react';
 import { clsx } from '@rbx/foundation-ui';

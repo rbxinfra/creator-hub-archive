@@ -44,7 +44,7 @@ class VisualizationCsvExporter extends GenericCsvExporter {
   protected generateCSV(): CSVData {
     switch (this.element.type) {
       case ChartType.Spline: {
-        const range = this.element.data.range;
+        const ranges = this.element.data.series.flatMap(({ range }) => (range ? [range] : []));
         return compileCSV([
           this.seriesDateValueHeaders,
           ...this.element.data.series.flatMap((series) =>
@@ -54,15 +54,15 @@ class VisualizationCsvExporter extends GenericCsvExporter {
               formatCsvValue(value),
             ]),
           ),
-          ...(range
-            ? range.bottomDataPoints.map(([timestamp, lower], index) => [
-                range.name,
-                new Date(timestamp).toISOString(),
-                [formatCsvValue(lower), formatCsvValue(range.topDataPoints[index]?.[1])]
-                  .filter(Boolean)
-                  .join(' - '),
-              ])
-            : []),
+          ...ranges.flatMap((range) =>
+            range.bottomDataPoints.map(([timestamp, lower], index) => [
+              range.name,
+              new Date(timestamp).toISOString(),
+              [formatCsvValue(lower), formatCsvValue(range.topDataPoints[index]?.[1])]
+                .filter(Boolean)
+                .join(' - '),
+            ]),
+          ),
         ]);
       }
       case ChartType.Area:

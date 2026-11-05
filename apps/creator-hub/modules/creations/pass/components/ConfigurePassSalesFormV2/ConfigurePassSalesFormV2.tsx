@@ -89,9 +89,7 @@ const ConfigureSalesForm = ({
         : {
             isForSale: values.isForSale,
             price: values.price,
-            // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-            // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-            isManagedPricingEnabled: values.isRegionalPricingEnabled,
+            isManagedPricingEnabled: values.isManagedPricingEnabled,
           };
 
       if (isConfigureTrialsAvailable && values.isTrialEnabled !== null) {
@@ -130,9 +128,7 @@ const ConfigureSalesForm = ({
       await withManagedPricingSubmitGuard({
         universeId,
         currentStatus: isManagedPricingEnabled,
-        // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-        // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-        targetStatus: data.isRegionalPricingEnabled ?? undefined,
+        targetStatus: data.isManagedPricingEnabled ?? undefined,
         onboardingStatus: managedPricingOnboardingStatus,
         onConfirm: () => {
           void saveChanges(data);
@@ -300,7 +296,7 @@ const ConfigureSalesForm = ({
             {translate('Label.ManagedPricing')}
           </span>
           <Controller
-            name='isRegionalPricingEnabled'
+            name='isManagedPricingEnabled'
             control={control}
             render={({ field }) => (
               <Toggle
@@ -359,9 +355,7 @@ function ConfigurePassSalesFormContainer(props: Props) {
     defaultValues: {
       isForSale,
       price: price ?? null,
-      // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-      // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-      isRegionalPricingEnabled: isManagedPricingEnabled,
+      isManagedPricingEnabled,
       isTrialEnabled: isTrialEnabled ?? null,
     },
   });
@@ -371,9 +365,7 @@ function ConfigurePassSalesFormContainer(props: Props) {
     reset({
       isForSale,
       price: price ?? null,
-      // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-      // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-      isRegionalPricingEnabled: isManagedPricingEnabled,
+      isManagedPricingEnabled,
       isTrialEnabled: isTrialEnabled ?? null,
     });
   }, [isForSale, price, isManagedPricingEnabled, isTrialEnabled, reset]);

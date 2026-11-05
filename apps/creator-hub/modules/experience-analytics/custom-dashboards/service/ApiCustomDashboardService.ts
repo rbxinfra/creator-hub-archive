@@ -561,7 +561,6 @@ class ApiCustomDashboardService implements CustomDashboardService {
         listener(event);
       } catch (err) {
         // Keep subscription semantics aligned with localStorage/in-memory implementations.
-        // eslint-disable-next-line no-console -- listener failures should not break mutations
         console.warn('CustomDashboardService listener threw', err);
       }
     });

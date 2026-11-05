@@ -431,7 +431,6 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   ]);
 
   const dimensionColumnKeys = useMemo(() => {
-    // oxlint-disable-next-line react/refs -- ref reads are deferred to async invocation time, not executed during render
     return new Set(dimensionColumnSpecs.map((spec) => spec.columnKey));
   }, [dimensionColumnSpecs]);
 
@@ -442,7 +441,6 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   const requestSpecByKey = useMemo(
     () =>
       new Map<ColumnKeyWithTimestamp, TableColumnSpec<ColumnKeyWithTimestamp>>(
-        // oxlint-disable-next-line react/refs -- ref reads are deferred to async invocation time, not executed during render
         [...dimensionColumnSpecs, ...requestDataColumnSpecs].map((spec) => [spec.columnKey, spec]),
       ),
     [dimensionColumnSpecs, requestDataColumnSpecs],
@@ -542,7 +540,6 @@ const AnalyticsDataTable = <TColumnKey extends string>({
 
   // Transform dataColumnSpecs to TableColumnConfig[] following the same pattern as GenericRAQIV2Table
   const columnConfigs: TableDataColumnConfig<ColumnKeyWithTimestamp>[] = useMemo(() => {
-    // oxlint-disable-next-line react/refs -- ref reads are deferred to async invocation time, not executed during render
     return allColumnSpecs.map((spec) => buildTableDataColumnConfig(spec));
   }, [allColumnSpecs]);
 

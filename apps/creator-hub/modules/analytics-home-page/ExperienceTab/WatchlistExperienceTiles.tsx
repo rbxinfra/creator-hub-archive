@@ -223,9 +223,6 @@ const WatchlistExperienceTiles: FC = () => {
       isDetailsLoading ? (
         <LoadingCarousel>
           {Array.from({ length: MOBILE_LOADING_TILE_COUNT }, (_, id) => (
-            /* eslint-disable-next-line react/no-array-index-key -- NOTE(jcountryman, 03/06/24): Not important since this are
-            // throwaway components that do not have a true lifecycle in application 
-             */
             <LoadingTile key={id} />
           ))}
         </LoadingCarousel>

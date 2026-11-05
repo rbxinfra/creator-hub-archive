@@ -64,7 +64,6 @@ function ThumbnailImage({
     }
   }, [error, type, targetId]);
 
-  /* oxlint-disable typescript/no-floating-promises -- loadThumbnail is async but fire-and-forget; setState is called inside a callback, not synchronously in the effect body */
   // Load thumbnail on mount
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- setState fires after await, not synchronously; matches sibling useThumbnailImage load-on-mount pattern
@@ -78,13 +77,11 @@ function ThumbnailImage({
       void loadThumbnail();
     }
   }, [isRefreshRequired, loadThumbnail]);
-  /* oxlint-enable typescript/no-floating-promises */
 
   if (responseState === undefined) {
     return null;
   }
 
-  // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- remaining states all show the same placeholder icon
   switch (responseState) {
     case ThumbnailResponseState.Blocked:
       return <BlockIcon />;

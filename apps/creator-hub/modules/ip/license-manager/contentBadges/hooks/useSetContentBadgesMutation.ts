@@ -33,7 +33,6 @@ export const useSetContentBadgesMutation = () => {
 
       const saved: ContentBadgeResponse[] = [];
       for (let start = 0; start < contentBadges.length; start += MAX_UPDATES_PER_REQUEST) {
-        // oxlint-disable-next-line no-await-in-loop -- a failed request stops the rest from being sent
         const response = await contentLicensingClient.setContentBadges(accountId, agreementId, {
           contentBadges: contentBadges.slice(start, start + MAX_UPDATES_PER_REQUEST),
         });

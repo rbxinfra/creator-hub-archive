@@ -104,9 +104,7 @@ function ConfigureDeveloperProductFormV3({
           imageFile: values.file,
           isForSale: values.isForSale ?? undefined,
           price: values.price ?? undefined,
-          // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-          // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-          isManagedPricingEnabled: values.isRegionalPricingEnabled,
+          isManagedPricingEnabled: values.isManagedPricingEnabled,
         });
 
         reset(values);
@@ -122,10 +120,8 @@ function ConfigureDeveloperProductFormV3({
     async (data) => {
       await withManagedPricingSubmitGuard({
         universeId,
-        currentStatus: developerProduct.isRegionalPricingEnabled,
-        // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-        // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-        targetStatus: data.isRegionalPricingEnabled ?? undefined,
+        currentStatus: developerProduct.isManagedPricingEnabled,
+        targetStatus: data.isManagedPricingEnabled ?? undefined,
         onboardingStatus: managedPricingOnboardingStatus,
         giftingTradingStatus,
         page: '/creations/developer-product/configure',
@@ -136,7 +132,7 @@ function ConfigureDeveloperProductFormV3({
     },
     [
       universeId,
-      developerProduct.isRegionalPricingEnabled,
+      developerProduct.isManagedPricingEnabled,
       giftingTradingStatus,
       managedPricingOnboardingStatus,
       saveChanges,
@@ -310,7 +306,7 @@ function ConfigureDeveloperProductFormV3({
               {translate('Label.ManagedPricing')}
             </span>
             <Controller
-              name='isRegionalPricingEnabled'
+              name='isManagedPricingEnabled'
               control={control}
               render={({ field }) => (
                 <Toggle
@@ -387,9 +383,7 @@ function ConfigureDeveloperProductFormContainer(props: Props) {
       isForSale: developerProduct.isForSale,
       price: developerProduct.defaultPriceInRobux,
       file: null, // use null as a placeholder for whether file is NOT changed
-      // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-      // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-      isRegionalPricingEnabled: developerProduct.isRegionalPricingEnabled,
+      isManagedPricingEnabled: developerProduct.isManagedPricingEnabled,
       categoryName: null,
     },
   });
@@ -404,9 +398,7 @@ function ConfigureDeveloperProductFormContainer(props: Props) {
       description: developerProduct.description,
       isForSale: developerProduct.isForSale,
       price: developerProduct.defaultPriceInRobux,
-      // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-      // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-      isRegionalPricingEnabled: developerProduct.isRegionalPricingEnabled,
+      isManagedPricingEnabled: developerProduct.isManagedPricingEnabled,
       categoryName: null,
     });
   }, [developerProduct, reset]);

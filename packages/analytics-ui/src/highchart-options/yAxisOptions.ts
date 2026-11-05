@@ -26,6 +26,13 @@ const horizontalBlocksYAxisOptions: YAxisOptions = {
   visible: false,
 };
 
+export type YAxisPlotLine = { value: number; color?: string; width?: number; legendName?: string };
+
+export const getPlotLineColor = (theme: ChartTheme, { color }: YAxisPlotLine) =>
+  color ?? getChartThemedColors(theme).axis;
+
+export const getPlotLineWidth = ({ width }: YAxisPlotLine) => width ?? 1;
+
 export type YAxisConfig = {
   id?: string;
   yAxisFormatter?: YAxisFormatter;
@@ -40,9 +47,11 @@ export type YAxisConfig = {
   centerZero?: boolean;
   /**
    * Horizontal reference lines, such as a 0% line. They are drawn in the axis color unless a color
-   * is given.
+   * is given. A line with a `legendName` also gets a legend entry in its color and width, listed
+   * after the lines, which can't be clicked. For example, a "Control" entry for the 0% line of a
+   * lift chart.
    */
-  plotLines?: Array<{ value: number; color?: string; width?: number }>;
+  plotLines?: YAxisPlotLine[];
   /**
    * The axis reaches at least down to `softMin` and up to `softMax`, and further when the data
    * does. For example, a lift axis that always shows a few percent on both sides of 0.
@@ -236,10 +245,10 @@ export const useLineChartYAxisOptions = ({
         ...(plotLines && {
           plotLines: [
             ...(centerZero ? (getZeroPlotLines(theme) ?? []) : []),
-            ...plotLines.map(({ value, color, width }) => ({
-              value,
-              color: color ?? getChartThemedColors(theme).axis,
-              width: width ?? 1,
+            ...plotLines.map((plotLine) => ({
+              value: plotLine.value,
+              color: getPlotLineColor(theme, plotLine),
+              width: getPlotLineWidth(plotLine),
             })),
           ],
         }),

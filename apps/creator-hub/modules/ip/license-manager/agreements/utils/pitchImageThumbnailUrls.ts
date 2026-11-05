@@ -5,7 +5,6 @@ import {
 import { AssetThumbnailSize, ThumbnailFormat } from '@rbx/thumbnails';
 import postPitchImageThumbnailBatch from '../hooks/pitchImageThumbnailRequests';
 
-// oxlint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
 export const PITCH_IMAGE_THUMBNAIL_SIZE: string = AssetThumbnailSize._768x432;
 export const PITCH_IMAGE_THUMBNAIL_FORMAT: string = ThumbnailFormat.webp;
 export const PITCH_IMAGE_THUMBNAIL_POLLING_BACKOFF_MS = [2_000, 5_000, 10_000, 20_000] as const;
