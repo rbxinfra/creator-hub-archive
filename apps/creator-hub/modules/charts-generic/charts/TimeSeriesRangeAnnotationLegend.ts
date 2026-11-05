@@ -112,21 +112,34 @@ const isSolidSeriesType = (type: SeriesDataTypes): boolean =>
 
 /**
  * Legend text for one zone type. When an incomplete zone and a projected zone
- * would show the same label, the incomplete entry is omitted.
+ * would show the same label, the incomplete entry is omitted. A chart that
+ * already has a visible quota series omits the incomplete and quota zone
+ * entries. The solid complete entry stays when a projection zone is also
+ * present, so that zone still has a legend partner.
  */
 export const zoneLegendLabel = ({
   type,
   hasIncompleteZone,
   hasProjectionZone,
+  hasQuotaSeries = false,
   legend,
   translate,
 }: {
   type: SeriesDataTypes;
   hasIncompleteZone: boolean;
   hasProjectionZone: boolean;
+  hasQuotaSeries?: boolean;
   legend: ResolvedIncompleteDataStatusLegend;
   translate: TranslationKeyToFormattedText;
 }): string => {
+  if (
+    hasQuotaSeries &&
+    (type === SeriesDataTypes.Incomplete ||
+      type === SeriesDataTypes.Quota ||
+      (hasIncompleteZone && !hasProjectionZone && isSolidSeriesType(type)))
+  ) {
+    return '';
+  }
   const overrideKey =
     type === SeriesDataTypes.Incomplete
       ? legend.incomplete

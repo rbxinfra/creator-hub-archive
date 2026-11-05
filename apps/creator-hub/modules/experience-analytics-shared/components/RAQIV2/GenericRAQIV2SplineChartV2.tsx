@@ -572,6 +572,9 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
         type,
         hasIncompleteZone: zoneTypes.some((zone) => zone.type === SeriesDataTypes.Incomplete),
         hasProjectionZone: zoneTypes.some((zone) => zone.type === SeriesDataTypes.Projection),
+        hasQuotaSeries: dataForLineChart.series.some(
+          (series) => series.type === SeriesDataTypes.Quota && series.showInLegend !== false,
+        ),
         legend: incompleteLegend,
         translate: translationDependencies.translate,
       });
