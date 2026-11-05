@@ -7,6 +7,10 @@ export enum TranslationNamespace {
   Controls = 'CreatorDashboard.Controls',
   DeveloperQuestionnaire = 'CreatorDashboard.DeveloperQuestionnaire',
   CommonUIControls = 'CommonUI.Controls',
+  Publishing = 'CreatorDashboard.Publishing',
+  ConfigureItem = 'CreatorDashboard.ConfigureItem',
+  Creations = 'CreatorDashboard.Creations',
+  Genres = 'Experience.Genre',
 }
 
 export default TranslationNamespace;

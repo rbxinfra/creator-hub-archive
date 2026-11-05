@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  getUniverseConfigurationQueryOptions,
-  getUpdateUniverseConfigurationMutationOptions,
-} from '../../queries/developQueries';
-import {
-  getExperienceGenreQueryOptions,
-  getUpdateExperienceGenreMutationOptions,
-} from '../../queries/experienceGenreQueries';
-import {
   getUploadGameIconMutationOptions,
   getUploadGameThumbnailMutationOptions,
 } from '../../queries/publishQueries';
@@ -21,16 +13,12 @@ import {
 } from '../../queries/thumbnailQueries';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import { PublishingOperationStatus } from '../../telemetry/publishingEvents';
-import getConfigureUniverseErrorTranslationKey from '../game-details/configureUniverseErrorUtils';
 import defaultGameIcon from '../game-details/defaultGameIcon.jpg';
 import defaultGameThumbnail from '../game-details/defaultGameThumbnail.jpg';
-import {
-  getExperienceGenreValue,
-  type TExperienceGenre,
-  type TExperienceSubgenre,
-} from '../game-details/experienceGenres';
+import type { TExperienceGenre, TExperienceSubgenre } from '../game-details/experienceGenres';
 import type { TGameDetailsFromProps } from '../game-details/GameDetailsForm';
 import { type TMediaError, validateImageFile } from '../game-details/mediaUpload';
+import useSaveGameDetailsFields, { type TGameDetailsFields } from './useSaveGameDetailsFields';
 
 type TStagedMediaChange = { type: 'upload'; file: File } | { type: 'default' };
 
@@ -122,13 +110,15 @@ const useGameDetailsEditor = ({
   );
 
   // Game details and genre live in different services, so `handleSave` owns the shared submission
-  // error instead of each mutation racing to write it from its own `onError`.
-  const { mutateAsync: updateGameDetails, isPending: isUpdateGameDetailsPending } = useMutation(
-    getUpdateUniverseConfigurationMutationOptions(universeId, rootPlaceId),
-  );
-
-  const { mutateAsync: updateExperienceGenre, isPending: isUpdateExperienceGenrePending } =
-    useMutation(getUpdateExperienceGenreMutationOptions(universeId));
+  // error instead of each write racing to report its own.
+  const { save: saveFields, isSaving: isSavingFields } = useSaveGameDetailsFields({
+    universeId,
+    rootPlaceId,
+    name,
+    description,
+    genre,
+    subgenre,
+  });
 
   // Pin the uploaded defaults until the thumbnail service starts serving them.
   const showDefaultIcon = useCallback(() => {
@@ -201,8 +191,7 @@ const useGameDetailsEditor = ({
   // A save commits the media staged when it started, so staging is locked for its whole duration
   // rather than only while that media type has its own request in flight.
   const isSaving =
-    isUpdateGameDetailsPending ||
-    isUpdateExperienceGenrePending ||
+    isSavingFields ||
     isUploadIconPending ||
     isUploadThumbnailPending ||
     isUploadDefaultIconPending ||
@@ -357,71 +346,20 @@ const useGameDetailsEditor = ({
   ]);
 
   const handleSave = useCallback(
-    async ({
-      name: updatedName,
-      description: updatedDescription,
-      genre: updatedGenre,
-      subgenre: updatedSubgenre,
-    }: {
-      name: string;
-      description: string;
-      genre?: TExperienceGenre;
-      subgenre?: TExperienceSubgenre;
-    }) => {
+    async (values: TGameDetailsFields) => {
       onSaveStarted();
       setSubmissionErrorKey(undefined);
       setMediaError(undefined);
 
       const hasMediaFailure = await commitStagedMedia();
-
-      const options = { name: updatedName, description: updatedDescription };
-      const genreValue = getExperienceGenreValue(updatedGenre, updatedSubgenre);
-      const hasDetailsChanged = updatedName !== name || updatedDescription !== description;
-      const hasGenreChanged = updatedGenre !== genre || updatedSubgenre !== subgenre;
-
-      // The two writes hit different services, so there is no transaction to roll back into.
-      // Issue them together instead of chaining them, and commit each result on its own so a
-      // failure on one side neither blocks nor hides what the other side saved. Untouched fields
-      // are skipped entirely so a save never rewrites a value the creator did not edit.
-      const [detailsResult, genreResult] = await Promise.allSettled([
-        hasDetailsChanged ? updateGameDetails(options) : undefined,
-        hasGenreChanged ? updateExperienceGenre(genreValue) : undefined,
-      ]);
-
-      if (hasDetailsChanged && detailsResult.status === 'fulfilled') {
-        queryClient.setQueryData(
-          getUniverseConfigurationQueryOptions(universeId, rootPlaceId).queryKey,
-          (current) => ({
-            ...detailsResult.value,
-            ...options,
-            privacyType: current?.privacyType,
-          }),
-        );
-      }
-      if (hasGenreChanged && genreResult.status === 'fulfilled') {
-        // Merge rather than replace: the update response only carries the details it was asked
-        // for, and anything it omits is still accurate from the fetch that seeded the cache.
-        queryClient.setQueryData(
-          getExperienceGenreQueryOptions(universeId).queryKey,
-          (previous) => ({
-            ...previous,
-            ...genreResult.value,
-            genre: genreValue,
-            details: { ...previous?.details, ...genreResult.value?.details },
-          }),
-        );
-      }
-
-      const failure = [detailsResult, genreResult].find(
-        (result): result is PromiseRejectedResult => result.status === 'rejected',
-      );
-      if (failure !== undefined) {
-        setSubmissionErrorKey(getConfigureUniverseErrorTranslationKey(failure.reason));
+      const fieldsResult = await saveFields(values);
+      if (fieldsResult.status === 'failure') {
+        setSubmissionErrorKey(fieldsResult.submissionErrorKey);
       }
 
       // Whatever failed stays staged behind its own error, so the editor stays open and the next
       // Save retries only the part that did not land.
-      if (failure !== undefined || hasMediaFailure) {
+      if (fieldsResult.status === 'failure' || hasMediaFailure) {
         onSaveCompleted(PublishingOperationStatus.Failure);
         return;
       }
@@ -432,22 +370,7 @@ const useGameDetailsEditor = ({
       reset();
       onSaveSucceeded();
     },
-    [
-      commitStagedMedia,
-      description,
-      genre,
-      name,
-      onSaveCompleted,
-      onSaveStarted,
-      onSaveSucceeded,
-      queryClient,
-      reset,
-      rootPlaceId,
-      subgenre,
-      universeId,
-      updateExperienceGenre,
-      updateGameDetails,
-    ],
+    [commitStagedMedia, onSaveCompleted, onSaveStarted, onSaveSucceeded, reset, saveFields],
   );
 
   useEffect(

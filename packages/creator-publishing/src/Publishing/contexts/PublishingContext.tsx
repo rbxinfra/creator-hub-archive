@@ -156,6 +156,9 @@ export type TPublishingFlowActions = {
   continueAgeVerification: VoidFunction;
   editGameDetails: VoidFunction;
   closeGameDetails: VoidFunction;
+  /** Times a game details save made outside the editor, such as the questionnaire's. */
+  gameDetailsOperationStarted: VoidFunction;
+  gameDetailsOperationCompleted: (status: TPublishingOperationStatus) => void;
   inviteToPlaytest: VoidFunction;
   addMoreCollaborators: VoidFunction;
   cancelInviteToPlaytest: VoidFunction;
@@ -1164,6 +1167,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       continueAgeVerification: handleContinueAgeVerification,
       editGameDetails: handleEditGameDetails,
       closeGameDetails: gameDetails.actions.close,
+      gameDetailsOperationStarted: handleGameDetailsSaveStarted,
+      gameDetailsOperationCompleted: handleGameDetailsSaveCompleted,
       inviteToPlaytest: handleInviteToPlaytest,
       addMoreCollaborators: handleAddMoreCollaborators,
       cancelInviteToPlaytest: handleCancelInviteToPlaytest,
@@ -1195,6 +1200,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       handleClose,
       handleContinueAgeVerification,
       handleEditGameDetails,
+      handleGameDetailsSaveCompleted,
+      handleGameDetailsSaveStarted,
       handleInviteOperationCompleted,
       handleInviteOperationStarted,
       handleInviteToPlaytest,

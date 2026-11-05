@@ -7,6 +7,11 @@ import {
   useTranslationWithNamespace,
   withTranslation,
 } from '@rbx/intl';
+import type {
+  TExperienceGenre,
+  TExperienceSubgenre,
+} from '../../Publishing/game-details/experienceGenres';
+import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import { getSelectedMaturity, IncreaseMaturityOptions } from '../components/IncreaseMaturity';
 import QuestionnaireContentHeader from '../components/QuestionnaireContentHeader';
 import QuestionnaireProgress from '../components/QuestionnaireProgress';
@@ -46,6 +51,21 @@ import {
 } from '../utils/queries';
 import PublishingQuestionnairePreview from './PublishingQuestionnairePreview';
 
+/** The experience's saved game details, which the V2 Game details step starts from. */
+export type TPublishingQuestionnaireGameDetails = {
+  rootPlaceId: number;
+  name: string;
+  description: string;
+  genre?: TExperienceGenre;
+  subgenre?: TExperienceSubgenre;
+  isGenreLocked?: boolean;
+  genreLockExpirationTime?: Date;
+  /** Called when Continue starts writing changed fields. */
+  onSaveStarted?: VoidFunction;
+  /** Called once those writes settle. */
+  onSaveCompleted?: (status: TPublishingOperationStatus) => void;
+};
+
 export interface TPublishingQuestionnaireProps {
   universeId: number;
   /** Leaves without submitting from the first step; shows loading until the host finishes. */
@@ -75,6 +95,8 @@ export interface TPublishingQuestionnaireProps {
    * save the rating, so the preview drops its publish copy.
    */
   submitAction?: 'Publish' | 'Submit';
+  /** Adds a Game details step before the questions in the V2 questionnaire. V1 ignores it. */
+  gameDetails?: TPublishingQuestionnaireGameDetails;
 }
 
 type TContentQuestionnaireProps = {

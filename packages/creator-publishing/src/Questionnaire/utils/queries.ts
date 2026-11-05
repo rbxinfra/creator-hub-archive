@@ -1,5 +1,11 @@
 import type { UseMutationOptions } from '@tanstack/react-query';
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { V1Beta1CreatorOverridesFromJSON } from '@rbx/client-experience-guidelines-service/v1';
 import type { ValidateResponseResponse } from '@rbx/client-experience-questionnaire/v1';
 import {
@@ -488,12 +494,15 @@ export const useQuestionnairePublishStatusList = (universeId: number) => {
 export const getMetadataStatusQueryKey = (universeId: number) =>
   ['experienceQuestionnaire', 'getMetadataStatus', universeId] as const;
 
-export const useMetadataStatus = (universeId: number) => {
-  return useQuery({
+export const getMetadataStatusQueryOptions = (universeId: number) =>
+  queryOptions({
     queryKey: getMetadataStatusQueryKey(universeId),
     queryFn: () => experienceQuestionnaireClient.getMetadataStatus(universeId),
     retry,
   });
+
+export const useMetadataStatus = (universeId: number) => {
+  return useQuery(getMetadataStatusQueryOptions(universeId));
 };
 
 const formatActivityTitle = (type: string | undefined): string => {

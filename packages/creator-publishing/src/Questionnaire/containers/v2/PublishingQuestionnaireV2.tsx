@@ -37,6 +37,7 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
   onSubmitted,
   entryPoint: explicitEntryPoint,
   onBusyChange,
+  gameDetails,
 }) => {
   const queryClient = useQueryClient();
   const { surface } = useQuestionnaireHost();
@@ -249,6 +250,7 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
           onBusyChange={handleStepperBusyChange}
           telemetryParameters={telemetryParameters}
           onStepViewed={handleStepViewed}
+          gameDetails={gameDetails}
         />
       </div>
     </>

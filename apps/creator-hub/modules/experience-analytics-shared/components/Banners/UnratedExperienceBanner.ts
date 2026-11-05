@@ -31,7 +31,7 @@ export const useGetExperienceUnratedBannerTypeOrNull = () => {
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
   const audiencesReplacementOn = enableAudiencesReplacement === true;
 
-  const { data } = useQuery({
+  const { data, isSuccess, isFetchedAfterMount } = useQuery({
     queryKey: [AGE_RECOMMENDATION_QUERY_KEY, universeId, audiencesReplacementOn],
     queryFn: async () => {
       if (!universeId) {
@@ -61,7 +61,12 @@ export const useGetExperienceUnratedBannerTypeOrNull = () => {
     enabled: !!universeId,
   });
 
-  const { data: eligibilityData, isLoading } = useUniverseEligibility(universeId);
+  // Eligibility only matters once there is a banner to show. Checking it after the banner query
+  // succeeds also skips users without access to the experience, who would get a 403. Wait for a
+  // fetch since mount so cached banner data from an earlier visit cannot skip that access check.
+  const { data: eligibilityData, isLoading } = useUniverseEligibility(
+    isSuccess && isFetchedAfterMount && data != null ? universeId : undefined,
+  );
   if (isLoading || eligibilityData?.eligibility !== 'Allowed') {
     return null;
   }

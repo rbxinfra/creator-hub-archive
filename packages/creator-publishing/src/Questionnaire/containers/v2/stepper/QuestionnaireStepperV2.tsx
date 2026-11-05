@@ -12,9 +12,11 @@ import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
 import convertToRobloxLocale from '../../../utils/localizationHelper';
 import { useLatestQuestionnaireId, useQuestionnaire } from '../../../utils/queries';
 import type { QuestionnaireStepView } from '../../../utils/questionnaireEvents';
+import type { TPublishingQuestionnaireGameDetails } from '../../PublishingQuestionnaire';
 import ModerationFeedbackAlert from '../ModerationFeedbackAlert';
 import AdditionalQuestionnaire from './AdditionalQuestionnaire';
 import EmbeddedQuestionnaireHeader from './EmbeddedQuestionnaireHeader';
+import GameDetailsStep from './GameDetailsStep';
 import GuidanceSideSheet, { GuidanceFloatingButton } from './GuidanceSideSheet';
 import MainQuestionnaire from './MainQuestionnaire';
 import QuestionnairePreviewV2 from './QuestionnairePreviewV2';
@@ -54,7 +56,15 @@ interface QuestionnaireStepperV2Props {
   telemetryParameters?: Readonly<Record<string, string>>;
   /** Called once per step visit, including revisits, when the step's content shows. */
   onStepViewed?: (view: QuestionnaireStepView) => void;
+  /** Adds a Game details step first. `Embedded` only. */
+  gameDetails?: TPublishingQuestionnaireGameDetails;
 }
+
+const hasGameDetailsStep = ({
+  layout,
+  gameDetails,
+}: Pick<QuestionnaireStepperV2Props, 'layout' | 'gameDetails'>): boolean =>
+  layout === 'Embedded' && gameDetails !== undefined;
 
 const getEmbeddedStepState = (index: number, activeIndex: number): TStepperStepState => {
   if (index < activeIndex) {
@@ -74,10 +84,12 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   onBusyChange,
   telemetryParameters,
   onStepViewed,
+  gameDetails,
 }) => {
   const isEmbedded = layout === 'Embedded';
+  const showsGameDetailsStep = hasGameDetailsStep({ layout, gameDetails });
   const { locale } = useLocalization();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const host = useQuestionnaireHost();
   const localeCode = convertToRobloxLocale(locale);
   const {
@@ -101,15 +113,19 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     ? translate('Stepper.IARCQuestions')
     : translate('Stepper.ContentQuestions');
   const stepKeys = useMemo(
-    () => getQuestionnaireV2StepKeys({ hasAppTypeStep: shouldUseAppTypeQuestion }),
-    [shouldUseAppTypeQuestion],
+    () =>
+      getQuestionnaireV2StepKeys({
+        hasAppTypeStep: shouldUseAppTypeQuestion,
+        hasGameDetailsStep: showsGameDetailsStep,
+      }),
+    [showsGameDetailsStep, shouldUseAppTypeQuestion],
   );
   const [selectedStepKey, setSelectedStepKey] = useState<TQuestionnaireV2StepKey | null>(null);
   const activeStepKey =
     selectedStepKey !== null && stepKeys.includes(selectedStepKey) ? selectedStepKey : stepKeys[0];
   const activeStepIndex = stepKeys.indexOf(activeStepKey);
   const steps: TStepperStep[] = useMemo(() => {
-    const labels: Record<TQuestionnaireV2StepKey, string> = {
+    const labels: Record<Exclude<TQuestionnaireV2StepKey, 'gameDetails'>, string> = {
       appType: translate('Stepper.AppType'),
       contentQuestions: mainQuestionsLabel,
       robloxQuestions: translate('Stepper.RobloxQuestions'),
@@ -117,11 +133,21 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     };
     return stepKeys.map((key, index) => ({
       id: key,
-      label: labels[key],
+      label:
+        key === 'gameDetails'
+          ? translateWithNamespace(TranslationNamespace.Publishing, 'Heading.GameDetails')
+          : labels[key],
       // Explicit states make completed steps clickable in `QuestionnaireSectionSteps`.
       ...(isEmbedded ? { state: getEmbeddedStepState(index, activeStepIndex) } : {}),
     }));
-  }, [activeStepIndex, isEmbedded, mainQuestionsLabel, stepKeys, translate]);
+  }, [
+    activeStepIndex,
+    isEmbedded,
+    mainQuestionsLabel,
+    stepKeys,
+    translate,
+    translateWithNamespace,
+  ]);
   const [mainQuestionnaireId, setMainQuestionnaireId] = useState<string | null>(null);
   const [additionalQuestionnaireId, setAdditionalQuestionnaireId] = useState<string | null>(null);
   const isMobile = useIsBelowMediumViewport();
@@ -299,6 +325,13 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     [goToStep, isVisitCurrent],
   );
 
+  const handleGameDetailsComplete = useCallback(() => {
+    if (!isVisitCurrent()) {
+      return;
+    }
+    goToStep(stepKeys[activeStepIndex + 1]);
+  }, [activeStepIndex, goToStep, isVisitCurrent, stepKeys]);
+
   const handleAdditionalQuestionnaireComplete = useCallback(
     (id: string) => {
       if (!isVisitCurrent()) {
@@ -366,6 +399,19 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
 
   const stepContent = (
     <>
+      {activeStepKey === 'gameDetails' && gameDetails !== undefined && (
+        <GameDetailsStep
+          universeId={universeId}
+          gameDetails={gameDetails}
+          onNext={handleGameDetailsComplete}
+          onBusyChange={handleStepBusyChange}
+          onContentShown={handleStepContentShown}
+          onBack={handleStepBack}
+          onCancel={onCancel}
+          actionBarContainer={actionBarContainer}
+        />
+      )}
+
       {isQuestionnaireV2MainStep(activeStepKey) && (
         <MainQuestionnaire
           universeId={universeId}
@@ -535,8 +581,28 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   );
 };
 
-export default withTranslation(QuestionnaireStepperV2, [
+const STEPPER_NAMESPACES = [
   TranslationNamespace.Navigation,
   TranslationNamespace.DeveloperQuestionnaire,
   TranslationNamespace.Error,
+];
+const TranslatedQuestionnaireStepperV2 = withTranslation(
+  QuestionnaireStepperV2,
+  STEPPER_NAMESPACES,
+);
+// The Game details step label is the only Publishing key, so page layouts don't load it.
+const TranslatedGameDetailsQuestionnaireStepperV2 = withTranslation(QuestionnaireStepperV2, [
+  ...STEPPER_NAMESPACES,
+  TranslationNamespace.Publishing,
 ]);
+
+const QuestionnaireStepperV2WithTranslations: FunctionComponent<QuestionnaireStepperV2Props> = (
+  props,
+) =>
+  hasGameDetailsStep(props) ? (
+    <TranslatedGameDetailsQuestionnaireStepperV2 {...props} />
+  ) : (
+    <TranslatedQuestionnaireStepperV2 {...props} />
+  );
+
+export default QuestionnaireStepperV2WithTranslations;
