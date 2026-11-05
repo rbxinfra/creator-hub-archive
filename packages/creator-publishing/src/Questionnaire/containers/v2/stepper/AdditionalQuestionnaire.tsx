@@ -20,6 +20,7 @@ import {
   useSaveAnswers,
   useSubmitAnswersV2,
 } from '../../../utils/queries';
+import QuestionnaireStepFooter from './QuestionnaireStepFooter';
 import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
 import StepActionBarPortal from './StepActionBarPortal';
 import StepLoadFallback from './StepLoadFallback';
@@ -29,6 +30,9 @@ interface AdditionalQuestionnaireProps {
   entryPoint: string;
   universeId: number;
   onComplete: (questionnaireId: string) => void;
+  onBusyChange?: (isBusy: boolean) => void;
+  /** Called when the step's content, not its loading or failure view, shows. */
+  onContentShown?: () => void;
   onBack: () => void;
   onCancel: () => void;
   onViolation?: (isViolating: boolean, violatedIds?: Set<string>) => void;
@@ -48,6 +52,8 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   entryPoint,
   universeId,
   onComplete,
+  onBusyChange,
+  onContentShown,
   onBack,
   onCancel,
   onViolation,
@@ -170,6 +176,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
 
     try {
       setIsSaving(true);
+      onBusyChange?.(true);
       const response = await submitAnswers({
         questionnaireId: additionalQuestionnaireId,
         answers: pendingAnswers,
@@ -193,6 +200,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       setIsSaving(false);
+      onBusyChange?.(false);
     }
   }, [
     additionalQuestionnaireId,
@@ -200,6 +208,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     submitAnswers,
     pendingAnswers,
     onComplete,
+    onBusyChange,
     questionnaireData,
     onViolation,
   ]);
@@ -242,6 +251,13 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     (isQuestionnaireError && !questionnaireData) ||
     (isUnavailable && unavailableRetryCount >= UNAVAILABLE_MAX_RETRIES) ||
     (isSavedAnswersError && savedAnswersData === undefined);
+  const isContentShown = !isLoadingStep && !(isEmbedded && hasLoadFailure);
+  useEffect(() => {
+    if (isContentShown) {
+      onContentShown?.();
+    }
+  }, [isContentShown, onContentShown]);
+
   if (isEmbedded && (hasLoadFailure || isLoadingStep)) {
     return (
       <StepLoadFallback
@@ -265,7 +281,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   return (
     <div className='flex flex-col gap-xxlarge width-full'>
       {/* The string can be missing; an empty span would still add a gap. */}
-      {sectionsCompletedText !== '' && <span>{sectionsCompletedText}</span>}
+      {!isEmbedded && sectionsCompletedText !== '' && <span>{sectionsCompletedText}</span>}
       <QuestionnaireTelemetryProvider value={telemetry}>
         <QuestionnaireAccordions
           questionnaire={questionnaireData}
@@ -278,43 +294,61 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
           save={handleSave}
           goToLanding={noop}
           violatedSectionIds={violatedSectionIds}
+          hideSectionsCompleted={isEmbedded}
         />
       </QuestionnaireTelemetryProvider>
       <StepActionBarPortal container={actionBarContainer}>
-        <div className='flex justify-between items-center gap-medium padding-top-medium'>
-          <div className='flex items-center gap-medium'>
-            <Button variant='Utility' size='Medium' onClick={onCancel}>
-              {translate('Button.Cancel')}
-            </Button>
-            {isSaving && (
-              <span className='text-body-small content-muted'>{translate('Progress.Saving')}</span>
-            )}
-            {!isSaving && saveStatus === 'saved' && (
-              <span className='flex items-center gap-xsmall text-body-small content-muted'>
-                <Icon name='icon-regular-check' size='Small' />
-                <span>{translate('Label.Saved')}</span>
-              </span>
-            )}
-            {!isSaving && saveStatus === 'unsaved' && (
-              <span className='text-body-small content-muted'>
-                {translate('Label.UnsavedChanges')}
-              </span>
-            )}
+        {isEmbedded ? (
+          <QuestionnaireStepFooter
+            onCancel={onCancel}
+            onBack={onBack}
+            progress={{ completed: completedSectionsCount, total: totalSectionsCount }}
+            saveStatus={isSaving ? 'saving' : saveStatus}
+            primaryAction={{
+              label: translate('Button.Continue'),
+              onClick: handleSubmit,
+              isDisabled: !isAdditionalQuestionnaireComplete || isSaving,
+              isLoading: isSaving,
+            }}
+          />
+        ) : (
+          <div className='flex justify-between items-center gap-medium padding-top-medium'>
+            <div className='flex items-center gap-medium'>
+              <Button variant='Utility' size='Medium' onClick={onCancel}>
+                {translate('Button.Cancel')}
+              </Button>
+              {isSaving && (
+                <span className='text-body-small content-muted'>
+                  {translate('Progress.Saving')}
+                </span>
+              )}
+              {!isSaving && saveStatus === 'saved' && (
+                <span className='flex items-center gap-xsmall text-body-small content-muted'>
+                  <Icon name='icon-regular-check' size='Small' />
+                  <span>{translate('Label.Saved')}</span>
+                </span>
+              )}
+              {!isSaving && saveStatus === 'unsaved' && (
+                <span className='text-body-small content-muted'>
+                  {translate('Label.UnsavedChanges')}
+                </span>
+              )}
+            </div>
+            <div className='flex gap-small'>
+              <Button variant='Utility' size='Medium' onClick={onBack}>
+                {translate('Button.Back')}
+              </Button>
+              <Button
+                variant='Emphasis'
+                size='Medium'
+                onClick={handleSubmit}
+                isDisabled={!isAdditionalQuestionnaireComplete || isSaving}
+                isLoading={isSaving}>
+                {translate('Button.Continue')}
+              </Button>
+            </div>
           </div>
-          <div className='flex gap-small'>
-            <Button variant='Utility' size='Medium' onClick={onBack}>
-              {translate('Button.Back')}
-            </Button>
-            <Button
-              variant='Emphasis'
-              size='Medium'
-              onClick={handleSubmit}
-              isDisabled={!isAdditionalQuestionnaireComplete || isSaving}
-              isLoading={isSaving}>
-              {translate('Button.Continue')}
-            </Button>
-          </div>
-        </div>
+        )}
       </StepActionBarPortal>
     </div>
   );

@@ -29,9 +29,9 @@ const getTrackerClientRequest = (event: CreatorDashboardEventType): TrackerClien
 
 const featureToMenuItem = <T,>(
   feature: Feature<T>,
-  translate: (key: string) => string,
+  translate: (feature: Feature<T>) => string,
 ): MenuItem<Feature<T>> => {
-  const translatedName = translate(feature.nameKey);
+  const translatedName = translate(feature);
 
   return {
     icon: feature.icon,
@@ -49,6 +49,7 @@ export interface FeaturesProps<T> {
   features: Feature<T>[];
   activeFeature?: Feature<T>;
   variant?: 'menu' | 'list' | 'iconOnlyList';
+  useAnimatedIcons?: boolean;
   defaultExpanded?: string[];
   onExpandedItemsChange?: (event: React.SyntheticEvent | null, itemIds: string[]) => void;
   name?: string;
@@ -59,18 +60,26 @@ function Features<T>({
   features,
   activeFeature,
   variant = 'menu',
+  useAnimatedIcons = false,
   defaultExpanded,
   onExpandedItemsChange,
   name = 'features',
 }: FeaturesProps<T>) {
   const { trackerClient } = useEventTrackerProvider();
   const router = useRouter();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
+  const translateFeatureName = useCallback(
+    (feature: Feature<T>) =>
+      feature.nameTranslation
+        ? translateWithNamespace(feature.nameTranslation.namespace, feature.nameTranslation.key)
+        : translate(feature.nameKey),
+    [translate, translateWithNamespace],
+  );
   const { user } = useAuthentication();
 
   const menuItems: MenuItem<Feature<T>>[] = useMemo(
-    () => features.map((feature) => featureToMenuItem(feature, translate)),
-    [features, translate],
+    () => features.map((feature) => featureToMenuItem(feature, translateFeatureName)),
+    [features, translateFeatureName],
   );
   const handleSelectFeature = useCallback(
     async (item: MenuItem<Feature<T>>) => {
@@ -130,6 +139,7 @@ function Features<T>({
       onSelectItem={handleSelectFeature}
       items={menuItems}
       activeKey={activeFeature?.key}
+      useAnimatedIcons={useAnimatedIcons}
       defaultExpanded={defaultExpanded}
       onExpandedItemsChange={onExpandedItemsChange}
     />

@@ -1,10 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import { Button } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import FailureView from '../../../components/shared/FailureView';
 import PageLoading from '../../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
+import QuestionnaireStepFooter from './QuestionnaireStepFooter';
 import StepActionBarPortal from './StepActionBarPortal';
 
 interface StepLoadFallbackProps {
@@ -30,29 +30,26 @@ const StepLoadFallback: FunctionComponent<StepLoadFallbackProps> = ({
 }) => {
   const { translate } = useTranslation();
 
-  const footer = (
-    <div className='flex justify-between items-center gap-medium padding-top-medium'>
-      <Button variant='Utility' size='Medium' onClick={onCancel}>
-        {translate('Button.Cancel')}
-      </Button>
-      <Button variant='Utility' size='Medium' onClick={onBack}>
-        {translate('Button.Back')}
-      </Button>
-    </div>
+  const body = isLoading ? (
+    <PageLoading />
+  ) : (
+    <FailureView message={translate('Message.FailedToLoadPage')} onReload={onRetry} />
   );
+  const footer = <QuestionnaireStepFooter onCancel={onCancel} onBack={onBack} />;
+
+  if (isFooterInline) {
+    return (
+      <div className='flex flex-col height-full min-height-0 width-full'>
+        <div className='flex flex-col fill min-height-0 scroll-y'>{body}</div>
+        <div className='shrink-0 [.studio-webview_&]:padding-x-xxlarge'>{footer}</div>
+      </div>
+    );
+  }
 
   return (
     <>
-      {isLoading ? (
-        <PageLoading />
-      ) : (
-        <FailureView message={translate('Message.FailedToLoadPage')} onReload={onRetry} />
-      )}
-      {isFooterInline ? (
-        footer
-      ) : (
-        <StepActionBarPortal container={actionBarContainer}>{footer}</StepActionBarPortal>
-      )}
+      {body}
+      <StepActionBarPortal container={actionBarContainer}>{footer}</StepActionBarPortal>
     </>
   );
 };

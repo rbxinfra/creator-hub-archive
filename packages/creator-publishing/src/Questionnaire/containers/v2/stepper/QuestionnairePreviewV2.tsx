@@ -53,6 +53,8 @@ interface QuestionnairePreviewV2Props {
   layout?: TQuestionnaireStepperLayout;
   /** Reports whether publishing is in flight. */
   onBusyChange?: (isBusy: boolean) => void;
+  /** Called when the preview, not its loading or failure view, shows. */
+  onContentShown?: () => void;
 }
 
 interface RatingEntry {
@@ -108,6 +110,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   isOverEighteenQuestionnaire,
   layout = 'Page',
   onBusyChange,
+  onContentShown,
 }) => {
   const isEmbedded = layout === 'Embedded';
   const queryClient = useQueryClient();
@@ -130,6 +133,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
     data: previewData,
     isPending: isPreviewPending,
     isError: isPreviewError,
+    isSuccess: isPreviewSuccess,
   } = usePreviewMultiQuestionnaireV2(universeId);
 
   const requestPreview = useCallback(() => {
@@ -288,6 +292,12 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
 
   const hasPolicies = policies.length > 0;
   const isVersionsPage = hasPolicies && currentPage === PreviewPage.VersionsTable;
+
+  useEffect(() => {
+    if (isPreviewSuccess) {
+      onContentShown?.();
+    }
+  }, [isPreviewSuccess, onContentShown]);
 
   // Covers the idle render before the request starts, as well as loading and failure.
   if (isEmbedded && !preview) {

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useQuery } from '@tanstack/react-query';
 import { HoldState } from '@rbx/client-ownership-transfer-api/v1';
 import { useFlag } from '@rbx/flags';
+import { Icon } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { Divider, Grid } from '@rbx/ui';
@@ -17,6 +18,7 @@ import {
   isLimitedAnalyticsAdminMonitoringNavigationEnabled as isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag,
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
 } from '@generated/flags/creatorAnalytics';
+import { isCreationsNavigationReorderEnabled as isCreationsNavigationReorderEnabledFlag } from '@generated/flags/creatorPlatform';
 import { isQueueServiceAnalyticsEnabled as isQueueServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
 import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '@generated/flags/leaderboards';
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
@@ -47,6 +49,7 @@ import GameStatus from '../../game/components/GameStatus';
 import type { CreationsFeatureSettings } from '../creationsFeatureManager';
 import {
   creationsFeatureManager,
+  reorderedCreationsFeatureManager,
   GameLeftNavigationSectionTitleKeys,
 } from '../creationsFeatureManager';
 import {
@@ -57,6 +60,15 @@ import {
 type GameLeftNavigationProps = {
   readonly pinnedDashboardFeatures?: Feature<CreationsFeatureSettings>[];
 };
+
+const ADS_MANAGER_ADORNMENT = (
+  <Icon
+    name='icon-regular-arrow-up-right-from-square'
+    size='Small'
+    aria-hidden
+    data-testid='ads-manager-external-icon'
+  />
+);
 
 const EMPTY_PINNED_DASHBOARD_FEATURES: Feature<CreationsFeatureSettings>[] = [];
 
@@ -198,7 +210,13 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     );
   }, [eligibilityData, gameDetails]);
 
-  const featureManager = creationsFeatureManager;
+  const { ready: isNavigationReorderReady, value: isNavigationReorderEnabled } = useFlag(
+    isCreationsNavigationReorderEnabledFlag,
+  );
+  const featureManager =
+    isNavigationReorderReady && isNavigationReorderEnabled
+      ? reorderedCreationsFeatureManager
+      : creationsFeatureManager;
   const allFeatures = featureManager.getAllFeatures();
   const enabledFeatures = useMemo(() => {
     const isExperienceCreatedByCurrentUser =
@@ -250,57 +268,64 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
           };
     const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
 
-    const mapFeature = (currentFeature: Feature<CreationsFeatureSettings>) => {
-      switch (currentFeature.key) {
+    const mapFeature = (
+      currentFeature: Feature<CreationsFeatureSettings>,
+    ): Feature<CreationsFeatureSettings> => {
+      const feature = currentFeature.subFeatures
+        ? {
+            ...currentFeature,
+            subFeatures: currentFeature.subFeatures.map(mapFeature),
+          }
+        : currentFeature;
+      const pinnedCategoryKey = isNavigationReorderEnabled
+        ? 'analyticsCategory'
+        : 'customDashboardsCategory';
+      if (feature.key === pinnedCategoryKey && feature.subFeatures) {
+        return {
+          ...feature,
+          subFeatures: feature.subFeatures.concat(pinnedDashboardFeatures),
+        };
+      }
+      switch (feature.key) {
         case 'editInStudio':
           return {
-            ...currentFeature,
+            ...feature,
             onSelectFeature: () => launch(gameDetails?.id ?? 0, gameDetails?.rootPlaceId ?? 0),
           };
         case 'sponsor':
           return {
-            ...currentFeature,
+            ...feature,
+            adornment: ADS_MANAGER_ADORNMENT,
             getExternalPath: () => {
               if (!gameDetails?.id) {
                 return '';
               }
-              return currentFeature.getExternalPath?.(gameDetails.id) ?? '';
+              return feature.getExternalPath?.(gameDetails.id) ?? '';
             },
           };
         case 'viewOnRobloxLink':
           return {
-            ...currentFeature,
+            ...feature,
             getExternalPath: () => {
               if (!gameDetails?.rootPlaceId) {
                 return '';
               }
-              return currentFeature.getExternalPath?.(gameDetails.rootPlaceId) ?? '';
+              return feature.getExternalPath?.(gameDetails.rootPlaceId) ?? '';
             },
           };
         default:
-          return currentFeature;
+          return feature;
       }
     };
 
     return filterFeatures.flatMap((currentFeature) => {
-      let feature = currentFeature;
-      if (currentFeature.subFeatures != null) {
-        const subFeatures =
-          currentFeature.key === 'customDashboardsCategory' && pinnedDashboardFeatures.length > 0
-            ? currentFeature.subFeatures.concat(pinnedDashboardFeatures)
-            : currentFeature.subFeatures;
-        feature = {
-          ...currentFeature,
-          subFeatures: subFeatures.map(mapFeature),
-        };
-      }
-      feature = mapFeature(feature);
+      let feature = mapFeature(currentFeature);
 
-      if (feature.key === 'configureCategory') {
+      if (!isNavigationReorderEnabled && feature.key === 'configureCategory') {
         feature = { ...feature, nameKey: 'Heading.Configurations' };
       }
 
-      if (feature.key !== 'safetyCategory') {
+      if (isNavigationReorderEnabled || feature.key !== 'safetyCategory') {
         return [feature];
       }
 
@@ -352,6 +377,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     groupPermissions?.canManageExperienceEvents,
     locale,
     allFeatures,
+    isNavigationReorderEnabled,
     launch,
     shouldHideSocialLinksSection,
     canGetSelectEligibilityData,
@@ -389,7 +415,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     isLoadingGame ||
     canConfigure === null ||
     !isClientSessionsReady ||
-    !isObservabilityDataCapturesReady;
+    !isObservabilityDataCapturesReady ||
+    !isNavigationReorderReady;
 
   return (
     <>
@@ -411,6 +438,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
                   activeFeature={activeFeature}
                   title={titleKey && translate(titleKey)}
                   name='game'
+                  useAnimatedIcons={isNavigationReorderEnabled}
                   defaultExpanded={expandedItemsBySection[sectionKey]}
                   onExpandedItemsChange={handleExpandedItemsChange(sectionKey)}
                 />
@@ -470,6 +498,7 @@ const GameLeftNavigationWithProvider: FunctionComponent = () => {
 };
 
 export default withTranslation(GameLeftNavigationWithProvider, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Creations,
   TranslationNamespace.AudienceReach,
   TranslationNamespace.AssetTypes,

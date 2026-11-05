@@ -12,6 +12,7 @@ import {
   ACCORDION_TRIGGER_CLASS_NAME,
 } from '../constants/questionnaireConstants';
 import QuestionnaireQuestionContainer from '../containers/QuestionnaireQuestionContainer';
+import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import {
   QuestionnaireSectionTelemetryProvider,
   useQuestionnaireTelemetryContext,
@@ -52,6 +53,7 @@ const QuestionnaireAccordion: FunctionComponent<
   violated = false,
 }) => {
   const { onSectionViewed } = useQuestionnaireTelemetryContext();
+  const { useStudioV2Layout } = useQuestionnaireHost();
   const handleSectionViewEnd = React.useCallback(
     (timing: Parameters<NonNullable<typeof onSectionViewed>>[1]) => {
       onSectionViewed?.(id, timing);
@@ -64,11 +66,14 @@ const QuestionnaireAccordion: FunctionComponent<
     // The section id lives on the wrapper because Foundation's trigger doesn't accept one;
     // QuestionnaireAccordions scrolls to it by id.
     <div id={id} className={ACCORDION_DIVIDER_CLASS_NAME}>
-      <Accordion size='Large' isContained>
+      <Accordion size={useStudioV2Layout ? 'Medium' : 'Large'} isContained>
         <AccordionItem isOpen={expanded} onOpenChange={() => onChange(id)}>
           <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
             <span className='flex items-center justify-between gap-medium width-full'>
-              <span className='text-heading-small content-emphasis'>{name}</span>
+              <span
+                className={`${useStudioV2Layout ? 'text-title-medium' : 'text-heading-small'} content-emphasis`}>
+                {name}
+              </span>
               {violated && (
                 <span
                   aria-hidden

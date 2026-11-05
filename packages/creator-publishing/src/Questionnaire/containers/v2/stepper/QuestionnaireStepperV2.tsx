@@ -1,8 +1,9 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TStepperStep } from '@rbx/foundation-ui';
+import type { TStepperStep, TStepperStepState } from '@rbx/foundation-ui';
 import { Stepper } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
+import QuestionnaireSectionSteps from '../../../components/QuestionnaireSectionSteps';
 import FailureView from '../../../components/shared/FailureView';
 import PageLoading from '../../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
@@ -10,11 +11,19 @@ import { useQuestionnaireHost } from '../../../contexts/QuestionnaireHostContext
 import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
 import convertToRobloxLocale from '../../../utils/localizationHelper';
 import { useLatestQuestionnaireId, useQuestionnaire } from '../../../utils/queries';
+import type { QuestionnaireStepView } from '../../../utils/questionnaireEvents';
+import ModerationFeedbackAlert from '../ModerationFeedbackAlert';
 import AdditionalQuestionnaire from './AdditionalQuestionnaire';
+import EmbeddedQuestionnaireHeader from './EmbeddedQuestionnaireHeader';
 import GuidanceSideSheet, { GuidanceFloatingButton } from './GuidanceSideSheet';
 import MainQuestionnaire from './MainQuestionnaire';
 import QuestionnairePreviewV2 from './QuestionnairePreviewV2';
 import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
+import {
+  getQuestionnaireV2StepKeys,
+  isQuestionnaireV2MainStep,
+  type TQuestionnaireV2StepKey,
+} from './questionnaireV2Steps';
 import StepLoadFallback from './StepLoadFallback';
 
 function findScrollParent(node: HTMLElement): HTMLElement | null {
@@ -39,11 +48,20 @@ interface QuestionnaireStepperV2Props {
   layout?: TQuestionnaireStepperLayout;
   /** Called by Back on the first step; defaults to `onCancel`. */
   onBackFromFirstStep?: () => void;
-  /** Reports whether publishing is in flight. */
+  /** Reports whether a step's submit or publish is in flight. */
   onBusyChange?: (isBusy: boolean) => void;
   /** Extra parameters for the steps' section and question view events. */
   telemetryParameters?: Readonly<Record<string, string>>;
+  /** Called once per step visit, including revisits, when the step's content shows. */
+  onStepViewed?: (view: QuestionnaireStepView) => void;
 }
+
+const getEmbeddedStepState = (index: number, activeIndex: number): TStepperStepState => {
+  if (index < activeIndex) {
+    return 'complete';
+  }
+  return index === activeIndex ? 'current' : 'upcoming';
+};
 
 const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = ({
   attemptId,
@@ -55,6 +73,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   onBackFromFirstStep,
   onBusyChange,
   telemetryParameters,
+  onStepViewed,
 }) => {
   const isEmbedded = layout === 'Embedded';
   const { locale } = useLocalization();
@@ -81,25 +100,28 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const mainQuestionsLabel = isOverEighteenQuestionnaire
     ? translate('Stepper.IARCQuestions')
     : translate('Stepper.ContentQuestions');
-  const steps: TStepperStep[] = useMemo(
-    () =>
-      shouldUseAppTypeQuestion
-        ? [
-            { label: translate('Stepper.AppType') },
-            { label: mainQuestionsLabel },
-            { label: translate('Stepper.RobloxQuestions') },
-            { label: translate('Stepper.Preview') },
-          ]
-        : [
-            { label: mainQuestionsLabel },
-            { label: translate('Stepper.RobloxQuestions') },
-            { label: translate('Stepper.Preview') },
-          ],
-    [shouldUseAppTypeQuestion, translate, mainQuestionsLabel],
+  const stepKeys = useMemo(
+    () => getQuestionnaireV2StepKeys({ hasAppTypeStep: shouldUseAppTypeQuestion }),
+    [shouldUseAppTypeQuestion],
   );
-  const additionalStepIndex = shouldUseAppTypeQuestion ? 2 : 1;
-  const previewStepIndex = shouldUseAppTypeQuestion ? 3 : 2;
-  const [activeStep, setActiveStep] = useState(0);
+  const [selectedStepKey, setSelectedStepKey] = useState<TQuestionnaireV2StepKey | null>(null);
+  const activeStepKey =
+    selectedStepKey !== null && stepKeys.includes(selectedStepKey) ? selectedStepKey : stepKeys[0];
+  const activeStepIndex = stepKeys.indexOf(activeStepKey);
+  const steps: TStepperStep[] = useMemo(() => {
+    const labels: Record<TQuestionnaireV2StepKey, string> = {
+      appType: translate('Stepper.AppType'),
+      contentQuestions: mainQuestionsLabel,
+      robloxQuestions: translate('Stepper.RobloxQuestions'),
+      preview: translate('Stepper.Preview'),
+    };
+    return stepKeys.map((key, index) => ({
+      id: key,
+      label: labels[key],
+      // Explicit states make completed steps clickable in `QuestionnaireSectionSteps`.
+      ...(isEmbedded ? { state: getEmbeddedStepState(index, activeStepIndex) } : {}),
+    }));
+  }, [activeStepIndex, isEmbedded, mainQuestionsLabel, stepKeys, translate]);
   const [mainQuestionnaireId, setMainQuestionnaireId] = useState<string | null>(null);
   const [additionalQuestionnaireId, setAdditionalQuestionnaireId] = useState<string | null>(null);
   const isMobile = useIsBelowMediumViewport();
@@ -110,10 +132,17 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const [violatedSectionIds, setViolatedSectionIds] = useState<Set<string>>(new Set());
   const [warningDismissed, setWarningDismissed] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
+  const busyStepCountRef = useRef(0);
+  const [isStepBusy, setIsStepBusy] = useState(false);
+  // Changes on every step change, so each visit can tell itself apart from later ones.
+  const [navigationId, setNavigationId] = useState(0);
+  const navigationIdRef = useRef(0);
 
+  // The embedded body scrolls itself, so it needs no minimum height from a host scroll parent.
   useEffect(() => {
     const el = wrapperRef.current;
-    if (!el) {
+    if (!el || isEmbedded) {
       return undefined;
     }
 
@@ -133,22 +162,30 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     const observer = new ResizeObserver(update);
     observer.observe(scrollParent);
     return () => observer.disconnect();
-  }, []);
+  }, [isEmbedded]);
 
   // Wrapper that changes the step and resets the active section in the same
   // synchronous event-handler batch.  Using a useEffect to reset would race
   // with the child QuestionnaireAccordions effect that sets the initial
   // section on mount (React runs child effects before parent effects).
   const goToStep = useCallback(
-    (step: number | ((current: number) => number)) => {
-      setActiveStep(step);
+    (key: TQuestionnaireV2StepKey) => {
+      navigationIdRef.current += 1;
+      setNavigationId(navigationIdRef.current);
+      setSelectedStepKey(key);
       setActiveSectionId(null);
       setIsViolatingGuidelines(false);
       setViolatedSectionIds(new Set());
       setWarningDismissed(false);
-      document.getElementById(host.scrollContainerId)?.scrollTo(0, 0);
+      if (isEmbedded) {
+        if (scrollBodyRef.current) {
+          scrollBodyRef.current.scrollTop = 0;
+        }
+      } else {
+        document.getElementById(host.scrollContainerId)?.scrollTo(0, 0);
+      }
     },
-    [host.scrollContainerId],
+    [host.scrollContainerId, isEmbedded],
   );
 
   // Build a flat map of sectionId → RobloxGuidanceFormatted from all sections
@@ -188,7 +225,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   // Fall back to the first section's ID so guidance still appears.
   const appTypeSectionId = questionnaireData?.sections?.[0]?.id ?? null;
   const effectiveSectionId =
-    activeSectionId ?? (shouldUseAppTypeQuestion && activeStep === 0 ? appTypeSectionId : null);
+    activeSectionId ?? (activeStepKey === 'appType' ? appTypeSectionId : null);
   const robloxGuidance = effectiveSectionId ? (sectionGuidanceMap[effectiveSectionId] ?? '') : '';
 
   const handleActiveSectionChange = useCallback((sectionId: string | null) => {
@@ -213,7 +250,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     setWarningDismissed(true);
   }, []);
 
-  const isOnMainQuestionnaire = activeStep < additionalStepIndex;
+  const isOnMainQuestionnaire = isQuestionnaireV2MainStep(activeStepKey);
   const hasGuidance = isOnMainQuestionnaire && !!robloxGuidance;
 
   useEffect(() => {
@@ -225,18 +262,73 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     setIsSideSheetOpen(!isMobile);
   }, [effectiveSectionId, isMobile, hasGuidance]);
 
-  const handleMainQuestionnaireComplete = (id: string) => {
-    setMainQuestionnaireId(id);
-    goToStep(additionalStepIndex);
-  };
+  // A failed background refetch keeps the loaded data, so only missing data blocks the flow.
+  const hasEmbeddedLoadFailure =
+    (isQuestionnaireIdError && !questionnaireIdData) ||
+    (isQuestionnaireError && !questionnaireData);
+  const areEmbeddedStepsShown = !hasEmbeddedLoadFailure && !!questionnaireData;
 
-  const handleAdditionalQuestionnaireComplete = (id: string) => {
-    setAdditionalQuestionnaireId(id);
-    goToStep(previewStepIndex);
-  };
+  // Steps call this once their content, not a loading or failure view, shows; one view per visit.
+  const lastViewedNavigationIdRef = useRef<number | null>(null);
+  const handleStepContentShown = useCallback(() => {
+    if (!onStepViewed || lastViewedNavigationIdRef.current === navigationId) {
+      return;
+    }
+    lastViewedNavigationIdRef.current = navigationId;
+    onStepViewed({
+      stepName: activeStepKey,
+      stepIndex: activeStepIndex,
+      stepCount: stepKeys.length,
+    });
+  }, [activeStepIndex, activeStepKey, navigationId, onStepViewed, stepKeys.length]);
+
+  // Embedded steps ignore a submit that settles after the creator left the visit it started on.
+  const isVisitCurrent = useCallback(
+    () => !isEmbedded || navigationIdRef.current === navigationId,
+    [isEmbedded, navigationId],
+  );
+
+  const handleMainQuestionnaireComplete = useCallback(
+    (id: string) => {
+      if (!isVisitCurrent()) {
+        return;
+      }
+      setMainQuestionnaireId(id);
+      goToStep('robloxQuestions');
+    },
+    [goToStep, isVisitCurrent],
+  );
+
+  const handleAdditionalQuestionnaireComplete = useCallback(
+    (id: string) => {
+      if (!isVisitCurrent()) {
+        return;
+      }
+      setAdditionalQuestionnaireId(id);
+      goToStep('preview');
+    },
+    [goToStep, isVisitCurrent],
+  );
+
+  const goToContentQuestions = useCallback(() => goToStep('contentQuestions'), [goToStep]);
+  const goToRobloxQuestions = useCallback(() => goToStep('robloxQuestions'), [goToStep]);
+
+  // Reported from the handler rather than an effect, so a host never lags behind.
+  const handleStepBusyChange = useCallback(
+    (isBusy: boolean) => {
+      const wasBusy = busyStepCountRef.current > 0;
+      busyStepCountRef.current += isBusy ? 1 : -1;
+      const isNowBusy = busyStepCountRef.current > 0;
+      if (isNowBusy !== wasBusy) {
+        setIsStepBusy(isNowBusy);
+        onBusyChange?.(isNowBusy);
+      }
+    },
+    [onBusyChange],
+  );
 
   const handleStepBack = useCallback(() => {
-    if (activeStep === 0) {
+    if (activeStepIndex === 0) {
       if (!isEmbedded) {
         // Like goToStep, so the page's overview opens at the top.
         document.getElementById(host.scrollContainerId)?.scrollTo(0, 0);
@@ -244,8 +336,16 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       (onBackFromFirstStep ?? onCancel)();
       return;
     }
-    goToStep(activeStep - 1);
-  }, [activeStep, goToStep, host.scrollContainerId, isEmbedded, onBackFromFirstStep, onCancel]);
+    goToStep(stepKeys[activeStepIndex - 1]);
+  }, [
+    activeStepIndex,
+    goToStep,
+    host.scrollContainerId,
+    isEmbedded,
+    onBackFromFirstStep,
+    onCancel,
+    stepKeys,
+  ]);
 
   const handleRetryLoad = useCallback(() => {
     void refetchQuestionnaireId();
@@ -254,23 +354,145 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     }
   }, [questionnaireId, refetchQuestionnaire, refetchQuestionnaireId]);
 
-  if (isEmbedded) {
-    // A failed background refetch keeps the loaded data, so only missing data blocks the flow.
-    const hasLoadFailure =
-      (isQuestionnaireIdError && !questionnaireIdData) ||
-      (isQuestionnaireError && !questionnaireData);
-    if (hasLoadFailure || !questionnaireData) {
-      return (
-        <StepLoadFallback
-          isLoading={!hasLoadFailure || isQuestionnaireIdFetching || isQuestionnaireFetching}
-          onRetry={handleRetryLoad}
-          onBack={onBackFromFirstStep ?? onCancel}
+  // Only completed steps are clickable; none while a step submits or publishes.
+  const handleStepClick = useCallback(
+    (index: number) => {
+      if (!isStepBusy && index >= 0 && index < activeStepIndex) {
+        goToStep(stepKeys[index]);
+      }
+    },
+    [activeStepIndex, goToStep, isStepBusy, stepKeys],
+  );
+
+  const stepContent = (
+    <>
+      {isQuestionnaireV2MainStep(activeStepKey) && (
+        <MainQuestionnaire
+          universeId={universeId}
+          attemptId={attemptId}
+          entryPoint={entryPoint}
+          mainStep={activeStepKey}
+          onNext={goToContentQuestions}
+          onBack={handleStepBack}
           onCancel={onCancel}
-          isFooterInline
+          onComplete={handleMainQuestionnaireComplete}
+          onBusyChange={handleStepBusyChange}
+          onContentShown={handleStepContentShown}
+          onActiveSectionChange={handleActiveSectionChange}
+          onViolation={handleViolation}
+          actionBarContainer={actionBarContainer}
+          layout={layout}
+          telemetryParameters={telemetryParameters}
         />
-      );
-    }
-  } else if (isQuestionnaireIdError || isQuestionnaireError) {
+      )}
+
+      {activeStepKey === 'robloxQuestions' && (
+        <AdditionalQuestionnaire
+          universeId={universeId}
+          attemptId={attemptId}
+          entryPoint={entryPoint}
+          onComplete={handleAdditionalQuestionnaireComplete}
+          onBusyChange={handleStepBusyChange}
+          onContentShown={handleStepContentShown}
+          onBack={goToContentQuestions}
+          onCancel={onCancel}
+          onViolation={handleViolation}
+          actionBarContainer={actionBarContainer}
+          layout={layout}
+          telemetryParameters={telemetryParameters}
+        />
+      )}
+
+      {activeStepKey === 'preview' && (
+        <QuestionnairePreviewV2
+          universeId={universeId}
+          mainQuestionnaireId={mainQuestionnaireId ?? ''}
+          additionalQuestionnaireId={additionalQuestionnaireId ?? ''}
+          onPublish={onComplete}
+          onBack={goToRobloxQuestions}
+          onCancel={onCancel}
+          actionBarContainer={actionBarContainer}
+          isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
+          layout={layout}
+          onBusyChange={handleStepBusyChange}
+          onContentShown={handleStepContentShown}
+        />
+      )}
+    </>
+  );
+
+  const pageGuidance = (
+    <>
+      {hasGuidance && isSideSheetOpen && !isMobile && (
+        <GuidanceSideSheet
+          onClose={() => setIsSideSheetOpen(false)}
+          robloxGuidance={robloxGuidance}
+          showViolationWarning={showViolationWarning}
+          onDismissWarning={handleDismissWarning}
+          actionBarContainer={actionBarContainer}
+        />
+      )}
+
+      {hasGuidance && isMobile && (
+        <GuidanceSideSheet
+          open={isSideSheetOpen}
+          onClose={() => setIsSideSheetOpen(false)}
+          robloxGuidance={robloxGuidance}
+          showViolationWarning={showViolationWarning}
+          onDismissWarning={handleDismissWarning}
+          actionBarContainer={actionBarContainer}
+        />
+      )}
+
+      {hasGuidance && !isSideSheetOpen && (
+        <GuidanceFloatingButton
+          onClick={() => setIsSideSheetOpen(true)}
+          actionBarContainer={actionBarContainer}
+        />
+      )}
+    </>
+  );
+
+  if (isEmbedded) {
+    return (
+      <div className='flex flex-col height-full min-height-0 width-full'>
+        <div className='shrink-0 padding-bottom-medium [.studio-webview_&]:padding-x-xxlarge'>
+          <EmbeddedQuestionnaireHeader />
+        </div>
+        <div
+          ref={scrollBodyRef}
+          data-testid='questionnaire-scroll-body'
+          className='flex flex-col fill min-height-0 scroll-y [.studio-webview_&]:padding-x-xxlarge'>
+          {areEmbeddedStepsShown ? (
+            <div className='flex shrink-0 flex-col gap-large padding-bottom-medium'>
+              <ModerationFeedbackAlert universeId={universeId} />
+              <QuestionnaireSectionSteps
+                navigation={{ steps, activeStepIndex, goToStep: handleStepClick }}
+                isKeyboardNavigable
+              />
+              <div className='flex flex-col min-width-0'>{stepContent}</div>
+            </div>
+          ) : (
+            <StepLoadFallback
+              isLoading={
+                !hasEmbeddedLoadFailure || isQuestionnaireIdFetching || isQuestionnaireFetching
+              }
+              onRetry={handleRetryLoad}
+              onBack={onBackFromFirstStep ?? onCancel}
+              onCancel={onCancel}
+              actionBarContainer={actionBarContainer}
+            />
+          )}
+        </div>
+        <div
+          ref={setActionBarContainer}
+          className='shrink-0 [.studio-webview_&]:padding-x-xxlarge'
+        />
+      </div>
+    );
+  }
+
+  if (isQuestionnaireIdError || isQuestionnaireError) {
     return (
       <FailureView
         message={translate('Message.FailedToLoadPage')}
@@ -288,99 +510,25 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       <div className='flex gap-xlarge fill' style={{ alignItems: 'flex-start' }}>
         <div className='flex flex-col gap-xlarge min-width-[0px] fill'>
           <div
-            className='sticky top-[0px] padding-y-medium bg-surface-0 [.studio-webview_&]:bg-[var(--studio-background-color)] clip'
+            className='sticky top-[0px] padding-y-medium bg-surface-0 clip'
             style={{ zIndex: 10 }}>
             {/* Stepper hides its scrollbar only via `scrollbar-width`, which WebKit < 18.2 ignores. */}
             <Stepper
               className='[&::-webkit-scrollbar]:[display:none]'
               steps={steps}
-              currentStepIndex={activeStep}
+              currentStepIndex={activeStepIndex}
               size='Medium'
             />
           </div>
 
-          {activeStep < additionalStepIndex && (
-            <MainQuestionnaire
-              universeId={universeId}
-              attemptId={attemptId}
-              entryPoint={entryPoint}
-              activeStep={activeStep}
-              onNext={() => goToStep((current) => current + 1)}
-              onBack={handleStepBack}
-              onCancel={onCancel}
-              onComplete={handleMainQuestionnaireComplete}
-              onActiveSectionChange={handleActiveSectionChange}
-              onViolation={handleViolation}
-              actionBarContainer={actionBarContainer}
-              layout={layout}
-              telemetryParameters={telemetryParameters}
-            />
-          )}
-
-          {activeStep === additionalStepIndex && (
-            <AdditionalQuestionnaire
-              universeId={universeId}
-              attemptId={attemptId}
-              entryPoint={entryPoint}
-              onComplete={handleAdditionalQuestionnaireComplete}
-              onBack={() => goToStep(additionalStepIndex - 1)}
-              onCancel={onCancel}
-              onViolation={handleViolation}
-              actionBarContainer={actionBarContainer}
-              layout={layout}
-              telemetryParameters={telemetryParameters}
-            />
-          )}
-
-          {activeStep === previewStepIndex && (
-            <QuestionnairePreviewV2
-              universeId={universeId}
-              mainQuestionnaireId={mainQuestionnaireId ?? ''}
-              additionalQuestionnaireId={additionalQuestionnaireId ?? ''}
-              onPublish={onComplete}
-              onBack={() => goToStep(additionalStepIndex)}
-              onCancel={onCancel}
-              actionBarContainer={actionBarContainer}
-              isOverEighteenQuestionnaire={isOverEighteenQuestionnaire}
-              layout={layout}
-              onBusyChange={onBusyChange}
-            />
-          )}
+          {stepContent}
         </div>
 
-        {hasGuidance && isSideSheetOpen && !isMobile && (
-          <GuidanceSideSheet
-            onClose={() => setIsSideSheetOpen(false)}
-            robloxGuidance={robloxGuidance}
-            showViolationWarning={showViolationWarning}
-            onDismissWarning={handleDismissWarning}
-            actionBarContainer={actionBarContainer}
-          />
-        )}
-
-        {hasGuidance && isMobile && (
-          <GuidanceSideSheet
-            open={isSideSheetOpen}
-            onClose={() => setIsSideSheetOpen(false)}
-            robloxGuidance={robloxGuidance}
-            showViolationWarning={showViolationWarning}
-            onDismissWarning={handleDismissWarning}
-            actionBarContainer={actionBarContainer}
-          />
-        )}
-
-        {hasGuidance && !isSideSheetOpen && (
-          <GuidanceFloatingButton
-            onClick={() => setIsSideSheetOpen(true)}
-            actionBarContainer={actionBarContainer}
-          />
-        )}
+        {pageGuidance}
       </div>
       <div
-        ref={(node: HTMLDivElement | null) => {
-          setActionBarContainer(node);
-        }}
-        className='sticky bottom-[0px] padding-y-large bg-surface-0 [.studio-webview_&]:bg-[var(--studio-background-color)]'
+        ref={setActionBarContainer}
+        className='sticky bottom-[0px] padding-y-large bg-surface-0'
         style={{ zIndex: 10 }}
       />
     </div>

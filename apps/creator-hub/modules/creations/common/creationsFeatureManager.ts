@@ -1,5 +1,4 @@
 import type { Locale } from '@rbx/intl';
-import { OpenInNewIcon } from '@rbx/ui';
 import {
   analyticsAudienceNavigationItem,
   analyticsConfigsNavigationItem,
@@ -41,7 +40,9 @@ import { Item } from '@modules/miscellaneous/common';
 import { www } from '@modules/miscellaneous/urls';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
+import { creationsNavigationLayout } from './constants/creationsNavigationLayout';
 import type CreationsCustomSettings from './interfaces/CreationsCustomSettings';
+import { buildNavigationLayout } from './utils/buildNavigationLayout';
 
 const { getSponsorExperienceUrl } = www;
 export type CreationsFeatureSettings = CreationsCustomSettings & {
@@ -94,10 +95,6 @@ function isSomeSubFeaturesEnabled(
     isEnabledOnSettings ? isEnabledOnSettings(settings) : true,
   );
 }
-
-export const creationsFeatureManager = new NavigationFeatureManager<CreationsFeatureSettings>(
-  '/dashboard/creations/experiences/[id]',
-);
 
 const overviewFeature: Feature<CreationsFeatureSettings> = {
   key: 'overview',
@@ -591,7 +588,6 @@ const monetizationAvatarCreationTokensFeature: Feature<CreationsFeatureSettings>
 
 // Advertisements
 const sponsorLink: Feature<CreationsFeatureSettings> = {
-  adornment: <OpenInNewIcon fontSize='small' />,
   getExternalPath: getSponsorExperienceUrl,
   key: 'sponsor',
   nameKey: 'Heading.Sponsor',
@@ -763,9 +759,7 @@ const issuesAndAppealsFeature: Feature<CreationsFeatureSettings> = {
     (settings?.isGameAppealsEnabled ?? false) && (settings?.canEditGame ?? false),
 };
 
-// ============= V2 Nav Layout ========================================
-// Overview
-creationsFeatureManager.addFeature(overviewFeature);
+// Shared navigation categories
 
 // Settings
 const topLevelSettingsFeature: Feature<CreationsFeatureSettings> = {
@@ -778,7 +772,6 @@ const topLevelSettingsFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(topLevelSettingsFeature.subFeatures, settings)
       : false),
 };
-creationsFeatureManager.addFeature(topLevelSettingsFeature);
 
 // Configure
 const chatCategoryFeature: Feature<CreationsFeatureSettings> = {
@@ -813,7 +806,6 @@ const configureCategoryFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(configureCategoryFeature.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(configureCategoryFeature);
 
 // Observability — shown when Client Sessions or Data captures is enabled and a child is available.
 const observabilityCategoryFeature: Feature<CreationsFeatureSettings> = {
@@ -832,7 +824,6 @@ const observabilityCategoryFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(observabilityCategoryFeature.subFeatures, settings)
       : false),
 };
-creationsFeatureManager.addFeature(observabilityCategoryFeature);
 
 // Analytics
 const analyticsFeature: Feature<CreationsFeatureSettings> = {
@@ -854,7 +845,6 @@ const analyticsFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(analyticsFeature.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(analyticsFeature);
 
 // Custom Dashboards
 
@@ -876,8 +866,6 @@ const customDashboardsCategoryFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(customDashboardsCategoryFeature.subFeatures, settings)
       : false,
 };
-
-creationsFeatureManager.addFeature(customDashboardsCategoryFeature);
 
 // Monetization
 const monetizationFeatureCategory: Feature<CreationsFeatureSettings> = {
@@ -902,7 +890,6 @@ const monetizationFeatureCategory: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(monetizationFeatureCategory.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(monetizationFeatureCategory);
 
 // Monitoring
 const monitorCategoryFeature: Feature<CreationsFeatureSettings> = {
@@ -927,10 +914,6 @@ const monitorCategoryFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(monitorCategoryFeature.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(monitorCategoryFeature);
-
-// Activity History
-creationsFeatureManager.addFeature(activityFeedFeature);
 
 // Audience
 const audienceCategoryFeature: Feature<CreationsFeatureSettings> = {
@@ -948,7 +931,6 @@ const audienceCategoryFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(audienceCategoryFeature.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(audienceCategoryFeature);
 
 // Referral Rewards
 const referralRewardsFeature: Feature<CreationsFeatureSettings> = {
@@ -987,7 +969,6 @@ const engagementCategoryFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(engagementCategoryFeature.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(engagementCategoryFeature);
 
 // Safety
 const safetyFeature: Feature<CreationsFeatureSettings> = {
@@ -1005,7 +986,6 @@ const safetyFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(safetyFeature.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(safetyFeature);
 
 // Promotion
 const promotionCategoryFeature: Feature<CreationsFeatureSettings> = {
@@ -1017,6 +997,46 @@ const promotionCategoryFeature: Feature<CreationsFeatureSettings> = {
       ? isSomeSubFeaturesEnabled(promotionCategoryFeature.subFeatures, settings)
       : false,
 };
-creationsFeatureManager.addFeature(promotionCategoryFeature);
+
+// Keep the current layout intact while the reordered layout is being developed.
+const currentCreationsFeatures: Feature<CreationsFeatureSettings>[] = [
+  overviewFeature,
+  topLevelSettingsFeature,
+  configureCategoryFeature,
+  observabilityCategoryFeature,
+  analyticsFeature,
+  customDashboardsCategoryFeature,
+  monetizationFeatureCategory,
+  monitorCategoryFeature,
+  activityFeedFeature,
+  audienceCategoryFeature,
+  engagementCategoryFeature,
+  safetyFeature,
+  promotionCategoryFeature,
+];
+
+const reorderedCreationsFeatures = buildNavigationLayout(
+  currentCreationsFeatures,
+  creationsNavigationLayout,
+);
+
+// addFeature prefixes child paths in place, so each layout needs its own tree.
+const cloneFeature = (
+  feature: Feature<CreationsFeatureSettings>,
+): Feature<CreationsFeatureSettings> => ({
+  ...feature,
+  ...(feature.subFeatures && { subFeatures: feature.subFeatures.map(cloneFeature) }),
+});
+
+const createFeatureManager = (features: Feature<CreationsFeatureSettings>[]) => {
+  const manager = new NavigationFeatureManager<CreationsFeatureSettings>(
+    '/dashboard/creations/experiences/[id]',
+  );
+  features.forEach((feature) => manager.addFeature(cloneFeature(feature)));
+  return manager;
+};
+
+export const creationsFeatureManager = createFeatureManager(currentCreationsFeatures);
+export const reorderedCreationsFeatureManager = createFeatureManager(reorderedCreationsFeatures);
 
 export default creationsFeatureManager;

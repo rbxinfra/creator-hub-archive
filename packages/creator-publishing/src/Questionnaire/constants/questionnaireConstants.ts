@@ -1,5 +1,6 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
-import { getProductionCreatorHubUrl, type TBuildTarget } from '@rbx/env-utils';
+import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import { getBuildTarget } from '../../utils/buildTarget';
+
 export const RADIO_BUTTON_QUESTION_TYPE = 'RadioButtonQuestion';
 export const CHECKBOX_QUESTION_TYPE = 'CheckBoxQuestion';
 export const TEXTBOX_QUESTION_TYPE = 'TextBoxQuestion';
@@ -83,9 +84,14 @@ export const PROGRESS_STATES = {
   STARTED: 'started',
   NOT_STARTED: 'not_started',
 };
-export const POLICY_API_LINKS = `${getProductionCreatorHubUrl(process.env.buildTarget as TBuildTarget)}/docs/reference/engine/classes/PolicyService`;
 
-export const EXPERIENCE_GUIDELINES_LINKS = `${getProductionCreatorHubUrl(process.env.buildTarget as TBuildTarget)}/docs/production/promotion/experience-guidelines`;
+const CREATOR_HUB_URL = getProductionCreatorHubUrl(getBuildTarget());
+
+export const POLICY_API_LINKS = `${CREATOR_HUB_URL}/docs/reference/engine/classes/PolicyService`;
+
+export const EXPERIENCE_GUIDELINES_LINKS = `${CREATOR_HUB_URL}/docs/production/promotion/experience-guidelines`;
+
+export const CONTENT_RATINGS_DOCS_URL = `${CREATOR_HUB_URL}/docs/production/publishing/content-ratings`;
 
 // Foundation's Accordion `hasDivider` skips the last item and only applies within one Accordion,
 // so questionnaire accordions draw their own bottom divider under every section.

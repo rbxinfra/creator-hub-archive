@@ -57,6 +57,8 @@ export interface QuestionnaireHostContextValue {
   questionnaireStepper: {
     size: TStepperSize;
   };
+  /** Studio's V2 layout: smaller stepper text, section titles and answer controls. */
+  useStudioV2Layout?: boolean;
   /** Displays translated questionnaire feedback using the host application's notification UI. */
   onNotify?: QuestionnaireNotificationHandler;
   /** Host app reported as `surface` on publishing questionnaire telemetry; omitted when unset. */
@@ -101,6 +103,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
   questionnaireVersion,
   questionnaireTypography,
   questionnaireStepper,
+  useStudioV2Layout,
   onNotify = DEFAULT_HOST_VALUE.onNotify,
   surface,
 }) => {
@@ -123,6 +126,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
         ...DEFAULT_HOST_VALUE.questionnaireStepper,
         ...questionnaireStepper,
       },
+      useStudioV2Layout,
     }),
     [
       scrollContainerId,
@@ -133,6 +137,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       questionnaireVersion,
       questionnaireTypography,
       questionnaireStepper,
+      useStudioV2Layout,
     ],
   );
 

@@ -5,6 +5,7 @@ export const QUESTIONNAIRE_STARTED_EVENT = 'QuestionnaireStarted';
 export const QUESTIONNAIRE_COMPLETED_EVENT = 'QuestionnaireCompleted';
 export const SECTION_VIEWED_EVENT = 'SectionViewed';
 export const QUESTION_VIEWED_EVENT = 'QuestionViewed';
+export const QUESTIONNAIRE_STEP_VIEWED_EVENT = 'QuestionnaireStepViewed';
 
 const ATTEMPT_STORAGE_KEY_PREFIX = 'creator-hub:questionnaire-attempt';
 const DIRECT_ENTRY_POINT = 'direct';
@@ -21,6 +22,14 @@ export interface QuestionnaireEventContext {
   universeId: number;
   /** Host-supplied parameters added to every event; they cannot replace the shared ones. */
   parameters?: Readonly<Record<string, string>>;
+}
+
+export interface QuestionnaireStepView {
+  /** A stable step name, e.g. `appType` or `preview`. */
+  stepName: string;
+  /** Zero-based position in the step list. */
+  stepIndex: number;
+  stepCount: number;
 }
 
 export interface QuestionnaireViewTiming {
@@ -162,6 +171,22 @@ export const logQuestionnaireQuestionViewed = (
       ...getCommonParameters(context, timing.clientTimestamp),
       duration_ms: String(Math.max(Math.round(timing.durationMs), 0)),
       question_id: questionId,
+    },
+  });
+};
+
+export const logQuestionnaireStepViewed = (
+  logger: QuestionnaireTelemetryLogger,
+  context: QuestionnaireEventContext,
+  step: QuestionnaireStepView,
+): void => {
+  logger.logImpressionEvent({
+    eventName: QUESTIONNAIRE_STEP_VIEWED_EVENT,
+    parameters: {
+      ...getCommonParameters(context, new Date().toISOString()),
+      step_name: step.stepName,
+      step_index: String(step.stepIndex),
+      step_count: String(step.stepCount),
     },
   });
 };

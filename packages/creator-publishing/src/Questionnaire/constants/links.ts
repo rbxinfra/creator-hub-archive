@@ -1,6 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
-import type { TBuildTarget, TRobloxEnvironment } from '@rbx/env-utils';
+import type { TRobloxEnvironment } from '@rbx/env-utils';
 import { resolveUrl } from '@rbx/env-utils';
+import { getBuildTarget } from '../../utils/buildTarget';
 
 // Package-local copies of the creator-hub app link constants the questionnaire uses, so the module
 // does not depend on `@modules/miscellaneous/*`. Values mirror the app.
@@ -16,5 +17,5 @@ export const CONTENT_UNRATED = 'unrated';
 export const ROBLOX_COMMUNITY_STANDARDS = resolveUrl(
   'robloxCommunityStandardsUrl',
   process.env.targetEnvironment as TRobloxEnvironment,
-  process.env.buildTarget as TBuildTarget,
+  getBuildTarget(),
 );

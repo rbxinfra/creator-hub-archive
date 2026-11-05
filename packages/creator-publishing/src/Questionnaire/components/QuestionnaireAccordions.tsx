@@ -33,6 +33,8 @@ type TQuestionnaireAccordionsProps = {
   omitActionBar?: boolean;
   onExpandedSectionChange?: (sectionId: string | null) => void;
   violatedSectionIds?: Set<string>;
+  /** Hides the section count for hosts that show it elsewhere. */
+  hideSectionsCompleted?: boolean;
 };
 
 // Matches the delay used before the Foundation migration. Foundation's accordion animation
@@ -99,6 +101,7 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
   omitActionBar,
   onExpandedSectionChange,
   violatedSectionIds,
+  hideSectionsCompleted = false,
 }) => {
   const sectionsCount = questionnaire.sections.length;
   const { parseText } = useMarkdownParser();
@@ -224,12 +227,14 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
 
   return (
     <>
-      <p className='text-body-medium content-default margin-none'>
-        {translate('Label.SectionsCompleted', {
-          completed: completedSectionsCount.toString(),
-          total: sectionsCount.toString(),
-        })}
-      </p>
+      {!hideSectionsCompleted && (
+        <p className='text-body-medium content-default margin-none'>
+          {translate('Label.SectionsCompleted', {
+            completed: completedSectionsCount.toString(),
+            total: sectionsCount.toString(),
+          })}
+        </p>
+      )}
       {description && <div>{parseText(description)}</div>}
       <div>
         {questionnaire.sections.map(({ id, name, questions }: ValidatedSection) => {

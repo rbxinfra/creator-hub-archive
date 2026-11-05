@@ -7,6 +7,7 @@ import { TranslationNamespace } from '../../constants/translationNamespaces';
 import { useQuestionnaireHost } from '../../contexts/QuestionnaireHostContext';
 import useQuestionnaireAttemptTiming from '../../hooks/useQuestionnaireAttemptTiming';
 import useQuestionnaireFunnelAttempt from '../../hooks/useQuestionnaireFunnelAttempt';
+import useQuestionnaireTelemetryLogger from '../../hooks/useQuestionnaireTelemetryLogger';
 import useQuestionnaireToast from '../../hooks/useQuestionnaireToast';
 import networkRequestManager from '../../implementations/QuestionnaireNetworkRequestManager';
 import convertToRobloxLocale from '../../utils/localizationHelper';
@@ -19,8 +20,12 @@ import {
   useLatestQuestionnaireId,
   useQuestionnaire,
 } from '../../utils/queries';
+import {
+  logQuestionnaireStepViewed,
+  type QuestionnaireEventContext,
+  type QuestionnaireStepView,
+} from '../../utils/questionnaireEvents';
 import type { TPublishingQuestionnaireProps } from '../PublishingQuestionnaire';
-import ModerationFeedbackAlert from './ModerationFeedbackAlert';
 import QuestionnaireStepperV2 from './stepper/QuestionnaireStepperV2';
 import StepLoadFallback from './stepper/StepLoadFallback';
 
@@ -103,6 +108,31 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
     universeId,
     parameters: telemetryParameters,
   });
+
+  const telemetryLogger = useQuestionnaireTelemetryLogger();
+  // Completion clears the attempt; events after it belong to no attempt.
+  const eventContext = useMemo<QuestionnaireEventContext | null>(
+    () =>
+      questionnaireId && attemptId
+        ? {
+            attemptId,
+            entryPoint,
+            locale,
+            questionnaireId,
+            universeId,
+            parameters: telemetryParameters,
+          }
+        : null,
+    [attemptId, entryPoint, locale, questionnaireId, telemetryParameters, universeId],
+  );
+  const handleStepViewed = useCallback(
+    (step: QuestionnaireStepView) => {
+      if (eventContext) {
+        logQuestionnaireStepViewed(telemetryLogger, eventContext, step);
+      }
+    },
+    [eventContext, telemetryLogger],
+  );
 
   const isInitialDataLoading =
     isQuestionnaireIdPending ||
@@ -207,8 +237,7 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
     <>
       {isLeaving && <PageLoading />}
       {/* Hidden rather than unmounted, so a failed exit returns to the same step. */}
-      <div className={isLeaving ? 'hidden' : 'flex flex-col gap-large'}>
-        <ModerationFeedbackAlert universeId={universeId} />
+      <div className={isLeaving ? 'hidden' : 'height-full'}>
         <QuestionnaireStepperV2
           universeId={universeId}
           attemptId={attemptId}
@@ -219,6 +248,7 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
           onBackFromFirstStep={handleBack}
           onBusyChange={handleStepperBusyChange}
           telemetryParameters={telemetryParameters}
+          onStepViewed={handleStepViewed}
         />
       </div>
     </>

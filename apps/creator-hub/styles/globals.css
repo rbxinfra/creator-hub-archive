@@ -8038,8 +8038,26 @@ html.studio-webview,
 .\[\&_\[role\=listitem\]\:has\(\.icon-filled-check\)\]\:cursor-pointer [role=listitem]:has(.icon-filled-check) {
   cursor: pointer;
 }
+.\[\&_\[role\=listitem\]\>\.flex-col\>span\:first-child\]\:padding-y-xxsmall [role=listitem]>.flex-col>span:first-child {
+  padding-top: var(--padding-xxsmall);
+  padding-bottom: var(--padding-xxsmall);
+}
+.\[\&_\[role\=listitem\]\>\.flex-col\>span\:first-child\]\:text-label-small [role=listitem]>.flex-col>span:first-child {
+  font: var(--typography-label-small-font);
+  letter-spacing: var(--typography-label-small-letter-spacing);
+}
 .\[\&_\[role\=listitem\]\>\.flex-col\]\:max-width-\[max\(250px\2c calc\(100cqw\/var\(--questionnaire-step-count\)_-_40px\)\)\] [role=listitem]>.flex-col {
   max-width: max(250px, calc(100cqw / var(--questionnaire-step-count) - 40px));
+}
+.\[\&_\[role\=listitem\]\[tabindex\]\:focus-visible\]\:\[outline-offset\:calc\(-1\*var\(--stroke-thicker\)\)\] [role=listitem][tabindex]:focus-visible {
+  outline-offset: calc(-1 * var(--stroke-thicker));
+}
+.\[\&_\[role\=listitem\]\[tabindex\]\:focus-visible\]\:\[outline\:var\(--stroke-thicker\)_solid_var\(--color-selection-start\)\] [role=listitem][tabindex]:focus-visible {
+  outline: var(--stroke-thicker) solid var(--color-selection-start);
+}
+.\[\&_\[role\=listitem\]_\.leading-none\]\:text-caption-small [role=listitem] .leading-none {
+  font: var(--typography-caption-small-font);
+  letter-spacing: var(--typography-caption-small-letter-spacing);
 }
 .\[\&_a\]\:\[pointer-events\:auto\] a {
   pointer-events: auto;
@@ -8258,6 +8276,9 @@ html.studio-webview,
 }
 .\[\&_video\]\:width-full video {
   width: 100%;
+}
+.Mui-expanded .\[\.Mui-expanded_\&\]\:\[transform\:rotate\(180deg\)\] {
+  transform: rotate(180deg);
 }
 .studio-webview .\[\.studio-webview_\&\]\:gap-medium {
   gap: var(--gap-medium);

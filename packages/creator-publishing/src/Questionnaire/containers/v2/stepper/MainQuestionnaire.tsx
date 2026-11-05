@@ -30,7 +30,9 @@ import {
 import useQuestionnaireTraverser from '../../../utils/useQuestionnaireTraverser';
 import { validateQuestions, validateSections } from '../../../utils/validationHelpers';
 import QuestionnaireQuestionContainer from '../../QuestionnaireQuestionContainer';
+import QuestionnaireStepFooter from './QuestionnaireStepFooter';
 import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
+import type { TQuestionnaireV2MainStepKey } from './questionnaireV2Steps';
 import StepActionBarPortal from './StepActionBarPortal';
 import StepLoadFallback from './StepLoadFallback';
 
@@ -38,11 +40,14 @@ interface MainQuestionnaireProps {
   attemptId: string;
   entryPoint: string;
   universeId: number;
-  activeStep: number;
+  mainStep: TQuestionnaireV2MainStepKey;
   onNext: () => void;
   onBack: () => void;
   onCancel: () => void;
   onComplete: (questionnaireId: string) => void;
+  onBusyChange?: (isBusy: boolean) => void;
+  /** Called when the step's content, not its loading or failure view, shows. */
+  onContentShown?: () => void;
   onActiveSectionChange?: (sectionId: string | null) => void;
   onViolation?: (isViolating: boolean, violatedIds?: Set<string>) => void;
   actionBarContainer?: HTMLElement | null;
@@ -83,11 +88,13 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   attemptId,
   entryPoint,
   universeId,
-  activeStep,
+  mainStep,
   onNext,
   onBack,
   onCancel,
   onComplete,
+  onBusyChange,
+  onContentShown,
   onActiveSectionChange,
   onViolation,
   actionBarContainer,
@@ -134,8 +141,8 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     useQuestionnaireTraverser();
 
   const shouldUseAppTypeQuestion = (questionnaireData?.sections?.length ?? 0) === 1;
-  const isStep0 = shouldUseAppTypeQuestion && activeStep === 0;
-  const isStep1 = shouldUseAppTypeQuestion ? activeStep === 1 : activeStep === 0;
+  const isStep0 = shouldUseAppTypeQuestion && mainStep === 'appType';
+  const isStep1 = mainStep === 'contentQuestions';
   const appTypeQuestion = shouldUseAppTypeQuestion
     ? questionnaireData?.sections?.[0]?.questions?.[0]
     : null;
@@ -307,6 +314,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
 
     try {
       setIsSaving(true);
+      onBusyChange?.(true);
       const response = await submitAnswers({ questionnaireId, answers: pendingAnswers });
 
       if (response.isValid === false) {
@@ -327,6 +335,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       setIsSaving(false);
+      onBusyChange?.(false);
     }
   }, [
     questionnaireId,
@@ -334,6 +343,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     pendingAnswers,
     submitAnswers,
     onComplete,
+    onBusyChange,
     remainingSectionsQuestionnaire,
     onViolation,
   ]);
@@ -403,6 +413,13 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     !remainingSectionsQuestionnaire;
   // Without saved answers the form would start blank and autosave over the draft.
   const hasAnswersLoadFailure = answersData === undefined && isAnswersError;
+  const isContentShown = !isLoadingStep && !(isEmbedded && hasAnswersLoadFailure);
+  useEffect(() => {
+    if (isContentShown) {
+      onContentShown?.();
+    }
+  }, [isContentShown, mainStep, onContentShown]);
+
   if (isEmbedded && (hasAnswersLoadFailure || isLoadingStep)) {
     return (
       <StepLoadFallback
@@ -418,17 +435,25 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     return <PageLoading />;
   }
 
-  const appTypeActionBar = (
+  const footerSaveStatus = isSaving ? 'saving' : saveStatus;
+  const appTypeActionBar = isEmbedded ? (
+    <StepActionBarPortal container={actionBarContainer}>
+      <QuestionnaireStepFooter
+        onCancel={onCancel}
+        onBack={onBack}
+        saveStatus={footerSaveStatus}
+        primaryAction={{
+          label: translate('Button.Continue'),
+          onClick: onNext,
+          isDisabled: !hasAnsweredInitialQuestion || isSaving || isAppTypeViolative,
+        }}
+      />
+    </StepActionBarPortal>
+  ) : (
     <StepActionBarPortal container={actionBarContainer}>
       <div className='flex justify-between items-center gap-medium padding-top-medium'>
         {actionBarStatus}
         <div className='flex gap-small'>
-          {/* Embedded hosts leave the first step through Back; the page keeps Cancel only. */}
-          {isEmbedded && (
-            <Button variant='Utility' size='Medium' onClick={onBack}>
-              {translate('Button.Back')}
-            </Button>
-          )}
           <Button
             variant='Emphasis'
             size='Medium'
@@ -440,7 +465,22 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
       </div>
     </StepActionBarPortal>
   );
-  const contentActionBar = (
+  const contentActionBar = isEmbedded ? (
+    <StepActionBarPortal container={actionBarContainer}>
+      <QuestionnaireStepFooter
+        onCancel={onCancel}
+        onBack={onBack}
+        progress={{ completed: completedSectionsCount, total: totalSectionsCount }}
+        saveStatus={footerSaveStatus}
+        primaryAction={{
+          label: translate('Button.Continue'),
+          onClick: handleSubmit,
+          isDisabled: !isMainQuestionnaireComplete || isSaving,
+          isLoading: isSaving,
+        }}
+      />
+    </StepActionBarPortal>
+  ) : (
     <StepActionBarPortal container={actionBarContainer}>
       <div className='flex justify-between items-center gap-medium padding-top-medium'>
         {actionBarStatus}
@@ -513,12 +553,14 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
 
       {isStep1 && (
         <>
-          <span>
-            {translate('Progress.SectionsCompleted', {
-              completed: completedSectionsCount.toString(),
-              total: totalSectionsCount.toString(),
-            })}
-          </span>
+          {!isEmbedded && (
+            <span>
+              {translate('Progress.SectionsCompleted', {
+                completed: completedSectionsCount.toString(),
+                total: totalSectionsCount.toString(),
+              })}
+            </span>
+          )}
           <QuestionnaireTelemetryProvider value={telemetry}>
             <QuestionnaireAccordions
               questionnaire={remainingSectionsQuestionnaire}
@@ -532,6 +574,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
               omitActionBar
               onExpandedSectionChange={onActiveSectionChange}
               violatedSectionIds={violatedSectionIds}
+              hideSectionsCompleted={isEmbedded}
             />
           </QuestionnaireTelemetryProvider>
           {contentActionBar}

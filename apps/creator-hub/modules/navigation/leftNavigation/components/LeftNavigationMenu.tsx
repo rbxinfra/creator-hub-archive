@@ -13,6 +13,7 @@ export interface LeftNavigationMenuProps<T = unknown> {
   sidebarSubHeaderClassNameOverride?: string;
   activeKey?: string;
   defaultExpanded?: string[];
+  useAnimatedIcons?: boolean;
   onExpandedItemsChange?: (event: React.SyntheticEvent | null, itemIds: string[]) => void;
 }
 // TODO: Figure out a way to fix LeftNavigationMenu so that the Link component actually works
@@ -23,6 +24,7 @@ const LeftNavigationMenu = <T,>({
   onSelectItem,
   sidebarSubHeaderClassNameOverride,
   defaultExpanded,
+  useAnimatedIcons = false,
   onExpandedItemsChange,
 }: React.PropsWithChildren<LeftNavigationMenuProps<T>>) => {
   const { classes: styles } = useLeftNavigationStyles();
@@ -56,6 +58,7 @@ const LeftNavigationMenu = <T,>({
               items={subItems}
               onSelectItem={onSelectItem}
               parentItem={item.isParentLink ? item : undefined}
+              useAnimatedIcons={useAnimatedIcons}
             />
           ) : (
             <TreeItem

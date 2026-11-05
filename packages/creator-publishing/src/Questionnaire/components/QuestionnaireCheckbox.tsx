@@ -37,7 +37,10 @@ const QuestionnaireCheckbox: FunctionComponent<
   depth = 0,
   questionComponent: QuestionComponent,
 }) => {
-  const { shouldUseV2 } = useQuestionnaireHost().questionnaireVersion;
+  const {
+    questionnaireVersion: { shouldUseV2 },
+    useStudioV2Layout,
+  } = useQuestionnaireHost();
   const { traverseQuestionsForQuestionIds, traverseSectionsForQuestionIds } =
     useQuestionnaireTraverser();
 
@@ -115,7 +118,7 @@ const QuestionnaireCheckbox: FunctionComponent<
             <div key={option.id}>
               <FoundationCheckbox
                 label={option.text ?? ''}
-                size='Medium'
+                size={useStudioV2Layout ? 'Small' : 'Medium'}
                 placement='Start'
                 isChecked={answers && option.id ? answers.includes(option.id) : false}
                 onCheckedChange={(checked) => {

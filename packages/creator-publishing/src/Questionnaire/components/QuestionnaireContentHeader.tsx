@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
 
@@ -31,11 +31,13 @@ const headerDescriptionGapClassNames: Record<QuestionnaireContentHeaderDescripti
 interface QuestionnaireContentHeaderProps {
   titleSize?: QuestionnaireContentHeaderTitleSize;
   descriptionGap?: QuestionnaireContentHeaderDescriptionGap;
+  description?: ReactNode;
 }
 
 const QuestionnaireContentHeader: FunctionComponent<QuestionnaireContentHeaderProps> = ({
   titleSize = QuestionnaireContentHeaderTitleSize.TitleLarge,
   descriptionGap = QuestionnaireContentHeaderDescriptionGap.XSmall,
+  description,
 }) => {
   const { translate } = useTranslation();
 
@@ -45,7 +47,7 @@ const QuestionnaireContentHeader: FunctionComponent<QuestionnaireContentHeaderPr
         {translate('Heading.ContentQuestionnaire')}
       </span>
       <span className='text-body-medium content-default'>
-        {translate('Description.ContentQuestionnaire')}
+        {description ?? translate('Description.ContentQuestionnaire')}
       </span>
     </div>
   );

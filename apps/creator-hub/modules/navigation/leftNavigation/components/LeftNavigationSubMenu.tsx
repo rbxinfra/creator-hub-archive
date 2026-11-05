@@ -1,10 +1,19 @@
 import type { FunctionComponent } from 'react';
-import React from 'react';
+import { Icon } from '@rbx/foundation-ui';
 import type { TIconProps } from '@rbx/ui';
 import { TreeItem, Typography, Grid, ArrowDropDownRoundedIcon } from '@rbx/ui';
 import type { MenuItem } from '../interface/menuItem';
 import useLeftNavigationStyles from './LeftNavigation.styles';
 import LeftNavigationMenuLabel from './LeftNavigationMenuLabel';
+
+const AnimatedIcon: FunctionComponent = () => (
+  <Icon
+    key='icon'
+    name='icon-filled-chevron-large-down'
+    className='[.Mui-expanded_&]:[transform:rotate(180deg)] transition-transform'
+    size='XSmall'
+  />
+);
 
 const CollapseIcon: FunctionComponent<TIconProps> = (props) => (
   <ArrowDropDownRoundedIcon {...props} color='disabled' style={{ transform: 'rotate(180deg)' }} />
@@ -14,12 +23,16 @@ const ExpandIcon: FunctionComponent<TIconProps> = (props) => (
   <ArrowDropDownRoundedIcon {...props} color='disabled' />
 );
 
+const ANIMATED_SLOTS = { icon: AnimatedIcon };
+const LEGACY_SLOTS = { collapseIcon: CollapseIcon, expandIcon: ExpandIcon };
+
 export interface FeaturesProps<T = unknown> {
   nodeId: string;
   header: string;
   items: MenuItem<T>[];
   onSelectItem: (item: MenuItem<T>) => void;
   parentItem?: MenuItem<T>;
+  useAnimatedIcons?: boolean;
 }
 
 const LeftNavigationSubMenu = <T,>({
@@ -28,6 +41,7 @@ const LeftNavigationSubMenu = <T,>({
   items,
   onSelectItem,
   parentItem,
+  useAnimatedIcons = false,
 }: FeaturesProps<T>) => {
   const labelContent = parentItem ? (
     <Grid
@@ -56,10 +70,7 @@ const LeftNavigationSubMenu = <T,>({
       // Category rows only expand/collapse (or route via label onClick when
       // parentItem is set) — never treat them as the selected page.
       disableSelection
-      slots={{
-        collapseIcon: CollapseIcon,
-        expandIcon: ExpandIcon,
-      }}
+      slots={useAnimatedIcons ? ANIMATED_SLOTS : LEGACY_SLOTS}
       classes={{
         content: styles.treeParentItemContent,
       }}>
@@ -72,6 +83,7 @@ const LeftNavigationSubMenu = <T,>({
             header={title}
             items={subItems}
             onSelectItem={onSelectItem}
+            useAnimatedIcons={useAnimatedIcons}
           />
         ) : (
           <TreeItem

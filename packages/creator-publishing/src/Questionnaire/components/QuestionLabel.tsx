@@ -70,16 +70,19 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
       <div>
         <div className='inline-flex items-center wrap gap-[4px]'>
           <span className={`${questionPromptClasses.body} inline [&_p]:inline [&_p]:margin-none`}>
-            {parseText(questionText.trim(), {
-              includeLineBreaks: true,
-              renderBody: renderQuestionPrompt,
-            })}
+            <span className='[display:contents]'>
+              {parseText(questionText.trim(), {
+                includeLineBreaks: true,
+                renderBody: renderQuestionPrompt,
+              })}
+            </span>
             {hasHelpInfo && (
               <Link
                 as='button'
                 className='margin-left-[4px] !content-default'
                 color='Standard'
                 onClick={handleOpenDialog}
+                size={questionnaireTypography.questionPrompt === 'BodySmall' ? 'Small' : undefined}
                 type='button'
                 underline='always'
                 variant='Inline'>
@@ -88,7 +91,7 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
             )}
           </span>
         </div>
-        {children}
+        <div className='[display:contents]'>{children}</div>
       </div>
       {hasHelpInfo && helpInfo && (
         <HelpDialog open={isDialogOpen} onClose={handleCloseDialog} helpInfo={helpInfo} />

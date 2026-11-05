@@ -32,7 +32,10 @@ const QuestionnaireRadioButton: FunctionComponent<
   depth = 0,
   questionComponent: QuestionComponent,
 }) => {
-  const { shouldUseV2 } = useQuestionnaireHost().questionnaireVersion;
+  const {
+    questionnaireVersion: { shouldUseV2 },
+    useStudioV2Layout,
+  } = useQuestionnaireHost();
   const { traverseQuestionsForQuestionIds, traverseSectionsForQuestionIds } =
     useQuestionnaireTraverser();
   const jsonAnswer = validatedAnswers.find((ans) => ans.questionId === question.id);
@@ -126,7 +129,7 @@ const QuestionnaireRadioButton: FunctionComponent<
           <FoundationRadioGroup
             value={optionId ?? ''}
             onValueChange={handleValueChange}
-            size='Medium'
+            size={useStudioV2Layout ? 'Small' : 'Medium'}
             placement='Start'
             className='gap-small'>
             {question.options.map((option) => (
