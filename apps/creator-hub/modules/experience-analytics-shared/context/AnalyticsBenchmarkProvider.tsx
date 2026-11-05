@@ -8,6 +8,7 @@ import type {
   AnalyticsBenchmarkQuery,
 } from '@modules/clients/analytics';
 import { analyticsBenchmarkClient } from '@modules/clients/analytics';
+import { throwRAQIV2ResourceLoadingException } from '../utils/RAQIV2InternalException';
 
 export const AnalyticsBenchmarkContext = React.createContext<{
   cached: AnalyticsBenchmarkClientWrapper;
@@ -63,11 +64,21 @@ const getQueryKey = (request: AnalyticsBenchmarkQuery) => {
 /** Exported so tests can lock the remainder-guard against new query fields. */
 export const getAnalyticsBenchmarkQueryKey = getQueryKey;
 
+/**
+ * Until the experience loads, the chart resource holds a placeholder id (-1), and a hidden
+ * experience reports 0. The benchmark API rejects both with a 400, so these requests are treated
+ * as still loading and sent once the real id arrives.
+ */
+const isValidResourceId = (resourceId: string) => Number(resourceId) > 0;
+
 const noStale = { staleTime: Infinity };
 const AnalyticsBenchmarkProvider: FC<React.PropsWithChildren> = ({ children }) => {
   const tanstackCache = useQueryClient();
   const cached: AnalyticsBenchmarkClientWrapper = useMemo(() => {
     const query = async (queryRequest: AnalyticsBenchmarkQuery) => {
+      if (!isValidResourceId(queryRequest.resourceId)) {
+        return throwRAQIV2ResourceLoadingException('AnalyticsBenchmarkProvider');
+      }
       const queryKey = ['analytics-benchmark', 'query', getQueryKey(queryRequest)];
       const makeRequest = () => analyticsBenchmarkClient.query(queryRequest);
       return tanstackCache.fetchQuery({
