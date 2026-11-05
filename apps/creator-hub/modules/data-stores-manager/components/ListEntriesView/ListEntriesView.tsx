@@ -3,7 +3,6 @@ import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Key } from '@rbx/core';
 import type { Locale } from '@rbx/intl';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import { V2CloudProtos } from '@rbx/open-cloud';
 import {
   Card,
   CardContent,
@@ -58,8 +57,8 @@ import {
   updateEntry,
   restoreDeletedEntry,
 } from '../../openCloudStandardDataStoresRequests';
-import type { EntryList } from '../../types';
-import { DataStoreState } from '../../types';
+import type { EntryList, ProtoDataStoreEntry } from '../../types';
+import { DataStoreState, ProtoDataStoreEntryState } from '../../types';
 import useToast from '../../utils/useToast';
 import DataStoresDeletionDialog from '../DataStoresDeletionDialog/DataStoresDeletionDialog';
 import DiffViewDialog from '../DiffViewDialog/DiffViewDialog';
@@ -102,9 +101,7 @@ const payloadByteLength = (payload: unknown): number => {
   return new TextEncoder().encode(serialized).length;
 };
 
-const getApproximateEntrySize = (
-  entry: V2CloudProtos.IDataStoreEntry | undefined,
-): string | null => {
+const getApproximateEntrySize = (entry: ProtoDataStoreEntry | undefined): string | null => {
   if (!entry) {
     return null;
   }
@@ -166,11 +163,11 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
 
   // Save entry value variables
   const scope = '-';
-  const [listEntryData, setListEntryData] = useState<V2CloudProtos.IDataStoreEntry[]>([]);
+  const [listEntryData, setListEntryData] = useState<ProtoDataStoreEntry[]>([]);
   const [currentPrefix, setCurrentPrefix] = useState<string>('');
-  const [originalEntry, setOriginalEntry] = useState<V2CloudProtos.IDataStoreEntry>();
+  const [originalEntry, setOriginalEntry] = useState<ProtoDataStoreEntry>();
   const [selectedEntry, setSelectedEntry] = useState<string | null>(null);
-  const [selectedEntryValue, setSelectedEntryValue] = useState<V2CloudProtos.IDataStoreEntry>();
+  const [selectedEntryValue, setSelectedEntryValue] = useState<ProtoDataStoreEntry>();
   const [selectedVersion, setSelectedVersion] = useState<string>('');
   const [listEntryVersionsData, setListEntryVersionsData] = useState<EntryList>({
     entries: [],
@@ -321,7 +318,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
 
         // Check if the returned value indicates a 400 error
         // getEntry returns { id: entryName, isError: true } on 400
-        const responseWithError = getEntryResponse as V2CloudProtos.IDataStoreEntry & {
+        const responseWithError = getEntryResponse as ProtoDataStoreEntry & {
           isError?: boolean;
         };
         if (responseWithError.isError) {
@@ -329,7 +326,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           setSelectedEntryValue({
             id: entry,
             isError: true,
-          } as V2CloudProtos.IDataStoreEntry & { isError?: boolean });
+          } as ProtoDataStoreEntry & { isError?: boolean });
         } else {
           setSelectedEntryValue(getEntryResponse);
           setOriginalEntry(getEntryResponse);
@@ -342,7 +339,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           setSelectedEntryValue({
             id: entry,
             isError: true,
-          } as V2CloudProtos.IDataStoreEntry & { isError?: boolean });
+          } as ProtoDataStoreEntry & { isError?: boolean });
         }
         return entry;
       } finally {
@@ -367,7 +364,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
 
         // Check if the returned value indicates a 400 error
         // getEntryVersion returns { id: entryName, isError: true } on 400
-        const responseWithError = getEntryVersionResponse as V2CloudProtos.IDataStoreEntry & {
+        const responseWithError = getEntryVersionResponse as ProtoDataStoreEntry & {
           isError?: boolean;
         };
         if (responseWithError.isError) {
@@ -375,7 +372,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           setSelectedEntryValue({
             id: entry,
             isError: true,
-          } as V2CloudProtos.IDataStoreEntry & { isError?: boolean });
+          } as ProtoDataStoreEntry & { isError?: boolean });
         } else {
           setSelectedEntryValue(getEntryVersionResponse);
         }
@@ -387,7 +384,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           setSelectedEntryValue({
             id: entry,
             isError: true,
-          } as V2CloudProtos.IDataStoreEntry & { isError?: boolean });
+          } as ProtoDataStoreEntry & { isError?: boolean });
         }
         return version;
       } finally {
@@ -519,9 +516,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         showToast(translate('Message.RestoreEntrySuccess'), false);
         setListEntryData((prevData) =>
           prevData.map((entry) =>
-            entry.id === objectKey
-              ? { ...entry, state: V2CloudProtos.DataStoreEntry.State.ACTIVE }
-              : entry,
+            entry.id === objectKey ? { ...entry, state: ProtoDataStoreEntryState.ACTIVE } : entry,
           ),
         );
         if (`${parsedScope}/${parsedEntry}` === `${entryScope}/${selectedEntry}`) {
@@ -809,7 +804,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
             setListEntryData((prevData) =>
               prevData.map((entry) =>
                 entry.id === entryToDelete
-                  ? { ...entry, state: V2CloudProtos.DataStoreEntry.State.DELETED }
+                  ? { ...entry, state: ProtoDataStoreEntryState.DELETED }
                   : entry,
               ),
             );
@@ -878,7 +873,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   ]);
 
   const entryToDeleteState = listEntryData.find((entry) => entry.id === entryToDelete)?.state;
-  const isEntryToDeleteDeleted = entryToDeleteState === V2CloudProtos.DataStoreEntry.State.DELETED;
+  const isEntryToDeleteDeleted = entryToDeleteState === ProtoDataStoreEntryState.DELETED;
 
   const menu = useMemo(() => {
     return (
@@ -971,25 +966,25 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
             if (listEntryData.length > 0) {
               return listEntryData.map((entry) => (
                 <TableRow
-                  hover={entry.state !== V2CloudProtos.DataStoreEntry.State.DELETED}
+                  hover={entry.state !== ProtoDataStoreEntryState.DELETED}
                   key={entry.id}
                   selected={`${entryScope}/${selectedEntry}` === entry.id}
                   onClick={
-                    entry.state === V2CloudProtos.DataStoreEntry.State.DELETED
+                    entry.state === ProtoDataStoreEntryState.DELETED
                       ? undefined
                       : async () => {
                           await handleEntryClick(entry.id ?? '');
                         }
                   }
                   sx={
-                    entry.state === V2CloudProtos.DataStoreEntry.State.DELETED
+                    entry.state === ProtoDataStoreEntryState.DELETED
                       ? { cursor: 'default' }
                       : { cursor: 'pointer' }
                   }>
                   <TableCell
                     align='left'
                     className={
-                      entry.state === V2CloudProtos.DataStoreEntry.State.DELETED
+                      entry.state === ProtoDataStoreEntryState.DELETED
                         ? ListEntriesViewCellDeleted
                         : ListEntriesViewCell
                     }>
@@ -1012,7 +1007,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                             })()
                           : ''}
                       </Typography>
-                      {entry.state === V2CloudProtos.DataStoreEntry.State.DELETED && (
+                      {entry.state === ProtoDataStoreEntryState.DELETED && (
                         <Typography
                           variant='caption'
                           color='warning'

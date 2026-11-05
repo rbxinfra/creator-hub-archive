@@ -1,9 +1,9 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-/* oxlint-disable typescript/no-unsafe-enum-comparison, typescript/no-floating-promises, typescript/no-unsafe-type-assertion -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
+/* oxlint-disable typescript/no-floating-promises, typescript/no-unsafe-type-assertion -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
 import { useRouter } from 'next/router';
 import { Controller, useForm } from 'react-hook-form';
-import { OpenCloudError } from '@rbx/google-gax';
+import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Autocomplete,
@@ -18,7 +18,8 @@ import {
   TextField,
   Typography,
 } from '@rbx/ui';
-import openCloudSafetyClient from '@modules/clients/openCloudSafety';
+import { updateUserRestriction } from '@modules/clients/openCloudV2';
+import { getResponseFromError } from '@modules/clients/utils';
 import { Flex } from '@modules/miscellaneous/components';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -26,7 +27,6 @@ import { creatorHub } from '@modules/miscellaneous/urls';
 import {
   DurationUnits,
   ModerationEvents,
-  NOT_FOUND_ERROR_CODE,
   ROBLOX_COMMUNITY_STANDARDS_URL,
 } from '../constants/userBansConstants';
 import { UserBansState, useUserBansStateContext } from '../layout/UserBansStateProvider';
@@ -78,22 +78,18 @@ const AddUsersToBan: FunctionComponent<React.PropsWithChildren> = () => {
   const experienceId = getExperienceIdFromQueryParams(queryParams.id);
   const userBansUrl = creatorHub.dashboard.getUserBansUrl(experienceId);
 
+  // oxlint-disable-next-line react/incompatible-library -- pre-existing; surfaced by CI whole-file lint during the Open Cloud client migration
   const banDurationTypeRef = watch('banDurationType');
   const formValidation = getFormValidation(translate, banDurationTypeRef);
 
   const handleApplyBan = async (addUserBansFormData: AddUserBansFormProps) => {
     const applyBanPromises = addUserBansFormData.usersToBan.map((user) =>
-      openCloudSafetyClient.updateUserRestriction({
-        userRestriction: {
-          path: openCloudSafetyClient.universeUserRestrictionPath(experienceId.toString(), user),
-          gameJoinRestriction: {
-            active: true,
-            duration: getBanDurationFromUserBanData(addUserBansFormData),
-            privateReason: addUserBansFormData.privateReason,
-            displayReason: addUserBansFormData.publicReason,
-            excludeAltAccounts: !addUserBansFormData.banAltAccounts,
-          },
-        },
+      updateUserRestriction(experienceId.toString(), user, {
+        active: true,
+        duration: getBanDurationFromUserBanData(addUserBansFormData),
+        privateReason: addUserBansFormData.privateReason,
+        displayReason: addUserBansFormData.publicReason,
+        excludeAltAccounts: !addUserBansFormData.banAltAccounts,
       }),
     );
 
@@ -110,7 +106,7 @@ const AddUsersToBan: FunctionComponent<React.PropsWithChildren> = () => {
       ({ result }) =>
         // The check for result.status !== 'fulfilled' is a no-op but is necessary for TS to know result.reason exists
         result.status !== 'fulfilled' &&
-        (!(result.reason instanceof OpenCloudError) || result.reason.code !== NOT_FOUND_ERROR_CODE),
+        getResponseFromError(result.reason)?.status !== StatusCodes.NOT_FOUND,
     )
       ? UserBansState.BanUsersGenericDialogError
       : UserBansState.BanUsersNotFoundDialogError;
@@ -382,6 +378,7 @@ const AddUsersToBan: FunctionComponent<React.PropsWithChildren> = () => {
         <Button
           classes={{ root: button }}
           color='secondary'
+          // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing; surfaced by CI whole-file lint during the Open Cloud client migration
           onClick={() => router.push(userBansUrl)}
           variant='outlined'>
           {translate('Action.Back')}

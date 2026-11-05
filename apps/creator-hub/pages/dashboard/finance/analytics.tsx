@@ -2,7 +2,7 @@ import { type FunctionComponent, useCallback } from 'react';
 import type { NextGetPageLayout, NextLayoutPage } from 'next';
 import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
-import GatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
+import getGatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
 import RAQIV2ClientProvider from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import FinanceAnalyticsPage from '@modules/finance/components/analytics/FinanceAnalyticsPage';
 import useWalletAccountAccess from '@modules/finance/hooks/useWalletAccountAccess';
@@ -44,9 +44,8 @@ const FinanceAnalytics: NextLayoutPage = () => (
   </Authenticated>
 );
 
-const getPageLayout: NextGetPageLayout = (page) => (
-  <GatedWalletFinanceLayout page={page} title={<FinanceAnalyticsTitle />} />
-);
+const getPageLayout: NextGetPageLayout = (page) =>
+  getGatedWalletFinanceLayout(page, { title: <FinanceAnalyticsTitle /> });
 
 FinanceAnalytics.getPageLayout = getPageLayout;
 FinanceAnalytics.loggerConfig = { rosId: RosTeams.CreatorEconomy };

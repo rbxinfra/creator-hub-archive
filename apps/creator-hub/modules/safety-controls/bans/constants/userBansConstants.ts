@@ -13,8 +13,6 @@ export const ONE_HOUR_IN_SECONDS = 60 * 60;
 
 export const MAX_NUM_USERS_BULK_OPERATION = 50;
 
-export const NOT_FOUND_ERROR_CODE = 5;
-
 export const BAN_API_DEVFORUM_ANNOUNCEMENT =
   'https://devforum.roblox.com/t/introducing-the-ban-api-and-alt-account-detection/3039740';
 

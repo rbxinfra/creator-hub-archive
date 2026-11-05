@@ -1,12 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { RobloxMarketplaceFiatSharedV1Beta1BasePriceMapping as BasePriceMapping } from '@rbx/client-marketplace-fiat-service/v1';
 import {
   RobloxMarketplaceFiatSharedV1Beta1ProductType as ProductType,
   RobloxMarketplaceFiatSharedV1Beta1PurchasePriceFilter as PurchasePriceFilter,
   MarketplaceFiatServiceModelsPriceFilter,
 } from '@rbx/client-marketplace-fiat-service/v1';
-import type { V2CloudProtos } from '@rbx/open-cloud';
 import marketplaceFiatService from '@modules/clients/creatorStoreProduct/marketplaceFiatService';
 import type {
   CreatorStoreProduct,
@@ -32,10 +31,7 @@ export type MarketplaceFiatServiceProviderContext = {
     creatorStoreProductConfiguration: CreatorStoreProductConfiguration,
   ) => Promise<CreatorStoreProduct>;
   fetchBasePrices: (productType: ProductType) => Promise<BasePriceMapping[]>;
-  fetchProduct: (
-    assetId: string,
-    productType: ProductType,
-  ) => Promise<V2CloudProtos.ICreatorStoreProduct | null>;
+  fetchProduct: (assetId: string, productType: ProductType) => Promise<CreatorStoreProduct | null>;
   fetchSellerPaymentsReport: (
     startDate?: Date,
     endDate?: Date,
@@ -81,6 +77,7 @@ const MarketplaceFiatServiceProvider = ({
   const fetchBasePrices = useCallback(
     async (productType: ProductType) => {
       if (fiatBasePriceMap && fiatBasePriceMap.has(productType)) {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint during the Open Cloud client migration
         const fiatBasePriceList = fiatBasePriceMap.get(productType) as BasePriceMapping[];
         return fiatBasePriceList.slice();
       }
@@ -103,7 +100,7 @@ const MarketplaceFiatServiceProvider = ({
         published: false,
         purchasable: false,
         basePrice: FREE_BASE_PRICE,
-      } as CreatorStoreProduct;
+      };
     }
   }, []);
 
@@ -139,6 +136,7 @@ const MarketplaceFiatServiceProvider = ({
         );
         return result;
       } catch {
+        // oxlint-disable-next-line unicorn/error-message -- pre-existing; surfaced by CI whole-file lint during the Open Cloud client migration
         throw new Error();
       }
     },
@@ -181,6 +179,7 @@ const MarketplaceFiatServiceProvider = ({
 };
 
 export const assetToProduct = (assetType: Asset): ProductType => {
+  // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- pre-existing; surfaced by CI whole-file lint during the Open Cloud client migration
   switch (assetType) {
     case Asset.Audio:
       return ProductType.Audio;

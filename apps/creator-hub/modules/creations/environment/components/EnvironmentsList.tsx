@@ -28,8 +28,9 @@ import {
   Tooltip,
 } from '@rbx/ui';
 import { enableEnvironments as enableEnvironmentsFlag } from '@generated/flags/collaborativeTools';
-import type { V2Protos } from '@modules/clients/openCloud';
-import openCloudV2Client from '@modules/clients/openCloud';
+import type { Environment } from '@modules/clients/openCloudV2';
+import { listEnvironments } from '@modules/clients/openCloudV2';
+import getOpenCloudErrorMessage from '@modules/clients/utils/getOpenCloudErrorMessage';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import useOverviewStyles from '../../common/components/Overview.styles';
@@ -43,7 +44,7 @@ const EnvironmentsList: FunctionComponent = () => {
   const { translate } = useTranslation();
   const { enqueue } = useSnackbar();
   const { gameDetails: game, isLoadingGame, isErrorLoadingGame } = useCurrentGame();
-  const [environments, setEnvironments] = useState<V2Protos.IEnvironment[]>([]);
+  const [environments, setEnvironments] = useState<Environment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const showArchived = false;
   const [page, setPage] = useState(0);
@@ -84,37 +85,15 @@ const EnvironmentsList: FunctionComponent = () => {
       }
 
       try {
-        const response = openCloudV2Client.listEnvironments({
-          parent: openCloudV2Client.universePath(game.id.toString()),
-          filter: showArchived ? undefined : 'state == ACTIVE',
-        });
-        const iterator: AsyncIterator<V2Protos.IEnvironment> = response[Symbol.asyncIterator]();
-        const allEnvironments: V2Protos.IEnvironment[] = [];
-
-        const collectEnvironments = async () => {
-          // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing; surfaced by CI whole-file lint during flag migration
-          const { done, value } = await iterator.next();
-          if (done) {
-            return;
-          }
-          allEnvironments.push(value);
-          await collectEnvironments();
-        };
-
-        await collectEnvironments();
-        setEnvironments(allEnvironments);
+        setEnvironments(
+          await listEnvironments(game.id.toString(), showArchived ? undefined : 'state == ACTIVE'),
+        );
       } catch (error) {
-        if (error instanceof Error) {
-          enqueue({
-            message: error.message,
-            autoHide: true,
-          });
-        } else {
-          enqueue({
-            message: translate('Error.EnvironmentsFetchFailed'),
-            autoHide: true,
-          });
-        }
+        enqueue({
+          message:
+            (await getOpenCloudErrorMessage(error)) ?? translate('Error.EnvironmentsFetchFailed'),
+          autoHide: true,
+        });
       } finally {
         setIsLoading(false);
       }
@@ -274,8 +253,7 @@ const EnvironmentsList: FunctionComponent = () => {
                                   <span>
                                     <IconButton
                                       size='medium'
-                                      // oxlint-disable-next-line typescript/no-non-null-assertion -- pre-existing; surfaced by CI whole-file lint during flag migration
-                                      onClick={() => copyToClipboard(environment.slug!)}
+                                      onClick={() => copyToClipboard(environment.slug)}
                                       aria-label={translate('Action.CopySlug')}
                                       // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; surfaced by CI whole-file lint during flag migration
                                       className='copy-icon'
@@ -303,10 +281,8 @@ const EnvironmentsList: FunctionComponent = () => {
                             </Grid>
                           </TableCell>
                           <TableCell>
-                            {environment.createTime && Number(environment.createTime.seconds) > 0
-                              ? new Date(
-                                  Number(environment.createTime.seconds) * 1000,
-                                ).toLocaleDateString('en-US', {
+                            {environment.createTime && environment.createTime.getTime() > 0
+                              ? environment.createTime.toLocaleDateString('en-US', {
                                   year: 'numeric',
                                   month: 'short',
                                   day: 'numeric',

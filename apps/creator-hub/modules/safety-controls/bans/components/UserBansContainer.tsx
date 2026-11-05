@@ -1,9 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { OpenCloudError } from '@rbx/google-gax';
+import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import type { google } from '@rbx/open-cloud/dist/v2/protos/protos';
 import {
   AddIcon,
   Button,
@@ -19,7 +18,12 @@ import GenericTableV2 from '@modules/charts-generic/tables/GenericTableV2';
 import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
-import openCloudSafetyClient from '@modules/clients/openCloudSafety';
+import {
+  getUserRestriction,
+  listUserRestrictions,
+  updateUserRestriction,
+} from '@modules/clients/openCloudV2';
+import { getResponseFromError } from '@modules/clients/utils';
 import { EmptyState, Flex } from '@modules/miscellaneous/components';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -28,7 +32,6 @@ import {
   BAN_API_DEVFORUM_ANNOUNCEMENT,
   EM_DASH,
   ModerationEvents,
-  NOT_FOUND_ERROR_CODE,
   ROBLOX_USER_BANS_CREATOR_POLICIES,
   UserBansTableColumnConfigs,
   UserBansTableColumnKey,
@@ -37,7 +40,6 @@ import {
 import { UserBansState, useUserBansStateContext } from '../layout/UserBansStateProvider';
 import type { UserRestriction } from '../utils/userBansDataUtils';
 import {
-  convertTimestampToDate,
   getExperienceIdFromQueryParams,
   getUserIdFromUserPath,
   getUsernameFromUserId,
@@ -99,11 +101,8 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
     setIsTableLoading(true);
 
     try {
-      const [userRestrictions, , response] = await openCloudSafetyClient.listUserRestrictionsSync({
-        parent: openCloudSafetyClient.universePath(experienceId.toString()),
-        maxPageSize,
-        pageToken,
-      });
+      const response = await listUserRestrictions(experienceId.toString(), maxPageSize, pageToken);
+      const userRestrictions = response.userRestrictions ?? [];
       const pageTokenResult = response.nextPageToken ?? '';
 
       const newUserIdUsernameMap = new Map(userIdUsernameMap);
@@ -224,7 +223,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
   );
 
   const tableRowData = userRestrictionsToDisplay.map((userRestriction) => {
-    const hasBeenBanned = userRestriction.gameJoinRestriction?.startTime?.seconds !== null;
+    const hasBeenBanned = userRestriction.gameJoinRestriction?.startTime !== undefined;
     const displayExcludeAltAccounts = userRestriction.gameJoinRestriction?.excludeAltAccounts
       ? translate('Label.No')
       : translate('Label.Yes');
@@ -293,10 +292,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
         UserBansTableColumnKey.BannedDate,
         {
           type: ColumnType.Timestamp,
-          value:
-            userRestriction.gameJoinRestriction?.startTime?.seconds != null
-              ? convertTimestampToDate(userRestriction.gameJoinRestriction?.startTime)
-              : EM_DASH,
+          value: userRestriction.gameJoinRestriction?.startTime ?? EM_DASH,
         },
       ],
       [
@@ -308,10 +304,10 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
               key={userRestriction.user}
               // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
               active={userRestriction.gameJoinRestriction?.active as boolean}
-              duration={userRestriction.gameJoinRestriction?.duration ?? null}
+              duration={userRestriction.gameJoinRestriction?.duration}
               startTime={
                 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-                userRestriction.gameJoinRestriction?.startTime as google.protobuf.ITimestamp
+                userRestriction.gameJoinRestriction?.startTime as Date
               }
             />
           ),
@@ -365,12 +361,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
     // Otherwise, fetch data for input
     setIsTableLoading(true);
     try {
-      const [response] = await openCloudSafetyClient.getUserRestriction({
-        path: openCloudSafetyClient.universeUserRestrictionPath(
-          experienceId.toString(),
-          searchInputValue,
-        ),
-      });
+      const response = await getUserRestriction(experienceId.toString(), searchInputValue);
 
       // TODO: Note that currently, we also don't return expired bans, as our
       // GetUserRestriction endpoint hasn't been updated: https://roblox.atlassian.net/browse/WHAM-1017
@@ -395,9 +386,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
 
       setUserRestrictionsData([{ userRestrictions: [response], nextPageToken: '' }]);
     } catch (error) {
-      // TODO (yinanzhao): Find an import for NOT_FOUND_ERROR_CODE
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-      if (!(error instanceof OpenCloudError) || error.code !== NOT_FOUND_ERROR_CODE) {
+      if (getResponseFromError(error)?.status !== StatusCodes.NOT_FOUND) {
         throw error;
       }
 
@@ -419,16 +408,8 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const handleUnbanUsers = async () => {
     setIsTableLoading(true);
     const unbanPromises = selectedUsers.map((userPath) =>
-      openCloudSafetyClient.updateUserRestriction({
-        userRestriction: {
-          path: openCloudSafetyClient.universeUserRestrictionPath(
-            experienceId.toString(),
-            getUserIdFromUserPath(userPath).toString(),
-          ),
-          gameJoinRestriction: {
-            active: false,
-          },
-        },
+      updateUserRestriction(experienceId.toString(), getUserIdFromUserPath(userPath).toString(), {
+        active: false,
       }),
     );
     const results = await Promise.allSettled(unbanPromises);

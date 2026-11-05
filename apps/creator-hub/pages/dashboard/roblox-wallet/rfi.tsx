@@ -6,7 +6,7 @@ import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import Authenticated from '@modules/authentication/Authenticated';
-import GatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
+import getGatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
 import WalletRfiExperience from '@modules/creator-wallets/components/WalletRfiExperience';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
@@ -15,13 +15,13 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 const WalletRfiTitle: FunctionComponent = () => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   return (
-    <>
+    <span>
       {tPendingTranslation(
         'Additional verification',
         'Layout title for the Roblox Wallet information request page.',
         translationKey('Heading.AdditionalVerification', TranslationNamespace.Wallet),
       )}
-    </>
+    </span>
   );
 };
 
@@ -42,9 +42,8 @@ const RobloxWalletRfi: NextLayoutPage = () => {
   );
 };
 
-RobloxWalletRfi.getPageLayout = (page) => (
-  <GatedWalletFinanceLayout page={page} title={<TranslatedWalletRfiTitle />} />
-);
+RobloxWalletRfi.getPageLayout = (page) =>
+  getGatedWalletFinanceLayout(page, { title: <TranslatedWalletRfiTitle /> });
 RobloxWalletRfi.loggerConfig = { rosId: RosTeams.CreatorEconomy };
 
 export default RobloxWalletRfi;

@@ -1,6 +1,6 @@
-import type { V2Protos } from '@modules/clients/openCloud';
+import type { Environment } from '@modules/clients/openCloudV2';
 
-export const isSpecialEnvironment = (environment: V2Protos.IEnvironment): boolean => {
+export const isSpecialEnvironment = (environment: Environment): boolean => {
   return environment.slug === 'live' || environment.slug === 'sandbox';
 };
 

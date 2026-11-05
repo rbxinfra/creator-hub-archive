@@ -1,9 +1,6 @@
 import { Locale } from '@rbx/intl';
-import type { V2CloudProtos } from '@rbx/open-cloud';
-import { google } from '@rbx/open-cloud/dist/v2/protos/protos';
 import type { UniversePermissions } from '@modules/clients/universePermissions';
-
-export const PERMISSION_DENIED_ERROR_CODE = 16;
+import type { ProtoDataStoreEntry, ProtoTimestamp, ProtoValue, ProtoStruct } from './types';
 
 export const MAX_PAGE_SIZE = 10;
 export const MAX_AUTOMATIC_CURSOR_PAGES = 25;
@@ -41,22 +38,19 @@ export async function loadCursorPage<TResponse, TItem>(
   };
 }
 
-export function createTimestamp(seconds: number, nanos: number): google.protobuf.ITimestamp {
-  const timestamp = new google.protobuf.Timestamp();
-  timestamp.seconds = seconds;
-  timestamp.nanos = nanos;
-  return timestamp;
+export function createTimestamp(seconds: number, nanos: number): ProtoTimestamp {
+  return { seconds, nanos };
 }
 
-export function createTimestampFromDate(date: Date | undefined): google.protobuf.ITimestamp {
+export function createTimestampFromDate(date: Date | undefined): ProtoTimestamp {
   if (date === undefined) {
-    return new google.protobuf.Timestamp();
+    return { seconds: 0, nanos: 0 };
   }
 
-  return new google.protobuf.Timestamp({
+  return {
     seconds: Math.floor(date.getTime() / 1000),
     nanos: (date.getTime() % 1000) * 1e6,
-  });
+  };
 }
 
 export function parseEntryIdAndScopeFromObjectKey(id: string): { scope: string; entryId: string } {
@@ -95,7 +89,7 @@ export function formatBytes(bytes: string) {
   return `${formattedValue} ${units[i]}`;
 }
 
-export const extractValues = (data: google.protobuf.IValue | null | undefined): unknown => {
+export const extractValues = (data: ProtoValue | null | undefined): unknown => {
   if (!data || data === null) {
     return '';
   }
@@ -120,7 +114,7 @@ export const extractValues = (data: google.protobuf.IValue | null | undefined): 
     data.listValue !== null &&
     data.listValue.values !== undefined
   ) {
-    return data.listValue.values?.map((item: google.protobuf.IValue) => extractValues(item)) ?? [];
+    return data.listValue.values?.map((item: ProtoValue) => extractValues(item)) ?? [];
   }
   return data;
 };
@@ -150,7 +144,7 @@ export function formatNumberToKMB(numberStr: string): string {
   return `${roundedValue}${units[i]}`;
 }
 
-export const extractStructValues = (data: google.protobuf.IStruct | null | undefined): unknown => {
+export const extractStructValues = (data: ProtoStruct | null | undefined): unknown => {
   const result: { [key: string]: unknown } = {};
   if (!data || data === null) {
     return result;
@@ -181,7 +175,7 @@ export const formatDate = (
 };
 
 export const formatTimestamp = (
-  timestamp: google.protobuf.ITimestamp,
+  timestamp: ProtoTimestamp,
   locale: Locale,
   offsetDays: number | undefined = 0,
 ): string => {
@@ -200,7 +194,7 @@ export const parseEntryPathForRevision = (path: string) => {
   return null;
 };
 
-export function parseValueAndMetadataForDiff(data: V2CloudProtos.IDataStoreEntry): {
+export function parseValueAndMetadataForDiff(data: ProtoDataStoreEntry): {
   value: string;
   metadata: string;
 } {

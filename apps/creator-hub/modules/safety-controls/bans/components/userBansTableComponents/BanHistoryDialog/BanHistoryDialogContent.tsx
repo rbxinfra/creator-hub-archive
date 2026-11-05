@@ -9,7 +9,7 @@ import {
   IconButton,
   Typography,
 } from '@rbx/ui';
-import openCloudSafetyClient from '@modules/clients/openCloudSafety';
+import { listUserRestrictionLogs } from '@modules/clients/openCloudV2';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { EM_DASH } from '../../../constants/userBansConstants';
 import type { UserRestrictionLog } from '../../../utils/userBansDataUtils';
@@ -48,11 +48,12 @@ const BanHistoryDialogContent = ({ universeId, userId, onClose }: BanHistoryDial
 
     try {
       setLoading(true);
-      const [logs, , response] = await openCloudSafetyClient.listUserRestrictionLogsSync({
-        parent: openCloudSafetyClient.universePath(universeId.toString()),
-        filter: `place == '' && user == 'users/${userId}'`,
-        pageToken: nextPageTokenRef.current,
-      });
+      const response = await listUserRestrictionLogs(
+        universeId.toString(),
+        `place == '' && user == 'users/${userId}'`,
+        nextPageTokenRef.current,
+      );
+      const logs = response.logs ?? [];
 
       const userIdUsernamePairs = await Promise.all(
         logs

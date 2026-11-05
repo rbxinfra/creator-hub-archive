@@ -1,14 +1,13 @@
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
-import type { google } from '@rbx/open-cloud/dist/v2/protos/protos';
 import { Label } from '@rbx/ui';
 import { ONE_DAY_IN_SECONDS, ONE_HOUR_IN_SECONDS } from '../../constants/userBansConstants';
-import { convertTimestampToDate } from '../../utils/userBansDataUtils';
+import { parseDurationSeconds } from '../../utils/userBansDataUtils';
 
 type BannedStatusLabelProps = {
   active: boolean;
-  duration: google.protobuf.IDuration | null;
-  startTime: google.protobuf.ITimestamp;
+  duration: string | undefined;
+  startTime: Date;
 };
 
 // This component currently assumes statuses are one of: Expired, Permanent or Non-Permanent Active.
@@ -20,13 +19,15 @@ const BannedStatusLabel = ({ active, duration, startTime }: BannedStatusLabelPro
   if (!active) {
     return expiredLabelComponent;
   }
-  if (!duration) {
+  const durationSeconds = parseDurationSeconds(duration);
+  if (durationSeconds === undefined) {
     return <Label labelText={translate('Label.Permanent')} severity='error' />;
   }
 
+  // oxlint-disable-next-line react/purity -- pre-existing; surfaced by the Open Cloud client migration touching this file
   const currentDate = new Date();
-  const banExpiryDate = convertTimestampToDate(startTime);
-  banExpiryDate.setSeconds(banExpiryDate.getSeconds() + Number(duration.seconds));
+  const banExpiryDate = new Date(startTime.getTime());
+  banExpiryDate.setSeconds(banExpiryDate.getSeconds() + durationSeconds);
 
   const banRemainingSeconds = Math.floor((banExpiryDate.getTime() - currentDate.getTime()) / 1000);
 

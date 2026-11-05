@@ -3,7 +3,6 @@ import { useEffect, useCallback, useState, type ChangeEvent } from 'react';
 import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import { buildTitle, HubMeta } from '@rbx/creator-hub-history';
-import { OpenCloudError } from '@rbx/google-gax';
 import { useLocalization, withTranslation, useTranslation, Locale } from '@rbx/intl';
 import { CircularProgress, Typography, Grid, Tab, Divider } from '@rbx/ui';
 import DataStoresPageContent from '@modules/cloud-services/insights/pages/DataStoresPageContent';
@@ -17,7 +16,6 @@ import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useGroupPermissionFetchers } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import {
   MAX_PAGE_SIZE,
-  PERMISSION_DENIED_ERROR_CODE,
   doesUserHaveDeleteDataStoresPermission,
   doesUserHaveDeleteDataStoreEntryPermission,
 } from '../common';
@@ -131,13 +129,10 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
         setUserHasEditPermission(deleteEntryPermission);
         setUniverseId(uId);
         setPageInitFailed(false);
-      } catch (error) {
-        if (
-          !(error instanceof OpenCloudError) ||
-          Number(error.code) !== PERMISSION_DENIED_ERROR_CODE
-        ) {
-          setUserNotAuthorized(true);
-        }
+      } catch {
+        // These calls all go through generated clients, which never threw the gRPC client's
+        // PERMISSION_DENIED error that this used to exclude, so every failure is treated this way.
+        setUserNotAuthorized(true);
         setPageInitFailed(true);
       } finally {
         setIsLoading(false);

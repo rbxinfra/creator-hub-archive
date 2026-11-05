@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import openCloudV2Client from '@modules/clients/openCloud';
+import { getEnvironment } from '@modules/clients/openCloudV2';
 
 export default function useEnvironment(
   gameId: string | undefined,
@@ -11,10 +11,7 @@ export default function useEnvironment(
       if (!gameId || !environmentId) {
         return null;
       }
-      const [response] = await openCloudV2Client.getEnvironment({
-        path: `universes/${gameId}/environments/${environmentId}`,
-      });
-      return response;
+      return getEnvironment(gameId, environmentId);
     },
     enabled: Boolean(gameId && environmentId),
     refetchOnWindowFocus: false,

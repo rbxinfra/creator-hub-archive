@@ -15,8 +15,9 @@ import {
   DialogContent,
   DialogActions,
 } from '@rbx/ui';
-import type { V2Protos } from '@modules/clients/openCloud';
-import openCloudV2Client from '@modules/clients/openCloud';
+import type { Environment } from '@modules/clients/openCloudV2';
+import { archiveEnvironment, updateEnvironment } from '@modules/clients/openCloudV2';
+import getOpenCloudErrorMessage from '@modules/clients/utils/getOpenCloudErrorMessage';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -25,7 +26,7 @@ import useConfigureEnvironmentFormStyles from './ConfigureEnvironmentForm.styles
 import EnvironmentFormInputs from './EnvironmentFormInputs';
 
 interface ConfigureEnvironmentFormProps {
-  environment: V2Protos.IEnvironment;
+  environment: Environment;
 }
 
 interface EnvironmentFormData {
@@ -94,29 +95,20 @@ const ConfigureEnvironmentForm: FunctionComponent<ConfigureEnvironmentFormProps>
       }
       configureFormSubmissionAnalytics.started();
 
-      await openCloudV2Client.updateEnvironment({
-        environment: {
-          path: `universes/${gameId}/environments/${environmentId}`,
-          displayName: data.displayName,
-          slug: data.slug,
-        },
+      await updateEnvironment(gameId, environmentId, {
+        displayName: data.displayName,
+        slug: data.slug,
       });
       showSuccessToast();
       reset(data);
       configureFormSubmissionAnalytics.succeeded();
     } catch (error) {
       configureFormSubmissionAnalytics.failed();
-      if (error instanceof Error) {
-        enqueue({
-          message: error.message,
-          autoHide: true,
-        });
-      } else {
-        enqueue({
-          message: translate('Error.EnvironmentUpdateFailed'),
-          autoHide: true,
-        });
-      }
+      enqueue({
+        message:
+          (await getOpenCloudErrorMessage(error)) ?? translate('Error.EnvironmentUpdateFailed'),
+        autoHide: true,
+      });
     }
   };
 
@@ -136,26 +128,17 @@ const ConfigureEnvironmentForm: FunctionComponent<ConfigureEnvironmentFormProps>
 
       setIsArchiving(true);
       archiveFormSubmissionAnalytics.started();
-      await openCloudV2Client.archiveEnvironment({
-        path: `universes/${gameId}/environments/${environmentId}`,
-      });
+      await archiveEnvironment(gameId, environmentId);
       showSuccessToast();
       setIsArchiveModalOpen(false);
       await backToEnvironmentsList();
       archiveFormSubmissionAnalytics.succeeded();
     } catch (error) {
       archiveFormSubmissionAnalytics.failed();
-      if (error instanceof Error) {
-        enqueue({
-          message: error.message,
-          autoHide: true,
-        });
-      } else {
-        enqueue({
-          message: translate('Error.ArchiveFailed'),
-          autoHide: true,
-        });
-      }
+      enqueue({
+        message: (await getOpenCloudErrorMessage(error)) ?? translate('Error.ArchiveFailed'),
+        autoHide: true,
+      });
     } finally {
       setIsArchiving(false);
     }

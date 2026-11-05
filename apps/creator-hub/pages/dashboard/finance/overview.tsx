@@ -4,7 +4,7 @@ import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import Authenticated from '@modules/authentication/Authenticated';
-import GatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
+import getGatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
 import RAQIV2ClientProvider from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import FinanceOverviewPage from '@modules/finance/components/FinanceOverviewPage';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
@@ -36,9 +36,8 @@ const FinanceOverview: NextLayoutPage = () => {
   );
 };
 
-FinanceOverview.getPageLayout = (page) => (
-  <GatedWalletFinanceLayout page={page} title={<FinanceOverviewTitle />} />
-);
+FinanceOverview.getPageLayout = (page) =>
+  getGatedWalletFinanceLayout(page, { title: <FinanceOverviewTitle /> });
 FinanceOverview.loggerConfig = { rosId: RosTeams.CreatorEconomy };
 
 export default FinanceOverview;

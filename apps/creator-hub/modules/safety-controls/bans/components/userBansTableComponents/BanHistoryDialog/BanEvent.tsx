@@ -4,7 +4,10 @@ import { Typography } from '@rbx/ui';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { ONE_DAY_IN_SECONDS, ONE_HOUR_IN_SECONDS } from '../../../constants/userBansConstants';
 import type { UserRestrictionLog } from '../../../utils/userBansDataUtils';
-import { convertTimestampToDateStringWithTime } from '../../../utils/userBansDataUtils';
+import {
+  convertTimestampToDateStringWithTime,
+  parseDurationSeconds,
+} from '../../../utils/userBansDataUtils';
 import UseBanEventStyles from './BanEvent.styles';
 
 type BanEventProps = {
@@ -20,10 +23,7 @@ const BanEvent = ({ isFirstBanEvent, userRestrictionLog, moderatorName }: BanEve
   const { locale } = useLocalization();
   const { translate } = useTranslation();
 
-  const banDurationSeconds =
-    userRestrictionLog.duration?.seconds === undefined
-      ? null
-      : Number(userRestrictionLog.duration.seconds);
+  const banDurationSeconds = parseDurationSeconds(userRestrictionLog.duration) ?? null;
 
   let banTitle;
   if (banDurationSeconds == null) {

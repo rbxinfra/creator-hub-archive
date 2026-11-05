@@ -2,7 +2,6 @@ import type { FunctionComponent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { StatusCodes } from '@rbx/core';
-import { OpenCloudError } from '@rbx/google-gax';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import { CreatorConfigsPublicApiHttpError } from '@modules/clients/creatorConfigsPublicApi';
@@ -28,17 +27,8 @@ import {
 } from '../telemetry';
 import type { LeaderboardConfigEntry } from '../types';
 
-const PERMISSION_DENIED_ERROR_CODE = 16;
-
-const isForbiddenError = (error: unknown): boolean => {
-  if (error instanceof OpenCloudError && Number(error.code) === PERMISSION_DENIED_ERROR_CODE) {
-    return true;
-  }
-  if (error instanceof CreatorConfigsPublicApiHttpError && error.status === 403) {
-    return true;
-  }
-  return false;
-};
+const isForbiddenError = (error: unknown): boolean =>
+  error instanceof CreatorConfigsPublicApiHttpError && error.status === 403;
 
 const LeaderboardContainer: FunctionComponent = () => {
   const { translate } = useTranslation();

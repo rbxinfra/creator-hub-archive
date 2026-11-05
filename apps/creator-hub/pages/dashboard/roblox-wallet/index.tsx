@@ -2,11 +2,9 @@ import type { NextLayoutPage } from 'next';
 import { useFlag } from '@rbx/flags';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import Authenticated from '@modules/authentication/Authenticated';
-import GatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
+import getGatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
 import WalletOnboardingExperience from '@modules/creator-wallets/components/WalletOnboardingExperience';
-import WalletOnboardingTitle, {
-  WalletOnboardingTitleProvider,
-} from '@modules/creator-wallets/components/WalletOnboardingTitle';
+import WalletOnboardingTitle from '@modules/creator-wallets/components/WalletOnboardingTitle';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
 
@@ -25,11 +23,8 @@ const RobloxWallet: NextLayoutPage = () => {
   );
 };
 
-RobloxWallet.getPageLayout = (page) => (
-  <WalletOnboardingTitleProvider>
-    <GatedWalletFinanceLayout page={page} title={<WalletOnboardingTitle />} />
-  </WalletOnboardingTitleProvider>
-);
+RobloxWallet.getPageLayout = (page) =>
+  getGatedWalletFinanceLayout(page, { title: <WalletOnboardingTitle /> });
 RobloxWallet.loggerConfig = { rosId: RosTeams.CreatorEconomy };
 
 export default RobloxWallet;

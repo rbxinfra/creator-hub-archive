@@ -1,7 +1,6 @@
 import type { DataStoreEntry } from '@rbx/client-open-cloud/v2';
 import { CloudApi, DataStoreEntryStateEnum } from '@rbx/client-open-cloud/v2';
 import { StatusCodes } from '@rbx/core';
-import { V2CloudProtos } from '@rbx/open-cloud';
 import datastoresV2Client from '@modules/clients/dataStoresManager';
 import { getResponseFromError } from '@modules/clients/utils';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
@@ -10,8 +9,14 @@ import {
   MAX_PAGE_SIZE,
   parseEntryIdAndScopeFromObjectKey,
 } from './common';
-import type { DataStoreList, EntryList, DataStore, UniverseStorage } from './types';
-import { DataStoreState } from './types';
+import type {
+  DataStoreList,
+  EntryList,
+  DataStore,
+  UniverseStorage,
+  ProtoDataStoreEntry,
+} from './types';
+import { DataStoreState, ProtoDataStoreEntryState } from './types';
 
 const ocConfiguration = createClientConfiguration('user', 'bedev2');
 const cloudApi = new CloudApi(ocConfiguration);
@@ -22,26 +27,27 @@ interface UpdateEntryOptions {
   attributes?: DataStoreEntry['attributes'];
 }
 
-// Converts a DataStoreEntry to a V2CloudProtos.DataStoreEntry
-function toDataStoreEntry(e: DataStoreEntry): V2CloudProtos.DataStoreEntry {
+// Converts a DataStoreEntry to the ProtoDataStoreEntry shape the UI is built around. Unset fields
+// get the same defaults the protobuf message used to provide ('' for strings, [] for lists).
+function toDataStoreEntry(e: DataStoreEntry): ProtoDataStoreEntry {
   const state =
     e.state === DataStoreEntryStateEnum.Deleted
-      ? V2CloudProtos.DataStoreEntry.State.DELETED
-      : V2CloudProtos.DataStoreEntry.State.ACTIVE;
+      ? ProtoDataStoreEntryState.DELETED
+      : ProtoDataStoreEntryState.ACTIVE;
 
-  return V2CloudProtos.DataStoreEntry.create({
-    path: e.path,
+  return {
+    path: e.path ?? '',
     createTime: createTimestampFromDate(e.createTime),
-    revisionId: e.revisionId,
+    revisionId: e.revisionId ?? '',
     revisionCreateTime: createTimestampFromDate(e.revisionCreateTime),
     state,
-    etag: e.etag,
+    etag: e.etag ?? '',
     // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment
     value: e.value,
-    id: e.id,
-    users: e.users,
+    id: e.id ?? '',
+    users: e.users ?? [],
     attributes: e.attributes,
-  });
+  };
 }
 
 export async function updateEntry(
@@ -294,7 +300,7 @@ export async function getEntry(
   dataStoreName: string,
   scope: string,
   entryName: string,
-): Promise<V2CloudProtos.IDataStoreEntry> {
+): Promise<ProtoDataStoreEntry> {
   try {
     const requestScope = scope === '' ? 'global' : scope;
 
@@ -313,7 +319,7 @@ export async function getEntry(
       return {
         id: entryName,
         isError: true,
-      } as V2CloudProtos.IDataStoreEntry & { isError?: boolean };
+      } as ProtoDataStoreEntry & { isError?: boolean };
     }
     return { id: entryName };
   }
@@ -324,7 +330,7 @@ export async function getEntryIfExists(
   dataStoreName: string,
   scope: string,
   entryName: string,
-): Promise<V2CloudProtos.IDataStoreEntry | undefined> {
+): Promise<ProtoDataStoreEntry | undefined> {
   try {
     const entry = await cloudApi.cloudGetDataStoreEntryUsingUniversesDataStoresScopes({
       universeId: universeId.toString(),
@@ -348,7 +354,7 @@ export async function getEntryVersion(
   scope: string,
   entryName: string,
   revisionId: string,
-): Promise<V2CloudProtos.IDataStoreEntry> {
+): Promise<ProtoDataStoreEntry> {
   try {
     const requestScope = scope === '' ? 'global' : scope;
     const requestEntryId =
@@ -369,7 +375,7 @@ export async function getEntryVersion(
       return {
         id: entryName,
         isError: true,
-      } as V2CloudProtos.IDataStoreEntry & { isError?: boolean };
+      } as ProtoDataStoreEntry & { isError?: boolean };
     }
     return { id: entryName };
   }

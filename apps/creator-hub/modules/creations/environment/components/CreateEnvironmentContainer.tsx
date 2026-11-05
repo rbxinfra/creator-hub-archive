@@ -3,7 +3,8 @@ import { useRouter } from 'next/router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Button, Typography, Divider } from '@rbx/ui';
-import openCloudV2Client from '@modules/clients/openCloud';
+import { createEnvironment } from '@modules/clients/openCloudV2';
+import getOpenCloudErrorMessage from '@modules/clients/utils/getOpenCloudErrorMessage';
 import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import useConfigureEnvironmentFormStyles from './ConfigureEnvironmentForm.styles';
@@ -47,12 +48,9 @@ const CreateEnvironmentContainer: FunctionComponent = () => {
 
     formSubmissionAnalytics.started();
     try {
-      await openCloudV2Client.createEnvironment({
-        parent: openCloudV2Client.universePath(game.id.toString()),
-        environment: {
-          displayName: data.displayName ?? '',
-          slug: data.slug,
-        },
+      await createEnvironment(game.id.toString(), {
+        displayName: data.displayName ?? '',
+        slug: data.slug,
       });
 
       await router.push(
@@ -62,7 +60,8 @@ const CreateEnvironmentContainer: FunctionComponent = () => {
     } catch (err) {
       formSubmissionAnalytics.failed();
       setError('slug', {
-        message: err instanceof Error ? err.message : translate('Error.EnvironmentCreateFailed'),
+        message:
+          (await getOpenCloudErrorMessage(err)) ?? translate('Error.EnvironmentCreateFailed'),
       });
     }
   };

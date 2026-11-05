@@ -86,8 +86,9 @@ export const getFormValidation = (
 };
 
 export const getBanDurationFromUserBanData = (addUserBansFormData: AddUserBansFormProps) => {
+  // An unset duration makes the ban permanent.
   if (addUserBansFormData.banDurationType === BanDurationType.PermanentBan) {
-    return null;
+    return undefined;
   }
   let durationInSeconds;
   switch (addUserBansFormData.banDurationUnits) {
@@ -101,7 +102,7 @@ export const getBanDurationFromUserBanData = (addUserBansFormData: AddUserBansFo
       durationInSeconds = Number(addUserBansFormData.banDurationQuantity) * 60 * 60 * 24;
       break;
   }
-  return { seconds: durationInSeconds };
+  return `${durationInSeconds}s`;
 };
 
 export const parseUserIdsToBan = (userIds: string[]): string[] => {

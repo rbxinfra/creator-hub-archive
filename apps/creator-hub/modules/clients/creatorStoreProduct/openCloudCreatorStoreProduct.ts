@@ -2,27 +2,50 @@ import {
   RobloxMarketplaceFiatSharedV1Beta1ProductType as ProductType,
   RobloxPaymentsSharedV1ProductNamespace as ProductNamespace,
 } from '@rbx/client-marketplace-fiat-service/v1';
-import type { V2CloudProtos, v2Protos } from '@rbx/open-cloud';
-import { V2CloudClient } from '@rbx/open-cloud';
-import { getBEDEV2ServiceBasePath } from '../utils';
+import type { CreatorStoreProductRestrictionsEnum } from '@rbx/client-open-cloud/v2';
+import type { CreatorStoreProduct, Decimal, Money as OpenCloudMoney } from '../openCloudV2';
+import { getCreatorStoreProduct, upsertCreatorStoreProduct } from '../openCloudV2';
 
-export type CreatorStoreProduct = V2CloudProtos.ICreatorStoreProduct;
-export type Money = v2Protos.aep.type.IMoney;
-export type CreatorStoreProductRestriction = V2CloudProtos.CreatorStoreProduct.Restriction;
+export type { CreatorStoreProduct } from '../openCloudV2';
+export type CreatorStoreProductRestriction = CreatorStoreProductRestrictionsEnum;
+
+// As wide as the proto `IMoney` this used to be, so MarketplaceFiatService amounts (whose fields
+// are nullable) are still accepted.
+export type Money = {
+  currencyCode?: OpenCloudMoney['currencyCode'] | null;
+  quantity?: { [K in keyof Decimal]?: Decimal[K] | null };
+};
+
+const toOpenCloudMoney = ({ currencyCode, quantity }: Money): OpenCloudMoney => ({
+  currencyCode: currencyCode ?? undefined,
+  quantity: quantity && {
+    significand: quantity.significand ?? undefined,
+    exponent: quantity.exponent ?? undefined,
+  },
+});
 
 const createCreatorStoreProductPath = (assetId: string, productType: ProductType) => {
   return `${ProductNamespace.CreatorMarketplaceAsset}-${productType}-${assetId}`;
 };
 
-class OpenCloudCreatorStoreProductClient {
-  private cloudClient: V2CloudClient;
-
-  constructor(basePath = getBEDEV2ServiceBasePath('user/cloud')) {
-    this.cloudClient = new V2CloudClient({
-      servicePath: basePath,
-    });
+// Open Cloud encodes 64-bit `significand` values as JSON strings, so normalize them to the numbers
+// the generated types (and MarketplaceFiatService's BasePriceMapping) expect. Proto3 JSON can also
+// omit `false` booleans, which the old protobuf client read as `false`, so default them the same way.
+const normalizeProduct = (product: CreatorStoreProduct): CreatorStoreProduct => {
+  for (const price of [product.basePrice, product.purchasePrice]) {
+    if (price?.quantity?.significand) {
+      // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- typed as a number, but is a string at runtime
+      price.quantity.significand = Number(price.quantity.significand);
+    }
   }
+  return {
+    ...product,
+    published: product.published ?? false,
+    purchasable: product.purchasable ?? false,
+  };
+};
 
+class OpenCloudCreatorStoreProductClient {
   async configureProduct(
     assetId: string,
     published: boolean,
@@ -38,6 +61,7 @@ class OpenCloudCreatorStoreProductClient {
       | 'audioAssetId'
       | 'videoAssetId'
     >;
+    // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- other product types are rejected below
     switch (productType) {
       case ProductType.Audio:
         partialCreatorStoreProductWithAssetId = { audioAssetId: assetId };
@@ -63,48 +87,17 @@ class OpenCloudCreatorStoreProductClient {
         );
     }
     const fiatProductKey = createCreatorStoreProductPath(assetId, productType);
-    const path = this.cloudClient.creatorStoreProductPath(fiatProductKey);
-    const creatorStoreProduct: CreatorStoreProduct = {
+    const updatedCreatorStoreProduct = await upsertCreatorStoreProduct(fiatProductKey, {
       ...partialCreatorStoreProductWithAssetId,
-      basePrice,
+      basePrice: basePrice && toOpenCloudMoney(basePrice),
       published,
-      path,
-    };
-    const request: V2CloudProtos.IUpdateCreatorStoreProductRequest = {
-      allowMissing: true,
-      creatorStoreProduct,
-    };
-    const [updatedCreatorStoreProduct] = await this.cloudClient.updateCreatorStoreProduct(request);
-    // This is a workaround due to weird behavior where it's interpreting significand as a string
-    // We need to interpret it as a number to match the BasePriceMapping type from MarketplaceFiatService (non-opencloud)
-    if (updatedCreatorStoreProduct?.basePrice?.quantity?.significand) {
-      updatedCreatorStoreProduct.basePrice.quantity.significand = Number(
-        updatedCreatorStoreProduct.basePrice.quantity.significand,
-      );
-    }
-    return updatedCreatorStoreProduct;
+    });
+    return normalizeProduct(updatedCreatorStoreProduct);
   }
 
   async getProduct(assetId: string, productType: ProductType): Promise<CreatorStoreProduct> {
     const fiatProductKey = createCreatorStoreProductPath(assetId, productType);
-    const path = this.cloudClient.creatorStoreProductPath(fiatProductKey);
-    const request: V2CloudProtos.IGetCreatorStoreProductRequest = {
-      path,
-    };
-    const [fetchedCreatorStoreProduct] = await this.cloudClient.getCreatorStoreProduct(request);
-    // This is a workaround due to weird behavior where it's interpreting significand as a string
-    // We need to interpret it as a number to match the BasePriceMapping type from MarketplaceFiatService (non-opencloud)
-    if (fetchedCreatorStoreProduct?.basePrice?.quantity?.significand) {
-      fetchedCreatorStoreProduct.basePrice.quantity.significand = Number(
-        fetchedCreatorStoreProduct.basePrice.quantity.significand,
-      );
-    }
-    if (fetchedCreatorStoreProduct?.purchasePrice?.quantity?.significand) {
-      fetchedCreatorStoreProduct.purchasePrice.quantity.significand = Number(
-        fetchedCreatorStoreProduct.purchasePrice.quantity.significand,
-      );
-    }
-    return fetchedCreatorStoreProduct;
+    return normalizeProduct(await getCreatorStoreProduct(fiatProductKey));
   }
 }
 

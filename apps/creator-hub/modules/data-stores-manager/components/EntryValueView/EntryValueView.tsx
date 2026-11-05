@@ -3,9 +3,9 @@ import React from 'react';
 import type { Token } from 'prism-react-renderer';
 import { Highlight } from 'prism-react-renderer';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import type { V2CloudProtos } from '@rbx/open-cloud';
 import { Grid, Typography, useTheme, Card, CardContent, Button, CircularProgress } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import type { ProtoDataStoreEntry } from '../../types';
 import useEntryValueViewStyles from './EntryValueView.styles';
 import useEntryValueViewPrismTheme from './useEntryValueViewPrismTheme';
 
@@ -16,7 +16,7 @@ const copyToClipboard = (data: string | null | undefined) => {
 };
 
 interface EntryValueViewProps {
-  value?: V2CloudProtos.IDataStoreEntry;
+  value?: ProtoDataStoreEntry;
   isLoading?: boolean;
   isError?: boolean;
 }
@@ -49,7 +49,7 @@ const EntryValueView: FunctionComponent<EntryValueViewProps> = ({
     }
 
     // Check if this is an error state
-    if ((value as V2CloudProtos.IDataStoreEntry & { isError?: boolean }).isError) {
+    if ((value as ProtoDataStoreEntry & { isError?: boolean }).isError) {
       return translate('Description.InvalidJson');
     }
 

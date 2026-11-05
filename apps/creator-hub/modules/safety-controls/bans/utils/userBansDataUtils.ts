@@ -1,11 +1,8 @@
 /* oxlint-disable typescript/no-non-null-assertion -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
 import { Locale } from '@rbx/intl';
-import type { V2CloudProtos } from '@rbx/open-cloud';
-import type { google } from '@rbx/open-cloud/dist/v2/protos/protos';
 import usersClient from '@modules/clients/users';
 
-export type UserRestriction = V2CloudProtos.IUserRestriction;
-export type UserRestrictionLog = V2CloudProtos.IUserRestrictionLog;
+export type { UserRestriction, UserRestrictionLog } from '@modules/clients/openCloudV2';
 
 export const getUserIdFromUserPath = (userPath: string): number => {
   if (userPath === '') {
@@ -55,10 +52,10 @@ export const getExperienceIdFromQueryParams = (
 };
 
 export const convertTimestampToDateStringWithTime = (
-  timestamp: google.protobuf.ITimestamp,
+  timestamp: Date,
   locale: Locale | null,
 ): string => {
-  return new Date(Number(timestamp.seconds) * 1000).toLocaleString(locale ?? Locale.English, {
+  return timestamp.toLocaleString(locale ?? Locale.English, {
     hour: 'numeric',
     minute: 'numeric',
     hour12: true,
@@ -68,8 +65,13 @@ export const convertTimestampToDateStringWithTime = (
   });
 };
 
-export const convertTimestampToDate = (timestamp: google.protobuf.ITimestamp): Date => {
-  return new Date(Number(timestamp.seconds) * 1000);
+// Open Cloud encodes durations as a number of seconds with an `s` suffix, e.g. "86400s".
+export const parseDurationSeconds = (duration: string | undefined): number | undefined => {
+  if (duration === undefined) {
+    return undefined;
+  }
+  const seconds = Number.parseFloat(duration);
+  return Number.isNaN(seconds) ? undefined : seconds;
 };
 
 const getUsernameFromUserIdMemo = new Map<number, Promise<string>>();

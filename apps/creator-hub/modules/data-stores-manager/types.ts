@@ -1,4 +1,46 @@
-import type { V2CloudProtos } from '@rbx/open-cloud';
+// Plain shapes of the Open Cloud protos this module's UI was built around (`google.protobuf.*` and
+// `roblox.open_cloud.cloud.v2.DataStoreEntry`). Entries come from `@rbx/client-open-cloud` and are
+// converted to these shapes in `openCloudStandardDataStoresRequests.ts`.
+export type ProtoTimestamp = {
+  seconds?: number | null;
+  nanos?: number | null;
+};
+
+export type ProtoListValue = {
+  values?: ProtoValue[] | null;
+};
+
+export type ProtoStruct = {
+  fields?: { [key: string]: ProtoValue } | null;
+};
+
+export type ProtoValue = {
+  nullValue?: number | null;
+  numberValue?: number | null;
+  stringValue?: string | null;
+  boolValue?: boolean | null;
+  structValue?: ProtoStruct | null;
+  listValue?: ProtoListValue | null;
+};
+
+export enum ProtoDataStoreEntryState {
+  STATE_UNSPECIFIED = 0,
+  ACTIVE = 1,
+  DELETED = 2,
+}
+
+export type ProtoDataStoreEntry = {
+  path?: string | null;
+  createTime?: ProtoTimestamp | null;
+  revisionId?: string | null;
+  revisionCreateTime?: ProtoTimestamp | null;
+  state?: ProtoDataStoreEntryState | null;
+  etag?: string | null;
+  value?: ProtoValue | null;
+  id?: string | null;
+  users?: string[] | null;
+  attributes?: ProtoStruct | null;
+};
 
 export type DataStoreList = {
   dataStores: DataStore[];
@@ -7,7 +49,7 @@ export type DataStoreList = {
 };
 
 export type EntryList = {
-  entries: V2CloudProtos.IDataStoreEntry[];
+  entries: ProtoDataStoreEntry[];
   cursor: string | null;
 };
 

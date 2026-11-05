@@ -6,7 +6,6 @@ import type { Token } from 'prism-react-renderer';
 import { Highlight } from 'prism-react-renderer';
 import type { Locale } from '@rbx/intl';
 import { useTranslation } from '@rbx/intl';
-import type { V2CloudProtos } from '@rbx/open-cloud';
 import {
   Typography,
   Grid,
@@ -24,7 +23,7 @@ import {
 } from '@rbx/ui';
 import { formatTimestamp, MAX_PAGE_SIZE } from '../../common';
 import { listEntryVersions, getEntryVersion } from '../../openCloudStandardDataStoresRequests';
-import type { EntryList } from '../../types';
+import type { EntryList, ProtoDataStoreEntry } from '../../types';
 import useEntryValueViewPrismTheme from '../EntryValueView/useEntryValueViewPrismTheme';
 import useDiffViewDialogStyles from './DiffViewDialog.styles';
 
@@ -56,8 +55,8 @@ const useInfiniteScrollSentinel = (
 };
 
 interface DiffViewDialogProps {
-  originalEntry: V2CloudProtos.IDataStoreEntry;
-  currentEntry: V2CloudProtos.IDataStoreEntry;
+  originalEntry: ProtoDataStoreEntry;
+  currentEntry: ProtoDataStoreEntry;
   versionsData: EntryList;
   universeId: number;
   dataStoreName: string;
@@ -249,10 +248,8 @@ const DiffViewDialog: FunctionComponent<DiffViewDialogProps> = ({
   const [rightVersionId, setRightVersionId] = useState<string>(currentEntry?.revisionId ?? '');
 
   // State for version data
-  const [leftVersionData, setLeftVersionData] =
-    useState<V2CloudProtos.IDataStoreEntry>(originalEntry);
-  const [rightVersionData, setRightVersionData] =
-    useState<V2CloudProtos.IDataStoreEntry>(currentEntry);
+  const [leftVersionData, setLeftVersionData] = useState<ProtoDataStoreEntry>(originalEntry);
+  const [rightVersionData, setRightVersionData] = useState<ProtoDataStoreEntry>(currentEntry);
   const [isLoadingVersionData, setIsLoadingVersionData] = useState<boolean>(false);
 
   const loadEntryRevisions = useCallback(
