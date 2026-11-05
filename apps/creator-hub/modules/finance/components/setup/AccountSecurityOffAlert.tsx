@@ -32,7 +32,7 @@ const AccountSecurityOffAlert: React.FC<AccountSecurityOffAlertProps> = ({ onTur
       )}
       onPrimaryAction={onTurnOn}>
       <span className='flex flex-col'>
-        <span className='text-title-small'>
+        <span className='text-title-medium'>
           {tPendingTranslation(
             'Your wallet is partially locked because account security is off',
             'Alert title shown when a verified wallet is locked because account security is off.',

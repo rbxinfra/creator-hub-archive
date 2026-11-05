@@ -12,8 +12,7 @@ import {
   TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import Link from '../../../components/shared/Link';
-import { ROBLOX_COMMUNITY_STANDARDS } from '../../../constants/links';
+import GuidanceViolatingWarning from '../../../components/GuidanceViolatingWarning';
 import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
 import useMarkdownParser from '../../../parser/useMarkdownParser';
 
@@ -52,41 +51,16 @@ const GuidanceSideSheet: FunctionComponent<GuidanceSideSheetProps> = ({
   onDismissWarning,
   actionBarContainer,
 }) => {
-  const { translate, translateHTML } = useTranslation();
+  const { translate } = useTranslation();
   const { parseText } = useMarkdownParser();
   const isMobile = useIsBelowMediumViewport();
   const renderedGuidance = useMemo(() => parseText(robloxGuidance), [parseText, robloxGuidance]);
-
-  const violatingWarning = useMemo(
-    () =>
-      translateHTML('Description.GuidanceViolatingWarning', [
-        {
-          opening: 'warningBoldStart',
-          closing: 'warningBoldEnd',
-          content(chunks: React.ReactNode) {
-            return <b>{chunks}</b>;
-          },
-        },
-        {
-          opening: 'communityStandardsLinkStart',
-          closing: 'communityStandardsLinkEnd',
-          content(chunks: React.ReactNode) {
-            return (
-              <Link href={ROBLOX_COMMUNITY_STANDARDS} target='_blank'>
-                {chunks}
-              </Link>
-            );
-          },
-        },
-      ]),
-    [translateHTML],
-  );
 
   const renderBody = () => {
     if (showViolationWarning) {
       return (
         <div className='flex flex-col fill items-center justify-center padding-x-xlarge gap-large'>
-          <span className='text-body-large content-default text-center'>{violatingWarning}</span>
+          <GuidanceViolatingWarning className='text-body-large content-default text-center' />
           <Button variant='Standard' size='Medium' onClick={onDismissWarning}>
             {translate('Action.Ok')}
           </Button>

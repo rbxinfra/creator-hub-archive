@@ -1,9 +1,10 @@
 import type { FunctionComponent } from 'react';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import FailureView from '../../../components/shared/FailureView';
 import PageLoading from '../../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
+import { useQuestionnaireStepFailure } from '../../../contexts/QuestionnaireStepFailureContext';
 import QuestionnaireStepFooter from './QuestionnaireStepFooter';
 import StepActionBarPortal from './StepActionBarPortal';
 
@@ -29,6 +30,12 @@ const StepLoadFallback: FunctionComponent<StepLoadFallbackProps> = ({
   isFooterInline = false,
 }) => {
   const { translate } = useTranslation();
+  const { onFailureShownChange } = useQuestionnaireStepFailure();
+
+  useEffect(() => {
+    onFailureShownChange?.(!isLoading);
+  }, [isLoading, onFailureShownChange]);
+  useEffect(() => () => onFailureShownChange?.(false), [onFailureShownChange]);
 
   const body = isLoading ? (
     <PageLoading />

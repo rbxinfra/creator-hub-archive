@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TStepperStep, TStepperStepState } from '@rbx/foundation-ui';
 import { Stepper } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
@@ -8,13 +8,27 @@ import FailureView from '../../../components/shared/FailureView';
 import PageLoading from '../../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import { useQuestionnaireHost } from '../../../contexts/QuestionnaireHostContext';
+import {
+  QuestionnaireStepFailureProvider,
+  type QuestionnaireStepFailureContextValue,
+} from '../../../contexts/QuestionnaireStepFailureContext';
 import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
+import buildSectionGuidanceMap from '../../../utils/buildSectionGuidanceMap';
 import convertToRobloxLocale from '../../../utils/localizationHelper';
-import { useLatestQuestionnaireId, useQuestionnaire } from '../../../utils/queries';
-import type { QuestionnaireStepView } from '../../../utils/questionnaireEvents';
+import {
+  useAdditionalQuestionnaire,
+  useLatestQuestionnaireId,
+  useQuestionnaire,
+} from '../../../utils/queries';
+import type {
+  QuestionnaireGuidanceToggle,
+  QuestionnaireStepView,
+} from '../../../utils/questionnaireEvents';
 import type { TPublishingQuestionnaireGameDetails } from '../../PublishingQuestionnaire';
 import ModerationFeedbackAlert from '../ModerationFeedbackAlert';
 import AdditionalQuestionnaire from './AdditionalQuestionnaire';
+import EmbeddedGuidanceButton from './EmbeddedGuidanceButton';
+import EmbeddedGuidancePanel from './EmbeddedGuidancePanel';
 import EmbeddedQuestionnaireHeader from './EmbeddedQuestionnaireHeader';
 import GameDetailsStep from './GameDetailsStep';
 import GuidanceSideSheet, { GuidanceFloatingButton } from './GuidanceSideSheet';
@@ -56,10 +70,14 @@ interface QuestionnaireStepperV2Props {
   telemetryParameters?: Readonly<Record<string, string>>;
   /** Called once per step visit, including revisits, when the step's content shows. */
   onStepViewed?: (view: QuestionnaireStepView) => void;
+  /** Called when the creator or a violation opens or closes the guidance panel. `Embedded` only. */
+  onGuidanceToggled?: (toggle: QuestionnaireGuidanceToggle) => void;
   /** Adds a Game details step first. `Embedded` only. */
   gameDetails?: TPublishingQuestionnaireGameDetails;
   submitAction?: 'Publish' | 'Submit';
   canSkipAgeVerification?: boolean;
+  /** Set while the host hides the steps, which reports the guidance panel closed. `Embedded` only. */
+  isHidden?: boolean;
 }
 
 const hasGameDetailsStep = ({
@@ -86,9 +104,11 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   onBusyChange,
   telemetryParameters,
   onStepViewed,
+  onGuidanceToggled,
   gameDetails,
   submitAction,
   canSkipAgeVerification,
+  isHidden = false,
 }) => {
   const isEmbedded = layout === 'Embedded';
   const showsGameDetailsStep = hasGameDetailsStep({ layout, gameDetails });
@@ -155,7 +175,8 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const [mainQuestionnaireId, setMainQuestionnaireId] = useState<string | null>(null);
   const [additionalQuestionnaireId, setAdditionalQuestionnaireId] = useState<string | null>(null);
   const isMobile = useIsBelowMediumViewport();
-  const [isSideSheetOpen, setIsSideSheetOpen] = useState(!isMobile);
+  // Embedded: whether the creator or a violation opened guidance, kept across steps.
+  const [isSideSheetOpen, setIsSideSheetOpen] = useState(!isEmbedded && !isMobile);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [actionBarContainer, setActionBarContainer] = useState<HTMLDivElement | null>(null);
   const [isViolatingGuidelines, setIsViolatingGuidelines] = useState(false);
@@ -168,6 +189,12 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   // Changes on every step change, so each visit can tell itself apart from later ones.
   const [navigationId, setNavigationId] = useState(0);
   const navigationIdRef = useRef(0);
+  // The panel's open state as last reported to the host.
+  const reportedGuidanceOpenRef = useRef(false);
+  // An open panel stays while a new step loads its guidance, so the host keeps its width.
+  const [isGuidanceHeld, setIsGuidanceHeld] = useState(false);
+  // Embedded: whether the creator, not a violation, last opened guidance.
+  const hasCreatorOpenedGuidanceRef = useRef(false);
 
   // The embedded body scrolls itself, so it needs no minimum height from a host scroll parent.
   useEffect(() => {
@@ -208,6 +235,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       setViolatedSectionIds(new Set());
       setWarningDismissed(false);
       if (isEmbedded) {
+        setIsGuidanceHeld(reportedGuidanceOpenRef.current);
         if (scrollBodyRef.current) {
           scrollBodyRef.current.scrollTop = 0;
         }
@@ -218,37 +246,16 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     [host.scrollContainerId, isEmbedded],
   );
 
-  // Build a flat map of sectionId → RobloxGuidanceFormatted from all sections
-  // (including child sections nested inside question options).
-  const sectionGuidanceMap = useMemo(() => {
-    const map: Record<string, string> = {};
-    if (!questionnaireData?.sections) {
-      return map;
-    }
-
-    const collectSections = (sections: typeof questionnaireData.sections) => {
-      sections.forEach((section) => {
-        if (section.id && section.metadata?.RobloxGuidanceFormatted) {
-          map[section.id] = section.metadata.RobloxGuidanceFormatted;
-        }
-        if (section.questions) {
-          section.questions.forEach((question) => {
-            if ('options' in question && Array.isArray(question.options)) {
-              (question.options as Array<{ childSections?: typeof questionnaireData.sections }>) // oxlint-disable-line typescript/no-unsafe-type-assertion -- narrowing options with childSections
-                .forEach((option) => {
-                  if (option.childSections) {
-                    collectSections(option.childSections);
-                  }
-                });
-            }
-          });
-        }
-      });
-    };
-
-    collectSections(questionnaireData.sections);
-    return map;
-  }, [questionnaireData]);
+  const isOnRobloxQuestions = activeStepKey === 'robloxQuestions';
+  // Shares the Roblox questions step's query, so it adds no request.
+  const { data: additionalQuestionnaireData } = useAdditionalQuestionnaire(
+    isEmbedded && isOnRobloxQuestions ? questionnaireId : undefined,
+    universeId,
+    locale,
+  );
+  const sectionGuidanceMap = buildSectionGuidanceMap(
+    (isOnRobloxQuestions ? additionalQuestionnaireData : questionnaireData)?.sections,
+  );
 
   // On step 0 (App Type), activeSectionId is null because MainQuestionnaire
   // only triggers onActiveSectionChange from the accordion in step 1.
@@ -258,19 +265,45 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     activeSectionId ?? (activeStepKey === 'appType' ? appTypeSectionId : null);
   const robloxGuidance = effectiveSectionId ? (sectionGuidanceMap[effectiveSectionId] ?? '') : '';
 
-  const handleActiveSectionChange = useCallback((sectionId: string | null) => {
-    setActiveSectionId(sectionId);
-    setWarningDismissed(false);
-  }, []);
+  const handleActiveSectionChange = useCallback(
+    (sectionId: string | null) => {
+      // Embedded keeps the last section's guidance while every section is collapsed.
+      if (isEmbedded && sectionId === null) {
+        return;
+      }
+      setActiveSectionId(sectionId);
+      setWarningDismissed(false);
+    },
+    [isEmbedded],
+  );
 
-  const handleViolation = useCallback((isViolating: boolean, violatedIds?: Set<string>) => {
-    setIsViolatingGuidelines(isViolating);
-    setViolatedSectionIds(violatedIds ?? new Set());
-    setWarningDismissed(false);
-    if (isViolating) {
+  const handleViolation = useCallback(
+    (isViolating: boolean, violatedIds?: Set<string>) => {
+      setIsViolatingGuidelines(isViolating);
+      setViolatedSectionIds(violatedIds ?? new Set());
+      setWarningDismissed(false);
+      if (!isViolating) {
+        // An allowed App type clears a violation's lone warning, closing it as Ok does.
+        if (isEmbedded && !robloxGuidance && !hasCreatorOpenedGuidanceRef.current) {
+          setIsSideSheetOpen(false);
+        }
+        return;
+      }
+      if (!isEmbedded) {
+        setIsSideSheetOpen(true);
+        return;
+      }
+      // Embedded opens only on a violated section's warning or the current section's guidance.
+      if (!violatedIds?.size && !robloxGuidance) {
+        return;
+      }
       setIsSideSheetOpen(true);
-    }
-  }, []);
+      if (!reportedGuidanceOpenRef.current) {
+        onGuidanceToggled?.({ stepName: activeStepKey, isOpen: true, trigger: 'violation' });
+      }
+    },
+    [activeStepKey, isEmbedded, onGuidanceToggled, robloxGuidance],
+  );
 
   const isActiveSectionViolated =
     isViolatingGuidelines && !!effectiveSectionId && violatedSectionIds.has(effectiveSectionId);
@@ -278,29 +311,72 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
 
   const handleDismissWarning = useCallback(() => {
     setWarningDismissed(true);
-  }, []);
+    // A violation's lone warning closes with it, unless the creator opened guidance.
+    if (isEmbedded && !robloxGuidance && !hasCreatorOpenedGuidanceRef.current) {
+      setIsSideSheetOpen(false);
+    }
+  }, [isEmbedded, robloxGuidance]);
 
   const isOnMainQuestionnaire = isQuestionnaireV2MainStep(activeStepKey);
-  const hasGuidance = isOnMainQuestionnaire && !!robloxGuidance;
+  const isOnGuidanceStep = isOnMainQuestionnaire || (isEmbedded && isOnRobloxQuestions);
+  // Embedded also shows a violation warning for a section without guidance, and a held panel.
+  const hasGuidance =
+    isOnGuidanceStep &&
+    (!!robloxGuidance || (isEmbedded && (showViolationWarning || isGuidanceHeld)));
 
+  // Embedded keeps the creator's choice; the panel shows wherever there is guidance.
   useEffect(() => {
-    if (!hasGuidance) {
+    if (!isEmbedded) {
       // oxlint-disable-next-line react/set-state-in-effect -- syncing side sheet visibility to guidance/mobile state
-      setIsSideSheetOpen(false);
-      return;
+      setIsSideSheetOpen(hasGuidance && !isMobile);
     }
-    setIsSideSheetOpen(!isMobile);
-  }, [effectiveSectionId, isMobile, hasGuidance]);
+  }, [effectiveSectionId, isEmbedded, isMobile, hasGuidance]);
 
   // A failed background refetch keeps the loaded data, so only missing data blocks the flow.
   const hasEmbeddedLoadFailure =
     (isQuestionnaireIdError && !questionnaireIdData) ||
     (isQuestionnaireError && !questionnaireData);
   const areEmbeddedStepsShown = !hasEmbeddedLoadFailure && !!questionnaireData;
+  // A step's failure releases a held panel.
+  const stepFailureContext = useMemo<QuestionnaireStepFailureContextValue>(
+    () => ({
+      onFailureShownChange: (isShown: boolean) => {
+        if (isShown) {
+          setIsGuidanceHeld(false);
+        }
+      },
+    }),
+    [],
+  );
+
+  const guidancePanelId = useId();
+  const isEmbeddedGuidanceAvailable = isEmbedded && areEmbeddedStepsShown && hasGuidance;
+  const isGuidancePanelShown = isEmbeddedGuidanceAvailable && isSideSheetOpen && !isHidden;
+  const { onGuidancePanelOpenChange } = host;
+  // The cleanup also narrows the host on unmount.
+  useEffect(() => {
+    if (!isGuidancePanelShown) {
+      return undefined;
+    }
+    reportedGuidanceOpenRef.current = true;
+    onGuidancePanelOpenChange?.(true);
+    return () => {
+      reportedGuidanceOpenRef.current = false;
+      onGuidancePanelOpenChange?.(false);
+    };
+  }, [isGuidancePanelShown, onGuidancePanelOpenChange]);
+
+  const handleGuidanceToggle = useCallback(() => {
+    const isOpen = !isGuidancePanelShown;
+    hasCreatorOpenedGuidanceRef.current = isOpen;
+    setIsSideSheetOpen(isOpen);
+    onGuidanceToggled?.({ stepName: activeStepKey, isOpen, trigger: 'button' });
+  }, [activeStepKey, isGuidancePanelShown, onGuidanceToggled]);
 
   // Steps call this once their content, not a loading or failure view, shows; one view per visit.
   const lastViewedNavigationIdRef = useRef<number | null>(null);
   const handleStepContentShown = useCallback(() => {
+    setIsGuidanceHeld(false);
     if (!onStepViewed || lastViewedNavigationIdRef.current === navigationId) {
       return;
     }
@@ -345,6 +421,16 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       goToStep('preview');
     },
     [goToStep, isVisitCurrent],
+  );
+
+  const handleStepViolation = useCallback(
+    (isViolating: boolean, violatedIds?: Set<string>) => {
+      if (!isVisitCurrent()) {
+        return;
+      }
+      handleViolation(isViolating, violatedIds);
+    },
+    [handleViolation, isVisitCurrent],
   );
 
   const goToContentQuestions = useCallback(() => goToStep('contentQuestions'), [goToStep]);
@@ -429,7 +515,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
           onBusyChange={handleStepBusyChange}
           onContentShown={handleStepContentShown}
           onActiveSectionChange={handleActiveSectionChange}
-          onViolation={handleViolation}
+          onViolation={handleStepViolation}
           actionBarContainer={actionBarContainer}
           layout={layout}
           telemetryParameters={telemetryParameters}
@@ -446,7 +532,8 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
           onContentShown={handleStepContentShown}
           onBack={goToContentQuestions}
           onCancel={onCancel}
-          onViolation={handleViolation}
+          onViolation={handleStepViolation}
+          onActiveSectionChange={isEmbedded ? handleActiveSectionChange : undefined}
           actionBarContainer={actionBarContainer}
           layout={layout}
           telemetryParameters={telemetryParameters}
@@ -506,40 +593,72 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   );
 
   if (isEmbedded) {
+    // Room to scroll the last answers above the guidance button.
+    const stepsPaddingBottomClass = isEmbeddedGuidanceAvailable
+      ? 'padding-bottom-[calc(var(--size-800)+var(--gap-medium)*2)]'
+      : 'padding-bottom-medium';
     return (
-      <div className='flex flex-col height-full min-height-0 width-full'>
-        <div className='shrink-0 padding-bottom-medium [.studio-webview_&]:padding-x-xxlarge'>
-          <EmbeddedQuestionnaireHeader />
-        </div>
+      <div
+        className={`flex height-full min-height-0 width-full${isGuidancePanelShown ? ' clip' : ''}`}>
+        {/* Keeps its width while the host widens for the panel, which clips until then. */}
         <div
-          ref={scrollBodyRef}
-          data-testid='questionnaire-scroll-body'
-          className='flex flex-col fill min-height-0 scroll-y [.studio-webview_&]:padding-x-xxlarge'>
-          {areEmbeddedStepsShown ? (
-            <div className='flex shrink-0 flex-col gap-large padding-bottom-medium'>
-              <ModerationFeedbackAlert universeId={universeId} />
-              <QuestionnaireSectionSteps
-                navigation={{ steps, activeStepIndex, goToStep: handleStepClick }}
-                isKeyboardNavigable
-              />
-              <div className='flex flex-col min-width-0'>{stepContent}</div>
+          className={`flex flex-col fill height-full min-height-0 ${isGuidancePanelShown ? 'min-width-[640px]' : 'min-width-0'}`}>
+          <div className='shrink-0 padding-bottom-medium [.studio-webview_&]:padding-x-xxlarge'>
+            <EmbeddedQuestionnaireHeader />
+          </div>
+          <div className='relative flex flex-col fill min-height-0'>
+            <div
+              ref={scrollBodyRef}
+              data-testid='questionnaire-scroll-body'
+              className='flex flex-col fill min-height-0 scroll-y [.studio-webview_&]:padding-x-xxlarge'>
+              {areEmbeddedStepsShown ? (
+                <div className={`flex shrink-0 flex-col gap-large ${stepsPaddingBottomClass}`}>
+                  <ModerationFeedbackAlert universeId={universeId} />
+                  <QuestionnaireSectionSteps
+                    navigation={{ steps, activeStepIndex, goToStep: handleStepClick }}
+                    isKeyboardNavigable
+                  />
+                  <div className='flex flex-col min-width-0'>
+                    <QuestionnaireStepFailureProvider value={stepFailureContext}>
+                      {stepContent}
+                    </QuestionnaireStepFailureProvider>
+                  </div>
+                </div>
+              ) : (
+                <StepLoadFallback
+                  isLoading={
+                    !hasEmbeddedLoadFailure || isQuestionnaireIdFetching || isQuestionnaireFetching
+                  }
+                  onRetry={handleRetryLoad}
+                  onBack={onBackFromFirstStep ?? onCancel}
+                  onCancel={onCancel}
+                  actionBarContainer={actionBarContainer}
+                />
+              )}
             </div>
-          ) : (
-            <StepLoadFallback
-              isLoading={
-                !hasEmbeddedLoadFailure || isQuestionnaireIdFetching || isQuestionnaireFetching
-              }
-              onRetry={handleRetryLoad}
-              onBack={onBackFromFirstStep ?? onCancel}
-              onCancel={onCancel}
-              actionBarContainer={actionBarContainer}
-            />
-          )}
+            {isEmbeddedGuidanceAvailable && (
+              <div className='absolute bottom-[var(--gap-medium)] right-[0px] [.studio-webview_&]:right-[var(--padding-xxlarge)]'>
+                <EmbeddedGuidanceButton
+                  isOpen={isGuidancePanelShown}
+                  panelId={guidancePanelId}
+                  onToggle={handleGuidanceToggle}
+                />
+              </div>
+            )}
+          </div>
+          <div
+            ref={setActionBarContainer}
+            className='shrink-0 [.studio-webview_&]:padding-x-xxlarge'
+          />
         </div>
-        <div
-          ref={setActionBarContainer}
-          className='shrink-0 [.studio-webview_&]:padding-x-xxlarge'
-        />
+        {isGuidancePanelShown && (
+          <EmbeddedGuidancePanel
+            id={guidancePanelId}
+            robloxGuidance={robloxGuidance}
+            showViolationWarning={showViolationWarning}
+            onDismissWarning={handleDismissWarning}
+          />
+        )}
       </div>
     );
   }

@@ -6,6 +6,7 @@ export const QUESTIONNAIRE_COMPLETED_EVENT = 'QuestionnaireCompleted';
 export const SECTION_VIEWED_EVENT = 'SectionViewed';
 export const QUESTION_VIEWED_EVENT = 'QuestionViewed';
 export const QUESTIONNAIRE_STEP_VIEWED_EVENT = 'QuestionnaireStepViewed';
+export const QUESTIONNAIRE_GUIDANCE_TOGGLED_EVENT = 'QuestionnaireGuidanceToggled';
 
 const ATTEMPT_STORAGE_KEY_PREFIX = 'creator-hub:questionnaire-attempt';
 const DIRECT_ENTRY_POINT = 'direct';
@@ -30,6 +31,13 @@ export interface QuestionnaireStepView {
   /** Zero-based position in the step list. */
   stepIndex: number;
   stepCount: number;
+}
+
+export interface QuestionnaireGuidanceToggle {
+  /** The step the panel was toggled on, e.g. `contentQuestions`. */
+  stepName: string;
+  isOpen: boolean;
+  trigger: 'button' | 'violation';
 }
 
 export interface QuestionnaireViewTiming {
@@ -187,6 +195,22 @@ export const logQuestionnaireStepViewed = (
       step_name: step.stepName,
       step_index: String(step.stepIndex),
       step_count: String(step.stepCount),
+    },
+  });
+};
+
+export const logQuestionnaireGuidanceToggled = (
+  logger: QuestionnaireTelemetryLogger,
+  context: QuestionnaireEventContext,
+  toggle: QuestionnaireGuidanceToggle,
+): void => {
+  logger.logImpressionEvent({
+    eventName: QUESTIONNAIRE_GUIDANCE_TOGGLED_EVENT,
+    parameters: {
+      ...getCommonParameters(context, new Date().toISOString()),
+      step_name: toggle.stepName,
+      is_open: String(toggle.isOpen),
+      trigger: toggle.trigger,
     },
   });
 };

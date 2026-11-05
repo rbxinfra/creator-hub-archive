@@ -63,6 +63,8 @@ export interface QuestionnaireHostContextValue {
   onNotify?: QuestionnaireNotificationHandler;
   /** Host app reported as `surface` on publishing questionnaire telemetry; omitted when unset. */
   surface?: QuestionnaireSurface;
+  /** Called when the embedded 320px guidance panel opens or closes, including on unmount. */
+  onGuidancePanelOpenChange?: (isOpen: boolean) => void;
 }
 
 const ignoreNotification: QuestionnaireNotificationHandler = () => undefined;
@@ -106,6 +108,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
   useStudioV2Layout,
   onNotify = DEFAULT_HOST_VALUE.onNotify,
   surface,
+  onGuidancePanelOpenChange,
 }) => {
   const value = useMemo<QuestionnaireHostContextValue>(
     () => ({
@@ -114,6 +117,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       startOnQuestionnaire,
       onNotify,
       surface,
+      onGuidancePanelOpenChange,
       questionnaireVersion: {
         ...DEFAULT_HOST_VALUE.questionnaireVersion,
         ...questionnaireVersion,
@@ -134,6 +138,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       startOnQuestionnaire,
       onNotify,
       surface,
+      onGuidancePanelOpenChange,
       questionnaireVersion,
       questionnaireTypography,
       questionnaireStepper,

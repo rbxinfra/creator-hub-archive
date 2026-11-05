@@ -36,6 +36,7 @@ interface AdditionalQuestionnaireProps {
   onBack: () => void;
   onCancel: () => void;
   onViolation?: (isViolating: boolean, violatedIds?: Set<string>) => void;
+  onActiveSectionChange?: (sectionId: string | null) => void;
   actionBarContainer?: HTMLElement | null;
   layout?: TQuestionnaireStepperLayout;
   telemetryParameters?: Readonly<Record<string, string>>;
@@ -57,6 +58,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   onBack,
   onCancel,
   onViolation,
+  onActiveSectionChange,
   actionBarContainer,
   layout = 'Page',
   telemetryParameters,
@@ -293,6 +295,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
           send={noop}
           save={handleSave}
           goToLanding={noop}
+          onExpandedSectionChange={onActiveSectionChange}
           violatedSectionIds={violatedSectionIds}
           hideSectionsCompleted={isEmbedded}
         />

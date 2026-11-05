@@ -1092,6 +1092,9 @@
 .bottom-\[8px\] {
   bottom: 8px;
 }
+.bottom-\[var\(--gap-medium\)\] {
+  bottom: var(--gap-medium);
+}
 .bottom-\[var\(--padding-large\)\] {
   bottom: var(--padding-large);
 }
@@ -2849,6 +2852,9 @@
 .min-width-\[580px\] {
   min-width: 580px;
 }
+.min-width-\[640px\] {
+  min-width: 640px;
+}
 .min-width-\[800px\] {
   min-width: 800px;
 }
@@ -3576,6 +3582,9 @@
 }
 .padding-bottom-\[5px\] {
   padding-bottom: 5px;
+}
+.padding-bottom-\[calc\(var\(--size-800\)\+var\(--gap-medium\)\*2\)\] {
+  padding-bottom: calc(var(--size-800) + var(--gap-medium) * 2);
 }
 .padding-bottom-large {
   padding-bottom: var(--padding-large);
@@ -8271,6 +8280,9 @@ html.studio-webview,
     border-right-width: var(--stroke-standard);
   }
 }
+.\[\&_ul\]\:padding-left-xlarge ul {
+  padding-left: var(--padding-xlarge);
+}
 .\[\&_video\]\:height-full video {
   height: 100%;
 }
@@ -8279,6 +8291,9 @@ html.studio-webview,
 }
 .Mui-expanded .\[\.Mui-expanded_\&\]\:\[transform\:rotate\(180deg\)\] {
   transform: rotate(180deg);
+}
+.studio-webview .\[\.studio-webview_\&\]\:right-\[var\(--padding-xxlarge\)\] {
+  right: var(--padding-xxlarge);
 }
 .studio-webview .\[\.studio-webview_\&\]\:gap-medium {
   gap: var(--gap-medium);

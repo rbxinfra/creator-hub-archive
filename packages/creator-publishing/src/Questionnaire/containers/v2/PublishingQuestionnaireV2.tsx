@@ -21,8 +21,10 @@ import {
   useQuestionnaire,
 } from '../../utils/queries';
 import {
+  logQuestionnaireGuidanceToggled,
   logQuestionnaireStepViewed,
   type QuestionnaireEventContext,
+  type QuestionnaireGuidanceToggle,
   type QuestionnaireStepView,
 } from '../../utils/questionnaireEvents';
 import type { TPublishingQuestionnaireProps } from '../PublishingQuestionnaire';
@@ -132,6 +134,14 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
     (step: QuestionnaireStepView) => {
       if (eventContext) {
         logQuestionnaireStepViewed(telemetryLogger, eventContext, step);
+      }
+    },
+    [eventContext, telemetryLogger],
+  );
+  const handleGuidanceToggled = useCallback(
+    (toggle: QuestionnaireGuidanceToggle) => {
+      if (eventContext) {
+        logQuestionnaireGuidanceToggled(telemetryLogger, eventContext, toggle);
       }
     },
     [eventContext, telemetryLogger],
@@ -255,9 +265,11 @@ const PublishingQuestionnaireV2Flow: FunctionComponent<TPublishingQuestionnaireP
           onBusyChange={handleStepperBusyChange}
           telemetryParameters={telemetryParameters}
           onStepViewed={handleStepViewed}
+          onGuidanceToggled={handleGuidanceToggled}
           gameDetails={gameDetails}
           submitAction={submitAction}
           canSkipAgeVerification={canSkipAgeVerification}
+          isHidden={isLeaving}
         />
       </div>
     </>
