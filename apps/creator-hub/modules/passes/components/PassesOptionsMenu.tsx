@@ -12,6 +12,7 @@ import {
 import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { useGetShopFeatureEligibility } from '@modules/shops/queries/useGetShopFeatureEligibility';
 
 type Props = {
   universeId: number;
@@ -23,6 +24,9 @@ const getPersonalizedShopLink = dashboard.getPersonalizedShopsUrl;
 
 function PassesOptionsMenu({ universeId }: Props) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.Navigation);
+  const { data: isGamePassTrialsEnabled = false } = useGetShopFeatureEligibility({
+    select: (data) => data.isGamePassTrialsEnabled ?? false,
+  });
 
   return (
     <Popover>
@@ -56,6 +60,15 @@ function PassesOptionsMenu({ universeId }: Props) {
             <MenuItem asChild title={translate('Heading.PersonalizedShop')} value='shop'>
               <NextLink href={getPersonalizedShopLink(universeId)} className='no-underline' />
             </MenuItem>
+
+            {isGamePassTrialsEnabled && (
+              <MenuItem asChild title={translate('Heading.FreeTrials')} value='free-trials'>
+                <NextLink
+                  href={getPersonalizedShopLink(universeId, 'free-trials')}
+                  className='no-underline'
+                />
+              </MenuItem>
+            )}
           </MenuSection>
         </Menu>
       </PopoverContent>

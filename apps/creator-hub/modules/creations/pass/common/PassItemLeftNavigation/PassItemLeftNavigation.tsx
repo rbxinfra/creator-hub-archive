@@ -11,7 +11,7 @@ import { usePassId } from '@modules/monetization-shared/route/usePassId';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useLeftNavigationStyles from '@modules/navigation/leftNavigation/components/LeftNavigation.styles';
-import { FROM_SHOP } from '@modules/shops/constants';
+import { FROM_SHOP, FROM_SHOP_FREE_TRIALS } from '@modules/shops/constants';
 import AssociatedItemStatus from '../../../associatedItems/components/AssociatedItemStatus';
 import { useCurrentPass } from '../../contexts/PassContext';
 import passItemFeatureManager, {
@@ -23,6 +23,9 @@ const getReturnToManagedPricingLink = (universeId: number) =>
 
 const getReturnToShopLink = (universeId: number) =>
   dashboard.getPersonalizedShopsUrl(universeId, 'item-catalog');
+
+const getReturnToFreeTrialsLink = (universeId: number) =>
+  dashboard.getPersonalizedShopsUrl(universeId, 'free-trials');
 
 const PassItemLeftNavigation = () => {
   const { translate } = useTranslation();
@@ -70,6 +73,7 @@ const PassItemLeftNavigation = () => {
 
   const fromManagedPricing = router.query.from === FROM_MANAGED_PRICING;
   const fromShop = router.query.from === FROM_SHOP;
+  const fromShopFreeTrials = router.query.from === FROM_SHOP_FREE_TRIALS;
 
   const backLinkPath = useMemo(() => {
     if (fromManagedPricing) {
@@ -78,8 +82,11 @@ const PassItemLeftNavigation = () => {
     if (fromShop) {
       return getReturnToShopLink(universeId ?? 0);
     }
+    if (fromShopFreeTrials) {
+      return getReturnToFreeTrialsLink(universeId ?? 0);
+    }
     return dashboard.getMonetizationPassesUrl(universeId ?? 0);
-  }, [fromManagedPricing, fromShop, universeId]);
+  }, [fromManagedPricing, fromShop, fromShopFreeTrials, universeId]);
 
   const backLinkText = useMemo(() => {
     if (fromManagedPricing) {
@@ -88,10 +95,13 @@ const PassItemLeftNavigation = () => {
     if (fromShop) {
       return translate('Action.BackToShop');
     }
+    if (fromShopFreeTrials) {
+      return translate('Action.BackToFreeTrials');
+    }
     return translate('Action.BackToItemType', {
       itemType: translate('Label.GamePasses'),
     });
-  }, [fromManagedPricing, fromShop, translate]);
+  }, [fromManagedPricing, fromShop, fromShopFreeTrials, translate]);
 
   return (
     <div data-testid='pass-item-left-navigation'>

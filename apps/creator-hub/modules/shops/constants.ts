@@ -21,3 +21,9 @@ export const FREE_TRIAL_TOP_BAR_CHIP_NOTIFICATION_NAME = 'FreeTrialTopBarChip';
  * configure page, so a "Back to Shop" backlink is rendered.
  */
 export const FROM_SHOP = 'shop';
+
+/**
+ * Query parameter set when navigating from the free trials tab to a pass's
+ * configure page, so a "Back to free trials" backlink is rendered.
+ */
+export const FROM_SHOP_FREE_TRIALS = 'shop-free-trials';

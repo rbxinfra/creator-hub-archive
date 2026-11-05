@@ -7,6 +7,13 @@ export const LIST_IP_FAMILIES = (
   pageToken: string | undefined,
 ) => [rootIpFamilitiesKey, id, pageSize ?? 0, pageToken ?? ''];
 
+const rootUserAssetsKey = 'am_userAssets';
+export const SEARCH_USER_ASSETS = (
+  userId: number | undefined,
+  assetType: string,
+  query: string,
+) => [rootUserAssetsKey, userId, assetType, query];
+
 const rootIpContentKey = 'am_ipContent';
 export const IP_CONTENTS_QUERY_KEY = [rootIpContentKey];
 export const GET_IP_CONTENT_BY_ID = (

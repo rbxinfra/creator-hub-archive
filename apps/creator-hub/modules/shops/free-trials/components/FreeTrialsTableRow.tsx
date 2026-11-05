@@ -6,7 +6,7 @@ import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Avatar, TableCell, TableRow } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import { FROM_SHOP } from '../../constants';
+import { FROM_SHOP_FREE_TRIALS } from '../../constants';
 import type { FreeTrialPass } from '../types';
 import { FreeTrialsTableRowCheckbox } from './FreeTrialsTableCheckbox';
 
@@ -34,7 +34,7 @@ function FreeTrialsTableRow({ universeId, pass }: Props) {
 
       <TableCell className='max-width-0'>
         <NextLink
-          href={{ pathname: configureUrl, query: { from: FROM_SHOP } }}
+          href={{ pathname: configureUrl, query: { from: FROM_SHOP_FREE_TRIALS } }}
           as={configureUrl}
           className='flex items-center min-width-0 gap-small content-inherit no-underline hover:underline'>
           <Avatar variant='rounded' className='radius-circle' alt={pass.name}>
