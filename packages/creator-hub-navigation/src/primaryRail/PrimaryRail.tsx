@@ -5,7 +5,6 @@ import { useRobloxAuthentication } from '@rbx/auth';
 import { Drawer, Grid, makeStyles, paperClasses } from '@rbx/ui';
 import AllTools from '../components/AllTools/AllTools';
 import { clickToolsEventModel } from '../event/eventConstants';
-import useScrollStyles from '../hooks/useScrollStyles';
 import {
   COMPACT_TRANSITION_DURATION,
   PRIMARY_RAIL_COLLAPSE_WIDTH,
@@ -19,7 +18,7 @@ import {
 import { useRailContext } from '../layout/providers/RailProvider';
 import type { TSendEvent } from '../providers/EventProvider';
 import { useEventLogger } from '../providers/EventProvider';
-import PrimaryRailContent from './components/PrimaryRailContent';
+import { PrimaryRailContent } from './components/PrimaryRailContent';
 
 const SECONDARY_RAIL_WIDTH = 216;
 /** Creations → experiences L3 secondary rail — pre-L1-nav width. */
@@ -71,6 +70,12 @@ const useStyles = makeStyles()((theme) => ({
     minWidth: 0,
     borderLeft: `${RAIL_DIVIDER_WIDTH}px solid ${theme.palette.components.divider}`,
     overscrollBehavior: 'none',
+    overflowY: 'scroll',
+    overflowX: 'hidden',
+    scrollbarWidth: 'none',
+    '&::-webkit-scrollbar': {
+      display: 'none',
+    },
   },
   experienceSecondaryRail: {
     width: SECONDARY_RAIL_WIDTH_EXPERIENCE,
@@ -147,10 +152,6 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
     },
   } = useStyles();
 
-  const {
-    classes: { scroll },
-  } = useScrollStyles();
-
   const closeTools = useCallback(() => {
     setAllToolsOpen(false);
     if (drawerVariant === 'temporary') {
@@ -195,7 +196,7 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
           {children && (
             <Grid
               classes={{
-                root: cx(secondaryRail, scroll, {
+                root: cx(secondaryRail, {
                   [experienceSecondaryRail]: secondarySize === 'experience',
                   [mediumSecondaryRail]: secondarySize === 'medium',
                   [largeSecondaryRail]: secondarySize === 'large',

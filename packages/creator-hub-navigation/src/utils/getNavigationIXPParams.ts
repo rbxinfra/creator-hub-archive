@@ -16,6 +16,7 @@ enum NavigationIXPParameters {
   creatorEventsVariant = 'creatorEventsVariant',
   enableAssistant = 'enableAssistant',
   enableNotificationsM2 = 'enableNotificationsM2',
+  updateIA2026Q4 = 'UpdatedIA',
 }
 
 enum TalentHubIXPParameters {
@@ -23,6 +24,7 @@ enum TalentHubIXPParameters {
 }
 
 const navigationIXPResultsSchema = z.object({
+  enableNavigationReorder: z.boolean().default(false),
   [NavigationIXPParameters.enableNotificationsM2]: z.boolean().nullable().default(false),
   [NavigationIXPParameters.enableAssistant]: z.boolean().default(false),
   [NavigationIXPParameters.disableProducts]: z.array(z.string()).nullable().default(null),
@@ -38,6 +40,7 @@ const navigationIXPResultsSchema = z.object({
 export type TNavigationIXPResults = z.infer<typeof navigationIXPResultsSchema>;
 
 const navigationConfigsSchema = z.object({
+  enableNavigationReorder: z.boolean().default(false),
   disableProducts: z.array(z.string()).default([]),
   enableLuobu: z.boolean().default(false),
   enableNotificationsM2: z.boolean().default(false),
@@ -62,6 +65,7 @@ const optionalStringSchema = z
 
 const navigationIXPResponseSchema = z
   .object({
+    [NavigationIXPParameters.updateIA2026Q4]: optionalBooleanSchema,
     disableProducts: z
       .preprocess((value) => value ?? undefined, z.array(z.string()).optional())
       .catch(undefined),
@@ -88,7 +92,7 @@ const talentHubIXPResponseSchema = z
   .catch({});
 
 // update storage key everytime we change ixp params setup
-export const storageKey = '_navigation_v2';
+export const storageKey = '_navigation_v3';
 
 export const defaultIXPParamsValue = navigationIXPResultsSchema.parse({});
 
@@ -168,6 +172,7 @@ async function getNavigationConfigsUncached(
     } = res;
 
     return navigationConfigsSchema.parse({
+      enableNavigationReorder: ixpParamsValue[NavigationIXPParameters.updateIA2026Q4] === true,
       disableProducts: ixpParamsValue.disableProducts ?? ixpParamsByUserValue.disableProducts,
       /* eslint-disable typescript/prefer-nullish-coalescing -- A true value from either IXP layer should enable the feature. */
       enableLuobu: ixpParamsValue.enableLuobu || ixpParamsByUserValue.enableLuobu,

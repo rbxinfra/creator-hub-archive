@@ -27,6 +27,7 @@ import type { TProductKey } from '../../types';
 import { ProductKey } from '../../types';
 import useProductUrls from '../../utils/useProductUrls';
 import { FinanceFillIcon, FinanceIcon } from '../icons/FinanceIcon';
+import { CURRENT_PRIMARY_RAIL_ORDER, REORDERED_PRIMARY_RAIL_ORDER } from '../primaryRailOrder';
 import useRailStyles from './Rail.styles';
 import RailHeader from './RailHeader';
 import RailItem from './RailItem';
@@ -101,7 +102,8 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     setPrimaryRailOpen,
   } = useRailContext();
 
-  const { creatorWalletsNavigation, currentProduct, disableProducts } = useNavigationConfigs();
+  const { creatorWalletsNavigation, currentProduct, disableProducts, enableNavigationReorder } =
+    useNavigationConfigs();
   const {
     currentWorkspace: { creatorType },
   } = useWorkspaces();
@@ -241,6 +243,142 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     }
   };
 
+  const primaryItems = {
+    Home: (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<BuilderHomeIcon />}
+        active={active === 'Home'}
+        activeIcon={<BuilderHomeFillIcon />}
+        label={translate('Heading.Home')}
+        onClick={() => selectItem('Home', 'Home')}
+        href={Dashboard.home}
+      />
+    ),
+    Creations: isAuth && (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<Icon name='icon-regular-folder' size='Medium' />}
+        activeIcon={<Icon name='icon-filled-folder' size='Medium' />}
+        active={active === 'Creations'}
+        label={translate('Heading.Creations')}
+        onClick={() => selectItem('Creations', 'Creations')}
+        href={Dashboard.creations}
+      />
+    ),
+    Learn: (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<Icon name='icon-regular-book-open' size='Medium' />}
+        activeIcon={<Icon name='icon-filled-book-open' size='Medium' />}
+        active={active === 'Documentation'}
+        label={translate('Heading.Learn')}
+        onClick={() => selectItem('Learn', 'Documentation')}
+        href={Documentation.home}
+      />
+    ),
+    Store: !disableProducts?.includes(ProductKey.Store) && (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<Icon name='icon-regular-shopping-basket' size='Medium' />}
+        activeIcon={<Icon name='icon-filled-shopping-basket' size='Medium' />}
+        active={active === 'Store'}
+        label={translate('Heading.Store')}
+        onClick={() => selectItem('Store', 'Store')}
+        href={Store.home}
+      />
+    ),
+    Forum: (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<BuilderChatSideIcon />}
+        activeIcon={<BuilderChatSideFillIcon />}
+        active={active === 'Forum'}
+        label={translate('Heading.Forums')}
+        onClick={() => selectItem('Forum', 'Forum')}
+        href={Forum.home}
+      />
+    ),
+    Updates: (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<Icon name='icon-regular-megaphone-cheer' size='Medium' />}
+        activeIcon={<Icon name='icon-filled-megaphone-cheer' size='Medium' />}
+        active={active === ProductKey.Updates}
+        label={translate('Heading.Updates')}
+        onClick={() => selectItem(ProductKey.Updates, ProductKey.Updates)}
+        href={Dashboard.updates}
+      />
+    ),
+    Finances: isAuth && (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<FinanceIcon />}
+        activeIcon={<FinanceFillIcon />}
+        active={active === 'Finances'}
+        label={translate('Heading.Finances')}
+        onClick={() => selectItem('Finances', 'Finances')}
+        href={Dashboard.finances}
+      />
+    ),
+    Analytics: isAuth && (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<Icon name='icon-regular-chart-three-vertical-bars' size='Medium' />}
+        activeIcon={<Icon name='icon-filled-chart-three-vertical-bars' size='Medium' />}
+        active={active === 'Analytics'}
+        label={translate('Title.Analytics')}
+        onClick={() => selectItem('Analytics', 'Analytics')}
+        href={Dashboard.analytics}
+      />
+    ),
+    Collaboration: isAuth && creatorType === CreatorType.Group && (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        icon={<Icon name='icon-regular-two-people' size='Medium' />}
+        activeIcon={<Icon name='icon-filled-two-people' size='Medium' />}
+        active={active === 'Collaboration'}
+        label={translate('Heading.Collaboration')}
+        onClick={() => selectItem('Collaboration', 'Collaboration')}
+        href={Dashboard.groupProfile}
+      />
+    ),
+    Ads: isAuth && (
+      <RailItem
+        enableAnimation={isReady && shouldAnimate}
+        compact={compact}
+        active={active === ProductKey.Advertise}
+        icon={<Icon name='icon-regular-circle-line-target-cursor' size='Medium' />}
+        activeIcon={<Icon name='icon-filled-circle-line-target-cursor' size='Medium' />}
+        label={translate('Heading.Ads')}
+        onClick={() => selectItem('Ads', ProductKey.Advertise)}
+        href={Ads.home}
+      />
+    ),
+    MainDivider: isAuth && (!compact || iconOnly) && (
+      <div className='padding-y-small width-full'>
+        <Divider />
+      </div>
+    ),
+    ToolsDivider: isAuth && (!compact || iconOnly) && (
+      <div className='padding-y-small width-full'>
+        <Divider />
+      </div>
+    ),
+  };
+  const primaryOrder = enableNavigationReorder
+    ? REORDERED_PRIMARY_RAIL_ORDER
+    : CURRENT_PRIMARY_RAIL_ORDER;
+
   return (
     <Grid
       classes={{
@@ -260,126 +398,10 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         href={Dashboard.home}
       />
       {isAuth && <WorkplaceSelector collapsed={compact} />}
-      <RailItem
-        enableAnimation={isReady && shouldAnimate}
-        compact={compact}
-        icon={<BuilderHomeIcon />}
-        active={active === 'Home'}
-        activeIcon={<BuilderHomeFillIcon />}
-        label={translate('Heading.Home')}
-        onClick={() => selectItem('Home', 'Home')}
-        href={Dashboard.home}
-      />
-      {isAuth && (
-        <RailItem
-          enableAnimation={isReady && shouldAnimate}
-          compact={compact}
-          icon={<Icon name='icon-regular-folder' size='Medium' />}
-          activeIcon={<Icon name='icon-filled-folder' size='Medium' />}
-          active={active === 'Creations'}
-          label={translate('Heading.Creations')}
-          onClick={() => selectItem('Creations', 'Creations')}
-          href={Dashboard.creations}
-        />
-      )}
-      <RailItem
-        enableAnimation={isReady && shouldAnimate}
-        compact={compact}
-        icon={<Icon name='icon-regular-book-open' size='Medium' />}
-        activeIcon={<Icon name='icon-filled-book-open' size='Medium' />}
-        active={active === 'Documentation'}
-        label={translate('Heading.Learn')}
-        onClick={() => selectItem('Learn', 'Documentation')}
-        href={Documentation.home}
-      />
-      {!disableProducts?.includes(ProductKey.Store) && (
-        <RailItem
-          enableAnimation={isReady && shouldAnimate}
-          compact={compact}
-          icon={<Icon name='icon-regular-shopping-basket' size='Medium' />}
-          activeIcon={<Icon name='icon-filled-shopping-basket' size='Medium' />}
-          active={active === 'Store'}
-          label={translate('Heading.Store')}
-          onClick={() => selectItem('Store', 'Store')}
-          href={Store.home}
-        />
-      )}
-      <RailItem
-        enableAnimation={isReady && shouldAnimate}
-        compact={compact}
-        icon={<BuilderChatSideIcon />}
-        activeIcon={<BuilderChatSideFillIcon />}
-        active={active === 'Forum'}
-        label={translate('Heading.Forums')}
-        onClick={() => selectItem('Forum', 'Forum')}
-        href={Forum.home}
-      />
-      <RailItem
-        enableAnimation={isReady && shouldAnimate}
-        compact={compact}
-        icon={<Icon name='icon-regular-megaphone-cheer' size='Medium' />}
-        activeIcon={<Icon name='icon-filled-megaphone-cheer' size='Medium' />}
-        active={active === ProductKey.Updates}
-        label={translate('Heading.Updates')}
-        onClick={() => selectItem(ProductKey.Updates, ProductKey.Updates)}
-        href={Dashboard.updates}
-      />
-      {isAuth && (
-        <>
-          {(!compact || iconOnly) && (
-            <div className='padding-y-small width-full'>
-              <Divider />
-            </div>
-          )}
-          <RailItem
-            enableAnimation={isReady && shouldAnimate}
-            compact={compact}
-            icon={<FinanceIcon />}
-            activeIcon={<FinanceFillIcon />}
-            active={active === 'Finances'}
-            label={translate('Heading.Finances')}
-            onClick={() => selectItem('Finances', 'Finances')}
-            href={Dashboard.finances}
-          />
-          <RailItem
-            enableAnimation={isReady && shouldAnimate}
-            compact={compact}
-            icon={<Icon name='icon-regular-chart-three-vertical-bars' size='Medium' />}
-            activeIcon={<Icon name='icon-filled-chart-three-vertical-bars' size='Medium' />}
-            active={active === 'Analytics'}
-            label={translate('Title.Analytics')}
-            onClick={() => selectItem('Analytics', 'Analytics')}
-            href={Dashboard.analytics}
-          />
-          {creatorType === CreatorType.Group && (
-            <RailItem
-              enableAnimation={isReady && shouldAnimate}
-              compact={compact}
-              icon={<Icon name='icon-regular-two-people' size='Medium' />}
-              activeIcon={<Icon name='icon-filled-two-people' size='Medium' />}
-              active={active === 'Collaboration'}
-              label={translate('Heading.Collaboration')}
-              onClick={() => selectItem('Collaboration', 'Collaboration')}
-              href={Dashboard.groupProfile}
-            />
-          )}
-          <RailItem
-            enableAnimation={isReady && shouldAnimate}
-            compact={compact}
-            active={active === ProductKey.Advertise}
-            icon={<Icon name='icon-regular-circle-line-target-cursor' size='Medium' />}
-            activeIcon={<Icon name='icon-filled-circle-line-target-cursor' size='Medium' />}
-            label={translate('Heading.Ads')}
-            onClick={() => selectItem('Ads', ProductKey.Advertise)}
-            href={Ads.home}
-          />
-          {(!compact || iconOnly) && (
-            <div className='padding-y-small width-full'>
-              <Divider />
-            </div>
-          )}
-        </>
-      )}
+      {primaryOrder.map((key) => (
+        // oxlint-disable-next-line rbx/no-unwrapped-react-text -- Every record value is a React element or false; none can render bare text.
+        <React.Fragment key={key}>{primaryItems[key]}</React.Fragment>
+      ))}
       {isAuth ? (
         <RailItem
           enableAnimation={isReady && shouldAnimate}

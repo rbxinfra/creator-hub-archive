@@ -45,6 +45,7 @@ export type NavigationConfigsContextValue = NavigationDrawerState & {
   useStaticTranslations: boolean;
   enableGroupModeration: boolean;
   creatorWalletsNavigation?: CreatorWalletsNavigationCapability;
+  enableNavigationReorder: boolean;
 };
 const defaultContextValue: NavigationConfigsContextValue = {
   environment: 'production',
@@ -67,6 +68,7 @@ const defaultContextValue: NavigationConfigsContextValue = {
   useStaticTranslations: false,
   enableGroupModeration: false,
   creatorWalletsNavigation: undefined,
+  enableNavigationReorder: false,
   ...defaultNavigationDrawerState,
   sendEvent: () => {
     throw new Error('Not implemented');

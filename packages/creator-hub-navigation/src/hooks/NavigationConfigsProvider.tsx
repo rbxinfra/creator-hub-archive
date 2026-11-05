@@ -49,6 +49,8 @@ export type NavigationConfigsProviderProps = {
   analyticsAssistantChatUniverseId?: number;
   /** App-owned runtime capability for Creator Wallet navigation discovery. */
   creatorWalletsNavigation?: CreatorWalletsNavigationCapability;
+  /** Overrides the primary rail IXP rollout, for example in Storybook. Defaults to IXP. */
+  enableNavigationReorder?: boolean;
 };
 
 const defaultSignalRCrossTab = { enabled: false, isFetched: false };
@@ -67,6 +69,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
   analyticsAssistantChatHref,
   analyticsAssistantChatUniverseId,
   creatorWalletsNavigation,
+  enableNavigationReorder,
 }) => {
   const parentConfigs = useContext(NavigationConfigsContext);
   const isCompact = useMediaQuery((theme) => theme.breakpoints.down(compactBreakpoint ?? 'Large'));
@@ -74,6 +77,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
   const effectiveCreatorWalletsNavigation =
     creatorWalletsNavigation ?? parentConfigs.creatorWalletsNavigation;
   const [navigationFlags, setNavigationFlags] = useState<TNavigationIXPResults>({
+    enableNavigationReorder: false,
     enableAssistant: false,
     disableProducts: ['CommunityEvents'],
     enableLuobu: false,
@@ -82,6 +86,8 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
     enableTalentHubV2M2: false,
     creatorHubSearchIxpParams: DEFAULT_CREATOR_HUB_SEARCH_VERSION,
   });
+  const effectiveNavigationReorder =
+    enableNavigationReorder ?? navigationFlags.enableNavigationReorder;
   const [navigationDropdownTabs, setNavigationDropdownTabs] = useState<TProductKey[]>(['Explore']);
   const [showCreatorStoreLink, setShowCreatorStoreLink] = useState(true);
   const hideCreatorStore = target === 'global' && !showCreatorStoreLink;
@@ -105,6 +111,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
 
   useIsomorphicLayoutEffect(() => {
     const {
+      enableNavigationReorder: ixpNavigationReorder,
       creatorEventsVariant,
       enableAssistant,
       enableNotificationsM2, // TODO @ahua (1/30/2026): Remove once notifications M2 is fully released
@@ -113,6 +120,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
     } = getNavigationIXPParams(target, environment);
     setNavigationFlags({
       ...navigationFlags,
+      enableNavigationReorder: ixpNavigationReorder,
       creatorEventsVariant,
       enableAssistant,
       enableNotificationsM2,
@@ -170,6 +178,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       analyticsAssistantChatHref,
       analyticsAssistantChatUniverseId,
       creatorWalletsNavigation: effectiveCreatorWalletsNavigation,
+      enableNavigationReorder: effectiveNavigationReorder,
       ...drawerState,
       sendEvent,
     }),
@@ -188,6 +197,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       analyticsAssistantChatHref,
       analyticsAssistantChatUniverseId,
       effectiveCreatorWalletsNavigation,
+      effectiveNavigationReorder,
       drawerState,
       sendEvent,
       useStaticTranslations,
