@@ -14,6 +14,11 @@ const defaultOptions: OptionType = {
 
   overviewRulerBorder: false,
   overviewRulerLanes: 0,
+  // Caret position is column * measured character width. Older Chrome paints
+  // Builder Mono at a slightly different width (font swap, fractional device
+  // pixels, or a parent dialog scale animation), so that product drifts off
+  // the glyph. Live glyph boxes stay aligned with the text being edited.
+  disableMonospaceOptimizations: true,
 };
 
 const readOnlyOptions: EditorProps['options'] = {
@@ -41,7 +46,7 @@ const diffEditorOptions: DiffEditorProps['options'] = {
 };
 
 const fontSizeNumber = (theme: TTheme) => {
-  return Number(theme.typography.codeDense?.fontSize?.toString().replace('px', '') || 16);
+  return Number(theme.typography.codeDense?.fontSize?.toString().replace('px', '') ?? 16);
 };
 
 const formatOptions = (theme: TTheme): EditorProps['options'] => ({

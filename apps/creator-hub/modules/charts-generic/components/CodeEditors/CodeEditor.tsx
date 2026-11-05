@@ -8,6 +8,7 @@ import useCodeEditorStyles from './CodeEditor.styles';
 import type CodeEditorSupportedLanguages from './CodeEditorSupportedLanguages';
 import { getEditorOptions } from './editorOptions';
 import { DynamicCodeEditor, MonacoLoading } from './Monaco';
+import { scheduleEditorFontRemeasure } from './remeasureEditorFonts';
 import { registerThemes, useEditorTheme } from './themes/registerThemes';
 import useFirstTimeDebounce from './useFirstTimeDebounce';
 
@@ -118,6 +119,7 @@ const CodeEditor = ({
   const handleEditorOnMount = useCallback(
     (editorInstance: editor.IStandaloneCodeEditor, monaco: Monaco) => {
       editorRef.current = editorInstance;
+      scheduleEditorFontRemeasure(editorInstance, monaco);
       const syncEditorEmpty = () => {
         setIsEditorEmpty((editorInstance.getModel()?.getValueLength() ?? 0) === 0);
       };

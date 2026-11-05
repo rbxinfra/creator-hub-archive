@@ -1,10 +1,11 @@
-import type { MonacoDiffEditor, Monaco } from '@monaco-editor/react';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
+import type { MonacoDiffEditor, Monaco } from '@monaco-editor/react';
 import { useTheme } from '@rbx/ui';
 import type CodeEditorSupportedLanguages from './CodeEditorSupportedLanguages';
 import useDiffCodeEditorStyles from './DiffCodeEditor.styles';
 import { getDiffEditorOptions } from './editorOptions';
 import { DynamicDiffEditor, MonacoLoading } from './Monaco';
+import { scheduleEditorFontRemeasure } from './remeasureEditorFonts';
 import { registerThemes, useEditorTheme } from './themes/registerThemes';
 import useFirstTimeDebounce from './useFirstTimeDebounce';
 
@@ -12,7 +13,7 @@ type DiffCodeEditorProps = {
   original?: string;
   modified?: string;
   className?: string;
-  height?: string | 'auto';
+  height?: string;
   language?: CodeEditorSupportedLanguages;
   readOnly?: boolean;
 };
@@ -81,8 +82,9 @@ const DiffCodeEditor = ({
   const firstTimeDebouncedUpdateHeight = useFirstTimeDebounce(updateHeight, 300);
 
   const handleEditorOnMount = useCallback(
-    (editor: MonacoDiffEditor) => {
+    (editor: MonacoDiffEditor, monaco: Monaco) => {
       editorRef.current = editor;
+      scheduleEditorFontRemeasure(editor.getModifiedEditor(), monaco);
 
       // NOTE(shumingxu, 2025-04-29): Issue with glyph margin rendering. See https://github.com/microsoft/monaco-editor/issues/4448
       editor.getOriginalEditor().updateOptions({

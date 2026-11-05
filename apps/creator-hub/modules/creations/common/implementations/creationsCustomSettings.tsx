@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useRouter } from 'next/router';
+import { useAuthentication } from '@modules/authentication/providers';
 import commerceApiClient from '@modules/clients/commerce';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import priceConfigurationApi from '@modules/clients/priceConfigurationApi';
@@ -27,9 +28,21 @@ function useUniverseIdDerivedFromRouter(): number | undefined {
   return universeId;
 }
 
+// Layouts mount this provider above `Authenticated`, and every settings request needs a session.
+// Withhold the universe id until authentication confirms a session so the manager skips the fetch.
+// Moderated users have a session but no user record; they keep loading the settings, as before.
+const StatusesWithoutSession = new Set<ReturnType<typeof useAuthentication>['status']>([
+  'initial',
+  'loading',
+  'unauthenticated',
+  'logged-out',
+  'error',
+]);
+
 function useCreationsCustomSettingsArgs(): CreationsCustomSettingsArgs {
   const universeId = useUniverseIdDerivedFromRouter();
-  return [universeId];
+  const { status } = useAuthentication();
+  return [StatusesWithoutSession.has(status) ? undefined : universeId];
 }
 
 const creationsCustomSettingsManager = new CreationsCustomSettingsManager(
