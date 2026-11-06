@@ -175,7 +175,9 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
   );
 
   const handleForecastUpdateFailure = useCallback(() => {
-    setSelected([]);
+    // Keep the same empty array when nothing is selected. A new array would change the modal's
+    // selected places and make it forecast again, so a failing forecast would retry in a loop.
+    setSelected((previous) => (previous.length === 0 ? previous : []));
   }, []);
 
   const fetchPlaces = useCallback(async () => {
@@ -414,7 +416,7 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
                     color='secondary'
                     className={placeCheckbox}
                   />
-                  {translate('SelectablePlacesTable.Column.Place')}
+                  <span>{translate('SelectablePlacesTable.Column.Place')}</span>
                 </div>
               </TableCell>
               <TableCell className={activeServersColumn}>
