@@ -222,7 +222,7 @@ const AIChatHomePage: FC<AIChatHomePageProps> = ({ onQuestionSelect }) => {
           </div>
         </div>
       </div>
-      {studioDialog}
+      <div className='[display:contents]'>{studioDialog}</div>
     </>
   );
 };
