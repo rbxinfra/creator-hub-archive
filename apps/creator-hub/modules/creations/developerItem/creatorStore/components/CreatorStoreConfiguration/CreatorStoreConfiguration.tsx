@@ -7,7 +7,7 @@ import { ModerationState, AssetType } from '@rbx/client-assets-upload-api/v1';
 import { Restriction } from '@rbx/client-marketplace-publishing-requirements-api/v1';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
-import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
+import { AssetThumbnailSize, ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import {
   Button,
   CircularProgress,
@@ -186,6 +186,7 @@ const CreatorStoreConfiguration: FunctionComponent<
     targetType: ThumbnailTypes.assetThumbnail,
     isStatusTextShown: true,
     returnPolicy: ReturnPolicy.PlaceHolder,
+    size: AssetThumbnailSize._420x420,
   });
 
   // Helper to render the verification notice used in both image and video sections

@@ -17,6 +17,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import type { TPendingTranslationFunction } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useAuthentication } from '@modules/authentication/providers';
 import {
   PaymentType,
   TaxOnboardingStatus,
@@ -36,6 +37,7 @@ import {
   useGetTaxOnboardingStatus,
 } from '../../taxes/queries/useGetTaxOnboardingStatus';
 import { getWithholdingRateQueryKey } from '../../taxes/queries/useGetWithholdingRate';
+import { recordTaxSubmission } from '../../taxes/utils/recentTaxSubmission';
 import { resolveTaxDocumentationStatusVariant } from '../../taxes/utils/taxDocumentationStatus';
 import {
   logTaxHubErrorOut,
@@ -234,6 +236,7 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { user } = useAuthentication();
   const [completedSubmission, setCompletedSubmission] = useState<'curing' | 'taxForm' | null>(null);
   const [isSessionExpired, setIsSessionExpired] = useState(false);
   const [hasTaxbitLoadError, setHasTaxbitLoadError] = useState(false);
@@ -370,16 +373,25 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
     },
     [taxStatus, unifiedLogger],
   );
+  const userId = user?.id;
+  const previousOnboardingStatus = taxOnboardingStatus?.onboardingStatus;
+  const recordSubmission = useCallback(() => {
+    if (userId !== undefined && previousOnboardingStatus !== undefined) {
+      recordTaxSubmission(userId, previousOnboardingStatus);
+    }
+  }, [previousOnboardingStatus, userId]);
   const handleTaxFormSubmissionComplete = useCallback(() => {
+    recordSubmission();
     logTaxHubFlowCompleted(unifiedLogger, { flowType: 'tax_form', taxStatus });
     logFlowDuration('completed');
     setCompletedSubmission('taxForm');
-  }, [logFlowDuration, taxStatus, unifiedLogger]);
+  }, [logFlowDuration, recordSubmission, taxStatus, unifiedLogger]);
   const handleCuringSubmissionComplete = useCallback(() => {
+    recordSubmission();
     logTaxHubFlowCompleted(unifiedLogger, { flowType: 'curing', taxStatus });
     logFlowDuration('completed');
     setCompletedSubmission('curing');
-  }, [logFlowDuration, taxStatus, unifiedLogger]);
+  }, [logFlowDuration, recordSubmission, taxStatus, unifiedLogger]);
   const handleCompletionDone = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: getTaxOnboardingStatusQueryKey() });
     void queryClient.invalidateQueries({

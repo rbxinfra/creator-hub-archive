@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { SubmitHandler } from 'react-hook-form';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
-import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
+import { AssetThumbnailSize, ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import { Button, Divider, FormHelperText, Grid, useSnackbar } from '@rbx/ui';
 import { getErrorCode } from '@modules/clients/utils/errorHelpers';
 import { Asset, AssetError, FormMode } from '@modules/miscellaneous/common';
@@ -57,6 +57,7 @@ const ConfigureGenericNoDistributionForm: FunctionComponent<
     targetType: ThumbnailTypes.assetThumbnail,
     isStatusTextShown: true,
     returnPolicy: ReturnPolicy.PlaceHolder,
+    size: AssetThumbnailSize._420x420,
   });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
