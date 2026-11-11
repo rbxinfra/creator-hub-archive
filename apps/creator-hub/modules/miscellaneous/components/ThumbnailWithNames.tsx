@@ -41,6 +41,8 @@ const useThumbnailWithNamesStyles = makeStyles<{ variant: ThumbnailVariant }>()(
   (theme, { variant }) => ({
     container: {
       minWidth: 0,
+      // Cap at the parent's width so long names ellipsize instead of overflowing.
+      maxWidth: '100%',
       width: 'fit-content',
     },
 
@@ -373,7 +375,7 @@ const ThumbnailWithNames: FunctionComponent<React.PropsWithChildren<ThumbnailWit
               </Grid>
             </Grid>
           </Grid>
-          {adornment}
+          <span className='[display:contents]'>{adornment}</span>
         </>
       )}
     </Grid>

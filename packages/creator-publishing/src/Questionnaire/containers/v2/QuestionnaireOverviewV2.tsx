@@ -331,11 +331,39 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
       )}
 
       <div className='flex items-center justify-between'>
-        <h1 className='text-heading-large margin-none'>
-          {translate('Heading.MaturityAndComplianceQuestionnaireV2')}
-        </h1>
+        <div>
+          <h1 className='text-heading-large margin-none'>
+            {translate('Heading.MaturityAndComplianceQuestionnaireV2')}
+          </h1>
+          <div className='flex flex-col gap-large padding-top-xxsmall'>
+            <p className='text-body-medium margin-y-none'>
+              {translateHTML('Description.IARCQuestionnaireOverviewMarch', [
+                {
+                  opening: 'maturityRatingLinkStart',
+                  closing: 'maturityRatingLinkEnd',
+                  content(chunks: React.ReactNode) {
+                    return (
+                      <Link
+                        href='https://create.roblox.com/docs/production/publishing/content-ratings'
+                        target='_blank'
+                        underline='always'>
+                        {chunks}
+                      </Link>
+                    );
+                  },
+                },
+              ])}
+            </p>
+            {hasProposedPreview && (
+              <p className='text-body-medium margin-y-none'>
+                {translate('Description.IarcQuestionnaireAcceptTerms')}
+              </p>
+            )}
+          </div>
+        </div>
+
         {enableProposedIarcQuestionnaire && (
-          <div className='flex gap-medium'>
+          <div className='flex gap-medium self-start padding-top-medium'>
             {hasProposedPreview && (
               <Button
                 size='Medium'
@@ -384,32 +412,6 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
                 )}
               </Button>
             )}
-          </div>
-        )}
-      </div>
-
-      <div>
-        <p className='text-body-medium margin-y-none [white-space:pre-line]'>
-          {translateHTML('Description.IARCQuestionnaireOverviewMarch', [
-            {
-              opening: 'maturityRatingLinkStart',
-              closing: 'maturityRatingLinkEnd',
-              content(chunks: React.ReactNode) {
-                return (
-                  <Link
-                    href='https://create.roblox.com/docs/production/publishing/content-ratings'
-                    target='_blank'
-                    underline='always'>
-                    {chunks}
-                  </Link>
-                );
-              },
-            },
-          ])}
-        </p>
-        {hasProposedPreview && (
-          <div className='text-body-medium margin-y-none padding-top-xlarge'>
-            {translate('Description.IarcQuestionnaireAcceptTerms')}
           </div>
         )}
       </div>
