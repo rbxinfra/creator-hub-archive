@@ -3,10 +3,9 @@ import type { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import contentLicensingClient from '@modules/clients/contentLicensing';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { getCreatorAgreementEnumsForFilter } from '../../creatorAgreements/constants';
+import { AGREEMENT_COUNTS_QUERY_KEY } from '../../queryKeys';
 import { getAgreementEnumsForFilter } from '../components/AgreementTableFilters';
 import type { AgreementFilterKeys } from '../utils/constants';
-
-const GetAgreementCounts = 'contentLicensingClient/getAgreementCounts';
 
 const getStatusesForFilter = (
   filterKey: AgreementFilterKeys,
@@ -26,7 +25,7 @@ const useGetAgreementCounts = (isCreator: boolean, filterKeys: AgreementFilterKe
   const accountId = account?.id;
 
   return useQuery({
-    queryKey: [GetAgreementCounts, isCreator, filterKeys],
+    queryKey: [...AGREEMENT_COUNTS_QUERY_KEY, isCreator, filterKeys],
     queryFn: async () => {
       // This query can be used by
       // - creators without shadow RM account

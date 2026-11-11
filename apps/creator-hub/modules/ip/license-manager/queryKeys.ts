@@ -48,6 +48,7 @@ export const GET_AGREEMENT_CANDIDATE_BY_ID_QUERY_KEY = (
 
 const rootAgreementsKey = 'am_agreements';
 export const AGREEMENTS_QUERY_KEY = [rootAgreementsKey] as const;
+export const AGREEMENT_COUNTS_QUERY_KEY = ['contentLicensingClient/getAgreementCounts'] as const;
 export const GET_IPH_AGREEMENTS_BY_STATUS_QUERY_KEY = (accountId?: string, status?: string[]) => [
   rootAgreementsKey,
   'iphAgreementsByStatus',

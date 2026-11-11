@@ -37,6 +37,11 @@ export const maxCollectibleItemDetailsRequestCount = defineFlag({
     name: 'maxCollectibleItemDetailsRequestCount',
     defaultValue: 30,
   });
+export const isBadgeOnlyAgreementsEnabled = defineFlag({
+    namespace: 'content-licensing',
+    name: 'isBadgeOnlyAgreementsEnabled',
+    defaultValue: false,
+  });
 export const isIphEarningsTotalAcrossLicenseTypesEnabled = defineFlag({
     namespace: 'content-licensing',
     name: 'isIphEarningsTotalAcrossLicenseTypesEnabled',

@@ -263,6 +263,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.isBadgeOnlyAgreementsEnabled,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'isBadgeOnlyAgreementsEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentLicensingFlags.isIphEarningsTotalAcrossLicenseTypesEnabled,
       metadata: {
         namespace: 'content-licensing',

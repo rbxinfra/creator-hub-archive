@@ -1,11 +1,15 @@
-import { useCallback } from 'react';
+import type { ReactElement } from 'react';
+import { useCallback, useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, makeStyles, Tab, Tabs, Typography } from '@rbx/ui';
+import { isBadgeOnlyAgreementsEnabled as isBadgeOnlyAgreementsEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useQueryParams from '@modules/miscellaneous/hooks/useQueryParams';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import IphAgreementsTable from '../agreements/components/IphAgreementsTable';
+import AddAgreementDialog from '../badgeOnlyAgreements/components/AddAgreementDialog';
 import IpListings from '../ipListings/components/IpListings';
 import { IP_EARNINGS_ANALYTICS_HREF } from '../urls';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../utils/logger';
@@ -75,8 +79,16 @@ const LicensesContainer = () => {
   const handleViewEarningsClick = useCallback(() => {
     window.location.assign(IP_EARNINGS_ANALYTICS_HREF);
   }, []);
+  const { value: isBadgeOnlyAgreementsEnabled } = useFlag(isBadgeOnlyAgreementsEnabledFlag);
+  const [isAddAgreementDialogOpen, setIsAddAgreementDialogOpen] = useState(false);
+  const handleOpenAddAgreementDialog = useCallback(() => {
+    setIsAddAgreementDialogOpen(true);
+  }, []);
+  const handleCloseAddAgreementDialog = useCallback(() => {
+    setIsAddAgreementDialogOpen(false);
+  }, []);
 
-  let content;
+  let content: ReactElement | undefined;
   if (activeTab === licenseAgreementsTab) {
     content = <IphAgreementsTable />;
   } else if (activeTab === myLicensesTab) {
@@ -89,7 +101,7 @@ const LicensesContainer = () => {
           {translate('Description.IphLicensesLanding')}
         </Typography>
         <div className={classes.button}>
-          <div>
+          <div className='flex gap-medium'>
             <Button
               size='medium'
               variant='contained'
@@ -102,9 +114,26 @@ const LicensesContainer = () => {
                 translationKey('Action.ViewEarnings', TranslationNamespace.AgreementsManager),
               )}
             </Button>
+            {isBadgeOnlyAgreementsEnabled ? (
+              <Button
+                size='medium'
+                variant='contained'
+                color='primaryBrand'
+                className={classes.viewEarningsButton}
+                onClick={handleOpenAddAgreementDialog}>
+                {tPendingTranslation(
+                  'Add agreement',
+                  'Button and dialog title for adding a badge-only agreement with a creator',
+                  translationKey('Action.AddBadgeOnlyAgreement', TranslationNamespace.Licenses),
+                )}
+              </Button>
+            ) : null}
           </div>
         </div>
       </div>
+      {isAddAgreementDialogOpen ? (
+        <AddAgreementDialog onClose={handleCloseAddAgreementDialog} />
+      ) : null}
       <Tabs
         onChange={onTabChange}
         orientation='horizontal'
@@ -123,6 +152,7 @@ const LicensesContainer = () => {
 };
 
 export default withTranslation(LicensesContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Navigation,
   TranslationNamespace.AgreementsManager,
   TranslationNamespace.Licenses,

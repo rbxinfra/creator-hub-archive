@@ -72,5 +72,34 @@ export const useContentBadgeCopy = () => {
     translationKey('Description.NoBadge', TranslationNamespace.Licenses),
   );
 
-  return { columnHeader, labels, countLabels, descriptions, noBadgeLabel, noBadgeDescription };
+  /** Shorter meanings for the badge dropdown in the Add agreement dialog. */
+  const shortDescriptions: Record<Badge, string> = {
+    [Badge.Official]: tPendingTranslation(
+      'Made by the brand',
+      'Badge dropdown option hint: the Official badge means the brand made the creation',
+      translationKey('Description.OfficialBadgeShort', TranslationNamespace.Licenses),
+    ),
+    [Badge.Licensed]: tPendingTranslation(
+      'Approved by the brand',
+      'Badge dropdown option hint: the Licensed badge means the brand approved the creation',
+      translationKey('Description.LicensedBadgeShort', TranslationNamespace.Licenses),
+    ),
+  };
+
+  const noneLabel = tPendingTranslation(
+    'None',
+    'Badge dropdown option for showing no license badge on a creation',
+    translationKey('Label.NoneBadge', TranslationNamespace.Licenses),
+  );
+
+  return {
+    columnHeader,
+    labels,
+    countLabels,
+    descriptions,
+    noBadgeLabel,
+    noBadgeDescription,
+    shortDescriptions,
+    noneLabel,
+  };
 };

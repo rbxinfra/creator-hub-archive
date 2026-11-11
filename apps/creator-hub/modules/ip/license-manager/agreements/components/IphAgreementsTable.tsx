@@ -134,6 +134,12 @@ const IphAgreementsTable = () => {
 
   const ipListings = ipListingsReq.data?.listings ?? [];
   const agreements = iphAgreementsRequest.data?.agreements ?? [];
+  // Badge-only agreements sit on hidden listings that the listings call leaves out, and failed
+  // counts read as 0.
+  const hasAgreements =
+    agreements.length > 0 || filtersWithCounts.some((filter) => filter.count > 0);
+  const showCreateLicenseEmptyState =
+    ipListings.length === 0 && !hasAgreements && !countsQuery.isError;
   const resolvedFilter: AgreementFilterKeys = isAgreementFilterKey(effectiveSelectedFilter)
     ? effectiveSelectedFilter
     : AgreementFilterKeys.Offers;
@@ -143,7 +149,7 @@ const IphAgreementsTable = () => {
   const isTableContentLoading = iphAgreementsRequest.isPending;
 
   if (isDataReady) {
-    if (ipListings.length === 0) {
+    if (showCreateLicenseEmptyState) {
       logOnce(
         LicenseManagerImpressionEvent.EmptyStateIphAgreementsTableCreateLicenseImpressionEvent,
       );
@@ -166,7 +172,7 @@ const IphAgreementsTable = () => {
     return <IpLoadError error={ipListingsReq.error ?? iphAgreementsRequest.error} />;
   }
 
-  if (ipListings.length === 0) {
+  if (showCreateLicenseEmptyState) {
     return (
       <EmptyStateBorder>
         <EmptyState
@@ -267,7 +273,6 @@ const IphAgreementsTable = () => {
         onFilterChange={setFilter}
         filtersWithCounts={filtersWithCounts}
       />
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- renderTableContent is typed to return a ReactElement, never text */}
       {renderTableContent()}
     </>
   );
