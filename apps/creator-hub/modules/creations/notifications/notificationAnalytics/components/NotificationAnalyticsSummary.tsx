@@ -1,6 +1,10 @@
 import React from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, InfoOutlinedIcon, List, ListItem, Tooltip, Typography, makeStyles } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
+import { integerFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
+import useLocale from '@modules/charts-generic/context/useLocale';
 import useAnalyticsPageSummaryStyles from '@modules/charts-generic/layout/AnalyticsPageSummary.styles';
 import AnalyticsPageSummaryContainer from '@modules/charts-generic/layout/AnalyticsPageSummaryContainer';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -90,7 +94,10 @@ const NotificationAnalyticsSummary: React.FC<
   const {
     classes: { summaryHeader, summaryHeaderTooltip },
   } = useNotificationAnalyticsSummaryStyles();
-  const { translate } = useTranslation();
+  const intl = useTranslation();
+  const { translate } = intl;
+  const { translate: translateFormattedText } = useTranslationWrapper(intl);
+  const locale = useLocale();
   const { notificationsContentAnalyticsSummary } = useNotificationsAnalyticsContext();
 
   return (
@@ -104,7 +111,14 @@ const NotificationAnalyticsSummary: React.FC<
         isResponseFailed={isResponseFailed}>
         <Grid container>
           {NotificationAnalyticsSummaryColumns.map((column) => {
-            const data = notificationsContentAnalyticsSummary[column];
+            const value = notificationsContentAnalyticsSummary[column];
+            const data =
+              typeof value === 'number'
+                ? formatNumberWithSpec(value, integerFormattingSpec, {
+                    locale,
+                    translate: translateFormattedText,
+                  })
+                : value;
             return (
               <Grid
                 item

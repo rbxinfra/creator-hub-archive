@@ -18,6 +18,9 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import ChartHeader from '@modules/charts-generic/charts/ChartHeader';
 import GenericChartWrapper from '@modules/charts-generic/charts/GenericChartWrapper';
+import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
+import { integerFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
+import useLocale from '@modules/charts-generic/context/useLocale';
 import HorizontalScrollWrapper from '@modules/experience-analytics-shared/components/HorizontalScrollWrapper';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -136,7 +139,7 @@ const CampaignsAnalyticsTableHeader: React.FC<React.PropsWithChildren> = () => {
           return (
             <TableCell key={column}>
               <div className={tableHeaderCellContent}>
-                {translate(ColumnHeaders[column].title)}
+                <span>{translate(ColumnHeaders[column].title)}</span>
                 <Tooltip
                   title={translate(ColumnHeaders[column].tooltip)}
                   placement='bottom'
@@ -156,6 +159,8 @@ const CampaignsAnalyticsTableHeader: React.FC<React.PropsWithChildren> = () => {
 const CampaignsAnalyticsTableBody: React.FC<
   React.PropsWithChildren<CampaignsAnalyticsTableBodyProps>
 > = ({ campaignList, isFetchingData }) => {
+  const { translate } = useTranslationWrapper(useTranslation());
+  const locale = useLocale();
   return (
     <TableBody>
       {isFetchingData ? (
@@ -171,7 +176,14 @@ const CampaignsAnalyticsTableBody: React.FC<
           return (
             <TableRow key={campaign.campaignName}>
               {CampaignAnalyticsColumns.map((column) => {
-                return <TableCell key={column}>{campaign[column]}</TableCell>;
+                const value = campaign[column];
+                return (
+                  <TableCell key={column}>
+                    {typeof value === 'number'
+                      ? formatNumberWithSpec(value, integerFormattingSpec, { locale, translate })
+                      : value}
+                  </TableCell>
+                );
               })}
             </TableRow>
           );

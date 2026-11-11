@@ -8,7 +8,7 @@ import { analyticsNotificationsNavigationItem } from '@modules/charts-generic/co
 import { AnalyticsPageDescription } from '@modules/charts-generic/layout/AnalyticsPageDescription';
 import { AnalyticsPageTitle } from '@modules/charts-generic/layout/AnalyticsPageTitle';
 import { AnalyticsContextLayerInnerProvider } from '@modules/experience-analytics-shared/context/AnalyticsContextLayerProvider';
-import ExperienceAnalyticsTabbedPageLayout from '@modules/experience-analytics-shared/layout/NonConfigurationBasedExperienceAnalyticsTabbedPageLayout';
+import NonConfigurationBasedExperienceAnalyticsTabbedPageLayout from '@modules/experience-analytics-shared/layout/NonConfigurationBasedExperienceAnalyticsTabbedPageLayout';
 import getUniverseAnalyticsTabLayout from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsTabLayout';
 import { defaultAnalyticsPageSurfaceConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { EmptyGrid } from '@modules/miscellaneous/components';
@@ -76,11 +76,6 @@ const NotificationsMetadataContainer: FunctionComponent<React.PropsWithChildren>
   const tabs = useMemo(
     () => [
       {
-        key: NotificationsMetadataContainerTabs.Creations,
-        label: translate(translationKey('Tab.Creations', TranslationNamespace.Notifications)),
-        content: <NotificationsContainer />,
-      },
-      {
         key: NotificationsMetadataContainerTabs.Analytics,
         label: translate(translationKey('Tab.Analytics', TranslationNamespace.Notifications)),
         content: (
@@ -88,6 +83,11 @@ const NotificationsMetadataContainer: FunctionComponent<React.PropsWithChildren>
             <NotificationsAnalyticsWrapper />
           </AnalyticsContextLayerInnerProvider>
         ),
+      },
+      {
+        key: NotificationsMetadataContainerTabs.Creations,
+        label: translate(translationKey('Tab.Creations', TranslationNamespace.Notifications)),
+        content: <NotificationsContainer />,
       },
     ],
     [translate],
@@ -103,7 +103,7 @@ const NotificationsMetadataContainer: FunctionComponent<React.PropsWithChildren>
     getUniverseAnalyticsTabLayout(
       <NotificationsAnalyticsProvider>
         <NotificationsContentProvider>
-          <ExperienceAnalyticsTabbedPageLayout
+          <NonConfigurationBasedExperienceAnalyticsTabbedPageLayout
             title={title}
             description={description}
             controls={[]}

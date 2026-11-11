@@ -2,8 +2,8 @@ import type { FC } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Link } from '@rbx/ui';
-import ItemGridEmptyView from '@modules/creations/common/components/ItemGridEmptyView/ItemGridEmptyView';
-import { notificationContentPlayerInvitePromptDocUrl } from '../../constants/notificationContent';
+import ItemGridEmptyView from '../../../common/components/ItemGridEmptyView/ItemGridEmptyView';
+import { notificationContentExperienceNotificationDocUrl } from '../../constants/notificationContent';
 import CreateNotificationContentButton from './CreateNotificationContentButton';
 
 export interface NotificationsContentEmptyViewProps {
@@ -28,7 +28,7 @@ const NotificationsContentEmptyView: FC<
           closing: 'linkEnd',
           content(chunks) {
             return (
-              <Link href={notificationContentPlayerInvitePromptDocUrl} target='_blank'>
+              <Link href={notificationContentExperienceNotificationDocUrl} target='_blank'>
                 {chunks}
               </Link>
             );

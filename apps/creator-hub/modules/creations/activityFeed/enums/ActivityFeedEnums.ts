@@ -157,6 +157,12 @@ export enum EventType {
   PlaceModerated = 149,
   AssetModerated = 150,
   EscapeHatchSaveCopyToCloud = 151,
+  RevShareProposalEvent = 152,
+  RevShareAllocateUnallocatedEvent = 153,
+  RevShareAcceptEvent = 154,
+  RevShareDeclineEvent = 155,
+  RevShareActivateEvent = 156,
+  RevShareCancelEvent = 157,
   // End of Generated Code 🤖
   // INSERT CODE HERE 1 ☝️
 }
@@ -264,6 +270,12 @@ export const categoryEventMapping: { [key in Categories]: EventType[] } = {
     EventType.SecuritySettingsEditableMeshAndTextureAPIAccess,
     EventType.PayoutsConfigured,
     EventType.AdCreated,
+    EventType.RevShareProposalEvent,
+    EventType.RevShareAllocateUnallocatedEvent,
+    EventType.RevShareAcceptEvent,
+    EventType.RevShareDeclineEvent,
+    EventType.RevShareActivateEvent,
+    EventType.RevShareCancelEvent,
   ],
   [Categories.Localization]: [
     EventType.SupportedLanguages,

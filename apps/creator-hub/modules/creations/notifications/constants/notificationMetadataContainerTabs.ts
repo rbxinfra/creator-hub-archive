@@ -1,5 +1,5 @@
 enum NotificationsMetadataContainerTabs {
-  Creations = 'Creations',
   Analytics = 'Analytics',
+  Creations = 'Creations',
 }
 export default NotificationsMetadataContainerTabs;

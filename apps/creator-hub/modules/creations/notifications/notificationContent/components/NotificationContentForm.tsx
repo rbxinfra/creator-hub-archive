@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { SubmitHandler } from 'react-hook-form';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
@@ -15,6 +15,7 @@ import {
   useSnackbar,
 } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
+import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { notificationsClient } from '@modules/clients/notifications';
 import { getResponseFromError } from '@modules/clients/utils';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
@@ -34,6 +35,7 @@ import {
   editNotificationContentLoaded,
   editNotificationContentSuccessEventModel,
 } from '../../constants/notificationEventConstants';
+import NotificationsMetadataContainerTabs from '../../constants/notificationMetadataContainerTabs';
 import type {
   NotificationContentFormType,
   NotificationContentFormTypesType,
@@ -49,12 +51,19 @@ export interface NotificationContentFormProps {
   defaultFormValue: NotificationContentFormType;
 }
 
-enum NotificationErrorTypes {
-  invalidContent = 'invalidContent',
-  missingPlaceholder = 'missingPlaceholder',
-  tooManyPlaceholders = 'tooManyPlaceholders',
-  invalidPlaceholder = 'invalidPlaceholder',
-}
+const NotificationErrorTypes = {
+  invalidContent: 'invalidContent',
+  missingPlaceholder: 'missingPlaceholder',
+  tooManyPlaceholders: 'tooManyPlaceholders',
+  invalidPlaceholder: 'invalidPlaceholder',
+} as const;
+
+const sanitizeInputData = (data: NotificationContentFormType) => {
+  return {
+    name: data.name.trim(),
+    content: data.content.trim(),
+  };
+};
 
 const NotificationContentForm: FunctionComponent<
   React.PropsWithChildren<NotificationContentFormProps>
@@ -91,6 +100,7 @@ const NotificationContentForm: FunctionComponent<
   const { isSubmitting, errors, isValid, isValidating } = formState;
   const isUpdateFlow = type === NotificationContentFormTypes.update && !!contentId;
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
+  const notificationsCreationsTabUrl = `/dashboard/creations/experiences/${universeId}/notifications?${AnalyticsQueryParams.Tab}=${NotificationsMetadataContainerTabs.Creations}`;
 
   const getTextLengthMessage = (max: number, current: number) => {
     if (current === 0) {
@@ -103,8 +113,8 @@ const NotificationContentForm: FunctionComponent<
     const resErr = getResponseFromError(error);
     try {
       if (resErr?.status === HttpStatusCodes.UNPROCESSABLE_ENTITY) {
-        const data: string = await resErr?.json();
-        const [errorType, ...messageArray] = data.split(':');
+        const data: unknown = await resErr.json();
+        const [errorType, ...messageArray] = String(data).split(':');
         const errorMsg = messageArray.join(':').trim();
         if (errorType === NotificationErrorTypes.missingPlaceholder) {
           return translate('Message.NotificationContentCreateFailedMissingPlaceholder', {
@@ -156,7 +166,7 @@ const NotificationContentForm: FunctionComponent<
   };
 
   const updateNotificationContent = async (data: NotificationContentFormType) => {
-    const updateData = { ...data, id: contentId || '' };
+    const updateData = { ...data, id: contentId ?? '' };
     trackerClient.sendEvent(
       editNotificationContentEventModel(user?.id, universeId, contentId, isGroup),
     );
@@ -164,13 +174,6 @@ const NotificationContentForm: FunctionComponent<
     trackerClient.sendEvent(
       editNotificationContentSuccessEventModel(user?.id, universeId, contentId, isGroup),
     );
-  };
-
-  const sanitizeInputData = (data: NotificationContentFormType) => {
-    return {
-      name: data.name.trim(),
-      content: data.content.trim(),
-    };
   };
 
   const handleFormSubmit: SubmitHandler<NotificationContentFormType> = async (data) => {
@@ -188,7 +191,7 @@ const NotificationContentForm: FunctionComponent<
       } else {
         await createNotificationContent(sanitizedData);
       }
-      await router.push(`/dashboard/creations/experiences/${universeId}/notifications`);
+      await router.push(notificationsCreationsTabUrl);
       const successMsg = translate(
         type === NotificationContentFormTypes.create
           ? 'Message.NotificationContentCreateSuccess'
@@ -217,10 +220,8 @@ const NotificationContentForm: FunctionComponent<
     }
   };
 
-  const cancelRedirectUrl = `/dashboard/creations/experiences/${universeId}/notifications`;
-
   const handlePrimaryButtonClick = useCallback(() => {
-    handleSubmit(handleFormSubmit)();
+    void handleSubmit(handleFormSubmit)();
     /* eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE
 (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
 responsible for triaging issue. */
@@ -299,7 +300,7 @@ responsible for triaging issue. */
         </Grid>
         <Grid item XSmall={12}>
           <Grid container direction={isCompactView ? 'column' : 'row'}>
-            <Link href={cancelRedirectUrl} underline='none' className={cancelLink}>
+            <Link href={notificationsCreationsTabUrl} underline='none' className={cancelLink}>
               <Button
                 variant='outlined'
                 data-testid='cancel-notification-content-button'

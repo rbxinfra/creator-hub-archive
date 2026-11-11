@@ -37,7 +37,7 @@ function PersonalizedShopsPageTitle() {
       className='wrap medium:no-wrap'
       actions={
         <div className='flex flex-col medium:flex-row medium:padding-left-small items-center gap-small shrink-0'>
-          <Button variant='Emphasis' size='Medium' onClick={handleOpenStudio}>
+          <Button variant='Standard' size='Medium' onClick={handleOpenStudio}>
             <Translate
               namespace={TranslationNamespace.PersonalizedShop}
               translationKey='Action.PreviewInStudio'

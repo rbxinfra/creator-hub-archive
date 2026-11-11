@@ -184,6 +184,54 @@ function parseActivityFeedItemInfo(
     });
   }
 
+  function customTranslateRevShareProposal(
+    metadata: { GroupName: string; TargetName: string; RecipientChanges?: string },
+    translationKey: string,
+  ): string {
+    const MAX_CHANGES = 3;
+    let changes: Array<{
+      recipientName: string;
+      oldPercentage?: string;
+      newPercentage?: string;
+      actionType: string;
+    }> = [];
+    try {
+      changes = metadata.RecipientChanges ? JSON.parse(metadata.RecipientChanges) : [];
+    } catch {
+      changes = [];
+    }
+    const phrases = changes.slice(0, MAX_CHANGES).map((change) => {
+      if (change.actionType === 'added') {
+        return translate('Description.RevShareChangeAdded', {
+          recipientName: change.recipientName,
+          newPercentage: change.newPercentage ?? '',
+        });
+      }
+      if (change.actionType === 'removed') {
+        return translate('Description.RevShareChangeRemoved', {
+          recipientName: change.recipientName,
+        });
+      }
+      return translate('Description.RevShareChangeUpdated', {
+        recipientName: change.recipientName,
+        oldPercentage: change.oldPercentage ?? '',
+        newPercentage: change.newPercentage ?? '',
+      });
+    });
+    if (changes.length > MAX_CHANGES) {
+      phrases.push(
+        translate('Description.RevShareChangeOverflow', {
+          count: String(changes.length - MAX_CHANGES),
+        }),
+      );
+    }
+    return translate(translationKey, {
+      groupName: metadata.GroupName,
+      targetName: metadata.TargetName,
+      recipientChanges: phrases.join(', '),
+    });
+  }
+
   try {
     // oxlint-disable-next-line typescript/switch-exhaustiveness-check
     switch (response.eventType) {
@@ -210,21 +258,21 @@ function parseActivityFeedItemInfo(
           stringName: embolden(data.StringName),
         });
         iconType = ResourceType.Universe;
-        viewBasicSettingsLink = `${universePath}/notifications`;
+        viewBasicSettingsLink = `${universePath}/notifications?tab=Creations`;
         break;
       case EventType.NotificationStringDeleted:
         translationString = translate('Description.NotificationStringDeleted', {
           stringName: embolden(data.StringName),
         });
         iconType = ResourceType.Universe;
-        viewBasicSettingsLink = `${universePath}/notifications`;
+        viewBasicSettingsLink = `${universePath}/notifications?tab=Creations`;
         break;
       case EventType.NotificationStringUpdated:
         translationString = translate('Description.NotificationStringUpdated', {
           stringName: embolden(data.StringName),
         });
         iconType = ResourceType.Universe;
-        viewBasicSettingsLink = `${universePath}/notifications`;
+        viewBasicSettingsLink = `${universePath}/notifications?tab=Creations`;
         break;
       case EventType.AvatarSettingsAvatarType:
         translationString = translate('Description.AvatarSettingsAvatarType', {
@@ -1267,6 +1315,45 @@ function parseActivityFeedItemInfo(
           newName: highlightLocation(data.NewName),
         });
         iconType = ResourceType.Universe;
+        break;
+      case EventType.RevShareProposalEvent:
+        translationString = customTranslateRevShareProposal(data, 'Description.RevShareProposal');
+        iconType = ResourceType.Robux;
+        break;
+      case EventType.RevShareAllocateUnallocatedEvent:
+        translationString = customTranslateRevShareProposal(
+          data,
+          'Description.RevShareAllocateUnallocated',
+        );
+        iconType = ResourceType.Robux;
+        break;
+      case EventType.RevShareAcceptEvent:
+        translationString = translate('Description.RevShareAccept', {
+          recipientName: embolden(data.RecipientName),
+          oldPercentage: data.OldPercentage,
+          newPercentage: data.NewPercentage,
+        });
+        iconType = ResourceType.Robux;
+        break;
+      case EventType.RevShareDeclineEvent:
+        translationString = translate('Description.RevShareDecline', {
+          recipientName: embolden(data.RecipientName),
+          oldPercentage: data.OldPercentage,
+          newPercentage: data.NewPercentage,
+        });
+        iconType = ResourceType.Robux;
+        break;
+      case EventType.RevShareActivateEvent:
+        translationString = translate('Description.RevShareActivate', {
+          targetName: embolden(data.TargetName),
+        });
+        iconType = ResourceType.Robux;
+        break;
+      case EventType.RevShareCancelEvent:
+        translationString = translate('Description.RevShareCancel', {
+          cancelledBy: embolden(data.CancelledBy),
+        });
+        iconType = ResourceType.Robux;
         break;
       // End of Generated Code 🤖
       // INSERT CODE HERE ☝️
