@@ -203,22 +203,12 @@ const CreatorAgreementStatusLabel: React.FC<Props> = ({ agreement, isCompact = f
   ) {
     content = unsuccessfulConditionalChangeRequestRejected;
   }
-  if (status === AgreementStatus.Active) {
-    if (
-      activeChangeRequest?.changeRequestSubstatusType ===
+  if (
+    status === AgreementStatus.Active &&
+    activeChangeRequest?.changeRequestSubstatusType ===
       ChangeRequestSubstatusType.CreatorActionRequired
-    ) {
-      // Handles agreement table
-      content = creatorActionRequired;
-    }
-    if (activityLog && activityLog[0]) {
-      // TODO - GTCM-92 - aquach - Clean up agreement.activityLog in favor of agreement.activeChangeRequest
-      // Handles details page
-      const { transition } = activityLog[0];
-      if (transition === AgreementTransition.InitiateChangeRequest) {
-        content = creatorActionRequired;
-      }
-    }
+  ) {
+    content = creatorActionRequired;
   }
   if (status === AgreementStatus.Terminated && ipRemovalAttestation?.ipRemovalAttestationStatus) {
     content = creatorActionRequired;

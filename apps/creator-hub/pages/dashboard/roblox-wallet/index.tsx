@@ -25,6 +25,6 @@ const RobloxWallet: NextLayoutPage = () => {
 
 RobloxWallet.getPageLayout = (page) =>
   getGatedWalletFinanceLayout(page, { title: <WalletOnboardingTitle /> });
-RobloxWallet.loggerConfig = { rosId: RosTeams.CreatorEconomy };
+RobloxWallet.loggerConfig = { rosId: RosTeams.CreatorEconomy, tags: ['roblox-wallet'] };
 
 export default RobloxWallet;

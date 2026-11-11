@@ -32,6 +32,10 @@ export type SalesAvenueSelection = {
   iconAssetId?: number;
 };
 
+export type SalesAvenueDisplaySelection = SalesAvenueSelection & {
+  isForSale?: boolean;
+};
+
 /** Game pass and developer product selections for collaboration license applications. */
 export type CollaborationSalesAvenues = {
   developerProducts: SalesAvenueSelection[];
@@ -139,7 +143,7 @@ function toDeveloperProductSelection(product: {
 export async function resolveSalesAvenueProductForDisplay(
   productId: number,
   productType: SalesAvenueProductType,
-): Promise<SalesAvenueSelection | null> {
+): Promise<SalesAvenueDisplaySelection | null> {
   if (!Number.isFinite(productId) || productId <= 0) {
     return null;
   }
@@ -155,6 +159,7 @@ export async function resolveSalesAvenueProductForDisplay(
       type: SalesAvenueProductType.GamePass,
       priceInRobux: gamePass.priceInRobux ?? 0,
       iconAssetId: gamePass.iconImageAssetId,
+      ...(typeof gamePass.isForSale === 'boolean' ? { isForSale: gamePass.isForSale } : {}),
     };
   }
 
@@ -171,6 +176,9 @@ export async function resolveSalesAvenueProductForDisplay(
       developerProduct.priceInformation?.defaultPriceInRobux ?? developerProduct.priceInRobux ?? 0,
     iconAssetId:
       developerProduct.displayIconImageAssetId ?? developerProduct.iconImageAssetId ?? undefined,
+    ...(typeof developerProduct.isForSale === 'boolean'
+      ? { isForSale: developerProduct.isForSale }
+      : {}),
   };
 }
 
@@ -235,14 +243,11 @@ export function getSalesAvenueThumbnailSize(entry: SalesAvenueSelection) {
   const { type } = getSalesAvenueThumbnailTarget(entry);
 
   if (type === ThumbnailTypes.gamePassIcon) {
-    // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
     return GamePassIconSize._150x150;
   }
   if (type === ThumbnailTypes.developerProductIcon) {
-    // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
     return DeveloperProductIconSize._150x150;
   }
-  // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
   return AssetThumbnailSize._50x50;
 }
 

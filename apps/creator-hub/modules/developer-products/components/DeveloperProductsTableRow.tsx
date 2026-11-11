@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import NextLink from 'next/link';
 import {
-  Badge,
   clsx,
   Icon,
   IconButton,
@@ -11,6 +10,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  StatusBadge,
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
@@ -222,14 +222,13 @@ function DeveloperProductsTableRow({ universeId, showArchived, ...product }: Pro
         <TableCell>
           {/* For now, assume immutability will disallow other features */}
           {product.isForSale && !product.isImmutable && (
-            <Badge
+            <StatusBadge
               label={
                 product.isManagedPricingEnabled
                   ? translate('Label.Enabled')
                   : translate('Label.Disabled')
               }
-              variant={product.isManagedPricingEnabled ? 'Neutral' : 'Warning'}
-              className='flex justify-center min-width-1600'
+              variant={product.isManagedPricingEnabled ? 'Standard' : 'Warning'}
             />
           )}
         </TableCell>

@@ -5,7 +5,8 @@ import { Locale } from '@rbx/intl';
 import { mockIntlTranslateForTests } from '../../test-utils/mockIntlTranslate';
 import { MS_PER_DAY } from '../constants';
 
-// TODO - TIME-112 - aquach - consume this enum from the backend when ready
+// These day counts stay defined here. The backend validates the same values,
+// but create and edit license still send and return them as integers.
 export enum LicenseDurationBucket {
   ThreeDays = 3,
   SevenDays = 7,

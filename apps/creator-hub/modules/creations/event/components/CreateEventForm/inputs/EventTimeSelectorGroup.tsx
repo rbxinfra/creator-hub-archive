@@ -1,10 +1,10 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import type { Control, FormState, UseFormGetValues, UseFormTrigger } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { DateTimePicker, Grid, PickersUtilsProvider, TextField, useMediaQuery } from '@rbx/ui';
-import useCurrentEvent from '../../../hooks/useCurrentEvent';
+import useCurrentGameEvent from '../../../hooks/useCurrentGameEvent';
 import {
   FieldErrorType,
   maximumEventDurationMs,
@@ -29,15 +29,16 @@ const EventTimeSelectorGroup: FunctionComponent<
   const { errors } = formState;
   const { translate } = useTranslation();
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
-  const event = useCurrentEvent();
+  const event = useCurrentGameEvent();
+  const [currentTime] = useState(() => new Date());
 
   const getStartTimeHelperText = useCallback((): string | undefined => {
     const error = formState.errors.startTime;
     if (error) {
-      if (error.type === FieldErrorType.Required) {
+      if (error.type === FieldErrorType.Required.toString()) {
         return translate('Tooltip.MissingFields');
       }
-      if (error.type === FieldErrorType.Min) {
+      if (error.type === FieldErrorType.Min.toString()) {
         return translate('Error.StartTimeInPast');
       }
       return translate('Tooltip.InvalidEventStartTime');
@@ -48,15 +49,15 @@ const EventTimeSelectorGroup: FunctionComponent<
   const getEndTimeHelperText = useCallback((): string | undefined => {
     const error = formState.errors.endTime;
     if (error) {
-      if (error.type === FieldErrorType.Min) {
+      if (error.type === FieldErrorType.Min.toString()) {
         return translate('Error.EEDurationTooShort', {
           duration: `${minimumEventDurationMinutes}`,
         });
       }
-      if (error.type === FieldErrorType.Max) {
+      if (error.type === FieldErrorType.Max.toString()) {
         return translate('Error.EEDurationTooLong', { duration: `${maximumEventDurationDays}` });
       }
-      if (error.type === FieldErrorType.Required) {
+      if (error.type === FieldErrorType.Required.toString()) {
         return translate('Tooltip.MissingFields');
       }
       return translate('Tooltip.InvalidEventEndTime');
@@ -81,18 +82,18 @@ const EventTimeSelectorGroup: FunctionComponent<
   }, [getValues]);
 
   const startValidationRules = useMemo(() => {
+    const eventDetails = event.eventDetails;
     const isActive =
-      event.eventDetails?.eventTime &&
-      event.eventDetails.eventTime.startUtc &&
-      event.eventDetails.eventTime.endUtc &&
-      event.eventDetails.eventTime.startUtc < new Date() &&
-      event.eventDetails.eventTime.endUtc > new Date();
+      eventDetails?.startTime &&
+      eventDetails.endTime &&
+      eventDetails.startTime < currentTime &&
+      eventDetails.endTime > currentTime;
     return CreateEventRegisterOptions.startTime(
       isActive,
       formState.dirtyFields.startTime,
       formState.dirtyFields.endTime,
     );
-  }, [event, formState]);
+  }, [currentTime, event, formState]);
 
   return (
     <Grid container direction={isCompactView ? 'column' : 'row'} spacing={isCompactView ? 3 : 2}>
@@ -106,11 +107,11 @@ const EventTimeSelectorGroup: FunctionComponent<
               <DateTimePicker
                 {...field}
                 inputRef={ref}
-                minDate={new Date()}
+                minDate={currentTime}
                 onAccept={() => {
                   // Start time affects the validation for end time
-                  trigger('startTime');
-                  trigger('endTime');
+                  void trigger('startTime');
+                  void trigger('endTime');
                 }}
                 renderInput={(params) => (
                   <TextField
@@ -118,7 +119,7 @@ const EventTimeSelectorGroup: FunctionComponent<
                     name={name}
                     onBlur={() => {
                       onBlur();
-                      trigger('endTime');
+                      void trigger('endTime');
                     }}
                     variant='outlined'
                     fullWidth
@@ -148,8 +149,8 @@ const EventTimeSelectorGroup: FunctionComponent<
                 minDate={getMinEndTime()}
                 maxDate={getMaxEndTime()}
                 onAccept={() => {
-                  trigger('endTime');
-                  trigger('startTime');
+                  void trigger('endTime');
+                  void trigger('startTime');
                 }}
                 renderInput={(params) => (
                   <TextField
@@ -157,7 +158,7 @@ const EventTimeSelectorGroup: FunctionComponent<
                     name={name}
                     onBlur={() => {
                       onBlur();
-                      trigger('startTime');
+                      void trigger('startTime');
                     }}
                     fullWidth
                     required

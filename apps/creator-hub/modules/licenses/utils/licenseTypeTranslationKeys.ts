@@ -25,6 +25,11 @@ const LICENSE_TYPE_TRANSLATION_KEYS: Record<LicenseType, LicenseTypeTranslationK
     detail: 'Label.LicenseTypeMarketplaceSale',
     tooltip: 'Label.TooltipMarketplaceSaleLicense',
   },
+  [LicenseType.InternalLicense]: {
+    summary: 'Label.LicenseTypeBadgeOnlyLicense',
+    detail: 'Label.LicenseTypeBadgeOnly',
+    tooltip: 'Label.TooltipBadgeOnlyLicense',
+  },
 };
 
 export function getLicenseTypeTranslationKeys(
@@ -52,6 +57,13 @@ export function getLicenseTypeTooltipText(
       translationKey('Label.TooltipCollaborationLicense', TranslationNamespace.Licenses),
     );
   }
+  if (licenseType === LicenseType.InternalLicense) {
+    return tPendingTranslation(
+      "A badge-only license can add an Official or Licensed badge to a creation. It doesn't include revenue share.",
+      'Tooltip explaining what a badge-only license means. Official and Licensed are badge names',
+      translationKey('Label.TooltipBadgeOnlyLicense', TranslationNamespace.Licenses),
+    );
+  }
   return tPendingTranslation(
     'A marketplace license allows creators to sell IP-based items on the Marketplace',
     'Tooltip explaining what a Avatar marketplace license means',
@@ -71,6 +83,13 @@ export function getLicenseTypeSummaryText(
       translationKey('Label.LicenseTypeMarketplaceSaleLicense', TranslationNamespace.Licenses),
     );
   }
+  if (licenseType === LicenseType.InternalLicense) {
+    return tPendingTranslation(
+      'Badge-only license',
+      'Label for the license type of an agreement that only gives the creation a badge, such as Official or Licensed',
+      translationKey('Label.LicenseTypeBadgeOnlyLicense', TranslationNamespace.Licenses),
+    );
+  }
   return translate(getLicenseTypeTranslationKeys(licenseType).summary);
 }
 
@@ -84,6 +103,13 @@ export function getLicenseTypeDetailText(
       'Marketplace',
       'Short hand label for when we want to show the license type Avatar marketplace (as opposed to In-game sales or Full Experience)',
       translationKey('Label.LicenseTypeMarketplaceSale', TranslationNamespace.Licenses),
+    );
+  }
+  if (licenseType === LicenseType.InternalLicense) {
+    return tPendingTranslation(
+      'Badge-only',
+      'Short hand label for the license type of an agreement that only gives the creation a badge, such as Official or Licensed',
+      translationKey('Label.LicenseTypeBadgeOnly', TranslationNamespace.Licenses),
     );
   }
   return translate(getLicenseTypeTranslationKeys(licenseType).detail);

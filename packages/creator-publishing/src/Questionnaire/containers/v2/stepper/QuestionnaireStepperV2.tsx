@@ -1,18 +1,20 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { TStepperStep, TStepperStepState } from '@rbx/foundation-ui';
-import { Stepper } from '@rbx/foundation-ui';
+import { Alert, Stepper } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
+import type { HelpInfo } from '../../../clients/experienceQuestionnaire';
 import QuestionnaireSectionSteps from '../../../components/QuestionnaireSectionSteps';
 import FailureView from '../../../components/shared/FailureView';
 import PageLoading from '../../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
+import { QuestionnaireHelpInfoProvider } from '../../../contexts/QuestionnaireHelpInfoContext';
 import { useQuestionnaireHost } from '../../../contexts/QuestionnaireHostContext';
 import {
   QuestionnaireStepFailureProvider,
   type QuestionnaireStepFailureContextValue,
 } from '../../../contexts/QuestionnaireStepFailureContext';
 import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
+import useLoadFailure from '../../../hooks/useLoadFailure';
 import buildSectionGuidanceMap from '../../../utils/buildSectionGuidanceMap';
 import convertToRobloxLocale from '../../../utils/localizationHelper';
 import {
@@ -22,6 +24,7 @@ import {
 } from '../../../utils/queries';
 import type {
   QuestionnaireGuidanceToggle,
+  QuestionnaireStepFailure,
   QuestionnaireStepView,
 } from '../../../utils/questionnaireEvents';
 import type { TPublishingQuestionnaireGameDetails } from '../../PublishingQuestionnaire';
@@ -34,13 +37,13 @@ import GameDetailsStep from './GameDetailsStep';
 import GuidanceSideSheet, { GuidanceFloatingButton } from './GuidanceSideSheet';
 import MainQuestionnaire from './MainQuestionnaire';
 import QuestionnairePreviewV2 from './QuestionnairePreviewV2';
-import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
 import {
-  getQuestionnaireV2StepKeys,
-  isQuestionnaireV2MainStep,
-  type TQuestionnaireV2StepKey,
-} from './questionnaireV2Steps';
-import StepLoadFallback from './StepLoadFallback';
+  EMBEDDED_SCROLL_BODY_CLASS_NAME,
+  type TQuestionnaireStepperLayout,
+} from './questionnaireStepperLayout';
+import { isQuestionnaireV2MainStep, type TQuestionnaireV2StepKey } from './questionnaireV2Steps';
+import StepLoadFallback, { QuestionnaireStepsSkeleton } from './StepLoadFallback';
+import useQuestionnaireV2Steps from './useQuestionnaireV2Steps';
 
 function findScrollParent(node: HTMLElement): HTMLElement | null {
   let parent = node.parentElement;
@@ -68,7 +71,10 @@ interface QuestionnaireStepperV2Props {
   onBusyChange?: (isBusy: boolean) => void;
   /** Extra parameters for the steps' section and question view events. */
   telemetryParameters?: Readonly<Record<string, string>>;
-  /** Called once per step visit, including revisits, when the step's content shows. */
+  /**
+   * Called once per step visit, including revisits, when the step's content shows. `Embedded` also
+   * calls it with `failure` each time a step shows a failure and each time the creator retries one.
+   */
   onStepViewed?: (view: QuestionnaireStepView) => void;
   /** Called when the creator or a violation opens or closes the guidance panel. `Embedded` only. */
   onGuidanceToggled?: (toggle: QuestionnaireGuidanceToggle) => void;
@@ -76,11 +82,22 @@ interface QuestionnaireStepperV2Props {
   gameDetails?: TPublishingQuestionnaireGameDetails;
   submitAction?: 'Publish' | 'Submit';
   canSkipAgeVerification?: boolean;
+  isEditingProposedQuestionnaire?: boolean;
+  proposedSubmissionDate?: Date | null;
+  onResetProposedQuestionnaire?: (questionnaireIds: {
+    mainQuestionnaireId: string;
+    additionalQuestionnaireId?: string;
+  }) => void | Promise<boolean | void>;
   /**
    * Set while the host hides the steps: the guidance panel reports closed, and a step that completes
    * doesn't advance, so the host can show it again. `Embedded` only.
    */
   isHidden?: boolean;
+  /**
+   * Shows above the title on every step but Preview, and hides the header description, while the
+   * creator edits a moderator's proposed answers. `Embedded` only.
+   */
+  proposalNotice?: ReactNode;
 }
 
 const hasGameDetailsStep = ({
@@ -88,13 +105,6 @@ const hasGameDetailsStep = ({
   gameDetails,
 }: Pick<QuestionnaireStepperV2Props, 'layout' | 'gameDetails'>): boolean =>
   layout === 'Embedded' && gameDetails !== undefined;
-
-const getEmbeddedStepState = (index: number, activeIndex: number): TStepperStepState => {
-  if (index < activeIndex) {
-    return 'complete';
-  }
-  return index === activeIndex ? 'current' : 'upcoming';
-};
 
 const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = ({
   attemptId,
@@ -111,14 +121,29 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   gameDetails,
   submitAction,
   canSkipAgeVerification,
+  isEditingProposedQuestionnaire = false,
+  proposedSubmissionDate,
+  onResetProposedQuestionnaire,
   isHidden = false,
+  proposalNotice,
 }) => {
   const isEmbedded = layout === 'Embedded';
   const showsGameDetailsStep = hasGameDetailsStep({ layout, gameDetails });
   const { locale } = useLocalization();
-  const { translate, translateWithNamespace } = useTranslation();
+  const { translate } = useTranslation();
   const host = useQuestionnaireHost();
   const localeCode = convertToRobloxLocale(locale);
+  const formattedProposedSubmissionDate = proposedSubmissionDate
+    ? proposedSubmissionDate.toLocaleDateString(locale ?? undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'UTC',
+        timeZoneName: 'short',
+      })
+    : '';
   const {
     data: questionnaireIdData,
     isLoading: isQuestionnaireIdLoading,
@@ -135,46 +160,14 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     isError: isQuestionnaireError,
     refetch: refetchQuestionnaire,
   } = useQuestionnaire(questionnaireId, localeCode);
-  const shouldUseAppTypeQuestion = (questionnaireData?.sections?.length ?? 0) === 1;
-  const mainQuestionsLabel = isOverEighteenQuestionnaire
-    ? translate('Stepper.IARCQuestions')
-    : translate('Stepper.ContentQuestions');
-  const stepKeys = useMemo(
-    () =>
-      getQuestionnaireV2StepKeys({
-        hasAppTypeStep: shouldUseAppTypeQuestion,
-        hasGameDetailsStep: showsGameDetailsStep,
-      }),
-    [showsGameDetailsStep, shouldUseAppTypeQuestion],
-  );
   const [selectedStepKey, setSelectedStepKey] = useState<TQuestionnaireV2StepKey | null>(null);
-  const activeStepKey =
-    selectedStepKey !== null && stepKeys.includes(selectedStepKey) ? selectedStepKey : stepKeys[0];
-  const activeStepIndex = stepKeys.indexOf(activeStepKey);
-  const steps: TStepperStep[] = useMemo(() => {
-    const labels: Record<Exclude<TQuestionnaireV2StepKey, 'gameDetails'>, string> = {
-      appType: translate('Stepper.AppType'),
-      contentQuestions: mainQuestionsLabel,
-      robloxQuestions: translate('Stepper.RobloxQuestions'),
-      preview: translate('Stepper.Preview'),
-    };
-    return stepKeys.map((key, index) => ({
-      id: key,
-      label:
-        key === 'gameDetails'
-          ? translateWithNamespace(TranslationNamespace.Publishing, 'Heading.GameDetails')
-          : labels[key],
-      // Explicit states make completed steps clickable in `QuestionnaireSectionSteps`.
-      ...(isEmbedded ? { state: getEmbeddedStepState(index, activeStepIndex) } : {}),
-    }));
-  }, [
-    activeStepIndex,
+  const { stepKeys, activeStepKey, activeStepIndex, steps } = useQuestionnaireV2Steps({
     isEmbedded,
-    mainQuestionsLabel,
-    stepKeys,
-    translate,
-    translateWithNamespace,
-  ]);
+    hasGameDetailsStep: showsGameDetailsStep,
+    questionnaire: questionnaireData,
+    isOverEighteenQuestionnaire,
+    selectedStepKey,
+  });
   const [mainQuestionnaireId, setMainQuestionnaireId] = useState<string | null>(null);
   const [additionalQuestionnaireId, setAdditionalQuestionnaireId] = useState<string | null>(null);
   const isMobile = useIsBelowMediumViewport();
@@ -190,6 +183,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   // Steps' saves, submits and publishes in flight; they can overlap.
   const busyStepCountRef = useRef(0);
   const [isStepBusy, setIsStepBusy] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   // Changes on every step change, so each visit can tell itself apart from later ones.
   const [navigationId, setNavigationId] = useState(0);
   const navigationIdRef = useRef(0);
@@ -199,6 +193,15 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const [isGuidanceHeld, setIsGuidanceHeld] = useState(false);
   // Embedded: whether the creator, not a violation, last opened guidance.
   const hasCreatorOpenedGuidanceRef = useRef(false);
+  // Embedded: a View details link's help info, shown in the panel; a new key resets its tabs.
+  const [guidanceDetail, setGuidanceDetail] = useState<{ helpInfo: HelpInfo; key: number } | null>(
+    null,
+  );
+  const guidanceDetailKeyRef = useRef(0);
+  // Phone width opens the help dialog instead, so the panel drops the details.
+  if (isMobile && guidanceDetail) {
+    setGuidanceDetail(null);
+  }
 
   // The embedded body scrolls itself, so it needs no minimum height from a host scroll parent.
   useEffect(() => {
@@ -238,6 +241,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       setIsViolatingGuidelines(false);
       setViolatedSectionIds(new Set());
       setWarningDismissed(false);
+      setGuidanceDetail(null);
       if (isEmbedded) {
         setIsGuidanceHeld(reportedGuidanceOpenRef.current);
         if (scrollBodyRef.current) {
@@ -251,11 +255,19 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   );
 
   const isOnRobloxQuestions = activeStepKey === 'robloxQuestions';
-  // Shares the Roblox questions step's query, so it adds no request.
-  const { data: additionalQuestionnaireData } = useAdditionalQuestionnaire(
-    isEmbedded && isOnRobloxQuestions ? questionnaireId : undefined,
+  // Resolve this while editing proposed answers so Reset can clear Roblox answers before that
+  // step is visited. Preserve the embedded guidance query's existing step-based behavior.
+  const {
+    data: additionalQuestionnaireData,
+    isLoading: isAdditionalQuestionnaireLoading,
+    isFetching: isAdditionalQuestionnaireFetching,
+    isError: isAdditionalQuestionnaireError,
+  } = useAdditionalQuestionnaire(
+    isEditingProposedQuestionnaire || (isEmbedded && isOnRobloxQuestions)
+      ? questionnaireId
+      : undefined,
     universeId,
-    locale,
+    localeCode,
   );
   const sectionGuidanceMap = buildSectionGuidanceMap(
     (isOnRobloxQuestions ? additionalQuestionnaireData : questionnaireData)?.sections,
@@ -275,10 +287,14 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       if (isEmbedded && sectionId === null) {
         return;
       }
+      // The panel follows a newly expanded section, as its guidance does.
+      if (sectionId !== activeSectionId) {
+        setGuidanceDetail(null);
+      }
       setActiveSectionId(sectionId);
       setWarningDismissed(false);
     },
-    [isEmbedded],
+    [activeSectionId, isEmbedded],
   );
 
   const handleViolation = useCallback(
@@ -301,6 +317,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       if (!violatedIds?.size && !robloxGuidance) {
         return;
       }
+      setGuidanceDetail(null);
       setIsSideSheetOpen(true);
       if (!reportedGuidanceOpenRef.current) {
         onGuidanceToggled?.({ stepName: activeStepKey, isOpen: true, trigger: 'violation' });
@@ -323,10 +340,11 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
 
   const isOnMainQuestionnaire = isQuestionnaireV2MainStep(activeStepKey);
   const isOnGuidanceStep = isOnMainQuestionnaire || (isEmbedded && isOnRobloxQuestions);
-  // Embedded also shows a violation warning for a section without guidance, and a held panel.
+  // Embedded also shows a warning for a section without guidance, a held panel and help info.
   const hasGuidance =
     isOnGuidanceStep &&
-    (!!robloxGuidance || (isEmbedded && (showViolationWarning || isGuidanceHeld)));
+    (!!robloxGuidance ||
+      (isEmbedded && (showViolationWarning || isGuidanceHeld || guidanceDetail !== null)));
 
   // Embedded keeps the creator's choice; the panel shows wherever there is guidance.
   useEffect(() => {
@@ -336,25 +354,19 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     }
   }, [effectiveSectionId, isEmbedded, isMobile, hasGuidance]);
 
-  // A failed background refetch keeps the loaded data, so only missing data blocks the flow.
-  const hasEmbeddedLoadFailure =
-    (isQuestionnaireIdError && !questionnaireIdData) ||
-    (isQuestionnaireError && !questionnaireData);
-  const areEmbeddedStepsShown = !hasEmbeddedLoadFailure && !!questionnaireData;
-  // A step's failure releases a held panel.
-  const stepFailureContext = useMemo<QuestionnaireStepFailureContextValue>(
-    () => ({
-      onFailureShownChange: (isShown: boolean) => {
-        if (isShown) {
-          setIsGuidanceHeld(false);
-        }
-      },
-    }),
-    [],
+  // A failed background refetch keeps the loaded data, so only missing data blocks the flow. The
+  // failure stays up while a retry of the id fetches the questionnaire it needs.
+  const hasEmbeddedLoadFailure = useLoadFailure(
+    isQuestionnaireIdError || isQuestionnaireError,
+    !!questionnaireData,
   );
+  const areEmbeddedStepsShown = !hasEmbeddedLoadFailure && !!questionnaireData;
+  // Figma hides guidance while a failure replaces the step.
+  const [isStepFailureShown, setIsStepFailureShown] = useState(false);
 
   const guidancePanelId = useId();
-  const isEmbeddedGuidanceAvailable = isEmbedded && areEmbeddedStepsShown && hasGuidance;
+  const isEmbeddedGuidanceAvailable =
+    isEmbedded && areEmbeddedStepsShown && hasGuidance && !isStepFailureShown;
   const isGuidancePanelShown = isEmbeddedGuidanceAvailable && isSideSheetOpen && !isHidden;
   const { onGuidancePanelOpenChange } = host;
   // The cleanup also narrows the host on unmount.
@@ -373,9 +385,26 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const handleGuidanceToggle = useCallback(() => {
     const isOpen = !isGuidancePanelShown;
     hasCreatorOpenedGuidanceRef.current = isOpen;
+    // The book always opens on the section's guidance.
+    setGuidanceDetail(null);
     setIsSideSheetOpen(isOpen);
     onGuidanceToggled?.({ stepName: activeStepKey, isOpen, trigger: 'button' });
   }, [activeStepKey, isGuidancePanelShown, onGuidanceToggled]);
+
+  const openGuidanceDetail = useCallback(
+    (helpInfo: HelpInfo) => {
+      guidanceDetailKeyRef.current += 1;
+      setGuidanceDetail({ helpInfo, key: guidanceDetailKeyRef.current });
+      hasCreatorOpenedGuidanceRef.current = true;
+      if (!isGuidancePanelShown) {
+        setIsSideSheetOpen(true);
+        onGuidanceToggled?.({ stepName: activeStepKey, isOpen: true, trigger: 'details' });
+      }
+    },
+    [activeStepKey, isGuidancePanelShown, onGuidanceToggled],
+  );
+
+  const handleGuidanceDetailBack = useCallback(() => setGuidanceDetail(null), []);
 
   // Steps call this once their content, not a loading or failure view, shows; one view per visit.
   const lastViewedNavigationIdRef = useRef<number | null>(null);
@@ -391,6 +420,20 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       stepCount: stepKeys.length,
     });
   }, [activeStepIndex, activeStepKey, navigationId, onStepViewed, stepKeys.length]);
+
+  const stepFailureContext = useMemo<QuestionnaireStepFailureContextValue>(
+    () => ({
+      onFailure: (failure: QuestionnaireStepFailure) =>
+        onStepViewed?.({
+          stepName: activeStepKey,
+          stepIndex: activeStepIndex,
+          stepCount: stepKeys.length,
+          failure,
+        }),
+      onFailureShownChange: setIsStepFailureShown,
+    }),
+    [activeStepIndex, activeStepKey, onStepViewed, stepKeys.length],
+  );
 
   // Embedded steps ignore a submit that settles after the creator left the visit it started on.
   const isVisitCurrent = useCallback(
@@ -480,11 +523,12 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   ]);
 
   const handleRetryLoad = useCallback(() => {
-    void refetchQuestionnaireId();
-    if (questionnaireId !== undefined) {
+    if (!questionnaireIdData) {
+      void refetchQuestionnaireId();
+    } else {
       void refetchQuestionnaire();
     }
-  }, [questionnaireId, refetchQuestionnaire, refetchQuestionnaireId]);
+  }, [questionnaireIdData, refetchQuestionnaire, refetchQuestionnaireId]);
 
   // Only completed steps are clickable; none while a step saves, submits or publishes.
   const handleStepClick = useCallback(
@@ -601,49 +645,110 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     </>
   );
 
+  const handleResetProposedQuestionnaire = useCallback(async () => {
+    if (!questionnaireId || isStepBusy || isResetting) {
+      return;
+    }
+
+    const requiresAppType = stepKeys.includes('appType');
+    const resetAdditionalQuestionnaireId =
+      additionalQuestionnaireData?.id ?? additionalQuestionnaireId;
+    if (
+      !resetAdditionalQuestionnaireId &&
+      (isAdditionalQuestionnaireLoading ||
+        isAdditionalQuestionnaireFetching ||
+        isAdditionalQuestionnaireError)
+    ) {
+      return;
+    }
+    if (!resetAdditionalQuestionnaireId) {
+      return;
+    }
+    setIsResetting(true);
+    try {
+      const resetSucceeded = await onResetProposedQuestionnaire?.({
+        mainQuestionnaireId: questionnaireId,
+        additionalQuestionnaireId: resetAdditionalQuestionnaireId,
+      });
+      if (resetSucceeded === false) {
+        return;
+      }
+
+      // Resetting can invalidate any later step's required questionnaire IDs or selected
+      // sections, so return to the first step after the answers are cleared successfully.
+      goToStep(stepKeys[0]);
+
+      if (!requiresAppType) {
+        await refetchQuestionnaire();
+      }
+    } finally {
+      setIsResetting(false);
+    }
+  }, [
+    additionalQuestionnaireId,
+    additionalQuestionnaireData?.id,
+    isAdditionalQuestionnaireError,
+    isAdditionalQuestionnaireFetching,
+    isAdditionalQuestionnaireLoading,
+    goToStep,
+    isResetting,
+    isStepBusy,
+    onResetProposedQuestionnaire,
+    questionnaireId,
+    refetchQuestionnaire,
+    stepKeys,
+  ]);
+
+  const displayedStepContent = isResetting ? <PageLoading /> : stepContent;
+
   if (isEmbedded) {
     // Room to scroll the last answers above the guidance button.
     const stepsPaddingBottomClass = isEmbeddedGuidanceAvailable
       ? 'padding-bottom-[calc(var(--size-800)+var(--gap-medium)*2)]'
       : 'padding-bottom-medium';
-    return (
+    // Studio's WebView padding already separates the steps from the panel.
+    const embeddedLayout = (
       <div
-        className={`flex height-full min-height-0 width-full${isGuidancePanelShown ? ' clip' : ''}`}>
-        {/* Keeps its width while the host widens for the panel, which clips until then. */}
+        className={`flex gap-xlarge [.studio-webview_&]:gap-none height-full min-height-0 width-full${isGuidancePanelShown ? ' clip' : ''}`}>
+        {/* In Studio the steps keep 640px, clipped until the WebView widens. */}
         <div
-          className={`flex flex-col fill height-full min-height-0 ${isGuidancePanelShown ? 'min-width-[640px]' : 'min-width-0'}`}>
-          <div className='shrink-0 padding-bottom-medium [.studio-webview_&]:padding-x-xxlarge'>
-            <EmbeddedQuestionnaireHeader />
+          className={`flex flex-col fill height-full min-height-0 min-width-0${isGuidancePanelShown ? ' [.studio-webview_&]:min-width-[640px]' : ''}`}>
+          <div className='shrink-0 flex flex-col gap-xxlarge padding-bottom-medium [.studio-webview_&]:padding-x-xxlarge'>
+            {proposalNotice !== undefined && activeStepKey !== 'preview' && (
+              <div>{proposalNotice}</div>
+            )}
+            <EmbeddedQuestionnaireHeader isTitleOnly={proposalNotice !== undefined} />
           </div>
           <div className='relative flex flex-col fill min-height-0'>
             <div
               ref={scrollBodyRef}
               data-testid='questionnaire-scroll-body'
-              className='flex flex-col fill min-height-0 scroll-y [.studio-webview_&]:padding-x-xxlarge'>
-              {areEmbeddedStepsShown ? (
-                <div className={`flex shrink-0 flex-col gap-large ${stepsPaddingBottomClass}`}>
-                  <ModerationFeedbackAlert universeId={universeId} />
-                  <QuestionnaireSectionSteps
-                    navigation={{ steps, activeStepIndex, goToStep: handleStepClick }}
-                    isKeyboardNavigable
-                  />
-                  <div className='flex flex-col min-width-0'>
-                    <QuestionnaireStepFailureProvider value={stepFailureContext}>
-                      {stepContent}
-                    </QuestionnaireStepFailureProvider>
+              className={EMBEDDED_SCROLL_BODY_CLASS_NAME}>
+              <QuestionnaireStepFailureProvider value={stepFailureContext}>
+                {/* Grows so a step's failure centers in the space under the stepper. */}
+                {areEmbeddedStepsShown ? (
+                  <div
+                    className={`flex grow shrink-0 flex-col gap-large ${stepsPaddingBottomClass}`}>
+                    <ModerationFeedbackAlert universeId={universeId} />
+                    <QuestionnaireSectionSteps
+                      navigation={{ steps, activeStepIndex, goToStep: handleStepClick }}
+                      isKeyboardNavigable
+                    />
+                    <div className='flex grow flex-col min-width-0'>{displayedStepContent}</div>
                   </div>
-                </div>
-              ) : (
-                <StepLoadFallback
-                  isLoading={
-                    !hasEmbeddedLoadFailure || isQuestionnaireIdFetching || isQuestionnaireFetching
-                  }
-                  onRetry={handleRetryLoad}
-                  onBack={onBackFromFirstStep ?? onCancel}
-                  onCancel={onCancel}
-                  actionBarContainer={actionBarContainer}
-                />
-              )}
+                ) : (
+                  <StepLoadFallback
+                    hasFailed={hasEmbeddedLoadFailure}
+                    isRetrying={isQuestionnaireIdFetching || isQuestionnaireFetching}
+                    failureReason='questionnaireLoad'
+                    onRetry={handleRetryLoad}
+                    onCancel={onCancel}
+                    skeleton={<QuestionnaireStepsSkeleton />}
+                    loadingFooter={{ onBack: onBackFromFirstStep ?? onCancel }}
+                    actionBarContainer={actionBarContainer}
+                  />
+                )}
+              </QuestionnaireStepFailureProvider>
             </div>
             {isEmbeddedGuidanceAvailable && (
               <div className='absolute bottom-[var(--gap-medium)] right-[0px] [.studio-webview_&]:right-[var(--padding-xxlarge)]'>
@@ -666,9 +771,18 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
             robloxGuidance={robloxGuidance}
             showViolationWarning={showViolationWarning}
             onDismissWarning={handleDismissWarning}
+            helpInfo={guidanceDetail?.helpInfo ?? null}
+            helpInfoKey={guidanceDetail?.key}
+            onBack={robloxGuidance || showViolationWarning ? handleGuidanceDetailBack : undefined}
           />
         )}
       </div>
+    );
+    // View details opens in the panel; phone-width creator hub keeps the help dialog.
+    return (
+      <QuestionnaireHelpInfoProvider value={isMobile ? null : openGuidanceDetail}>
+        {embeddedLayout}
+      </QuestionnaireHelpInfoProvider>
     );
   }
 
@@ -689,6 +803,18 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
     <div ref={wrapperRef} className='flex flex-col'>
       <div className='flex gap-xlarge fill' style={{ alignItems: 'flex-start' }}>
         <div className='flex flex-col gap-xlarge min-width-[0px] fill'>
+          {isEditingProposedQuestionnaire && proposedSubmissionDate && (
+            <Alert
+              severity='Info'
+              variant='Feedback'
+              hasCloseAffordance={false}
+              primaryActionLabel={translate('Action.ResetAnswers')}
+              onPrimaryAction={handleResetProposedQuestionnaire}>
+              {translate('Description.IarcQuestionnaireProposedDate', {
+                date: formattedProposedSubmissionDate,
+              })}
+            </Alert>
+          )}
           <div
             className='sticky top-[0px] padding-y-medium bg-surface-0 clip'
             style={{ zIndex: 10 }}>
@@ -701,7 +827,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
             />
           </div>
 
-          {stepContent}
+          {displayedStepContent}
         </div>
 
         {pageGuidance}

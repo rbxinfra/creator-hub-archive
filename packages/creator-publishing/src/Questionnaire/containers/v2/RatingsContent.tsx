@@ -35,12 +35,14 @@ import AvailabilityByLocationTable, {
 import IarcRatingsTable from './IarcRatingsTable';
 import IarcSummaryTable from './IarcSummaryTable';
 
-export type BadgeStatus = 'NotStarted' | 'Assigned' | 'Pending' | 'Rejected';
+export type BadgeStatus = 'NotStarted' | 'Assigned' | 'Pending' | 'Rejected' | 'Suggested';
 
 export interface RatingsContentProps {
   ratingsStatus: BadgeStatus;
   enableProposedIarcQuestionnaire?: boolean;
   hasProposedSubmission?: boolean;
+  hasAcceptedProposedQuestionnaire?: boolean;
+  isAcceptingProposedQuestionnaire?: boolean;
   isDetailedGuidelinesLoading?: boolean;
   isProposedPreviewLoading?: boolean;
   detailedGuidelines?: GetDetailedGuidelinesResponseV2;
@@ -64,6 +66,8 @@ const getBadgeVariant = (status: BadgeStatus): 'Alert' | 'Success' | 'Warning' |
       return 'Alert';
     case 'NotStarted':
       return 'Neutral';
+    case 'Suggested':
+      return 'Neutral';
     default:
       return 'Neutral';
   }
@@ -73,6 +77,8 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
   ratingsStatus,
   enableProposedIarcQuestionnaire = false,
   hasProposedSubmission = false,
+  hasAcceptedProposedQuestionnaire = false,
+  isAcceptingProposedQuestionnaire = false,
   isDetailedGuidelinesLoading = false,
   isProposedPreviewLoading = false,
   detailedGuidelines,
@@ -118,13 +124,17 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
   );
 
   // UCS-2672: publishStatusListData can stay 'assigned' after a game loses its IARC rating.
-  // Only show 'Assigned' when there are actual rating entries; preserve Pending/Rejected from parent.
-  const iarcBadgeStatus: BadgeStatus =
-    ratingEntries.length > 0
-      ? 'Assigned'
-      : ratingsStatus === 'Assigned'
-        ? 'NotStarted'
-        : ratingsStatus;
+  // Only show 'Assigned' when there are actual rating entries. A pending publish shows Pending
+  // over the ratings it will replace; Rejected is preserved from parent.
+  const iarcBadgeStatus: BadgeStatus = hasProposedSubmission
+    ? 'Suggested'
+    : ratingsStatus === 'Pending'
+      ? 'Pending'
+      : ratingEntries.length > 0
+        ? 'Assigned'
+        : ratingsStatus === 'Assigned'
+          ? 'NotStarted'
+          : ratingsStatus;
 
   // UCS-2673: nonCompliantRegionStatus is derived from IARC publish status, which is empty for
   // games that only have a Roblox maturity label. Use actual restrictedCountries data instead.
@@ -152,11 +162,14 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
   const detailedRestrictedCountries = detailedGuidelines?.restrictedCountries ?? [];
   const restrictionsBadgeStatus: BadgeStatus =
     detailedRestrictedCountries.length > 0 ? 'Assigned' : ratingsStatus;
+  const getIarcBadgeLabel = (status: BadgeStatus) => translate(`Label.${status}`);
   const isU18 = !isOverEighteenQuestionnaire;
-
+  // The U18 banners contain text about waiting for moderator answers, which doesn't apply when accepting
+  // mod answers
+  const hideU18Banners = hasAcceptedProposedQuestionnaire || isAcceptingProposedQuestionnaire;
   return (
     <div className='flex flex-col gap-medium'>
-      {isU18 && ratingEntries.length === 0 && (
+      {isU18 && ratingEntries.length === 0 && !hideU18Banners && (
         <ContextBanner
           description={translateWithNamespace(
             TranslationNamespace.DeveloperQuestionnaire,
@@ -164,9 +177,13 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
           )}
         />
       )}
-      <Accordion size='Large' isContained className='gap-medium'>
+      <Accordion
+        size='Large'
+        isContained
+        className='gap-medium'
+        hasDivider={enableProposedIarcQuestionnaire}>
         {enableProposedIarcQuestionnaire ? (
-          <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
+          <AccordionItem defaultOpen>
             <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
               <span className='flex items-center justify-between gap-medium width-full'>
                 <span className='text-heading-small content-emphasis'>
@@ -236,18 +253,18 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
             </AccordionItemContent>
           </AccordionItem>
         )}
-        <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
+        <AccordionItem
+          defaultOpen={enableProposedIarcQuestionnaire}
+          className={!enableProposedIarcQuestionnaire ? ACCORDION_DIVIDER_CLASS_NAME : undefined}>
           <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
             <span className='flex items-center justify-between gap-medium width-full'>
               <span className='text-heading-small content-emphasis'>
                 {translate('Title.MoreContentRatings')}
               </span>
-              {!hasProposedSubmission && (
-                <Badge
-                  label={translate(`Label.${iarcBadgeStatus}`)}
-                  variant={getBadgeVariant(iarcBadgeStatus)}
-                />
-              )}
+              <Badge
+                label={getIarcBadgeLabel(iarcBadgeStatus)}
+                variant={getBadgeVariant(iarcBadgeStatus)}
+              />
             </span>
           </AccordionItemTrigger>
           <AccordionItemContent className='padding-x-medium'>
@@ -256,7 +273,7 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                 {translate('Description.MoreContentRatings')}
               </span>
               {ratingsStatus === 'Pending' &&
-                (isU18 ? (
+                (isU18 && !hideU18Banners ? (
                   <ContextBanner
                     description={translateWithNamespace(
                       TranslationNamespace.DeveloperQuestionnaire,
@@ -278,7 +295,7 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
         </AccordionItem>
         {enableProposedIarcQuestionnaire ? (
           restrictedCountryRows.length > 0 && (
-            <AccordionItem className={ACCORDION_DIVIDER_CLASS_NAME}>
+            <AccordionItem defaultOpen>
               <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
                 <span className='flex items-center justify-between gap-medium width-full'>
                   <span className='text-heading-small content-emphasis'>

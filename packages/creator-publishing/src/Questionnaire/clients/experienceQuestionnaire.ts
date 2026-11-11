@@ -92,6 +92,7 @@ export type {
   GetActiveAdditionalResponseResponse,
   GetAdditionalQuestionnaireResponse,
   GetLatestAdditionalSubmissionResponse,
+  ModeratorAssistanceResponse,
   PreviewSubmissionsResponse,
   Question as QuestionV2,
   Questionnaire as QuestionnaireV2,

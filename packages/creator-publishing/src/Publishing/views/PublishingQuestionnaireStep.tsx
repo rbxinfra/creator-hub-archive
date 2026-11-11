@@ -9,12 +9,14 @@ import { usePublishingData } from '../contexts/PublishingDataContext';
 
 type TPublishingQuestionnaireStepProps = Pick<
   TPublishingQuestionnaireProps,
-  'variant' | 'onBusyChange'
+  'variant' | 'onBusyChange' | 'onHeadingChange' | 'onGuidancePanelOpenChange'
 >;
 
 const PublishingQuestionnaireStep: FunctionComponent<TPublishingQuestionnaireStepProps> = ({
   variant,
   onBusyChange,
+  onHeadingChange,
+  onGuidancePanelOpenChange,
 }) => {
   const { universeId, experience } = usePublishingData();
   const { actions, configuration, host, platform } = usePublishing();
@@ -46,6 +48,8 @@ const PublishingQuestionnaireStep: FunctionComponent<TPublishingQuestionnaireSte
         submitAction: configuration.questionnairePurpose === 'rating' ? 'Submit' : 'Publish',
         variant,
         onBusyChange,
+        onHeadingChange,
+        onGuidancePanelOpenChange,
         gameDetails,
       })}
     </>

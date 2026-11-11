@@ -351,20 +351,6 @@ export function getIsRentableType(
   return false;
 }
 
-const CLASSIC_ITEM_TYPE_LABEL_KEYS: Readonly<Record<string, string>> = {
-  [Asset.TShirt]: 'Label.ClassicTShirts',
-  [Asset.Shirt]: 'Label.ClassicShirts',
-  [Asset.Pants]: 'Label.ClassicPants',
-};
-
-export function itemTypeStringToLabelKey(itemType: string): string {
-  const labelKey = CLASSIC_ITEM_TYPE_LABEL_KEYS[itemType];
-  if (labelKey !== undefined) {
-    return labelKey;
-  }
-  return `Label.${itemType}`;
-}
-
 /**
  * Returns the Taxonomy namespace translation key for a given canonical name
  * (e.g. "T-Shirt" -> "Label.TaxonomyTShirt"). Strips non-alphanumeric characters.

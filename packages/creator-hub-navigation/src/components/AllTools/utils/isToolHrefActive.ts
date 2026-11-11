@@ -42,7 +42,7 @@ const getHrefSpecificity = (href: string): { pathLength: number; queryCount: num
  * Query params on the href must all be present on the current path. A bare
  * pathname (no query) does not match when the current path has query params on
  * the same pathname — so Experiences (`/dashboard/creations`) stays unselected
- * while Avatar Items (`?activeTab=HairAccessory`) is selected.
+ * while Avatar Items (`?activeTab=AvatarItems`) is selected.
  */
 const isToolHrefActive = (href: string, asPath: string): boolean => {
   try {

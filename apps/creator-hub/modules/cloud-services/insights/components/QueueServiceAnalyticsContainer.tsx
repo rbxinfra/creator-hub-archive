@@ -1,6 +1,8 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
+import { useMemo } from 'react';
 import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import { withTranslation } from '@rbx/intl';
+import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
@@ -13,11 +15,12 @@ import { CreatorAnalyticsPageMode } from '@modules/experience-analytics-shared/t
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CLOUD_SERVICES_METRIC_RETENTION_DAYS } from '../constants/cloudServicesDateRange';
+import type { QueueServiceDashboardFilters } from './queueServiceChartConfigs';
 import {
-  chartConfigQueueServiceBytes,
-  controlledSubcontextConfigQueueServiceConsumerLag,
-  controlledSubcontextConfigQueueServiceDeliveryFailures,
-  controlledSubcontextConfigQueueServiceRequests,
+  getBytesChartConfig,
+  getConsumerLagChartConfig,
+  getDeliveryFailuresChartConfig,
+  getRequestsSubcontextConfig,
 } from './queueServiceChartConfigs';
 
 const queueServiceTimeRangeOptions = {
@@ -48,7 +51,10 @@ const queueServiceSurfaceAnnotationOptions = {
   showAnnotationsControl: false,
 } as const satisfies AnalyticsPageConfigAnnotationOptions;
 
-const queueServicePageConfig = {
+const getQueueServicePageConfig = (
+  filters: QueueServiceDashboardFilters,
+  filterBar: ReactNode,
+): CreatorAnalyticsUntabbedPageConfig => ({
   mode: CreatorAnalyticsPageMode.Untabbed,
   debugPageName: 'QueueService',
   docLinks: [],
@@ -78,25 +84,47 @@ const queueServicePageConfig = {
   filterDimensions: [],
   defaultFilters: [],
   breakdownDimensions: [],
+  preControlCharts: filterBar
+    ? [
+        {
+          type: AnalyticsComponentType.NonGeneric,
+          metrics: [],
+          renderer: { type: 'isolated', render: () => filterBar },
+        },
+      ]
+    : [],
   body: [
     {
       type: RAQIV2SpecialLayoutType.FullWidthLayout,
-      items: [controlledSubcontextConfigQueueServiceRequests, chartConfigQueueServiceBytes],
+      items: [getRequestsSubcontextConfig(filters), getBytesChartConfig(filters)],
     },
     {
       type: RAQIV2SpecialLayoutType.TwoPerRowLayout,
       stackOnCompact: true,
-      items: [
-        controlledSubcontextConfigQueueServiceDeliveryFailures,
-        controlledSubcontextConfigQueueServiceConsumerLag,
-      ],
+      items: [getDeliveryFailuresChartConfig(filters), getConsumerLagChartConfig(filters)],
     },
   ],
   hideHeroDivider: false,
-} as const satisfies CreatorAnalyticsUntabbedPageConfig;
+});
 
-const QueueServiceAnalyticsContainer: FunctionComponent = () => {
-  return <CreatorAnalyticsLayout config={queueServicePageConfig} />;
+type QueueServiceAnalyticsContainerProps = {
+  filters?: QueueServiceDashboardFilters;
+  /** Page-wide filter controls rendered above the date range controls. */
+  filterBar?: ReactNode;
+};
+
+const NO_FILTERS: QueueServiceDashboardFilters = {};
+
+const QueueServiceAnalyticsContainer: FunctionComponent<QueueServiceAnalyticsContainerProps> = ({
+  filters = NO_FILTERS,
+  filterBar,
+}) => {
+  const { queueName, consumerGroup } = filters;
+  const config = useMemo(
+    () => getQueueServicePageConfig({ queueName, consumerGroup }, filterBar),
+    [consumerGroup, filterBar, queueName],
+  );
+  return <CreatorAnalyticsLayout config={config} />;
 };
 
 export default withTranslation(QueueServiceAnalyticsContainer, [

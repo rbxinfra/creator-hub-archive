@@ -3,8 +3,8 @@ import { useCallback, useState, useEffect, useMemo, type PropsWithChildren } fro
 import Router, { useRouter } from 'next/router';
 import type { SubmitHandler, FormState } from 'react-hook-form';
 import { useForm, useFieldArray } from 'react-hook-form';
-import type { EventMedia, VirtualEventResponse } from '@rbx/client-virtual-events-api/v1';
-import { EventStatus, EventVisibility, FeaturingStatus } from '@rbx/client-virtual-events-api/v1';
+import type { GameEventResponse, ThumbnailResponse } from '@rbx/client-virtual-events-api/v1';
+import { EventVisibility, FeaturingStatus } from '@rbx/client-virtual-events-api/v1';
 import { useTranslation } from '@rbx/intl';
 import {
   FormHelperText,
@@ -16,7 +16,6 @@ import {
   useMediaQuery,
   Link,
 } from '@rbx/ui';
-import type { VirtualEventDetails } from '@modules/clients/virtualEvents';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
@@ -28,7 +27,6 @@ import {
   getEventDetailsUrl,
   getEventTabFromTiming,
   maybeAppendGroupIdToUrl,
-  statusToVisibility,
 } from '../../utils/eventUtils';
 import ConfigureEventButtonGroup from './ConfigureEventButtonGroup';
 import useConfigureEventFormStyles from './ConfigureEventFormV2.styles';
@@ -46,7 +44,7 @@ import { CreateEventFormDefaultValues } from './types';
 
 export type ConfigureEventFormProps = {
   universeId: number;
-  initialEventDetails?: VirtualEventDetails;
+  initialEventDetails?: GameEventResponse;
   onSaveOrPublish: (
     data: CreateEventFormType,
     formState: FormState<CreateEventFormType>,
@@ -55,7 +53,7 @@ export type ConfigureEventFormProps = {
   correlationId?: string;
 };
 
-function parseThumbnailData(medias: EventMedia[]): EventThumbnail[] {
+function parseThumbnailData(medias: ThumbnailResponse[]): EventThumbnail[] {
   const thumbnails: EventThumbnail[] = [];
   medias.forEach((media) => {
     if (media.rank !== null && media.rank !== undefined && media.mediaId) {
@@ -67,7 +65,7 @@ function parseThumbnailData(medias: EventMedia[]): EventThumbnail[] {
 
 function mergeFormValues(
   defaultValues: CreateEventFormType,
-  initialEventDetails: VirtualEventResponse | undefined,
+  initialEventDetails: GameEventResponse | undefined,
   correlationId: string | undefined,
   rootPlaceId: number,
 ): CreateEventFormType {
@@ -91,17 +89,15 @@ function mergeFormValues(
   if (initialEventDetails.placeId) {
     initialValues.placeId = initialEventDetails.placeId;
   }
-  if (initialEventDetails.eventTime) {
-    initialValues.startTime =
-      initialEventDetails.eventTime.startUtc ?? CreateEventFormDefaultValues.startTime;
-    initialValues.endTime =
-      initialEventDetails.eventTime.endUtc ?? CreateEventFormDefaultValues.endTime;
+  if (initialEventDetails.startTime) {
+    initialValues.startTime = initialEventDetails.startTime;
   }
-  if (initialEventDetails.eventCategories) {
-    const primaryCategory = initialEventDetails.eventCategories.find(
-      (category) => category.rank === 0,
-    );
-    const secondaryCategory = initialEventDetails.eventCategories.find(
+  if (initialEventDetails.endTime) {
+    initialValues.endTime = initialEventDetails.endTime;
+  }
+  if (initialEventDetails.categories) {
+    const primaryCategory = initialEventDetails.categories.find((category) => category.rank === 0);
+    const secondaryCategory = initialEventDetails.categories.find(
       (category) => category.rank === 1,
     );
 
@@ -115,9 +111,8 @@ function mergeFormValues(
   if (initialEventDetails.thumbnails) {
     initialValues.thumbnails = parseThumbnailData(initialEventDetails.thumbnails);
   }
-  if (initialEventDetails.eventStatus) {
-    // TODO: (rachel.anderson, ARKS-1441): Add check directly to visibility when available
-    initialValues.visibility = statusToVisibility(initialEventDetails.eventStatus);
+  if (initialEventDetails.visibility) {
+    initialValues.visibility = initialEventDetails.visibility;
   }
   if (initialEventDetails.featuringStatus) {
     initialValues.featuringOptInStatus =
@@ -179,15 +174,16 @@ const ConfigureEventFormV2: FunctionComponent<PropsWithChildren<ConfigureEventFo
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
 
   const isPublished = useMemo(
-    () => initialEventDetails?.eventStatus === EventStatus.Active,
-    [initialEventDetails?.eventStatus],
+    () => initialEventDetails?.visibility === EventVisibility.Public,
+    [initialEventDetails?.visibility],
   );
 
   const [mountTime] = useState(Date.now);
-  const isRunning =
+  const isRunning = Boolean(
     isPublished &&
-    initialEventDetails?.eventTime?.startUtc &&
-    initialEventDetails?.eventTime?.startUtc.getTime() <= mountTime;
+    initialEventDetails?.startTime &&
+    initialEventDetails.startTime.getTime() <= mountTime,
+  );
 
   useEffect(() => {
     if (universeId) {
@@ -467,7 +463,7 @@ const ConfigureEventFormV2: FunctionComponent<PropsWithChildren<ConfigureEventFo
         </>
         <EventFeaturingFields
           formState={formState}
-          initialStartTime={initialEventDetails?.eventTime?.startUtc}
+          initialStartTime={initialEventDetails?.startTime ?? undefined}
           control={control}
           getValues={getValues}
           setValue={setValue}

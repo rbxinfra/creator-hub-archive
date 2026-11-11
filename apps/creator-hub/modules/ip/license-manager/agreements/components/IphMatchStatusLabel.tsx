@@ -3,12 +3,12 @@ import React from 'react';
 import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { AccessTimeIcon, InfoOutlinedIcon, Skeleton, TableCell, Typography } from '@rbx/ui';
-import type { variants } from '../../../components/StatusLabel';
 import StatusLabel from '../../../components/StatusLabel';
 import type {
   AgreementStatusBatchItemError,
   AgreementStatusesById,
 } from '../hooks/useAgreementStatusesByIdsQuery';
+import { getMatchStatusPresentation } from '../utils/matchStatusPresentation';
 
 export interface AgreementStatusesColumnProps {
   statusByAgreementId: AgreementStatusesById | undefined;
@@ -16,65 +16,6 @@ export interface AgreementStatusesColumnProps {
   isPending: boolean;
   isError: boolean;
 }
-
-interface content {
-  icon: ReactElement | undefined;
-  variant: variants | undefined;
-  text: string;
-}
-
-const noOfferSentContent: content = {
-  icon: <InfoOutlinedIcon fontSize='inherit' />,
-  variant: undefined,
-  text: 'Label.NoOfferSent',
-};
-const unknownContent: content = {
-  icon: <InfoOutlinedIcon fontSize='inherit' />,
-  variant: undefined,
-  text: 'Label.Unknown',
-};
-const errorContent: content = {
-  icon: <InfoOutlinedIcon fontSize='inherit' />,
-  variant: 'error',
-  text: 'Label.ErrorFetchingStatus',
-};
-const conditionalOfferContent: content = {
-  icon: <AccessTimeIcon fontSize='inherit' />,
-  variant: 'warning',
-  text: 'Label.ConditionalOffer',
-};
-
-const statusToContent: { [key in AgreementStatus]: content } = {
-  Disputed: {
-    icon: <AccessTimeIcon fontSize='inherit' />,
-    variant: 'error',
-    text: 'Label.Disputed',
-  },
-  Inquired: {
-    icon: <InfoOutlinedIcon fontSize='inherit' />,
-    variant: 'warning',
-    text: 'Label.CreatorRequested',
-  },
-  Accepted: {
-    icon: <InfoOutlinedIcon fontSize='inherit' />,
-    variant: 'success',
-    text: 'Label.Accepted',
-  },
-  // The following statuses should default to "No offer sent"
-  Archived: noOfferSentContent,
-  Cancelled: noOfferSentContent,
-  Expired: noOfferSentContent,
-  Terminated: noOfferSentContent,
-  Unsuccessful: noOfferSentContent,
-  // The following statuses should not appear in the returned response when ListIndexedAgreementCandidatesByAccount is called
-  Active: unknownContent,
-  Invalid: unknownContent,
-  None: unknownContent,
-  Pending: unknownContent,
-  ConditionalOffer: conditionalOfferContent,
-  // TODO - aquach/anagajaran - Handle draft visual treatment
-  Draft: unknownContent,
-};
 
 export interface MatchStatusLabelProps {
   status: AgreementStatus | undefined;
@@ -86,20 +27,19 @@ export interface MatchStatusLabelProps {
 /** Chip-style status used in the matches table and match details drawer (single source of truth). */
 const MatchStatusLabel: React.FC<MatchStatusLabelProps> = ({ status, isError, pill }) => {
   const { translate } = useTranslation();
-
-  let content = noOfferSentContent;
-  if (isError) {
-    content = errorContent;
-  }
-  if (status) {
-    content = statusToContent[status];
-  }
+  const presentation = getMatchStatusPresentation(status, isError);
+  const icon: ReactElement =
+    presentation.icon === 'time' ? (
+      <AccessTimeIcon fontSize='inherit' />
+    ) : (
+      <InfoOutlinedIcon fontSize='inherit' />
+    );
 
   return (
     <StatusLabel
-      icon={content.icon}
-      text={translate(content.text)}
-      variant={content.variant}
+      icon={icon}
+      text={translate(presentation.translationKey)}
+      variant={presentation.tone === 'default' ? undefined : presentation.tone}
       pill={pill}
     />
   );

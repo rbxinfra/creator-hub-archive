@@ -12,6 +12,7 @@ import {
   isAllAssetTypesActiveTab,
   isAvatarLooksActiveTab,
   isRecentsActiveTab,
+  isTaxonomyActiveTab,
   parseTaxonomyActiveTab,
 } from '../utils/taxonomyRoutingUtils';
 import useTaxonomyCategories from './useTaxonomyCategories';
@@ -33,6 +34,9 @@ export interface TaxonomySelectionState {
    */
   selection?: AvatarItemDropdown;
   isLoading: boolean;
+  /** The category tree failed to load, retry included. */
+  isError: boolean;
+  refetch: () => unknown;
 }
 
 /**
@@ -44,11 +48,12 @@ export interface TaxonomySelectionState {
  */
 const useTaxonomySelection = (enabled: boolean): TaxonomySelectionState => {
   const [{ activeTab, filterIndex }] = useQueryParams(['activeTab', 'filterIndex']);
-  const { l1Options, categories, isLoading } = useTaxonomyCategories(enabled);
+  const { l1Options, categories, isLoading, isError, refetch } = useTaxonomyCategories(enabled);
 
   // All Asset Types, Recents and Avatars sit in the taxonomy namespace but are not categories, so
-  // none of them has an active L1.
+  // none of them has an active L1, and neither does a tab outside the namespace (Showcases).
   const activeL1Key =
+    !isTaxonomyActiveTab(activeTab) ||
     isAllAssetTypesActiveTab(activeTab) ||
     isRecentsActiveTab(activeTab) ||
     isAvatarLooksActiveTab(activeTab)
@@ -84,6 +89,8 @@ const useTaxonomySelection = (enabled: boolean): TaxonomySelectionState => {
     filterIndex: resolvedFilterIndex,
     selection,
     isLoading,
+    isError,
+    refetch,
   };
 };
 

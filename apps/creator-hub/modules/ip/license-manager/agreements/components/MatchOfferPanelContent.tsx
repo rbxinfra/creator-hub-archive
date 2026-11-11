@@ -3,8 +3,6 @@ import { useForm, Controller, type FieldErrors, type RegisterOptions } from 'rea
 import {
   AgreementCandidateType,
   AgreementCandidatePromotionType,
-  LicenseDurationType,
-  LicenseModerationStatus,
   LicenseType,
   ModerationStatus,
   type AgreementCandidateResponse,
@@ -54,7 +52,8 @@ import {
   usePromoteAgreementCandidateMutation,
 } from '../hooks/agreements';
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
-import { foundationRadioLabel } from './foundationRadioLabel';
+import { foundationRadioLabel } from '../utils/foundationRadioLabel';
+import getEligibleAgreementCandidateLicenses from '../utils/getEligibleAgreementCandidateLicenses';
 import LicenseSelect from './LicenseSelect';
 import MatchPanelLayout from './MatchPanelLayout';
 
@@ -321,17 +320,7 @@ const MatchOfferPanelContent = ({
   const selectedOfferType = watch('offerType');
   const eligibleLicenses = useMemo(
     () =>
-      licensesReq.data?.filter(
-        (license) =>
-          (license.licenseType ?? LicenseType.FullExperience) ===
-            configuration.applicableLicenseType &&
-          !license.archived &&
-          (!license.moderationStatus ||
-            license.moderationStatus === LicenseModerationStatus.Approved) &&
-          (!license.licenseDuration?.durationType ||
-            license.licenseDuration.durationType !== LicenseDurationType.TimeLimited),
-        [],
-      ),
+      getEligibleAgreementCandidateLicenses(licensesReq.data, configuration.applicableLicenseType),
     [configuration.applicableLicenseType, licensesReq.data],
   );
   const licenses = useMemo(

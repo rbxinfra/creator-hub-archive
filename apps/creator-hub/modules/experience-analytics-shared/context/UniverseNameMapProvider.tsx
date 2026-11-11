@@ -52,18 +52,23 @@ export const UniverseNameMapProvider: FunctionComponent<React.PropsWithChildren>
     toKey: universeIdToKey,
   });
 
-  const addUniverseIds = useCallback(
-    (ids: number[]) => {
-      const newIds = ids.filter((id) => id > 0 && !universeIds.has(id));
-      if (!newIds.length) {
-        return;
+  const addUniverseIds = useCallback((ids: number[]) => {
+    if (!ids.length) {
+      return;
+    }
+    setUniverseIds((prev) => {
+      let next = prev;
+      for (const id of ids) {
+        if (id > 0 && !next.has(id)) {
+          if (next === prev) {
+            next = new Set(prev);
+          }
+          next.add(id);
+        }
       }
-      const result = new Set(universeIds);
-      newIds.forEach((id) => result.add(id));
-      setUniverseIds(result);
-    },
-    [universeIds, setUniverseIds],
-  );
+      return next;
+    });
+  }, []);
 
   const context = useMemo(() => {
     return {

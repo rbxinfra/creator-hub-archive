@@ -130,7 +130,6 @@ const statusToContent: { [key in AgreementStatus]: content } = {
     text: 'Label.ConditionalOffer',
     textWithDate: undefined,
   },
-  // TODO - aquach/anagajaran - Handle draft visual treatment
   Draft: {
     icon: undefined,
     variant: undefined,
@@ -181,22 +180,12 @@ const IphAgreementStatusLabel: React.FC<Props> = ({ agreement, isCompact = false
     }
   }
 
-  if (status === AgreementStatus.Active) {
-    if (
-      agreement.activeChangeRequest?.changeRequestSubstatusType ===
+  if (
+    status === AgreementStatus.Active &&
+    agreement.activeChangeRequest?.changeRequestSubstatusType ===
       ChangeRequestSubstatusType.IphActionRequired
-    ) {
-      // Handles agreement table
-      content = changeRequestRequiresActionContent;
-    }
-    if ('activityLog' in agreement && agreement.activityLog?.[0]) {
-      // TODO - GTCM-92 - aquach - Clean up agreement.activityLog in favor of agreement.activeChangeRequest
-      // Handles details page
-      const { transition } = agreement.activityLog[0];
-      if (transition === AgreementTransition.CompleteChangeRequest) {
-        content = changeRequestRequiresActionContent;
-      }
-    }
+  ) {
+    content = changeRequestRequiresActionContent;
   }
 
   let text = translate(content.text);

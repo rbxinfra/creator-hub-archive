@@ -1,8 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { getAuthenticatedUserQueryOptions } from '../../queries/usersQueries';
 import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../constants/questionnaireConstants';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
 import type { ValidatedAnswer } from '../interfaces/types';
 import { useSaveAnswers } from '../utils/queries';
+import { storeUnsavedAnswers, type UnsavedAnswersKey } from '../utils/unsavedAnswersStorage';
 import useQuestionnaireToast from './useQuestionnaireToast';
 import useSerializedSave from './useSerializedSave';
 
@@ -12,6 +15,7 @@ interface UseStepAnswerSaveOptions {
   pendingAnswers: ValidatedAnswer[];
   isEmbedded: boolean;
   onBusyChange?: (isBusy: boolean) => void;
+  mutationOptions?: Parameters<typeof useSaveAnswers>[1];
 }
 
 const useStepAnswerSave = ({
@@ -20,11 +24,27 @@ const useStepAnswerSave = ({
   pendingAnswers,
   isEmbedded,
   onBusyChange,
+  mutationOptions,
 }: UseStepAnswerSaveOptions) => {
   const { showToastUserError } = useQuestionnaireToast();
-  const { mutateAsync: saveAnswers } = useSaveAnswers(universeId);
+  const { mutateAsync: saveAnswers } = useSaveAnswers(universeId, mutationOptions);
   const [isAutosaving, setIsAutosaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | 'failed' | null>(null);
+  // The answers last known to be on the server, which a kept unsaved copy builds on.
+  const serverAnswersRef = useRef<ValidatedAnswer[]>([]);
+  // Kept answers are per creator; switching accounts reloads, so the lookup never goes stale.
+  const { data: authenticatedUser, isPending: isUserPending } = useQuery({
+    ...getAuthenticatedUserQueryOptions(),
+    enabled: isEmbedded,
+    staleTime: Infinity,
+  });
+  const userId = authenticatedUser?.id;
+  // `null` keeps nothing, e.g. when the creator couldn't be looked up.
+  const unsavedAnswersKey = useMemo<UnsavedAnswersKey | null>(
+    () =>
+      userId === undefined || !questionnaireId ? null : { userId, universeId, questionnaireId },
+    [questionnaireId, universeId, userId],
+  );
 
   const persistAnswers = useCallback(
     async (answers: ValidatedAnswer[]): Promise<boolean> => {
@@ -40,11 +60,14 @@ const useStepAnswerSave = ({
         await saveAnswers({ questionnaireId, answers });
         return true;
       } catch (e) {
-        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
+        // The embedded footer shows the failure with a retry instead.
+        if (!isEmbedded) {
+          networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
+        }
         return false;
       }
     },
-    [questionnaireId, showToastUserError, saveAnswers],
+    [isEmbedded, questionnaireId, showToastUserError, saveAnswers],
   );
   const handleAutosavingChange = useCallback(
     (isBusy: boolean) => {
@@ -57,10 +80,19 @@ const useStepAnswerSave = ({
   const persistQueuedAnswers = useCallback(
     async (answers: ValidatedAnswer[]): Promise<boolean> => {
       const didSave = await persistAnswers(answers);
-      setSaveStatus(didSave ? 'saved' : 'unsaved');
+      setSaveStatus(didSave ? 'saved' : 'failed');
+      if (didSave) {
+        serverAnswersRef.current = answers;
+      }
+      if (unsavedAnswersKey) {
+        storeUnsavedAnswers(
+          unsavedAnswersKey,
+          didSave ? null : { answers, serverAnswers: serverAnswersRef.current },
+        );
+      }
       return didSave;
     },
-    [persistAnswers],
+    [persistAnswers, unsavedAnswersKey],
   );
   const enqueueSave = useSerializedSave(persistQueuedAnswers, handleAutosavingChange);
 
@@ -83,7 +115,15 @@ const useStepAnswerSave = ({
     [enqueueSave, handleAutosavingChange, isEmbedded, pendingAnswers, persistAnswers],
   );
 
-  return { handleSave, isAutosaving, saveStatus, setSaveStatus };
+  return {
+    handleSave,
+    isAutosaving,
+    saveStatus,
+    setSaveStatus,
+    serverAnswersRef,
+    unsavedAnswersKey,
+    isUnsavedAnswersKeyPending: isEmbedded && isUserPending,
+  };
 };
 
 export default useStepAnswerSave;

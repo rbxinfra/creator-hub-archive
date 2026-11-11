@@ -113,7 +113,13 @@ const QuestionnaireCheckbox: FunctionComponent<
         <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
           {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
         </QuestionLabel>
-        <div className='flex flex-col gap-small margin-top-small'>
+        {/* Studio V2: 12px to and between the options, as radios. */}
+        <div
+          className={
+            useStudioV2Layout
+              ? 'flex flex-col gap-medium margin-top-[var(--gap-medium)]'
+              : 'flex flex-col gap-small margin-top-small'
+          }>
           {question.options.map((option) => (
             <div key={option.id}>
               <FoundationCheckbox

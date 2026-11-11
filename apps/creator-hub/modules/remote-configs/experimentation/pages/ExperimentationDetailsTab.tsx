@@ -35,7 +35,7 @@ import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
+import { formatUtcDate } from '@modules/miscellaneous/utils/dateUtils';
 import {
   ExperimentProductType,
   ExperimentState,
@@ -45,6 +45,7 @@ import Section from '../../components/Section';
 import TargetingCriteriaChips from '../../components/TargetingCriteriaChips';
 import {
   getExperimentRunningDays,
+  getExperimentStartedTime,
   getExperimentTargetingConfigKey,
   hasExperimentStarted,
 } from '../../utils/experimentProperties';
@@ -58,6 +59,7 @@ import { detailsTabRules, evaluateBannerRules } from '../banners/bannerRules';
 import BannerStack from '../banners/BannerStack';
 import useResultsBannerFacts from '../banners/useResultsBannerFacts';
 import ExperimentCustomMetricsCard from '../components/ExperimentCustomMetricsCard';
+import ExperimentStartedTime from '../components/ExperimentStartedTime';
 import VariantTableForMatchmaking from '../components/VariantTableForMatchmaking';
 import VariantsTable from '../configs/VariantsTable';
 import useBaselinePublishedConfigEntry from '../hooks/useBaselinePublishedConfigEntry';
@@ -73,6 +75,7 @@ type ExperimentationDetailsTabProps = {
 type ExperimentDetailCard = {
   label: React.ComponentProps<typeof GenericSummaryCard>['label'];
   value: React.ComponentProps<typeof GenericSummaryCard>['value'];
+  caption?: React.ComponentProps<typeof GenericSummaryCard>['caption'];
 } & GenericChartState;
 
 const totalEnrollmentCardConfig = {
@@ -191,6 +194,11 @@ const detailCardInfo: Record<
       experiment?: ValidExperiment;
       locale: Locale;
     }) => ExperimentDetailCard['value'];
+    getCaption?: ({
+      experiment,
+    }: {
+      experiment?: ValidExperiment;
+    }) => ExperimentDetailCard['caption'];
     allowedExperimentTypes: ExperimentProductType[];
   }
 > = {
@@ -224,6 +232,7 @@ const detailCardInfo: Record<
       'Label.StartDate',
       TranslationNamespace.UniverseConfigAndExperimentation,
     ),
+    // The UTC day, matching the UTC start time under it. Results are grouped by UTC day.
     getValue: ({ experiment, locale }) => {
       if (!experiment) {
         return 'N/A';
@@ -231,11 +240,11 @@ const detailCardInfo: Record<
 
       switch (experiment.state) {
         case ExperimentState.Scheduled:
-          return formatDate(experiment.scheduledTime, locale);
+          return formatUtcDate(experiment.scheduledTime, locale);
         case ExperimentState.Running:
         case ExperimentState.Completed:
         case ExperimentState.Cancelled:
-          return formatDate(experiment.startedTime, locale);
+          return formatUtcDate(experiment.startedTime, locale);
         case ExperimentState.Draft:
         case ExperimentState.Deleted:
           return 'N/A';
@@ -244,6 +253,11 @@ const detailCardInfo: Record<
           throw new Error(`Unhandled experiment state: ${String(exhaustiveCheck)}`);
         }
       }
+    },
+    // Results are grouped by UTC day, so show the start time in UTC, with the local time on hover.
+    getCaption: ({ experiment }) => {
+      const startedTime = experiment && getExperimentStartedTime(experiment);
+      return startedTime ? <ExperimentStartedTime startedTime={startedTime} /> : undefined;
     },
     allowedExperimentTypes: [ExperimentProductType.Configs, ExperimentProductType.Matchmaking],
   },
@@ -326,13 +340,14 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
         return true;
       })
       .map((key) => {
-        const { labelKey, getValue } = detailCardInfo[key];
+        const { labelKey, getValue, getCaption } = detailCardInfo[key];
         return {
           key,
           label: {
             labelText: translate(labelKey),
           },
           value: getValue({ experiment, locale }),
+          caption: getCaption?.({ experiment }),
           ...experimentQueryState,
         };
       });
@@ -346,7 +361,7 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
     // a glance. Swap it into the same slot the variant count occupied. An
     // experiment with no set configured uses the default metrics. The label
     // keys are shared with the create-flow dropdown so they stay in sync.
-    const metricSetCard = {
+    const metricSetCard: ExperimentDetailCard & { key: string } = {
       key: 'metric_set',
       label: {
         labelText: translate(
@@ -388,6 +403,7 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
     return (
       <GenericSummaryCard
         fitContentWidth
+        fullHeight
         label={{
           labelText: translate(
             translationKey(
@@ -624,8 +640,15 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
         collapsible>
         <Grid item XSmall={12}>
           <Grid container gap='24px' className='width-full'>
-            {generalDetails.map(({ key, label, value, ...state }) => (
-              <GenericSummaryCard key={key} label={label} value={value} {...state} />
+            {generalDetails.map(({ key, label, value, caption, ...state }) => (
+              <GenericSummaryCard
+                key={key}
+                label={label}
+                value={value}
+                caption={caption}
+                fullHeight
+                {...state}
+              />
             ))}
             {targetingSummaryCard}
           </Grid>

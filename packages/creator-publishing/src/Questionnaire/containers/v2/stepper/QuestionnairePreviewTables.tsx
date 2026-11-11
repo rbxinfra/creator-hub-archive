@@ -17,6 +17,11 @@ import {
 
 const EMPTY_CELL = '—';
 
+/** Forwarded to `QuestionnaireTable`; the embedded preview sets it on tables of 3+ columns. */
+interface PreviewTableProps {
+  hasFixedWidthColumns?: boolean;
+}
+
 const EmptyRow: FunctionComponent<{ columnCount: number }> = ({ columnCount }) => (
   <TableRow>
     {Array.from({ length: columnCount }, (_, index) => (
@@ -69,12 +74,12 @@ export const PreviewMaturityRatingTable: FunctionComponent<{
   );
 };
 
-export const PreviewIarcRatingsTable: FunctionComponent<{ ratings: PreviewRatingEntry[] }> = ({
-  ratings,
-}) => {
+export const PreviewIarcRatingsTable: FunctionComponent<
+  PreviewTableProps & { ratings: PreviewRatingEntry[] }
+> = ({ ratings, hasFixedWidthColumns }) => {
   const { translate } = useTranslation();
   return (
-    <QuestionnaireTable>
+    <QuestionnaireTable hasFixedWidthColumns={hasFixedWidthColumns}>
       <TableHeader>
         <TableRow>
           <QuestionnaireTableHeaderCell>
@@ -148,12 +153,14 @@ export const PreviewIarcRatingsTable: FunctionComponent<{ ratings: PreviewRating
   );
 };
 
-export const PreviewRegionalLimitationsTable: FunctionComponent<{
-  restrictedCountries: NonNullable<PreviewSubmissionsResponse['restrictedCountries']>;
-}> = ({ restrictedCountries }) => {
+export const PreviewRegionalLimitationsTable: FunctionComponent<
+  PreviewTableProps & {
+    restrictedCountries: NonNullable<PreviewSubmissionsResponse['restrictedCountries']>;
+  }
+> = ({ restrictedCountries, hasFixedWidthColumns }) => {
   const { translate } = useTranslation();
   return (
-    <QuestionnaireTable>
+    <QuestionnaireTable hasFixedWidthColumns={hasFixedWidthColumns}>
       <TableHeader>
         <TableRow>
           <QuestionnaireTableHeaderCell>{translate('Title.Location')}</QuestionnaireTableHeaderCell>
@@ -194,13 +201,13 @@ export const PreviewRegionalLimitationsTable: FunctionComponent<{
   );
 };
 
-export const PreviewVersionsTable: FunctionComponent<{ policies: PreviewPolicy[] }> = ({
-  policies,
-}) => {
+export const PreviewVersionsTable: FunctionComponent<
+  PreviewTableProps & { policies: PreviewPolicy[] }
+> = ({ policies, hasFixedWidthColumns }) => {
   const { translate } = useTranslation();
   const versions = generatePreviewVersions(policies);
   return (
-    <QuestionnaireTable>
+    <QuestionnaireTable hasFixedWidthColumns={hasFixedWidthColumns}>
       <TableHeader>
         <TableRow>
           <QuestionnaireTableHeaderCell>

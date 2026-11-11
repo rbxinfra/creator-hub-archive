@@ -2,6 +2,7 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { Radio as FoundationRadio, RadioGroup as FoundationRadioGroup } from '@rbx/foundation-ui';
+import { isRadioOptionDisabled } from '../constants/questionnaireConstants';
 import QuestionnaireSubSectionContainer from '../containers/QuestionnaireSubSectionContainer';
 import QuestionnaireSubSectionContainerV2 from '../containers/QuestionnaireSubSectionContainerV2';
 import type { QuestionnaireQuestionComponent } from '../containers/types';
@@ -20,6 +21,8 @@ export interface QuestionnaireRadioButtonProps {
   updateAnswer: (questionId: string, value: string, unusedChildrenQuestionIds: string[]) => void;
   depth?: number;
   questionComponent: QuestionnaireQuestionComponent;
+  /** Keeps Figma's 8px between the App type options in Studio V2. */
+  isAppTypeQuestion?: boolean;
 }
 
 const QuestionnaireRadioButton: FunctionComponent<
@@ -31,6 +34,7 @@ const QuestionnaireRadioButton: FunctionComponent<
   errors,
   depth = 0,
   questionComponent: QuestionComponent,
+  isAppTypeQuestion = false,
 }) => {
   const {
     questionnaireVersion: { shouldUseV2 },
@@ -55,6 +59,9 @@ const QuestionnaireRadioButton: FunctionComponent<
 
   const handleValueChange = React.useCallback(
     (value: string) => {
+      if (isRadioOptionDisabled(value)) {
+        return;
+      }
       const subQuestionsIds = traverseQuestionsForQuestionIds(childQuestions);
       const subSectionsQuestionIds = traverseSectionsForQuestionIds(childSections);
       shouldScrollToConditionalContentRef.current = true;
@@ -123,18 +130,25 @@ const QuestionnaireRadioButton: FunctionComponent<
         <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
           {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
         </QuestionLabel>
-        {/* Physical margins support older WebViews. */}
-        <div className='margin-y-[var(--gap-medium)]'>
+        {/* Physical margins support older WebViews. Studio V2 drops the bottom one. */}
+        <div
+          className={
+            useStudioV2Layout ? 'margin-top-[var(--gap-medium)]' : 'margin-y-[var(--gap-medium)]'
+          }>
           {/* `''` (nothing selected) keeps the group controlled before the first answer; `undefined` made React warn about switching from uncontrolled to controlled. */}
           <FoundationRadioGroup
             value={optionId ?? ''}
             onValueChange={handleValueChange}
             size={useStudioV2Layout ? 'Small' : 'Medium'}
             placement='Start'
-            className='gap-small'>
+            className={useStudioV2Layout && !isAppTypeQuestion ? 'gap-medium' : 'gap-small'}>
             {question.options.map((option) => (
               <div key={option.id}>
-                <FoundationRadio value={option.id ?? ''} label={option.text ?? ''} />
+                <FoundationRadio
+                  value={option.id ?? ''}
+                  label={option.text ?? ''}
+                  isDisabled={isRadioOptionDisabled(option.id)}
+                />
                 {shouldUseV2 && option.helpInfo && <AnswerHelpButton helpInfo={option.helpInfo} />}
               </div>
             ))}

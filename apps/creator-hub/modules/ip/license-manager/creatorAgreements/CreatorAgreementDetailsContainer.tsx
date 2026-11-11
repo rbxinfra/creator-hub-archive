@@ -193,6 +193,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   const agreementDetailsRequest = useGetCreatorAgreementDetails({ agreementId });
   const usesUniverseTarget = licenseUsesUniverseAgreementTarget(
     agreementDetailsRequest.data?.license.licenseType,
+    agreementDetailsRequest.data?.agreement.agreementTargets?.[0]?.contentType,
   );
   const universeId =
     usesUniverseTarget && agreementDetailsRequest.data?.agreement?.agreementTargets
@@ -216,6 +217,8 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
     enabled: shouldResolveAccountOwnerCreator,
   });
 
+  const licenseTitle = agreementDetailsRequest.data?.license.name ?? '';
+
   const { setPageTitle } = useIpLayoutContext();
   const tabBreadcrumb = getBreadcrumbForStatus(
     agreementDetailsRequest.data?.agreement?.status ?? AgreementStatus.Pending,
@@ -233,11 +236,11 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
                 },
               ]
             : []),
-          { title: agreementDetailsRequest.data?.license.name ?? '' },
+          { title: licenseTitle },
         ]}
       />,
     );
-  }, [agreementDetailsRequest.data?.license.name, setPageTitle, tabBreadcrumb, translate]);
+  }, [licenseTitle, setPageTitle, tabBreadcrumb, translate]);
 
   if (
     agreementDetailsRequest.isError &&
@@ -277,12 +280,15 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
         }
       : creator;
   const activityLog = agreement.activityLog ?? [];
-  const isAvatarAnalyticsAvailable =
+  const isMarketplaceAnalyticsAvailable = license.licenseType === LicenseType.MarketplaceSale;
+  const isCollaborationAnalyticsAvailable =
+    license.licenseType === LicenseType.CollaborationInExperienceSale;
+  const isEarningsAnalyticsAvailable =
     agreement.status === AgreementStatus.Active &&
-    license.licenseType === LicenseType.MarketplaceSale;
+    (isMarketplaceAnalyticsAvailable ? true : isCollaborationAnalyticsAvailable);
   const currentTab =
     isCreatorAgreementDetailsTab(tabParam) &&
-    (tabParam !== AgreementDetailsTabs.Analytics || isAvatarAnalyticsAvailable)
+    (tabParam !== AgreementDetailsTabs.Analytics || isEarningsAnalyticsAvailable)
       ? tabParam
       : AgreementDetailsTabs.Details;
 
@@ -295,7 +301,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
     <Flex flexDirection='column' gap={20}>
       <Flex justifyContent='space-between'>
         <Flex flexDirection='column' gap={8}>
-          <Typography variant='h1'>{license.name}</Typography>
+          <Typography variant='h1'>{licenseTitle}</Typography>
           <Typography variant='h6'>{listing.name}</Typography>
           <CreatorAgreementStatusLabel agreement={agreement} />
         </Flex>
@@ -316,7 +322,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
         <Tabs value={currentTab} onChange={handleTabChange}>
           <Tab label={translate('Label.Details')} value={AgreementDetailsTabs.Details} />
           <Tab label={translate('Label.Activity')} value={AgreementDetailsTabs.Activity} />
-          {isAvatarAnalyticsAvailable && (
+          {isEarningsAnalyticsAvailable && (
             <Tab label={translate('Label.Analytics')} value={AgreementDetailsTabs.Analytics} />
           )}
         </Tabs>
@@ -347,8 +353,12 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
         />
       )}
 
-      {currentTab === AgreementDetailsTabs.Analytics && isAvatarAnalyticsAvailable && (
-        <CreatorAgreementAnalyticsTab agreementId={agreementId} />
+      {currentTab === AgreementDetailsTabs.Analytics && isEarningsAnalyticsAvailable && (
+        <CreatorAgreementAnalyticsTab
+          agreementId={agreementId}
+          mode={isCollaborationAnalyticsAvailable ? 'collaboration' : 'marketplace'}
+          universeId={universeId}
+        />
       )}
 
       <CreatorDisputeModal

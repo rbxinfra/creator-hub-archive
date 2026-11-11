@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type {
+  SeriesDetailForPointFormatter,
   SeriesValueForPointFormatter,
   SingleLineSeries,
   YAxisConfig,
@@ -234,7 +235,7 @@ const ExperimentLiftChart: FC<ExperimentLiftChartProps> = ({
     return { series };
   }, [liftSeries]);
 
-  // Each tooltip value reads, e.g., "+17.0% (-1% to +35%) · Not significant".
+  // Each tooltip row reads, e.g., "+0.2% · Not significant".
   const formatLiftValue: SeriesValueForPointFormatter<number, number> = useCallback(
     ({ seriesId, x, y }) => {
       const index = liftSeries.findIndex((_, idx) => liftSeriesId(idx) === seriesId);
@@ -242,28 +243,39 @@ const ExperimentLiftChart: FC<ExperimentLiftChartProps> = ({
       if (!point) {
         return formatLift(y);
       }
-      const lift = formatLift(point.lift);
-      // The interval follows the lift in parentheses, e.g. +17.0% (-1% to +35%).
-      const value =
-        point.ciLower === null || point.ciUpper === null
-          ? lift
-          : tPendingTranslation(
-              '{lift} ({lower} to {upper})',
-              "Experiment lift chart tooltip: a treatment's lift, then its confidence interval in parentheses, for example +17.0% (-1% to +35%).",
-              translationKey(
-                'Label.ExperimentLiftChart.LiftWithConfidenceInterval',
-                TranslationNamespace.UniverseConfigAndExperimentation,
-              ),
-              { lift, lower: formatInterval(point.ciLower), upper: formatInterval(point.ciUpper) },
-            );
-      return `${value} · ${significanceLabels[getLiftSignificance(point.status)]}`;
+      return `${formatLift(point.lift)} · ${significanceLabels[getLiftSignificance(point.status)]}`;
     },
-    [formatInterval, formatLift, liftSeries, significanceLabels, tPendingTranslation],
+    [formatLift, liftSeries, significanceLabels],
+  );
+  // Only the hovered line shows its band, so only its row adds the interval on a second line, e.g.
+  // "Confidence interval: -1% to 0%".
+  const formatLiftDetail: SeriesDetailForPointFormatter<number, number> = useCallback(
+    ({ seriesId, x, isHovered }) => {
+      if (!isHovered) {
+        return undefined;
+      }
+      const index = liftSeries.findIndex((_, idx) => liftSeriesId(idx) === seriesId);
+      const point = index === -1 ? undefined : liftPointAt(liftSeries[index], x);
+      if (!point || point.ciLower === null || point.ciUpper === null) {
+        return undefined;
+      }
+      return tPendingTranslation(
+        'Confidence interval: {lower} to {upper}',
+        'Experiment lift chart tooltip: the hovered treatment\'s confidence interval, on a second line under its lift, for example "Confidence interval: -1% to 0%".',
+        translationKey(
+          'Label.ExperimentLiftChart.ConfidenceIntervalDetail',
+          TranslationNamespace.UniverseConfigAndExperimentation,
+        ),
+        { lower: formatInterval(point.ciLower), upper: formatInterval(point.ciUpper) },
+      );
+    },
+    [formatInterval, liftSeries, tPendingTranslation],
   );
   const tooltipFormatters = useMemo(
     () => ({
       formatSeriesKeyForPoint: ({ seriesName }: { seriesName: string }) => seriesName,
       formatSeriesValueForPoint: formatLiftValue,
+      formatSeriesDetailForPoint: formatLiftDetail,
       // Daily points are at UTC midnight, so format them in UTC, as the x-axis does. In local time,
       // viewers west of UTC would see the day before.
       formatXForPoint: (x: number | string) =>
@@ -274,7 +286,7 @@ const ExperimentLiftChart: FC<ExperimentLiftChartProps> = ({
           timeZone: 'UTC',
         }),
     }),
-    [formatLiftValue, locale],
+    [formatLiftDetail, formatLiftValue, locale],
   );
   const yAxisConfigs: YAxisConfig[] = useMemo(
     () => [

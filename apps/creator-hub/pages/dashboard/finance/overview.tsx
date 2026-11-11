@@ -5,6 +5,7 @@ import { useTranslation } from '@rbx/intl';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import Authenticated from '@modules/authentication/Authenticated';
 import getGatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
+import useRedirectGroupToRobloxWallet from '@modules/creator-wallets/hooks/useRedirectGroupToRobloxWallet';
 import RAQIV2ClientProvider from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import FinanceOverviewPage from '@modules/finance/components/FinanceOverviewPage';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
@@ -18,8 +19,9 @@ export const FinanceOverviewTitle: FunctionComponent = () => {
 
 const FinanceOverview: NextLayoutPage = () => {
   const { ready, value: isEnabled } = useFlag(newCreatorWallets);
+  const isGroup = useRedirectGroupToRobloxWallet();
 
-  if (!ready) {
+  if (!ready || isGroup) {
     return <PageLoading />;
   }
 

@@ -13,6 +13,7 @@ import {
 import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import type { TGroup, TUser } from '@modules/authentication/types';
 import { Asset } from '@modules/miscellaneous/common';
+import LoadError from '@modules/miscellaneous/error/LoadError';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
@@ -20,15 +21,19 @@ import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import PlusGrantLapseBanner from '@modules/roblox-plus/components/PlusGrantLapseBanner';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
-import { isOnItemTab } from '../../avatarItem/utils/avatarMenuMapUtils';
+import useTaxonomyCategories from '../../avatarItem/hooks/useTaxonomyCategories';
+import {
+  getLegacyAvatarItemsTab,
+  mapLegacyAvatarItemsTab,
+} from '../../avatarItem/utils/legacyAvatarItemsUrlUtils';
 import {
   ALL_ASSET_TYPES_L1_KEY,
   AVATAR_ITEMS_ACTIVE_TAB,
   buildTaxonomyActiveTab,
   isAllAssetTypesActiveTab,
+  isAvatarItemsTab,
   isRecentsActiveTab,
   isTaxonomyActiveTab,
-  shouldOpenTaxonomyView,
   TAXONOMY_HOST_ASSET,
 } from '../../avatarItem/utils/taxonomyRoutingUtils';
 import CreatorContextResolutionContext from '../../common/contexts/CreatorContextResolutionContext';
@@ -44,7 +49,6 @@ import useMomentsGate from '../../moments/hooks/useMomentsGate';
 import useShowcasesGate from '../../showcase/hooks/useShowcasesGate';
 import type { VerificationMetadataContextValue } from '../../verification/hooks/VerificationMetadataContext';
 import useCreationsStyles from '../components/Creations.styles';
-import useTaxonomyDashboardGate from '../hooks/useTaxonomyDashboardGate';
 import useTextDocumentGate from '../hooks/useTextDocumentGate';
 
 const AvatarItemsGridContainer = dynamic(
@@ -100,7 +104,6 @@ export interface CreationsContainerProps {
   verificationMetadata: VerificationMetadataContextValue | undefined;
   currentGroup: TGroup | null;
   currentUser: TUser | null;
-  allowedAssetTypes: Set<Asset> | undefined;
 }
 
 function parseActiveTabQueryParam(value: string | string[] | undefined | null): Asset {
@@ -118,7 +121,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   verificationMetadata,
   currentGroup,
   currentUser,
-  allowedAssetTypes,
 }) => {
   const [query, setQueryParams] = useQueryParams(['activeTab', 'filterIndex']);
   const { resetAllFilters } = useCreationsFilters();
@@ -128,7 +130,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   const isTextDocumentEnabled = useTextDocumentGate();
   const isShowcasesEnabled = useShowcasesGate();
   const { translate, ready: areTranslationsReady } = useTranslation();
-  const isTaxonomyEnabled = useTaxonomyDashboardGate();
   const previousAssetTypeRef = useRef<Asset | undefined>(undefined);
 
   const filteredTypes = useMemo(() => {
@@ -140,14 +141,15 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     return filteredResult;
   }, []);
 
-  // Deliberately independent of the taxonomy setting: settings load asynchronously, and while they
-  // are pending this must still recognise a taxonomy activeTab. Otherwise the menu treats it as an
-  // unknown tab and rewrites the URL, discarding the selected category.
   const isTaxonomyTab = isTaxonomyActiveTab(query.activeTab);
-  // Recents carries no asset type in either view, so it resolves through the host tab like a
-  // taxonomy tab does. Without this its item-type form parses as an unknown tab and the menu
-  // rewrites the URL back to My Experiences.
-  const isHostedTab = isTaxonomyTab || isRecentsActiveTab(query.activeTab);
+  // A pre-taxonomy item-type tab (e.g. `activeTab=TShirtAccessory&filterIndex=2`) from a bookmark
+  // or an older link. It is redirected to the equivalent category once the tree loads.
+  const legacyAvatarItemsTab = getLegacyAvatarItemsTab(query.activeTab);
+  // Recents and legacy item-type tabs resolve through the host tab like a taxonomy tab does until
+  // they are redirected. Otherwise Recents parses as an unknown tab and the menu rewrites the URL
+  // back to My Experiences, and a legacy tab is validated (and possibly rewritten) on its own.
+  const isHostedTab =
+    isTaxonomyTab || isRecentsActiveTab(query.activeTab) || legacyAvatarItemsTab !== undefined;
 
   const menuState = useMemo(() => {
     // A taxonomy activeTab carries no asset type, so it resolves through the Avatar Items host tab
@@ -162,21 +164,49 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     );
   }, [query.activeTab, filteredTypes, isHostedTab]);
 
-  // Recents no longer has its own tab — it is the first option of the All tab's folder dropdown.
-  // Migrate any legacy `?activeTab=Recents` deep link to the All tab at filterIndex 0 (preserving the
-  // view) so it resolves to Recents there. Left as-is, the stale tab renders through the host asset
-  // type and would highlight and lock an item-type chip; the redirect also routes it through normal
-  // tab validation, so Recents is not reachable when the folders flag is off.
+  // Recents no longer has its own tab — it is the first option of the All Asset Types folder
+  // dropdown. Migrate any legacy `?activeTab=Recents` deep link there at filterIndex 0 so it
+  // resolves to Recents.
   useEffect(() => {
     if (isRecentsActiveTab(query.activeTab)) {
-      setQueryParams({
-        activeTab: isTaxonomyTab
-          ? buildTaxonomyActiveTab(ALL_ASSET_TYPES_L1_KEY)
-          : Asset.AllCatalogAsset,
-        filterIndex: 0,
-      });
+      setQueryParams({ activeTab: buildTaxonomyActiveTab(ALL_ASSET_TYPES_L1_KEY), filterIndex: 0 });
     }
-  }, [query.activeTab, isTaxonomyTab, setQueryParams]);
+  }, [query.activeTab, setQueryParams]);
+
+  // Replaces rather than pushes, so Back does not return to the legacy URL and redirect again.
+  const {
+    categories: taxonomyCategories,
+    isLoading: areTaxonomyCategoriesLoading,
+    isError: hasTaxonomyLoadFailed,
+    refetch: refetchTaxonomyCategories,
+  } = useTaxonomyCategories(legacyAvatarItemsTab !== undefined);
+  useEffect(() => {
+    // Without the tree every legacy URL would map to the default category, so a failed load keeps
+    // the URL and offers a reload rather than losing what it pointed at.
+    if (
+      legacyAvatarItemsTab === undefined ||
+      areTaxonomyCategoriesLoading ||
+      hasTaxonomyLoadFailed
+    ) {
+      return;
+    }
+    const filterIndex = readQueryValue(query.filterIndex);
+    setQueryParams(
+      mapLegacyAvatarItemsTab(
+        legacyAvatarItemsTab,
+        filterIndex === undefined ? undefined : Number(filterIndex),
+        taxonomyCategories,
+      ),
+      { skipHistory: true },
+    );
+  }, [
+    legacyAvatarItemsTab,
+    areTaxonomyCategoriesLoading,
+    hasTaxonomyLoadFailed,
+    taxonomyCategories,
+    query.filterIndex,
+    setQueryParams,
+  ]);
 
   const filteredMenuItems = useMemo(
     () => menuItems.filter((item) => !filteredTypes.includes(item.type)),
@@ -193,23 +223,15 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
         // No update if the menu states are equivalent
         return;
       }
-      if (
-        shouldOpenTaxonomyView({
-          isTaxonomyEnabled,
-          isChangingSection: menuState.menuItem !== state.menuItem,
-          nextAssetType: creationsMenuManager.getAssetType(state),
-        })
-      ) {
+      const nextAssetType = creationsMenuManager.getAssetType(state);
+      // Entering Avatar Items opens the default category rather than its first menu entry.
+      if (menuState.menuItem !== state.menuItem && isAvatarItemsTab(nextAssetType)) {
         setQueryParams({ activeTab: AVATAR_ITEMS_ACTIVE_TAB, filterIndex: 0 });
         return;
       }
-      const usedIndex = isOnItemTab(state.menuItem.type) ? 0 : undefined;
-      setQueryParams({
-        activeTab: creationsMenuManager.getAssetType(state),
-        filterIndex: usedIndex,
-      });
+      setQueryParams({ activeTab: nextAssetType, filterIndex: undefined });
     },
-    [menuState.menuItem, menuState.submenuItem, setQueryParams, isTaxonomyEnabled],
+    [menuState.menuItem, menuState.submenuItem, setQueryParams],
   );
 
   const validatedMenuState = useMemo(() => {
@@ -246,11 +268,13 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     if (validMenuState !== menuState) {
       // Keep the taxonomy activeTab intact; it intentionally carries no asset type.
       if (!isTaxonomyTab) {
-        const usedIndex = isOnItemTab(validMenuState.menuItem.type) ? 0 : undefined;
-        setQueryParams({
-          activeTab: creationsMenuManager.getAssetType(validMenuState),
-          filterIndex: usedIndex,
-        });
+        const validAssetType = creationsMenuManager.getAssetType(validMenuState);
+        // Avatar Items' menu entries are item-type tabs that would only redirect again.
+        setQueryParams(
+          isAvatarItemsTab(validAssetType)
+            ? { activeTab: AVATAR_ITEMS_ACTIVE_TAB, filterIndex: 0 }
+            : { activeTab: validAssetType, filterIndex: undefined },
+        );
       }
       return validMenuState;
     }
@@ -295,9 +319,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   const shouldRenderGrowthBannerOnTab =
     assetType === Asset.MyExperiences || assetType === Asset.SharedExperiences;
 
-  const isMarketplaceAssetType = useMemo(() => {
-    return allowedAssetTypes?.has(assetType);
-  }, [assetType, allowedAssetTypes]);
   const showDevelopmentItemsInventory = isDevelopmentItemAsset(assetType, isTextDocumentEnabled);
 
   const assetsGridContainer = useMemo(() => {
@@ -354,19 +375,13 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     if (assetType === Asset.Showcase) {
       return <ShowcasesPanel groupId={currentGroup?.id} />;
     }
-    if (
-      assetType === Asset.AllCatalogAsset ||
-      assetType === Asset.AvatarLooks ||
-      assetType === Asset.AvatarBackground
-    ) {
+    // Only the taxonomy host tab and the folder-backed All tab reach here: legacy item-type tabs are
+    // redirected before anything renders.
+    if (isAvatarItemsTab(assetType)) {
       return <AvatarItemsGridContainer assetType={assetType} groupId={currentGroup?.id} />;
     }
     if (isPrimitiveAssetType(assetType)) {
       return <PrimitiveGridContainer primitiveAssetType={assetType} groupId={currentGroup?.id} />;
-    }
-
-    if (isMarketplaceAssetType) {
-      return <AvatarItemsGridContainer assetType={assetType} groupId={currentGroup?.id} />;
     }
 
     return (
@@ -387,7 +402,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     assetType,
     currentGroup?.id,
     currentUser?.id,
-    isMarketplaceAssetType,
     showDevelopmentItemsInventory,
     translate,
     areGroupsReady,
@@ -416,17 +430,33 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
         <Grid container direction='column' className={container}>
           <PlusGrantLapseBanner />
           <AgeVerificationUpsellBanner trackingPage={AgeVerificationUpsellPage.Creations} />
-          {!showDevelopmentItemsInventory && (
-            <CreationsIANavigationControls
-              menuState={validatedMenuState}
-              onMenuStateChange={onMenuStateChange}
-              verificationMetadata={verificationMetadata}
-              group={currentGroup}
-            />
+          {/* Until the redirect lands, the host tab would show the default category's chips and
+              items, so wait rather than flash a selection the URL did not ask for. */}
+          {legacyAvatarItemsTab !== undefined && hasTaxonomyLoadFailed ? (
+            <LoadError onReload={refetchTaxonomyCategories} />
+          ) : legacyAvatarItemsTab !== undefined ? (
+            <div className='flex justify-center items-center padding-y-xxlarge'>
+              <ProgressCircle
+                ariaLabel={translate('Label.Loading')}
+                size='Large'
+                variant='Indeterminate'
+              />
+            </div>
+          ) : (
+            <>
+              {!showDevelopmentItemsInventory && (
+                <CreationsIANavigationControls
+                  menuState={validatedMenuState}
+                  onMenuStateChange={onMenuStateChange}
+                  verificationMetadata={verificationMetadata}
+                  group={currentGroup}
+                />
+              )}
+              {shouldRenderGrowthBannerOnTab && <AudienceReachGrowthOpportunitiesBanner />}
+              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- assetsGridContainer always returns an element, never text */}
+              {assetsGridContainer}
+            </>
           )}
-          {shouldRenderGrowthBannerOnTab && <AudienceReachGrowthOpportunitiesBanner />}
-          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- assetsGridContainer always returns an element, never text */}
-          {assetsGridContainer}
         </Grid>
       </section>
     </ToolboxServiceApiRoot>

@@ -1,5 +1,6 @@
+/* oxlint-disable rbx/no-hardcoded-translation-string -- Program owners confirmed this landing page is English-only. */
 import React from 'react';
-import { Badge, clsx as cx } from '@rbx/foundation-ui';
+import { clsx as cx } from '@rbx/foundation-ui';
 import { discoveryImage, coachingImage, communityImage } from '../constants/assetConstants';
 import Carousel from './Carousel';
 import Section from './Section';
@@ -8,42 +9,39 @@ import styles from './WhyJoin.module.css';
 
 type Advantage = {
   image: string;
+  alt: string;
   title: string;
   body: string;
-  label: string;
 };
 
 const allAdvantages: Advantage[] = [
   {
-    image: discoveryImage,
-    label: 'Discovery',
-    title: 'Reach millions at launch for select novel games',
-    body: "Accelerate your game's trajectory with promotional support to reach a global audience.",
-  },
-  {
     image: coachingImage,
-    label: 'Coaching',
+    alt: 'Game developer working at a computer',
     title: 'Direct access to Roblox',
-    body: 'Get coaching from Roblox engineers and artists and staff. Early access to new tech. A dedicated workspace at Roblox HQ (Incubator only).',
+    body: 'Get coaching from Roblox designers, engineers, artists and staff. A dedicated workspace at Roblox HQ (Incubator only), and access to a talented community of creators, top devs, and alumni.',
   },
   {
     image: communityImage,
-    label: 'Community',
-    title: 'Join a supportive community',
-    body: 'Access to a talented community of creators, top devs, alumni, and investors. Resources and events organized by Roblox.',
+    alt: 'Creators and Roblox staff gathering at Roblox HQ',
+    title: 'Get to market faster',
+    body: 'Spend your time on the game, not the infrastructure, and get to market fast. Hosting, multiplayer, and every device are handled for you. Plus early access to new tech.',
+  },
+  {
+    image: discoveryImage,
+    alt: 'Roblox homepage showing featured games',
+    title: 'Reach Millions at launch for select novel games',
+    body: "Accelerate your game's trajectory with promotional support to reach a global audience.",
   },
 ];
 
 export default function WhyJoin() {
   return (
-    <Section
-      title='Why join'
-      subtitle='Turn your vision into a launch-ready game with marketing support, hands-on partners, and a direct line into the Roblox team.'
-      spacingClassName={layoutStyles.whyJoinSpacing}>
+    <Section title='Why Join' spacingClassName={layoutStyles.whyJoinSpacing}>
       <Carousel>
-        {allAdvantages.map(({ image, label, title, body }) => (
+        {allAdvantages.map(({ image, alt, title, body }) => (
           <div
-            key={label}
+            key={title}
             className={cx(
               layoutStyles.card,
               styles.card,
@@ -53,7 +51,7 @@ export default function WhyJoin() {
               className='width-full max-width-full aspect-16-9'
               style={{ objectFit: 'cover' }}
               src={image}
-              alt={label}
+              alt={alt}
             />
             <div
               className={cx(
@@ -65,7 +63,6 @@ export default function WhyJoin() {
                 'padding-bottom-xlarge',
                 'gap-small',
               )}>
-              <Badge label={label} />
               <div className='flex flex-col padding-y-small gap-small'>
                 <span className='text-heading-medium content-emphasis'>{title}</span>
                 <span className='text-body-large content-default'>{body}</span>

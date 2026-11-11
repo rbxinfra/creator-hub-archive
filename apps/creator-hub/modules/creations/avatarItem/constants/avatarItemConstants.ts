@@ -56,15 +56,6 @@ export enum BundleType {
   Shoes = 3,
   AvatarAnimations = 4,
 }
-export const AvatarItemDropdownTitles: Partial<Record<Asset, string>> = {
-  [Asset.HairAccessory]: 'Label.Body',
-  [Asset.TShirt]: 'Label.Classic',
-  [Asset.Hat]: 'Label.Accessory',
-  [Asset.TShirtAccessory]: 'Label.Clothing',
-  [Asset.EmoteAnimation]: 'Label.Animation',
-  [Asset.AllCatalogAsset]: 'Label.Folder',
-  [Asset.EyeMakeup]: 'Label.Makeup',
-};
 export const AvatarMenuMap: Partial<Record<Asset, AvatarItemDropdown[]>> = {
   [Asset.HairAccessory]: [
     { assetType: Asset.HairAccessory, nameKey: 'Label.HairAccessories' },

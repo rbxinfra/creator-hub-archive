@@ -1,10 +1,10 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
-import React from 'react';
+import React, { useCallback } from 'react';
+import { useRouter } from 'next/router';
 import type { FormState } from 'react-hook-form';
+import type { GameEventResponse } from '@rbx/client-virtual-events-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Button } from '@rbx/ui';
-import type { VirtualEventDetails } from '@modules/clients/virtualEvents';
 import {
   FieldErrorType,
   maximumEventDurationDays,
@@ -18,7 +18,7 @@ import type { CreateEventFormType } from './types';
 export type ConfigureEventButtonGroupProps = {
   handlePublishButtonClick: () => void;
   formState: FormState<CreateEventFormType>;
-  initialEventDetails?: VirtualEventDetails;
+  initialEventDetails?: GameEventResponse;
   isSubmitting: boolean;
   isUploadingThumbnail: boolean;
 };
@@ -39,48 +39,51 @@ const ConfigureEventButtonGroup: FunctionComponent<
   const {
     classes: { buttonContainer },
   } = useConfigureEventFormStyles();
+  const handleCancel = useCallback(() => {
+    void router.push(`/dashboard/creations/experiences/${String(router.query.id)}/events`);
+  }, [router]);
 
   const getPublishDisableTooltip = (): string => {
     if (errors.title) {
-      if (errors.title.type === FieldErrorType.MaxLength) {
+      if (errors.title.type === FieldErrorType.MaxLength.toString()) {
         return translate('Tooltip.EventNameTooLong');
       }
-      if (errors.title.type === FieldErrorType.Required) {
+      if (errors.title.type === FieldErrorType.Required.toString()) {
         return translate('Tooltip.MissingFields');
       }
       return translate('Tooltip.InvalidEventName');
     }
     if (errors.subtitle) {
-      if (errors.subtitle.type === FieldErrorType.MaxLength) {
+      if (errors.subtitle.type === FieldErrorType.MaxLength.toString()) {
         return translate('Tooltip.EventSubtitleTooLong');
       }
-      if (errors.subtitle.type === FieldErrorType.Required) {
+      if (errors.subtitle.type === FieldErrorType.Required.toString()) {
         return translate('Tooltip.MissingFields');
       }
       return translate('Tooltip.EEInvalidEventSubtitle');
     }
     if (errors.description) {
-      if (errors.description.type === FieldErrorType.MaxLength) {
+      if (errors.description.type === FieldErrorType.MaxLength.toString()) {
         return translate('Tooltip.EventDescriptionTooLong');
       }
       return translate('Tooltip.InvalidEventDescription');
     }
     if (errors.startTime) {
-      if (errors.startTime.type === FieldErrorType.Required) {
+      if (errors.startTime.type === FieldErrorType.Required.toString()) {
         return translate('Tooltip.MissingFields');
       }
       return translate('Tooltip.InvalidEventStartTime');
     }
     if (errors.endTime) {
-      if (errors.endTime.type === FieldErrorType.Min) {
+      if (errors.endTime.type === FieldErrorType.Min.toString()) {
         return translate('Error.EEDurationTooShort', {
           duration: `${minimumEventDurationMinutes}`,
         });
       }
-      if (errors.endTime.type === FieldErrorType.Max) {
+      if (errors.endTime.type === FieldErrorType.Max.toString()) {
         return translate('Error.EEDurationTooLong', { duration: `${maximumEventDurationDays}` });
       }
-      if (errors.endTime.type === FieldErrorType.Required) {
+      if (errors.endTime.type === FieldErrorType.Required.toString()) {
         return translate('Tooltip.MissingFields');
       }
       return translate('Tooltip.InvalidEventEndTime');
@@ -89,10 +92,10 @@ const ConfigureEventButtonGroup: FunctionComponent<
       return translate('Tooltip.SameEventType');
     }
     if (errors.tagline) {
-      if (errors.tagline.type === FieldErrorType.MaxLength) {
+      if (errors.tagline.type === FieldErrorType.MaxLength.toString()) {
         return translate('Tooltip.EETaglineTooLong');
       }
-      if (errors.tagline.type === FieldErrorType.Required) {
+      if (errors.tagline.type === FieldErrorType.Required.toString()) {
         return translate('Tooltip.MissingFields');
       }
       return translate('Tooltip.InvalidTagline');
@@ -120,9 +123,7 @@ const ConfigureEventButtonGroup: FunctionComponent<
         variant='text'
         color='primary'
         size='large'
-        onClick={() => {
-          router.push(`/dashboard/creations/experiences/${router.query.id}/events`);
-        }}
+        onClick={handleCancel}
         aria-label={translate('Action.Cancel')}>
         {translate('Action.Cancel')}
       </Button>

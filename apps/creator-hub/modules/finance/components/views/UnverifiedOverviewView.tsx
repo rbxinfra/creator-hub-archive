@@ -1,13 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import Link from 'next/link';
 import { Button, Card, Link as FoundationLink, Icon, Skeleton } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { RobloxWalletRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
+import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
+import { logWalletNavClick } from '@modules/creator-wallets/utils/walletTelemetry';
 import ThemedImage from '@modules/miscellaneous/components/ThemedImage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { BUY_ROBUX_CTX_CREATOR_HUB, getBuyRobuxUrl } from '@modules/miscellaneous/urls/www';
@@ -59,6 +61,23 @@ const UnverifiedOverviewView: React.FC = () => {
     isFinanceActionsPermissionLoading,
   } = useCanManageFinanceActions();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const trackWalletEvent = useWalletTelemetry();
+  const handleGetStartedClick = useCallback(
+    () =>
+      trackWalletEvent(logWalletNavClick, {
+        entryPoint: 'overview_get_started',
+        hasWalletAccount: false,
+      }),
+    [trackWalletEvent],
+  );
+  const handleLearnMoreClick = useCallback(
+    () =>
+      trackWalletEvent(logWalletNavClick, {
+        entryPoint: 'overview_learn_more',
+        hasWalletAccount: false,
+      }),
+    [trackWalletEvent],
+  );
   const resolvedLocale =
     locale === Locale.SimplifiedChineseJV ? Locale.SimplifiedChinese : (locale ?? Locale.English);
 
@@ -131,6 +150,7 @@ const UnverifiedOverviewView: React.FC = () => {
                 <Button asChild variant='Emphasis' size='Medium' className='width-full'>
                   <Link
                     href={RobloxWalletRoute}
+                    onClick={handleGetStartedClick}
                     className='flex items-center justify-center text-align-x-center [text-decoration:none]'>
                     {tPendingTranslation(
                       'Get started',
@@ -210,7 +230,10 @@ const UnverifiedOverviewView: React.FC = () => {
             </span>
           </div>
           <FoundationLink asChild color='Emphasis' underline='always'>
-            <Link href={RobloxWalletRoute} className='text-label-medium'>
+            <Link
+              href={RobloxWalletRoute}
+              onClick={handleLearnMoreClick}
+              className='text-label-medium'>
               {tPendingTranslation(
                 'Learn more',
                 'Button that opens more information about Roblox Wallet.',

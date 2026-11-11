@@ -66,15 +66,12 @@ export const subtractDecimalMagnitudes = (left: string, right: string): string |
 
 export const hasActiveTransactionFilters = (filters: WalletFilterState): boolean =>
   filters.transactionIds.length > 0 ||
-  filters.payoutStatus !== 'all' ||
-  filters.payoutWalletTransactionIds.length > 0 ||
   filters.source !== 'all' ||
   filters.sourceIds.length > 0 ||
   filters.amountRangeKeys.length > 0 ||
   filters.fiatStatuses.length > 0 ||
   filters.virtualStatuses.length > 0 ||
   filters.fiatMovementTypes.length > 0 ||
-  filters.earningsSources.length > 0 ||
   filters.virtualTransactionTypes.length > 0 ||
   filters.virtualRefunds;
 

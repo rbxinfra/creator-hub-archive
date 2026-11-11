@@ -73,7 +73,13 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
   };
 
   const license = agreement.license;
-  const usesUniverseTarget = licenseUsesUniverseAgreementTarget(license?.licenseType);
+  const isInternalLicense = license?.licenseType === LicenseType.InternalLicense;
+  const isAvatarItemAgreement =
+    license?.licenseType === LicenseType.MarketplaceSale || isInternalLicense;
+  const usesUniverseTarget = licenseUsesUniverseAgreementTarget(
+    license?.licenseType,
+    agreement.agreementTargets?.[0]?.contentType,
+  );
   const ipListingRequest = useIpListingQuery(license?.listingId ?? undefined);
   const ipFamilyRequest = useIpFamilyQuery(ipListingRequest.data?.ipFamilyId ?? undefined);
   const universeId = usesUniverseTarget
@@ -87,9 +93,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
   const agreementTarget = agreement.agreementTargets?.[0];
   const agreementTargetOwnerType = getAgreementTargetOwnerType(agreementTarget?.contentType);
   const shouldResolveMarketplaceCreator =
-    license?.licenseType === LicenseType.MarketplaceSale &&
-    agreementTargetOwnerType !== undefined &&
-    !!agreementTarget?.contentId;
+    isAvatarItemAgreement && agreementTargetOwnerType !== undefined && !!agreementTarget?.contentId;
   const marketplaceCreatorRequest = useGetAccountOwnerCreator({
     ownerId: agreementTarget?.contentId ?? undefined,
     ownerType: agreementTargetOwnerType,
@@ -185,7 +189,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
     !license ||
     !listing ||
     !ipFamily ||
-    listing.thumbnailAssetIds?.[0] === undefined ||
+    (!isInternalLicense && listing.thumbnailAssetIds?.[0] === undefined) ||
     (usesUniverseTarget && (gameData?.id === undefined || gameData.name === undefined))
   ) {
     return (
@@ -197,7 +201,8 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
     );
   }
 
-  const thumbnailAssetId = listing.thumbnailAssetIds[0];
+  const thumbnailAssetId = listing.thumbnailAssetIds?.[0];
+  const licenseName = license.name ?? '';
   const agreementDetailsHref =
     agreement.id === null || agreement.id === undefined
       ? undefined
@@ -224,7 +229,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
             creatorName={gameData.creator?.name ?? ''}
             creatorType={normalizeCreatorType(gameData.creator?.type)}
           />
-        ) : license.licenseType === LicenseType.MarketplaceSale ? (
+        ) : isAvatarItemAgreement ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
             creatorName={marketplaceCreatorRequest.data?.creatorName}
@@ -239,7 +244,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
       </TableCell>
       <TableCell className='relative'>
         {agreementLink()}
-        <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
+        <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={licenseName} />
       </TableCell>
       <TableCell className='relative'>
         {agreementLink()}

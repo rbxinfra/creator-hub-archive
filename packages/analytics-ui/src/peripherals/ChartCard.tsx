@@ -1,3 +1,4 @@
+// oxlint-disable rbx/no-unwrapped-react-text -- allow nodes to be rendered as children
 import type { FC } from 'react';
 import React, { useMemo, memo } from 'react';
 import { clsx, Icon, SystemBanner, type TSystemBannerProps } from '@rbx/foundation-ui';
@@ -197,8 +198,12 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
         </div>
       </div>
       {mobileControls}
-      {/* oxlint-disable-next-line typescript/no-deprecated -- SystemBanner is the shape of the public `chartBanner` prop; migrating to Alert is a breaking API change tracked separately. */}
-      {chartBanner && <SystemBanner {...chartBanner} />}
+      {chartBanner && (
+        <div className='padding-y-medium padding-x-xxlarge'>
+          {/* oxlint-disable-next-line typescript/no-deprecated -- SystemBanner is the shape of the public `chartBanner` prop; migrating to Alert is a breaking API change tracked separately. */}
+          <SystemBanner {...chartBanner} />
+        </div>
+      )}
       <div className='padding-top-small padding-x-large padding-bottom-xxlarge'>
         <ChartIsInAbnormalStateProvider value={!!abnormalState}>
           {children}

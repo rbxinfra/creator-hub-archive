@@ -22,6 +22,8 @@ import { isCreationsNavigationReorderEnabled as isCreationsNavigationReorderEnab
 import { isQueueServiceAnalyticsEnabled as isQueueServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
 import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '@generated/flags/leaderboards';
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
@@ -101,7 +103,60 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   pinnedDashboardFeatures = EMPTY_PINNED_DASHBOARD_FEATURES,
 }) => {
   const router = useRouter();
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const getFeatureName = useCallback(
+    (feature: Feature<CreationsFeatureSettings>) => {
+      switch (feature.nameKey) {
+        case 'Title.Publish':
+          return tPendingTranslation(
+            'Publish',
+            'Experience navigation group for audience, game details, content rating, and advanced settings',
+            translationKey('Title.Publish', TranslationNamespace.Navigation),
+          );
+        case 'Heading.AdRevenue':
+          return tPendingTranslation(
+            'Ad revenue',
+            'Experience navigation Ad revenue',
+            translationKey('Heading.AdRevenue', TranslationNamespace.Navigation),
+          );
+        case 'Heading.AvatarItemCommissions':
+          return tPendingTranslation(
+            'Avatar Item Commissions',
+            'Avatar Item Commissions',
+            translationKey('Heading.AvatarItemCommissions', TranslationNamespace.Navigation),
+          );
+        case 'Heading.TeamAndAccess':
+          return tPendingTranslation(
+            'Team & Access',
+            'Experience navigation group for permissions and activity history',
+            translationKey('Heading.TeamAndAccess', TranslationNamespace.Navigation),
+          );
+        case 'Heading.Monetize':
+          return tPendingTranslation(
+            'Monetize',
+            'Experience navigation group for monetization products, pricing, shop, and rewards',
+            translationKey('Heading.Monetize', TranslationNamespace.Navigation),
+          );
+        case 'Heading.Operate':
+          return tPendingTranslation(
+            'Operate',
+            'Experience navigation group for server management, monitoring, alerts, and service analytics',
+            translationKey('Heading.Operate', TranslationNamespace.Navigation),
+          );
+        case 'Heading.Players':
+          return tPendingTranslation(
+            'Players',
+            'Experience navigation group for feedback, events, localization, badges, and player services',
+            translationKey('Heading.Players', TranslationNamespace.Navigation),
+          );
+        default:
+          return undefined;
+      }
+    },
+    [tPendingTranslation],
+  );
   const { locale } = useLocalization();
   const { dialog, isCompatible } = useStudio();
   const { gameDetails, canConfigure, isLoadingGame } = useCurrentGame();
@@ -438,6 +493,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
                   activeFeature={activeFeature}
                   title={titleKey && translate(titleKey)}
                   name='game'
+                  getFeatureName={getFeatureName}
                   useAnimatedIcons={isNavigationReorderEnabled}
                   defaultExpanded={expandedItemsBySection[sectionKey]}
                   onExpandedItemsChange={handleExpandedItemsChange(sectionKey)}
@@ -503,6 +559,7 @@ export default withTranslation(GameLeftNavigationWithProvider, [
   TranslationNamespace.AudienceReach,
   TranslationNamespace.AssetTypes,
   TranslationNamespace.Navigation,
+  TranslationNamespace.Matchmaking,
   TranslationNamespace.Environments,
   TranslationNamespace.ServerManagement,
   TranslationNamespace.PlayerFeedback,

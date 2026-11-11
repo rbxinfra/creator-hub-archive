@@ -1,4 +1,4 @@
-import { type FC, useMemo } from 'react';
+import { type FC, type ReactNode, useMemo } from 'react';
 import { Alert, Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
@@ -12,10 +12,18 @@ import AgreementEarningsTable, {
   type AgreementEarningsAudience,
   isDisplayableRevenueTargetEarning,
 } from './AgreementEarningsTable';
+import CollaborationAgreementEarningsTable, {
+  isCollaborationRevenueTargetEarning,
+} from './CollaborationAgreementEarningsTable';
+
+export type AgreementEarningsMode = 'marketplace' | 'collaboration';
 
 interface AgreementEarningsOverviewProps {
   agreementId: string;
   audience: AgreementEarningsAudience;
+  mode?: AgreementEarningsMode;
+  transactionsCard?: ReactNode;
+  universeId?: number;
 }
 
 const getPreviousUtcDate = (): Date => {
@@ -28,12 +36,20 @@ const getPreviousUtcDate = (): Date => {
 const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
   agreementId,
   audience,
+  mode = 'marketplace',
+  transactionsCard,
+  universeId,
 }) => {
   const { translate } = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale ?? Locale.English), [locale]);
   const earningsQuery = useGetRevenueTargetEarningsByAgreement(agreementId);
+  const collaborationEarnings = useMemo(
+    () =>
+      (earningsQuery.data?.revenueTargetEarnings ?? []).filter(isCollaborationRevenueTargetEarning),
+    [earningsQuery.data],
+  );
   const earningsDataThroughDate = useMemo(() => {
     const responseDataThroughTime = earningsQuery.data?.earningsDataThroughTime;
     const dataThroughTime =
@@ -50,7 +66,11 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
   const totalEarnings = useMemo(
     () =>
       (earningsQuery.data?.revenueTargetEarnings ?? [])
-        .filter(isDisplayableRevenueTargetEarning)
+        .filter(
+          mode === 'collaboration'
+            ? isCollaborationRevenueTargetEarning
+            : isDisplayableRevenueTargetEarning,
+        )
         .reduce(
           (total, earning) =>
             total +
@@ -59,7 +79,7 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
               : (earning.creatorEarningsRobux ?? 0)),
           0,
         ),
-    [audience, earningsQuery.data],
+    [audience, earningsQuery.data, mode],
   );
 
   const fundsHeading = tPendingTranslation(
@@ -119,23 +139,35 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
             </div>
           </OverviewCard>
 
-          <OverviewCard
-            heading={translate('Heading.Transactions')}
-            subheading={defaultEarningsSubheading}>
-            <Button
-              as='a'
-              href={EXTERNAL_MY_TRANSACTIONS_HREF()}
-              target='_blank'
-              rel='noreferrer'
-              variant='Standard'
-              size='Medium'
-              className='width-fit'>
-              {translate('Action.ViewTransactions')}
-            </Button>
-          </OverviewCard>
+          <span className='[display:contents]'>
+            {transactionsCard ?? (
+              <OverviewCard
+                heading={translate('Heading.Transactions')}
+                subheading={defaultEarningsSubheading}>
+                <Button
+                  as='a'
+                  href={EXTERNAL_MY_TRANSACTIONS_HREF()}
+                  target='_blank'
+                  rel='noreferrer'
+                  variant='Standard'
+                  size='Medium'
+                  className='width-fit'>
+                  {translate('Action.ViewTransactions')}
+                </Button>
+              </OverviewCard>
+            )}
+          </span>
         </div>
 
-        <AgreementEarningsTable agreementId={agreementId} audience={audience} />
+        {mode === 'collaboration' ? (
+          <CollaborationAgreementEarningsTable
+            audience={audience}
+            earnings={collaborationEarnings}
+            universeId={universeId}
+          />
+        ) : (
+          <AgreementEarningsTable agreementId={agreementId} audience={audience} />
+        )}
       </div>
     </section>
   );

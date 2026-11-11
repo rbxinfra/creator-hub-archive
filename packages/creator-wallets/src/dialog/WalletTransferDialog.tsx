@@ -535,9 +535,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {open && state.step === 'addBeneficiary' ? (
-        <BeneficiaryChallengeDialog title={copy.twoStepVerificationTitle} />
-      ) : null}
+      {open ? <BeneficiaryChallengeDialog title={copy.twoStepVerificationTitle} /> : null}
     </>
   );
 };

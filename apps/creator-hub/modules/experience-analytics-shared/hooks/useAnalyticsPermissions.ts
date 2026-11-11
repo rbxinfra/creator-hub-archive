@@ -59,13 +59,20 @@ const selectAnalyticsExperiencePermissions = (
   };
 };
 
-export const useAnalyticsExperiencePermissions = (
+type AnalyticsExperiencePermissionsOptions = { retryOnMount?: boolean };
+
+/**
+ * The feature-permissions query itself, for callers that need the lookup's error (e.g. to tell
+ * a 401 from a 5xx). Most callers should use {@link useAnalyticsExperiencePermissions} or
+ * {@link useUniverseAnalyticsRequestGate}.
+ */
+export const useAnalyticsExperiencePermissionsQuery = (
   universeId: number,
-  options?: { retryOnMount?: boolean },
-): UseAnalyticsExperiencePermissionsResult => {
+  options?: AnalyticsExperiencePermissionsOptions,
+) => {
   const validUniverseId = getValidUniverseId(universeId);
 
-  const query = useQuery({
+  return useQuery({
     queryKey: [
       ANALYTICS_PERMISSIONS_QUERY_KEY,
       validUniverseId ?? INVALID_ANALYTICS_EXPERIENCE_PERMISSIONS_QUERY_SCOPE,
@@ -90,6 +97,13 @@ export const useAnalyticsExperiencePermissions = (
     staleTime: Infinity,
     ...options,
   });
+};
+
+export const useAnalyticsExperiencePermissions = (
+  universeId: number,
+  options?: AnalyticsExperiencePermissionsOptions,
+): UseAnalyticsExperiencePermissionsResult => {
+  const query = useAnalyticsExperiencePermissionsQuery(universeId, options);
 
   return useMemo(
     () => ({
@@ -99,4 +113,43 @@ export const useAnalyticsExperiencePermissions = (
     }),
     [query.data, query.isError, query.isPending],
   );
+};
+
+export type UniverseAnalyticsRequestGate = {
+  /**
+   * Send the request: the user can view the universe's analytics, or the permission lookup
+   * failed for another reason (5xx, network error, timeout) and the endpoint should decide.
+   */
+  canRequest: boolean;
+  /**
+   * The lookup confirmed the user can't view the universe's analytics: it resolved with
+   * `userCanViewAnalyticsForUniverse: false` (a 403 resolves that way) or failed with 401.
+   */
+  isDenied: boolean;
+};
+
+/**
+ * Gate for requests that need view-analytics permission for a universe. A confirmed denial
+ * skips the request, and a failed lookup doesn't. Both fields are false while the lookup is
+ * pending or the universe id is invalid.
+ */
+export const useUniverseAnalyticsRequestGate = (
+  universeId: number,
+  options?: AnalyticsExperiencePermissionsOptions,
+): UniverseAnalyticsRequestGate => {
+  const { data, error, isError, isPending } = useAnalyticsExperiencePermissionsQuery(
+    universeId,
+    options,
+  );
+
+  if (isError) {
+    // The query already resolves a 403 as denied permissions, so only a 401 is left to deny.
+    const isDenied = getResponseFromError(error)?.status === StatusCodes.UNAUTHORIZED;
+    return { canRequest: !isDenied, isDenied };
+  }
+  if (isPending) {
+    return { canRequest: false, isDenied: false };
+  }
+  const canView = data.userCanViewAnalyticsForUniverse;
+  return { canRequest: canView, isDenied: !canView };
 };

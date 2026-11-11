@@ -8,6 +8,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../components/AccountProvider';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { UnifiedMatchesSelectionProvider } from './selection/UnifiedMatchesSelectionProvider';
+import UnifiedGamesMatchesTab from './UnifiedGamesMatchesTab';
 import {
   getUnifiedMatchesTab,
   UNIFIED_MATCHES_TABS,
@@ -29,6 +30,13 @@ const UnifiedMatchesContainer = () => {
     },
     [setQueryParams],
   );
+  const renderGamesMatches = () => {
+    if (features?.enableTopExperienceMatch) {
+      // TODO - MUS-2848 - aquach - Render Experience Protection Games inventory.
+      return null;
+    }
+    return <UnifiedGamesMatchesTab />;
+  };
 
   return (
     <>
@@ -74,7 +82,10 @@ const UnifiedMatchesContainer = () => {
         {UNIFIED_MATCHES_TABS.map(({ value }) => (
           <TabsContent forceMount key={value} value={value}>
             <UnifiedMatchesSelectionProvider>
-              <UnifiedMatchesSelectionBar />
+              {value !== UnifiedMatchesTab.Games && <UnifiedMatchesSelectionBar />}
+              {value === UnifiedMatchesTab.Games && value === selectedTab && (
+                <span className='[display:contents]'>{renderGamesMatches()}</span>
+              )}
             </UnifiedMatchesSelectionProvider>
           </TabsContent>
         ))}

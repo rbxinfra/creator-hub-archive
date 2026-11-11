@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { Dropdown, Icon, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
+import { Dropdown, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
 
 export type InventoryFilterOption = {
   label: string;
@@ -39,14 +39,7 @@ const InventoryFilterDropdown: FunctionComponent<InventoryFilterDropdownProps> =
     <Menu className={menuClassName} size='Medium'>
       <MenuSection>
         {options.map((option) => (
-          <MenuItem
-            key={option.value}
-            title={option.label}
-            trailing={
-              option.value === value ? <Icon name='icon-filled-check' size='Medium' /> : undefined
-            }
-            value={option.value}
-          />
+          <MenuItem key={option.value} title={option.label} value={option.value} />
         ))}
       </MenuSection>
     </Menu>

@@ -27,6 +27,7 @@ import type {
   ChartWarningConfiguration,
 } from '@modules/clients/analytics/analyticsQueryGateway';
 import getResponseFromError from '@modules/clients/utils/getResponseFromError';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { TChartWarningConfig } from '../constants/statusConfig';
 import {
@@ -39,6 +40,7 @@ import {
 } from '../constants/statusConfig';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import { getAllAPIMetricsFromUIMetric } from '../utils/getAPIMetricFromUIMetric';
+import { useUniverseAnalyticsRequestGate } from './useAnalyticsPermissions';
 
 // Common Status Config
 const useStatusConfiguration = (rawUniverseId?: number) => {
@@ -47,9 +49,19 @@ const useStatusConfiguration = (rawUniverseId?: number) => {
   } = useRAQIV2Client(false);
 
   const universeId = rawUniverseId && rawUniverseId > 0 ? rawUniverseId : undefined;
+  // A universe's status config is only returned to users who can view its analytics, so skip
+  // it when the permission lookup denies access. If the lookup fails, still request it so a
+  // permission-service outage doesn't hide data-issue banners, warnings and annotations.
+  // Charts and banners mount after the page's permission check settles, so retrying a
+  // failed check here would put the page back into loading and remount them.
+  const { canRequest: canRequestUniverseAnalytics } = useUniverseAnalyticsRequestGate(
+    universeId ?? uninitializedUniverseId,
+    { retryOnMount: false },
+  );
   return useQuery({
     queryKey: ['status-configuration', universeId],
     queryFn: async () => platformGatewayRAQIClient.getStatusConfig({ universeId }),
+    enabled: universeId === undefined || canRequestUniverseAnalytics,
     initialData: {
       bannerConfigurations: [],
       annotationConfigurations: [],

@@ -13,7 +13,15 @@ export type { QuestionnaireQuestionContainerProps } from './types';
 
 const QuestionnaireQuestionContainer: FunctionComponent<
   React.PropsWithChildren<QuestionnaireQuestionContainerProps>
-> = ({ validatedAnswers, errors, question, updateAnswer, isSubQuestion, depth = 0 }) => {
+> = ({
+  validatedAnswers,
+  errors,
+  question,
+  updateAnswer,
+  isSubQuestion,
+  depth = 0,
+  isAppTypeQuestion,
+}) => {
   const elementRef = useRef<HTMLElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const isSectionActive = useIsQuestionnaireSectionActive();
@@ -63,6 +71,7 @@ const QuestionnaireQuestionContainer: FunctionComponent<
         updateAnswer={updateAnswer}
         depth={depth}
         questionComponent={QuestionnaireQuestionContainer}
+        isAppTypeQuestion={isAppTypeQuestion}
       />
     </QuestionnaireQuestionSection>
   );

@@ -19,7 +19,7 @@ import { patchPromotedCandidateInMatchesQueries } from '../utils/patchPromotedCa
 
 const DEFAULT_PAGE_SIZE = 100;
 
-export const useLicenseByIpFamilyIdQuery = (ipFamilyId: string) => {
+export const useLicenseByIpFamilyIdQuery = (ipFamilyId: string, enabled = true) => {
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
 
@@ -75,7 +75,7 @@ export const useLicenseByIpFamilyIdQuery = (ipFamilyId: string) => {
 
       return licenseResults.flatMap((result) => result ?? []);
     },
-    enabled: !!accountId,
+    enabled: !!accountId && enabled,
   });
 };
 
@@ -134,6 +134,65 @@ export const usePromoteAgreementCandidateMutation = () => {
       captureException(error, {
         tags: { module: 'license-manager', operation: 'promoteAgreementCandidate' },
         extra: { candidateId: account?.id },
+      });
+    },
+  });
+};
+
+export interface BatchPromoteAgreementCandidatesParams {
+  candidateIds: string[];
+  licenseId: string;
+  enableMonetization: boolean;
+}
+
+export const useBatchPromoteAgreementCandidatesMutation = () => {
+  const queryClient = useQueryClient();
+  const { account } = useCurrentAccountContext();
+  const accountId = account?.id;
+
+  return useMutation({
+    mutationFn: async ({
+      candidateIds,
+      licenseId,
+      enableMonetization,
+    }: BatchPromoteAgreementCandidatesParams) => {
+      if (!accountId) {
+        throw new Error('Missing account ID');
+      }
+      return contentLicensingClient.batchPromoteAgreementCandidates(
+        accountId,
+        candidateIds,
+        licenseId,
+        enableMonetization,
+      );
+    },
+    onSuccess: async (response) => {
+      const successfulResults =
+        response.results?.flatMap((result) => {
+          const candidateId = result.agreementCandidateId?.trim();
+          return result.outcome === 'SUCCEEDED' && candidateId
+            ? [{ candidateId, agreementId: result.agreementId?.trim() }]
+            : [];
+        }) ?? [];
+      const applyOptimisticMatchUpdates = () => {
+        successfulResults.forEach(({ candidateId, agreementId }) => {
+          if (agreementId) {
+            patchPromotedCandidateInMatchesQueries(queryClient, candidateId, agreementId);
+          }
+        });
+      };
+
+      applyOptimisticMatchUpdates();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: MATCHES_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: AGREEMENTS_QUERY_KEY }),
+      ]);
+      applyOptimisticMatchUpdates();
+    },
+    onError: (error, { candidateIds }) => {
+      captureException(error, {
+        tags: { module: 'license-manager', operation: 'batchPromoteAgreementCandidates' },
+        extra: { candidateIds, accountId },
       });
     },
   });

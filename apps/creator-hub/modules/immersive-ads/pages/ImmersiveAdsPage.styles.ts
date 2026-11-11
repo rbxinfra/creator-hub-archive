@@ -26,9 +26,6 @@ const useImmersiveAdsPageStyles = makeStyles()((theme) => ({
     width: '100%',
     marginLeft: 20,
   },
-  actionButtonStyle: {
-    marginLeft: 16,
-  },
   analyticsTabDescriptionStyle: {
     display: 'flex',
     flexDirection: 'column',
@@ -56,9 +53,6 @@ const useImmersiveAdsPageStyles = makeStyles()((theme) => ({
   },
   chip: {
     marginRight: 8,
-  },
-  eligibilityContainer: {
-    padding: 16,
   },
   eligibilityAccordionContent: {
     padding: 0,
@@ -123,34 +117,6 @@ const useImmersiveAdsPageStyles = makeStyles()((theme) => ({
     display: 'flex',
     flexDirection: 'column',
     gap: '24px',
-  },
-  eligibilityRowContainer: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  eligibilityActionsContainer: {
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  eligibilityDescriptionContainer: {
-    flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  insertAdsButtonContainer: {
-    paddingTop: 20,
-    paddingBottom: 32,
-  },
-  eligibilityIconStyle: {
-    marginRight: 16,
-    fontSize: 24,
-  },
-  eligibilityRowDividerStyle: {
-    marginTop: 20,
-    marginBottom: 20,
-  },
-  openInNewIconContainer: {
-    marginLeft: 5,
   },
   rewardedAdsSuspendedAlert: {
     width: '100%',
@@ -371,9 +337,6 @@ export const getEligibilityAccordionStyles = (theme: TTheme) => ({
     '& > *': {
       width: '100% !important',
       maxWidth: '100% !important',
-    },
-    '& [class*="eligibilityContainer"]': {
-      padding: '0px !important',
     },
   },
 });

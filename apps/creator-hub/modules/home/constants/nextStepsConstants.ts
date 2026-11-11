@@ -25,6 +25,7 @@ export type TNextStepsTopic = {
   // 100DAU — A loaded experience has more than 100 DAU
   // 5KROBUX — Loaded experiences have earned more than 5,000 Robux in last 7 days
   requirement?: '10DAU' | '100DAU' | '5KROBUX';
+  userOnly?: boolean;
   description: string;
   url: string;
   IconComponent: React.FunctionComponent<React.PropsWithChildren<{ classes?: { root?: string } }>>;
@@ -44,7 +45,7 @@ export const nextStepsTopics: TNextStepsTopic[] = [
     id: '2',
     title: 'Heading.AvatarItems',
     description: 'Description.AvatarItems',
-    url: `${process.env.baseUrl}/dashboard/creations?activeTab=TShirt`,
+    url: `${process.env.baseUrl}/dashboard/creations?activeTab=AvatarItems`,
     IconComponent: LocalMallIcon,
     openInNewTab: false,
   },
@@ -154,6 +155,7 @@ export const nextStepsTopics: TNextStepsTopic[] = [
     title: 'Heading.DevEx',
     description: 'Description.DevEx',
     requirement: '5KROBUX',
+    userOnly: true,
     url: `${process.env.baseUrl}/dashboard/devex`,
     IconComponent: RobuxIcon,
     openInNewTab: false,

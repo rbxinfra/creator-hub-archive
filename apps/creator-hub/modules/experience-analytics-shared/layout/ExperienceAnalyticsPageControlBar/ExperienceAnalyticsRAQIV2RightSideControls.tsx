@@ -23,7 +23,7 @@ const ExperienceAnalyticsRAQIV2RightSideControls = ({
       direction={isCompactView ? 'column' : 'row'}
       alignItems={isCompactView ? 'left' : 'center'}
       justifyContent={isCompactView ? 'flex-start' : 'flex-end'}
-      paddingTop='16px'>
+      className='gap-large'>
       {controls}
     </Grid>
   );

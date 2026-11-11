@@ -44,6 +44,8 @@ import oAuthAppsDark from '@rbx/foundation-images/pictograms/oauth_dark.svg';
 import oAuthAppsLight from '@rbx/foundation-images/pictograms/oauth_light.svg';
 import rightsManagerDark from '@rbx/foundation-images/pictograms/rights_manager_dark.svg';
 import rightsManagerLight from '@rbx/foundation-images/pictograms/rights_manager_light.svg';
+import robuxDark from '@rbx/foundation-images/pictograms/robux_dark.svg';
+import robuxLight from '@rbx/foundation-images/pictograms/robux_light.svg';
 import animationsDark from '@rbx/foundation-images/pictograms/run_dark.svg';
 import animationsLight from '@rbx/foundation-images/pictograms/run_light.svg';
 import shareLinksDark from '@rbx/foundation-images/pictograms/shareLinks_dark.svg';
@@ -52,6 +54,10 @@ import signinDark from '@rbx/foundation-images/pictograms/signin_dark.svg';
 import signinLight from '@rbx/foundation-images/pictograms/signin_light.svg';
 import tokensDark from '@rbx/foundation-images/pictograms/token_dark.svg';
 import tokensLight from '@rbx/foundation-images/pictograms/token_light.svg';
+import trialDark from '@rbx/foundation-images/pictograms/trial_dark.svg';
+import trialGamepassDark from '@rbx/foundation-images/pictograms/trial_gamepass_dark.svg';
+import trialGamepassLight from '@rbx/foundation-images/pictograms/trial_gamepass_light.svg';
+import trialLight from '@rbx/foundation-images/pictograms/trial_light.svg';
 import videosDark from '@rbx/foundation-images/pictograms/video_dark.svg';
 import experiencesDark from '@rbx/foundation-images/pictograms/video_game_dark.svg';
 import experiencesLight from '@rbx/foundation-images/pictograms/video_game_light.svg';
@@ -177,6 +183,18 @@ const emptyStateIllustrations = {
   managedPricing: {
     light: managedPricingLight,
     dark: managedPricingDark,
+  },
+  robux: {
+    light: robuxLight,
+    dark: robuxDark,
+  },
+  trial: {
+    light: trialLight,
+    dark: trialDark,
+  },
+  trialGamepass: {
+    light: trialGamepassLight,
+    dark: trialGamepassDark,
   },
 };
 

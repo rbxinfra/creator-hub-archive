@@ -5,6 +5,7 @@ import { Button } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Flex } from '../components/shared/Flex';
 import { TranslationNamespace } from '../constants/translationNamespaces';
+import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import type {
   DeepValidatedQuestionnaire,
   QuestionnaireResponseErrors,
@@ -12,6 +13,7 @@ import type {
   ValidatedGeneralQuestion,
   ValidatedSection,
 } from '../interfaces/types';
+import renderAlertBodyText from '../parser/renderAlertBodyText';
 import useMarkdownParser from '../parser/useMarkdownParser';
 import findNextSectionAfterComplete from '../utils/findNextSectionAfterComplete';
 import isSectionComplete from '../utils/isSectionComplete';
@@ -35,6 +37,8 @@ type TQuestionnaireAccordionsProps = {
   violatedSectionIds?: Set<string>;
   /** Hides the section count for hosts that show it elsewhere. */
   hideSectionsCompleted?: boolean;
+  /** Embedded layout: its section status icons and, outside Studio, 16px accordion titles. */
+  isEmbedded?: boolean;
 };
 
 // Matches the delay used before the Foundation migration. Foundation's accordion animation
@@ -102,10 +106,12 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
   onExpandedSectionChange,
   violatedSectionIds,
   hideSectionsCompleted = false,
+  isEmbedded = false,
 }) => {
   const sectionsCount = questionnaire.sections.length;
   const { parseText } = useMarkdownParser();
   const { translate } = useTranslation();
+  const { useStudioV2Layout } = useQuestionnaireHost();
   const description = questionnaire.sections[0]?.description;
 
   const sectionIds = useMemo(
@@ -235,7 +241,15 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
           })}
         </p>
       )}
-      {description && <div>{parseText(description)}</div>}
+      {description &&
+        (useStudioV2Layout ? (
+          // Figma's small intro: 12/18 text, 4px to the bullets, 24px indent, 8px between items.
+          <div className='text-body-small content-default [&_ul]:margin-top-[var(--gap-xsmall)] [&_ul]:padding-left-xxlarge [&_li+li]:margin-top-[var(--gap-small)]'>
+            {parseText(description, { renderBody: renderAlertBodyText })}
+          </div>
+        ) : (
+          <div>{parseText(description)}</div>
+        ))}
       <div>
         {questionnaire.sections.map(({ id, name, questions }: ValidatedSection) => {
           return (
@@ -247,6 +261,7 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
               answers={answers}
               completed={completedSectionsMap[id]}
               violated={violatedSectionIds?.has(id)}
+              isEmbedded={isEmbedded}
               // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ValidatedSection.questions are ValidatedGeneralQuestion[]
               questions={questions as ValidatedGeneralQuestion[]}
               expanded={expanded === id}

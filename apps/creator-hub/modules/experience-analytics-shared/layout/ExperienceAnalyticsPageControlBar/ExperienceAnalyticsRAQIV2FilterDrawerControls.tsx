@@ -170,7 +170,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
     if (filterDimensionsInControls.length && resource) {
       updates.push(
         ...filterDimensionsInControls.map((dimension) => (
-          <Grid item key={dimension}>
+          <Grid item key={dimension} className='empty:hidden'>
             <ExperienceAnalyticsPageFilterChoice
               resource={resource}
               filterBarDimension={dimension}
@@ -216,7 +216,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
     if (filterDimensionsInControlsRight.length && resource) {
       updates.push(
         ...filterDimensionsInControlsRight.map((dimension) => (
-          <Grid item key={dimension}>
+          <Grid item key={dimension} className='empty:hidden'>
             <ExperienceAnalyticsPageFilterChoice
               resource={resource}
               filterBarDimension={dimension}
@@ -248,7 +248,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
     if (filterDimensionsInControlsRow2.length && resource) {
       updates.push(
         ...filterDimensionsInControlsRow2.map((dimension) => (
-          <Grid item key={dimension}>
+          <Grid item key={dimension} className='empty:hidden'>
             <ExperienceAnalyticsPageFilterChoice
               resource={resource}
               filterBarDimension={dimension}
@@ -282,17 +282,28 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
   }
 
   return (
-    <Grid paddingBottom={1}>
-      <Grid container justifyContent='space-between' alignItems='center'>
+    <Grid className='flex flex-col gap-large padding-y-large'>
+      <Grid container justifyContent='space-between' alignItems='flex-start' className='gap-large'>
         <Grid item>
-          <ExperienceAnalyticsPageControlBar controls={updatedControls} filterBar={filterBar} />
+          <ExperienceAnalyticsPageControlBar
+            controls={updatedControls}
+            filterBar={filterBar}
+            disablePadding
+          />
         </Grid>
-        <Grid item>
-          <ExperienceAnalyticsRAQIV2RightSideControls controls={rightSideControls} />
-        </Grid>
+        {rightSideControls.length > 0 && (
+          <Grid item>
+            <ExperienceAnalyticsRAQIV2RightSideControls controls={rightSideControls} />
+          </Grid>
+        )}
       </Grid>
       {row2Controls.length > 0 && (
-        <Grid container justifyContent='flex-start' direction='row' spacing={1} alignItems='center'>
+        <Grid
+          container
+          justifyContent='flex-start'
+          direction='row'
+          alignItems='center'
+          className='gap-large'>
           {row2Controls}
         </Grid>
       )}

@@ -25,6 +25,8 @@ import useGetExperienceSafetyStatus from '@modules/experience-analytics-shared/h
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
+import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import useConfigurationRequestAllowed from '@modules/providers/game/hooks/useConfigurationRequestAllowed';
 import { useCreatorEligibility } from '@modules/publishing-permissions/hooks/useCreatorEligibility';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
@@ -55,8 +57,12 @@ const AudienceReachBanner: FC = () => {
   const [shouldShow, setShouldShow] = useState(true); // for X button
   const universeId = typeof router.query.id === 'string' ? parseInt(router.query.id) : 0;
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('Large'));
-  const { data: universeConfig, isLoading: isUniverseConfigLoading } =
-    useGetUniverseConfiguration(universeId);
+  const { isLoadingGame } = useCurrentGame();
+  const isConfigurationRequestAllowed = useConfigurationRequestAllowed();
+  const { data: universeConfig, isLoading: isConfigurationQueryLoading } =
+    useGetUniverseConfiguration(isConfigurationRequestAllowed ? universeId : undefined);
+  // Keep the banner hidden until the configure check settles.
+  const isUniverseConfigLoading = isLoadingGame || isConfigurationQueryLoading;
   const audiences = universeConfig?.audiences;
   // eslint-disable-next-line typescript/no-unsafe-enum-comparison -- develop returns the numeric audience values
   const isEditorsOnly = audiences?.length === 1 && audiences[0] === Audience.Editors;
@@ -336,6 +342,7 @@ const AudienceReachBanner: FC = () => {
     );
   }
 
+  // oxlint-disable-next-line react/purity -- pre-existing; surfaced by the configure-check change touching this file
   const eligibilityDeadline = new Date();
   eligibilityDeadline.setDate(eligibilityDeadline.getDate() + audienceReach.thresholdDaysRemaining);
 

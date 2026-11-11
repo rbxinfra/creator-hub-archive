@@ -45,7 +45,7 @@ const VideoQualityRejectionMessage: FC = () => {
         <Typography variant='body2' color='secondary'>
           {translateHTML(
             // TranslationNamespace.PlaceThumbnails
-            'Message.VideoRejectedVideoQualitySubmitFeedback',
+            'Message.VideoRejectedVideoQualitySubmitAppeal',
             [
               {
                 opening: 'linkStart',

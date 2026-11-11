@@ -5,7 +5,6 @@ export enum FrontendFlagName {
   // PublicFrontendMyTestFlag = 'PublicFrontendMyTestFlag'
   // IMPORTANT NOTE: Frontend Flag names are visible to the public!
   // NOTE: MUST prefix with 'PublicFrontend'
-  FrontendFlagEnableNonPluginDistributionRestrictions = 'PublicFrontendMDR',
   FrontendFlagEnableModelPricingTransition = 'PublicFrontendEMPT',
   FrontendFlagEnableSocialLinkCustomTitles = 'PublicFrontendSLCT',
   FrontendFlagEnableAudioWavUpload = 'PublicFrontendAWU',

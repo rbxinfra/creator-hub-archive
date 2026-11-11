@@ -37,6 +37,7 @@ import RAQIV2PredefinedSummaryItemConfig, {
   RAQIV2PredefinedSummaryItemKey,
 } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryItemConfig';
 import { useUniversePerformanceRaqiClientProvider } from '@modules/experience-analytics-shared/context/UniversePerformanceRaqiClientProvider';
+import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useLiveConcurrentPlayerStats from '@modules/experience-analytics-shared/hooks/useLiveConcurrentPlayerStats';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -58,10 +59,16 @@ const chartEventLogging: TChartEventLogging = {
   context: ChartLoggingContext.RealtimeCard,
 };
 
-const summaryItemKeys = [
+const baseSummaryItemKeys = [
   RAQIV2PredefinedSummaryItemKey.PerformanceSessionTime,
   RAQIV2PredefinedSummaryItemKey.PerformanceClientCrashRate,
   RAQIV2PredefinedSummaryItemKey.PerformanceClientFps,
+] as const;
+
+// The analytics gateway only serves server memory to experiences with performance monitoring
+// access and rejects the request with a 400 for every other experience.
+const summaryItemKeysWithServerMemory = [
+  ...baseSummaryItemKeys,
   RAQIV2PredefinedSummaryItemKey.PerformanceServerMemoryUsage,
 ] as const;
 
@@ -87,6 +94,11 @@ const PerformanceRealtimeCard: FC = () => {
   } = usePerformanceRealtimeCardStyles();
   const { id: universeId } = useUniverseResource();
   const { universePerformanceRaqiClient } = useUniversePerformanceRaqiClientProvider();
+  const { experienceHasPerformanceMonitoringAccess } =
+    useAnalyticsExperiencePermissions(universeId);
+  const summaryItemKeys = experienceHasPerformanceMonitoringAccess
+    ? summaryItemKeysWithServerMemory
+    : baseSummaryItemKeys;
 
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate } = translationDependencies;

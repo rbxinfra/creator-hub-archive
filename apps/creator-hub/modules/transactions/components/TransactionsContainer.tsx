@@ -18,6 +18,7 @@ import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import VirtualTransactionsTab from '@modules/transactions-v2/components/virtual/VirtualTransactionsTab';
 import WalletTransactionsTab from '@modules/transactions-v2/components/wallet/WalletTransactionsTab';
+import { withoutTransactionFilterQuery } from '@modules/transactions-v2/utils/transactionFilterUrl';
 import CreatorStoreTransactions from '../creatorStore/components/CreatorStoreTransactions';
 import { StoreTableType } from '../creatorStore/constants/StoreTableType';
 import PaidAccessTransactions from '../paidAccess/components/PaidAccessTransactions/PaidAccessTransactions';
@@ -102,13 +103,12 @@ const TransactionsContainer: FunctionComponent<
     paymentType: urlPaymentType,
     walletTransactionId: urlWalletTransactionId,
   });
+  const ownUrlWriteRef = useRef<typeof previousUrlRef.current | null>(null);
   const [walletTransactionIds, setWalletTransactionIds] = useState<string[]>();
-  const [robuxTransactionIds, setRobuxTransactionIds] = useState<string[]>();
   const [selectionGroupId, setSelectionGroupId] = useState(groupId);
   const isCurrentWorkspaceSelection = selectionGroupId === groupId;
   const activeWalletTransactionId = isCurrentWorkspaceSelection ? walletTransactionId : null;
   const activeWalletTransactionIds = isCurrentWorkspaceSelection ? walletTransactionIds : undefined;
-  const activeRobuxTransactionIds = isCurrentWorkspaceSelection ? robuxTransactionIds : undefined;
 
   // Single owner of the `tab` and `paymentType` query params. Reflects the active tab in the URL
   // so the page is shareable and refresh-stable (e.g. Virtual-as-default lands with `?tab=virtual`),
@@ -129,7 +129,16 @@ const TransactionsContainer: FunctionComponent<
       paymentType: urlPaymentType,
       walletTransactionId: urlWalletTransactionId,
     };
+    // Our own replace landing must not reset the cross-tab selection it was written for.
+    const isOwnUrlWrite =
+      ownUrlWriteRef.current !== null &&
+      ownUrlWriteRef.current.tab === urlQueryTab &&
+      ownUrlWriteRef.current.paymentType === urlPaymentType &&
+      ownUrlWriteRef.current.walletTransactionId === urlWalletTransactionId;
     if (urlChanged) {
+      ownUrlWriteRef.current = null;
+    }
+    if (urlChanged && !isOwnUrlWrite) {
       const nextTab = resolveActiveTab(urlQueryTab, urlPaymentType, tabs);
       setActiveTab((current) => (current === nextTab ? current : nextTab));
       setWalletTransactionId(
@@ -140,11 +149,10 @@ const TransactionsContainer: FunctionComponent<
           : null,
       );
       setWalletTransactionIds(undefined);
-      setRobuxTransactionIds(undefined);
       setSelectionGroupId(groupId);
       return;
     }
-    const nextQuery = { ...router.query };
+    let nextQuery = { ...router.query };
     if (activeTab !== TransactionTab.CreatorStore) {
       delete nextQuery.paymentType;
     } else if (typeof nextQuery.paymentType !== 'string') {
@@ -159,6 +167,10 @@ const TransactionsContainer: FunctionComponent<
     if (activeTab !== TransactionTab.External && activeTab !== TransactionTab.Legacy) {
       nextQuery.tab = activeTab;
     }
+    // Filter params belong to the tab in the URL; the new tab writes its own once `tab` lands.
+    if (nextQuery.tab !== router.query.tab) {
+      nextQuery = withoutTransactionFilterQuery(nextQuery);
+    }
     if (
       nextQuery.tab === router.query.tab &&
       nextQuery.paymentType === router.query.paymentType &&
@@ -166,6 +178,11 @@ const TransactionsContainer: FunctionComponent<
     ) {
       return;
     }
+    ownUrlWriteRef.current = {
+      tab: nextQuery.tab,
+      paymentType: nextQuery.paymentType,
+      walletTransactionId: nextQuery.walletTransactionId,
+    };
     void router.replace({ pathname: router.pathname, query: nextQuery }, undefined, {
       shallow: true,
     });
@@ -193,7 +210,6 @@ const TransactionsContainer: FunctionComponent<
       }
       setWalletTransactionId(null);
       setWalletTransactionIds(undefined);
-      setRobuxTransactionIds(undefined);
       setSelectionGroupId(groupId);
       setActiveTab(newTab);
       // The URL sync (paymentType drop + tab reflect) is handled by the effect above, keyed on
@@ -209,9 +225,8 @@ const TransactionsContainer: FunctionComponent<
   );
 
   const onRelatedRobuxClick = useCallback(
-    (relatedWalletTransactionId: string, transactionIds: string[]) => {
+    (relatedWalletTransactionId: string) => {
       setWalletTransactionIds(undefined);
-      setRobuxTransactionIds(transactionIds);
       setWalletTransactionId(relatedWalletTransactionId);
       setSelectionGroupId(groupId);
       setActiveTab(TransactionTab.Robux);
@@ -221,7 +236,6 @@ const TransactionsContainer: FunctionComponent<
 
   const onViewWalletTransaction = useCallback(
     (transactionId: string) => {
-      setRobuxTransactionIds(undefined);
       setWalletTransactionId(null);
       setWalletTransactionIds([transactionId]);
       setSelectionGroupId(groupId);
@@ -373,7 +387,6 @@ const TransactionsContainer: FunctionComponent<
             style={{ display: activeTab === TransactionTab.Robux ? undefined : 'none' }}>
             <VirtualTransactionsTab
               active={activeTab === TransactionTab.Robux}
-              initialTransactionIds={activeRobuxTransactionIds}
               walletTransactionId={activeWalletTransactionId}
               onClearWalletTransactionId={onClearWalletTransactionId}
               onViewWalletTransaction={onViewWalletTransaction}

@@ -32,6 +32,7 @@ import type RAQIV2TableContext from '../types/RAQIV2TableContext';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 import computeRAQIV2SpecOverride from '../utils/computeRAQIV2SpecOverride';
 import makeRAQIV2Request from '../utils/makeRAQIV2Request';
+import { useUniverseAnalyticsRequestGate } from './useAnalyticsPermissions';
 import useRAQIV2TranslationDependencies from './useRAQIV2TranslationDependencies';
 
 const raqiQueryKeyPrefix = 'getPersonalizedThumbnailsRAQIData';
@@ -64,6 +65,11 @@ const usePersonalizedThumbnailsRAQIV2RowData = (
 ) => {
   const { client } = useRAQIV2Client(false);
   const translationDependencies = useRAQIV2TranslationDependencies();
+  // The analytics gateway rejects these queries with 403 for users who can't view the
+  // universe's analytics, so skip them and report the same forbidden state. If the permission
+  // lookup fails instead, still send them and let the gateway's response decide.
+  const { canRequest: canRequestAnalytics, isDenied: isAnalyticsForbidden } =
+    useUniverseAnalyticsRequestGate(universeId, { retryOnMount: false });
 
   const {
     data: thumbnailsData,
@@ -123,6 +129,15 @@ const usePersonalizedThumbnailsRAQIV2RowData = (
 
   const combine = useCallback(
     (results: UseQueryResult<RAQIV2QueryResponses>[]) => {
+      if (isAnalyticsForbidden) {
+        const isLoadingThumbnails = isLoadingHomepageThumbnails || isLoadingPersonalizationConfig;
+        return {
+          rowData: [],
+          isDataLoading: isLoadingThumbnails,
+          isResponseFailed: !isLoadingThumbnails,
+          isUserForbidden: !isLoadingThumbnails,
+        };
+      }
       const isLoading =
         isLoadingHomepageThumbnails ||
         isLoadingPersonalizationConfig ||
@@ -217,6 +232,7 @@ const usePersonalizedThumbnailsRAQIV2RowData = (
       };
     },
     [
+      isAnalyticsForbidden,
       isErrorHomepageThumbnails,
       isErrorPersonalizationConfig,
       isLoadingHomepageThumbnails,
@@ -238,7 +254,7 @@ const usePersonalizedThumbnailsRAQIV2RowData = (
           }),
         // thumbnail queries require thumbnail list id (aka. personalized configuartion id) as filter
         // if no filter is available (in the event of loading personalized configuartion), the query will not be enabled
-        enabled: filter && filter.length > 0,
+        enabled: canRequestAnalytics && filter && filter.length > 0,
       };
     }),
     combine,

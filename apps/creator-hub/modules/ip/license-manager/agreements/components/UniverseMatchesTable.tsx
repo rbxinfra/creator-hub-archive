@@ -1,9 +1,7 @@
 import React from 'react';
 import type { AgreementCandidateResponse } from '@rbx/client-content-licensing-api/v1';
-import {
-  AgreementCandidateIndexSortBy,
-  type AgreementCandidateIndexSortDirection,
-} from '@rbx/client-content-licensing-api/v1';
+import { AgreementCandidateIndexSortBy } from '@rbx/client-content-licensing-api/v1';
+import { Checkbox } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, AssetThumbnailSize } from '@rbx/thumbnails';
 import {
@@ -18,25 +16,26 @@ import {
   makeStyles,
   Skeleton,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
 import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
-import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
-import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import {
   getCreationDauRangeLabelFromEnum,
   getLifetimeVisitsRangeLabelFromEnum,
 } from '../../utils/dauEnum';
-import { getContentMaturityLabelFromEnum } from '../../utils/maturityRating';
-import useDebouncedContentMaturity, {
-  NO_CONTENT_MATURITY_FOUND_FOR_ID,
-} from '../hooks/experienceGuidelines';
-import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
-import type { UseMatchesQueryResult } from '../hooks/useMatchesQuery';
+import useUniverseMatchesResolvedSelection from '../hooks/useUniverseMatchesResolvedSelection';
+import useUniverseMatchRowData from '../hooks/useUniverseMatchRowData';
 import IphMatchStatusLabel, { type AgreementStatusesColumnProps } from './IphMatchStatusLabel';
 import SortableMatchesHeader from './SortableMatchesHeader';
+import type {
+  UniverseMatchesBulkSelection,
+  UniverseMatchesTableProps,
+} from './UniverseMatchesTable.types';
 
 const useStyles = makeStyles()(() => ({
   experienceColumn: {
@@ -71,16 +70,24 @@ const useStyles = makeStyles()(() => ({
 }));
 
 export type { AgreementStatusesColumnProps };
+export type {
+  UniverseMatchesBulkSelection,
+  UniverseMatchesBulkSelectionRow,
+  UniverseMatchesTableProps,
+} from './UniverseMatchesTable.types';
 
 /** Foundation Tailwind: flex text column so % skeleton widths resolve in `experienceCell` flex row. */
 const experienceCellTextClassName =
   'grow-1 min-width-0 basis-0 max-[800px]:grow-0 max-[800px]:shrink-0 max-[800px]:width-full';
+
+const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 
 interface MatchRowProps {
   match: AgreementCandidateResponse;
   onSelectMatch: (match: AgreementCandidateResponse) => void;
   agreementStatusesColumn?: AgreementStatusesColumnProps;
   isSelected?: boolean;
+  bulkSelection?: UniverseMatchesBulkSelection;
 }
 
 /**
@@ -91,19 +98,24 @@ const MatchRow: React.FC<MatchRowProps> = ({
   onSelectMatch,
   agreementStatusesColumn,
   isSelected,
+  bulkSelection,
 }) => {
   const { classes } = useStyles();
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
-
-  const experienceId = Number(match.candidateId);
-
-  // Use match prop values if available to skip API calls
-  const hasContentMaturityFromMatch = match.universeContentMaturity !== undefined;
-
-  const gameRequest = useDebouncedGameDetails(experienceId);
-  const maturityRequest = useDebouncedContentMaturity(experienceId);
-  const ipFamilyRequest = useIpFamilyQuery(match.ipFamilyId ?? undefined);
+  const {
+    contentMaturity,
+    creatorDisplayName,
+    displayName: resolvedDisplayName,
+    experienceId,
+    gameName,
+    hasGameError,
+    ipFamilyName,
+    isGameUnavailable,
+    isPending: isSelectionRowPending,
+  } = useUniverseMatchRowData(match);
 
   const handleActivate = () => {
     onSelectMatch(match);
@@ -117,20 +129,14 @@ const MatchRow: React.FC<MatchRowProps> = ({
     handleActivate();
   };
 
-  // Skip pending checks for data that's already available from the match prop
-  const isMaturityPending = !hasContentMaturityFromMatch && maturityRequest.isPending;
-
-  const isRevalidatingUnavailableGame =
-    gameRequest.data === NO_GAME_FOUND_FOR_ID && gameRequest.isFetching;
-
-  if (
-    gameRequest.isPending ||
-    isRevalidatingUnavailableGame ||
-    isMaturityPending ||
-    ipFamilyRequest.isPending
-  ) {
+  if (isSelectionRowPending) {
     return (
       <IpTableRow>
+        {bulkSelection && (
+          <TableCell>
+            <Skeleton variant='square' width={24} height={24} animate />
+          </TableCell>
+        )}
         <TableCell className={classes.experienceColumn}>
           <div className={classes.experienceCell}>
             <Skeleton
@@ -170,19 +176,20 @@ const MatchRow: React.FC<MatchRowProps> = ({
     );
   }
 
-  if (gameRequest.error) {
+  if (hasGameError) {
     return (
       <IpTableRow>
-        <TableCell colSpan={agreementStatusesColumn ? 7 : 6}>
+        <TableCell colSpan={(agreementStatusesColumn ? 7 : 6) + (bulkSelection ? 1 : 0)}>
           <CellError />
         </TableCell>
       </IpTableRow>
     );
   }
 
-  if (gameRequest.data === NO_GAME_FOUND_FOR_ID) {
+  if (isGameUnavailable) {
     return (
       <IpTableRow>
+        {bulkSelection && <TableCell />}
         <TableCell className={classes.experienceColumn}>
           <div className={classes.experienceCell}>
             {translate('Error.ExperienceNotAvailable', {
@@ -202,19 +209,14 @@ const MatchRow: React.FC<MatchRowProps> = ({
     );
   }
 
-  // Use content maturity from match prop if available, otherwise fall back to API call
-  let contentMaturity = '';
-  if (hasContentMaturityFromMatch) {
-    contentMaturity = translate(getContentMaturityLabelFromEnum(match.universeContentMaturity));
-  } else if (maturityRequest.error || maturityRequest.data === NO_CONTENT_MATURITY_FOUND_FOR_ID) {
-    contentMaturity = translate('Label.MaturityRatingNoneAvailable');
-  } else {
-    contentMaturity = maturityRequest.data ?? translate('Label.MaturityRatingNoneAvailable');
-  }
-
-  const creatorName = gameRequest.data?.creator?.name;
-  const ipFamilyName = ipFamilyRequest.data?.name ?? translate('Label.Unknown');
   const matchDetailsHref = match.id ? IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(match.id) : undefined;
+  const displayName = resolvedDisplayName ?? translate('Label.Unknown');
+  const selectAriaLabel = tPendingTranslation(
+    'Select {matchName}',
+    'Accessible label for selecting a match for an action.',
+    translationKey('Label.UnifiedMatches.SelectMatch', TranslationNamespace.AgreementsManager),
+    { matchName: displayName },
+  );
   const matchLink = (label?: string) =>
     matchDetailsHref ? (
       <IpTableCellLink href={matchDetailsHref} label={label} onClick={handleLinkClick} />
@@ -225,13 +227,27 @@ const MatchRow: React.FC<MatchRowProps> = ({
       onActivate={handleActivate}
       isInteractive={matchDetailsHref !== undefined}
       isSelected={isSelected}>
+      {bulkSelection && (
+        <TableCell>
+          <Checkbox
+            className='inline-flex'
+            size='Medium'
+            placement='Start'
+            aria-label={selectAriaLabel}
+            isChecked={match.id ? bulkSelection.isSelected(match.id) : false}
+            isDisabled={!match.id}
+            onCheckedChange={() => bulkSelection.onToggle(match, displayName)}
+            onClick={stopPropagation}
+            onKeyDown={stopPropagation}
+          />
+        </TableCell>
+      )}
       <TableCell className={`${classes.experienceColumn} relative`}>
-        {matchLink(gameRequest.data?.name ?? translate('Label.Unknown'))}
+        {matchLink(displayName)}
         <div className={classes.experienceCell}>
           <Thumbnail2d
-            alt={gameRequest.data?.name ?? ''}
+            alt={gameName ?? ''}
             targetId={experienceId}
-            // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
             size={AssetThumbnailSize._50x50}
             skeletonVariant='square'
             containerClass={classes.thumbnailContainer}
@@ -239,19 +255,14 @@ const MatchRow: React.FC<MatchRowProps> = ({
           />
           <div className={experienceCellTextClassName}>
             <Typography component='div' variant='body2'>
-              {gameRequest.data?.name}
+              {gameName}
             </Typography>
             <Typography
               variant='caption'
               color='secondary'
               className={classes.authorName}
               component='div'>
-              {creatorName
-                ? getCreatorDisplayName(
-                    normalizeCreatorType(gameRequest.data?.creator?.type),
-                    creatorName,
-                  )
-                : ''}
+              {creatorDisplayName}
             </Typography>
           </div>
         </div>
@@ -283,25 +294,16 @@ const MatchRow: React.FC<MatchRowProps> = ({
         {contentMaturity}
       </TableCell>
       <TableCell className='relative'>
-        {matchLink()}
-        {match.discoveredAt
-          ? formatDate(match.discoveredAt, locale ?? Locale.English)
-          : translate('Label.Unknown')}
+        <span className='[display:contents]'>{matchLink()}</span>
+        <span className='[display:contents]'>
+          {match.discoveredAt
+            ? formatDate(match.discoveredAt, locale ?? Locale.English)
+            : translate('Label.Unknown')}
+        </span>
       </TableCell>
     </IpTableRow>
   );
 };
-
-interface UniverseMatchesTableProps {
-  dataReq: UseMatchesQueryResult;
-  onSelectMatch: (match: AgreementCandidateResponse) => void;
-  agreementStatusesColumn?: AgreementStatusesColumnProps;
-  selectedMatchId?: string;
-  sortBy?: AgreementCandidateIndexSortBy;
-  sortDirection?: AgreementCandidateIndexSortDirection;
-  onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
-  onLoadMore?: () => void;
-}
 
 /**
  * Renders Universe matches. Collectible matches are rendered by CollectibleMatchesTable.
@@ -311,15 +313,28 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
   onSelectMatch,
   agreementStatusesColumn,
   selectedMatchId,
+  bulkSelection,
   sortBy,
   sortDirection,
   onSort,
   onLoadMore,
 }) => {
   const { classes } = useStyles();
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
 
   const { allAgreementCandidates, fetchNextPage, hasNextPage, isFetchingNextPage } = dataReq;
+  const { areAllLoadedRowsResolved, areAllResolvedRowsSelected, resolvedSelectionRows } =
+    useUniverseMatchesResolvedSelection(allAgreementCandidates, bulkSelection);
+  const selectLoadedMatchesLabel = tPendingTranslation(
+    'Select all loaded matches',
+    'Accessible label for selecting every match currently loaded in the table.',
+    translationKey(
+      'Label.UnifiedMatches.SelectLoadedMatches',
+      TranslationNamespace.AgreementsManager,
+    ),
+  );
 
   return (
     <div>
@@ -327,6 +342,20 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
         <Table>
           <TableHead>
             <TableRow>
+              {bulkSelection && (
+                <TableCell>
+                  <Checkbox
+                    size='Medium'
+                    placement='Start'
+                    aria-label={selectLoadedMatchesLabel}
+                    isChecked={areAllResolvedRowsSelected}
+                    isDisabled={!areAllLoadedRowsResolved || resolvedSelectionRows.length === 0}
+                    onCheckedChange={(checked) =>
+                      bulkSelection.onToggleAll(resolvedSelectionRows, checked === true)
+                    }
+                  />
+                </TableCell>
+              )}
               <TableCell className={classes.experienceColumn}>
                 {translate('Label.Experience')}
               </TableCell>
@@ -370,6 +399,7 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
                 onSelectMatch={onSelectMatch}
                 agreementStatusesColumn={agreementStatusesColumn}
                 isSelected={selectedMatchId != null && match.id === selectedMatchId}
+                bulkSelection={bulkSelection}
               />
             ))}
           </TableBody>

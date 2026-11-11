@@ -5,12 +5,14 @@ import { ProgressCircle } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { FinanceOverviewRoute, RobloxWalletRfiRoute } from '../consts/robloxWalletRoutes';
 import {
   creatorWalletsKeys,
   useInitializeKycEmbedding,
   useOnboardingState,
 } from '../hooks/useCreatorWalletsApi';
+import { useOnboardingTelemetry } from '../hooks/useOnboardingTelemetry';
 import {
   getAnnouncedOutcome,
   useWalletStatusAnnouncement,
@@ -118,8 +120,9 @@ const getOutcome = (status: OnboardingStatus | null): OnboardingOutcome => {
 const WalletOnboardingExperience = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const group = useCurrentGroup();
   const { ready, translateDescriptor } = useWalletTranslation();
-  const onboardingState = useOnboardingState(undefined, { staleTime: 0 });
+  const onboardingState = useOnboardingState(undefined, { staleTime: 0, enabled: !group });
   const { mutateAsync: initializeKycEmbedding } = useInitializeKycEmbedding();
   const [view, setView] = useState<View>(LandingView);
   const status = onboardingState.data?.onboardingState
@@ -136,19 +139,31 @@ const WalletOnboardingExperience = () => {
   // Restoring counts as a fetch but keeps the stored update time, so compare that to the mount time.
   const [mountedAt] = useState(Date.now);
   const announcement = useWalletStatusAnnouncement(
-    onboardingState.isError || onboardingState.dataUpdatedAt < mountedAt
+    group || onboardingState.isError || onboardingState.dataUpdatedAt < mountedAt
       ? null
       : getAnnouncedOutcome(status),
     onboardingState.data?.acknowledgedStatus,
   );
   const outcome = view.type === 'outcome' ? getOutcome(status) : announcement;
+  // The personal view and status can outlive a switch to a group, so a group always gets the plain title.
   useWalletPageTitle(
-    outcome !== null && outcome !== 'submitted'
-      ? 'apply'
-      : view.type === 'step'
-        ? 'setup'
-        : 'wallet',
+    group
+      ? 'wallet'
+      : outcome !== null && outcome !== 'submitted'
+        ? 'apply'
+        : view.type === 'step'
+          ? 'setup'
+          : 'wallet',
   );
+  const { beginAttempt, markRedirect, markSegmentOutcome, logError } = useOnboardingTelemetry({
+    isLoaded:
+      !group && ready && (onboardingState.isError || onboardingState.dataUpdatedAt >= mountedAt),
+    isError: onboardingState.isError,
+    action,
+    eligibility: onboardingState.data?.eligibility,
+    view,
+    outcome,
+  });
 
   const showStep = useCallback(
     (step: OnboardingStep) => setView({ type: 'step', step }),
@@ -184,21 +199,30 @@ const WalletOnboardingExperience = () => {
           queryClient
             .invalidateQueries({ queryKey: creatorWalletsKeys.all })
             .catch(() => undefined);
+          if (destination === 'landing') {
+            markSegmentOutcome('blocked');
+          } else {
+            markRedirect();
+          }
           setView(destination === 'landing' ? LandingView : { type: 'step', step: destination });
+        } else {
+          logError('kyc_initialize');
         }
         throw error;
       }
     },
-    [initializeKycEmbedding, queryClient, setView],
+    [initializeKycEmbedding, logError, markRedirect, markSegmentOutcome, queryClient, setView],
   );
   const handleKycSuccess = useCallback(() => {
+    markSegmentOutcome('completed');
     setView({ type: 'outcome' });
     refreshState();
-  }, [refreshState, setView]);
+  }, [markSegmentOutcome, refreshState, setView]);
   const handleStart = useCallback(() => {
     switch (action) {
       case 'start':
       case 'continue':
+        beginAttempt(action === 'continue' || draft !== undefined ? 'resume' : 'new');
         showStep(getResumeOnboardingStep({ status, draft }));
         break;
       case 'rfi':
@@ -217,18 +241,33 @@ const WalletOnboardingExperience = () => {
         throw new Error(`Unhandled wallet landing action: ${String(unhandledAction)}`);
       }
     }
-  }, [action, draft, openRfi, refreshState, showStep, status]);
+  }, [action, beginAttempt, draft, openRfi, refreshState, showStep, status]);
   const startNewApplication = useCallback(() => {
     if (action === 'start') {
+      beginAttempt('new', { forceNew: true });
       showStep('accountType');
     }
-  }, [action, showStep]);
+  }, [action, beginAttempt, showStep]);
 
   useEffect(() => {
-    if (isWalletAccountOpen(status) && view.type === 'step' && announcement === null) {
+    if (!group && isWalletAccountOpen(status) && view.type === 'step' && announcement === null) {
       router.replace(FinanceOverviewRoute).catch(() => undefined);
     }
-  }, [announcement, router, status, view.type]);
+  }, [announcement, group, router, status, view.type]);
+
+  // Groups can't open a wallet yet, and the onboarding state below is the user's own wallet.
+  if (group) {
+    return (
+      <OnboardingLandingPage
+        key='group'
+        isGroupWallet
+        onStart={showLanding}
+        onStartNewApplication={showLanding}
+        primaryActionLabel={translateDescriptor(Copy.ComingSoon)}
+        primaryActionDisabled
+      />
+    );
+  }
 
   // A refetch after a failed load is pending again; it keeps the page and loads only the call to action.
   const isInitialLoad = onboardingState.isPending && onboardingState.errorUpdateCount === 0;

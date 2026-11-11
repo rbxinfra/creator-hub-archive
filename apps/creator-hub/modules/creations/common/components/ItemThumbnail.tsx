@@ -1,11 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React, { useRef } from 'react';
-import { RobloxThumbnailsApisModelsThumbnailBatchRequestTypeEnum } from '@rbx/client-thumbnails/v1';
 import type { ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { Thumbnail2d } from '@rbx/thumbnails';
 import { BundleModerationStatus } from '@modules/clients/itemconfiguration';
 import { Item } from '@modules/miscellaneous/common';
-import useGetThumbnailUrlsMap from '@modules/react-query/thumbnail/useThumbnailQueries';
+import type { LookThumbnailStatus } from '../../look/hooks/useLookThumbnailQuery';
+import useLookThumbnailQuery from '../../look/hooks/useLookThumbnailQuery';
 import useItemThumbnailStyles from './ItemThumbnail.styles';
 import ModeratedThumbnail from './ModeratedThumbnail';
 
@@ -21,6 +21,14 @@ export interface ItemThumbnailProps {
   isPendingNewTarget: boolean;
   itemType?: Item;
 }
+
+const lookModerationStatusByThumbnailStatus: Partial<
+  Record<LookThumbnailStatus, BundleModerationStatus>
+> = {
+  inReview: BundleModerationStatus.NUMBER_1,
+  blocked: BundleModerationStatus.NUMBER_2,
+  unavailable: BundleModerationStatus.NUMBER_0,
+};
 
 // TODO(jonnywu): Move this logic into @rbx/thumbnails
 const ItemThumbnail: FunctionComponent<React.PropsWithChildren<ItemThumbnailProps>> = ({
@@ -59,13 +67,7 @@ const ItemThumbnail: FunctionComponent<React.PropsWithChildren<ItemThumbnailProp
 
   const isLook = itemType === Item.Look;
 
-  // Batch endpoint is currently only used for Look items
-  const { data: thumbnailUrlsMap } = useGetThumbnailUrlsMap(
-    isLook ? [targetId] : [],
-    RobloxThumbnailsApisModelsThumbnailBatchRequestTypeEnum.Look,
-  );
-
-  const lookThumbnailUrl = isLook && targetId > 0 ? thumbnailUrlsMap?.get(targetId) : undefined;
+  const lookThumbnail = useLookThumbnailQuery(targetId, isLook);
 
   if (showModeratedThumbnail) {
     return (
@@ -79,29 +81,28 @@ const ItemThumbnail: FunctionComponent<React.PropsWithChildren<ItemThumbnailProp
 
   if (isLook) {
     // TODO (@mryumae UCP-691): Add this logic to @rbx/thumbnails
-    if (lookThumbnailUrl) {
+    if (lookThumbnail.status === 'completed') {
       // thumbnailWithBackground must come first. cx lets the later class win,
       // and callers such as ItemCard pass position: absolute.
       return (
         <div ref={thumbnailRef} className={cx(thumbnailWithBackground, containerClass)}>
-          <img src={lookThumbnailUrl} alt={alt} className={thumbnailImage} />
+          <img src={lookThumbnail.imageUrl} alt={alt} className={thumbnailImage} />
         </div>
       );
     }
 
-    return (
-      <div ref={thumbnailRef}>
-        <Thumbnail2d
-          containerClass={containerClass}
-          type={type}
-          targetId={targetId}
-          returnPolicy={returnPolicy}
+    const lookModerationStatus = lookModerationStatusByThumbnailStatus[lookThumbnail.status];
+    if (lookModerationStatus !== undefined) {
+      return (
+        <ModeratedThumbnail
+          containerClass={moderatedContainerClass}
+          bundleModerationStatus={lookModerationStatus}
           alt={alt}
-          isPendingNewTarget={isPendingNewTarget}
-          includeBackground
         />
-      </div>
-    );
+      );
+    }
+
+    return <div ref={thumbnailRef} className={cx(thumbnailWithBackground, containerClass)} />;
   }
 
   return (

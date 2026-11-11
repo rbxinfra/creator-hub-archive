@@ -220,7 +220,7 @@ const ImmersiveAdsPageContent = () => {
   const isAdsPageRedesignOn = adsPageRedesignFlagValue ?? false;
   const { canConfigure, isLoadingGame } = useCurrentGame();
   const { id: universeId } = useUniverseResource();
-  const { isPending: isPendingAnalyticsExperiencePermissions } =
+  const { isPending: isPendingAnalyticsExperiencePermissions, userCanViewAnalyticsForUniverse } =
     useAnalyticsExperiencePermissions(universeId);
 
   const {
@@ -376,8 +376,9 @@ const ImmersiveAdsPageContent = () => {
     return (
       <div className='flex flex-col grow-1 min-width-0 padding-left-large'>
         {description}
-        {rewardedAdsSuspendedAlertContent}
-        {!rewardedAdsSuspendedAlertContent &&
+        <div className='[display:contents]'>{rewardedAdsSuspendedAlertContent}</div>
+        {canConfigure &&
+          !rewardedAdsSuspendedAlertContent &&
           eligibilityState.isFetched &&
           eligibilityState.isUniverseEligible &&
           eligibilityState.showPwRSettings &&
@@ -391,6 +392,7 @@ const ImmersiveAdsPageContent = () => {
       </div>
     );
   }, [
+    canConfigure,
     descriptionStyle,
     translateHTML,
     rewardedAdsSuspendedAlertContent,
@@ -402,7 +404,9 @@ const ImmersiveAdsPageContent = () => {
   ]);
 
   const renderEligibilityContent = useCallback(() => {
-    const eligibilityContent = <ImmersiveAdsEligibilityContent />;
+    const eligibilityContent = (
+      <ImmersiveAdsEligibilityContent canConfigure={canConfigure === true} />
+    );
 
     // Determine eligibility label and chip style.
     // Label.CMQRejected only when questionnaire Rejected is the sole blocker (all other criteria pass).
@@ -469,6 +473,7 @@ const ImmersiveAdsPageContent = () => {
       </div>
     );
   }, [
+    canConfigure,
     calculatorDataState,
     eligibilityTabContainer,
     eligibilityHeaderContainer,
@@ -557,14 +562,17 @@ const ImmersiveAdsPageContent = () => {
   const orderedTabs = useMemo(() => {
     const tabs = [];
     const shouldShowPlacementTab =
-      eligibilityState.isUniverseEligible || universeAdsSettingsState.isRewardedAdsEnabled;
+      canConfigure &&
+      (eligibilityState.isUniverseEligible || universeAdsSettingsState.isRewardedAdsEnabled);
 
     // Analytics tab can be shown to all users. The analytics components render permission errors inline.
     tabs.push(analyticsTab);
     if (isAdsPageRedesignOn && shouldShowPlacementTab) {
       tabs.push(placementTab);
     }
-    tabs.push(settingsTab);
+    if (canConfigure) {
+      tabs.push(settingsTab);
+    }
     if (!isAdsPageRedesignOn && shouldShowPlacementTab) {
       tabs.push(placementTab);
     }
@@ -572,6 +580,7 @@ const ImmersiveAdsPageContent = () => {
     tabs.push(eligibilityTab);
     return tabs;
   }, [
+    canConfigure,
     analyticsTab,
     eligibilityState.isUniverseEligible,
     universeAdsSettingsState.isRewardedAdsEnabled,
@@ -582,7 +591,9 @@ const ImmersiveAdsPageContent = () => {
   ]);
 
   const isPageLoading =
-    isPendingAnalyticsExperiencePermissions || isLoadingGame || canConfigure === null;
+    isPendingAnalyticsExperiencePermissions ||
+    isLoadingGame ||
+    (canConfigure === null && !userCanViewAnalyticsForUniverse);
 
   if (isPageLoading) {
     return (
@@ -592,7 +603,7 @@ const ImmersiveAdsPageContent = () => {
     );
   }
 
-  if (!canConfigure) {
+  if (!canConfigure && !userCanViewAnalyticsForUniverse) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

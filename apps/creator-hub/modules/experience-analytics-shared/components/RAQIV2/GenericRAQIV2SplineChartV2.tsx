@@ -300,12 +300,13 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   useLoadThumbnailAssetIdsForData(raqiData);
   useLoadAnnouncementIdsForData(raqiData);
 
+  // A null spec skips the benchmark request while keeping the hook call unconditional.
   const {
     data: rawBenchmarkData,
     objective: benchmarkObjective,
     hasBenchmarks: rawHasBenchmarks,
     hasSimilarityBenchmarks: rawHasSimilarityBenchmarks,
-  } = useAnalyticsBenchmarksHook(spec, benchmarkTypeOverride);
+  } = useAnalyticsBenchmarksHook(showBenchmarks ? spec : null, benchmarkTypeOverride);
   const benchmarkData = showBenchmarks ? rawBenchmarkData : null;
   const hasBenchmarks = showBenchmarks ? rawHasBenchmarks : false;
   const hasSimilarityBenchmarks = showBenchmarks ? rawHasSimilarityBenchmarks : false;

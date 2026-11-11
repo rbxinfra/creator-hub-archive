@@ -1,5 +1,5 @@
-import React, { type FunctionComponent, type ReactNode, useCallback, useId, useState } from 'react';
-import { Alert, Button, OptionSelector, Radio, RadioGroup } from '@rbx/foundation-ui';
+import React, { type FunctionComponent, type ReactNode, useId, useState } from 'react';
+import { Alert, Button, clsx, Radio, RadioGroup } from '@rbx/foundation-ui';
 import { Locale, Translate, useLocalization, useTranslationWithNamespace } from '@rbx/intl';
 import { CreatorAccountTooYoungTranslationKey } from '../Publishing/game-details/configureUniverseErrorUtils';
 import PublishingErrorAlert from '../Publishing/PublishingErrorAlert';
@@ -11,18 +11,8 @@ const PUBLISHING_NAMESPACE = 'CreatorDashboard.Publishing';
 
 export type TIntroChoice = 'yes' | 'no';
 
-const questionnaireTreatments = [0, 1, 2] as const;
-
-/** Initial questionnaire experiment arm; 0 is the original intro. */
-export type TQuestionnaireTreatment = (typeof questionnaireTreatments)[number];
-
-/** Splits creators evenly across arms, so a creator sees the same arm everywhere. */
-export const getQuestionnaireTreatment = (userId: number): TQuestionnaireTreatment =>
-  questionnaireTreatments[userId % questionnaireTreatments.length];
-
 export type TQuestionnaireIntroProps = {
   choice: TIntroChoice | undefined;
-  treatment?: TQuestionnaireTreatment;
   isPublishing?: boolean;
   isAgeVerified?: boolean;
   usePublishOnRobloxLabel?: boolean;
@@ -33,6 +23,7 @@ export type TQuestionnaireIntroProps = {
   onBack: VoidFunction;
   onContinue: VoidFunction;
   onPublish: VoidFunction;
+  useStudioV2Layout?: boolean;
 };
 
 const restrictedContentCategories = ['sixteenPlus', 'eighteenPlus'] as const;
@@ -65,7 +56,6 @@ const restrictedContent: Record<
 
 const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   choice: selectedChoice,
-  treatment = 0,
   isPublishing = false,
   usePublishOnRobloxLabel = false,
   publishErrorKey,
@@ -74,6 +64,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   onBack,
   onContinue,
   onPublish,
+  useStudioV2Layout = false,
 }) => {
   const locale = useLocalization().locale ?? Locale.English;
   const { translate } = useTranslationWithNamespace(NAMESPACE);
@@ -83,8 +74,6 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
     publishErrorKey !== CreatorAccountTooYoungTranslationKey &&
     publishErrorKey !== InviteAgeRequirementTranslationKey;
   const idPrefix = useId();
-  const handleSelectYes = useCallback(() => onSelect('yes'), [onSelect]);
-  const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
   // shortcut: per-category answers live here, so a remount after answering "yes" shows them cleared.
   const [answers, setAnswers] = useState<TRestrictedContentAnswers>(
     selectedChoice === 'no' ? { sixteenPlus: false, eighteenPlus: false } : {},
@@ -112,7 +101,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
       onSelect(nextChoice);
     }
   };
-  const choice = treatment === 2 ? getChoice(answers) : selectedChoice;
+  const choice = getChoice(answers);
   const hasNoRestrictedContent = choice === 'no';
   const isStartAligned = actionsAlignment === 'Start';
 
@@ -168,7 +157,11 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   );
 
   return (
-    <div className='flex flex-col [box-sizing:border-box] gap-large padding-y-large max-width-[640px] [.studio-webview_&]:height-[100vh] [.studio-webview_&]:padding-none'>
+    <div
+      className={clsx(
+        'flex flex-col [box-sizing:border-box] gap-large padding-y-large max-width-[640px] [.studio-webview_&]:height-[100vh] [.studio-webview_&]:padding-none',
+        useStudioV2Layout && '[.studio-webview_&]:gap-none',
+      )}>
       <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
         <div className='flex min-height-full flex-col gap-medium padding-x-large [.studio-webview_&]:padding-x-xxlarge'>
           {showPublishFailure ? (
@@ -181,103 +174,50 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
             )
           )}
 
-          {treatment === 2 ? (
-            <div className='flex flex-col gap-large'>
-              <div className='flex flex-col gap-xsmall'>
-                <span className='text-title-large content-emphasis'>
-                  <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
-                </span>
-                <span className='text-body-medium content-muted'>
-                  <Translate
-                    translationKey='Description.RestrictedContentAnyOfFollowing'
-                    namespace={NAMESPACE}
-                  />
-                </span>
-              </div>
-              {restrictedContentCategories.map((category) => (
-                <div key={category} className='flex flex-col gap-medium'>
-                  <div className='flex flex-col gap-xsmall'>
-                    <span
-                      id={`${idPrefix}-${category}`}
-                      className='text-title-medium content-emphasis'>
-                      {restrictedContent[category].question}
-                    </span>
-                    <span className='[display:contents]'>{categoryDescription(category)}</span>
-                  </div>
-                  <RadioGroup
-                    size='Small'
-                    aria-labelledby={`${idPrefix}-${category}`}
-                    value={answers[category] === undefined ? '' : String(answers[category])}
-                    onValueChange={(value) => handleAnswer(category, value === 'true')}>
-                    <Radio value='true' label={translate('Questionnaire.Yes')} />
-                    <Radio value='false' label={translate('Questionnaire.No')} />
-                  </RadioGroup>
-                </div>
-              ))}
+          <div className='flex flex-col gap-large'>
+            <div className='flex flex-col gap-xsmall'>
+              <span className='text-title-large content-emphasis'>
+                <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
+              </span>
+              <span className='text-body-medium content-muted'>
+                <Translate
+                  translationKey='Description.RestrictedContentAnyOfFollowing'
+                  namespace={NAMESPACE}
+                />
+              </span>
             </div>
-          ) : (
-            <div className='flex flex-col gap-medium'>
-              <div className='flex flex-col gap-medium'>
-                <span className='text-title-large content-emphasis'>
-                  <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
-                </span>
+            {restrictedContentCategories.map((category) => (
+              <div key={category} className='flex flex-col gap-medium'>
                 <div className='flex flex-col gap-xsmall'>
-                  <span className='text-title-medium content-emphasis'>
-                    {treatment === 1 ? (
-                      <Translate
-                        translationKey='Label.RestrictedContentSixteenPlus'
-                        namespace={NAMESPACE}
-                      />
-                    ) : (
-                      <Translate translationKey='Label.RestrictedContent' namespace={NAMESPACE} />
-                    )}
+                  <span
+                    id={`${idPrefix}-${category}`}
+                    className='text-title-medium content-emphasis'>
+                    {restrictedContent[category].question}
                   </span>
-                  <span className='text-body-medium content-muted'>
-                    {treatment === 1 ? (
-                      <Translate
-                        translationKey='Description.RestrictedContentExamples'
-                        namespace={NAMESPACE}
-                      />
-                    ) : (
-                      <Translate
-                        translationKey='Description.RestrictedContent'
-                        namespace={NAMESPACE}
-                      />
-                    )}{' '}
-                    {learnMoreLink}
-                  </span>
+                  <span className='[display:contents]'>{categoryDescription(category)}</span>
                 </div>
-              </div>
-
-              <div className='flex flex-col gap-small [&>button]:padding-medium [&_button:focus:not(:focus-visible)]:outline-none'>
-                <OptionSelector
-                  layout='Horizontal'
+                <RadioGroup
                   size='Small'
-                  type='Checkmark'
-                  label={<Translate translationKey='Questionnaire.Yes' namespace={NAMESPACE} />}
-                  isSelected={choice === 'yes'}
-                  onSelect={handleSelectYes}
-                />
-                <OptionSelector
-                  layout='Horizontal'
-                  size='Small'
-                  type='Checkmark'
-                  label={<Translate translationKey='Questionnaire.No' namespace={NAMESPACE} />}
-                  isSelected={choice === 'no'}
-                  onSelect={handleSelectNo}
-                />
+                  aria-labelledby={`${idPrefix}-${category}`}
+                  value={answers[category] === undefined ? '' : String(answers[category])}
+                  onValueChange={(value) => handleAnswer(category, value === 'true')}>
+                  <Radio value='true' label={translate('Questionnaire.Yes')} />
+                  <Radio value='false' label={translate('Questionnaire.No')} />
+                </RadioGroup>
               </div>
-            </div>
-          )}
+            ))}
+          </div>
 
           <div className='grow' />
         </div>
       </div>
 
       <footer
-        className={`flex shrink-0 gap-small items-center padding-x-large [.studio-webview_&]:padding-x-xxlarge ${
-          isStartAligned ? '' : 'justify-end'
-        }`}>
+        className={clsx(
+          'flex shrink-0 gap-small items-center padding-x-large [.studio-webview_&]:padding-x-xxlarge',
+          !isStartAligned && 'justify-end',
+          useStudioV2Layout && '[.studio-webview_&]:padding-top-medium',
+        )}>
         {isStartAligned ? (
           <>
             {primaryButton}

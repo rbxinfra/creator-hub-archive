@@ -10,6 +10,7 @@ import type {
 
 export type TAudienceReachRequirementCopy = {
   id:
+    | 'GameDetails'
     | 'IdentityVerification'
     | 'ContentRating'
     | 'HighlyEngagedPlayers'
@@ -458,6 +459,26 @@ const useAudienceReachV3Copy = ({
     };
   }
 
+  const gameDetails = requirements.gameDetails;
+  const gameDetailsCopy: TAudienceReachRequirementCopy[] =
+    gameDetails === undefined
+      ? []
+      : [
+          {
+            id: 'GameDetails',
+            title: translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Heading.V3.ImproveGameDetails',
+            ),
+            description: translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.ImproveGameDetails',
+            ),
+            status: gameDetails.status,
+            onSelect: gameDetails.onSelect,
+          },
+        ];
+
   return {
     checklistHeading: isPlaytest
       ? translateWithNamespace(
@@ -472,6 +493,7 @@ const useAudienceReachV3Copy = ({
         )
       : translateWithNamespace(TranslationNamespace.AudienceReach, 'Description.V3.Checklist'),
     requirements: [
+      ...gameDetailsCopy,
       identityCopy,
       twoStepVerificationCopy,
       contentRatingCopy,

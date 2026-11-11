@@ -1,12 +1,28 @@
 import type { FunctionComponent } from 'react';
-import React, { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import Link from 'next/link';
 import {
   AgreementCandidateType,
   type AgreementCandidateResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
-import { Button, Icon, IconButton, Link as FoundationLink } from '@rbx/foundation-ui';
+import {
+  Button,
+  Icon,
+  IconButton,
+  Link as FoundationLink,
+  Tooltip,
+  TooltipTrigger,
+  VisuallyHidden,
+} from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Typography, Alert } from '@rbx/ui';
 import {
@@ -47,6 +63,7 @@ import {
   serializeExperiencePreviewAnalyticsContext,
 } from '../utils/experiencePreviewAnalytics';
 import formatDate from '../utils/formatDate';
+import { canViewAgreement } from '../utils/matchPanelAgreementStatus';
 import DetectedScreenshotsGrid, { MAX_SCREENSHOTS } from './DetectedScreenshotsGrid';
 import IgnoreMatchPanelContent from './IgnoreMatchPanelContent';
 import type { InspectorImage } from './ImageInspector';
@@ -55,7 +72,6 @@ import {
   AgreementStatusFromBatchMaps,
   type AgreementStatusesColumnProps,
 } from './IphMatchStatusLabel';
-import { canViewAgreement } from './matchPanelAgreementStatus';
 import MatchPanelLayout from './MatchPanelLayout';
 import type {
   MatchDetailsPanelNavigation,
@@ -69,6 +85,8 @@ interface MatchDetailsPanelContentProps {
   candidate: AgreementCandidateResponse;
   onClose: () => void;
   onOfferLicense: () => void;
+  offerLicenseDisabledReason?: string;
+  allowIgnoreMatch?: boolean;
   /** From {@link Matches} agreement status batch query when the candidate has an agreement id. */
   agreementStatusFromList?: MatchPanelAgreementStatus;
   navigation?: MatchDetailsPanelNavigation;
@@ -85,12 +103,15 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   candidate,
   onClose,
   onOfferLicense,
+  offerLicenseDisabledReason,
+  allowIgnoreMatch = true,
   agreementStatusFromList,
   navigation,
   onIgnored,
   rowPosition,
   onPanelStateChange,
 }) => {
+  const offerLicenseDisabledReasonId = useId();
   const { translate } = useTranslation();
   const { locale } = useLocalization();
   const resolvedLocale = locale ?? Locale.English;
@@ -148,7 +169,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
 
   const { ready: isIgnoreMatchFlagReady, value: isIgnoreMatchEnabled } =
     useFlag(isIgnoreMatchEnabledFlag);
-  const isIgnoreMatchAllowed = isIgnoreMatchFlagReady && isIgnoreMatchEnabled;
+  const isIgnoreMatchAllowed = allowIgnoreMatch && isIgnoreMatchFlagReady && isIgnoreMatchEnabled;
   const isIgnoreReasonViewOpen =
     ignoreReasonViewState.isOpen && ignoreReasonViewState.candidateId === candidate.id;
 
@@ -521,10 +542,33 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
       </Button>
     );
   } else {
-    primaryCta = (
+    const offerLicenseButton = (
       <Button variant='Emphasis' size='Large' className={ctaClassName} onClick={onOfferLicense}>
         {translate('Action.OfferLicense')}
       </Button>
+    );
+    primaryCta = offerLicenseDisabledReason ? (
+      <>
+        <Tooltip title={offerLicenseDisabledReason} position='top-center'>
+          <TooltipTrigger asChild>
+            <span className={ctaClassName}>
+              <Button
+                variant='Emphasis'
+                size='Large'
+                className={ctaClassName}
+                isDisabled
+                aria-describedby={offerLicenseDisabledReasonId}>
+                {translate('Action.OfferLicense')}
+              </Button>
+            </span>
+          </TooltipTrigger>
+        </Tooltip>
+        <VisuallyHidden id={offerLicenseDisabledReasonId}>
+          {offerLicenseDisabledReason}
+        </VisuallyHidden>
+      </>
+    ) : (
+      offerLicenseButton
     );
   }
 
@@ -537,7 +581,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   const footerButtons =
     showPlacefileScreenshots && matchDetailsPageHref != null ? (
       <>
-        {primaryCta}
+        <span className='[display:contents]'>{primaryCta}</span>
         <Button
           asChild
           variant='Standard'
@@ -550,7 +594,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
       </>
     ) : (
       <>
-        {primaryCta}
+        <span className='[display:contents]'>{primaryCta}</span>
         {ignoreButton}
       </>
     );
@@ -655,7 +699,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
                     <FoundationLink asChild size='Small' underline='none' className='content-link'>
                       <Link href={matchScreenshotsGalleryHref} onClick={handleViewGalleryClick}>
                         <span className='inline-flex items-center gap-xsmall'>
-                          {viewGalleryLinkLabel}
+                          <span className='[display:contents]'>{viewGalleryLinkLabel}</span>
                           <Icon name='icon-regular-chevron-small-right' size='XSmall' />
                         </span>
                       </Link>

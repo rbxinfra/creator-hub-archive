@@ -11,8 +11,9 @@ const getBuildPageLayout = (page: ReactNode) => (
     {page}
   </CreatorHubLayout>
 );
-const title = 'Join the Roblox Jumpstart and Incubator Programs!';
-const description = `We've launched two new programs to help you pioneer the next generation of novel games on Roblox and invite more 18+ players to Roblox. Get the details and learn how to apply now.`;
+const title = 'Build on Roblox and reach millions';
+const description =
+  'We’ve created two new programs to back ambitious creators building the next generation of novel games to invite more 18+ players to Roblox. Join and we’re ready to help you build, launch, and scale.';
 
 const BuildPage: NextLayoutPage = () => <BuildContainer />;
 

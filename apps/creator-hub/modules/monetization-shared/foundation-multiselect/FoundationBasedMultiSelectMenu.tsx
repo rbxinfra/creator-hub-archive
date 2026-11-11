@@ -1,6 +1,10 @@
 // oxlint-disable jsx-a11y/prefer-tag-over-role -- intended for dropdown
 import { Children, isValidElement, useCallback, useContext, useEffect } from 'react';
-import { clsx, MenuSeparator as FoundationMenuSeparator } from '@rbx/foundation-ui';
+import {
+  clsx,
+  Menu as FoundationMenu,
+  MenuSeparator as FoundationMenuSeparator,
+} from '@rbx/foundation-ui';
 import type { TMenuSeparatorProps as TFoundationMenuSeparatorProps } from '@rbx/foundation-ui';
 import {
   interactable,
@@ -78,6 +82,7 @@ export const Menu = ({ children, className, size: sizeProp }: TMenuProps) => {
       tabIndex={-1}
       onKeyDown={dropdownContext?.onContentKeyDown}
       className={clsx(
+        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-menu and shadow-transient-high come from @rbx/foundation-ui/style, not Foundation Tailwind
         'foundation-web-menu bg-surface-100 stroke-standard stroke-default shadow-transient-high',
         MENU_RADIUS_CLASS_BY_SIZE[size],
         className,
@@ -93,7 +98,10 @@ export const Menu = ({ children, className, size: sizeProp }: TMenuProps) => {
           'var(--size-0) var(--size-1200) var(--size-1400) -1.5px var(--alpha-color-shadow-subtle)',
         ].join(', '),
       }}>
-      {menuChildren}
+      {/* Foundation MenuSeparator reads this menu. `contents` keeps the listbox as the only box. */}
+      <FoundationMenu size={size} className='[display:contents]'>
+        {menuChildren}
+      </FoundationMenu>
     </div>
   );
 };
@@ -163,6 +171,7 @@ export const MenuLabel = ({
 
   return (
     <div role='none' className={labelClassName}>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- leading is a caller-supplied accessory */}
       {leading}
       <div
         className={clsx(
@@ -172,6 +181,7 @@ export const MenuLabel = ({
         <span className='text-no-wrap text-truncate-split content-emphasis'>{title}</span>
         {description && <div className='content-muted'>{description}</div>}
       </div>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- trailing is a caller-supplied accessory */}
       {trailing}
     </div>
   );
@@ -233,6 +243,7 @@ export const MenuItem = ({
 
   const itemClassName = clsx(
     interactable,
+    // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-menu-item comes from @rbx/foundation-ui/style, not Foundation Tailwind
     'foundation-web-menu-item flex items-center content-default text-truncate-split focus-visible:hover:outline-none cursor-pointer stroke-none bg-none text-align-x-left width-full',
     isActive && 'bg-shift-200',
     TEXT_CLASS_BY_SIZE[size],
@@ -271,6 +282,7 @@ export const MenuItem = ({
       onMouseEnter={disabled ? undefined : () => setActiveOptionId?.(optionId)}
       onClick={disabled ? undefined : handleSelect}>
       {!disabled && <StateLayer />}
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- leading is a caller-supplied accessory */}
       {leading}
       <div
         className={clsx(
@@ -280,6 +292,7 @@ export const MenuItem = ({
         <span className='text-no-wrap text-truncate-split content-emphasis'>{title}</span>
         {description && <div className='content-muted'>{description}</div>}
       </div>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- trailing is a caller-supplied accessory */}
       {trailing}
       {checkIcon}
     </div>

@@ -23,12 +23,16 @@ type GenericSummaryCardProps = {
    * chip showing period-over-period change).
    */
   comparisonChip?: ReactNode;
+  /** Optional line under the value, e.g. when an experiment started. */
+  caption?: ReactNode;
   /**
    * Optional actions rendered inline with the title (e.g. edit/overflow).
    * When omitted, falls back to `SummaryCardHeaderActionsProvider` if present.
    */
   headerActions?: ReactNode;
   fullWidth?: boolean;
+  /** Fills its grid item's height, so cards in a row are the same height. */
+  fullHeight?: boolean;
   fitContentWidth?: boolean;
   truncateLabelWithTooltip?: boolean;
   styleConfig?: TCardStyleConfig;
@@ -41,6 +45,8 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
   comparisonChip,
   headerActions,
   fullWidth,
+  fullHeight = false,
+  caption,
   fitContentWidth,
   truncateLabelWithTooltip,
   isDataLoading,
@@ -51,6 +57,7 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
   const {
     classes: {
       card,
+      cardFullHeight,
       cardContent,
       titleRow,
       titleLabel,
@@ -63,6 +70,7 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
   } = useGenericSummaryCardStyles();
   const contextHeaderActions = useSummaryCardHeaderActions();
   const resolvedHeaderActions = headerActions ?? contextHeaderActions;
+  const cardClassName = fullHeight ? `${card} ${cardFullHeight}` : card;
   const gridItemProps = fullWidth
     ? { XSmall: 12 as const }
     : fitContentWidth
@@ -120,25 +128,35 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
     );
 
   // Keep the chip fully visible in narrow tiles (overflow:hidden): value can
-  // shrink/wrap, chip never shrinks, and wrap drops the chip if needed.
-  const valueComponent =
-    valueLeadingIcon || comparisonChip ? (
-      <div className='flex wrap items-center gap-small min-width-0 width-full'>
-        {valueLeadingIcon ? (
-          <div className='flex items-center shrink-0'>{valueLeadingIcon}</div>
-        ) : null}
-        <div className='min-width-0'>{innerValueComponent}</div>
-        {comparisonChip ? <div className='shrink-0'>{comparisonChip}</div> : null}
-      </div>
-    ) : (
-      innerValueComponent
-    );
+  // shrink/wrap, chip never shrinks, and wrap drops the chip if needed. A
+  // leading icon always stays on the same line as the value.
+  const valueBody = valueLeadingIcon ? (
+    <div
+      className='flex no-wrap items-center gap-small shrink-0 width-fit'
+      data-testid='summary-card-icon-value'>
+      <div className='flex items-center shrink-0'>{valueLeadingIcon}</div>
+      <div className='text-no-wrap'>{innerValueComponent}</div>
+    </div>
+  ) : (
+    <div className='min-width-0'>{innerValueComponent}</div>
+  );
+
+  const valueComponent = comparisonChip ? (
+    <div className='flex wrap items-center gap-small min-width-0 width-full'>
+      {valueBody}
+      <div className='shrink-0'>{comparisonChip}</div>
+    </div>
+  ) : valueLeadingIcon ? (
+    valueBody
+  ) : (
+    innerValueComponent
+  );
 
   // Summary cards show custom error state with the no data symbol for non 403 errors
   if (isResponseFailed && !isUserForbidden) {
     return (
       <Grid item {...gridItemProps}>
-        <Card className={card}>
+        <Card className={cardClassName}>
           <GenericCardContentWrapper
             cardContentClass={cardContent}
             isDataLoading={false}
@@ -157,7 +175,7 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
 
   return (
     <Grid item {...gridItemProps}>
-      <Card className={card}>
+      <Card className={cardClassName}>
         <GenericCardContentWrapper
           cardContentClass={cardContent}
           isDataLoading={isDataLoading}
@@ -167,6 +185,7 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
           <Grid container direction='column' className={cardColumn}>
             {labelComponent}
             {valueComponent}
+            {caption ? <div className='padding-top-xsmall'>{caption}</div> : null}
           </Grid>
         </GenericCardContentWrapper>
       </Card>

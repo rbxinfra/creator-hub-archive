@@ -63,7 +63,9 @@ const GenericAnalyticsLayoutItem: FC<React.PropsWithChildren<GenericAnalyticsLay
   }, [layout, gridPropsOverride]);
 
   return (
-    <Grid item {...baseProps}>
+    // Optional components can render nothing after their data loads. Collapse
+    // their empty grid item so its padding does not reserve a blank row.
+    <Grid item className='empty:hidden' {...baseProps}>
       {children}
     </Grid>
   );

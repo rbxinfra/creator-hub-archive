@@ -42,9 +42,12 @@ const AgreementBadgeButton: FunctionComponent<AgreementBadgeButtonProps> = ({
   const isContentBadgesEnabled = useContentBadgesEnabled();
   const agreementId = agreement.id ?? undefined;
   const isBadgeable = isContentBadgesEnabled && canBadgeAgreement(agreement.status);
+  const coversAvatarItems =
+    agreement.license?.licenseType === LicenseType.MarketplaceSale ||
+    (agreement.license?.licenseType === LicenseType.InternalLicense && !universeId);
   const revenueTargetsQuery = useGetRevenueTargetsByAgreement({
     agreementId,
-    enabled: isBadgeable && agreement.license?.licenseType === LicenseType.MarketplaceSale,
+    enabled: isBadgeable && coversAvatarItems,
   });
   const contentBadgesQuery = useGetContentBadgesByAgreement({ agreementId, enabled: isBadgeable });
   const setBadgesMutation = useSetContentBadgesMutation();
@@ -107,9 +110,12 @@ const AgreementBadgeButton: FunctionComponent<AgreementBadgeButtonProps> = ({
           setIsDialogOpen(false);
           showToast(
             tPendingTranslation(
-              'You updated the badge for every creation.',
-              'Confirmation after the IP holder sets one badge on every creation in an agreement',
-              translationKey('Message.AgreementBadgeUpdated', TranslationNamespace.Licenses),
+              'You updated the badge for every creation. It can take up to 15 minutes for people to see it.',
+              'Confirmation after the IP holder sets one badge on every creation in an agreement, noting that people may not see the new badge for up to 15 minutes',
+              translationKey(
+                'Message.AgreementBadgeUpdatedWithDelay',
+                TranslationNamespace.Licenses,
+              ),
             ),
           );
         },

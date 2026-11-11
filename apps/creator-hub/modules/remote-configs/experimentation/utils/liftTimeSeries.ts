@@ -1,9 +1,9 @@
 import type { ChartZones } from '@rbx/analytics-ui';
+import { SeriesDataTypes } from '@rbx/analytics-ui';
 import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2MetricValue } from '@modules/clients/analytics';
 import { AnalyticsDataStatus } from '@modules/clients/analytics';
 import {
-  buildDataStatusZones,
   convertDataStatusToChartType,
   normalizeDataStatus,
 } from '@modules/experience-analytics-shared/utils/dataStatusZones';
@@ -115,10 +115,22 @@ export const getLiftTimeSeries = (
 export const liftSeriesDataPoints = ({ points }: VariantLiftSeries): Array<[number, number]> =>
   points.map(({ time, lift }) => [time, lift]);
 
-export const liftSeriesZones = ({ points }: VariantLiftSeries): ChartZones =>
-  buildDataStatusZones(points.map(({ time, status }) => [time, status] as const)).map(
-    ({ start, end, status }) => ({ start, end, type: convertDataStatusToChartType(status) }),
-  );
+export const liftSeriesZones = ({ points }: VariantLiftSeries): ChartZones => {
+  const zones: Array<{ start: number; end: number; type: SeriesDataTypes }> = [];
+  for (const { time, status } of points) {
+    const type = convertDataStatusToChartType(normalizeDataStatus(status));
+    const currentZone = zones.at(-1);
+    // Group by how a day draws, not its raw status, so back-to-back not significant and too small
+    // to test days make one zone. LineChart widens each zone to its neighboring points, so two
+    // adjacent zones would overlap and leave part of the dashed line solid.
+    if (currentZone?.type === type) {
+      currentZone.end = time;
+    } else {
+      zones.push({ start: time, end: time, type });
+    }
+  }
+  return zones.filter(({ type }) => type !== SeriesDataTypes.Normal);
+};
 
 /** The treatment's confidence band, from the days that have both bounds. */
 export const liftSeriesBand = ({ points }: VariantLiftSeries) => {

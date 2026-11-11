@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -7,7 +7,31 @@ import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-share
 import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
 import { RAQIV2SummaryCardType } from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
 import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
+import type { AnalyticsComponentConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
+import type { RAQIV2SpecialLayoutConfig } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+
+const SUMMARY_CARD_MIN_WIDTH = 240;
+const SUMMARY_CARD_GAP = 16;
+
+/**
+ * `RowLayout` styling for summary cards that share the row equally, wrap once they'd shrink
+ * below the minimum width, and never grow past a 1/`maxCardsPerRow` share of the row.
+ */
+export const createSummaryCardRowStylingOverride = (
+  maxCardsPerRow: number,
+  style?: CSSProperties,
+): RAQIV2SpecialLayoutConfig<AnalyticsComponentConfig>['stylingOverride'] => ({
+  // The layout's default MUI `spacing` would add padding on top of the grid `gap`.
+  spacing: 0,
+  style: {
+    display: 'grid',
+    // `auto-fill` keeps empty tracks, so a few cards keep the width they'd have in a full row.
+    gridTemplateColumns: `repeat(auto-fill, minmax(max(min(${SUMMARY_CARD_MIN_WIDTH}px, 100%), calc((100% - ${(maxCardsPerRow - 1) * SUMMARY_CARD_GAP}px) / ${maxCardsPerRow})), 1fr))`,
+    gap: `${SUMMARY_CARD_GAP}px`,
+    ...style,
+  },
+});
 
 /**
  * Summary card showing the selected-range total of an analytics metric.

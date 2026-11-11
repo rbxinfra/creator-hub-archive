@@ -47,12 +47,17 @@ export function useGetGenericCreatorSettings(userId: number | undefined) {
   });
 }
 
+export const getGenericCreatorSettingQueryKey = (
+  userId: number | undefined,
+  setting: GenericCreatorSettingType,
+) => ['creatorSettings', userId, setting] as const;
+
 export function useGetGenericCreatorSetting(
   userId: number | undefined,
   setting: GenericCreatorSettingType,
 ) {
   return useQuery({
-    queryKey: ['creatorSettings', userId, setting],
+    queryKey: getGenericCreatorSettingQueryKey(userId, setting),
     queryFn: async () => {
       if (userId === undefined) {
         throw new TypeError('Invalid user id');

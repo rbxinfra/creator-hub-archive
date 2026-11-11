@@ -6,6 +6,7 @@ import {
   type AnalyticsAlertsListOptions,
 } from '../components/AnalyticsAlertClientProvider';
 import { AnalyticsAlertConfigState, type AnalyticsAlertDetail } from '../constants/types';
+import useAnalyticsAlertReadPermissions from './useAnalyticsAlertReadPermissions';
 
 const SYNCING_POLL_INTERVAL_MS = 3_000;
 
@@ -14,6 +15,7 @@ export default function useAnalyticsAlertsListQuery(
   options?: AnalyticsAlertsListOptions,
 ): UseQueryResult<AnalyticsAlertDetail[]> {
   const alertClient = useAnalyticsAlertClientOrNull();
+  const { canListAlerts } = useAnalyticsAlertReadPermissions(universeId);
   return useQuery({
     queryKey: analyticsAlertsListQueryKey(universeId, options),
     queryFn: () => {
@@ -24,6 +26,7 @@ export default function useAnalyticsAlertsListQuery(
     },
     enabled:
       alertClient !== null &&
+      canListAlerts &&
       !!universeId &&
       universeId > 0 &&
       (!options?.ids || options.ids.length > 0),

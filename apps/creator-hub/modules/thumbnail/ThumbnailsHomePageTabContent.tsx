@@ -18,7 +18,10 @@ import {
   controlledSubcontextConfigThumbnailL7QualifiedPTRDateRange,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedSubcontextConfigLiterals';
 import { AnalyticsContextLayerInnerProvider } from '@modules/experience-analytics-shared/context/AnalyticsContextLayerProvider';
-import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
+import {
+  useAnalyticsExperiencePermissions,
+  useUniverseAnalyticsRequestGate,
+} from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import type { CreatorAnalyticsPageSurfaceConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { EmptyGrid } from '@modules/miscellaneous/components';
@@ -95,6 +98,10 @@ const ThumbnailsHomePageTabContent: FC<ThumbnailsHomePageTabContentProps> = ({
   const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
     useAnalyticsExperiencePermissions(universeId);
   const isViewOnly = !canManage && userCanViewAnalyticsForUniverse;
+  // Hide the trend charts only when the permission lookup denies analytics access, not when it fails.
+  const { canRequest: canRequestAnalytics } = useUniverseAnalyticsRequestGate(universeId, {
+    retryOnMount: false,
+  });
 
   const { data: personalizationConfigData } = useFindHomepageThumbnailPersonalization(
     universeId,
@@ -169,7 +176,7 @@ const ThumbnailsHomePageTabContent: FC<ThumbnailsHomePageTabContentProps> = ({
                 isUserViewAnalyticsOnly={isViewOnly}
                 universeId={universeId}
               />
-              {chartContext && (
+              {canRequestAnalytics && chartContext && (
                 <Grid container spacing={5} classes={{ root: chartContainer }}>
                   {chartConfigsWithL7QPTR.map((key) => (
                     <AnalyticsConfigurableComponent

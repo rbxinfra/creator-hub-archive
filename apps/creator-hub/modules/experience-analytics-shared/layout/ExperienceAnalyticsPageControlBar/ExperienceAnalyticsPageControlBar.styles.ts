@@ -14,35 +14,18 @@ const useAnalyticsPageControlBarStyles = makeStyles()((theme) => {
       paddingTop: '16px',
       paddingBottom: '16px',
       gap: '20px',
-      [theme.breakpoints.up('Large')]: {
-        paddingBottom: 0,
-      },
     },
-    controlBarSelector: {
-      margin: controlBarSelectorMargin,
-      ...controlBarSelectorWidth,
-    },
-    foundationControlBarSelector: {
-      // Match the legacy `controlBarSelector` gutters so Foundation-based
-      // controls line up with the rest of the control bar (right + bottom
-      // spacing between adjacent controls).
-      margin: controlBarSelectorMargin,
-      ...controlBarSelectorWidth,
-    },
+    foundationControlBarSelector: controlBarSelectorWidth,
+    // Legacy filter control. Retains its gutter margin because the `default`
+    // trigger variant is consumed outside the analytics control bar (e.g. the
+    // player-feedback table, which compensates for this exact margin).
     controlBarFilter: {
       margin: controlBarSelectorMargin,
       '& .MuiFormControl-root': {
         ...controlBarSelectorWidth,
       },
     },
-    // Foundation "Filter by" button has no label, so it needs the same
-    // gutter margin as the labelled controls without the fixed selector
-    // width (the button hugs its own content).
-    foundationControlBarFilter: {
-      margin: controlBarSelectorMargin,
-    },
     controlBarIconButton: {
-      margin: controlBarSelectorMargin,
       color: 'inherit',
     },
     showVersionAnnotationsSelection: {

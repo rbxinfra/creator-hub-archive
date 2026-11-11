@@ -5,39 +5,22 @@ import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
 import {
   CreatorAnalyticsPageMode,
-  type AnalyticsComponentConfig,
   type CreatorAnalyticsEmbeddedSurfaceConfig,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
-import {
-  RAQIV2SpecialLayoutType,
-  type RAQIV2SpecialLayoutConfig,
-} from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
+import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { createCustomSummaryCard } from '../../utils/summaryMetrics';
+import {
+  createCustomSummaryCard,
+  createSummaryCardRowStylingOverride,
+} from '../../utils/summaryMetrics';
 import {
   PercentPassesEnabledSummaryCard,
   TrialsStartedSummaryCard,
 } from './FreeTrialsAnalyticsSummaryCards';
 
-const SUMMARY_CARD_MIN_WIDTH = 200;
-const SUMMARY_CARD_GAP = 16;
-const MAX_SUMMARY_CARDS_PER_ROW = 5;
-
-/**
- * `RowLayout` styling for summary cards that share the row equally, wrap once they'd shrink
- * below the minimum width, and never grow past a 1/MAX_SUMMARY_CARDS_PER_ROW share of the row.
- */
-const summaryCardRowStylingOverride = {
-  // The layout's default MUI `spacing` would add padding on top of the grid `gap`.
-  spacing: 0,
-  style: {
-    display: 'grid',
-    // `auto-fill` keeps empty tracks, so a few cards keep the width they'd have in a full row.
-    gridTemplateColumns: `repeat(auto-fill, minmax(max(min(${SUMMARY_CARD_MIN_WIDTH}px, 100%), calc((100% - ${(MAX_SUMMARY_CARDS_PER_ROW - 1) * SUMMARY_CARD_GAP}px) / ${MAX_SUMMARY_CARDS_PER_ROW})), 1fr))`,
-    gap: `${SUMMARY_CARD_GAP}px`,
-    paddingTop: '20px',
-  },
-} as const satisfies RAQIV2SpecialLayoutConfig<AnalyticsComponentConfig>['stylingOverride'];
+const summaryCardRowStylingOverride = createSummaryCardRowStylingOverride(5, {
+  paddingTop: '20px',
+});
 
 const buildFreeTrialsAnalyticsConfig = (
   universeId: number,

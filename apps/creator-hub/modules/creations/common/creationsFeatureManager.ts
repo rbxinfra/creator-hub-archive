@@ -541,7 +541,8 @@ const monetizationImmersiveAdsFeature: Feature<CreationsFeatureSettings> = {
   nameKey: analyticsImmersiveAdsNavigationItem.title.key,
   path: '/monetization/immersive-ads',
   sectionTitleKey: 'Heading.Monetization',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) => settings?.canConfigure ?? false,
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) || (settings?.userCanViewAnalyticsForUniverse ?? false),
 };
 
 const monetizationSubscriptionsFeature: Feature<CreationsFeatureSettings> = {

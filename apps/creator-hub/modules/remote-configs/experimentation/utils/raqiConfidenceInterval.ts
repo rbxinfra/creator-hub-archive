@@ -1,5 +1,22 @@
 import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-hub-analytics-config';
+import { AnalyticsDataStatus } from '@modules/clients/analytics';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
+
+const findPoint = (
+  response: RAQIV2QueryResponses | null | undefined,
+  experimentMetricKey: string | undefined,
+  label: string,
+  resultType: RAQIV2MetricResultType,
+) =>
+  response?.response?.values?.find(({ breakdownValue }) => {
+    const dimensions = new Map(breakdownValue?.map(({ dimension, value }) => [dimension, value]));
+    return (
+      (experimentMetricKey === undefined ||
+        dimensions.get(RAQIV2Dimension.ExperimentMetricKey) === experimentMetricKey) &&
+      dimensions.get(RAQIV2Dimension.ExperimentVariant) === label &&
+      dimensions.get(RAQIV2Dimension.MetricResultType) === resultType
+    );
+  })?.dataPoints?.[0];
 
 /**
  * A variant's relative confidence interval (vs the baseline) from a RAQI results
@@ -16,15 +33,7 @@ export const getRaqiConfidenceInterval = (
   baselineLabel: string,
 ): [number, number] | undefined => {
   const getPoint = (label: string, resultType: RAQIV2MetricResultType) =>
-    response?.response?.values?.find(({ breakdownValue }) => {
-      const dimensions = new Map(breakdownValue?.map(({ dimension, value }) => [dimension, value]));
-      return (
-        (experimentMetricKey === undefined ||
-          dimensions.get(RAQIV2Dimension.ExperimentMetricKey) === experimentMetricKey) &&
-        dimensions.get(RAQIV2Dimension.ExperimentVariant) === label &&
-        dimensions.get(RAQIV2Dimension.MetricResultType) === resultType
-      );
-    })?.dataPoints?.[0];
+    findPoint(response, experimentMetricKey, label, resultType);
 
   const baseline = getPoint(baselineLabel, RAQIV2MetricResultType.Mean);
   const treatment = getPoint(variantLabel, RAQIV2MetricResultType.Mean);
@@ -61,4 +70,34 @@ export const getRaqiConfidenceInterval = (
     (lower.value - baseline.value) / denominator,
     (upper.value - baseline.value) / denominator,
   ];
+};
+
+/**
+ * Whether a variant's result is statistically significant, from the data status CES sets on its
+ * mean point: `Valid` when IXP decided it's significant, and `NotStatisticallySignificant` or
+ * `InsufficientSampleSize` when it isn't. `undefined` when the point is missing or has no such
+ * status, so callers can fall back to the results API.
+ */
+export const getRaqiSignificance = (
+  response: RAQIV2QueryResponses | null | undefined,
+  experimentMetricKey: string | undefined,
+  variantLabel: string,
+): boolean | undefined => {
+  const status = findPoint(
+    response,
+    experimentMetricKey,
+    variantLabel,
+    RAQIV2MetricResultType.Mean,
+  )?.status;
+  if (status === AnalyticsDataStatus.Valid) {
+    return true;
+  }
+  if (
+    status === AnalyticsDataStatus.NotStatisticallySignificant ||
+    status === AnalyticsDataStatus.InsufficientSampleSize
+  ) {
+    return false;
+  }
+  // No status, or one that says nothing about significance.
+  return undefined;
 };

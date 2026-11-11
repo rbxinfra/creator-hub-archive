@@ -33,6 +33,9 @@ import {
   isExperimentStoppable,
 } from '../../utils/experimentProperties';
 import useExperiment from '../hooks/useExperiment';
+import useExperimentSignificance, {
+  resolveIsExperimentStatsSig,
+} from '../hooks/useExperimentSignificance';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
 
 type ExperimentRampUpDialogProps = {
@@ -85,6 +88,7 @@ const ExperimentRampUpDialog = ({
   }, [experiment]);
 
   const { experimentVariantsResults } = useExperimentVariantsResults({ experimentId });
+  const significance = useExperimentSignificance(experiment);
 
   const titleLabel = useMemo(() => {
     return (
@@ -146,10 +150,15 @@ const ExperimentRampUpDialog = ({
       };
     }
 
-    return isExperimentStatsSig({
-      experiment,
-      experimentVariantsResults,
-    })
+    // No warning while CAaaS answers, so it doesn't show and then disappear.
+    if (significance === 'pending') {
+      return null;
+    }
+
+    return resolveIsExperimentStatsSig(
+      significance,
+      isExperimentStatsSig({ experiment, experimentVariantsResults }),
+    )
       ? null
       : {
           title: translate(
@@ -165,7 +174,7 @@ const ExperimentRampUpDialog = ({
             ),
           ),
         };
-  }, [experiment, experimentVariantsResults, hideAlert, locale, translate]);
+  }, [experiment, experimentVariantsResults, hideAlert, locale, significance, translate]);
 
   const [selectedVariantId, setSelectedVariantId] = useState(firstVariantId);
 

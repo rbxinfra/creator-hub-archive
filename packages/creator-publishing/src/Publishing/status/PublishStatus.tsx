@@ -1,6 +1,7 @@
 import React, { type FunctionComponent } from 'react';
-import { Button, Link } from '@rbx/foundation-ui';
+import { Button, clsx, Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import type { TGameDetailsFulfillment } from '../game-details/useGameDetailsComplete';
 import PublishingErrorAlert from '../PublishingErrorAlert';
 import PublishStatusActionList from './PublishStatusActionList';
 import PublishStatusSummary from './PublishStatusSummary';
@@ -55,6 +56,12 @@ export type TPublishStatusProps = {
   onReachPlayersUnder16: VoidFunction;
   onManageReach: VoidFunction;
   onPlaytest: (experienceUrl: string) => void;
+  useStudioV2Layout?: boolean;
+  /**
+   * Public status hides Edit details while this is pending or incomplete, and shows the improve
+   * card only once it settles incomplete. An error keeps Edit details available.
+   */
+  gameDetailsFulfillment?: TGameDetailsFulfillment;
 };
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
@@ -83,6 +90,8 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
   onReachPlayersUnder16,
   onManageReach,
   onPlaytest,
+  useStudioV2Layout = false,
+  gameDetailsFulfillment = 'complete',
 }) => {
   const { translateWithNamespace } = useTranslation();
 
@@ -101,6 +110,12 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
             isPrivate={isPrivate}
             onEditDetails={onEditDetails}
             onPlaytest={onPlaytest}
+            useStudioV2Layout={useStudioV2Layout}
+            hideEditDetails={
+              !isPrivate &&
+              gameDetailsFulfillment !== 'complete' &&
+              gameDetailsFulfillment !== 'error'
+            }
           />
 
           <PublishStatusActionList
@@ -118,11 +133,21 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
             onPublishPublicly={onPublishPublicly}
             onPromoteWithAds={onPromoteWithAds}
             onReachPlayersUnder16={onReachPlayersUnder16}
+            useStudioV2Layout={useStudioV2Layout}
+            onImproveGameDetails={
+              !isPrivate && gameDetailsFulfillment === 'incomplete' ? onEditDetails : undefined
+            }
           />
         </div>
       </div>
 
-      <footer className='flex shrink-0 items-center gap-small padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-y-none'>
+      <footer
+        className={clsx(
+          'flex shrink-0 items-center gap-small padding-large [.studio-webview_&]:padding-x-xxlarge',
+          useStudioV2Layout
+            ? '[.studio-webview_&]:padding-top-medium [.studio-webview_&]:padding-bottom-none'
+            : '[.studio-webview_&]:padding-y-none',
+        )}>
         <div className='flex grow items-center'>
           {!isPrivate && (
             <Link
@@ -131,14 +156,18 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
               size='Small'
               color='Standard'
               underline='always'
-              isExternal={false}
-              className='[.studio-webview_&]:content-muted'
+              isExternal={useStudioV2Layout}
+              className={useStudioV2Layout ? undefined : '[.studio-webview_&]:content-muted'}
               onClick={onManageReach}>
               {translateWithNamespace(PublishingNamespace, 'Action.ManageReachOnCreatorHub')}
             </Link>
           )}
         </div>
-        <Button type='button' variant='Standard' size='Small' onClick={onClose}>
+        <Button
+          type='button'
+          variant={useStudioV2Layout && !isPrivate ? 'Emphasis' : 'Standard'}
+          size='Small'
+          onClick={onClose}>
           {translateWithNamespace(PublishingNamespace, isPrivate ? 'Action.Done' : 'Action.Close')}
         </Button>
       </footer>

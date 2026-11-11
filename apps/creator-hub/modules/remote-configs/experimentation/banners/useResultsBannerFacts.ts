@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
 import { addDays } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
-import { isEhdResultsEnabled as isEhdResultsEnabledFlag } from '@generated/flags/creatorAnalytics';
+import {
+  isEhdResultsEnabled as isEhdResultsEnabledFlag,
+  isExperimentSignificanceCaasEnabled as isExperimentSignificanceCaasEnabledFlag,
+} from '@generated/flags/creatorAnalytics';
 import type { ExperimentResultsSource } from '../../api/universeExperimentationClientEnums';
 import { ExperimentState } from '../../api/universeExperimentationClientEnums';
 import type {
@@ -10,9 +13,12 @@ import type {
 } from '../../api/validExperimentationTypes';
 import {
   getExperimentHarmSummary,
+  getExperimentRunningDays,
   isExperimentHarmDetected,
   isExperimentRunningAndDurationMet,
 } from '../../utils/experimentProperties';
+import useExperimentEnrollmentWarning from '../hooks/useExperimentEnrollmentWarning';
+import type { ExperimentSignificance } from '../hooks/useExperimentSignificance';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import type { ResultsBannerFacts } from './bannerFacts';
 import { getResultsSignificance, hasSufficientEarlyHarmSampleSize } from './bannerFacts';
@@ -32,17 +38,26 @@ const useResultsBannerFacts = ({
   experiment,
   experimentVariantsResults,
   resultsSource,
+  caasSignificance,
 }: {
   experimentId: string;
   experiment?: ValidExperiment;
   // The tab's latest results. The Details tab has none, which reads as no data.
   experimentVariantsResults?: ValidExperimentVariantsResults;
   resultsSource?: ExperimentResultsSource;
+  // The Results tab's `useExperimentSignificance` answer. Only used with batch results.
+  caasSignificance?: ExperimentSignificance;
 }): ResultsBannerInputs | undefined => {
   const { ready: isEhdResultsFlagReady, value: isEhdResultsFlagValue } =
     useFlag(isEhdResultsEnabledFlag);
   const isEhdResultsEnabled = isEhdResultsFlagReady && (isEhdResultsFlagValue ?? false);
+  const { ready: isSignificanceFlagReady, value: isSignificanceFlagValue } = useFlag(
+    isExperimentSignificanceCaasEnabledFlag,
+  );
+  const isExperimentSignificanceCaasEnabled =
+    isSignificanceFlagReady && (isSignificanceFlagValue ?? false);
   const { isSRMDetected } = useExperimentSRMDetected(experimentId);
+  const enrollment = useExperimentEnrollmentWarning(experiment);
 
   return useMemo(() => {
     if (!experiment) {
@@ -60,17 +75,18 @@ const useResultsBannerFacts = ({
           experiment,
           experimentVariantsResults,
           resultsSource,
+          caasSignificance,
         }),
         ehd: isEhdResultsEnabled && experiment.isEarlyHarmAnalysisPeriod,
         harmDetected: isExperimentHarmDetected(experimentVariantsResults),
         sufficientSample: hasSufficientEarlyHarmSampleSize(experimentVariantsResults),
         srm: isSRMDetected,
-        // The enrollment check isn't wired up yet.
-        enrollment: 'notChecked',
+        enrollment,
       },
       context: {
         experimentId,
         isEhdResultsEnabled,
+        isExperimentSignificanceCaasEnabled,
         plannedEndTime:
           experiment.state === ExperimentState.Running
             ? addDays(experiment.startedTime, experiment.durationDays)
@@ -81,13 +97,17 @@ const useResultsBannerFacts = ({
             ? experiment.stoppedTime
             : undefined,
         harm: { harmingMetricsCount, mostHarmfulMetric },
+        daysRunning: getExperimentRunningDays(experiment),
       },
     };
   }, [
+    caasSignificance,
+    enrollment,
     experiment,
     experimentId,
     experimentVariantsResults,
     isEhdResultsEnabled,
+    isExperimentSignificanceCaasEnabled,
     isSRMDetected,
     resultsSource,
   ]);

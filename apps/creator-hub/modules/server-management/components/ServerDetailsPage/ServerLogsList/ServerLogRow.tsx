@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type { StructuredStackFrame } from '@rbx/client-server-management-service/v1';
-import { Badge, IconButton, Link, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { Badge, IconButton, Link, Snackbar, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { EStudioTaskType, type StudioDialogParams } from '@rbx/studio';
 import { Card, TableCell, TableRow, Typography } from '@rbx/ui';
@@ -15,6 +15,7 @@ export interface ServerLogRowProps {
 }
 
 const OPEN_IN_STUDIO_EVENT = 'clickServerLogStackFrame.openInStudio';
+const COPY_STACK_TRACE_EVENT = 'clickServerLogStackTrace.copy';
 function stackFrameFunctionName(frame: StructuredStackFrame): string {
   // oxlint-disable-next-line no-underscore-dangle -- generated OpenAPI field is named `_function`
   return frame._function ?? '';
@@ -83,11 +84,25 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
   };
   const [isExpanded, setIsExpanded] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
+  const [copyToastOpen, setCopyToastOpen] = useState(false);
 
   const structuredFrames =
     showStructuredStackTraces && log.structuredStackTrace && log.structuredStackTrace.length > 0
       ? log.structuredStackTrace
       : [];
+
+  const stackTraceText =
+    structuredFrames.length > 0
+      ? structuredFrames.map(formatStackFrameLabel).join('\n')
+      : (log.stackTrace ?? '');
+
+  const handleCopyStackTrace = useCallback(() => {
+    void navigator.clipboard.writeText(stackTraceText);
+    unifiedLogger.logClickEvent({ eventName: COPY_STACK_TRACE_EVENT });
+    setCopyToastOpen(true);
+  }, [stackTraceText, unifiedLogger]);
+
+  const handleCloseCopyToast = useCallback(() => setCopyToastOpen(false), []);
 
   const hasExtraData =
     structuredFrames.length > 0 ||
@@ -197,13 +212,12 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
           }}>
           <div className='flex wrap gap-x-xsmall'>
             <span className='text-no-wrap'>
-              {log.messageTimestampMs.toLocaleString(undefined, {
+              {`${log.messageTimestampMs.toLocaleString(undefined, {
                 year: 'numeric',
                 month: 'short',
                 day: 'numeric',
                 timeZone: 'UTC',
-              })}
-              ,
+              })},`}
             </span>
             <span className='text-no-wrap'>
               {log.messageTimestampMs.toLocaleString(undefined, {
@@ -280,7 +294,10 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
                 'CreatorDashboard.ServerManagement',
                 'SeverDetailsPage.Log.ExpandDetails',
               )}
-              onClick={() => setIsExpanded((prev) => !prev)}
+              onClick={() => {
+                setIsExpanded((prev) => !prev);
+                setCopyToastOpen(false);
+              }}
             />
           )}
         </TableCell>
@@ -337,9 +354,30 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
                       'ServerDetailsPage.Logs.Header.StackTrace',
                     )}
                   </Typography>
-                  <Card variant='outlined' className='padding-large'>
+                  <Card variant='outlined' className='relative padding-large'>
+                    <div className='absolute right-[8px] top-[8px]'>
+                      <Tooltip
+                        title={translateWithNamespace(
+                          'CreatorDashboard.ServerManagement',
+                          'ServerDetailsPage.Logs.CopyStackTrace',
+                        )}
+                        position='left-center'>
+                        <TooltipTrigger asChild>
+                          <IconButton
+                            icon='icon-regular-two-stacked-squares'
+                            size='Small'
+                            variant='Utility'
+                            ariaLabel={translateWithNamespace(
+                              'CreatorDashboard.ServerManagement',
+                              'ServerDetailsPage.Logs.CopyStackTrace',
+                            )}
+                            onClick={handleCopyStackTrace}
+                          />
+                        </TooltipTrigger>
+                      </Tooltip>
+                    </div>
                     {structuredFrames.length > 0 ? (
-                      <div className='flex flex-col gap-xsmall'>
+                      <div className='flex flex-col gap-xsmall padding-right-xlarge'>
                         {structuredFrames.map((frame, index) => {
                           const label = formatStackFrameLabel(frame);
                           const canOpen = toEditPlaceRevisionParams(log, frame) !== null;
@@ -374,19 +412,32 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
                         })}
                       </div>
                     ) : (
-                      <span
-                        className="[font-family:'Builder_Mono']"
-                        style={{
-                          whiteSpace: 'pre-wrap',
-                          wordBreak: 'break-word',
-                        }}>
-                        {log.stackTrace}
-                      </span>
+                      <div className='padding-right-xlarge'>
+                        <span
+                          className="[font-family:'Builder_Mono']"
+                          style={{
+                            whiteSpace: 'pre-wrap',
+                            wordBreak: 'break-word',
+                          }}>
+                          {log.stackTrace}
+                        </span>
+                      </div>
                     )}
                   </Card>
                 </>
               )}
             </div>
+            {copyToastOpen && (
+              <Snackbar
+                title={translateWithNamespace(
+                  'CreatorDashboard.ServerManagement',
+                  'ServerDetailsPage.Logs.StackTraceCopied',
+                )}
+                icon='icon-regular-circle-check'
+                onClose={handleCloseCopyToast}
+                shouldAutoDismiss
+              />
+            )}
           </TableCell>
         </TableRow>
       )}

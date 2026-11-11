@@ -52,8 +52,7 @@ const ChangeAccessDialogContent = ({
   open,
   onOpenChange,
 }: ChangeAccessDialogProps) => {
-  const translation = useTranslation();
-  const { translateWithNamespace, translateWithNamespaceHTML } = translation;
+  const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
   const { data, isLoading, isError } = useGetUniverseConfiguration(universeId);
   const contentRatingQuery = useContentRatingDetails(universeId);
   const isContentMayVary = contentRatingQuery.data?.isContentMayVary === true;
@@ -99,8 +98,8 @@ const ChangeAccessDialogContent = ({
     'Label.AudiencePlaytesters',
   );
   const restrictedPublicLabel = isGroupOwned
-    ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.GroupMembers')
-    : translateWithNamespace(TranslationNamespace.ConfigureItem, 'Label.AudienceFriends');
+    ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.PlaytestersAndCommunity')
+    : translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.PlaytestersAndFriends');
   const limitToLabel = translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.LimitTo');
   const saveErrorLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,

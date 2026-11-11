@@ -1,22 +1,16 @@
-import type AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
-import getStableKey from './getStableKey';
+import type { ChartConfig } from '../types/RAQIV2ChartConfig';
+import type { TabbedChartConfig } from '../types/RAQIV2TabbedChartConfig';
+import getAnalyticsChartIdentity from './getAnalyticsChartIdentity';
+import type { UniqueKeyForAnalyticsComponent } from './getAnalyticsChartIdentity';
 
-export type UniqueKeyForAnalyticsComponent = string & { UniqueKeyForAnalyticsComponent: never };
+export type { UniqueKeyForAnalyticsComponent } from './getAnalyticsChartIdentity';
 
-/** Structural shape used by chart and tabbed chart config resolvers — avoids importing RAQIV2PageConfig here. */
-export type AnalyticsComponentConfigLiteralForUniqueKey = {
-  type: AnalyticsComponentType;
-  chartKey?: string;
-};
+export type AnalyticsComponentConfigLiteralForUniqueKey = ChartConfig | TabbedChartConfig;
 
 export const getUniqueKeyForKeyOrConfig = <T>(
   chartKeyOrConfig: T,
   getConfigFromKeyOrConfig: (keyOrConfig: T) => AnalyticsComponentConfigLiteralForUniqueKey,
 ): UniqueKeyForAnalyticsComponent => {
   const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
-  const { chartKey, ...rest } = config;
-  if (chartKey) {
-    return chartKey as UniqueKeyForAnalyticsComponent;
-  }
-  return getStableKey(rest) as UniqueKeyForAnalyticsComponent;
+  return getAnalyticsChartIdentity(config);
 };

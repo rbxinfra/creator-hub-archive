@@ -25,7 +25,7 @@ function assetTypeIdToItemTypeString(assetTypeId: number): string | undefined {
   return mapAssetTypeIdToAsset(assetTypeId);
 }
 
-function bundleTypeIdToItemTypeString(bundleTypeId: number): string | undefined {
+export function bundleTypeIdToItemTypeString(bundleTypeId: number): string | undefined {
   return BUNDLE_TYPE_ID_TO_ITEM_TYPE[bundleTypeId];
 }
 

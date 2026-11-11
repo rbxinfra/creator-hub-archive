@@ -26,6 +26,10 @@ export const hasExperimentStarted = (experimentState: ExperimentState) => {
 
 export const isExperimentStartable = isExperimentEditable;
 
+/** When the experiment started, once it has. */
+export const getExperimentStartedTime = (experiment: ValidExperimentStateInfo): Date | undefined =>
+  'startedTime' in experiment ? experiment.startedTime : undefined;
+
 export const isExperimentDeletable = (experimentState: ExperimentState) => {
   return (
     experimentState === ExperimentState.Draft ||

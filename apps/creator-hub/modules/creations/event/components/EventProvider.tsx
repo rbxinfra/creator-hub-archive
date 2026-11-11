@@ -1,12 +1,9 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { VirtualEventDetails } from '@modules/clients/virtualEvents';
-import virtualEventsClient from '@modules/clients/virtualEvents';
 import EventContext from '../EventContext';
-import EventManager from '../utils/EventManager';
-
-const eventManager = new EventManager(virtualEventsClient);
+import { eventManager } from '../utils/EventManager';
 
 export interface EventProviderProps {
   eventId?: string;
@@ -32,6 +29,7 @@ const EventProvider: FunctionComponent<React.PropsWithChildren<EventProviderProp
     }
 
     const { id } = router.query;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     return id as string;
   }, [router.query, eventId]);
 
@@ -45,6 +43,7 @@ const EventProvider: FunctionComponent<React.PropsWithChildren<EventProviderProp
   useEffect(() => {
     try {
       if (experienceEventId) {
+        // oxlint-disable-next-line react/set-state-in-effect, typescript/no-floating-promises
         getEvent(experienceEventId);
       }
     } catch {

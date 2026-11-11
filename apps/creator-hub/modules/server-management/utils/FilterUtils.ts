@@ -49,8 +49,8 @@ export function validateFilter(filter: GameServerFilters | undefined): boolean {
  * filter (engine version, server type subset, server status subset, or numeric
  * range) makes a restart non-viable.
  *
- * Active-only status is treated as the default (restarts only target live
- * servers). Selecting all statuses is also allowed.
+ * Server status must be active-only: restarts only target live servers, so any
+ * other selection (including all statuses) would count servers that won't restart.
  *
  * When `validPlaceVersions` is provided, every selected place-version must
  * appear in that list; otherwise the filter is considered non-viable.
@@ -74,13 +74,8 @@ export function isFilterRestartViable(
       return false;
     }
   }
-  if (filter.serverStatus) {
-    const isDefaultStatus =
-      areAllServerStatusesSelected(filter.serverStatus) ||
-      isActiveOnlyServerStatus(filter.serverStatus);
-    if (!isDefaultStatus) {
-      return false;
-    }
+  if (filter.serverStatus && !isActiveOnlyServerStatus(filter.serverStatus)) {
+    return false;
   }
 
   if (

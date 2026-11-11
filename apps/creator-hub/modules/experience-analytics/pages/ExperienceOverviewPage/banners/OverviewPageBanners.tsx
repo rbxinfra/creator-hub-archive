@@ -8,16 +8,12 @@ import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import UnifiedAlertBanner from '@modules/unified-alerts/components/UnifiedAlertBanner';
-import useBannerStyles from './hooks/useBannerStyles';
 import useGetDataIssueAlertItems from './hooks/useGetDataIssueAlertItems';
 import useGetExperienceStatusAlertItem from './hooks/useGetExperienceStatusAlertItem';
+import useGetModAssistRatingsReadyAlertItem from './hooks/useGetModAssistRatingsReadyAlertItem';
 import useGetUnratedExperienceAlertItem from './hooks/useGetUnratedExperienceAlertItem';
 
 const OverviewPageBanners: FC = () => {
-  const {
-    classes: { bannerContainer, bannerGrid },
-  } = useBannerStyles();
-
   const {
     params: { enableAudienceReachOnOverviewPage },
     isFetched: isIxpFetched,
@@ -26,13 +22,18 @@ const OverviewPageBanners: FC = () => {
   const experienceStatusAlert = useGetExperienceStatusAlertItem();
   const dataIssueAlerts = useGetDataIssueAlertItems();
   const unratedExperienceAlert = useGetUnratedExperienceAlertItem();
+  const modAssistRatingsReadyAlert = useGetModAssistRatingsReadyAlertItem();
 
   const allAlerts = useMemo(() => {
     const items = [...dataIssueAlerts];
     if (experienceStatusAlert) {
       items.unshift(experienceStatusAlert);
     }
-    if (!enableAudienceReachOnOverviewPage && isIxpFetched && unratedExperienceAlert) {
+    // Accepting the suggested ratings also rates the experience, so the ratings-ready alert stands
+    // in for the unrated one rather than offering a second way to fill in the questionnaire.
+    if (modAssistRatingsReadyAlert) {
+      items.push(modAssistRatingsReadyAlert);
+    } else if (!enableAudienceReachOnOverviewPage && isIxpFetched && unratedExperienceAlert) {
       items.push(unratedExperienceAlert);
     }
     return items;
@@ -40,15 +41,15 @@ const OverviewPageBanners: FC = () => {
     experienceStatusAlert,
     dataIssueAlerts,
     unratedExperienceAlert,
+    modAssistRatingsReadyAlert,
     enableAudienceReachOnOverviewPage,
     isIxpFetched,
   ]);
 
+  // The overview page lays out its sections as items of a WebBlox Grid container.
   return allAlerts.length > 0 ? (
-    <Grid container className={bannerContainer} spacing={2}>
-      <Grid item className={bannerGrid}>
-        <UnifiedAlertBanner alerts={allAlerts} />
-      </Grid>
+    <Grid item XSmall={12}>
+      <UnifiedAlertBanner alerts={allAlerts} />
     </Grid>
   ) : null;
 };

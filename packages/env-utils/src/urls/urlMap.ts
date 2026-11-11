@@ -12,6 +12,38 @@ type TUrlMap = {
 };
 
 const URL_MAP: TUrlMap = {
+  incubatorApplication: {
+    global: {
+      development: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      sitetest3: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      sitetest2: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      sitetest1: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      production: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+    },
+    luobu: {
+      development: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      sitetest3: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      sitetest2: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      sitetest1: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+      production: 'https://survey.roblox.com/jfe/form/SV_3OvJ7vzM5evj7Ia',
+    },
+  },
+  usVisaInformation: {
+    global: {
+      development: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      sitetest3: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      sitetest2: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      sitetest1: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      production: 'https://travel.state.gov/content/travel/en/us-visas.html',
+    },
+    luobu: {
+      development: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      sitetest3: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      sitetest2: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      sitetest1: 'https://travel.state.gov/content/travel/en/us-visas.html',
+      production: 'https://travel.state.gov/content/travel/en/us-visas.html',
+    },
+  },
   /** Report and appeals portal on the Roblox website. Append `#/v/{violationUid}` for a violation. */
   reportAppealsUrl: {
     global: {

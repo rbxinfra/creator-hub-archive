@@ -50,17 +50,17 @@ const StudioV2: FunctionComponent = () => {
                 </span>
               </div>
               <span className='text-body-medium content-default'>
-                Two new programs to help you turn your vision into a launch-ready game.
+                Apply for one of our developer support programs to gain access to resources, tools,
+                and guaranteed plays.
               </span>
             </div>
             <FoundationButton
               className='shrink-0'
               variant='Standard'
               size='Small'
-              onClick={() => {
-                window.location.href = '/build';
-              }}>
-              Learn more
+              as='a'
+              href='/build'>
+              Learn More
             </FoundationButton>
           </div>
           {/* oxlint-enable rbx/no-hardcoded-translation-string */}

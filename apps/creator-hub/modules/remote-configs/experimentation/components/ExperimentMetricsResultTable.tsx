@@ -44,7 +44,7 @@ import {
   DEFAULT_EARLY_HARM_DURATION_HRS,
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
-import { getRaqiConfidenceInterval } from '../utils/raqiConfidenceInterval';
+import { getRaqiConfidenceInterval, getRaqiSignificance } from '../utils/raqiConfidenceInterval';
 import type { ResultsMetric } from '../utils/resultsMetric';
 import {
   builtInRaqiResultsMetric,
@@ -54,7 +54,7 @@ import {
   resultsMetricLabel,
   resultsMetricRaqiMetric,
 } from '../utils/resultsMetric';
-import { isPayingUsersSampleSize } from '../utils/sampleSize';
+import { formatSampleSize, isPayingUsersSampleSize } from '../utils/sampleSize';
 import ConfidenceIntervalDialog, {
   type ConfidenceIntervalDialogContentProps,
 } from './ConfidenceIntervalDialog';
@@ -103,6 +103,12 @@ type ExperimentMetricsResultTableProps = {
    * the RAQI response (`MetricResultType` breakdown) instead of the results API.
    */
   useV2Metrics?: boolean;
+  /**
+   * Read a treatment's significance from the data status on its CAaaS mean point, for metrics whose
+   * results come from CAaaS (`isExperimentSignificanceCaasEnabled`). Otherwise only built-ins in
+   * the results API are ever significant, so custom and ads metrics never are.
+   */
+  useRaqiSignificance?: boolean;
   /** Users enrolled in each variant, keyed by variant label. Shown under the variant's column header. */
   variantSampleSizes?: Map<string, number>;
   /**
@@ -110,6 +116,8 @@ type ExperimentMetricsResultTableProps = {
    * (see `resultsMetricKey`). Shown under the metric's name while its row is hovered.
    */
   metricSampleSizes?: Map<string, number>;
+  /** Each metric's sample size by variant label, for the confidence interval dialog. */
+  metricVariantSampleSizes?: Map<string, Map<string, number>>;
 };
 
 const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
@@ -126,8 +134,10 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   isSRMDetected,
   isEarlyHarmAnalysisPeriod = false,
   useV2Metrics = false,
+  useRaqiSignificance = false,
   variantSampleSizes,
   metricSampleSizes,
+  metricVariantSampleSizes,
 }) => {
   const {
     classes: { tooltipIcon },
@@ -135,15 +145,18 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   const locale = useLocale();
   const { translate } = useTranslationWrapper(useTranslation());
 
-  const formatSampleSize = useCallback(
-    (count: number) =>
-      formatNumberWithSpec(
-        count,
-        { abbreviate: false, numberFormatOptions: { maximumFractionDigits: 0 } },
-        { locale, translate },
-      ),
-    [locale, translate],
-  );
+  // The experiment's enrolled count per variant arrives keyed by variant label; the column
+  // headers look it up by variant id.
+  const variantSampleSizeById = useMemo(() => {
+    const sampleSizes = new Map<string, number>();
+    orderedExperimentVariants.forEach(({ variantId, label }) => {
+      const sampleSize = variantSampleSizes?.get(label);
+      if (sampleSize !== undefined) {
+        sampleSizes.set(variantId, sampleSize);
+      }
+    });
+    return sampleSizes;
+  }, [orderedExperimentVariants, variantSampleSizes]);
 
   const baselineVariant = useMemo(
     () => orderedExperimentVariants.find((v) => v.isBaseline),
@@ -226,7 +239,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
         columnAlignment: undefined,
       },
       ...orderedExperimentVariants.map(({ variantId, label }) => {
-        const sampleSize = variantSampleSizes?.get(label);
+        const sampleSize = variantSampleSizeById.get(variantId);
         return {
           columnKey: variantId,
           columnTitleKey: translationKey(
@@ -243,7 +256,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                     'Label.ExperimentResultTable.VariantEnrolled',
                     TranslationNamespace.UniverseConfigAndExperimentation,
                   ),
-                  { count: formatSampleSize(sampleSize) },
+                  { count: formatSampleSize(sampleSize, { locale, translate }) },
                 ),
           columnType: ColumnType.Number,
           endAdormentColumnKeyInCompactView: undefined,
@@ -288,8 +301,8 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   }, [
     orderedExperimentVariants,
     isEarlyHarmAnalysisPeriod,
-    variantSampleSizes,
-    formatSampleSize,
+    variantSampleSizeById,
+    locale,
     translate,
   ]);
 
@@ -387,6 +400,9 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                 {
                   cellData,
                   variantName,
+                  variantSampleSize: metricVariantSampleSizes
+                    ?.get(resultsMetricKey(metric))
+                    ?.get(variantName),
                   confidenceInterval,
                   liftPercentage:
                     (cellData.value - baselineCell.value) / Math.abs(baselineCell.value),
@@ -471,6 +487,9 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
             {
               cellData: confidenceIntervalCellData,
               variantName,
+              variantSampleSize: metricVariantSampleSizes
+                ?.get(resultsMetricKey(metric))
+                ?.get(variantName),
               confidenceInterval,
               liftPercentage,
             },
@@ -496,6 +515,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       baselineVariant,
       experimentVariantsResults?.variantResults,
       isEarlyHarmAnalysisPeriod,
+      metricVariantSampleSizes,
       onShowConfidenceInterval,
       orderedExperimentVariants,
       raqiResponseByMetric,
@@ -617,7 +637,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           const metricSampleSize = metricSampleSizes?.get(key);
           let metricSampleSizeText: string | undefined;
           if (metricSampleSize !== undefined) {
-            const count = formatSampleSize(metricSampleSize);
+            const count = formatSampleSize(metricSampleSize, { locale, translate });
             metricSampleSizeText = isPayingUsersSampleSize(resultsMetric)
               ? translate(
                   translationKey(
@@ -664,7 +684,21 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           const cellDataWithComparisonSpec = Object.entries(variantCellData).map(
             ([variantId, cellData]) => {
               if (cellData.type === ColumnType.Number && variantId !== baselineVariant.variantId) {
+                const variantLabel = orderedExperimentVariants.find(
+                  (variant) => variant.variantId === variantId,
+                )?.label;
+                // The CAaaS status covers custom and ads metrics too. Without one, fall back to the
+                // results API, which only has built-ins.
+                const raqiStatsSig =
+                  useRaqiSignificance && usesRaqiInterval && variantLabel !== undefined
+                    ? getRaqiSignificance(
+                        responses.get(key),
+                        resultsMetricExperimentMetricKey(resultsMetric),
+                        variantLabel,
+                      )
+                    : undefined;
                 const statsSig =
+                  raqiStatsSig ??
                   (builtInMetric !== undefined &&
                     experimentVariantsResults?.variantResults.get(variantId)?.get(builtInMetric)
                       ?.isStatisticallySignificant) ??
@@ -784,7 +818,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       experimentVariantsResults,
       isEarlyHarmAnalysisPeriod,
       isSRMDetected,
-      formatSampleSize,
+      locale,
       metricLabel,
       metricSampleSizes,
       metricsByKey,
@@ -794,6 +828,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       shouldShowComparisonChip,
       translate,
       updateCellValue,
+      useRaqiSignificance,
       useV2Metrics,
     ],
   );

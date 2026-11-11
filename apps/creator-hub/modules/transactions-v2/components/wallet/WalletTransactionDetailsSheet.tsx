@@ -19,6 +19,7 @@ import type {
   WalletPayoutEarnings,
 } from '../../types';
 import {
+  CurrencyFractionDigits,
   formatFixedPointCurrency,
   formatFixedPointCurrencyMagnitude,
   formatFixedPointWholeNumber,
@@ -37,10 +38,6 @@ import { TransactionListSkeletonRows } from '../shared/TransactionSkeletons';
 export interface WalletTransactionDetailsSheetProps {
   open: boolean;
   transaction: FiatTransaction | null;
-  recentTransactions: readonly FiatTransaction[];
-  recentLoading?: boolean;
-  /** The clicked row's source, which the recent transactions were queried by. */
-  recentSource?: TransactionSource;
   payoutSources: readonly VirtualTransaction[];
   detailLoading: boolean;
   detailError: boolean;
@@ -56,7 +53,6 @@ export interface WalletTransactionDetailsSheetProps {
   onRetryDetail: () => void;
   onRetryPayoutSources: () => void;
   onLoadMorePayoutSources: () => void;
-  onViewAllRecent: (source: TransactionSource) => void;
   onViewRelatedRobux?: () => void;
   /** The movement's other rows, such as a withdrawal's fee, from `transaction.linkedTransactionIds`. */
   linkedTransactions?: readonly FiatTransaction[];
@@ -110,24 +106,6 @@ const PayoutPreviewRow: FC<{ transaction: VirtualTransaction; locale: Locale }> 
     </div>
   );
 };
-
-const RecentPreviewRow: FC<{
-  transaction: FiatTransaction;
-  locale: Locale;
-  label: string;
-}> = ({ transaction, locale, label }) => (
-  <div className={TransactionListRowClassName}>
-    <div className='flex min-width-0 flex-col'>
-      <span className='text-title-medium content-emphasis'>{label}</span>
-      <span className='text-body-small content-default'>
-        {formatTransactionDate(transaction.issuedAt, locale)}
-      </span>
-    </div>
-    <span className='shrink-0 text-body-medium content-default'>
-      {formatFixedPointCurrency(transaction.amount, locale)}
-    </span>
-  </div>
-);
 
 const isWithdrawalFee = ({ movementType, itemType }: FiatTransaction): boolean =>
   itemType === FiatTransactionItemType.Fee && movementType === FiatMovementType.Withdrawal;
@@ -285,9 +263,6 @@ const EarningsSummaryCard: FC<{
 const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   open,
   transaction,
-  recentTransactions,
-  recentLoading = false,
-  recentSource,
   payoutSources,
   detailLoading,
   detailError,
@@ -303,7 +278,6 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   onRetryDetail,
   onRetryPayoutSources,
   onLoadMorePayoutSources,
-  onViewAllRecent,
   onViewRelatedRobux,
   linkedTransactions = NoLinkedTransactions,
   linkedLoading = false,
@@ -367,15 +341,6 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
           <PayoutPreviewRow key={source.id} transaction={source} locale={activeLocale} />
         )),
     [activeLocale, payoutSources],
-  );
-  const recentRows = useMemo(
-    () =>
-      transaction === null
-        ? []
-        : recentTransactions
-            .filter((candidate) => candidate.id !== transaction.id)
-            .slice(0, MaxPreviewTransactions),
-    [recentTransactions, transaction],
   );
 
   if (transaction === null) {
@@ -561,10 +526,15 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
                 "Label for a wallet transaction's amount before U.S. tax withholding",
                 translationKey('Label.WalletSubtotal', TranslationNamespace.Wallet),
               )}>
+              {/* DorchS gross carries sub-cent earnings plus the rounding carry it keeps for
+                  the next payout, while withholding and Total are whole minor units. Truncate
+                  so the three rows foot to the amount actually paid. */}
               {formatFixedPointCurrencyMagnitude(
                 transaction.amountBreakdown.grossMagnitude,
                 transaction.amountBreakdown.currency,
                 activeLocale,
+                CurrencyFractionDigits,
+                'down',
               )}
               {canExpandEarnings && (
                 <IconButton
@@ -762,48 +732,6 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
             />
           ) : (
             <div>{payoutRows}</div>
-          )}
-        </TransactionDetailsSection>
-      )}
-      {(recentLoading || recentRows.length > 0) && (
-        <TransactionDetailsSection
-          heading={tPendingTranslation(
-            'Recent transactions',
-            'Heading for recent wallet transactions from the same source',
-            translationKey('Heading.WalletRecentTransactions', TranslationNamespace.Wallet),
-          )}
-          description={tPendingTranslation(
-            'From {sourceName}',
-            'Wallet transaction source subtitle',
-            translationKey('Label.WalletTransactionsFromSource', TranslationNamespace.Wallet),
-            { sourceName: sourceLabel(recentSource ?? transaction.source) },
-          )}
-          action={
-            <Button
-              variant='Standard'
-              size='Medium'
-              className='width-full'
-              onClick={() => onViewAllRecent(recentSource ?? transaction.source)}>
-              {tPendingTranslation(
-                'View all',
-                'View all wallet transactions from a source',
-                translationKey('Action.ViewAllWalletFromSource', TranslationNamespace.Wallet),
-              )}
-            </Button>
-          }>
-          {recentLoading ? (
-            <TransactionListSkeletonRows count={MaxPreviewTransactions} />
-          ) : (
-            <div>
-              {recentRows.map((recent) => (
-                <RecentPreviewRow
-                  key={recent.id}
-                  transaction={recent}
-                  locale={activeLocale}
-                  label={transactionTypeLabel(recent)}
-                />
-              ))}
-            </div>
           )}
         </TransactionDetailsSection>
       )}

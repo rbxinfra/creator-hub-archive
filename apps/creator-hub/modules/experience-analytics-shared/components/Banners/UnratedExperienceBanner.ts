@@ -5,6 +5,7 @@ import experienceGuidelinesService from '@modules/clients/experienceGuidelinesSe
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { isPrivateAudience } from '@modules/creations/common/audiences';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
+import useConfigurationRequestAllowed from '@modules/providers/game/hooks/useConfigurationRequestAllowed';
 import { getUniverseConfiguration } from '@modules/react-query/develop/universeApiRequest';
 import { useUniverseResource } from '../../hooks/useChartResourceProvider';
 
@@ -26,6 +27,7 @@ const isUniversePublic = async (universeId: number, enableAudiencesReplacement: 
 
 export const useGetExperienceUnratedBannerTypeOrNull = () => {
   const { id: universeId } = useUniverseResource();
+  const isConfigurationRequestAllowed = useConfigurationRequestAllowed();
   const {
     params: { enableAudiencesReplacement },
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
@@ -58,7 +60,7 @@ export const useGetExperienceUnratedBannerTypeOrNull = () => {
         ? UnratedExperienceBannerType.Unrated
         : null;
     },
-    enabled: !!universeId,
+    enabled: !!universeId && isConfigurationRequestAllowed,
   });
 
   // Eligibility only matters once there is a banner to show. Checking it after the banner query

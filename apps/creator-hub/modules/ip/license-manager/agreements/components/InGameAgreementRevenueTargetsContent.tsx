@@ -9,8 +9,8 @@ import type {
   AgreementRevenueTargetAnalyticsContext,
   AgreementRevenueTargetsAudience,
   AgreementRevenueTargetsDisplayState,
-} from './revenueTargetAnalytics';
-import { getAgreementStatusAnalyticsValue } from './revenueTargetAnalytics';
+} from '../utils/revenueTargetAnalytics';
+import { getAgreementStatusAnalyticsValue } from '../utils/revenueTargetAnalytics';
 import RevenueTargetGrid from './RevenueTargetGrid';
 
 interface InGameAgreementRevenueTargetsContentProps {
@@ -109,11 +109,13 @@ const InGameAgreementRevenueTargetsContent: FunctionComponent<
     <>
       {developerProducts.length > 0 && (
         <section className='flex flex-col gap-medium'>
-          {renderHeading(
-            translate('Label.DeveloperProducts'),
-            developerProductsHref,
-            'developerProduct',
-          )}
+          <span className='[display:contents]'>
+            {renderHeading(
+              translate('Label.DeveloperProducts'),
+              developerProductsHref,
+              'developerProduct',
+            )}
+          </span>
           <RevenueTargetGrid
             analyticsContext={analyticsContext}
             revenueTargets={developerProducts}
@@ -125,7 +127,9 @@ const InGameAgreementRevenueTargetsContent: FunctionComponent<
 
       {gamePasses.length > 0 && (
         <section className='flex flex-col gap-medium'>
-          {renderHeading(translate('Label.GamePasses'), gamePassesHref, 'gamePass')}
+          <span className='[display:contents]'>
+            {renderHeading(translate('Label.GamePasses'), gamePassesHref, 'gamePass')}
+          </span>
           <RevenueTargetGrid
             analyticsContext={analyticsContext}
             revenueTargets={gamePasses}

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import gamesClient from '@modules/clients/games';
 import { createSimpleDebouncedCombinedAPICall } from '@modules/clients/utils';
 
@@ -32,8 +32,8 @@ const debouncedGameDetails = createSimpleDebouncedCombinedAPICall({
  * The game details are debounced/batched to avoid making too many API calls so
  * you can use it components such as Rows.
  */
-export const useDebouncedGameDetails = (universeId?: number) => {
-  return useQuery({
+export const getGameDetailsQueryOptions = (universeId?: number) =>
+  queryOptions({
     queryKey: ['game', universeId],
     queryFn: () => {
       if (universeId === undefined) {
@@ -50,4 +50,6 @@ export const useDebouncedGameDetails = (universeId?: number) => {
     staleTime: (query) =>
       query.state.data === NO_GAME_FOUND_FOR_ID ? 0 : GAME_DETAILS_STALE_TIME_MS,
   });
-};
+
+export const useDebouncedGameDetails = (universeId?: number) =>
+  useQuery(getGameDetailsQueryOptions(universeId));

@@ -303,7 +303,7 @@ export const ExperienceProvider: FunctionComponent<
         }),
       );
 
-      const requests = await Promise.allSettled([
+      const requests = Promise.allSettled([
         analyticsPromise,
         detailsPromise,
         maturityPromise,
@@ -311,7 +311,14 @@ export const ExperienceProvider: FunctionComponent<
         sequestrationPromise,
       ]);
 
-      const isDegraded = requests.some((request) => request.status === 'rejected');
+      // Analytics polling does not determine page-settled timing.
+      const readinessRequests = await Promise.allSettled([
+        detailsPromise,
+        maturityPromise,
+        eligibilityPromise,
+        sequestrationPromise,
+      ]);
+      const isDegraded = readinessRequests.some((request) => request.status === 'rejected');
       if (isError) {
         setPageState('error');
       } else if (isDegraded) {
@@ -326,7 +333,7 @@ export const ExperienceProvider: FunctionComponent<
         maturityResult,
         eligibilityResult,
         sequestrationResult,
-      ] = requests;
+      ] = await requests;
 
       if (analyticsResult.status === 'fulfilled') {
         setExperiencesAnalytics(

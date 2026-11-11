@@ -32,12 +32,24 @@ const ENABLED_ELEMENTS = ['payouts'] as const;
 /**
  * Creator payouts launch US-only, so the bank country and account currency
  * dropdowns are restricted to the single supported value.
+ *
+ * SWIFT and paper check payouts are not offered. The hosted form (as of SPA
+ * v0.217.1) ignores a `transfer_methods` blacklist; when the field is disabled
+ * it instead keeps only the default transfer method's options, so `LOCAL` is
+ * pinned with `disabled` plus `BENEFICIARY_FORM_DEFAULT_VALUES`. The blacklist
+ * stays for when Airwallex honours it. Paper check is a `LOCAL` clearing
+ * system, which the form does filter by blacklist.
  * @see https://www.airwallex.com/docs/js/payouts/beneficiary-form-element/#createElement.beneficiaryForm.parameters.options.customizations.fields
  */
 const BENEFICIARY_FORM_FIELDS = {
+  transfer_methods: { disabled: true, blacklist: ['SWIFT'] },
   'beneficiary.bank_details.bank_country_code': { whitelist: ['US'] },
   'beneficiary.bank_details.account_currency': { whitelist: ['USD'] },
+  'beneficiary.bank_details.local_clearing_system': { blacklist: ['PAPER_CHECK'] },
 } satisfies Payouts.BeneficiaryFormCustomizationsFields;
+const BENEFICIARY_FORM_DEFAULT_VALUES = {
+  transfer_methods: ['LOCAL'],
+} satisfies Payouts.BeneficiaryFormDefaultValues;
 const RECOVERABLE_SCHEMA_ERROR_CODE = 'SCHEMA_NOT_FOUND';
 const VALIDATION_ERROR_CODE = 'VALIDATION_FAILED';
 const EMPTY_BENEFICIARY_FORM_VALUES = { beneficiary: {} } satisfies Payouts.BeneficiaryFormValue;
@@ -328,6 +340,7 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
 
           const element = await createElement('beneficiaryForm', {
             appearance: getBeneficiaryFormAppearance(container),
+            defaultValues: BENEFICIARY_FORM_DEFAULT_VALUES,
             customizations: {
               fields: BENEFICIARY_FORM_FIELDS,
               minHeight: BENEFICIARY_FORM_MIN_HEIGHT,

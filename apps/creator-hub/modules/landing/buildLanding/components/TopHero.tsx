@@ -1,5 +1,6 @@
+/* oxlint-disable rbx/no-hardcoded-translation-string -- Program owners confirmed this landing page is English-only. */
 import { clsx as cx } from '@rbx/foundation-ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { heroBackgroundPoster, heroBackgroundVideoSources } from '../constants/assetConstants';
 import ApplyButton from './ApplyButton';
 import layoutStyles from './Layout.module.css';
@@ -34,9 +35,9 @@ export default function TopHero() {
           Build on Roblox and reach millions
         </span>
         <span className={cx(layoutStyles.darkText, 'text-body-large max-width-[840px]')}>
-          {`We're launching two new programs to back ambitious creators building the next generation
-          of novel games to invite more 18+ players to Roblox. Join and we're ready to help you
-          build, launch, and scale.`}
+          We’ve created two new programs to back ambitious creators building the next generation of
+          novel games to invite more 18+ players to Roblox. Join and we’re ready to help you build,
+          launch, and scale.
         </span>
         <ApplyButton />
       </Flex>

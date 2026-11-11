@@ -4,7 +4,7 @@ import { useDebounce } from '@rbx/react-utilities';
 import { LaunchIcon } from '@rbx/ui';
 import type { CreatorWalletsNavigationCapability } from '../../../hooks/NavigationConfigsContext';
 import useNavigationConfigs from '../../../hooks/useNavigationConfigs';
-import { useWorkspaces } from '../../../providers/WorkspaceProvider';
+import { CreatorType, useWorkspaces } from '../../../providers/WorkspaceProvider';
 import useProductUrls from '../../../utils/useProductUrls';
 
 type TToolItem = {
@@ -32,15 +32,15 @@ export const filterTools = (tools: TTools, searchTerm: string): TTools => {
   }
   const lowerCaseSearchTerm = searchTerm.toLowerCase();
   const filteredTools: TTools = {};
+  const match = (label: string) => {
+    const splitToolLabel = label.split(' ');
+    return (
+      label.toLowerCase().startsWith(lowerCaseSearchTerm) ||
+      splitToolLabel.some((l) => l.toLowerCase().startsWith(lowerCaseSearchTerm))
+    );
+  };
 
   Object.entries(tools).forEach(([key, tool]) => {
-    const match = (label: string) => {
-      const splitToolLabel = label.split(' ');
-      return (
-        label.toLowerCase().startsWith(lowerCaseSearchTerm) ||
-        splitToolLabel.some((l) => l.toLowerCase().startsWith(lowerCaseSearchTerm))
-      );
-    };
     const searchMatch = match(tool.label);
 
     if (searchMatch) {
@@ -86,6 +86,7 @@ export const getCreatorWalletFinanceItems = (
 const useTools = (searchTerm = '') => {
   const { Dashboard, Documentation, Store, Ads, Roblox, Forum, Talent } = useProductUrls();
   const { currentWorkspace } = useWorkspaces();
+  const hasGroup = currentWorkspace.creatorType === CreatorType.Group;
   const { creatorWalletsNavigation, enableTalentHubV2M2, disableProducts } = useNavigationConfigs();
   const { translate } = useTranslation();
   const debounceSearchTerm = useDebounce(searchTerm, 100);
@@ -141,14 +142,12 @@ const useTools = (searchTerm = '') => {
         finance: {
           key: 'finance',
           label: translate('Heading.Finance'),
-          href: Dashboard.devEx,
+          href: hasGroup ? Dashboard.groupPayouts : Dashboard.finances,
           items: [
             ...(creatorWalletFinanceItems.overview ? [creatorWalletFinanceItems.overview] : []),
-            {
-              key: 'devEx',
-              label: translate('Heading.DevEx'),
-              href: Dashboard.devEx,
-            },
+            ...(!hasGroup
+              ? [{ key: 'devEx', label: translate('Heading.DevEx'), href: Dashboard.devEx }]
+              : []),
             {
               key: 'payouts',
               label: translate('Heading.Payouts'),
@@ -304,6 +303,8 @@ const useTools = (searchTerm = '') => {
       Dashboard.apiKeys,
       Dashboard.oAuth,
       Dashboard.devEx,
+      Dashboard.finances,
+      Dashboard.groupPayouts,
       Dashboard.payouts,
       Dashboard.transactions,
       Dashboard.analytics,
@@ -330,6 +331,7 @@ const useTools = (searchTerm = '') => {
       Store.decals,
       Ads.home,
       currentWorkspace.creatorType,
+      hasGroup,
       currentWorkspace.creatorId,
       Roblox,
       Forum.home,

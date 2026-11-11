@@ -12,6 +12,7 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import useConfigurationRequestAllowed from '@modules/providers/game/hooks/useConfigurationRequestAllowed';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
 import useOverviewVariant, { OverviewVariant } from '../hooks/useOverviewVariant';
 import useUniverseVotes from '../hooks/useUniverseVotes';
@@ -32,16 +33,19 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
   const { translate } = useTranslation();
   const { classes: styles } = useOverviewHeaderStyles();
   const { state: audienceReachState } = useAudienceReachData(universeDetails.id ?? 0);
-  const { data, isLoading: isUniverseConfigLoading } = useGetUniverseConfiguration(
-    universeDetails.id,
+  const { canConfigure, isLoadingGame } = useCurrentGame();
+  const isConfigurationRequestAllowed = useConfigurationRequestAllowed();
+  const { data, isLoading: isConfigurationQueryLoading } = useGetUniverseConfiguration(
+    isConfigurationRequestAllowed ? universeDetails.id : undefined,
   );
+  // Keep the access label hidden until the configure check settles.
+  const isUniverseConfigLoading = isLoadingGame || isConfigurationQueryLoading;
   const audiences = data?.audiences;
   const isPublic = audiences?.includes(Audience.Public) ?? false;
   // eslint-disable-next-line typescript/no-unsafe-enum-comparison -- develop returns the numeric audience values
   const isEditorsOnly = audiences?.length === 1 && audiences[0] === Audience.Editors;
   const { variant } = useOverviewVariant(universeDetails.id ?? 0);
   const showInsightsV2Overview = variant === OverviewVariant.Insights;
-  const { canConfigure, isLoadingGame } = useCurrentGame();
 
   const {
     isLoading: isVoteLoading,

@@ -252,11 +252,6 @@ const GranularitySection = memo<GranularitySectionProps>(
                       ? translate(option.messageKey)
                       : undefined
                   }
-                  trailing={
-                    chartContext.granularity === granularity ? (
-                      <Icon name='icon-filled-check' size='Medium' />
-                    ) : undefined
-                  }
                 />
               ))}
             </MenuSection>

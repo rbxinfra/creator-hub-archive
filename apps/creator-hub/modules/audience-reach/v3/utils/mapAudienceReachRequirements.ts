@@ -221,7 +221,11 @@ const mapHighlyEngagedPlayers = (
 
   if (isExpedited) {
     state = 'ExpeditedReview';
-    if (refundEligibleAt !== undefined && refundEligibleAt.getTime() <= now) {
+    if (
+      expeditedFee.canPay &&
+      refundEligibleAt !== undefined &&
+      refundEligibleAt.getTime() <= now
+    ) {
       destination = AudienceReachDestination.RefundExpeditedFee;
     }
   } else if (noticeKeys.has(AudienceReachNoticeKeyEnum.ThresholdAtRisk)) {

@@ -5,7 +5,7 @@ export const RobloxPrivacyPolicyUrl =
   'https://en.help.roblox.com/hc/en-us/articles/115004630823-Roblox-Privacy-and-Cookie-Policy';
 
 export const AirwallexConnectedAccountAgreementUrl =
-  'https://www.airwallex.com/en-us/terms/acct_cx5yrMuEMByU2lqGXG_0nw/roblox-scale';
+  'https://www.airwallex.com/en-us/terms/cx5yrMuEMByU2lqGXG_0nw';
 
 export const AirwallexPrivacyPolicyUrl =
   'https://www.airwallex.com/global/terms/privacy-policy#scope-of-policy';

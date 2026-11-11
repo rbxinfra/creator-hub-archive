@@ -5,6 +5,7 @@ import { useTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { getAuthorizationEndpoint } from '@modules/navigation/applicationAuthorization/services/appAuthDataService';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { creatorHubConstants } from '../constants/contentConstants';
 import { EDeveloperLandingSection, captureDeveloperLandingEvent } from '../utils/eventUtils';
 import Section from './common/Section';
@@ -50,6 +51,10 @@ const CreatorHub: FunctionComponent<React.PropsWithChildren> = () => {
   } = useStyles();
 
   const { translate } = useTranslation();
+  const group = useCurrentGroup();
+  const visibleCards = creatorHubConstants.filter(
+    ({ identifier }) => !group || identifier !== 'developerExchange',
+  );
 
   const [loginUrl, setLoginUrl] = useState('');
 
@@ -71,7 +76,7 @@ const CreatorHub: FunctionComponent<React.PropsWithChildren> = () => {
       description={translate('Description.CreatorHub')}
       section={EDeveloperLandingSection.CreatorHub}>
       <div className={grid}>
-        {creatorHubConstants.map(({ IconComponent, title, description, url, identifier }) => (
+        {visibleCards.map(({ IconComponent, title, description, url, identifier }) => (
           <TileCard
             key={title}
             title={translate(title)}

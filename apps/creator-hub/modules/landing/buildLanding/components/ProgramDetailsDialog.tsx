@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import ReactMarkdown from 'react-markdown';
+/* oxlint-disable rbx/no-hardcoded-translation-string -- Program owners confirmed this landing page is English-only. */
+import React, { useState } from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import {
   clsx as cx,
   Dialog,
@@ -25,6 +26,14 @@ type ProgramDetailsDialogProps = {
   applicationsClosed?: boolean;
 };
 
+const markdownComponents: Components = {
+  a: ({ href, children, title }) => (
+    <a href={href} title={title} target='_blank' rel='noopener noreferrer' className='content-link'>
+      {children}
+    </a>
+  ),
+};
+
 export default function ProgramDetailsDialog({
   open,
   onClose,
@@ -33,19 +42,15 @@ export default function ProgramDetailsDialog({
   applyUrl,
   applicationsClosed,
 }: ProgramDetailsDialogProps) {
+  const dialogTitle = `${title.toUpperCase()} PROGRAM DETAILS`;
   const [activeTab, setActiveTab] = useState<string>(details[0]?.id ?? '');
-
-  useEffect(() => {
-    if (open) {
-      setActiveTab(details[0]?.id ?? '');
-    }
-  }, [open, details]);
 
   return (
     <Dialog
       open={open}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
+          setActiveTab(details[0]?.id ?? '');
           onClose();
         }
       }}
@@ -55,7 +60,7 @@ export default function ProgramDetailsDialog({
       closeLabel='Close'>
       <DialogContent className={styles.dialogContent}>
         <DialogBody className={cx('flex flex-col gap-medium', styles.dialogBody)}>
-          <DialogTitle className='text-heading-medium margin-none'>{title} details</DialogTitle>
+          <DialogTitle className='text-heading-medium margin-none'>{dialogTitle}</DialogTitle>
           <Tabs value={activeTab} onValueChange={setActiveTab} className={styles.dialogTabs}>
             <TabsList className='width-full'>
               {details.map(({ id, label }) => (
@@ -70,7 +75,7 @@ export default function ProgramDetailsDialog({
                 value={id}
                 className={cx('padding-top-xxlarge', styles.dialogTabContent)}>
                 <div className={`text-body-medium content-default ${styles.markdownContent}`}>
-                  <ReactMarkdown>{markdown}</ReactMarkdown>
+                  <ReactMarkdown components={markdownComponents}>{markdown}</ReactMarkdown>
                 </div>
                 {footnote && (
                   <span className='text-caption-medium content-default padding-top-xxlarge block'>

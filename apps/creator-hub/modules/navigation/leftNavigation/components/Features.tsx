@@ -53,6 +53,7 @@ export interface FeaturesProps<T> {
   defaultExpanded?: string[];
   onExpandedItemsChange?: (event: React.SyntheticEvent | null, itemIds: string[]) => void;
   name?: string;
+  getFeatureName?: (feature: Feature<T>) => string | undefined;
 }
 
 function Features<T>({
@@ -64,16 +65,18 @@ function Features<T>({
   defaultExpanded,
   onExpandedItemsChange,
   name = 'features',
+  getFeatureName,
 }: FeaturesProps<T>) {
   const { trackerClient } = useEventTrackerProvider();
   const router = useRouter();
   const { translate, translateWithNamespace } = useTranslation();
   const translateFeatureName = useCallback(
     (feature: Feature<T>) =>
-      feature.nameTranslation
+      getFeatureName?.(feature) ??
+      (feature.nameTranslation
         ? translateWithNamespace(feature.nameTranslation.namespace, feature.nameTranslation.key)
-        : translate(feature.nameKey),
-    [translate, translateWithNamespace],
+        : translate(feature.nameKey)),
+    [getFeatureName, translate, translateWithNamespace],
   );
   const { user } = useAuthentication();
 

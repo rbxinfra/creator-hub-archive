@@ -70,7 +70,7 @@
   --section-pb: 24px;
 }
 
-.topAlumniSpacing {
+.testimonialsSpacing {
   --section-pt: 48px;
   --section-pb: 24px;
 }
@@ -142,7 +142,7 @@
     --section-pb: 48px;
   }
 
-  .topAlumniSpacing {
+  .testimonialsSpacing {
     --section-pt: 36px;
     --section-pb: 36px;
   }
@@ -179,7 +179,7 @@
     --section-pb: 48px;
   }
 
-  .topAlumniSpacing {
+  .testimonialsSpacing {
     --section-pt: 36px;
     --section-pb: 36px;
   }
@@ -228,7 +228,7 @@
     --section-pb: 24px;
   }
 
-  .topAlumniSpacing {
+  .testimonialsSpacing {
     --section-pt: 48px;
     --section-pb: 24px;
   }

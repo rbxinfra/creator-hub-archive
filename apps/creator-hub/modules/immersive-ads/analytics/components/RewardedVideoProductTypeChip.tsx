@@ -77,7 +77,7 @@ const RewardedVideoProductTypeChip = ({
         <Chip
           label={
             <span className='flex items-center gap-xsmall'>
-              {chipLabel}
+              <span>{chipLabel}</span>
               <Icon name='icon-regular-chevron-small-down' size='Small' aria-hidden='true' />
             </span>
           }
@@ -96,11 +96,7 @@ const RewardedVideoProductTypeChip = ({
                 key={productType}
                 value={productType}
                 title={getProductTypeLabel(productType)}
-                trailing={
-                  productType === selectedProductType ? (
-                    <Icon name='icon-regular-check' size='Small' aria-hidden='true' />
-                  ) : undefined
-                }
+                isChecked={productType === selectedProductType}
                 onSelect={() => {
                   onSelect(productType);
                   setIsOpen(false);

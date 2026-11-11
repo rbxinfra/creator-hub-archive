@@ -8,6 +8,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import Authenticated from '@modules/authentication/Authenticated';
 import getGatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
 import WalletRfiExperience from '@modules/creator-wallets/components/WalletRfiExperience';
+import useRedirectGroupToRobloxWallet from '@modules/creator-wallets/hooks/useRedirectGroupToRobloxWallet';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
@@ -29,7 +30,8 @@ const TranslatedWalletRfiTitle = withTranslation(WalletRfiTitle, [TranslationNam
 
 const RobloxWalletRfi: NextLayoutPage = () => {
   const { ready, value: isEnabled } = useFlag(newCreatorWallets);
-  if (!ready) {
+  const isGroup = useRedirectGroupToRobloxWallet();
+  if (!ready || isGroup) {
     return <PageLoading />;
   }
   if (!isEnabled) {
@@ -44,6 +46,6 @@ const RobloxWalletRfi: NextLayoutPage = () => {
 
 RobloxWalletRfi.getPageLayout = (page) =>
   getGatedWalletFinanceLayout(page, { title: <TranslatedWalletRfiTitle /> });
-RobloxWalletRfi.loggerConfig = { rosId: RosTeams.CreatorEconomy };
+RobloxWalletRfi.loggerConfig = { rosId: RosTeams.CreatorEconomy, tags: ['roblox-wallet'] };
 
 export default RobloxWalletRfi;

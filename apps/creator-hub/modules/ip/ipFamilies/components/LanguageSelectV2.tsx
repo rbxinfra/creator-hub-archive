@@ -1,5 +1,5 @@
 import type { TDropdownSize } from '@rbx/foundation-ui';
-import { Dropdown, Icon, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
+import { Dropdown, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { languages } from '../utils/languages';
 
@@ -61,12 +61,7 @@ const LanguageSelectV2 = ({
         <Menu>
           <MenuSection>
             {languages.map(({ translationKey, code }) => (
-              <MenuItem
-                key={code}
-                value={code}
-                title={translate(translationKey)}
-                trailing={value === code && <Icon name='icon-filled-check' size={size} />}
-              />
+              <MenuItem key={code} value={code} title={translate(translationKey)} />
             ))}
           </MenuSection>
         </Menu>

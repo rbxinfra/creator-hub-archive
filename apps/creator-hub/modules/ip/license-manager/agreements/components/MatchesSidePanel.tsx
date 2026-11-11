@@ -4,7 +4,7 @@ import { useTheme } from '@rbx/ui';
 import {
   shouldDismissFilterSidePanel,
   shouldDismissMatchSidePanel,
-} from './matchesSidePanelDismiss';
+} from '../utils/matchesSidePanelDismiss';
 
 const PANEL_SLIDE_DURATION_MS = 225;
 /** Matches `Matches.tsx` `classes.drawer`. */

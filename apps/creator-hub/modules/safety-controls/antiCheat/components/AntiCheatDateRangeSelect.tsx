@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
-import { Dropdown, Icon, Menu, MenuItem } from '@rbx/foundation-ui';
+import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -59,14 +59,7 @@ const AntiCheatDateRangeSelect: FC<AntiCheatDateRangeSelectProps> = ({ value, on
       onValueChange={handleValueChange}>
       <Menu>
         {labels.map(({ dateRange, label }) => (
-          <MenuItem
-            key={dateRange}
-            value={dateRange}
-            title={label}
-            trailing={
-              dateRange === value ? <Icon name='icon-filled-check' size='Medium' /> : undefined
-            }
-          />
+          <MenuItem key={dateRange} value={dateRange} title={label} />
         ))}
       </Menu>
     </Dropdown>

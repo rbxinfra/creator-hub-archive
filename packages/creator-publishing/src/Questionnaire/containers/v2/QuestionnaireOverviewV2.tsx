@@ -1,6 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
+import { SelectStatusEnum } from '@rbx/client-core-content-api/v1';
 import { V2Beta1ModerationStatus } from '@rbx/client-experience-guidelines-service/v1';
 import { Alert, Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation, useLocalization } from '@rbx/intl';
@@ -8,15 +10,20 @@ import { MetadataStatus } from '../../clients/experienceQuestionnaire';
 import Link from '../../components/shared/Link';
 import PageLoading from '../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
+import useProposedPreview from '../../hooks/useProposedPreview';
+import useUniversePublishEligibility from '../../hooks/useUniversePublishEligibility';
 import type { ActivityEvent } from '../../interfaces/types';
 import {
+  getDetailedGuidelinesV2QueryKey,
+  getModeratorAssistanceQueryKey,
+  isLatestPublishPending,
   useActivityLog,
   useActivityLogById,
   useDetailedGuidelinesV2,
   useMetadataStatus,
   useQuestionnairePublishStatusList,
-  usePreviewMultiQuestionnaireV2,
 } from '../../utils/queries';
+import type { ModAssistChoice } from '../../utils/questionnaireEvents';
 import ModerationFeedbackDialog from './ModerationFeedbackDialog';
 import RatingsContent, { type BadgeStatus } from './RatingsContent';
 import Timeline from './Timeline';
@@ -38,15 +45,21 @@ interface QuestionnaireOverviewV2Props {
   onDismissSubmissionSuccessAlert: () => void;
   onAcceptProposedQuestionnaire: () => void;
   onEditProposedQuestionnaire: () => void;
+  /** Telemetry hook for the U18 fill-from-scratch choice; Accept/Edit are logged by the container. */
+  onModAssistChoiceClicked?: (choice: ModAssistChoice) => void;
+  /** Telemetry hook fired once when the proposed-review choices become usable. */
+  onModAssistReviewShown?: () => void;
   isAcceptingProposedQuestionnaire?: boolean;
+  hasAcceptedProposedQuestionnaire?: boolean;
   isEditingProposedQuestionnaire?: boolean;
   isOverEighteenQuestionnaire: boolean;
+  /** Only O18 can edit a proposed questionnaire, and not once the server has refused it. */
+  canEditProposedQuestionnaire: boolean;
   enableProposedIarcQuestionnaire?: boolean;
   proposedSubmissionQuestionnaireIds?: {
     mainQuestionnaireId: string;
     additionalQuestionnaireId: string;
   };
-  proposedSubmissionDate?: Date | null;
 }
 
 const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> = ({
@@ -56,35 +69,24 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   onDismissSubmissionSuccessAlert,
   onAcceptProposedQuestionnaire,
   onEditProposedQuestionnaire,
+  onModAssistChoiceClicked,
+  onModAssistReviewShown,
   isAcceptingProposedQuestionnaire = false,
+  hasAcceptedProposedQuestionnaire = false,
   isEditingProposedQuestionnaire = false,
   isOverEighteenQuestionnaire,
+  canEditProposedQuestionnaire,
   enableProposedIarcQuestionnaire = false,
-  proposedSubmissionDate,
   proposedSubmissionQuestionnaireIds,
 }) => {
   const { translate, translateHTML } = useTranslation();
   const { locale } = useLocalization();
-  const formattedProposedSubmissionDate = proposedSubmissionDate
-    ? new Intl.DateTimeFormat(locale ?? undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-        timeZone: 'UTC',
-        timeZoneName: 'short',
-      })
-        .format(proposedSubmissionDate)
-        .replace(/\b(AM|PM)\b/, (period) => period.toLowerCase())
-    : '';
   const router = useRouter();
   const [showInfoBanner, setShowInfoBanner] = useState(true);
   const [showModerationBanner, setShowModerationBanner] = useState(true);
   const [isModerationDialogOpen, setIsModerationDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('ratings');
   const deepLinkHandled = useRef(false);
-  const proposedPreviewRequestedRef = useRef<string | undefined>(undefined);
   const [deepLinkEvent, setDeepLinkEvent] = useState<ActivityEvent | null>(null);
 
   const activityLogId =
@@ -129,40 +131,77 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     useDetailedGuidelinesV2(universeId);
   const { data: metadataStatusData, isLoading: isMetadataStatusLoading } =
     useMetadataStatus(universeId);
-  const { data: publishStatusListData, isLoading: isPublishStatusLoading } =
-    useQuestionnairePublishStatusList(universeId);
   const {
-    mutateAsync: previewMultiQuestionnaire,
+    data: publishStatusListData,
+    isLoading: isPublishStatusLoading,
+    isSuccess: isPublishStatusSuccess,
+  } = useQuestionnairePublishStatusList(universeId);
+  const { data: publishEligibility } = useUniversePublishEligibility(universeId);
+  const queryClient = useQueryClient();
+  const isPublishPending = isLatestPublishPending(publishStatusListData);
+  const wasPublishPendingRef = useRef(isPublishPending);
+  useEffect(() => {
+    if (wasPublishPendingRef.current && !isPublishPending) {
+      void queryClient.invalidateQueries({ queryKey: getDetailedGuidelinesV2QueryKey(universeId) });
+      void queryClient.invalidateQueries({ queryKey: getModeratorAssistanceQueryKey(universeId) });
+    }
+    wasPublishPendingRef.current = isPublishPending;
+  }, [isPublishPending, queryClient, universeId]);
+  const {
     data: proposedPreview,
     isError: isProposedPreviewError,
     isPending: isProposedPreviewPending,
-  } = usePreviewMultiQuestionnaireV2(universeId);
+    loadedKey: proposedPreviewLoadedKey,
+  } = useProposedPreview(universeId, proposedSubmissionQuestionnaireIds);
   const hasProposedSubmission = Boolean(proposedSubmissionQuestionnaireIds);
   const hasProposedPreview = hasProposedSubmission && !isProposedPreviewError;
   const isProposedPreviewLoading =
     hasProposedSubmission &&
     (isProposedPreviewPending || (!proposedPreview && !isProposedPreviewError));
-  const isQuestionnaireActionLoading =
-    isAcceptingProposedQuestionnaire || isEditingProposedQuestionnaire;
+  const isMetadataIncomplete = metadataStatusData?.status === MetadataStatus.Incomplete;
 
+  // Identifies one preview request (the two questionnaire IDs plus the locale). The preview
+  // mutation keeps serving the previous proposal's data until the next request resolves, so
+  // anything gated on a *loaded* preview must compare against this key rather than trusting
+  // `proposedPreview` to belong to the current proposal.
+  const proposedPreviewRequestKey = proposedSubmissionQuestionnaireIds
+    ? `${proposedSubmissionQuestionnaireIds.mainQuestionnaireId}:${proposedSubmissionQuestionnaireIds.additionalQuestionnaireId}:${locale ?? ''}`
+    : undefined;
+
+  // Fire when the choices become usable: a submission must exist, its preview must have loaded
+  // (`hasProposedPreview` alone is true while the preview still loads and the buttons render
+  // disabled), and metadata must be complete (it also disables every choice button). The loaded
+  // key must also match the current request key: when a refetch swaps in a new proposal, the
+  // mutation still holds the previous proposal's preview until the new request resolves, and
+  // firing then would log Shown for choices that never became usable (e.g. if the new preview
+  // fails). No local one-shot guard: this component remounts around the stepper, so the
+  // container dedupes per proposal ID above the remount boundary instead.
   useEffect(() => {
-    const mainQuestionnaireId = proposedSubmissionQuestionnaireIds?.mainQuestionnaireId;
-    const additionalQuestionnaireId = proposedSubmissionQuestionnaireIds?.additionalQuestionnaireId;
-    if (!mainQuestionnaireId || !additionalQuestionnaireId) {
-      proposedPreviewRequestedRef.current = undefined;
+    if (
+      !hasProposedSubmission ||
+      !proposedPreview ||
+      isMetadataIncomplete ||
+      proposedPreviewLoadedKey !== proposedPreviewRequestKey
+    ) {
       return;
     }
-    const requestKey = `${mainQuestionnaireId}:${additionalQuestionnaireId}:${locale ?? ''}`;
-    if (proposedPreviewRequestedRef.current === requestKey) {
-      return;
-    }
-    proposedPreviewRequestedRef.current = requestKey;
-    previewMultiQuestionnaire({
-      questionnaireIds: [mainQuestionnaireId, additionalQuestionnaireId],
-      localeCode: locale,
-      submissionState: 'Proposed',
-    }).catch(() => undefined);
-  }, [locale, previewMultiQuestionnaire, proposedSubmissionQuestionnaireIds]);
+    onModAssistReviewShown?.();
+  }, [
+    hasProposedSubmission,
+    isMetadataIncomplete,
+    onModAssistReviewShown,
+    proposedPreview,
+    proposedPreviewLoadedKey,
+    proposedPreviewRequestKey,
+  ]);
+
+  // The start-from-scratch choice fires here, never from the container's start handler: that
+  // handler is shared with the Get-a-Rating button and re-invoked by the edit flow, so logging
+  // there would fire on every regular start and double-fire on every Edit.
+  const handleStartFromScratchClick = useCallback(() => {
+    onModAssistChoiceClicked?.('start_questionnaire');
+    onStartQuestionnaire();
+  }, [onModAssistChoiceClicked, onStartQuestionnaire]);
 
   const ratingsStatus = useMemo<BadgeStatus>(() => {
     const statuses = publishStatusListData?.statuses;
@@ -184,8 +223,14 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
 
     return derivedRatingsStatus;
   }, [publishStatusListData]);
-  const isMetadataIncomplete = metadataStatusData?.status === MetadataStatus.Incomplete;
-
+  const isInSelect =
+    publishEligibility?.selectStatus === SelectStatusEnum.Eligible &&
+    publishEligibility.underReview === false;
+  const showSelectBanner =
+    isPublishStatusSuccess &&
+    isInSelect &&
+    ratingsStatus === 'NotStarted' &&
+    !hasProposedSubmission;
   const moderation = detailedGuidelines?.moderation;
   const hasModerationFeedback = moderation?.moderationStatus === V2Beta1ModerationStatus.Rejected;
 
@@ -220,7 +265,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
 
       {showInfoBanner && (
         <Alert
-          severity='Info'
+          severity={showSelectBanner ? 'Warning' : 'Info'}
           variant='Feedback'
           primaryActionLabel={translate('Action.ViewDetails')}
           primaryActionLinkTarget={newTabLink(
@@ -229,7 +274,11 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
           )}
           onDismiss={() => setShowInfoBanner(false)}
           closeLabel={translate('Action.Close' /* in TranslationNamespace.Controls */)}>
-          {translate('Description.IARCQuestionnaireOverviewBannerMarch')}
+          {showSelectBanner ? (
+            <span>{translate('Description.BannerQueuedModAssist')}</span>
+          ) : (
+            translate('Banner.IarcStartRollout')
+          )}
         </Alert>
       )}
 
@@ -265,7 +314,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
       {isMetadataIncomplete && (
         <Alert
           severity='Warning'
-          variant='System'
+          variant='Feedback'
           hasCloseAffordance={false}
           primaryActionLabel={translate('Action.AddNow')}
           primaryActionLinkTarget={newTabLink(
@@ -291,8 +340,14 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
               <Button
                 size='Medium'
                 onClick={onAcceptProposedQuestionnaire}
-                isDisabled={isMetadataIncomplete || !proposedPreview || isProposedPreviewPending}
-                isLoading={isQuestionnaireActionLoading}>
+                isDisabled={
+                  isMetadataIncomplete ||
+                  !proposedPreview ||
+                  isProposedPreviewPending ||
+                  isEditingProposedQuestionnaire ||
+                  !!proposedPreview.disableSubmitButton
+                }
+                isLoading={isAcceptingProposedQuestionnaire}>
                 {translate('Button.Accept')}
               </Button>
             )}
@@ -302,16 +357,20 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
                 ratingsStatus === 'NotStarted' && !hasProposedPreview ? 'Emphasis' : 'Standard'
               }
               onClick={
-                isOverEighteenQuestionnaire && hasProposedPreview
-                  ? onEditProposedQuestionnaire // Only O18 can edit a proposed questionnaire
-                  : onStartQuestionnaire
+                canEditProposedQuestionnaire && hasProposedPreview
+                  ? onEditProposedQuestionnaire
+                  : hasProposedPreview
+                    ? handleStartFromScratchClick // Start-from-scratch choice: logs, then starts own draft
+                    : onStartQuestionnaire
               }
               isDisabled={
                 isMetadataIncomplete ||
-                (hasProposedPreview && (!proposedPreview || isProposedPreviewPending))
+                (hasProposedPreview && (!proposedPreview || isProposedPreviewPending)) ||
+                isAcceptingProposedQuestionnaire
               }
-              isLoading={isQuestionnaireActionLoading}>
-              {ratingsStatus === 'NotStarted'
+              isLoading={isEditingProposedQuestionnaire}>
+              {ratingsStatus === 'NotStarted' &&
+              !(hasProposedPreview && canEditProposedQuestionnaire)
                 ? translate('Action.StartQuestionnaire')
                 : translate('Action.Edit')}
             </Button>
@@ -330,7 +389,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
       </div>
 
       <div>
-        <p className='text-body-medium margin-y-none'>
+        <p className='text-body-medium margin-y-none [white-space:pre-line]'>
           {translateHTML('Description.IARCQuestionnaireOverviewMarch', [
             {
               opening: 'maturityRatingLinkStart',
@@ -349,16 +408,9 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
           ])}
         </p>
         {hasProposedPreview && (
-          <>
-            <p className='text-body-medium margin-y-none'>
-              {translate('Description.IarcQuestionnaireProposedDate', {
-                date: formattedProposedSubmissionDate,
-              })}
-            </p>
-            <p className='text-body-medium margin-y-none'>
-              {translate('Description.IarcQuestionnaireProposedAnswersTerms')}
-            </p>
-          </>
+          <div className='text-body-medium margin-y-none padding-top-xlarge'>
+            {translate('Description.IarcQuestionnaireAcceptTerms')}
+          </div>
         )}
       </div>
 
@@ -369,7 +421,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
             size='Medium'
             variant='Emphasis'
             isDisabled={isMetadataIncomplete}
-            isLoading={isQuestionnaireActionLoading || isPublishStatusLoading}>
+            isLoading={isEditingProposedQuestionnaire || isPublishStatusLoading}>
             {translate(
               ratingsStatus === 'NotStarted' ? 'Action.GetRating' : 'Action.GetANewRating',
             )}
@@ -415,6 +467,8 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
               ratingsStatus={ratingsStatus}
               enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
               hasProposedSubmission={hasProposedPreview}
+              hasAcceptedProposedQuestionnaire={hasAcceptedProposedQuestionnaire}
+              isAcceptingProposedQuestionnaire={isAcceptingProposedQuestionnaire}
               isDetailedGuidelinesLoading={isDetailedGuidelinesLoading}
               isProposedPreviewLoading={isProposedPreviewLoading}
               detailedGuidelines={detailedGuidelines ?? undefined}
@@ -435,6 +489,8 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
           ratingsStatus={ratingsStatus}
           enableProposedIarcQuestionnaire={enableProposedIarcQuestionnaire}
           hasProposedSubmission={hasProposedPreview}
+          hasAcceptedProposedQuestionnaire={hasAcceptedProposedQuestionnaire}
+          isAcceptingProposedQuestionnaire={isAcceptingProposedQuestionnaire}
           isDetailedGuidelinesLoading={isDetailedGuidelinesLoading}
           isProposedPreviewLoading={isProposedPreviewLoading}
           detailedGuidelines={detailedGuidelines ?? undefined}

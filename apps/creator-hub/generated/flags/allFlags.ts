@@ -1,4 +1,4 @@
-import type { WidgetProps } from '@rbx/flags/widget';
+import type { TFlagItem } from '@rbx/flags/overrides';
 import * as antiCheatFlags from './antiCheat';
 import * as avatarMarketplaceFlags from './avatarMarketplace';
 import * as collaborativeToolsFlags from './collaborativeTools';
@@ -37,16 +37,6 @@ export const generatedFlags = [
       metadata: {
         namespace: 'anti-cheat',
         name: 'enhancedAntiCheatAccess',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
-      flag: avatarMarketplaceFlags.enableTaxonomyBasedCreatorDashboard,
-      metadata: {
-        namespace: 'avatar-marketplace',
-        name: 'enableTaxonomyBasedCreatorDashboard',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
@@ -317,7 +307,7 @@ export const generatedFlags = [
       metadata: {
         namespace: 'content-suitability',
         name: 'questionnaireV2Q1Release',
-        defaultValue: false,
+        defaultValue: true,
         valueType: 'boolean',
         contextType: 'static',
       },
@@ -337,7 +327,7 @@ export const generatedFlags = [
       metadata: {
         namespace: 'content-suitability',
         name: 'enableStudioQuestionnaireV2',
-        defaultValue: false,
+        defaultValue: true,
         valueType: 'boolean',
         contextType: 'static',
       },
@@ -669,7 +659,7 @@ export const generatedFlags = [
         name: 'isExperimentSampleSizeEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {
@@ -687,6 +677,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'creator-analytics',
         name: 'isExperimentLiftChartEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: creatorAnalyticsFlags.isExperimentSignificanceCaasEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isExperimentSignificanceCaasEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
@@ -837,6 +837,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'creator-creations',
         name: 'isMomentsModeratedTabEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: creatorGameopsFlags.enablePlayerSupportAccountTranslationPreference,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enablePlayerSupportAccountTranslationPreference',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
@@ -1362,4 +1372,4 @@ export const generatedFlags = [
         contextType: 'static',
       },
     },
-  ] as const satisfies WidgetProps['flags'];
+  ] as const satisfies readonly TFlagItem[];

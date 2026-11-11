@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import NextLink from 'next/link';
-import { Badge, Icon, Skeleton } from '@rbx/foundation-ui';
+import { Icon, Skeleton, StatusBadge } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
@@ -102,10 +102,9 @@ function ManagedProductsTableRow({
 
       {!showRevenue && (
         <TableCell>
-          <Badge
+          <StatusBadge
             label={translate(product.isManagedPricingEnabled ? 'Label.Enabled' : 'Label.Disabled')}
-            variant={product.isManagedPricingEnabled ? 'Neutral' : 'Warning'}
-            className='flex justify-center min-width-1600'
+            variant={product.isManagedPricingEnabled ? 'Standard' : 'Warning'}
           />
         </TableCell>
       )}
@@ -113,7 +112,7 @@ function ManagedProductsTableRow({
       <TableCell>
         <span className='flex items-center justify-start gap-xsmall'>
           <Icon name='icon-filled-robux' size='Small' aria-label='Robux' />
-          {product.defaultPriceInRobux}
+          <span>{product.defaultPriceInRobux}</span>
         </span>
       </TableCell>
 
@@ -121,7 +120,7 @@ function ManagedProductsTableRow({
         <TableCell>
           <span className='flex items-center justify-start gap-xsmall'>
             <Icon name='icon-filled-robux' size='Small' aria-label='Robux' />
-            {numberFormatter.format(product.revenueLast30Days)}
+            <span>{numberFormatter.format(product.revenueLast30Days)}</span>
           </span>
         </TableCell>
       )}

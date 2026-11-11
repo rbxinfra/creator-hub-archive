@@ -1,4 +1,5 @@
 import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type { ResultsMetric } from './resultsMetric';
@@ -72,14 +73,27 @@ const isSampleSizeCount = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
 
 /**
- * The sample size of each variant (by variant label) from the experiment sample
- * size response, which is broken down by `ExperimentVariant`.
+ * The sample size of each variant (by variant label) from a sample-size response
+ * broken down by `ExperimentVariant`. That is the experiment's own response, or a
+ * metric's, which counts only the users that metric's result is based on. A
+ * custom metric's response is also broken down by `ExperimentMetricKey`:
+ * `experimentMetricKey` picks that metric's rows; leave it undefined otherwise.
  */
 export const parseVariantSampleSizes = (
   response: RAQIV2QueryResponses | null | undefined,
+  experimentMetricKey?: string,
 ): Map<string, number> => {
   const sampleSizes = new Map<string, number>();
   response?.response?.values?.forEach(({ breakdownValue, dataPoints }) => {
+    if (
+      experimentMetricKey !== undefined &&
+      !breakdownValue?.some(
+        ({ dimension, value }) =>
+          dimension === RAQIV2Dimension.ExperimentMetricKey && value === experimentMetricKey,
+      )
+    ) {
+      return;
+    }
     const label = breakdownValue?.find(
       ({ dimension }) => dimension === RAQIV2Dimension.ExperimentVariant,
     )?.value;
@@ -91,24 +105,19 @@ export const parseVariantSampleSizes = (
   return sampleSizes;
 };
 
-/**
- * A metric's total sample size across variants, or undefined when the response
- * has none. `experimentMetricKey` picks a custom metric's rows from a response
- * broken down by `ExperimentMetricKey`; leave it undefined for built-ins.
- */
-export const parseMetricSampleSize = (
-  response: RAQIV2QueryResponses | null | undefined,
-  experimentMetricKey?: string,
-): number | undefined => {
-  const value = response?.response?.values?.find(
-    ({ breakdownValue }) =>
-      experimentMetricKey === undefined ||
-      breakdownValue?.some(
-        ({ dimension, value: breakdownValueValue }) =>
-          dimension === RAQIV2Dimension.ExperimentMetricKey &&
-          breakdownValueValue === experimentMetricKey,
-      ),
+/** The total across variants of per-variant sample sizes, or undefined when there are none. */
+export const totalSampleSize = (variantSampleSizes: Map<string, number>): number | undefined =>
+  variantSampleSizes.size === 0
+    ? undefined
+    : Array.from(variantSampleSizes.values()).reduce((total, count) => total + count, 0);
+
+/** Formats a sample size as a whole number in the user's locale (for example "26,510"). */
+export const formatSampleSize = (
+  count: number,
+  translationDependencies: Parameters<typeof formatNumberWithSpec>[2],
+) =>
+  formatNumberWithSpec(
+    count,
+    { abbreviate: false, numberFormatOptions: { maximumFractionDigits: 0 } },
+    translationDependencies,
   );
-  const count = value?.dataPoints?.[0]?.value;
-  return isSampleSizeCount(count) ? count : undefined;
-};

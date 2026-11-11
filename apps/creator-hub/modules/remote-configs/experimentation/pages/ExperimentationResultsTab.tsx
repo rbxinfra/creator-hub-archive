@@ -12,6 +12,7 @@ import { CircularProgress, Grid } from '@rbx/ui';
 import {
   isEhdResultsEnabled as isEhdResultsEnabledFlag,
   isExperimentLiftChartEnabled as isExperimentLiftChartEnabledFlag,
+  isExperimentSignificanceCaasEnabled as isExperimentSignificanceCaasEnabledFlag,
   isExperimentMetricsV2Enabled as isExperimentMetricsV2EnabledFlag,
   isExperimentSampleSizeEnabled as isExperimentSampleSizeEnabledFlag,
   isExperimentSegmentationEnabled as isExperimentSegmentationEnabledFlag,
@@ -37,7 +38,7 @@ import type {
   ValidExperimentVariantsResults,
 } from '../../api/validExperimentationTypes';
 import TargetingCriteriaChips from '../../components/TargetingCriteriaChips';
-import { hasExperimentStarted } from '../../utils/experimentProperties';
+import { getExperimentStartedTime, hasExperimentStarted } from '../../utils/experimentProperties';
 import {
   apiRpnTokensToRpnRuleTokens,
   hasTargetingCriteriaTokens,
@@ -51,7 +52,9 @@ import EmptyExperimentResultsCard from '../components/EmptyExperimentResultsCard
 import ExperimentLiftChart from '../components/ExperimentLiftChart';
 import ExperimentMetricsResultChart from '../components/ExperimentMetricsResultChart';
 import ExperimentMetricsResultTable from '../components/ExperimentMetricsResultTable';
+import ExperimentStartedTime from '../components/ExperimentStartedTime';
 import useExperiment from '../hooks/useExperiment';
+import useExperimentSignificance from '../hooks/useExperimentSignificance';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
 import type { ResultsMetric } from '../utils/resultsMetric';
@@ -64,9 +67,9 @@ import {
 } from '../utils/resultsMetric';
 import {
   EXPERIMENT_SAMPLE_SIZE_KEY,
-  parseMetricSampleSize,
   parseVariantSampleSizes,
   resultsMetricSampleSizeMetric,
+  totalSampleSize,
 } from '../utils/sampleSize';
 
 const emptyArray: never[] = [];
@@ -133,14 +136,19 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     isExperimentLiftChartEnabledFlag,
   );
   const isLiftChartEnabled = isLiftChartFlagReady && (isLiftChartFlagValue ?? false);
+  const { ready: isSignificanceFlagReady, value: isSignificanceFlagValue } = useFlag(
+    isExperimentSignificanceCaasEnabledFlag,
+  );
+  const isExperimentSignificanceCaasEnabled =
+    isSignificanceFlagReady && (isSignificanceFlagValue ?? false);
   const { ready: isSampleSizeFlagReady, value: isSampleSizeFlagValue } = useFlag(
     isExperimentSampleSizeEnabledFlag,
-    { universeId: resource.id },
   );
   const isSampleSizeFlagEnabled = isSampleSizeFlagReady && (isSampleSizeFlagValue ?? false);
   const { experiment, isDataLoading: isExperimentLoading } = useExperiment({
     experimentId,
   });
+  const startedTime = experiment ? getExperimentStartedTime(experiment) : undefined;
   const isEarlyHarmAnalysisPeriod = isEhdResultsEnabled && !!experiment?.isEarlyHarmAnalysisPeriod;
 
   // Disable metric requests if EHD period and flag is not ready
@@ -426,14 +434,22 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
             const metric = resultsMetricSampleSizeMetric(resultsMetric);
             const experimentMetricKey = resultsMetricExperimentMetricKey(resultsMetric);
             if (metric) {
-              // A metric's own count is a total across variants. A custom metric is
-              // filtered by its ExperimentMetricKey, which also requires the breakdown.
+              // A metric's own count is per variant: the users that variant's result for the
+              // metric is based on. A custom metric is filtered by its ExperimentMetricKey,
+              // which also requires the breakdown.
               query =
                 experimentMetricKey === undefined
-                  ? { metric, breakdown: [], filter: [experimentFilter] }
+                  ? {
+                      metric,
+                      breakdown: [RAQIV2Dimension.ExperimentVariant],
+                      filter: [experimentFilter],
+                    }
                   : {
                       metric,
-                      breakdown: [RAQIV2Dimension.ExperimentMetricKey],
+                      breakdown: [
+                        RAQIV2Dimension.ExperimentVariant,
+                        RAQIV2Dimension.ExperimentMetricKey,
+                      ],
                       filter: [
                         experimentFilter,
                         {
@@ -495,23 +511,38 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     [isSampleSizeEnabled, sampleSizeResponses],
   );
 
-  const metricSampleSizes = useMemo(() => {
-    const sampleSizes = new Map<string, number>();
+  // Each metric's sample size by variant label: the users that variant's result for the
+  // metric is based on, which is fewer than the variant's enrolled users for a metric over
+  // a subset of users (ARPPU counts only paying users).
+  const metricVariantSampleSizes = useMemo(() => {
+    const sampleSizes = new Map<string, Map<string, number>>();
     if (!isSampleSizeEnabled) {
       return sampleSizes;
     }
     availableMetricOptions.forEach((metric) => {
       const key = resultsMetricKey(metric);
-      const sampleSize = parseMetricSampleSize(
+      const variantSizes = parseVariantSampleSizes(
         sampleSizeResponses.get(key),
         resultsMetricExperimentMetricKey(metric),
       );
-      if (sampleSize !== undefined) {
-        sampleSizes.set(key, sampleSize);
+      if (variantSizes.size > 0) {
+        sampleSizes.set(key, variantSizes);
       }
     });
     return sampleSizes;
   }, [availableMetricOptions, isSampleSizeEnabled, sampleSizeResponses]);
+
+  // The total across variants of each metric, shown on the metric's row.
+  const metricSampleSizes = useMemo(() => {
+    const sampleSizes = new Map<string, number>();
+    metricVariantSampleSizes.forEach((variantSizes, key) => {
+      const total = totalSampleSize(variantSizes);
+      if (total !== undefined) {
+        sampleSizes.set(key, total);
+      }
+    });
+    return sampleSizes;
+  }, [metricVariantSampleSizes]);
 
   const chartTimeSpec = useMemo(() => {
     const resultsTime = experimentVariantsResults?.resultsTime;
@@ -527,11 +558,13 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
 
   const { isSRMDetected, isLoading: isSRMLoading } = useExperimentSRMDetected(experimentId);
 
+  const caasSignificance = useExperimentSignificance(experiment);
   const bannerInputs = useResultsBannerFacts({
     experimentId,
     experiment,
     experimentVariantsResults,
     resultsSource,
+    caasSignificance,
   });
   const banners = useMemo(
     () => (bannerInputs ? evaluateBannerRules(resultsTabRules, bannerInputs.facts) : []),
@@ -571,6 +604,11 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   return (
     <Grid container item XSmall={12} gap='40px'>
       {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
+      {startedTime && (
+        <div className='width-full'>
+          <ExperimentStartedTime startedTime={startedTime} withDate />
+        </div>
+      )}
       {isExperimentSegmentationEnabled && (
         <div className='flex flex-col gap-small width-full'>
           {targetingSegments && (
@@ -607,8 +645,10 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
         useV2Metrics={isMetricsV2Enabled}
+        useRaqiSignificance={isExperimentSignificanceCaasEnabled}
         variantSampleSizes={variantSampleSizes}
         metricSampleSizes={metricSampleSizes}
+        metricVariantSampleSizes={metricVariantSampleSizes}
       />
       <ExperimentMetricsResultTable
         orderedExperimentVariants={orderedVariants}
@@ -628,8 +668,10 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
         useV2Metrics={isMetricsV2Enabled}
+        useRaqiSignificance={isExperimentSignificanceCaasEnabled}
         variantSampleSizes={variantSampleSizes}
         metricSampleSizes={metricSampleSizes}
+        metricVariantSampleSizes={metricVariantSampleSizes}
       />
       {/* TODO (ELO-202): Show chart for EHD when enrolled in CAS */}
       {!isEarlyHarmAnalysisPeriod &&

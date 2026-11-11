@@ -3,6 +3,7 @@ import type { QuestionnaireTelemetryContextValue } from '../contexts/Questionnai
 import {
   logQuestionnaireQuestionViewed,
   logQuestionnaireSectionViewed,
+  logQuestionnaireStepSubmitted,
 } from '../utils/questionnaireEvents';
 import useQuestionnaireTelemetryLogger from './useQuestionnaireTelemetryLogger';
 
@@ -60,9 +61,25 @@ const useQuestionnaireTelemetry = ({
     [attemptId, entryPoint, locale, parameters, questionnaireId, unifiedLogger, universeId],
   );
 
+  const onStepSubmitted = useCallback<
+    NonNullable<QuestionnaireTelemetryContextValue['onStepSubmitted']>
+  >(
+    (result) => {
+      if (!questionnaireId) {
+        return;
+      }
+      logQuestionnaireStepSubmitted(
+        unifiedLogger,
+        { attemptId, entryPoint, locale, questionnaireId, universeId },
+        result,
+      );
+    },
+    [attemptId, entryPoint, locale, questionnaireId, unifiedLogger, universeId],
+  );
+
   return useMemo(
-    () => ({ onQuestionViewed, onSectionViewed }),
-    [onQuestionViewed, onSectionViewed],
+    () => ({ onQuestionViewed, onSectionViewed, onStepSubmitted }),
+    [onQuestionViewed, onSectionViewed, onStepSubmitted],
   );
 };
 

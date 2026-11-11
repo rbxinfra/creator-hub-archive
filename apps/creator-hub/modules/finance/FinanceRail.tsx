@@ -10,10 +10,12 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { RobloxWalletRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
+import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
+import { logWalletNavClick } from '@modules/creator-wallets/utils/walletTelemetry';
 import { useTaxDocumentationAccess } from '@modules/devex/global/taxes/hooks/useTaxDocumentationAccess';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
-import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import getFinanceActiveKey from './getFinanceActiveKey';
 import useWalletAccountAccess from './hooks/useWalletAccountAccess';
 
@@ -23,12 +25,17 @@ const FinanceRail: React.FC = () => {
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { value: revShareAgreementsEnabled } = useFlag(isRevenueShareAgreementsEnabled);
   const { ready: creatorWalletsReady, value: creatorWalletsEnabled } = useFlag(newCreatorWallets);
-  const { canAccessTaxDocumentation } = useTaxDocumentationAccess();
-  const group = useCurrentGroup();
+  const { currentGroup: group, isFetched: isGroupsFetched } = useGroups();
   const pathname = usePathname();
   const hasGroup = Boolean(group);
+  const { canAccessTaxDocumentation } = useTaxDocumentationAccess({
+    enabled: isGroupsFetched && !hasGroup,
+  });
   const showCreatorWallets = creatorWalletsReady && creatorWalletsEnabled;
-  const { hasWalletAccount } = useWalletAccountAccess({ enabled: showCreatorWallets });
+  const { hasWalletAccount } = useWalletAccountAccess({
+    enabled: showCreatorWallets && !hasGroup,
+  });
+  const trackWalletEvent = useWalletTelemetry();
   const taxesLabel = tPendingTranslation(
     'Taxes',
     'Page title / navigation label for the DevEx taxes page.',
@@ -49,7 +56,8 @@ const FinanceRail: React.FC = () => {
     const topMenuItems = [];
     const bottomMenuItems = [];
     const baseUrl = '/dashboard';
-    if (showCreatorWallets) {
+    // Overview and Analytics describe the user's personal wallet, so they don't apply to a group.
+    if (showCreatorWallets && !hasGroup) {
       topMenuItems.push({
         key: 'overview',
         href: `${baseUrl}/finance/overview`,
@@ -63,11 +71,13 @@ const FinanceRail: React.FC = () => {
         });
       }
     }
-    topMenuItems.push({
-      key: 'devex',
-      href: `${baseUrl}/devex`,
-      label: translate('Label.DevEx'),
-    });
+    if (isGroupsFetched && !hasGroup) {
+      topMenuItems.push({
+        key: 'devex',
+        href: `${baseUrl}/devex`,
+        label: translate('Label.DevEx'),
+      });
+    }
 
     if (hasGroup) {
       topMenuItems.push({
@@ -108,7 +118,7 @@ const FinanceRail: React.FC = () => {
       label: translate('Heading.Transactions'),
     });
     // Taxes is last in the top list; append only when access is known so we don't blank the rail.
-    if (canAccessTaxDocumentation) {
+    if (canAccessTaxDocumentation && !hasGroup) {
       topMenuItems.push({
         key: 'taxes',
         href: `${baseUrl}/devex/taxes`,
@@ -130,6 +140,8 @@ const FinanceRail: React.FC = () => {
         key: 'roblox-wallet',
         href: RobloxWalletRoute,
         label: walletLabel,
+        onClick: () =>
+          trackWalletEvent(logWalletNavClick, { entryPoint: 'finance_rail', hasWalletAccount }),
       });
     }
     bottomMenuItems.push({
@@ -144,11 +156,13 @@ const FinanceRail: React.FC = () => {
     canAccessTaxDocumentation,
     hasGroup,
     hasWalletAccount,
+    isGroupsFetched,
     overviewLabel,
     revShareAgreementsEnabled,
     showCreatorWallets,
     taxesLabel,
     tPendingTranslation,
+    trackWalletEvent,
     translate,
     walletLabel,
   ]);

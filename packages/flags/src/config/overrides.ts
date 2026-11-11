@@ -39,13 +39,24 @@ function handleStorageEvent(event: StorageEvent): void {
   }
 }
 
+// Subscribers share one storage listener, so a change in another tab bumps the version once. It is
+// removed only when the last subscriber leaves.
+const subscriptions = new Set<object>();
+
 export function subscribe(callback: () => void): () => void {
-  window.addEventListener('storage', handleStorageEvent);
+  const subscription = {};
+  if (subscriptions.size === 0) {
+    window.addEventListener('storage', handleStorageEvent);
+  }
+  subscriptions.add(subscription);
   window.addEventListener(EVENT_NAME, callback);
 
   return () => {
-    window.removeEventListener('storage', handleStorageEvent);
     window.removeEventListener(EVENT_NAME, callback);
+    // `delete` is false on a repeated call, so a double unsubscribe can't remove the listener early.
+    if (subscriptions.delete(subscription) && subscriptions.size === 0) {
+      window.removeEventListener('storage', handleStorageEvent);
+    }
   };
 }
 

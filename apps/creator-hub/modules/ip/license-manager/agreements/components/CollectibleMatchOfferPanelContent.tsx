@@ -20,11 +20,11 @@ import { IP_LISTINGS_HREF } from '../../urls';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import { isLicenseCompatibleWithCollectible } from '../utils/collectibleLicenseCompatibility';
-import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
 import {
   getCreatorEarningsBucketLabel,
   getCreatorEarningsLabel,
-} from './creatorEarningsBucketPresentation';
+} from '../utils/creatorEarningsBucketPresentation';
 import MatchOfferPanelContent, {
   type MatchOfferPanelConfiguration,
 } from './MatchOfferPanelContent';
@@ -123,7 +123,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
   const creatorEarningsLabel = getCreatorEarningsLabel(tPendingTranslation);
   const creatorEarningsBucketLabel =
     getCreatorEarningsBucketLabel(
-      candidate.creatorEarningsBucket,
+      candidate.creatorEarningsBucket ?? candidate.creatorL90EarningsBucket ?? undefined,
       translation.translate,
       tPendingTranslation,
     ) ?? translation.translate('Label.Unknown');
@@ -170,9 +170,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
                   )}
                 />
               )}
-              {source === 'sidebar' && (
-                <KeyValuePair label={creatorEarningsLabel} value={creatorEarningsBucketLabel} />
-              )}
+              <KeyValuePair label={creatorEarningsLabel} value={creatorEarningsBucketLabel} />
             </KeyValuePairContainer>
           </div>
         ) : undefined

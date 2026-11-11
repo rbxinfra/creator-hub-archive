@@ -1,7 +1,7 @@
 __turbopack_context__.v({
-  "banner": "ExclusiveAwardBanner-module__mpx8Ya__banner",
-  "bannerArt": "ExclusiveAwardBanner-module__mpx8Ya__bannerArt",
-  "bannerArtWrap": "ExclusiveAwardBanner-module__mpx8Ya__bannerArtWrap",
-  "bannerContent": "ExclusiveAwardBanner-module__mpx8Ya__bannerContent",
-  "bannerTexture": "ExclusiveAwardBanner-module__mpx8Ya__bannerTexture",
+  "banner": "mpx8Ya_banner",
+  "bannerArt": "mpx8Ya_bannerArt",
+  "bannerArtWrap": "mpx8Ya_bannerArtWrap",
+  "bannerContent": "mpx8Ya_bannerContent",
+  "bannerTexture": "mpx8Ya_bannerTexture",
 });

@@ -6,6 +6,8 @@ import type {
   GetGenericCreatorSettingsByUserIdAndSettingTypeResponse,
   V2SettingsUserUserIdSettingSettingTypePatchRequest,
   UpdateOrCreateGenericCreatorSettingsByUserIdAndSettingTypeResponse,
+  V1NotificationsSettingsPatchOperationRequest,
+  V1NotificationsSettingsPostOperationRequest,
   GetAllGenericCreatorSettingsByUserIdResponse,
 } from '@rbx/client-creator-settings/v1';
 import { CreatorSettingsAPIApi } from '@rbx/client-creator-settings/v1';
@@ -28,8 +30,8 @@ export const creatorSettingsClient = {
     userId: string,
     notificationChannels?: Array<NotificationChannel>,
   ): Promise<GetAllCreatorNotificationSettingsResponse> => {
-    const getCreatorSettingsRequest = {
-      getAllCreatorNotificationSettingsRequest: {
+    const getCreatorSettingsRequest: V1NotificationsSettingsPostOperationRequest = {
+      v1NotificationsSettingsPostRequest: {
         userId: Number(userId),
         notificationChannels,
       },
@@ -41,8 +43,8 @@ export const creatorSettingsClient = {
     userId: string,
     notificationsSettings: CreatorNotification[],
   ): Promise<void> => {
-    const updateCreatorSettingsRequest = {
-      updateCreatorNotificationSettingsRequest: {
+    const updateCreatorSettingsRequest: V1NotificationsSettingsPatchOperationRequest = {
+      v1NotificationsSettingsPatchRequest: {
         userId: Number(userId),
         notificationsSettings,
       },
@@ -56,7 +58,7 @@ export const creatorSettingsClient = {
     notificationType?: string,
   ): Promise<void> => {
     await creatorSettingsApi.v1NotificationsValidatePost({
-      validateCreatorNotificationsUnsubscribeHashRequest: {
+      v1NotificationsValidatePostRequest: {
         hash,
         userId: Number(userId),
         notificationType,
@@ -70,7 +72,7 @@ export const creatorSettingsClient = {
     notificationType?: string,
   ): Promise<void> => {
     await creatorSettingsApi.v1NotificationsUnsubscribePost({
-      unsubscribeFromCreatorNotificationsRequest: {
+      v1NotificationsUnsubscribePostRequest: {
         hash,
         userId: Number(userId),
         choice: unsubscribeChoice,

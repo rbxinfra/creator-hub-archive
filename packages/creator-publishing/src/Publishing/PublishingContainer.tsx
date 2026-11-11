@@ -69,6 +69,8 @@ export type TPublishingContainerProps = {
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
   /** Presents translated feedback (e.g. early testers saved) in the host's notification UI. */
   onNotify?: TPublishingNotificationHandler;
+  /** Studio only: the V2 screen designs and window titles; publishing events add `uiVersion`. */
+  useStudioV2Layout?: boolean;
 };
 
 const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId: number }> = ({
@@ -93,6 +95,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onPlaytest,
   onOpenStudio,
   onNotify,
+  useStudioV2Layout = false,
 }) => {
   const resolvedUnifiedLoggerClient = useMemo<PublishingTelemetryLogger>(
     () => resolvePublishingLogger(unifiedLoggerClient, process.env.robloxSiteDomain),
@@ -106,7 +109,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
     <PublishingDataProvider
       universeId={universeId}
       platform={platform}
-      unifiedLoggerClient={resolvedUnifiedLoggerClient}>
+      unifiedLoggerClient={resolvedUnifiedLoggerClient}
+      uiVersion={useStudioV2Layout ? 'v2' : undefined}>
       <PublishingProvider
         platform={platform}
         onClose={onClose}
@@ -126,7 +130,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         viewTransition={viewTransition}
         onPlaytest={onPlaytest}
         onOpenStudio={onOpenStudio}
-        onNotify={onNotify}>
+        onNotify={onNotify}
+        useStudioV2Layout={useStudioV2Layout}>
         <View />
       </PublishingProvider>
     </PublishingDataProvider>
@@ -156,7 +161,7 @@ const PublishingTranslationNamespaces: string[] = [
   'Experience.Genre',
 ];
 
-const CreatorHubPublishingContainer = withTranslation(PublishingContainer, [
+const AudienceReachPublishingContainer = withTranslation(PublishingContainer, [
   ...PublishingTranslationNamespaces,
   'CreatorDashboard.AudienceReach',
 ]);
@@ -166,8 +171,8 @@ const StudioPublishingContainer = withTranslation(
 );
 
 const TranslatedPublishingContainer: FunctionComponent<TPublishingContainerProps> = (props) =>
-  props.platform === PublishingPlatform.CreatorHub ? (
-    <CreatorHubPublishingContainer {...props} />
+  props.platform === PublishingPlatform.CreatorHub || props.useStudioV2Layout ? (
+    <AudienceReachPublishingContainer {...props} />
   ) : (
     <StudioPublishingContainer {...props} />
   );

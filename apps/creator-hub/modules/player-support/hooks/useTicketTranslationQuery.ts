@@ -66,11 +66,11 @@ const useTicketTranslationQuery = ({
 }: TicketTranslationOptions) => {
   const queryClient = useQueryClient();
   const universeId = ticket?.summary?.universeId ?? 0;
-  const { translateAll: savedTranslateAll, ticketSelections } = useTicketTranslationPreference(
-    creatorId,
-    universeId,
-    locale,
-  );
+  const {
+    translateAll: savedTranslateAll,
+    ticketSelections,
+    isLoading: isPreferenceLoading,
+  } = useTicketTranslationPreference(creatorId, universeId, locale);
   const shouldTranslate = ticketId ? (ticketSelections[ticketId] ?? savedTranslateAll) : false;
   const [session, setSession] = useState<TranslationSession>();
   const requestCount = useRef(0);
@@ -252,11 +252,11 @@ const useTicketTranslationQuery = ({
   }, [canTranslate, isTranslating, scope]);
 
   useEffect(() => {
-    if (canTranslate && !currentSession && shouldTranslate) {
+    if (canTranslate && !isPreferenceLoading && !currentSession && shouldTranslate) {
       // oxlint-disable-next-line react/set-state-in-effect -- restore the saved preference with one bounded session after the ticket loads
       startTranslation();
     }
-  }, [canTranslate, currentSession, shouldTranslate, startTranslation]);
+  }, [canTranslate, isPreferenceLoading, currentSession, shouldTranslate, startTranslation]);
 
   const toggleOriginal = useCallback(() => {
     setSession((previous) =>

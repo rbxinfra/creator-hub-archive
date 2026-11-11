@@ -9,13 +9,13 @@ import { useAuthentication } from '@modules/authentication/providers';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import useCurrentEvent from '../../hooks/useCurrentEvent';
+import useCurrentGameEvent from '../../hooks/useCurrentGameEvent';
 import useUpdateEvent from '../../hooks/useUpdateEvent';
 import ConfigureEventFormV2 from './ConfigureEventFormV2';
 import type { CreateEventFormType } from './types';
 
 const ConfigureEventContainer: FunctionComponent<React.PropsWithChildren> = () => {
-  const { eventDetails, isLoading, refreshEventDetails } = useCurrentEvent();
+  const { eventDetails, isLoading, refreshEventDetails } = useCurrentGameEvent();
   const { user } = useAuthentication();
   const currentGroup = useCurrentGroup();
   const updateEvent = useUpdateEvent();
@@ -27,7 +27,7 @@ const ConfigureEventContainer: FunctionComponent<React.PropsWithChildren> = () =
       setErrorMsg: (error: string) => void,
     ) => {
       const result = await updateEvent(data, formState, setErrorMsg);
-      refreshEventDetails();
+      void refreshEventDetails();
       return result;
     },
     [refreshEventDetails, updateEvent],

@@ -18,6 +18,11 @@ interface UseQuestionnaireFunnelAttemptOptions {
 }
 
 interface StartAttemptOptions {
+  // Pre-minted attempt ID (the mod-assist U18 start click mints at click time, and the Edit
+  // choice mints once its seed save succeeds — both via `getOrCreateQuestionnaireAttemptId` so
+  // the choice event and this start correlate). When omitted, the attempt ID is minted/resumed
+  // from storage as usual.
+  attemptId?: string;
   onStarted?: () => void;
 }
 
@@ -45,7 +50,8 @@ const useQuestionnaireFunnelAttempt = ({
       if (!questionnaireId) {
         return false;
       }
-      const nextAttemptId = getOrCreateQuestionnaireAttemptId(universeId, questionnaireId);
+      const nextAttemptId =
+        options?.attemptId ?? getOrCreateQuestionnaireAttemptId(universeId, questionnaireId);
       const nextEntryPoint = getQuestionnaireEntryPoint(explicitEntryPoint);
 
       setAttemptId(nextAttemptId);

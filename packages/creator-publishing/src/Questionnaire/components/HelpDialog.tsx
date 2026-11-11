@@ -1,4 +1,4 @@
-/* oxlint-disable rbx/no-hardcoded-translation-string, react/iframe-missing-sandbox, typescript/prefer-nullish-coalescing, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+/* oxlint-disable rbx/no-hardcoded-translation-string, rbx/no-unwrapped-react-text, react/iframe-missing-sandbox, typescript/prefer-nullish-coalescing, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { useState, useEffect } from 'react';
 import {
@@ -13,16 +13,18 @@ import {
 } from '@rbx/foundation-ui';
 import type { HelpInfo } from '../clients/experienceQuestionnaire';
 import useMarkdownParser from '../parser/useMarkdownParser';
+import {
+  getHelpInfoMedia,
+  type HelpInfoMedia,
+  isYouTubeUrl,
+  toNoCookieUrl,
+} from '../utils/helpInfoMedia';
 
 export interface HelpDialogProps {
   open: boolean;
   onClose: () => void;
   helpInfo: HelpInfo;
 }
-
-const isYouTubeUrl = (url: string): boolean => /youtube\.com\/(embed|watch)|youtu\.be\//.test(url);
-
-const toNoCookieUrl = (url: string): string => url.replace('youtube.com', 'youtube-nocookie.com');
 
 const HelpDialog: FunctionComponent<HelpDialogProps> = ({ open, onClose, helpInfo }) => {
   const { parseText } = useMarkdownParser();
@@ -37,51 +39,9 @@ const HelpDialog: FunctionComponent<HelpDialogProps> = ({ open, onClose, helpInf
     }
   }, [open]);
 
-  const topLevelMedia = React.useMemo(() => {
-    const media: Array<{ type: 'image' | 'video'; url: string; altText?: string }> = [];
+  const topLevelMedia = React.useMemo(() => getHelpInfoMedia(helpInfo), [helpInfo]);
 
-    if (helpInfo.images) {
-      helpInfo.images.forEach((img) => {
-        if (img.url) {
-          media.push({ type: 'image', url: img.url, altText: img.altText });
-        }
-      });
-    }
-    if (helpInfo.videos) {
-      helpInfo.videos.forEach((vid) => {
-        if (vid.url) {
-          media.push({ type: 'video', url: vid.url, altText: vid.altText });
-        }
-      });
-    }
-
-    return media;
-  }, [helpInfo]);
-
-  const getExampleMedia = (example: NonNullable<HelpInfo['examples']>[number]) => {
-    const media: Array<{ type: 'image' | 'video'; url: string; altText?: string }> = [];
-
-    if (example.images) {
-      example.images.forEach((img) => {
-        if (img.url) {
-          media.push({ type: 'image', url: img.url, altText: img.altText });
-        }
-      });
-    }
-    if (example.videos) {
-      example.videos.forEach((vid) => {
-        if (vid.url) {
-          media.push({ type: 'video', url: vid.url, altText: vid.altText });
-        }
-      });
-    }
-
-    return media;
-  };
-
-  const renderMediaGrid = (
-    media: Array<{ type: 'image' | 'video'; url: string; altText?: string }>,
-  ) => {
+  const renderMediaGrid = (media: HelpInfoMedia[]) => {
     if (media.length === 0) {
       return null;
     }
@@ -140,7 +100,7 @@ const HelpDialog: FunctionComponent<HelpDialogProps> = ({ open, onClose, helpInf
       return null;
     }
 
-    const exampleMedia = getExampleMedia(example);
+    const exampleMedia = getHelpInfoMedia(example);
 
     return (
       <div

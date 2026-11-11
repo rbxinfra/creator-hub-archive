@@ -65,13 +65,13 @@ const isPostRecentWithinDays = (dateISO: string, days: number, now = Date.now())
   return now - t <= days * 24 * 60 * 60 * 1000;
 };
 
+// A changelog post counts as new on Home for this many days after it's posted.
+const HOME_ANNOUNCEMENT_RECENCY_DAYS = 2;
+
 export const mapChangelogPostToHomeAnnouncement = (
   post: CreatorUpdatesChangelogPost,
-  lastViewedDate: string,
 ): TDevForumAnnouncement => {
-  const isNew =
-    isPostNewSinceLastViewed(post.createdAt, lastViewedDate) ||
-    isPostRecentWithinDays(post.createdAt, 2);
+  const isNew = isPostRecentWithinDays(post.createdAt, HOME_ANNOUNCEMENT_RECENCY_DAYS);
 
   return {
     id: post.id,
@@ -240,7 +240,7 @@ const fetchDevForumAnnouncements = async (lastViewedDate: string): Promise<AnnRe
           isNew,
           subTitle: extractSubtitleFromExcerpt(t.excerpt),
           excerpt: t.excerpt,
-        } as TDevForumAnnouncement;
+        };
       });
 
     return acc.concat(pageItems);

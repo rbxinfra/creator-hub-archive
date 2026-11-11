@@ -1,6 +1,6 @@
 import type { FunctionComponent, PropsWithChildren } from 'react';
 import React from 'react';
-import { Table, TableCell, TableHeaderCell } from '@rbx/foundation-ui';
+import { clsx, Table, TableCell, TableHeaderCell } from '@rbx/foundation-ui';
 
 /**
  * Framed Foundation table styled to match the questionnaire's legacy WebBlox tables: transparent
@@ -11,6 +11,10 @@ import { Table, TableCell, TableHeaderCell } from '@rbx/foundation-ui';
  * take effect when the container is narrower than their sum (many preview policy columns, narrow
  * Studio WebViews, high zoom); the table then scrolls horizontally inside its frame instead of
  * clipping or crushing cell text. Wider containers still split the space evenly.
+ *
+ * `hasFixedWidthColumns` raises that minimum to Figma's 237px. The embedded preview sets it only on
+ * tables of three or more columns, which then scroll once they don't fit; its two-column tables keep
+ * splitting the width evenly.
  */
 // Cell text wraps instead of overflowing into the next column (or being clipped by the framed
 // wrapper) at narrow widths, high zoom, and in long translations, breaking between letters only
@@ -25,13 +29,20 @@ export const QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME =
 
 type QuestionnaireTableProps = PropsWithChildren<{
   'aria-label'?: string;
+  hasFixedWidthColumns?: boolean;
 }>;
 
 export const QuestionnaireTable: FunctionComponent<QuestionnaireTableProps> = ({
   children,
   'aria-label': ariaLabel,
+  hasFixedWidthColumns = false,
 }) => (
-  <div className='width-full [&>div]:bg-none [&>div]:!scroll-x'>
+  // The descendant selector outranks the header cells' own `width-2400`.
+  <div
+    className={clsx(
+      'width-full [&>div]:bg-none [&>div]:!scroll-x',
+      hasFixedWidthColumns && '[&_th]:width-[237px]',
+    )}>
     <Table variant='Framed' size='Small' className='[table-layout:fixed]' aria-label={ariaLabel}>
       {children}
     </Table>

@@ -6,7 +6,7 @@ import {
   type AgreementRevenueTargetAnalyticsContext,
   type AgreementRevenueTargetsFeature,
   type AgreementRevenueTargetType,
-} from './revenueTargetAnalytics';
+} from '../utils/revenueTargetAnalytics';
 
 interface RevenueTargetTileImpressionProps {
   analyticsContext: AgreementRevenueTargetAnalyticsContext;

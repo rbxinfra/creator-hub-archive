@@ -224,14 +224,14 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
     }
   };
 
+  const isInternalLicense =
+    agreementDetailsRequest.data?.license.licenseType === LicenseType.InternalLicense;
+  const licenseTitle = agreementDetailsRequest.data?.license.name ?? '';
+
   const { setPageTitle } = useIpLayoutContext();
   useEffect(() => {
-    setPageTitle(
-      <AgreementBreadcrumbs
-        pages={[{ title: agreementDetailsRequest.data?.license.name ?? '' }]}
-      />,
-    );
-  }, [agreementDetailsRequest.data?.license.name, setPageTitle]);
+    setPageTitle(<AgreementBreadcrumbs pages={[{ title: licenseTitle }]} />);
+  }, [licenseTitle, setPageTitle]);
 
   if (agreementDetailsRequest.isPending) {
     return <PageLoading />;
@@ -259,26 +259,24 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
     experienceGuidelinesRequest.error || !experienceGuidelinesRequest.data
       ? translate('Label.MaturityRatingNoneAvailable')
       : experienceGuidelinesRequest.data;
+  const isCollaborationEarningsAvailable =
+    license.licenseType === LicenseType.CollaborationInExperienceSale;
 
-  const defaultTab =
-    agreement.status === AgreementStatus.Active
-      ? AgreementDetailsTabs.Analytics
-      : AgreementDetailsTabs.Details;
+  // Badge-only agreements have no revenue share on Roblox, so there's nothing to analyze.
+  const showAnalytics = agreement.status === AgreementStatus.Active && !isInternalLicense;
+  const defaultTab = showAnalytics ? AgreementDetailsTabs.Analytics : AgreementDetailsTabs.Details;
   const rawTab = queryParams.tab;
   const tabParam = Array.isArray(rawTab) ? rawTab[0] : (rawTab ?? undefined);
   const currentTab = isAgreementDetailsTab(tabParam) ? tabParam : defaultTab;
 
-  if (
-    agreement.status !== AgreementStatus.Active &&
-    currentTab === AgreementDetailsTabs.Analytics
-  ) {
+  if (!showAnalytics && currentTab === AgreementDetailsTabs.Analytics) {
     handleTabChange(null, AgreementDetailsTabs.Details);
     return null;
   }
 
   let transactionsCard = null;
   const royaltyRate = license.royaltyRate ?? 0;
-  if (agreement.status === AgreementStatus.Active) {
+  if (agreement.status === AgreementStatus.Active && !isInternalLicense) {
     if (royaltyRate === 0) {
       // Monitoring only license
       transactionsCard = (
@@ -339,7 +337,7 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
       <Flex flexDirection='column' gap={20}>
         <Flex justifyContent='space-between'>
           <Flex flexDirection='column' gap={8}>
-            <Typography variant='h1'>{license.name}</Typography>
+            <Typography variant='h1'>{licenseTitle}</Typography>
             <Typography variant='h6'>{listing.name}</Typography>
             <IphAgreementStatusLabel agreement={agreement} />
           </Flex>
@@ -362,7 +360,7 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
           <Tabs value={currentTab} onChange={handleTabChange}>
             <Tab label={translate('Label.Details')} value={AgreementDetailsTabs.Details} />
             <Tab label={translate('Label.Activity')} value={AgreementDetailsTabs.Activity} />
-            {agreement.status === AgreementStatus.Active && (
+            {showAnalytics && (
               <Tab label={translate('Label.Analytics')} value={AgreementDetailsTabs.Analytics} />
             )}
           </Tabs>
@@ -392,8 +390,15 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
           />
         )}
         {currentTab === AgreementDetailsTabs.Analytics &&
-          (license.licenseType === LicenseType.MarketplaceSale ? (
-            <AgreementEarningsOverview agreementId={agreementId} audience='iph' />
+          (license.licenseType === LicenseType.MarketplaceSale ||
+          isCollaborationEarningsAvailable ? (
+            <AgreementEarningsOverview
+              agreementId={agreementId}
+              audience='iph'
+              mode={isCollaborationEarningsAvailable ? 'collaboration' : 'marketplace'}
+              transactionsCard={isCollaborationEarningsAvailable ? transactionsCard : undefined}
+              universeId={universe?.id}
+            />
           ) : (
             <AgreementDetailsAnalytics
               agreement={agreement}
@@ -405,8 +410,8 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
             />
           ))}
       </Flex>
-      {monetizationConfirmationContent}
-      {conditionalChangeRequestConfirmationContent}
+      <span className='[display:contents]'>{monetizationConfirmationContent}</span>
+      <span className='[display:contents]'>{conditionalChangeRequestConfirmationContent}</span>
     </>
   );
 };

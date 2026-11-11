@@ -11,6 +11,7 @@ export const LICENSE_TYPE_TABLE_LABEL_KEYS: Record<LicenseType, string> = {
   [LicenseType.FullExperience]: 'Label.FullExperience',
   [LicenseType.CollaborationInExperienceSale]: 'Label.Collaboration',
   [LicenseType.MarketplaceSale]: 'Label.MarketplaceSale',
+  [LicenseType.InternalLicense]: 'Label.BadgeOnly',
 };
 
 export function getLicenseTypeTableLabelKey(licenseType: LicenseType | undefined): string {
@@ -27,6 +28,13 @@ export function getLicenseTypeTableLabel(
       'Marketplace',
       'Shorthand label for "Avatar marketplace license type"',
       translationKey('Label.MarketplaceSale', TranslationNamespace.AgreementsManager),
+    );
+  }
+  if (licenseType === LicenseType.InternalLicense) {
+    return tPendingTranslation(
+      'Badge-only',
+      'Shorthand license type for an agreement that only gives the creation a badge, such as Official or Licensed',
+      translationKey('Label.BadgeOnly', TranslationNamespace.AgreementsManager),
     );
   }
   return translate(getLicenseTypeTableLabelKey(licenseType));

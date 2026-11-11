@@ -20,7 +20,7 @@ import { useUniverseCreatorEligibility } from '../../v1/hooks/useUniverseCreator
 import ExpeditedReviewDialog from '../../v2/components/ExpeditedReviewDialog';
 import TransactionDepositDialog from '../../v2/components/TransactionDepositDialog';
 import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
-import type { TAudienceReachV3Props } from '../types/audienceReachV3';
+import type { TAudienceReachV3Props, TGameDetailsRequirement } from '../types/audienceReachV3';
 import {
   AudienceReachDestination,
   mapAudienceReachRequirements,
@@ -43,6 +43,8 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   audienceReach,
   onOpenQuestionnaire,
   onOpenAgeVerification,
+  onOpenGameDetails,
+  gameDetailsFulfillment,
 }) => {
   const { translateWithNamespace } = useTranslation();
   const router = useRouter();
@@ -192,10 +194,18 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
       publishingFee,
     } = mapped;
 
+    let gameDetails: TGameDetailsRequirement | undefined;
+    if (gameDetailsFulfillment === 'complete') {
+      gameDetails = { status: 'Complete', onSelect: onOpenGameDetails };
+    } else if (gameDetailsFulfillment === 'incomplete') {
+      gameDetails = { status: 'Incomplete', onSelect: onOpenGameDetails };
+    }
+
     return {
       publicationState: isPrivate ? 'Playtest' : 'Public',
       isAges18Plus,
       requirements: {
+        ...(gameDetails === undefined ? {} : { gameDetails }),
         identityVerification: {
           variant: identityVerification.variant,
           status: identityVerification.status,
@@ -232,7 +242,9 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
     contentRatingQuery.isPending,
     eligibilityQuery.data,
     isContentMayVary,
+    gameDetailsFulfillment,
     isNotExperienceOwner,
+    onOpenGameDetails,
     isPrivate,
     renderedAt,
     selectDestination,

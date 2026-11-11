@@ -54,8 +54,19 @@ export type SeriesValueForPointFormatter<
   fields: PointFormatterCommonFields & {
     y: Y;
     x: X;
+    /** Whether this is the point under the cursor. */
+    isHovered?: boolean;
   },
 ) => string;
+
+/**
+ * A second line under a series' tooltip row, or `undefined` for none. For example, a confidence
+ * interval shown only for the hovered line.
+ */
+export type SeriesDetailForPointFormatter<
+  Y extends number,
+  X extends string | number = string | number,
+> = (...args: Parameters<SeriesValueForPointFormatter<Y, X>>) => string | undefined;
 
 /**
  * Text shown at the bottom of a tooltip. With a `link`, the text links to it;
@@ -228,9 +239,12 @@ export const perSeriesHTML = ({
   imageUrl,
   color,
   isHovered = false,
+  detail,
 }: {
   key: string;
   value: string;
+  /** An escaped second line under the row. */
+  detail?: string;
   shouldRenderDot: boolean;
   theme: ChartTheme;
   imageUrl?: string;
@@ -263,7 +277,8 @@ export const perSeriesHTML = ({
   const formattedValue = `<span${valueStyle}>${value}</span>`;
 
   const containerStyle = `display:inline-flex;justify-content:space-between;flex-grow:1;font-size:11px;width:100%;align-items:center;`;
-  return `<div><span style="${containerStyle}">${formattedKey}${UnicodeTokensForChartFormatters.FigureSpace}${formattedValue}</span></div>`;
+  const detailLine = detail ? `<div style="font-size:11px;">${detail}</div>` : '';
+  return `<div><span style="${containerStyle}">${formattedKey}${UnicodeTokensForChartFormatters.FigureSpace}${formattedValue}</span>${detailLine}</div>`;
 };
 
 // Runs for every point in a tooltip, so it stops at the second series instead of copying the list.
@@ -426,15 +441,23 @@ const capSeriesTooltips = (
   );
 };
 
+// Stands in for an absent detail formatter so `useStableCallback` can always run.
+const formatNoSeriesDetail = (): string | undefined => undefined;
+
 export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y extends number>({
   formatSeriesKeyForPoint: givenFormatSeriesKeyForPoint,
   formatSeriesValueForPoint: givenFormatSeriesValueForPoint,
+  formatSeriesDetailForPoint: givenFormatSeriesDetailForPoint,
 }: {
   formatSeriesKeyForPoint: SeriesKeyForPointFormatter<X>;
   formatSeriesValueForPoint: SeriesValueForPointFormatter<Y, X>;
+  formatSeriesDetailForPoint?: SeriesDetailForPointFormatter<Y, X>;
 }): FormatterCallbackFunction<Point> => {
   const formatSeriesKeyForPoint = useStableCallback(givenFormatSeriesKeyForPoint);
   const formatSeriesValueForPoint = useStableCallback(givenFormatSeriesValueForPoint);
+  const formatSeriesDetailForPoint = useStableCallback(
+    givenFormatSeriesDetailForPoint ?? formatNoSeriesDetail,
+  );
   const theme = useChartTheme();
 
   return useCallback(
@@ -478,15 +501,21 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
 
       const finalKey = buildEscapedKeyWithChips(rawKey, maxTextCharacters);
 
+      const valueFields = {
+        y: asCallerDeclared<Y>(y),
+        x: asCallerDeclared<X>(name ?? x),
+        seriesType,
+        seriesId: id,
+        zones,
+        // The point under the cursor, even when it's the only line. `isHovered` above only marks a
+        // row to emphasize among several.
+        isHovered: series.chart.hoverPoint === this,
+      };
+      const detail = formatSeriesDetailForPoint(valueFields);
       return perSeriesHTML({
         key: finalKey,
-        value: escapeHtmlFn(formatSeriesValueForPoint)({
-          y: asCallerDeclared<Y>(y),
-          x: asCallerDeclared<X>(name ?? x),
-          seriesType,
-          seriesId: id,
-          zones,
-        }),
+        value: escapeHtmlFn(formatSeriesValueForPoint)(valueFields),
+        detail: detail === undefined ? undefined : escapeHtmlString(detail),
         theme,
         color,
         imageUrl,
@@ -494,7 +523,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
         isHovered,
       });
     },
-    [formatSeriesKeyForPoint, formatSeriesValueForPoint, theme],
+    [formatSeriesDetailForPoint, formatSeriesKeyForPoint, formatSeriesValueForPoint, theme],
   );
 };
 

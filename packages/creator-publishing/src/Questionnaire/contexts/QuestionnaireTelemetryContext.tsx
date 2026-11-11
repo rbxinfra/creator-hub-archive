@@ -1,10 +1,14 @@
 import React, { createContext, useContext } from 'react';
 import type { FC, PropsWithChildren } from 'react';
-import type { QuestionnaireViewTiming } from '../utils/questionnaireEvents';
+import type {
+  QuestionnaireStepSubmitResult,
+  QuestionnaireViewTiming,
+} from '../utils/questionnaireEvents';
 
 export interface QuestionnaireTelemetryContextValue {
   onQuestionViewed?: (questionId: string, timing: QuestionnaireViewTiming) => void;
   onSectionViewed?: (sectionId: string, timing: QuestionnaireViewTiming) => void;
+  onStepSubmitted?: (result: QuestionnaireStepSubmitResult) => void;
 }
 
 const QuestionnaireTelemetryContext = createContext<QuestionnaireTelemetryContextValue>({});

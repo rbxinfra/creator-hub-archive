@@ -54,7 +54,10 @@ export const useGetIphAgreementDetails = ({ agreementId }: GetIphAgreementDetail
       // Number() maps a missing contentId to NaN and a null one to 0, so require a positive id.
       const universeId = Number(agreementTarget?.contentId);
       const universeResponse =
-        licenseUsesUniverseAgreementTarget(response.license.licenseType) && universeId > 0
+        licenseUsesUniverseAgreementTarget(
+          response.license.licenseType,
+          agreementTarget?.contentType,
+        ) && universeId > 0
           ? await developClient.getUniverseDetails(universeId)
           : undefined;
       const creator = universeResponse

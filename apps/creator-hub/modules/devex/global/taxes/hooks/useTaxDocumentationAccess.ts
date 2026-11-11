@@ -4,7 +4,7 @@ import { isTaxDocumentationOpenToDevexEligible } from '@generated/flags/financia
 import { useGetDevExInfo } from '../../queries/useGetDevExInfo';
 import { useGetTaxDevexStatus } from '../../queries/useGetTaxDevexStatus';
 
-export function useTaxDocumentationAccess() {
+export function useTaxDocumentationAccess({ enabled = true }: { enabled?: boolean } = {}) {
   const { ready: isTaxDocumentationFlagReady, value: isTaxDocumentationFlagEnabled } =
     useFlag(isTaxDocumentationEnabled);
   const { ready: isEligibilityFlagReady, value: isEligibilityFlagEnabled } = useFlag(
@@ -13,6 +13,7 @@ export function useTaxDocumentationAccess() {
   // Luobu has no creator-tax service, so tax documentation is unreachable there and the status is
   // never requested. This also keeps the request from firing before the flag resolves.
   const isTaxDocumentationAvailable =
+    enabled &&
     isTaxDocumentationFlagReady &&
     isTaxDocumentationFlagEnabled &&
     process.env.buildTarget === 'global';
@@ -32,10 +33,11 @@ export function useTaxDocumentationAccess() {
   });
 
   const isLoading =
-    !isTaxDocumentationFlagReady ||
-    !isEligibilityFlagReady ||
-    (isCashoutEligibilityEnabled && isDevExInfoLoading) ||
-    isTaxDevexStatusLoading;
+    enabled &&
+    (!isTaxDocumentationFlagReady ||
+      !isEligibilityFlagReady ||
+      (isCashoutEligibilityEnabled && isDevExInfoLoading) ||
+      isTaxDevexStatusLoading);
 
   let canAccessTaxDocumentation = false;
   if (isTaxDocumentationAvailable) {

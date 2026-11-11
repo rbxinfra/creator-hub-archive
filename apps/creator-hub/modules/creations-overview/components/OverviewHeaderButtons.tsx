@@ -17,6 +17,7 @@ import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { getPlayOnWebUrl } from '@modules/miscellaneous/urls/www';
 import useOverviewVariant, { OverviewVariant } from '../hooks/useOverviewVariant';
 import useWasmClientAvailable from '../hooks/useWasmClientAvailable';
+import useWasmJoinId from '../hooks/useWasmJoinId';
 import {
   logEditDetailsClick,
   logEditInStudioClick,
@@ -49,6 +50,7 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
     params: { showEditInStudioButton },
   } = useIXPParameters(IXPLayers.CreatorHubNavigationUser);
   const { variant } = useOverviewVariant(universeId);
+  const wasmJoinId = useWasmJoinId();
   const isWasmClientAvailable = useWasmClientAvailable();
   const showInsightsV2Overview = variant === OverviewVariant.Insights;
   const isMobileView =
@@ -89,7 +91,8 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
     isTryOnWebFlagReady &&
     isTryOnWebEnabled &&
     process.env.buildTarget !== 'luobu' &&
-    isWasmClientAvailable;
+    isWasmClientAvailable &&
+    wasmJoinId !== undefined;
 
   return (
     <Grid
@@ -133,7 +136,7 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
           <Grid item>
             <Button
               component='a'
-              href={getPlayOnWebUrl(rootPlaceId)}
+              href={getPlayOnWebUrl(rootPlaceId, wasmJoinId)}
               target='_blank'
               rel='noreferrer'
               size={buttonSize}

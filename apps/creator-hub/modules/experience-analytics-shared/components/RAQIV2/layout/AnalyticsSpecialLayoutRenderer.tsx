@@ -28,6 +28,10 @@ import useDropdownSelectorLayoutStyles from './DropdownSelectorLayout.styles';
 import GenericAnalyticsLayoutItem from './GenericAnalyticsLayoutItem';
 import getReactKey from './getReactKey';
 
+// Hide containers with only empty items so their negative spacing margin doesn't cause overlap.
+// Should really move out of MUI and stop margin bleeding...
+const HIDE_WHEN_ALL_ITEMS_EMPTY = '[&:not(:has(>:not(:empty)))]:hidden';
+
 type SpecialLayoutChartProps = {
   chartContext: RAQIV2ChartContext;
   onSelectChartRegion: null | SelectionCallback<number>;
@@ -46,7 +50,7 @@ const VerticalPriorityLayoutComponent: React.FC<
   const { firstColumn, secondColumn } = config;
 
   return (
-    <Grid {...styleOverride}>
+    <Grid {...styleOverride} className={HIDE_WHEN_ALL_ITEMS_EMPTY}>
       <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.VerticalPriorityLayout}>
         {firstColumn.map((item) => (
           <AnalyticsComponent
@@ -84,7 +88,7 @@ const FullWidthLayoutComponent: React.FC<
   );
 
   return (
-    <Grid {...styleOverride}>
+    <Grid {...styleOverride} className={HIDE_WHEN_ALL_ITEMS_EMPTY}>
       {config.items.map((item) => (
         <GenericAnalyticsLayoutItem
           layout={RAQIV2SpecialLayoutType.FullWidthLayout}
@@ -118,7 +122,7 @@ const RowLayoutComponent: React.FC<
   );
 
   return (
-    <Grid {...styleOverride}>
+    <Grid {...styleOverride} className={HIDE_WHEN_ALL_ITEMS_EMPTY}>
       {config.items.map((item) => (
         <GenericAnalyticsLayoutItem
           layout={RAQIV2SpecialLayoutType.RowLayout}
@@ -177,7 +181,7 @@ const TwoPerRowLayoutComponent: React.FC<
     : undefined;
 
   return (
-    <Grid {...styleOverride} data-raqi-layout='row'>
+    <Grid {...styleOverride} className={HIDE_WHEN_ALL_ITEMS_EMPTY} data-raqi-layout='row'>
       {config.items.map((item) => (
         <GenericAnalyticsLayoutItem
           layout={RAQIV2SpecialLayoutType.TwoPerRowLayout}

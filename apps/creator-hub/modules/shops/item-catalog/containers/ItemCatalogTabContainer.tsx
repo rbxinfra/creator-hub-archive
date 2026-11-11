@@ -3,6 +3,8 @@ import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
+import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
+import { useShopAlerts } from '../../hooks/useShopAlerts';
 import { API_DEFAULT_PAGE_SIZE } from '../../queries/constants';
 import { useGetCreatorShopConfig } from '../../queries/useGetCreatorShopConfig';
 import ShopItemsTable from '../components/ShopItemsTable';
@@ -32,6 +34,7 @@ function ItemCatalogTabContainer({
   // as a page-level error so the catalog never renders with a misleadingly empty
   // category list. Loading stays scoped to the table's category affordances.
   const { isError: isShopConfigError } = useGetCreatorShopConfig(shopId);
+  const { warnings } = useShopAlerts({ universeId, shopId, tab: 'item-catalog' });
 
   if (isInitialError || isShopConfigError) {
     return (
@@ -60,7 +63,11 @@ function ItemCatalogTabContainer({
   }
 
   return (
-    <ShopItemsTable universeId={universeId} shopId={shopId} perFetchPageSize={perFetchPageSize} />
+    <div className='flex flex-col gap-xlarge'>
+      <FeedbackAlertGroup severity='Warning' items={warnings} />
+
+      <ShopItemsTable universeId={universeId} shopId={shopId} perFetchPageSize={perFetchPageSize} />
+    </div>
   );
 }
 

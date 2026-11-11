@@ -1,8 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useMemo, useState } from 'react';
 import type { CreatorNotificationCategory } from '@rbx/client-creator-settings/v1';
+import { useFlag } from '@rbx/flags';
+import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import { useAuthentication } from '@modules/authentication/providers';
 import { creatorSettingsClient } from '@modules/clients/creatorSettings';
+import { filterWalletGatedNotifications } from '../notifications-settings/utils/filterWalletGatedNotifications';
 import { sortNotificationsSettings } from '../notifications-settings/utils/sortNotificationsSettings';
 
 export interface TCreatorNotificationsSettingsContext {
@@ -39,15 +42,16 @@ const CreatorNotificationsSettingsProvider: FunctionComponent<React.PropsWithChi
   const [loading, setLoading] = useState<boolean>(true);
   const [failedtoLoad, setFailedToLoad] = useState<boolean>(false);
 
+  const userId = user?.id;
   const getSettings = useCallback(async () => {
-    if (stored || user?.id == null) {
+    if (stored || userId == null) {
       return;
     }
     try {
       setFailedToLoad(false);
       setLoading(true);
-      const creatorSettings = await creatorSettingsClient.getCreatorSettings(user.id.toString());
-      const sortedSettings = sortNotificationsSettings(creatorSettings.categories || []);
+      const creatorSettings = await creatorSettingsClient.getCreatorSettings(userId.toString());
+      const sortedSettings = sortNotificationsSettings(creatorSettings.categories ?? []);
       setCurrentNotificationSettings(sortedSettings);
       setStored(true);
     } catch {
@@ -56,18 +60,25 @@ const CreatorNotificationsSettingsProvider: FunctionComponent<React.PropsWithChi
     } finally {
       setLoading(false);
     }
-  }, [user?.id, stored]);
+  }, [userId, stored]);
+
+  // Wallet rows stay hidden until the flag resolves, so no edit or save happens before it is known.
+  const { ready: walletFlagReady, value: walletsEnabled } = useFlag(newCreatorWallets);
+  const visibleNotificationSettings = useMemo(
+    () => filterWalletGatedNotifications(currentNotificationSettings, walletsEnabled === true),
+    [currentNotificationSettings, walletsEnabled],
+  );
 
   const contextValue = useMemo(
     () => ({
-      notificationSettings: currentNotificationSettings,
+      notificationSettings: visibleNotificationSettings,
       notificationsSettingsContextStored: stored,
       notificationSettingsFailedToLoad: failedtoLoad,
-      notificationSettingsContextLoading: loading,
+      notificationSettingsContextLoading: loading || !walletFlagReady,
       getNotificationSettings: getSettings,
       setNotificationSettings: setCurrentNotificationSettings,
     }),
-    [currentNotificationSettings, failedtoLoad, getSettings, loading, stored],
+    [visibleNotificationSettings, failedtoLoad, getSettings, loading, stored, walletFlagReady],
   );
 
   return (

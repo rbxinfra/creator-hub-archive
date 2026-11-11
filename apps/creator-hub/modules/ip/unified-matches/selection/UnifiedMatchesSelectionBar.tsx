@@ -34,6 +34,8 @@ interface UnifiedMatchesSelectionBarProps {
   enforcementAction?: UnifiedMatchesSelectionBarAvailabilityAction;
   ignoreAction?: UnifiedMatchesSelectionBarAction;
   overflowActions?: ReactNode;
+  className?: string;
+  hasTopMargin?: boolean;
 }
 
 interface SelectionActionButtonProps {
@@ -119,6 +121,8 @@ const UnifiedMatchesSelectionBar = ({
   enforcementAction,
   ignoreAction,
   overflowActions,
+  className,
+  hasTopMargin = true,
 }: UnifiedMatchesSelectionBarProps) => {
   const translation = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -247,7 +251,8 @@ const UnifiedMatchesSelectionBar = ({
           onClose={dismissSelectionLimitFeedback}
         />
       ) : null}
-      <div className='margin-top-medium flex width-full flex-col gap-small bg-[rgb(from_var(--color-action-emphasis-background)_r_g_b/0.12)] padding-small radius-medium medium:flex-row medium:items-center'>
+      <div
+        className={`${hasTopMargin ? 'margin-top-medium' : ''} flex width-full flex-col gap-small bg-[rgb(from_var(--color-action-emphasis-background)_r_g_b/0.12)] padding-small radius-medium medium:flex-row medium:items-center ${className ?? ''}`}>
         <div className='flex [flex-wrap:wrap] items-center gap-small'>
           <span
             className='text-label-medium content-emphasis [font-variant-numeric:tabular-nums]'

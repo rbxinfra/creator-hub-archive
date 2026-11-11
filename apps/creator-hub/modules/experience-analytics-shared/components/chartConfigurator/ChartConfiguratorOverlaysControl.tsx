@@ -4,7 +4,6 @@ import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import {
   Dropdown,
-  Icon,
   Menu,
   MenuItem,
   MenuSection,
@@ -354,20 +353,8 @@ const ChartConfiguratorOverlaysControl: FC<ChartConfiguratorOverlaysControlProps
       { value: '28d', label: twentyEightDayOffsetLabel },
       { value: COMPARISON_OFFSET_CUSTOM_START_DATE, label: customStartDateLabel },
     ];
-    return items.map((item) => (
-      <MenuItem
-        key={item.value}
-        value={item.value}
-        title={item.label}
-        trailing={
-          comparisonOffsetDropdownValue === item.value ? (
-            <Icon name='icon-filled-check' size='Medium' />
-          ) : undefined
-        }
-      />
-    ));
+    return items.map((item) => <MenuItem key={item.value} value={item.value} title={item.label} />);
   }, [
-    comparisonOffsetDropdownValue,
     previousPeriodLabel,
     sevenDayOffsetLabel,
     fourteenDayOffsetLabel,
@@ -394,28 +381,15 @@ const ChartConfiguratorOverlaysControl: FC<ChartConfiguratorOverlaysControlProps
         key={BENCHMARK_DEFAULT_VALUE}
         value={BENCHMARK_DEFAULT_VALUE}
         title={defaultBenchmarkTypeLabel}
-        trailing={
-          dropdownValue === BENCHMARK_DEFAULT_VALUE ? (
-            <Icon name='icon-filled-check' size='Medium' />
-          ) : undefined
-        }
       />,
       ...availableBenchmarkTypes.map((type) => (
-        <MenuItem
-          key={type}
-          value={type}
-          title={benchmarkTypeLabels[type]}
-          trailing={
-            dropdownValue === type ? <Icon name='icon-filled-check' size='Medium' /> : undefined
-          }
-        />
+        <MenuItem key={type} value={type} title={benchmarkTypeLabels[type]} />
       )),
     ];
     return items;
   }, [
     availableBenchmarkTypes,
     defaultBenchmarkTypeLabel,
-    dropdownValue,
     genreBenchmarkTypeLabel,
     similarityBenchmarkTypeLabel,
   ]);

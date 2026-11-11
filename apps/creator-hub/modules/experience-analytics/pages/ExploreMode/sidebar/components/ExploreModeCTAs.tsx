@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Button,
@@ -322,13 +322,13 @@ const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }
   );
 
   return (
-    <div className='flex flex-row items-center shrink-0 gap-medium'>
+    <div className='flex flex-row wrap items-center shrink-0 gap-medium max-width-full'>
       {buttonActions.map((action) => (
-        // Wrap each rendered button in a keyed Fragment rather than
-        // requiring custom render closures to thread a `key` through
-        // themselves. Fragment is a no-op in the DOM so the parent's flex
-        // `gap-medium` still applies between the rendered button elements.
-        <Fragment key={action.id}>{renderInlineButton(action)}</Fragment>
+        // Keep custom text inside an element without creating another flex
+        // box, so the buttons still receive the row's gap and wrap naturally.
+        <span className='[display:contents]' key={action.id}>
+          {renderInlineButton(action)}
+        </span>
       ))}
       {menuActions.length > 0 && (
         <>
@@ -360,30 +360,32 @@ const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }
               </Menu>
             </PopoverContent>
           </Popover>
-          {activeMenuFeedbackLabel !== null && menuFeedbackAnchorRect !== null
-            ? createPortal(
-                <output
-                  aria-live='polite'
-                  style={{
-                    position: 'fixed',
-                    left: menuFeedbackAnchorRect.left + menuFeedbackAnchorRect.width / 2,
-                    // Anchor the chip's bottom edge above the ⋯ trigger. Using
-                    // translateY(-100%) on the chip fails on first paint because
-                    // % resolves against the chip's own box—often 0h before text
-                    // metrics—and the bubble then stacks on top of the button.
-                    bottom:
-                      window.innerHeight -
-                      menuFeedbackAnchorRect.top +
-                      MENU_FEEDBACK_VIEWPORT_GAP_PX,
-                    transform: 'translateX(-50%)',
-                    zIndex: MENU_FEEDBACK_Z_INDEX,
-                  }}
-                  className='pointer-events-none min-width-max text-no-wrap radius-small bg-inverse-surface-0 padding-y-xsmall padding-x-small text-caption-medium content-inverse-default'>
-                  {activeMenuFeedbackLabel}
-                </output>,
-                document.body,
-              )
-            : null}
+          <span className='[display:contents]'>
+            {activeMenuFeedbackLabel !== null && menuFeedbackAnchorRect !== null
+              ? createPortal(
+                  <output
+                    aria-live='polite'
+                    style={{
+                      position: 'fixed',
+                      left: menuFeedbackAnchorRect.left + menuFeedbackAnchorRect.width / 2,
+                      // Anchor the chip's bottom edge above the ⋯ trigger. Using
+                      // translateY(-100%) on the chip fails on first paint because
+                      // % resolves against the chip's own box—often 0h before text
+                      // metrics—and the bubble then stacks on top of the button.
+                      bottom:
+                        window.innerHeight -
+                        menuFeedbackAnchorRect.top +
+                        MENU_FEEDBACK_VIEWPORT_GAP_PX,
+                      transform: 'translateX(-50%)',
+                      zIndex: MENU_FEEDBACK_Z_INDEX,
+                    }}
+                    className='pointer-events-none min-width-max text-no-wrap radius-small bg-inverse-surface-0 padding-y-xsmall padding-x-small text-caption-medium content-inverse-default'>
+                    {activeMenuFeedbackLabel}
+                  </output>,
+                  document.body,
+                )
+              : null}
+          </span>
         </>
       )}
     </div>

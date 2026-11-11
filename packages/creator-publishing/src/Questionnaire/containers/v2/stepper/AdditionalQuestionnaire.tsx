@@ -7,6 +7,8 @@ import PageLoading from '../../../components/shared/PageLoading';
 import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../../../constants/questionnaireConstants';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import { QuestionnaireTelemetryProvider } from '../../../contexts/QuestionnaireTelemetryContext';
+import useFailedSaveRetry from '../../../hooks/useFailedSaveRetry';
+import useLoadFailure from '../../../hooks/useLoadFailure';
 import useQuestionnaireTelemetry from '../../../hooks/useQuestionnaireTelemetry';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
 import useStepAnswerSave from '../../../hooks/useStepAnswerSave';
@@ -20,6 +22,7 @@ import {
   useAdditionalQuestionnaireAnswers,
   useSubmitAnswersV2,
 } from '../../../utils/queries';
+import { readUnsavedAnswers, storeUnsavedAnswers } from '../../../utils/unsavedAnswersStorage';
 import QuestionnaireStepFooter from './QuestionnaireStepFooter';
 import type { TQuestionnaireStepperLayout } from './questionnaireStepperLayout';
 import StepActionBarPortal from './StepActionBarPortal';
@@ -44,6 +47,8 @@ interface AdditionalQuestionnaireProps {
 }
 
 const noop = () => {};
+// Fails offline rather than pausing, so the footer can say so; Studio's client already does.
+const EMBEDDED_MUTATION_OPTIONS = { networkMode: 'always' } as const;
 
 // The questionnaire is unavailable (409) until the main submission registers, so retry briefly.
 const UNAVAILABLE_RETRY_DELAY_MS = 1000;
@@ -103,8 +108,19 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
 
   const [unavailableRetryCount, setUnavailableRetryCount] = useState(0);
   const isUnavailable = questionnaireData === null && !isQuestionnaireFetching;
+  // Show a failure rather than a blank form that would autosave over the draft.
+  const hasQuestionnaireLoadFailure = useLoadFailure(
+    isQuestionnaireError || (isUnavailable && unavailableRetryCount >= UNAVAILABLE_MAX_RETRIES),
+    !!questionnaireData,
+  );
+  const hasAnswersLoadFailure = useLoadFailure(isSavedAnswersError, savedAnswersData !== undefined);
   useEffect(() => {
-    if (!isEmbedded || !isUnavailable || unavailableRetryCount >= UNAVAILABLE_MAX_RETRIES) {
+    if (
+      !isEmbedded ||
+      !isUnavailable ||
+      unavailableRetryCount >= UNAVAILABLE_MAX_RETRIES ||
+      hasQuestionnaireLoadFailure
+    ) {
       return undefined;
     }
     const timeoutId = window.setTimeout(() => {
@@ -112,27 +128,33 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
       void refetchQuestionnaire();
     }, UNAVAILABLE_RETRY_DELAY_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [isEmbedded, isUnavailable, refetchQuestionnaire, unavailableRetryCount]);
+  }, [
+    hasQuestionnaireLoadFailure,
+    isEmbedded,
+    isUnavailable,
+    refetchQuestionnaire,
+    unavailableRetryCount,
+  ]);
 
-  const { handleSave, isAutosaving, saveStatus, setSaveStatus } = useStepAnswerSave({
+  const mutationOptions = isEmbedded ? EMBEDDED_MUTATION_OPTIONS : undefined;
+  const {
+    handleSave,
+    isAutosaving,
+    saveStatus,
+    setSaveStatus,
+    serverAnswersRef,
+    unsavedAnswersKey,
+    isUnsavedAnswersKeyPending,
+  } = useStepAnswerSave({
     universeId,
     questionnaireId: additionalQuestionnaireId,
     pendingAnswers,
     isEmbedded,
     onBusyChange,
+    mutationOptions,
   });
   const isSaving = isAutosaving || isSubmitting;
-  const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId);
-
-  useEffect(() => {
-    if (saveStatus !== null) {
-      return;
-    }
-    if (savedAnswersData) {
-      // oxlint-disable-next-line react/set-state-in-effect -- initializing editable answers from the server response
-      setPendingAnswers(savedAnswersData);
-    }
-  }, [savedAnswersData, saveStatus]);
+  const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId, mutationOptions);
 
   const setAnswers = useCallback(
     (questionId: string, answers: ValidatedAnswer[]) => {
@@ -145,6 +167,44 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     },
     [errors, setSaveStatus],
   );
+
+  const { footerSaveStatus, retrySave } = useFailedSaveRetry(saveStatus, isSaving, handleSave);
+
+  useEffect(() => {
+    if (saveStatus !== null || !savedAnswersData) {
+      return;
+    }
+    // Embedded waits for the mount's refetch, so stale cached answers can't misjudge a kept copy,
+    // and for the questionnaire and creator, whose ids key it.
+    if (
+      isEmbedded &&
+      (isSavedAnswersFetching || !additionalQuestionnaireId || isUnsavedAnswersKeyPending)
+    ) {
+      return;
+    }
+    serverAnswersRef.current = savedAnswersData;
+    const unsavedAnswers =
+      isEmbedded && unsavedAnswersKey
+        ? readUnsavedAnswers(unsavedAnswersKey, savedAnswersData)
+        : null;
+    // oxlint-disable-next-line react/set-state-in-effect -- initializing editable answers from the server response
+    setPendingAnswers(unsavedAnswers ?? savedAnswersData);
+    if (unsavedAnswers) {
+      setSaveStatus('unsaved');
+      void handleSave(unsavedAnswers);
+    }
+  }, [
+    additionalQuestionnaireId,
+    handleSave,
+    isEmbedded,
+    isSavedAnswersFetching,
+    isUnsavedAnswersKeyPending,
+    saveStatus,
+    savedAnswersData,
+    serverAnswersRef,
+    setSaveStatus,
+    unsavedAnswersKey,
+  ]);
 
   const handleSubmit = useCallback(async () => {
     if (!additionalQuestionnaireId) {
@@ -164,6 +224,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
       });
 
       if (response.isValid === false) {
+        telemetry.onStepSubmitted?.('validation_failed');
         const failedQuestionIds = (response.failures ?? [])
           .map((f) => f.questionId)
           .filter((id): id is string => !!id);
@@ -176,8 +237,13 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
         return;
       }
 
+      telemetry.onStepSubmitted?.('succeeded');
+      if (isEmbedded && unsavedAnswersKey) {
+        storeUnsavedAnswers(unsavedAnswersKey, null);
+      }
       onComplete(additionalQuestionnaireId);
     } catch (e) {
+      telemetry.onStepSubmitted?.('error');
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       setIsSubmitting(false);
@@ -188,6 +254,9 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
     showToastUserError,
     submitAnswers,
     pendingAnswers,
+    telemetry,
+    isEmbedded,
+    unsavedAnswersKey,
     onComplete,
     onBusyChange,
     questionnaireData,
@@ -215,23 +284,19 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   const totalSectionsCount = questionnaireData?.sections.length ?? 0;
 
   const handleRetryLoad = useCallback(() => {
-    setUnavailableRetryCount(0);
     if (!questionnaireData) {
       void refetchQuestionnaire();
     }
-    if (isSavedAnswersError) {
+    if (hasAnswersLoadFailure) {
       void refetchSavedAnswers();
     }
-  }, [isSavedAnswersError, questionnaireData, refetchQuestionnaire, refetchSavedAnswers]);
+  }, [hasAnswersLoadFailure, questionnaireData, refetchQuestionnaire, refetchSavedAnswers]);
 
   const isWaitingForSavedAnswers =
-    isSavedAnswersLoading || (saveStatus === null && isSavedAnswersFetching);
+    isSavedAnswersLoading ||
+    (saveStatus === null && (isSavedAnswersFetching || isUnsavedAnswersKeyPending));
   const isLoadingStep = isQuestionnaireLoading || isWaitingForSavedAnswers || !questionnaireData;
-  // Show a failure rather than a blank form that would autosave over the draft.
-  const hasLoadFailure =
-    (isQuestionnaireError && !questionnaireData) ||
-    (isUnavailable && unavailableRetryCount >= UNAVAILABLE_MAX_RETRIES) ||
-    (isSavedAnswersError && savedAnswersData === undefined);
+  const hasLoadFailure = hasQuestionnaireLoadFailure || hasAnswersLoadFailure;
   const isContentShown = !isLoadingStep && !(isEmbedded && hasLoadFailure);
   useEffect(() => {
     if (isContentShown) {
@@ -242,10 +307,13 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   if (isEmbedded && (hasLoadFailure || isLoadingStep)) {
     return (
       <StepLoadFallback
-        isLoading={!hasLoadFailure || isQuestionnaireFetching || isSavedAnswersFetching}
+        hasFailed={hasLoadFailure}
+        isRetrying={isQuestionnaireFetching || isSavedAnswersFetching}
+        failureReason={hasQuestionnaireLoadFailure ? 'questionnaireLoad' : 'answersLoad'}
         onRetry={handleRetryLoad}
-        onBack={onBack}
         onCancel={onCancel}
+        failureFooter={{ saveStatus: 'saved' }}
+        loadingFooter={{ onBack }}
         actionBarContainer={actionBarContainer}
       />
     );
@@ -271,6 +339,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
           onExpandedSectionChange={onActiveSectionChange}
           violatedSectionIds={violatedSectionIds}
           hideSectionsCompleted={isEmbedded}
+          isEmbedded={isEmbedded}
         />
       </QuestionnaireTelemetryProvider>
       <StepActionBarPortal container={actionBarContainer}>
@@ -281,7 +350,8 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
             // Leaving mid-save would let a revisit load stale answers and save alongside this step.
             isBackDisabled={isAutosaving}
             progress={{ completed: completedSectionsCount, total: totalSectionsCount }}
-            saveStatus={isSaving ? 'saving' : saveStatus}
+            saveStatus={footerSaveStatus}
+            onRetrySave={retrySave}
             primaryAction={{
               label: translate('Button.Continue'),
               onClick: handleSubmit,

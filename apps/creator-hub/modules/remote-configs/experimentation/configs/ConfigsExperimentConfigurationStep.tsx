@@ -36,12 +36,16 @@ import useConfigNumberValidator from '../../hooks/useConfigNumberValidator';
 import useConfigStringValidator from '../../hooks/useConfigStringValidator';
 import { ValidationError, type ValidationResult } from '../../hooks/validatorTypes';
 import { configEntryHasConditionValues } from '../../utils/configConditionValueExpansion';
+import { configurationStepRules, evaluateBannerRules } from '../banners/bannerRules';
+import BannerStack from '../banners/BannerStack';
 import useLatestChosenConfigPublishedEntryForExperiment from '../hooks/useLatestChosenConfigPublishedEntryForExperiment';
 import type { ConfigurationStepFormDataInExperience } from '../types/FormData';
+import { getConfigReadStatus } from '../utils/experimentEnrollmentWarning';
 import useConfigKeyInfiniteSelect from './ConfigKeyInfiniteSelect';
 import JSONEditorDialog from './JSONEditorDialog';
 
 const MAX_VARIANTS_ALLOWED = 5;
+const emptyBannerContext = {};
 
 const useStyles = makeStyles()((theme) => ({
   variantContainer: {
@@ -327,10 +331,24 @@ const ConfigsExperimentConfigurationStep = () => {
   );
 
   const chosenConfig = useWatch({ control, name: 'chosenConfig' });
-  const { publishedEntry: chosenPublishedEntry, formValue: chosenConfigValue } =
-    useLatestChosenConfigPublishedEntryForExperiment({
-      chosenConfigKey: chosenConfig?.key,
-    });
+  const {
+    publishedEntry: chosenPublishedEntry,
+    formValue: chosenConfigValue,
+    configEntryDetail,
+    isLoading: isChosenConfigLoading,
+    isError: isChosenConfigError,
+  } = useLatestChosenConfigPublishedEntryForExperiment({
+    chosenConfigKey: chosenConfig?.key,
+  });
+  // A non-blocking warning (J) when the chosen config has never been read, or not recently.
+  const configRead =
+    chosenConfig && !isChosenConfigLoading && !isChosenConfigError
+      ? getConfigReadStatus(configEntryDetail)
+      : 'unknown';
+  const configBanners = useMemo(
+    () => evaluateBannerRules(configurationStepRules, { configRead }),
+    [configRead],
+  );
   const baselineHasConditionValues =
     isTargetingConfigsEnabled && configEntryHasConditionValues(chosenPublishedEntry);
   const multipleValuesLabel = tPendingTranslation(
@@ -734,7 +752,7 @@ const ConfigsExperimentConfigurationStep = () => {
               error: !!error,
               helperText: error ? (
                 <>
-                  {error?.message}. {createAConfigKeyHelperText}
+                  <span>{`${error.message ?? ''}.`}</span> <span>{createAConfigKeyHelperText}</span>
                 </>
               ) : (
                 createAConfigKeyHelperText
@@ -743,7 +761,13 @@ const ConfigsExperimentConfigurationStep = () => {
             })
           }
         />
+        <BannerStack
+          banners={configBanners}
+          context={emptyBannerContext}
+          className='margin-top-small'
+        />
       </Grid>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- variantsForm is a memoized element or null, never text */}
       {variantsForm}
     </>
   );

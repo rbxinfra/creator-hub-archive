@@ -16,9 +16,8 @@
 }
 
 /*
- * Dashboard owns horizontal rhythm via gap above. Zero legacy
- * foundationControlBarSelector / foundationControlBarFilter margins
- * (0 8px 16px 0) so they do not stack on gap-medium.
+ * Dashboard owns horizontal rhythm via gap above. Zero per-control margins
+ * (control-bar controls no longer carry any) so nothing stacks on gap-medium.
  */
 .dashboardControlBar :global(.MuiGrid-item) > * {
   margin: 0;

@@ -28,6 +28,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate, formatTime } from '@modules/miscellaneous/utils/dateUtils';
+import { PageSizes } from '../../constants/pagination';
 import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
 import useTransactionThumbnails from '../../hooks/useTransactionThumbnails';
 import useWalletTransactionLabels from '../../hooks/useWalletTransactionLabels';
@@ -52,7 +53,6 @@ const StatusVariants: Record<FiatTransactionStatus, TStatusBadgeVariant> = {
   [FiatTransactionStatus.Unknown]: 'Standard',
 };
 
-const PageSizes = [10, 25, 50] as const;
 const HeaderCellClass = '!padding-y-[var(--size-300)] !padding-x-[var(--size-500)]';
 const BodyCellClass = '!padding-[var(--size-500)]';
 

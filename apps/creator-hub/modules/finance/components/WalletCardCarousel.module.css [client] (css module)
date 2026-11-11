@@ -1,8 +1,8 @@
 __turbopack_context__.v({
-  "card": "WalletCardCarousel-module__sAq6xW__card",
-  "container": "WalletCardCarousel-module__sAq6xW__container",
-  "row": "WalletCardCarousel-module__sAq6xW__row",
-  "scrollButton": "WalletCardCarousel-module__sAq6xW__scrollButton",
-  "scrollButtonLeft": "WalletCardCarousel-module__sAq6xW__scrollButtonLeft",
-  "scrollButtonRight": "WalletCardCarousel-module__sAq6xW__scrollButtonRight",
+  "card": "sAq6xW_card",
+  "container": "sAq6xW_container",
+  "row": "sAq6xW_row",
+  "scrollButton": "sAq6xW_scrollButton",
+  "scrollButtonLeft": "sAq6xW_scrollButtonLeft",
+  "scrollButtonRight": "sAq6xW_scrollButtonRight",
 });

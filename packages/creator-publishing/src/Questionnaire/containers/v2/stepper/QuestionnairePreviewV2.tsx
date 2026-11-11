@@ -22,8 +22,10 @@ import {
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
 import { usePublishQuestionnaires, usePreviewMultiQuestionnaireV2 } from '../../../utils/queries';
+import type { QuestionnaireStepFailureReason } from '../../../utils/questionnaireEvents';
 import {
-  fetchQuestionnairePublishStatusIds,
+  fetchQuestionnairePublishStatusSnapshot,
+  type TQuestionnairePublishStatusSnapshot,
   waitForQuestionnairePublishStatus,
 } from '../../../utils/questionnairePublishStatus';
 import EmbeddedPreviewContent from './EmbeddedPreviewContent';
@@ -51,10 +53,11 @@ interface QuestionnairePreviewV2Props {
   /** Called after a successful publish; the publish button stays loading until it settles. */
   onPublish: () => void | Promise<void>;
   onBack: () => void;
+  /** `Embedded` exits with it only from failures; Preview's own Cancel calls `onBack`, per Figma. */
   onCancel: () => void;
   actionBarContainer?: HTMLElement | null;
   isOverEighteenQuestionnaire: boolean;
-  /** `Embedded` waits for the submission to register before `onPublish` and locks exits meanwhile. */
+  /** Publishing waits for the submission to register before `onPublish`; `Embedded` locks exits. */
   layout?: TQuestionnaireStepperLayout;
   /** Reports whether publishing is in flight. */
   onBusyChange?: (isBusy: boolean) => void;
@@ -115,17 +118,24 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
     isError: isPreviewError,
     isSuccess: isPreviewSuccess,
   } = usePreviewMultiQuestionnaireV2(universeId);
+  // A retry resets the mutation, so this keeps the failure up until a preview loads.
+  const [hasPreviewFailed, setHasPreviewFailed] = useState(false);
 
   const requestPreview = useCallback(() => {
     previewMultiQuestionnaire({
       questionnaireIds: [mainQuestionnaireId, additionalQuestionnaireId],
       localeCode: locale,
-    }).catch(() => {
-      // The embedded failure view already reports the error and offers a retry.
-      if (!isEmbedded) {
-        showUnexpectedError();
-      }
-    });
+    }).then(
+      () => setHasPreviewFailed(false),
+      () => {
+        // The embedded failure view already reports the error and offers a retry.
+        if (isEmbedded) {
+          setHasPreviewFailed(true);
+        } else {
+          showUnexpectedError();
+        }
+      },
+    );
   }, [
     additionalQuestionnaireId,
     isEmbedded,
@@ -152,56 +162,94 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   const { mutateAsync: publishQuestionnaires, isPending: isPublishing } =
     usePublishQuestionnaires(universeId);
   const [isFinishing, setIsFinishing] = useState(false);
+  // Embedded shows a failed submit in place of the preview, until a retry succeeds.
+  const [submitFailureReason, setSubmitFailureReason] =
+    useState<QuestionnaireStepFailureReason | null>(null);
+  const isFinishingRef = useRef(false);
   // Retries never republish a successful publish or re-poll a confirmed one; they call `onPublish`.
   const hasPublishedRef = useRef(false);
   const hasConfirmedRef = useRef(false);
-  const existingStatusIdsRef = useRef<ReadonlySet<number>>(new Set());
+  const existingStatusesRef = useRef<TQuestionnairePublishStatusSnapshot | null>(null);
 
-  const handlePublish = async () => {
+  const showSubmitFailure = useCallback(
+    (reason: QuestionnaireStepFailureReason) => {
+      if (!isEmbedded) {
+        showUnexpectedError();
+      } else {
+        setSubmitFailureReason(reason);
+      }
+    },
+    [isEmbedded, showUnexpectedError],
+  );
+
+  const handlePublish = useCallback(async () => {
+    // The embedded retry stays enabled while it loads, so ignore repeat clicks.
+    if (isFinishingRef.current) {
+      return;
+    }
     if (!mainQuestionnaireId || !additionalQuestionnaireId) {
-      showUnexpectedError();
+      showSubmitFailure('publish');
       return;
     }
 
+    isFinishingRef.current = true;
     setIsFinishing(true);
     onBusyChange?.(true);
+    let failureReason: QuestionnaireStepFailureReason = 'publish';
     try {
       if (!hasPublishedRef.current) {
-        if (isEmbedded) {
-          existingStatusIdsRef.current = await fetchQuestionnairePublishStatusIds(
-            queryClient,
-            universeId,
-          );
-        }
+        existingStatusesRef.current = await fetchQuestionnairePublishStatusSnapshot(
+          queryClient,
+          universeId,
+        ).catch(() => null);
         await publishQuestionnaires({
           mainQuestionnaireId,
           additionalQuestionnaireId,
         });
         hasPublishedRef.current = true;
       }
-      if (isEmbedded && !hasConfirmedRef.current) {
+      // Without a linked review the service writes the status after the publish returns, and the
+      // status list only polls while its latest status is pending. Without the statuses before the
+      // publish, the new one can't be told apart, so this hands off without waiting.
+      if (!hasConfirmedRef.current && existingStatusesRef.current) {
+        failureReason = 'publishStatus';
         const outcome = await waitForQuestionnairePublishStatus(queryClient, {
           universeId,
-          mainQuestionnaireId,
           additionalQuestionnaireId,
-          existingStatusIds: existingStatusIdsRef.current,
+          existingStatuses: existingStatusesRef.current,
+          match: 'newRowOnly',
         });
         if (outcome === 'failed') {
           hasPublishedRef.current = false;
-          showUnexpectedError();
+          showSubmitFailure(failureReason);
           return;
         }
         // A timeout means the status list is slow, not that the successful publish failed.
         hasConfirmedRef.current = true;
       }
+      failureReason = 'hostSubmit';
       await onPublish();
+      setSubmitFailureReason(null);
     } catch {
-      showUnexpectedError();
+      showSubmitFailure(failureReason);
     } finally {
+      isFinishingRef.current = false;
       onBusyChange?.(false);
       setIsFinishing(false);
     }
-  };
+  }, [
+    additionalQuestionnaireId,
+    mainQuestionnaireId,
+    onBusyChange,
+    onPublish,
+    publishQuestionnaires,
+    queryClient,
+    showSubmitFailure,
+    universeId,
+  ]);
+  const submit = useCallback(() => {
+    void handlePublish();
+  }, [handlePublish]);
   const isSubmitting = isPublishing || isFinishing;
   const isSubmitDisabled = isSubmitting || !!preview?.disableSubmitButton;
 
@@ -212,19 +260,6 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   }, [isPreviewSuccess, onContentShown]);
 
   if (isEmbedded) {
-    // Covers the idle render before the request starts, as well as loading and failure.
-    if (!preview) {
-      return (
-        <StepLoadFallback
-          isLoading={!isPreviewError || isPreviewPending}
-          onRetry={requestPreview}
-          onBack={onBack}
-          onCancel={onCancel}
-          actionBarContainer={actionBarContainer}
-        />
-      );
-    }
-
     // Mirrors V1: a host that verifies age next continues to it, and `Submit` only saves the rating.
     let submitLabel = translate('Button.Continue');
     let disclaimer: string | undefined;
@@ -238,6 +273,49 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
       );
     }
 
+    if (submitFailureReason !== null) {
+      return (
+        <StepLoadFallback
+          hasFailed
+          isRetrying={isSubmitting}
+          failureReason={submitFailureReason}
+          onRetry={submit}
+          onCancel={onCancel}
+          failureTitle={
+            // The questionnaire was sent; only the host's next step failed.
+            submitFailureReason === 'hostSubmit'
+              ? translateWithNamespace(TranslationNamespace.Error, 'Heading.GenericError')
+              : translate('Heading.QuestionnaireSendFailed')
+          }
+          failureDescription={translate('Description.AnswersSaved')}
+          retryLabel={translateWithNamespace(TranslationNamespace.Error, 'Action.FailedToLoadPage')}
+          failureFooter={{ onBack, saveStatus: 'saved', isExitDisabled: isSubmitting }}
+          actionBarContainer={actionBarContainer}
+        />
+      );
+    }
+
+    // Covers the idle render before the request starts, as well as loading and failure.
+    if (!preview) {
+      return (
+        <StepLoadFallback
+          hasFailed={hasPreviewFailed}
+          isRetrying={isPreviewPending}
+          failureReason='previewLoad'
+          onRetry={requestPreview}
+          onCancel={onCancel}
+          failureTitle={translate('Heading.PreviewFailedToLoad')}
+          failureDescription={translate('Description.RefreshToPublish')}
+          failureFooter={{ onBack, saveStatus: 'saved' }}
+          skeleton={
+            <EmbeddedPreviewContent isOverEighteenQuestionnaire={isOverEighteenQuestionnaire} />
+          }
+          loadingFooter={{ onCancel: onBack, cancelVariant: 'Button' }}
+          actionBarContainer={actionBarContainer}
+        />
+      );
+    }
+
     return (
       <>
         <EmbeddedPreviewContent
@@ -246,15 +324,13 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
         />
         <StepActionBarPortal container={actionBarContainer}>
           <QuestionnaireStepFooter
-            onCancel={onCancel}
+            onCancel={onBack}
             cancelVariant='Button'
             description={disclaimer}
             isExitDisabled={isSubmitting}
             primaryAction={{
               label: submitLabel,
-              onClick: () => {
-                void handlePublish();
-              },
+              onClick: submit,
               isDisabled: isSubmitDisabled,
               isLoading: isSubmitting,
             }}

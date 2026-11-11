@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import {
-  EarningsSource,
   FiatMovementType,
   FiatTransactionItemType,
   FiatTransactionStatus,
@@ -52,9 +51,9 @@ const useWalletTransactionLabels = () => {
         translationKey('Type.RobuxPurchase', TranslationNamespace.Wallet),
       ),
       [FiatMovementType.AdPurchase]: tPendingTranslation(
-        'Ads purchase',
-        'Wallet transaction type for buying ads with wallet funds',
-        translationKey('Type.AdsPurchase', TranslationNamespace.Wallet),
+        'Ad spend',
+        'Advertising spend transaction type',
+        translationKey('Type.AdSpend', TranslationNamespace.Wallet),
       ),
       [FiatMovementType.Unknown]: tPendingTranslation(
         'Unknown',
@@ -96,32 +95,6 @@ const useWalletTransactionLabels = () => {
     [tPendingTranslation],
   );
 
-  const earningsLabels = useMemo<Record<EarningsSource, string>>(
-    () => ({
-      [EarningsSource.ItemSale]: tPendingTranslation(
-        'Item sale',
-        'Item sale earnings source',
-        translationKey('Earning.ItemSale', TranslationNamespace.Wallet),
-      ),
-      [EarningsSource.GroupPayment]: tPendingTranslation(
-        'Group payment',
-        'Group payment earnings source',
-        translationKey('Earning.GroupPayment', TranslationNamespace.Wallet),
-      ),
-      [EarningsSource.CreatorEarning]: tPendingTranslation(
-        'Creator earning',
-        'Creator earnings source',
-        translationKey('Earning.CreatorEarning', TranslationNamespace.Wallet),
-      ),
-      [EarningsSource.Other]: tPendingTranslation(
-        'Other',
-        'Other wallet earnings source',
-        translationKey('Earning.Other', TranslationNamespace.Wallet),
-      ),
-    }),
-    [tPendingTranslation],
-  );
-
   const movementLabel = useCallback(
     (movement: FiatMovementType): string => movementLabels[movement],
     [movementLabels],
@@ -150,11 +123,6 @@ const useWalletTransactionLabels = () => {
     [statusLabels],
   );
 
-  const earningsLabel = useCallback(
-    (source: EarningsSource): string => earningsLabels[source],
-    [earningsLabels],
-  );
-
   const relatedRobuxLabel = useCallback(
     (count: number): string =>
       count === 1
@@ -172,7 +140,7 @@ const useWalletTransactionLabels = () => {
     [tPendingTranslation],
   );
 
-  return { movementLabel, transactionTypeLabel, statusLabel, earningsLabel, relatedRobuxLabel };
+  return { movementLabel, transactionTypeLabel, statusLabel, relatedRobuxLabel };
 };
 
 export default useWalletTransactionLabels;

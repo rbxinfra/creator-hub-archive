@@ -75,7 +75,13 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
   const agreementDetailsRequest = useGetCreatorAgreementDetails({
     agreementId: agreement.id ?? undefined,
   });
-  const usesUniverseTarget = licenseUsesUniverseAgreementTarget(agreement.license?.licenseType);
+  const isInternalLicense = agreement.license?.licenseType === LicenseType.InternalLicense;
+  const isAvatarItemAgreement =
+    agreement.license?.licenseType === LicenseType.MarketplaceSale || isInternalLicense;
+  const usesUniverseTarget = licenseUsesUniverseAgreementTarget(
+    agreement.license?.licenseType,
+    agreement.agreementTargets?.[0]?.contentType,
+  );
   const universeId =
     usesUniverseTarget && agreement.agreementTargets
       ? Number(agreement.agreementTargets?.[0]?.contentId)
@@ -90,9 +96,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
   const agreementTarget = agreement.agreementTargets?.[0];
   const agreementTargetOwnerType = getAgreementTargetOwnerType(agreementTarget?.contentType);
   const shouldResolveMarketplaceCreator =
-    agreement.license?.licenseType === LicenseType.MarketplaceSale &&
-    agreementTargetOwnerType !== undefined &&
-    !!agreementTarget?.contentId;
+    isAvatarItemAgreement && agreementTargetOwnerType !== undefined && !!agreementTarget?.contentId;
   const marketplaceCreatorRequest = useGetAccountOwnerCreator({
     ownerId: agreementTarget?.contentId ?? undefined,
     ownerType: agreementTargetOwnerType,
@@ -184,7 +188,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
       : undefined;
 
   if (
-    listing.thumbnailAssetIds?.[0] === undefined ||
+    (!isInternalLicense && listing.thumbnailAssetIds?.[0] === undefined) ||
     (usesUniverseTarget && (universe?.id === undefined || universe.name === undefined))
   ) {
     return (
@@ -196,7 +200,8 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
     );
   }
 
-  const thumbnailAssetId = listing.thumbnailAssetIds[0];
+  const thumbnailAssetId = listing.thumbnailAssetIds?.[0];
+  const licenseName = license.name ?? '';
   const agreementDetailsHref =
     agreement.id === null || agreement.id === undefined
       ? undefined
@@ -217,7 +222,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
             creatorName={universe.creator?.name ?? ''}
             creatorType={normalizeCreatorType(universe.creator?.type)}
           />
-        ) : agreement.license?.licenseType === LicenseType.MarketplaceSale ? (
+        ) : isAvatarItemAgreement ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
             creatorName={marketplaceCreatorRequest.data?.creatorName}
@@ -232,7 +237,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
       </TableCell>
       <TableCell className='relative'>
         {agreementLink()}
-        <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
+        <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={licenseName} />
       </TableCell>
       <TableCell className='relative'>
         {agreementLink()}

@@ -2,7 +2,6 @@ import {
   EntityReferenceType,
   SortDirection,
   TransactionSortField,
-  WalletPayoutStatus,
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   AmountMagnitudeRange,
@@ -10,7 +9,6 @@ import type {
   FiatTransactionQuery,
   TransactionSort,
   VirtualTransactionQuery,
-  WalletPayoutFilter,
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   AmountRange,
@@ -19,6 +17,15 @@ import type {
   WalletFilterState,
 } from '../types';
 import { compareDecimalMagnitudes } from './transactionFilters';
+
+const AllTimeYears = 10;
+
+export const getAllTimeStart = (now: Date = new Date()): Date => {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  start.setFullYear(start.getFullYear() - AllTimeYears);
+  return start;
+};
 
 const startOfNextDay = (date: Date): Date => {
   const result = new Date(date);
@@ -29,20 +36,19 @@ const startOfNextDay = (date: Date): Date => {
 
 const validatedDates = (
   dateRange: TransactionDateRange,
+  now: Date,
 ): Pick<NonNullable<FiatTransactionQuery['filter']>, 'startUtc' | 'endUtc'> => {
-  const { start, end } = dateRange;
-  if (
-    (start !== null && Number.isNaN(start.getTime())) ||
-    (end !== null && Number.isNaN(end.getTime()))
-  ) {
+  const { end } = dateRange;
+  const start = dateRange.start ?? getAllTimeStart(end ?? now);
+  if (Number.isNaN(start.getTime()) || (end !== null && Number.isNaN(end.getTime()))) {
     throw new TypeError('Transaction date ranges must contain valid dates');
   }
   const exclusiveEnd = end === null ? undefined : startOfNextDay(end);
-  if (start !== null && exclusiveEnd !== undefined && start >= exclusiveEnd) {
+  if (exclusiveEnd !== undefined && start >= exclusiveEnd) {
     throw new RangeError('Transaction date range start must not be after its end');
   }
   return {
-    ...(start === null ? {} : { startUtc: new Date(start) }),
+    startUtc: new Date(start),
     ...(exclusiveEnd === undefined ? {} : { endUtc: exclusiveEnd }),
   };
 };
@@ -111,23 +117,6 @@ const serializeRanges = (
       }));
 };
 
-const serializeWalletPayout = (filters: WalletFilterState): WalletPayoutFilter | undefined => {
-  switch (filters.payoutStatus) {
-    case 'paidToWallet':
-      return {
-        status: WalletPayoutStatus.Paid,
-        ...(filters.payoutWalletTransactionIds.length === 0
-          ? {}
-          : { walletTransactionIds: filters.payoutWalletTransactionIds }),
-      };
-    case 'unpaid':
-      return { status: WalletPayoutStatus.Awaiting };
-    case 'all':
-    default:
-      return undefined;
-  }
-};
-
 const serializeSort = (sortOrder: TransactionSortOrder): TransactionSort => ({
   field: sortOrder.startsWith('amount')
     ? TransactionSortField.Amount
@@ -139,18 +128,17 @@ const commonFilter = (
   filters: WalletFilterState,
   dateRange: TransactionDateRange,
   ranges: readonly AmountRange[],
+  now: Date,
 ) => {
-  const sources = serializeSources(filters);
   const amountMagnitudeRanges = serializeRanges(filters, ranges);
   return {
-    ...validatedDates(dateRange),
-    ...(filters.transactionIds.length === 0 ? {} : { transactionIds: filters.transactionIds }),
-    ...(sources === undefined ? {} : { sources }),
+    ...validatedDates(dateRange, now),
     ...(amountMagnitudeRanges === undefined ? {} : { amountMagnitudeRanges }),
   };
 };
 
 // THA rejects fiat continuations without an explicit endUtc, so an open-ended range pins "now" once per query.
+// THA also defaults a missing startUtc to 30 days before endUtc, so an open start pins the All Time start.
 export const buildFiatTransactionQuery = (
   filters: WalletFilterState,
   dateRange: TransactionDateRange,
@@ -160,16 +148,18 @@ export const buildFiatTransactionQuery = (
 ): FiatTransactionQuery => ({
   filter: {
     endUtc: now,
-    ...commonFilter(filters, dateRange, ranges),
+    ...commonFilter(filters, dateRange, ranges, now),
+    ...(filters.transactionIds.length === 0 ? {} : { transactionIds: filters.transactionIds }),
     currency: 'USD',
     ...(filters.fiatStatuses.length === 0 ? {} : { statuses: filters.fiatStatuses }),
   },
   ...(filters.fiatMovementTypes.length === 0 ? {} : { movementTypes: filters.fiatMovementTypes }),
-  ...(filters.earningsSources.length === 0 ? {} : { earningsSources: filters.earningsSources }),
   sort: serializeSort(sortOrder),
 });
 
 // THA rejects virtual exports without an explicit endUtc, so an open-ended range pins "now" once per query.
+// THA rejects transactionIds on virtual search and export, so they are never sent.
+// THA also defaults a missing startUtc to 30 days before endUtc, so an open start pins the All Time start.
 export const buildVirtualTransactionQuery = (
   filters: WalletFilterState,
   dateRange: TransactionDateRange,
@@ -177,14 +167,14 @@ export const buildVirtualTransactionQuery = (
   ranges: readonly AmountRange[],
   now: Date = new Date(),
 ): VirtualTransactionQuery => {
-  const walletPayout = serializeWalletPayout(filters);
+  const sources = serializeSources(filters);
   return {
     filter: {
       endUtc: now,
-      ...commonFilter(filters, dateRange, ranges),
+      ...commonFilter(filters, dateRange, ranges, now),
+      ...(sources === undefined ? {} : { sources }),
       currency: 'Robux',
       ...(filters.virtualStatuses.length === 0 ? {} : { statuses: filters.virtualStatuses }),
-      ...(walletPayout === undefined ? {} : { walletPayout }),
     },
     ...(filters.virtualTransactionTypes.length === 0
       ? {}

@@ -32,7 +32,6 @@ const getUniqueKeyForAnalyticsComponent = (
     case AnalyticsComponentType.SummaryCard:
     case AnalyticsComponentType.NonGeneric:
     case AnalyticsComponentType.ControlledSubcontext:
-      return brandString<UniqueKeyForAnalyticsComponent>(getStableKey(chartKeyOrConfig));
     default:
       return brandString<UniqueKeyForAnalyticsComponent>(getStableKey(chartKeyOrConfig));
   }

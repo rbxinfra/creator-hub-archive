@@ -1,8 +1,5 @@
 import type { RAQIV2QueryResult } from '@modules/clients/analytics';
 
-// NOTE(shumingxu, 02/02/2024): This is very similar to analyticsComparisonCombinedRequestAdapter but
-// but with RAQI V2 refactoring and single chart view, I want to encourage using a single genericRAQIV2RequestAdapter.
-// Hence this only deals with the RAQIV2QueryResult and we leave all adapter work within genericRAQIV2RequestAdapter.
 const sliceRAQIV2QueryResultByTimeRange = (
   result: RAQIV2QueryResult,
   startTime: Date,

@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
   clsx,
 } from '@rbx/foundation-ui';
+import type { TFlagItem } from '../types';
 import {
   COLLAPSED_SIZE,
   RECENTLY_CHANGED_SECTION_KEY,
@@ -20,7 +21,7 @@ import { evaluateFlagItem, formatEvaluationContext, sortFlagItems } from './flag
 import { useCollapsedSections, useRecentlyChangedFlags } from './hooks';
 import { NamespaceSectionHeader, RecentlyChangedSectionHeader } from './SectionHeaders';
 import { getBoundedPosition, readPosition, writePosition } from './storage';
-import type { FlagItem, Position, WidgetProps } from './widgetTypes';
+import type { Position, WidgetProps } from './widgetTypes';
 
 // UI-friendly proxy for the `window.rbxFlags` console tool. Override writes stay
 // on the shared console API so manual and widget-driven overrides behave identically.
@@ -68,7 +69,7 @@ export default function FloatingDraggableWidget({ flags, contexts }: WidgetProps
   }, [allItems, deferredSearchQuery, selectedNamespaces]);
 
   const groupedItems = useMemo(() => {
-    const groups = new Map<string, FlagItem[]>();
+    const groups = new Map<string, TFlagItem[]>();
     visibleItems.forEach((item) => {
       const group = groups.get(item.metadata.namespace) ?? [];
       group.push(item);
@@ -82,7 +83,7 @@ export default function FloatingDraggableWidget({ flags, contexts }: WidgetProps
     );
     return recentlyChanged
       .map((entry) => visibleItemsByKey.get(`${entry.namespace}:${entry.name}`))
-      .filter((item): item is FlagItem => item !== undefined);
+      .filter((item): item is TFlagItem => item !== undefined);
   }, [recentlyChanged, visibleItems]);
 
   const getNamespaceFlagCount = useCallback(
@@ -180,7 +181,7 @@ export default function FloatingDraggableWidget({ flags, contexts }: WidgetProps
   }, []);
 
   const evaluateItem = useCallback(
-    async (item: FlagItem): Promise<unknown> => {
+    async (item: TFlagItem): Promise<unknown> => {
       return evaluateFlagItem(item, contexts);
     },
     [contexts],

@@ -8,7 +8,7 @@ import {
   RAQIV2Dimension,
   RAQIV2UIPseudoDimension,
 } from '@rbx/creator-hub-analytics-config';
-import { Alert, Dropdown, Menu, MenuItem, MenuSection, Icon } from '@rbx/foundation-ui';
+import { Alert, Dropdown, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -323,16 +323,7 @@ const ChartConfiguratorCustomEventControls: FC<ChartConfiguratorCustomEventContr
           <Menu>
             <MenuSection>
               {aggregationTypeOptions.map((aggType) => (
-                <MenuItem
-                  key={aggType}
-                  value={aggType}
-                  title={getAggregationLabel(aggType)}
-                  trailing={
-                    selectedAggregationType === aggType ? (
-                      <Icon name='icon-filled-check' size='Medium' />
-                    ) : undefined
-                  }
-                />
+                <MenuItem key={aggType} value={aggType} title={getAggregationLabel(aggType)} />
               ))}
             </MenuSection>
           </Menu>

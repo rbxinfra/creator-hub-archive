@@ -1,10 +1,10 @@
 __turbopack_context__.v({
-  "headerScroller": "ServerListTable-module__B59S9q__headerScroller",
-  "loadingOverlay": "ServerListTable-module__B59S9q__loadingOverlay",
-  "loadingOverlayContent": "ServerListTable-module__B59S9q__loadingOverlayContent",
-  "loadingOverlayVisible": "ServerListTable-module__B59S9q__loadingOverlayVisible",
-  "loadingShimmer": "ServerListTable-module__B59S9q__loadingShimmer",
-  "measureHeader": "ServerListTable-module__B59S9q__measureHeader",
-  "table": "ServerListTable-module__B59S9q__table",
-  "tableScroller": "ServerListTable-module__B59S9q__tableScroller",
+  "headerScroller": "B59S9q_headerScroller",
+  "loadingOverlay": "B59S9q_loadingOverlay",
+  "loadingOverlayContent": "B59S9q_loadingOverlayContent",
+  "loadingOverlayVisible": "B59S9q_loadingOverlayVisible",
+  "loadingShimmer": "B59S9q_loadingShimmer",
+  "measureHeader": "B59S9q_measureHeader",
+  "table": "B59S9q_table",
+  "tableScroller": "B59S9q_tableScroller",
 });

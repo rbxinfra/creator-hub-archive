@@ -25,6 +25,9 @@ const useTaxonomyCategories = (enabled = true) => {
     queryFn: () => itemConfigurationApi.getItemCategories(CategoryDomain.NUMBER_3),
     enabled,
     staleTime: 5 * 60 * 1000,
+    // The tree drives the only Avatar Items navigation, so a transient failure is worth one retry
+    // before the page falls back to its load-error state.
+    retry: 1,
   });
 
   // Backgrounds and Makeup are restricted to the creators the marketplace allows them for, which is
@@ -59,9 +62,12 @@ const useTaxonomyCategories = (enabled = true) => {
     categories,
     l1Options,
     // Both queries gate the visible category set, so the chip row must not resolve a selection until
-    // the allow list is known.
-    isLoading: query.isLoading || allowedQuery.isLoading,
-    isError: query.isError,
+    // the allow list is known. Pending rather than fetching, so a first fetch paused while offline
+    // still counts as loading instead of as an empty tree.
+    isLoading: enabled && (query.isPending || allowedQuery.isPending),
+    // Only a tree that never loaded is an error; a failed background refetch keeps the cached one.
+    isError: query.isLoadingError,
+    refetch: query.refetch,
   };
 };
 

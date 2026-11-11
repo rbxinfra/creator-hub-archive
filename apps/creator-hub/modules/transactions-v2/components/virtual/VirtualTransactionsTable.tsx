@@ -27,6 +27,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate, formatTime } from '@modules/miscellaneous/utils/dateUtils';
+import { PageSizes } from '../../constants/pagination';
 import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
 import useTransactionThumbnails from '../../hooks/useTransactionThumbnails';
 import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
@@ -54,7 +55,6 @@ const StatusVariants: Record<VirtualTransactionStatus, TStatusBadgeVariant> = {
   [VirtualTransactionStatus.Unknown]: 'Standard',
 };
 
-const PageSizes = [10, 25, 50] as const;
 const HeaderCellClass = '!padding-y-[var(--size-300)] !padding-x-[var(--size-500)]';
 const BodyCellClass = '!padding-[var(--size-500)]';
 
@@ -224,10 +224,14 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
                   role='button'
                   tabIndex={0}
                   aria-label={tPendingTranslation(
-                    'View Robux transaction {transactionId}',
-                    'Accessible Robux transaction row action',
-                    translationKey('Aria.ViewRobuxTransaction', TranslationNamespace.Wallet),
-                    { transactionId: transaction.id },
+                    'View {type} Robux transaction on {date} at {time}',
+                    'Accessible Robux transaction row action; {type} is the transaction type, {date} and {time} are when it was issued',
+                    translationKey('Aria.ViewRobuxTransactionDetails', TranslationNamespace.Wallet),
+                    {
+                      type: typeLabel(transaction.type),
+                      date: formatDate(transaction.issuedAt, activeLocale),
+                      time: formatTime(transaction.issuedAt, activeLocale),
+                    },
                   )}
                   className='cursor-pointer'
                   onClick={() => onTransactionClick(transaction)}

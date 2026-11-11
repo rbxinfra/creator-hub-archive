@@ -42,7 +42,12 @@ import parseProductKeyBreakdownValue, {
   type ParsedProductKey,
 } from '@modules/experience-monetization/utils/parseProductKeyBreakdownValue';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { createMetricSummaryCard } from '../../utils/summaryMetrics';
+import {
+  createMetricSummaryCard,
+  createSummaryCardRowStylingOverride,
+} from '../../utils/summaryMetrics';
+
+const summaryCardRowStylingOverride = createSummaryCardRowStylingOverride(4);
 
 const summaryCardRevenue = createMetricSummaryCard(
   'ShopsRevenue',
@@ -273,16 +278,7 @@ const buildShopsAnalyticsConfig = (
           summaryCardPurchases,
           summaryCardConversionRate,
         ],
-        stylingOverride: {
-          // Override the layout's default MUI `spacing` so it doesn't fight the grid `gap`.
-          spacing: 0,
-          // Stretch each summary card to 220px but wrap to next row if screen is too narrow.
-          style: {
-            display: 'grid',
-            gridTemplateColumns: `repeat(auto-fill, minmax(min(220px, 100%), 220px))`,
-            gap: '16px',
-          },
-        },
+        stylingOverride: summaryCardRowStylingOverride,
       },
       {
         type: RAQIV2SpecialLayoutType.FullWidthLayout,

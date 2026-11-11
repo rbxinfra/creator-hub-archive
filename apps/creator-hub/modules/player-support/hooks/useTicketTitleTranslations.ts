@@ -39,6 +39,7 @@ interface Options {
   locale: Locale;
   pageKey: string;
   enabled: boolean;
+  onPreferenceSaveError?: () => void;
 }
 
 const useTicketTitleTranslations = ({
@@ -48,6 +49,7 @@ const useTicketTitleTranslations = ({
   locale,
   pageKey,
   enabled,
+  onPreferenceSaveError,
 }: Options) => {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<TranslationSession>();
@@ -57,6 +59,8 @@ const useTicketTitleTranslations = ({
   const {
     translateAll: savedTranslateAll,
     setTranslateAll: setSavedTranslateAll,
+    isAccountPreference,
+    isLoading: isPreferenceLoading,
     ticketSelections,
     setTicketSelections,
     clearTicketSelections,
@@ -263,11 +267,15 @@ const useTicketTitleTranslations = ({
       }
       const showTranslation = !titles[ticketId] || originalIds.includes(ticketId);
       if (!showTranslation) {
-        setSavedTranslateAll(false);
+        if (!isAccountPreference) {
+          setSavedTranslateAll(false);
+        }
         setTranslateAll(false);
       }
       setTicketSelections({
-        ...Object.fromEntries(Object.keys(titles).map((id) => [id, !originalIds.includes(id)])),
+        ...(isAccountPreference
+          ? {}
+          : Object.fromEntries(Object.keys(titles).map((id) => [id, !originalIds.includes(id)]))),
         [ticketId]: showTranslation,
       });
       if (titles[ticketId]) {
@@ -287,16 +295,23 @@ const useTicketTitleTranslations = ({
       titles,
       originalIds,
       startTranslation,
+      isAccountPreference,
       setSavedTranslateAll,
       setTicketSelections,
     ],
   );
+  const latestToggleAll = useRef<(checked: boolean, save?: boolean) => void>(undefined);
   const toggleAll = useCallback(
-    (checked: boolean) => {
+    (checked: boolean, save = true) => {
       if (!canTranslate) {
         return;
       }
-      setSavedTranslateAll(checked);
+      if (save) {
+        setSavedTranslateAll(checked, (saved) => {
+          latestToggleAll.current?.(saved, false);
+          onPreferenceSaveError?.();
+        });
+      }
       clearTicketSelections();
       setTranslateAll(checked);
       setOriginalIds(checked ? [] : Object.keys(currentSnapshot));
@@ -317,17 +332,26 @@ const useTicketTitleTranslations = ({
       queryKey,
       setSavedTranslateAll,
       clearTicketSelections,
+      onPreferenceSaveError,
     ],
   );
   useEffect(() => {
-    if (!canTranslate || currentSession) {
+    latestToggleAll.current = toggleAll;
+  }, [toggleAll]);
+  useEffect(() => {
+    if (!canTranslate || isPreferenceLoading || currentSession) {
       return;
     }
     if (savedTranslateAll) {
+      const ticketIds = Object.keys(sources).filter(
+        (id) => !isAccountPreference || ticketSelections[id] !== false,
+      );
       // oxlint-disable-next-line react/set-state-in-effect -- restore the saved preference with one bounded session
-      setTranslateAll(true);
-      clearTicketSelections();
-      startTranslation(Object.keys(sources), true);
+      setTranslateAll(ticketIds.length === Object.keys(sources).length);
+      if (!isAccountPreference) {
+        clearTicketSelections();
+      }
+      startTranslation(ticketIds, true);
     } else {
       const selectedIds = Object.keys(sources).filter((id) => ticketSelections[id]);
       if (selectedIds.length > 0) {
@@ -336,6 +360,8 @@ const useTicketTitleTranslations = ({
     }
   }, [
     canTranslate,
+    isPreferenceLoading,
+    isAccountPreference,
     currentSession,
     savedTranslateAll,
     sources,

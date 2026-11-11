@@ -1,7 +1,6 @@
 import { type FC, useCallback, useMemo } from 'react';
 import { useController, useForm, useWatch } from 'react-hook-form';
 import type {
-  EarningsSource,
   FiatMovementType,
   VirtualTransactionType,
 } from '@rbx/client-transaction-history-api/v1';
@@ -44,11 +43,6 @@ export type TransactionTypeFilterOption =
       label: string;
     }
   | {
-      field: 'earningsSources';
-      value: EarningsSource;
-      label: string;
-    }
-  | {
       field: 'virtualTransactionTypes';
       value: VirtualTransactionType;
       label: string;
@@ -73,8 +67,8 @@ export interface TransactionFiltersConfig {
   statusOptions: readonly TransactionFilterOption[];
   amountOptions: readonly TransactionAmountFilterOption[];
   amountTooltip: string;
-  usePayoutStatusFilter?: boolean;
-  transactionIdKind: 'wallet' | 'robux';
+  showSourceFilter: boolean;
+  showTransactionIdFilter: boolean;
 }
 
 export interface TransactionFiltersDrawerProps {
@@ -299,27 +293,18 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
     setValue,
   } = useForm<WalletFilterState>({ values: value });
   const source = useWatch({ control, name: 'source' });
-  const payoutStatus = useWatch({ control, name: 'payoutStatus' });
   const transactionIds = useController({ control, name: 'transactionIds' });
-  const payoutWalletTransactionIds = useController({
-    control,
-    name: 'payoutWalletTransactionIds',
-  });
   const sourceIds = useController({ control, name: 'sourceIds' });
   const fiatMovementTypes = useController({ control, name: 'fiatMovementTypes' });
-  const earningsSources = useController({ control, name: 'earningsSources' });
   const virtualTransactionTypes = useController({ control, name: 'virtualTransactionTypes' });
   const virtualRefunds = useController({ control, name: 'virtualRefunds' });
   const statuses = useController({ control, name: config.statusField });
   const amountRangeKeys = useController({ control, name: 'amountRangeKeys' });
   const hasDraftFilters =
     source !== EMPTY_WALLET_FILTER_STATE.source ||
-    payoutStatus !== EMPTY_WALLET_FILTER_STATE.payoutStatus ||
     transactionIds.field.value.length > 0 ||
-    payoutWalletTransactionIds.field.value.length > 0 ||
     sourceIds.field.value.length > 0 ||
     fiatMovementTypes.field.value.length > 0 ||
-    earningsSources.field.value.length > 0 ||
     virtualTransactionTypes.field.value.length > 0 ||
     virtualRefunds.field.value ||
     statuses.field.value.length > 0 ||
@@ -357,18 +342,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
     },
     [setValue],
   );
-  const handlePayoutChange = useCallback(
-    (next: string) => {
-      if (next !== 'all' && next !== 'paidToWallet' && next !== 'unpaid') {
-        return;
-      }
-      setValue('payoutStatus', next, { shouldDirty: true });
-      if (next !== 'paidToWallet') {
-        setValue('payoutWalletTransactionIds', [], { shouldDirty: true });
-      }
-    },
-    [setValue],
-  );
   const flagFields = useMemo(
     () => ({ virtualRefunds: virtualRefunds.field }),
     [virtualRefunds.field],
@@ -378,8 +351,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
       switch (option.field) {
         case 'fiatMovementTypes':
           return fiatMovementTypes.field.value.includes(option.value);
-        case 'earningsSources':
-          return earningsSources.field.value.includes(option.value);
         case 'virtualTransactionTypes':
           return virtualTransactionTypes.field.value.includes(option.value);
         case 'flag':
@@ -387,12 +358,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
       }
       return false;
     },
-    [
-      earningsSources.field.value,
-      fiatMovementTypes.field.value,
-      flagFields,
-      virtualTransactionTypes.field.value,
-    ],
+    [fiatMovementTypes.field.value, flagFields, virtualTransactionTypes.field.value],
   );
   const toggleType = useCallback(
     (option: TransactionTypeFilterOption) => {
@@ -401,9 +367,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
           fiatMovementTypes.field.onChange(
             toggleValue(fiatMovementTypes.field.value, option.value),
           );
-          break;
-        case 'earningsSources':
-          earningsSources.field.onChange(toggleValue(earningsSources.field.value, option.value));
           break;
         case 'virtualTransactionTypes':
           virtualTransactionTypes.field.onChange(
@@ -415,38 +378,24 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
           break;
       }
     },
-    [earningsSources.field, fiatMovementTypes.field, flagFields, virtualTransactionTypes.field],
+    [fiatMovementTypes.field, flagFields, virtualTransactionTypes.field],
   );
   const clearTypes = useCallback(() => {
     fiatMovementTypes.field.onChange([]);
-    earningsSources.field.onChange([]);
     virtualTransactionTypes.field.onChange([]);
     virtualRefunds.field.onChange(false);
-  }, [
-    earningsSources.field,
-    fiatMovementTypes.field,
-    virtualRefunds.field,
-    virtualTransactionTypes.field,
-  ]);
+  }, [fiatMovementTypes.field, virtualRefunds.field, virtualTransactionTypes.field]);
 
   const allLabel = tPendingTranslation(
     'All',
     'Filter option that includes all values',
     translationKey('Label.All', TranslationNamespace.Wallet),
   );
-  const walletIdLabel = tPendingTranslation(
+  const idLabel = tPendingTranslation(
     'Enter wallet transaction ID',
     'Label for filtering by wallet transaction identifiers',
     translationKey('Label.WalletFilterTransactionId', TranslationNamespace.Wallet),
   );
-  const idLabel =
-    config.transactionIdKind === 'wallet'
-      ? walletIdLabel
-      : tPendingTranslation(
-          'Enter Robux transaction ID',
-          'Label for filtering by Robux transaction identifiers',
-          translationKey('Label.RobuxTransactionFilter', TranslationNamespace.Wallet),
-        );
   const sourceIdLabel =
     source === 'groups'
       ? tPendingTranslation(
@@ -499,7 +448,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
             </p>
           </SheetDescription>
           <form className='flex flex-col gap-xlarge padding-y-xsmall' onSubmit={apply}>
-            {!config.usePayoutStatusFilter && (
+            {config.showTransactionIdFilter && (
               <Section
                 hasLargeTitle
                 title={tPendingTranslation(
@@ -516,75 +465,77 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                 />
               </Section>
             )}
-            <Section
-              hasLargeTitle
-              title={tPendingTranslation(
-                'From/To',
-                'Transaction counterparty filter heading',
-                translationKey('Heading.FromTo', TranslationNamespace.Wallet),
-              )}>
-              <RadioGroup
-                size='Medium'
-                placement='Start'
-                value={source}
-                onValueChange={handleSourceChange}
-                aria-label={tPendingTranslation(
-                  'From or to',
-                  'Accessible label for transaction counterpart options',
-                  translationKey('Aria.FromTo', TranslationNamespace.Wallet),
-                )}
-                className='flex flex-col gap-medium'>
-                <Radio value='all' label={allLabel} />
-                <div className='flex flex-col gap-medium'>
+            {config.showSourceFilter && (
+              <Section
+                hasLargeTitle
+                title={tPendingTranslation(
+                  'From/To',
+                  'Transaction counterparty filter heading',
+                  translationKey('Heading.FromTo', TranslationNamespace.Wallet),
+                )}>
+                <RadioGroup
+                  size='Medium'
+                  placement='Start'
+                  value={source}
+                  onValueChange={handleSourceChange}
+                  aria-label={tPendingTranslation(
+                    'From or to',
+                    'Accessible label for transaction counterpart options',
+                    translationKey('Aria.FromTo', TranslationNamespace.Wallet),
+                  )}
+                  className='flex flex-col gap-medium'>
+                  <Radio value='all' label={allLabel} />
+                  <div className='flex flex-col gap-medium'>
+                    <Radio
+                      value='users'
+                      label={tPendingTranslation(
+                        'Users',
+                        'Filter option for user counterparts',
+                        translationKey('Label.Users', TranslationNamespace.Wallet),
+                      )}
+                    />
+                    {source === 'users' && (
+                      <ChipsInput
+                        values={sourceIds.field.value}
+                        onChange={sourceIds.field.onChange}
+                        placeholder={sourceIdLabel}
+                        ariaLabel={sourceIdLabel}
+                        helperText={multipleIdsHelper}
+                        className={NESTED_FIELD_CLASS_NAME}
+                      />
+                    )}
+                  </div>
+                  <div className='flex flex-col gap-medium'>
+                    <Radio
+                      value='groups'
+                      label={tPendingTranslation(
+                        'Groups',
+                        'Filter option for group counterparts',
+                        translationKey('Label.Groups', TranslationNamespace.Wallet),
+                      )}
+                    />
+                    {source === 'groups' && (
+                      <ChipsInput
+                        values={sourceIds.field.value}
+                        onChange={sourceIds.field.onChange}
+                        placeholder={sourceIdLabel}
+                        ariaLabel={sourceIdLabel}
+                        helperText={multipleIdsHelper}
+                        className={NESTED_FIELD_CLASS_NAME}
+                      />
+                    )}
+                  </div>
                   <Radio
-                    value='users'
+                    value='roblox'
                     label={tPendingTranslation(
-                      'Users',
-                      'Filter option for user counterparts',
-                      translationKey('Label.Users', TranslationNamespace.Wallet),
+                      'Roblox',
+                      'Filter option for Roblox as counterparty',
+                      translationKey('Label.Roblox', TranslationNamespace.Wallet),
                     )}
                   />
-                  {source === 'users' && (
-                    <ChipsInput
-                      values={sourceIds.field.value}
-                      onChange={sourceIds.field.onChange}
-                      placeholder={sourceIdLabel}
-                      ariaLabel={sourceIdLabel}
-                      helperText={multipleIdsHelper}
-                      className={NESTED_FIELD_CLASS_NAME}
-                    />
-                  )}
-                </div>
-                <div className='flex flex-col gap-medium'>
-                  <Radio
-                    value='groups'
-                    label={tPendingTranslation(
-                      'Groups',
-                      'Filter option for group counterparts',
-                      translationKey('Label.Groups', TranslationNamespace.Wallet),
-                    )}
-                  />
-                  {source === 'groups' && (
-                    <ChipsInput
-                      values={sourceIds.field.value}
-                      onChange={sourceIds.field.onChange}
-                      placeholder={sourceIdLabel}
-                      ariaLabel={sourceIdLabel}
-                      helperText={multipleIdsHelper}
-                      className={NESTED_FIELD_CLASS_NAME}
-                    />
-                  )}
-                </div>
-                <Radio
-                  value='roblox'
-                  label={tPendingTranslation(
-                    'Roblox',
-                    'Filter option for Roblox as counterparty',
-                    translationKey('Label.Roblox', TranslationNamespace.Wallet),
-                  )}
-                />
-              </RadioGroup>
-            </Section>
+                </RadioGroup>
+              </Section>
+            )}
             <Section
               title={tPendingTranslation(
                 'Type',
@@ -598,7 +549,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                   label={allLabel}
                   isChecked={
                     fiatMovementTypes.field.value.length === 0 &&
-                    earningsSources.field.value.length === 0 &&
                     virtualTransactionTypes.field.value.length === 0 &&
                     !virtualRefunds.field.value
                   }
@@ -639,59 +589,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
               value={statuses.field.value}
               onChange={statuses.field.onChange}
             />
-            {config.usePayoutStatusFilter && (
-              <Section
-                hasLargeTitle
-                title={tPendingTranslation(
-                  'Wallet payout',
-                  'Wallet payout status filter heading',
-                  translationKey('Heading.WalletPayout', TranslationNamespace.Wallet),
-                )}>
-                <RadioGroup
-                  size='Medium'
-                  placement='Start'
-                  value={payoutStatus}
-                  onValueChange={handlePayoutChange}
-                  className='flex flex-col gap-medium'>
-                  <Radio
-                    value='all'
-                    label={tPendingTranslation(
-                      'Any payout status',
-                      'Wallet payout filter option that includes every payout status',
-                      translationKey('Label.AnyPayoutStatus', TranslationNamespace.Wallet),
-                    )}
-                  />
-                  <div className='flex flex-col gap-medium'>
-                    <Radio
-                      value='paidToWallet'
-                      label={tPendingTranslation(
-                        'Paid',
-                        'Filter option for transactions paid to a wallet',
-                        translationKey('Label.Paid', TranslationNamespace.Wallet),
-                      )}
-                    />
-                    {payoutStatus === 'paidToWallet' && (
-                      <ChipsInput
-                        values={payoutWalletTransactionIds.field.value}
-                        onChange={payoutWalletTransactionIds.field.onChange}
-                        placeholder={walletIdLabel}
-                        ariaLabel={walletIdLabel}
-                        helperText={multipleTransactionIdsHelper}
-                        className={NESTED_FIELD_CLASS_NAME}
-                      />
-                    )}
-                  </div>
-                  <Radio
-                    value='unpaid'
-                    label={tPendingTranslation(
-                      'Awaiting payout',
-                      'Filter option for transactions awaiting wallet payout',
-                      translationKey('Label.AwaitingPayout', TranslationNamespace.Wallet),
-                    )}
-                  />
-                </RadioGroup>
-              </Section>
-            )}
           </form>
         </SheetBody>
         <div className='flex shrink-0 gap-small padding-x-xlarge margin-y-small'>

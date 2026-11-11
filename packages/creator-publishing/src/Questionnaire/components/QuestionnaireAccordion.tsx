@@ -32,6 +32,8 @@ type TQuestionnaireAccordionProps = {
   expanded?: boolean;
   completed?: boolean;
   violated?: boolean;
+  /** Embedded layout: a 16px filled violation icon and, outside Studio, a 16px title. */
+  isEmbedded?: boolean;
   onChange: (sectionId: string) => void;
   updateAnswer: (questionId: string, value: string, unusedChildrenQuestionIds: string[]) => void;
   errors: QuestionnaireResponseErrors;
@@ -51,6 +53,7 @@ const QuestionnaireAccordion: FunctionComponent<
   expanded = false,
   completed = false,
   violated = false,
+  isEmbedded = false,
 }) => {
   const { onSectionViewed } = useQuestionnaireTelemetryContext();
   const { useStudioV2Layout } = useQuestionnaireHost();
@@ -61,6 +64,12 @@ const QuestionnaireAccordion: FunctionComponent<
     [id, onSectionViewed],
   );
   useTimedQuestionnaireView(expanded && !!onSectionViewed, handleSectionViewEnd);
+  // Titles: Studio 14/20, the Manage Audience V2 dialog 16/22 (Accordion Large's Title-large),
+  // the content-rating page and V1 20/24.
+  let titleClassName = isEmbedded ? 'text-title-large' : 'text-heading-small';
+  if (useStudioV2Layout) {
+    titleClassName = 'text-title-medium';
+  }
 
   return (
     // The section id lives on the wrapper because Foundation's trigger doesn't accept one;
@@ -70,15 +79,16 @@ const QuestionnaireAccordion: FunctionComponent<
         <AccordionItem isOpen={expanded} onOpenChange={() => onChange(id)}>
           <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
             <span className='flex items-center justify-between gap-medium width-full'>
-              <span
-                className={`${useStudioV2Layout ? 'text-title-medium' : 'text-heading-small'} content-emphasis`}>
-                {name}
-              </span>
+              <span className={`${titleClassName} content-emphasis`}>{name}</span>
               {violated && (
                 <span
                   aria-hidden
                   data-testid={`${id}-violated-icon`}
-                  className='icon icon-regular-triangle-exclamation content-system-alert size-500 shrink-0'
+                  className={`icon content-system-alert shrink-0 ${
+                    isEmbedded
+                      ? 'icon-filled-triangle-exclamation size-400'
+                      : 'icon-regular-triangle-exclamation size-500'
+                  }`}
                 />
               )}
               {!violated && completed && (

@@ -47,17 +47,21 @@ import {
   useLicenseManagerLoggerLogOnce,
 } from '../utils/logger';
 import CollectibleMatchOfferPanelContent from './components/CollectibleMatchOfferPanelContent';
-import { getCollectibleMatchPresentation } from './components/collectibleMatchPresentation';
-import getCollectibleItemTypeLabel from './components/getCollectibleItemTypeLabel';
 import IgnoreMatchPanelContent from './components/IgnoreMatchPanelContent';
 import MatchesBreadcrumbs from './components/MatchesBreadcrumbs';
 import MatchesSidePanel from './components/MatchesSidePanel';
-import { canViewAgreement } from './components/matchPanelAgreementStatus';
 import { useAgreementStatusesByIdsQuery } from './hooks/useAgreementStatusesByIdsQuery';
 import useCollectibleMatchItemDetails from './hooks/useCollectibleMatchItemDetails';
 import { markMatchCandidateIgnored } from './hooks/useMatchesQuery';
+import { getCollectibleMatchPresentation } from './utils/collectibleMatchPresentation';
 import { BUTTON_SPINNER_SIZE } from './utils/constants';
+import {
+  getCreatorEarningsBucketLabel,
+  getCreatorEarningsLabel,
+} from './utils/creatorEarningsBucketPresentation';
 import formatDate from './utils/formatDate';
+import getCollectibleItemTypeLabel from './utils/getCollectibleItemTypeLabel';
+import { canViewAgreement } from './utils/matchPanelAgreementStatus';
 
 const VIEW_ITEM_LINK_CLASS = 'group inline-flex items-center gap-xsmall';
 const VIEW_ITEM_TEXT_CLASS =
@@ -459,10 +463,8 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
                   }
                   size={
                     presentation.isBundle
-                      ? // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
-                        BundleThumbnailSize._420x420
-                      : // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
-                        AssetThumbnailSize._420x420
+                      ? BundleThumbnailSize._420x420
+                      : AssetThumbnailSize._420x420
                   }
                 />
                 {presentation.isLimited && <CollectibleItemLimitedLabel limitedType='limited' />}
@@ -489,6 +491,16 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
                 value={ipFamilyQuery.data?.name}
               />
               <KeyValuePair
+                label={getCreatorEarningsLabel(tPendingTranslation)}
+                value={
+                  getCreatorEarningsBucketLabel(
+                    candidate.creatorL90EarningsBucket ?? undefined,
+                    translate,
+                    tPendingTranslation,
+                  ) ?? translate('Label.Unknown')
+                }
+              />
+              <KeyValuePair
                 label={translate('Label.DateCreated')}
                 value={formatOptionalDate(details.catalogItem?.itemCreatedUtc)}
               />
@@ -500,7 +512,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
                 label={translate('Label.DateMatched')}
                 value={formatOptionalDate(candidate.discoveredAt)}
               />
-              {/* TODO - MUS-2727 - aquach - Add earnings after single-candidate API support. */}
             </KeyValuePairContainer>
           </div>
         </div>
@@ -513,7 +524,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
         ariaLabel={translate('Heading.NewLicenseOffer')}
         dismissMode='match'>
         {isOfferPanelOpen && (
-          // TODO - MUS-2727 - aquach - Add earnings after single-candidate API support.
           <CollectibleMatchOfferPanelContent
             candidate={candidate}
             onSuccess={handleAgreementSuccess}
@@ -554,4 +564,5 @@ export default withTranslation(CollectibleMatchDetailsContainer, [
   TranslationNamespace.Creations,
   TranslationNamespace.Controls,
   TranslationNamespace.Error,
+  TranslationNamespace.Licenses,
 ]);

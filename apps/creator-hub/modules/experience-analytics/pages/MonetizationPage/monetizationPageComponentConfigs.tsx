@@ -1,3 +1,6 @@
+import type { FC } from 'react';
+import { useMemo, useState } from 'react';
+import type { SelectionCallback } from '@rbx/analytics-ui';
 import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
@@ -23,6 +26,7 @@ import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/const
 import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
+import { snapToLatestEndTime } from '@modules/experience-analytics-shared/utils/snapToLatestTimestep';
 import DevExO18PromotionBanner from '@modules/experience-monetization/components/DevExO18PromotionBanner/DevExO18PromotionBanner';
 import useDevExO18EligibilityState from '@modules/experience-monetization/hooks/useDevExO18EligibilityState';
 import ManagedPricingPromotionBanner from '@modules/managed-pricing/banners/ManagedPricingPromotionBanner';
@@ -56,6 +60,43 @@ const chartConfigHourlyRevenueBySource = {
   },
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
+
+const HourlyChartWindowHours = 72;
+
+type MonetizationHourlyChartProps = {
+  chartContext: RAQIV2ChartContext;
+  onSelectChartRegion: null | SelectionCallback<number>;
+};
+
+const MonetizationHourlyChart: FC<MonetizationHourlyChartProps> = ({
+  chartContext,
+  onSelectChartRegion,
+}) => {
+  // Take the time once per mount so page re-renders keep the same request.
+  // Snapping to the hour the same way the request does sends the same window
+  // as an unsnapped "now", and lets a remount within the hour reuse the cache.
+  const [endTime] = useState(() =>
+    snapToLatestEndTime(getCurrentDate(), RAQIV2MetricGranularity.OneHour),
+  );
+  const hourlyContext: RAQIV2ChartContext = useMemo(() => {
+    const startTime = subHours(endTime, HourlyChartWindowHours);
+    return {
+      ...chartContext,
+      timeSpec: { rangeType: RAQIV2DateRangeType.Custom, startTime, endTime },
+      timeAxisBounds: [startTime, endTime],
+    };
+  }, [chartContext, endTime]);
+
+  return (
+    <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.FullWidthLayout}>
+      <AnalyticsConfigChart
+        chartKeyOrConfig={chartConfigHourlyRevenueBySource}
+        chartContext={hourlyContext}
+        onSelectChartRegion={onSelectChartRegion}
+      />
+    </GenericAnalyticsLayoutItem>
+  );
+};
 
 /**
  * Page-specific title overrides for the Monetization Overview page only.
@@ -134,28 +175,13 @@ export const arbitraryComponentConfigMonetizationHourlyChart = {
   metrics: [RAQIV2Metric.ItemMonetizationRevenue],
   renderer: {
     type: 'withChartContext',
-    render: (chartContext, onSelectChartRegion) => {
-      // Handle MonetizationHourlyChart
-      // TODO(gperkins@20240708): DSA-2650 -- Add date range override to chartSpec, remove non-generic component
-      const endTime = getCurrentDate();
-      const startTime = subHours(endTime, 72);
-
-      const hourlyContext: RAQIV2ChartContext = {
-        ...chartContext,
-        timeSpec: { rangeType: RAQIV2DateRangeType.Custom, startTime, endTime },
-        timeAxisBounds: [startTime, endTime],
-      };
-
-      return (
-        <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.FullWidthLayout}>
-          <AnalyticsConfigChart
-            chartKeyOrConfig={chartConfigHourlyRevenueBySource}
-            chartContext={hourlyContext}
-            onSelectChartRegion={onSelectChartRegion}
-          />
-        </GenericAnalyticsLayoutItem>
-      );
-    },
+    // TODO(gperkins@20240708): DSA-2650 -- Add date range override to chartSpec, remove non-generic component
+    render: (chartContext, onSelectChartRegion) => (
+      <MonetizationHourlyChart
+        chartContext={chartContext}
+        onSelectChartRegion={onSelectChartRegion}
+      />
+    ),
   },
 } as const satisfies ArbitraryComponentConfig;
 

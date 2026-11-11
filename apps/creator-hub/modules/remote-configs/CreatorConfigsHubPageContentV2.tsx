@@ -30,6 +30,7 @@ import RemoteConfigMainTable from './components/RemoteConfigMainTable';
 import RemoteConfigNotificationArea from './components/RemoteConfigNotificationArea';
 import RemoteConfigStagingTable from './components/RemoteConfigStagingTable';
 import SnippetDialogV2 from './components/SnippetDialogV2';
+import ConfigExperimentEnrollmentBanners from './experimentation/components/ConfigExperimentEnrollmentBanners';
 import useCanConfigureOrPublish from './hooks/useCanConfigureOrPublish';
 import type { ConfigActionError } from './hooks/useConfigsMutation';
 import useExperimentLockedKeys from './hooks/useExperimentLockedKeys';
@@ -551,6 +552,7 @@ const CreatorConfigsHubPageContentV2: FC<CreatorConfigsHubPageContentProps> = ({
         </div>
         {selectedTab === ConfigTabs.Keys && (
           <div className='flex items-center gap-small'>
+            {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- createConfigButton is a memoized element, never text */}
             {createConfigButton}
             <Button variant='Standard' type='button' as='a' href={historyPageUrl}>
               {historyButtonLabel}
@@ -558,6 +560,8 @@ const CreatorConfigsHubPageContentV2: FC<CreatorConfigsHubPageContentProps> = ({
           </div>
         )}
 
+        <ConfigExperimentEnrollmentBanners />
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- tableShell is a memoized element or null, never text */}
         {tableShell}
       </div>
     );

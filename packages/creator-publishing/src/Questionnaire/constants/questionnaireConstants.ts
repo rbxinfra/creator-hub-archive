@@ -4,6 +4,20 @@ import { getBuildTarget } from '../../utils/buildTarget';
 export const RADIO_BUTTON_QUESTION_TYPE = 'RadioButtonQuestion';
 export const CHECKBOX_QUESTION_TYPE = 'CheckBoxQuestion';
 export const TEXTBOX_QUESTION_TYPE = 'TextBoxQuestion';
+
+// Hopefully temporary solution to remove the non-game options from the App Type question
+const RADIO_OPTIONS_DISABLED = new Set([
+  'cee6d2e0-8b28-6bc3-a803-cad77d80037d',
+  'ee2239df-dee1-895e-7b6a-d7e0a66e2e46',
+]);
+
+export const isRadioOptionDisabled = (optionId: string | undefined): boolean =>
+  RADIO_OPTIONS_DISABLED.has(optionId ?? '');
+
+// The toast title when the server refuses Edit. English only until it's in Translations Hub.
+export const EDIT_REFUSED_TOAST_TITLE =
+  "You can't edit these suggested answers. Accept them or start the questionnaire.";
+
 export const QUESTIONNAIRE_TRANSLATION_KEYS = {
   MISSING_QUESTIONNAIRE_ID_TITLE: 'Title.MissingQuestionnaireId',
   MISSING_QUESTIONNAIRE_ID_MESSAGE: 'Message.MissingQuestionnaireId',

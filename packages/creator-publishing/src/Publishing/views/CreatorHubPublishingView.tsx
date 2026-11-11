@@ -15,6 +15,7 @@ import {
 } from '../contexts/PublishingContext';
 import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
+import useGameDetailsComplete from '../game-details/useGameDetailsComplete';
 import type { TInviteShareSummary } from '../invite/Invite';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
@@ -80,8 +81,8 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     audienceReach = null,
     statusSectionError,
     retryStatusSection,
-    questionnaireTreatment,
   } = usePublishingData();
+  const gameDetailsFulfillment = useGameDetailsComplete();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
   const destination = getCreatorHubPublishingDestination(
     state.step,
@@ -147,6 +148,8 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       onOpenQuestionnaire: actions.openQuestionnaireForRating,
       onOpenAgeVerification: actions.openAgeVerification,
       isAgeVerificationPolling: configuration.isAgeVerificationPolling,
+      onOpenGameDetails: actions.editGameDetails,
+      gameDetailsFulfillment,
     });
 
     if (rendered === undefined || rendered === null) {
@@ -179,7 +182,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       <div
         data-publishing-transition-content
         className='flex max-width-[800px] flex-col gap-xxlarge '>
-        {audienceReachSlots.notices}
+        <span className='[display:contents]'>{audienceReachSlots.notices}</span>
         <Card variant='Emphasis' density='Comfortable'>
           <div className='flex flex-col gap-xxlarge'>
             {statusSummaryVariant === undefined ? (
@@ -205,14 +208,13 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             )}
           </div>
         </Card>
-        {audienceReachSlots.content}
+        <span className='[display:contents]'>{audienceReachSlots.content}</span>
       </div>
     );
   } else if (destination === 'configuring') {
     baseView = (
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
-        treatment={questionnaireTreatment}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
         actionsAlignment='Start'
@@ -231,7 +233,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       <div
         data-publishing-transition-content
         className='flex max-width-[800px] flex-col gap-xxlarge '>
-        {audienceReachSlots.notices}
+        <span className='[display:contents]'>{audienceReachSlots.notices}</span>
         {configuration.publishErrorKey !== undefined && (
           <PublishingErrorAlert translationKey={configuration.publishErrorKey} />
         )}
@@ -272,7 +274,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             </div>
           )}
         </Card>
-        {audienceReachSlots.content}
+        <span className='[display:contents]'>{audienceReachSlots.content}</span>
       </div>
     );
   }

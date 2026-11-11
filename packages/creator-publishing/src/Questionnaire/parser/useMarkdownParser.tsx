@@ -1,4 +1,4 @@
-/* oxlint-disable react/react-compiler, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+/* oxlint-disable rbx/no-unwrapped-react-text, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import React, { type ReactElement, type ReactNode, Fragment, useCallback } from 'react';
 import Link from '../components/shared/Link';
 
@@ -17,6 +17,8 @@ export type MarkdownTextKind = 'body' | 'title';
 type ParseTextOptions = {
   includeLineBreaks?: boolean;
   renderBody?: (content: ReactNode, key: number, kind: MarkdownTextKind) => ReactElement;
+  /** Replaces the `####` header wrapper's 16px bottom margin. */
+  headerClassName?: string;
 };
 
 /** The parser's own typography, used for any text the caller's `renderBody` doesn't render. */
@@ -290,6 +292,7 @@ function useMarkdownParser() {
   const parseText = useCallback((text: string, options?: ParseTextOptions): ReactElement => {
     const includeLineBreaks = options?.includeLineBreaks ?? true;
     const renderBody = options?.renderBody;
+    const headerClassName = options?.headerClassName ?? 'margin-bottom-[var(--gap-large)]';
     if (text.trim().length === 0) {
       return <>{null}</>;
     }
@@ -389,7 +392,9 @@ function useMarkdownParser() {
           activeListComponents.push(textLineComponent);
         } else if (isHeader(lineType)) {
           components.push(
-            <div className='margin-bottom-[var(--gap-large)]'>{textLineComponent}</div>,
+            <div key={key()} className={headerClassName}>
+              {textLineComponent}
+            </div>,
           );
         } else {
           components.push(textLineComponent);
@@ -420,7 +425,9 @@ function useMarkdownParser() {
         components.push(textLineComponent);
       } else if (isHeader(lineType)) {
         components.push(
-          <div className='margin-bottom-[var(--gap-large)]'>{textLineComponent}</div>,
+          <div key={key()} className={headerClassName}>
+            {textLineComponent}
+          </div>,
         );
       } else {
         components.push(textLineComponent);

@@ -12,8 +12,9 @@ import { useAuthentication } from '@modules/authentication/providers';
 import itemconfigurationClient, {
   type GetFoldersResponse,
 } from '@modules/clients/itemconfiguration';
-import { Asset, Item } from '@modules/miscellaneous/common';
+import { Asset } from '@modules/miscellaneous/common';
 import Look from '@modules/miscellaneous/common/enums/Look';
+import LoadError from '@modules/miscellaneous/error/LoadError';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import {
   getFoldersQueryKey,
@@ -26,34 +27,20 @@ import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import type CreationData from '../../common/interfaces/CreationData';
 import type { AssetSorts } from '../../common/interfaces/CreationsFilters';
 import useCreationsGridContainerStyles from '../../home/containers/CreationsGridContainer.styles';
-import {
-  getAllowedMarketplaceItemTypes,
-  getDefaultAllowedMarketplaceItemTypes,
-} from '../../menu/constants/MenuConstants';
 import TimedOptionsSunsetBanner from '../../unifiedFeeSystem/components/TimedOptionsSunsetBanner';
 import {
   getValidTimedOptionsTypes,
   getValidWearTimeTypes,
 } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
-import AvatarItemsDropdownCategorySubmenu from '../components/AvatarItemsDropdownCategorySubmenu';
+import AvatarItemsFolderDropdown from '../components/AvatarItemsFolderDropdown';
 import CreateFolderButton from '../components/CreateFolderButton';
 import FolderActionsMenu from '../components/FolderActionsMenu';
 import FolderEmptyState from '../components/FolderEmptyState';
 import TaxonomyCategorySelector from '../components/TaxonomyCategorySelector';
-import type { AvatarItemDropdown, BundleType } from '../constants/avatarItemConstants';
-import {
-  AvatarItemDropdownTitles,
-  AvatarMenuMap,
-  RecentsDropdownOption,
-} from '../constants/avatarItemConstants';
-import avatarItemTypeConstants from '../constants/avatarItemTypeConstants';
+import type { AvatarItemDropdown } from '../constants/avatarItemConstants';
 import useTaxonomySelection from '../hooks/useTaxonomySelection';
 import useTaxonomyView from '../hooks/useTaxonomyView';
-import {
-  invertAvatarMenuMap,
-  serializeMenuMapKey,
-  isValidIndex,
-} from '../utils/avatarMenuMapUtils';
+import { isValidIndex } from '../utils/avatarMenuMapUtils';
 import { mapAssetTypeIdToAsset } from '../utils/loadAvatarItemsUtils';
 import {
   loadCreationsByCreator,
@@ -62,17 +49,14 @@ import {
   loadLooksByCreator,
   loadLooksByGroup,
 } from '../utils/loadAvatarItemsUtils';
-import { taxonomyOptionValue } from '../utils/taxonomyCategoriesUtils';
+import { taxonomyOptionLabel, taxonomyOptionValue } from '../utils/taxonomyCategoriesUtils';
 
 const AVATAR_LOOKS_GRID_SELECTION: AvatarItemDropdown = {
   lookType: Look.Avatar,
   nameKey: 'Label.Avatars',
 };
 
-const AVATAR_BACKGROUNDS_GRID_SELECTION: AvatarItemDropdown = {
-  assetType: Asset.AvatarBackground,
-  nameKey: 'Label.Backgrounds',
-};
+const LOADING_GRID_SELECTION: AvatarItemDropdown = { nameKey: 'Label.Loading' };
 
 export interface AvatarItemsGridPagingParameters extends PagingParameters {
   avatarItem: AvatarItemDropdown;
@@ -101,23 +85,19 @@ const AvatarItemsGridContainer: FunctionComponent<
   const { value: isTimedOptionsSunsetBannerEnabled } = useFlag(enableTimedOptionsSunsetBanner);
   const { user } = useAuthentication();
   const [{ filterIndex }, setFilterIndexParams] = useQueryParams(['filterIndex']);
-  const [{ activeTab }, setTaxonomyTabParams] = useQueryParams(['activeTab', 'filterIndex']);
+  const [, setTaxonomyTabParams] = useQueryParams(['activeTab', 'filterIndex']);
   const [lastLoad, setLastLoad] = useState<{ params: unknown; hasItems: boolean }>(() => ({
     params: undefined,
     hasItems: false,
   }));
   const [fromUtc] = useState<Date | undefined>(() => new Date());
   const queryClient = useQueryClient();
-  const [allowedAssetTypes, setAllowedAssetTypes] = useState<Set<Asset>>(() => new Set());
-  const [allowedBundleTypes, setAllowedBundleTypes] = useState<Set<BundleType>>(() => new Set());
   // Used to trigger a refresh of the grid when folder contents are updated
   const [lastModified, setLastModified] = useState<number>(() => Date.now());
   const parsedIndex = parseInt(filterIndex?.toString() ?? '', 10);
 
-  // For Asset.All, we need to fetch folders dynamically
+  // All Asset Types is folder-backed, so its folders are fetched dynamically.
   const isAssetAll = assetType === Asset.AllCatalogAsset;
-  const isAvatarLooksTab = assetType === Asset.AvatarLooks;
-  const isAvatarBackgroundsTab = assetType === Asset.AvatarBackground;
 
   const { data: foldersResponse, isPending: areFoldersPending } = useGetFolders(
     itemconfigurationClient,
@@ -129,85 +109,40 @@ const AvatarItemsGridContainer: FunctionComponent<
     [areFoldersPending, foldersResponse],
   );
 
-  // `activeTab=AvatarItems` selects the category view, and `AvatarItems-{key}` additionally selects
-  // which L1 is active.
-  const {
-    canUseTaxonomy: taxonomyFlagEnabled,
-    isTaxonomyView,
-    isAvatarLooksView,
-  } = useTaxonomyView(assetType);
-  // `filterIndex` addresses the sub-category here, mirroring the item-type view, so a category and
-  // its sub-category are both shareable through the URL.
+  // Outside All Asset Types and Avatars the grid lists a category: `activeTab=AvatarItems-{key}`
+  // selects the L1 and `filterIndex` its sub-category, so both are shareable through the URL.
+  const { isAvatarLooksView } = useTaxonomyView();
+  const isCategoryView = !isAssetAll && !isAvatarLooksView;
   const {
     activeL1Node,
     l2Options,
     filterIndex: taxonomyFilterIndex,
     selection: effectiveTaxonomySelection,
     isLoading: isTaxonomyLoading,
-  } = useTaxonomySelection(taxonomyFlagEnabled);
-  // In the category view the grid must not fall back to the item-type query: the asset type is the
-  // Avatar Items host tab, so it would briefly show an unrelated category's items on first paint.
-  const isAwaitingTaxonomySelection = isTaxonomyView && !effectiveTaxonomySelection;
+    isError: isTaxonomyError,
+    refetch: refetchTaxonomy,
+  } = useTaxonomySelection(true);
+  // A category view cannot resolve what to list without the tree; the chip row stays usable for
+  // the views that do not need it.
+  const hasTaxonomyLoadFailed = isCategoryView && isTaxonomyError;
+  // Until a category (or the folder list) resolves there is nothing meaningful to query: the asset
+  // type is only the Avatar Items host tab.
+  const isAwaitingSelection =
+    (isCategoryView && !effectiveTaxonomySelection) || (isAssetAll && areFoldersPending);
   // A category backed by exactly one asset type keeps that type's upload / create-asset entry
   // point (e.g. Backgrounds, the classic 2D categories).
   const taxonomyCreateAssetType = useMemo(() => {
     const assetTypeIds = effectiveTaxonomySelection?.taxonomyAssetTypeIds ?? [];
     return assetTypeIds.length === 1 ? mapAssetTypeIdToAsset(assetTypeIds[0]) : undefined;
   }, [effectiveTaxonomySelection]);
-  const menuOptions = useMemo((): AvatarItemDropdown[] | undefined => {
-    if (isAssetAll) {
-      return folderDropdownOptions;
-    }
-    if (isAvatarLooksTab) {
-      return [AVATAR_LOOKS_GRID_SELECTION];
-    }
-    if (isAvatarBackgroundsTab) {
-      return [AVATAR_BACKGROUNDS_GRID_SELECTION];
-    }
-    return AvatarMenuMap[assetType];
-  }, [isAssetAll, isAvatarLooksTab, isAvatarBackgroundsTab, folderDropdownOptions, assetType]);
 
-  const initialIndex = isValidIndex(parsedIndex, menuOptions) ? parsedIndex : 0;
-  const [selectedAvatarItemDropdown, setSelectedAvatarItemDropdown] = useState<AvatarItemDropdown>(
-    menuOptions?.[initialIndex] ?? { nameKey: 'Label.Loading' },
-  );
-  const invertedMenuMap = useMemo(() => invertAvatarMenuMap(AvatarMenuMap), []);
+  const selectedFolderIndex = isValidIndex(parsedIndex, folderDropdownOptions) ? parsedIndex : 0;
+  const selectedFolderOption = folderDropdownOptions[selectedFolderIndex] ?? LOADING_GRID_SELECTION;
   useEffect(() => {
     // NOTE (dlevine, 11/03/2022): We need to keep a set date when querying upcoming/past events, so set it once on container load
     void getValidWearTimeTypes();
     void getValidTimedOptionsTypes();
   }, []);
-
-  useEffect(() => {
-    if (isAssetAll || isAvatarLooksTab || isAvatarBackgroundsTab) {
-      return () => {};
-    }
-    let cancelled = false;
-    getAllowedMarketplaceItemTypes()
-      .then(({ assetTypes, bundleTypes }) => {
-        if (!cancelled) {
-          setAllowedAssetTypes(assetTypes);
-          setAllowedBundleTypes(bundleTypes);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          const { assetTypes, bundleTypes } = getDefaultAllowedMarketplaceItemTypes();
-          setAllowedAssetTypes(assetTypes);
-          setAllowedBundleTypes(bundleTypes);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isAssetAll, isAvatarLooksTab, isAvatarBackgroundsTab]);
-
-  useEffect(() => {
-    if (menuOptions && menuOptions[initialIndex] !== undefined) {
-      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: syncing dropdown to assetType/filterIndex changes
-      setSelectedAvatarItemDropdown(menuOptions[initialIndex]);
-    }
-  }, [assetType, initialIndex, filterIndex, menuOptions]);
 
   const handleSelectL2 = useCallback(
     (option: AvatarItemDropdown) => {
@@ -225,9 +160,9 @@ const AvatarItemsGridContainer: FunctionComponent<
     return {
       avatarItem: isAvatarLooksView
         ? AVATAR_LOOKS_GRID_SELECTION
-        : isTaxonomyView
-          ? (effectiveTaxonomySelection ?? selectedAvatarItemDropdown)
-          : selectedAvatarItemDropdown,
+        : isAssetAll
+          ? selectedFolderOption
+          : (effectiveTaxonomySelection ?? LOADING_GRID_SELECTION),
       groupId,
       isArchived,
       isActive: isPublicOnly ? true : undefined,
@@ -238,8 +173,8 @@ const AvatarItemsGridContainer: FunctionComponent<
       lastModified,
     };
   }, [
-    selectedAvatarItemDropdown,
-    isTaxonomyView,
+    selectedFolderOption,
+    isAssetAll,
     isAvatarLooksView,
     effectiveTaxonomySelection,
     groupId,
@@ -256,100 +191,43 @@ const AvatarItemsGridContainer: FunctionComponent<
   // button and the empty state render at the same time.
   const hasData = lastLoad.params === pagingParameters && lastLoad.hasItems;
 
-  const { itemType, lookType } = selectedAvatarItemDropdown;
-
-  const createInExperienceButton = useMemo(() => {
-    if (
-      pagingParameters.avatarItem.assetType !== undefined &&
-      avatarItemTypeConstants.avatar3DAssetTypes.includes(pagingParameters.avatarItem.assetType)
-    ) {
-      // Disabling button for now to avoid confusion with groups
-      /*
-      return (
-        <Button
-          data-testid='create-avatar-3d-item-in-experience-button'
-          variant='contained'
-          size='large'
-          onClick={handleCreateInExperienceButtonClick}>
-          <span>{translate('Label.Create3DClothing')}</span>
-          &nbsp;
-          <LaunchIcon />
-        </Button>
-      );
-      */
+  // A category's create/upload entry point follows its single asset type; categories that span
+  // several asset types, and the folder and looks views, have no single entry point.
+  const createButton = useMemo(() => {
+    if (taxonomyCreateAssetType === undefined || !isCreateAssetAvailable(taxonomyCreateAssetType)) {
+      return undefined;
     }
-    // In the taxonomy view the legacy item-type selection no longer describes what is on screen, so
-    // the create/upload entry point follows the selected category instead. Categories that span
-    // several asset types have no single entry point.
-    const currentAssetType = isTaxonomyView
-      ? taxonomyCreateAssetType
-      : (selectedAvatarItemDropdown.assetType ?? assetType);
-
-    if (currentAssetType !== undefined && isCreateAssetAvailable(currentAssetType)) {
-      if (!hasData) {
-        return <CreationsGridEmptyState assetType={currentAssetType} />;
-      }
-      return (
-        <AssetCreationEntryway assetType={currentAssetType} containerHasData={() => hasData} />
-      );
+    if (!hasData) {
+      return <CreationsGridEmptyState assetType={taxonomyCreateAssetType} />;
     }
-    return undefined;
-  }, [
-    pagingParameters,
-    assetType,
-    hasData,
-    selectedAvatarItemDropdown,
-    isTaxonomyView,
-    taxonomyCreateAssetType,
-  ]);
+    return (
+      <AssetCreationEntryway assetType={taxonomyCreateAssetType} containerHasData={() => hasData} />
+    );
+  }, [hasData, taxonomyCreateAssetType]);
 
-  const createButton = createInExperienceButton;
-
-  // Names the thing the grid actually tried to load. In the category view that is the selected
-  // sub-category, whose name comes from the taxonomy service already localized rather than as a
-  // translation key.
-  const loadErrorItemLabel = useMemo(() => {
-    const selection =
-      isTaxonomyView && effectiveTaxonomySelection
-        ? effectiveTaxonomySelection
-        : selectedAvatarItemDropdown;
-    return selection.skipTranslation ? selection.nameKey : translate(selection.nameKey);
-  }, [isTaxonomyView, effectiveTaxonomySelection, selectedAvatarItemDropdown, translate]);
+  // Names the thing the grid actually tried to load. Folder names are the creator's own and shown
+  // as typed; category names are canonical and localized like the chips.
+  const { avatarItem } = pagingParameters;
+  const loadErrorItemLabel = avatarItem.isFolder
+    ? avatarItem.nameKey
+    : taxonomyOptionLabel(avatarItem, translate);
 
   const errorContent = useMemo(() => {
     if (isAssetAll) {
-      return <CreationsGridEmptyState assetType={Asset.AllCatalogAsset} lookType={lookType} />;
+      return <CreationsGridEmptyState assetType={Asset.AllCatalogAsset} />;
     }
-    if (isTaxonomyView) {
-      // Looks are overlaid into the taxonomy sub-selector and have their own empty state.
-      const selectedLookType = effectiveTaxonomySelection?.lookType;
-      if (selectedLookType !== undefined) {
-        return <CreationsGridEmptyState assetType={assetType} lookType={selectedLookType} />;
-      }
-      // `createButton` already renders the category-specific empty state when one exists; fall back
-      // to the generic avatar-items empty state for multi-type categories.
-      return createButton ?? <CreationsGridEmptyState assetType={assetType} />;
+    if (isAvatarLooksView) {
+      return <CreationsGridEmptyState assetType={Asset.AvatarLooks} lookType={Look.Avatar} />;
     }
-    const selectedAssetType = selectedAvatarItemDropdown.assetType;
-    if (
-      selectedAvatarItemDropdown.itemType !== undefined ||
-      (selectedAssetType !== undefined && !isCreateAssetAvailable(selectedAssetType)) ||
-      selectedAvatarItemDropdown.lookType !== undefined
-    ) {
-      return (
-        <CreationsGridEmptyState assetType={selectedAssetType ?? assetType} lookType={lookType} />
-      );
+    // Looks are overlaid into the taxonomy sub-selector and have their own empty state.
+    const selectedLookType = effectiveTaxonomySelection?.lookType;
+    if (selectedLookType !== undefined) {
+      return <CreationsGridEmptyState assetType={assetType} lookType={selectedLookType} />;
     }
-    return createButton;
-  }, [
-    selectedAvatarItemDropdown,
-    createButton,
-    isAssetAll,
-    lookType,
-    assetType,
-    isTaxonomyView,
-    effectiveTaxonomySelection,
-  ]);
+    // `createButton` already renders the category-specific empty state when one exists; fall back
+    // to the generic avatar-items empty state for multi-type categories.
+    return createButton ?? <CreationsGridEmptyState assetType={assetType} />;
+  }, [createButton, isAssetAll, isAvatarLooksView, assetType, effectiveTaxonomySelection]);
 
   const onLoad = useCallback(
     (data: CreationData[]) => {
@@ -362,17 +240,17 @@ const AvatarItemsGridContainer: FunctionComponent<
     // Pin the sub-category the grid actually resolved to, so a missing or out-of-range filterIndex
     // becomes a concrete, shareable URL instead of an implicit default. Safe to do here because the
     // view follows activeTab, so nothing else is writing these params concurrently.
-    if (!isTaxonomyView || l2Options.length === 0) {
+    if (!isCategoryView || l2Options.length === 0) {
       return;
     }
     if (Number(filterIndex) !== taxonomyFilterIndex) {
       setTaxonomyTabParams({ filterIndex: taxonomyFilterIndex }, { skipHistory: true });
     }
-  }, [isTaxonomyView, l2Options.length, filterIndex, taxonomyFilterIndex, setTaxonomyTabParams]);
+  }, [isCategoryView, l2Options.length, filterIndex, taxonomyFilterIndex, setTaxonomyTabParams]);
 
   const handleFolderDeleted = useCallback(async () => {
     if (isAssetAll) {
-      setSelectedAvatarItemDropdown(RecentsDropdownOption);
+      // Index 0 is Recents.
       setFilterIndexParams({ filterIndex: 0 });
       await queryClient.invalidateQueries({ queryKey: getFoldersQueryKey(groupId) });
     }
@@ -388,7 +266,6 @@ const AvatarItemsGridContainer: FunctionComponent<
         const newIndex = folders.findIndex((folder) => folder.folderId === newFolderId);
         if (newIndex >= 0) {
           setFilterIndexParams({ filterIndex: newIndex });
-          setSelectedAvatarItemDropdown(folders[newIndex]);
         }
       }
     },
@@ -399,7 +276,7 @@ const AvatarItemsGridContainer: FunctionComponent<
     setLastModified(Date.now());
   }, []);
 
-  const selectedFolderId = selectedAvatarItemDropdown.folderId;
+  const selectedFolderId = selectedFolderOption.folderId;
   const emptyContent = useMemo(() => {
     if (isAssetAll && selectedFolderId) {
       return (
@@ -414,48 +291,28 @@ const AvatarItemsGridContainer: FunctionComponent<
 
   const handleFolderUpdated = useCallback(
     async (updatedFolderId: string) => {
+      // The selection is derived from the folder list, so refetching it picks up the new name.
       if (isAssetAll && updatedFolderId) {
         await queryClient.invalidateQueries({ queryKey: getFoldersQueryKey(groupId) });
-        const folders = mapFoldersResponseToDropdownOptions(
-          queryClient.getQueryData<GetFoldersResponse>(getFoldersQueryKey(groupId)),
-        );
-        // Find the updated folder and update the selected dropdown
-        const updatedFolder = folders.find((folder) => folder.folderId === updatedFolderId);
-        if (updatedFolder) {
-          setSelectedAvatarItemDropdown(updatedFolder);
-        }
       }
     },
     [isAssetAll, groupId, queryClient],
   );
 
-  const onMenuStateChange = useCallback(
-    (newDropdownOption: AvatarItemDropdown) => {
-      if (isAssetAll) {
-        const folderIndex = folderDropdownOptions.findIndex(
-          (option) => option.folderId === newDropdownOption.folderId,
-        );
-        const foundIndex = Math.max(folderIndex, 0);
-        setFilterIndexParams({ filterIndex: foundIndex });
-        setSelectedAvatarItemDropdown(newDropdownOption);
-      } else {
-        const tabKey =
-          activeTab == null ? '' : Array.isArray(activeTab) ? (activeTab[0] ?? '') : activeTab;
-        const key = serializeMenuMapKey(tabKey, newDropdownOption.nameKey);
-        const foundIndex = invertedMenuMap.has(key) ? invertedMenuMap.get(key) : 0;
-        setFilterIndexParams({ filterIndex: foundIndex });
-        setSelectedAvatarItemDropdown(newDropdownOption);
-      }
+  const handleSelectFolder = useCallback(
+    (newFolderOption: AvatarItemDropdown) => {
+      const folderIndex = folderDropdownOptions.findIndex(
+        (option) => option.folderId === newFolderOption.folderId,
+      );
+      setFilterIndexParams({ filterIndex: Math.max(folderIndex, 0) });
     },
-    [activeTab, invertedMenuMap, setFilterIndexParams, isAssetAll, folderDropdownOptions],
+    [setFilterIndexParams, folderDropdownOptions],
   );
 
   const loadCreations = useMemo(() => {
-    // The taxonomy and Recents views list by creator across every Avatar Items tab, including the
-    // folder-backed "All" tab, so neither uses the folder loader.
-    if (isAssetAll && !isTaxonomyView && !isAvatarLooksView) {
-      // Within the All tab the folder dropdown's first option is Recents, which lists the creator's
-      // items across every type (like the old Recents tab) rather than a folder's contents.
+    if (isAssetAll) {
+      // The folder dropdown's first option is Recents, which lists the creator's items across every
+      // type rather than a folder's contents.
       return (creationsParameters: AvatarItemsGridPagingParameters) =>
         creationsParameters.avatarItem.isRecents
           ? loadCreationsByCreator(creationsParameters, user?.id ?? 0)
@@ -470,15 +327,15 @@ const AvatarItemsGridContainer: FunctionComponent<
       }
       return loadCreationsByCreator(creationsParameters, user?.id ?? 0);
     };
-  }, [isAssetAll, isTaxonomyView, isAvatarLooksView, user?.id, groupId]);
+  }, [isAssetAll, user?.id, groupId]);
 
   return (
     <>
       {isTimedOptionsSunsetBannerEnabled && <TimedOptionsSunsetBanner />}
-      {!isAvatarLooksView && (isTaxonomyView || (!isAvatarLooksTab && !isAvatarBackgroundsTab)) && (
+      {!isAvatarLooksView && (
         <div className={`${gridContainer} width-full flex items-center justify-start`}>
           <div className={folderActionContainer}>
-            {isTaxonomyView ? (
+            {isCategoryView ? (
               <TaxonomyCategorySelector
                 l2Options={l2Options}
                 categoryName={activeL1Node?.name}
@@ -491,26 +348,22 @@ const AvatarItemsGridContainer: FunctionComponent<
                 isLoading={isTaxonomyLoading}
               />
             ) : (
-              <AvatarItemsDropdownCategorySubmenu
-                dropdownTitle={AvatarItemDropdownTitles[assetType] ?? ''}
-                dropdownOptions={menuOptions}
-                isFolderMode={isAssetAll}
-                filterIndex={filterIndex ? parseInt(filterIndex.toString(), 10) : 0}
-                onMenuStateChange={onMenuStateChange}
-                allowedAssetTypes={allowedAssetTypes}
-                allowedBundleTypes={allowedBundleTypes}
+              <AvatarItemsFolderDropdown
+                dropdownOptions={folderDropdownOptions}
+                selectedIndex={selectedFolderIndex}
+                onMenuStateChange={handleSelectFolder}
               />
             )}
           </div>
-          {isAssetAll && !isTaxonomyView && (
+          {isAssetAll && (
             <div className={folderActionContainer}>
               <div className='flex justify-end'>
-                {selectedAvatarItemDropdown.folderId ? (
+                {selectedFolderOption.folderId ? (
                   // Inside a folder: rename / add / delete collapse into one folder-level gear menu.
                   <FolderActionsMenu
-                    selectedFolderId={selectedAvatarItemDropdown.folderId}
+                    selectedFolderId={selectedFolderOption.folderId}
                     selectedFolderName={
-                      selectedAvatarItemDropdown.isFolder ? selectedAvatarItemDropdown.nameKey : ''
+                      selectedFolderOption.isFolder ? selectedFolderOption.nameKey : ''
                     }
                     onFolderUpdated={handleFolderUpdated}
                     onFolderContentsUpdated={handleFolderContentsUpdated}
@@ -533,7 +386,9 @@ const AvatarItemsGridContainer: FunctionComponent<
       )}
       <div className={`${gridContainer} width-full flex flex-col`}>
         {hasData && createButton && <div className={createButtonContainer}>{createButton}</div>}
-        {isAwaitingTaxonomySelection ? (
+        {hasTaxonomyLoadFailed ? (
+          <LoadError onReload={refetchTaxonomy} />
+        ) : isAwaitingSelection ? (
           <div className='flex justify-center'>
             <ProgressCircle
               variant='Indeterminate'
@@ -550,7 +405,6 @@ const AvatarItemsGridContainer: FunctionComponent<
             errorMessage={translate('Message.LoadItemsError', { itemType: loadErrorItemLabel })}
             emptyMessage={emptyContent}
             onLoad={onLoad}
-            useWideIcons={itemType === Item.Event}
           />
         )}
       </div>

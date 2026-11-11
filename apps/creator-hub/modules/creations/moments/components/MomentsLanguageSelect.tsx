@@ -1,5 +1,5 @@
 import { useCallback, type FC } from 'react';
-import { Dropdown, Icon, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
+import { Dropdown, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
 import { toLocaleNativeName, useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -44,12 +44,7 @@ const MomentsLanguageSelect: FC<MomentsLanguageSelectProps> = ({
         <Menu>
           <MenuSection>
             {MOMENTS_UPLOAD_LOCALES.map((locale) => (
-              <MenuItem
-                key={locale}
-                value={locale}
-                title={toLocaleNativeName(locale)}
-                trailing={value === locale && <Icon name='icon-filled-check' size='Medium' />}
-              />
+              <MenuItem key={locale} value={locale} title={toLocaleNativeName(locale)} />
             ))}
           </MenuSection>
         </Menu>

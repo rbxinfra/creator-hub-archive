@@ -16,17 +16,15 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSupportedLocale } from '@modules/monetization-shared/date-picker-input/useSupportedLocale';
-import type { TransactionDateRange, TransactionSortOrder } from '../../types';
+import {
+  TRANSACTION_SORT_ORDERS,
+  type TransactionDateRange,
+  type TransactionSortOrder,
+} from '../../types';
 import { normalizeIntlLocale } from '../../utils/fixedPointFormatting';
+import { getAllTimeStart } from '../../utils/transactionHistoryQuery';
 import { type DownloadRange, openDownloadCsvDialog } from '../shared/DownloadCsvDialog';
 
-const SortOrders: readonly TransactionSortOrder[] = [
-  'date_desc',
-  'date_asc',
-  'amount_desc',
-  'amount_asc',
-];
-const AllTimeYears = 10;
 const DateFormatOptions: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
@@ -40,7 +38,7 @@ interface DatePreset {
 }
 
 const isSortOrder = (value: string): value is TransactionSortOrder =>
-  SortOrders.some((order) => order === value);
+  TRANSACTION_SORT_ORDERS.some((order) => order === value);
 
 const daysAgo = (days: number): Date => {
   const date = new Date();
@@ -61,12 +59,6 @@ const previousWeek = (): [Date, Date] => {
   const start = new Date(end);
   start.setDate(start.getDate() - 6);
   return [start, end];
-};
-
-const getAllTimeStart = (): Date => {
-  const start = daysAgo(0);
-  start.setFullYear(start.getFullYear() - AllTimeYears);
-  return start;
 };
 
 const getAllTimePresetRange = (): [Date, Date] => [getAllTimeStart(), daysAgo(0)];
@@ -214,6 +206,11 @@ const WalletFiltersBar: FC<WalletFiltersBarProps> = ({
     'Wallet transaction date range preset for the current month',
     translationKey('Date.ThisMonth', TranslationNamespace.Wallet),
   );
+  const lastMonthLabel = tPendingTranslation(
+    'Last month',
+    'Wallet transaction date range preset for the previous month',
+    translationKey('Date.LastMonth', TranslationNamespace.Wallet),
+  );
   const thisYearLabel = tPendingTranslation(
     'This year',
     'Wallet transaction date range preset for the current year',
@@ -275,6 +272,17 @@ const WalletFiltersBar: FC<WalletFiltersBarProps> = ({
         },
       },
       {
+        key: 'lastMonth',
+        label: lastMonthLabel,
+        getPresetRange: () => {
+          const today = daysAgo(0);
+          return [
+            new Date(today.getFullYear(), today.getMonth() - 1, 1),
+            new Date(today.getFullYear(), today.getMonth(), 0),
+          ];
+        },
+      },
+      {
         key: 'thisYear',
         label: thisYearLabel,
         getPresetRange: () => {
@@ -298,6 +306,7 @@ const WalletFiltersBar: FC<WalletFiltersBarProps> = ({
     ],
     [
       allTimeLabel,
+      lastMonthLabel,
       lastWeekLabel,
       lastYearLabel,
       thisMonthLabel,

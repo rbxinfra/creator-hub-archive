@@ -1,7 +1,7 @@
 __turbopack_context__.v({
-  "moreButton": "RestartActivityCardV2-module__tY6fCW__moreButton",
-  "statusIndicatorCompleted": "RestartActivityCardV2-module__tY6fCW__statusIndicatorCompleted",
-  "statusIndicatorInProgress": "RestartActivityCardV2-module__tY6fCW__statusIndicatorInProgress",
-  "statusIndicatorUnknown": "RestartActivityCardV2-module__tY6fCW__statusIndicatorUnknown",
-  "tableElement": "RestartActivityCardV2-module__tY6fCW__tableElement",
+  "moreButton": "tY6fCW_moreButton",
+  "statusIndicatorCompleted": "tY6fCW_statusIndicatorCompleted",
+  "statusIndicatorInProgress": "tY6fCW_statusIndicatorInProgress",
+  "statusIndicatorUnknown": "tY6fCW_statusIndicatorUnknown",
+  "tableElement": "tY6fCW_tableElement",
 });

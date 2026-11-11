@@ -20,7 +20,9 @@ export type ExperienceAnalyticsPageControl = ReactElement<
 const ExperienceAnalyticsPageControlBar: FC<{
   controls: Array<ExperienceAnalyticsPageControl>;
   filterBar?: FilterBarControlProps;
-}> = ({ controls, filterBar: filterBarProps }) => {
+  /** The surrounding multi-row control bar owns its padding. */
+  disablePadding?: boolean;
+}> = ({ controls, filterBar: filterBarProps, disablePadding = false }) => {
   const {
     classes: { controlBarPadding },
   } = useAnalyticsPageControlBarStyles();
@@ -35,15 +37,23 @@ const ExperienceAnalyticsPageControlBar: FC<{
       container
       direction={isCompactView ? 'column' : 'row'}
       justifyContent='space-between'
-      className={controlBarPadding}
+      className={disablePadding ? 'gap-large' : controlBarPadding}
       alignItems={isCompactView ? 'left' : 'center'}>
       <Grid item>
-        <Grid container justifyContent='flex-start' direction='row' spacing={1} alignItems='center'>
+        <Grid
+          container
+          justifyContent='flex-start'
+          direction='row'
+          alignItems='center'
+          className='gap-large'>
           {controls}
         </Grid>
       </Grid>
       {filterBarProps ? (
         <Grid item>
+          {/* Not migrated to `gap`: the filter-bar controls space themselves
+              via `filterBarFilterControl` margins, so MUI `spacing` here is
+              complementary rather than double-applied. */}
           <Grid
             container
             justifyContent='flex-start'

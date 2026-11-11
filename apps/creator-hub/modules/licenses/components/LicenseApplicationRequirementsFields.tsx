@@ -7,7 +7,7 @@ import { LicenseDurationType, type LicenseType } from '@rbx/client-content-licen
 import { Radio, RadioGroup } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
-import { foundationRadioLabel } from '@modules/ip/license-manager/agreements/components/foundationRadioLabel';
+import { foundationRadioLabel } from '@modules/ip/license-manager/agreements/utils/foundationRadioLabel';
 import { getDurationRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
 import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContainer.styles';
 import {

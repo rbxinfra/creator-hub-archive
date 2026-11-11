@@ -14,20 +14,60 @@ export interface FailureViewProps {
   buttonText?: string;
   onReload?: () => void;
   className?: string;
+  /** `Embedded` is the V2 questionnaire's compact empty state, centered in its flex column. */
+  variant?: 'Default' | 'Embedded';
 }
 
-const FailureView = ({ title, message, buttonText, onReload, className }: FailureViewProps) => {
+const FailureView = ({
+  title,
+  message,
+  buttonText,
+  onReload,
+  className,
+  variant = 'Default',
+}: FailureViewProps) => {
   const { translate } = useTranslation();
+  const isEmbedded = variant === 'Embedded';
 
   return (
-    <div className={clsx('flex flex-col justify-center items-center size-full', className)}>
-      <ThemedImage lightSrc={alertLight} darkSrc={alertDark} alt='failure' />
+    <div
+      className={clsx(
+        'flex flex-col justify-center items-center',
+        isEmbedded ? 'grow gap-xxlarge' : 'size-full',
+        className,
+      )}>
+      {isEmbedded ? (
+        // Figma crops the 100px pictogram's padding to a 72px box rather than scaling the glyph.
+        <div className='flex items-center justify-center size-1800'>
+          {/* Decorative: the heading and message next to it carry the failure. */}
+          <ThemedImage
+            lightSrc={alertLight}
+            darkSrc={alertDark}
+            alt=''
+            className='shrink-0 size-2500'
+          />
+        </div>
+      ) : (
+        <ThemedImage lightSrc={alertLight} darkSrc={alertDark} alt='failure' />
+      )}
 
-      <div className='flex flex-col text-align-x-center gap-small margin-bottom-medium'>
-        <h2 className='text-heading-small content-emphasis margin-none'>
+      <div
+        role={isEmbedded ? 'alert' : undefined}
+        className={clsx(
+          'flex flex-col text-align-x-center',
+          isEmbedded ? 'gap-xsmall' : 'gap-small margin-bottom-medium',
+        )}>
+        <h2
+          className={clsx(
+            'content-emphasis margin-none',
+            isEmbedded ? 'text-title-large' : 'text-heading-small',
+          )}>
           {title ?? translate('Heading.GenericError')}
         </h2>
-        <span className='text-body-medium content-default'>{message}</span>
+        <span
+          className={clsx('text-body-medium', isEmbedded ? 'content-muted' : 'content-default')}>
+          {message}
+        </span>
       </div>
       {onReload && (
         <Button variant='Standard' size='Medium' onClick={onReload}>

@@ -42,6 +42,8 @@ export interface ProcessedCategory {
   webStableId?: string;
   /** Asset type ids backing this L1, used to pick its upload / create-asset entry point. */
   assetTypeIds?: number[];
+  /** Bundle type ids backing this L1. */
+  bundleTypeIds?: number[];
   /** The Makeup L1, which additionally offers the Makeup look in its sub-selector. */
   isMakeup?: boolean;
   children: CategoryNode[];
@@ -121,6 +123,7 @@ export function transformCreatorDashboardTree(
         name: l1.name ?? '',
         webStableId: l1.webStableId,
         assetTypeIds: l1.assetTypeIds,
+        bundleTypeIds: l1.bundleTypeIds,
         children: [],
       });
       return;

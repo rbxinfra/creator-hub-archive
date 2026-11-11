@@ -30,15 +30,12 @@ import {
 import { getPlacePublishStatusQueryOptions } from '../../queries/universesQueries';
 import { getAuthenticatedUserQueryOptions } from '../../queries/usersQueries';
 import {
-  getQuestionnaireTreatment,
-  type TQuestionnaireTreatment,
-} from '../../Questionnaire/QuestionnaireIntro';
-import {
   PublishingPlatform,
   type PublishingTelemetryLogger,
   type TPublishingAgeVerificationStatus,
   type TPublishingEventContext,
   type TPublishingPlatform,
+  type TPublishingUiVersion,
 } from '../../telemetry/publishingEvents';
 import { PublishingTelemetryProvider } from '../../telemetry/PublishingTelemetryContext';
 import {
@@ -95,10 +92,12 @@ export type TPublishingData = {
   isGroupMemberNotOwner?: boolean;
   /** `null` when the lookup failed. */
   audienceReach?: TUniverseAudienceReach | null;
+  /** Genre query state. An in-flight or failed lookup is not an empty genre. */
+  isExperienceGenrePending?: boolean;
+  isExperienceGenreError?: boolean;
   /** Set when the status card cannot be shown. The checklist can still render. */
   statusSectionError?: TPublishingStatusSectionError;
   retryStatusSection?: () => Promise<void>;
-  questionnaireTreatment?: TQuestionnaireTreatment;
 };
 
 export type TPublishingStatusSectionError = 'forbidden' | 'load';
@@ -129,7 +128,7 @@ type TPublishingTelemetryWrapperProps = PropsWithChildren<{
   unifiedLoggerClient: PublishingTelemetryLogger;
   publishStatusVariant: TPublishingData['publishStatusVariant'];
   ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
-  questionnaireTreatment?: TQuestionnaireTreatment;
+  uiVersion?: TPublishingUiVersion;
 }>;
 
 const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperProps> = ({
@@ -138,7 +137,7 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
   unifiedLoggerClient,
   publishStatusVariant,
   ageVerificationStatus,
-  questionnaireTreatment,
+  uiVersion,
   children,
 }) => {
   const eventContext = useMemo<TPublishingEventContext | undefined>(() => {
@@ -151,9 +150,9 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
       initialPublishState: publishStatusVariant,
       ageVerified: ageVerificationStatus,
       platform,
-      questionnaireTreatment,
+      uiVersion,
     };
-  }, [ageVerificationStatus, platform, publishStatusVariant, questionnaireTreatment, universeId]);
+  }, [ageVerificationStatus, platform, publishStatusVariant, uiVersion, universeId]);
 
   return (
     <PublishingTelemetryProvider
@@ -187,6 +186,7 @@ type TPublishingConfigurationLoaderProps = PropsWithChildren<{
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
   ageVerification: TAgeVerificationStatusResult;
+  uiVersion?: TPublishingUiVersion;
 }>;
 
 const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationLoaderProps> = ({
@@ -199,6 +199,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   ageVerification,
   platform,
   unifiedLoggerClient,
+  uiVersion,
   children,
 }) => {
   const queryClient = useQueryClient();
@@ -257,14 +258,6 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   const [authenticatedUserQuery] = useSuspenseQueries({
     queries: authenticatedUserQueryOptions,
   });
-  // A failed lookup leaves the arm unset, so the creator sees the original intro uncounted.
-  const { data: authenticatedUser, isPending: isAuthenticatedUserPending } = useQuery(
-    getAuthenticatedUserQueryOptions(),
-  );
-  const questionnaireTreatment =
-    authenticatedUser?.id === undefined
-      ? undefined
-      : getQuestionnaireTreatment(authenticatedUser.id);
 
   // Playtesters stays non-suspense so Invite can read the rejection. Studio treats a failure as
   // no playtesters. Creator Hub reports it on the status section instead of guessing that state.
@@ -282,9 +275,11 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       : hasContentRatingFromAgeRecommendations(ageRecommendations, universeId);
   // Genre is optional for the rest of the publishing flow, so a failed fetch must not
   // take down publish status. Game details just opens with empty genre fields.
-  const { data: experienceGenre, isPending: isExperienceGenrePending } = useQuery(
-    getExperienceGenreQueryOptions(universeId),
-  );
+  const {
+    data: experienceGenre,
+    isPending: isExperienceGenrePending,
+    isError: isExperienceGenreError,
+  } = useQuery(getExperienceGenreQueryOptions(universeId));
 
   const currentReleaseType = audiencesToReleaseType(
     universeConfiguration?.audiences,
@@ -392,7 +387,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       hasContentRating,
       statusSectionError,
       retryStatusSection,
-      questionnaireTreatment,
+      isExperienceGenrePending,
+      isExperienceGenreError,
     }),
     [
       ageVerification,
@@ -404,10 +400,11 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       hasContentRating,
       hasPublishedVersion,
       iconUrl,
+      isExperienceGenreError,
+      isExperienceGenrePending,
       isGroupMemberNotOwner,
       platform,
       publishStatusVariant,
-      questionnaireTreatment,
       retryStatusSection,
       statusSectionError,
       thumbnailIds,
@@ -416,16 +413,14 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
     ],
   );
 
-  // Hold the status card back until required data, playtesters, and genre settle so it doesn't
-  // flash the wrong variant or empty genre fields.
+  // Hold the status card back until required data and playtesters settle so it doesn't
+  // flash the wrong variant. The details check owns the in-flight genre lookup.
   if (
     (platform === PublishingPlatform.CreatorHub &&
       creatorHubUniverseConfigurationQuery.isPending) ||
     (platform === PublishingPlatform.CreatorHub && isPublishStatusPending) ||
     isPlaytestersPending ||
-    isExperienceGenrePending ||
-    isAudienceReachPending ||
-    isAuthenticatedUserPending
+    isAudienceReachPending
   ) {
     return null;
   }
@@ -456,7 +451,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       unifiedLoggerClient={unifiedLoggerClient}
       publishStatusVariant={publishStatusVariant}
       ageVerificationStatus={ageVerification.status}
-      questionnaireTreatment={questionnaireTreatment}>
+      uiVersion={uiVersion}>
       <PublishingDataContext.Provider value={publishingData}>
         {children}
       </PublishingDataContext.Provider>
@@ -468,12 +463,14 @@ export type TPublishingDataProviderProps = PropsWithChildren<{
   universeId: number;
   platform: TPublishingPlatform;
   unifiedLoggerClient: PublishingTelemetryLogger;
+  uiVersion?: TPublishingUiVersion;
 }>;
 
 export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderProps> = ({
   universeId,
   platform,
   unifiedLoggerClient,
+  uiVersion,
   children,
 }) => {
   const [{ data: gamesDetails }, { data: iconUrl }, { data: thumbnail }] = useSuspenseQueries({
@@ -503,7 +500,8 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
       thumbnailIds={thumbnail?.thumbnailIds ?? EmptyThumbnailIds}
       ageVerification={ageVerification}
       platform={platform}
-      unifiedLoggerClient={unifiedLoggerClient}>
+      unifiedLoggerClient={unifiedLoggerClient}
+      uiVersion={uiVersion}>
       {children}
     </PublishingConfigurationLoader>
   );

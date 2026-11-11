@@ -1,15 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactElement } from 'react';
 import { useRouter } from 'next/router';
+import { Button, clsx, Divider, Icon, VisuallyHidden } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import {
-  AccessTimeIcon,
-  Button,
-  CheckCircleIcon,
-  CheckCircleOutlineIcon,
-  Divider,
-  OpenInNewIcon,
-  Typography,
-} from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
@@ -18,7 +10,6 @@ import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ModerationStatus, useEligibility } from '../contexts/EligibilityContext';
-import useImmersiveAdsPageStyles from './ImmersiveAdsPage.styles';
 
 interface RerouteAction {
   label: string;
@@ -51,37 +42,37 @@ function clearHasRequestedReviewFromCache(universeId: number): void {
 }
 
 const EligibilityStatusIcon = ({ isComplete }: { isComplete: boolean }) => {
-  const {
-    classes: { eligibilityIconStyle },
-  } = useImmersiveAdsPageStyles();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
 
-  // Filled vs outlined is the only visual difference between a met and unmet requirement, so the
-  // status has to be exposed as text for screen readers.
-  return isComplete ? (
-    <CheckCircleIcon
-      className={eligibilityIconStyle}
-      titleAccess={tPendingTranslation(
+  // The icon is the only difference between a met and unmet requirement, so the status has to be
+  // exposed as text for screen readers.
+  const statusLabel = isComplete
+    ? tPendingTranslation(
         'Requirement met',
         'Screen-reader-only label on the checkmark next to an ads eligibility requirement the experience already satisfies.',
         translationKey(
           'Label.EligibilityRequirementMet',
           TranslationNamespace.ImmersiveAdsAnalytics,
         ),
-      )}
-    />
-  ) : (
-    <CheckCircleOutlineIcon
-      className={eligibilityIconStyle}
-      titleAccess={tPendingTranslation(
+      )
+    : tPendingTranslation(
         'Requirement not met',
         'Screen-reader-only label on the empty checkmark next to an ads eligibility requirement the experience has not satisfied yet.',
         translationKey(
           'Label.EligibilityRequirementNotMet',
           TranslationNamespace.ImmersiveAdsAnalytics,
         ),
-      )}
-    />
+      );
+
+  return (
+    <span className='flex shrink-0'>
+      <Icon
+        name={isComplete ? 'icon-regular-circle-check' : 'icon-regular-circle'}
+        size='Medium'
+        className={isComplete ? 'content-system-success' : 'content-muted'}
+      />
+      <VisuallyHidden>{statusLabel}</VisuallyHidden>
+    </span>
   );
 };
 
@@ -92,7 +83,7 @@ const EligibilityRow = ({
   action,
   showActionButton = true,
   actionDisabled = false,
-  actionButtonColor = 'secondary',
+  actionButtonVariant = 'Standard',
   statusIcon,
   isEligibilityInfoError = false,
 }: {
@@ -102,19 +93,10 @@ const EligibilityRow = ({
   action?: RerouteAction | FunctionAction;
   showActionButton?: boolean;
   actionDisabled?: boolean;
-  actionButtonColor?: 'primaryBrand' | 'secondary';
-  statusIcon?: React.ReactNode;
+  actionButtonVariant?: 'Emphasis' | 'Standard';
+  statusIcon?: ReactElement;
   isEligibilityInfoError?: boolean;
 }) => {
-  const {
-    classes: {
-      eligibilityDescriptionContainer,
-      eligibilityRowDividerStyle,
-      eligibilityRowContainer,
-      actionButtonStyle,
-    },
-  } = useImmersiveAdsPageStyles();
-
   const handleClick = () => {
     if (action) {
       if ('url' in action) {
@@ -126,43 +108,33 @@ const EligibilityRow = ({
   };
 
   return (
-    <div>
-      <div className={eligibilityRowContainer}>
-        {statusIcon ?? <EligibilityStatusIcon isComplete={universePassesEligibilityItem} />}
-        <div className={eligibilityDescriptionContainer}>
-          <Typography color={isEligibilityInfoError ? 'error' : undefined} variant='body1'>
-            {eligibilityInfo}
-          </Typography>
-          <Typography variant='body2'>{eligibilityDetails}</Typography>
-        </div>
-        {!universePassesEligibilityItem && showActionButton && action && (
-          <Button
-            onClick={handleClick}
-            className={actionButtonStyle}
-            size='small'
-            variant='contained'
-            color={actionButtonColor}
-            disabled={actionDisabled}>
-            {action.label}
-          </Button>
-        )}
+    <div className='flex items-center gap-large padding-y-large'>
+      {statusIcon ?? <EligibilityStatusIcon isComplete={universePassesEligibilityItem} />}
+      <div className='flex flex-col fill gap-xsmall'>
+        <span
+          className={clsx(
+            'text-title-medium',
+            isEligibilityInfoError ? 'content-system-alert' : 'content-emphasis',
+          )}>
+          {eligibilityInfo}
+        </span>
+        <span className='text-body-small content-default'>{eligibilityDetails}</span>
       </div>
-      <Divider className={eligibilityRowDividerStyle} />
+      {!universePassesEligibilityItem && showActionButton && action && (
+        <Button
+          className='shrink-0'
+          variant={actionButtonVariant}
+          size='Small'
+          isDisabled={actionDisabled}
+          onClick={handleClick}>
+          {action.label}
+        </Button>
+      )}
     </div>
   );
 };
 
-const ImmersiveAdsEligibilityContent = () => {
-  const {
-    classes: {
-      descriptionStyle,
-      eligibilityActionsContainer,
-      eligibilityContainer,
-      eligibilityIconStyle,
-      openInNewIconContainer,
-      insertAdsButtonContainer,
-    },
-  } = useImmersiveAdsPageStyles();
+const ImmersiveAdsEligibilityContent = ({ canConfigure }: { canConfigure: boolean }) => {
   const intl = useTranslation();
   const { translate } = intl;
   const { translate: translateKey, tPendingTranslation } = useTranslationWrapper(intl);
@@ -263,13 +235,13 @@ const ImmersiveAdsEligibilityContent = () => {
     }
   }, [universeId, experienceGuidelinesModerationStatus]);
 
-  const redirectToContentSettingsPage = () => {
+  const redirectToContentSettingsPage = useCallback(() => {
     void router.push(`/dashboard/creations/experiences/${universeId}/configure`);
-  };
+  }, [router, universeId]);
 
-  const redirectToExperienceQuestionnairePage = () => {
+  const redirectToExperienceQuestionnairePage = useCallback(() => {
     void router.push(`/dashboard/creations/experiences/${universeId}/experience-questionnaire`);
-  };
+  }, [router, universeId]);
 
   const handleRequestQuestionnaireReviewClick = useCallback(async () => {
     if (universeId <= 0) {
@@ -290,119 +262,144 @@ const ImmersiveAdsEligibilityContent = () => {
     open({ task: EStudioTaskType.Default });
   }, [open]);
 
+  const rows = [
+    <EligibilityRow
+      key='id-verification'
+      eligibilityInfo={idVerificationInfo}
+      eligibilityDetails={idVerificationDetails}
+      universePassesEligibilityItem={isUniverseOwnerVerified && isUniverseOwnerAgeEligible}
+      isEligibilityInfoError={isOwnerVerifiedAndNotAgeEligible}
+      // The action opens the viewer's own account settings, so it can only help the owner.
+      showActionButton={isUniverseOwner && !isUniverseOwnerVerified}
+      action={{
+        label: tPendingTranslation(
+          'Verify',
+          'Generic button label meaning "begin verification". Used across Creator Hub wherever a user needs to verify something, such as their identity or account details. Keep short; appears on a small button.',
+          translationKey('Action.Verify', TranslationNamespace.Controls),
+        ),
+        url: `https://www.${process.env.robloxSiteDomain}/my/account#!/info`,
+      }}
+    />,
+    <EligibilityRow
+      key='two-step-verification'
+      eligibilityInfo={
+        isUniverseOwner
+          ? translate('Description.VerifyTwoStep')
+          : translate('Description.VerifyOwnerTwoStep')
+      }
+      eligibilityDetails={
+        isUniverseOwner
+          ? translate('Description.VerifyTwoStepDetails')
+          : translate('Description.VerifyOwnerTwoStepDetails')
+      }
+      universePassesEligibilityItem={isUniverseOwner2FAEnabled}
+      // Same as the ID row: 2-step verification can only be turned on by the owner.
+      showActionButton={isUniverseOwner}
+      action={{
+        label: tPendingTranslation(
+          'Turn on',
+          'Button label on the ads eligibility checklist. Opens account security settings so the experience owner can turn on 2-step verification.',
+          translationKey(
+            'Action.TurnOnTwoStepVerification',
+            TranslationNamespace.ImmersiveAdsAnalytics,
+          ),
+        ),
+        url: `https://www.${process.env.robloxSiteDomain}/my/account#!/security`,
+      }}
+    />,
+    <EligibilityRow
+      key='public-experience'
+      eligibilityInfo={translate('Description.VerifyPublicExperience')}
+      eligibilityDetails={translate('Description.VerifyPublicExperienceDetails')}
+      universePassesEligibilityItem={isUniversePublic}
+      showActionButton={canConfigure}
+      action={{
+        label: tPendingTranslation(
+          'Edit',
+          'Generic button label meaning "change or modify this item". Used across Creator Hub to open a settings or configuration screen for editing. Keep short; appears on a small button.',
+          translationKey('Action.Edit', TranslationNamespace.Controls),
+        ),
+        func: redirectToContentSettingsPage,
+      }}
+    />,
+    // `shouldUseV2` is false until both flags load, so rendering early would show the old copy and
+    // then swap it. Wait for the gate like `ExperienceQuestionnaireContainer` does.
+    isQuestionnaireGateFetched && (
+      <EligibilityRow
+        key='questionnaire'
+        eligibilityInfo={questionnaireInfo}
+        eligibilityDetails={questionnaireDetails}
+        universePassesEligibilityItem={
+          !isExperienceGuidelinesRejectedOrProhibited && meetsQuestionnaireContentRequirements
+        }
+        showActionButton={canConfigure}
+        action={{
+          label: translateKey(translationKey('Action.Continue', TranslationNamespace.Controls)),
+          func: redirectToExperienceQuestionnairePage,
+        }}
+      />
+    ),
+    <EligibilityRow
+      key='mau'
+      eligibilityInfo={translate('Description.VerifyMAU')}
+      eligibilityDetails={translate('Description.VerifyMAUDetails')}
+      universePassesEligibilityItem={isUniverseOverAnalyticsThreshold}
+      showActionButton={false}
+    />,
+    isPendingGuidelinesModeration && (
+      <EligibilityRow
+        key='questionnaire-review'
+        eligibilityInfo={translate('Label.NeedsQuestionnaireReview')}
+        eligibilityDetails={translate('Label.NeedsQuestionnaireReviewDetail')}
+        universePassesEligibilityItem={false}
+        showActionButton={canConfigure}
+        statusIcon={
+          <Icon
+            name='icon-regular-clock'
+            size='Medium'
+            className='shrink-0 content-system-warning'
+          />
+        }
+        action={{
+          label: translate(
+            hasRequestedQuestionnaireReview
+              ? 'Label.QuestionnaireReviewRequested'
+              : 'Label.RequestQuestionnaireReview',
+          ),
+          func: handleRequestQuestionnaireReviewClick,
+        }}
+        actionDisabled={hasRequestedQuestionnaireReview}
+        actionButtonVariant='Emphasis'
+      />
+    ),
+  ].filter((row) => row !== false);
+
   return (
-    <div className={eligibilityContainer}>
-      <div className={descriptionStyle}>
-        <Typography>{translate('Description.ChecklistForEligibility')}</Typography>
-      </div>
-      <div className={insertAdsButtonContainer}>
-        <Button
-          color='primaryBrand'
-          size='medium'
-          variant='contained'
-          disabled={!isUniverseEligible || isQuestionnaireNotApproved}
-          onClick={handleInsertAdsButtonClick}>
-          {translate('Label.InsertAds')}
-          <div className={openInNewIconContainer}>
-            <OpenInNewIcon />
-          </div>
-        </Button>
-      </div>
-      <div className={eligibilityActionsContainer}>
-        <EligibilityRow
-          eligibilityInfo={idVerificationInfo}
-          eligibilityDetails={idVerificationDetails}
-          universePassesEligibilityItem={isUniverseOwnerVerified && isUniverseOwnerAgeEligible}
-          isEligibilityInfoError={isOwnerVerifiedAndNotAgeEligible}
-          // The action opens the viewer's own account settings, so it can only help the owner.
-          showActionButton={isUniverseOwner && !isUniverseOwnerVerified}
-          action={{
-            label: tPendingTranslation(
-              'Verify',
-              'Generic button label meaning "begin verification". Used across Creator Hub wherever a user needs to verify something, such as their identity or account details. Keep short; appears on a small button.',
-              translationKey('Action.Verify', TranslationNamespace.Controls),
-            ),
-            url: `https://www.${process.env.robloxSiteDomain}/my/account#!/info`,
-          }}
-        />
-        <EligibilityRow
-          eligibilityInfo={
-            isUniverseOwner
-              ? translate('Description.VerifyTwoStep')
-              : translate('Description.VerifyOwnerTwoStep')
-          }
-          eligibilityDetails={
-            isUniverseOwner
-              ? translate('Description.VerifyTwoStepDetails')
-              : translate('Description.VerifyOwnerTwoStepDetails')
-          }
-          universePassesEligibilityItem={isUniverseOwner2FAEnabled}
-          // Same as the ID row: 2-step verification can only be turned on by the owner.
-          showActionButton={isUniverseOwner}
-          action={{
-            label: tPendingTranslation(
-              'Turn on',
-              'Button label on the ads eligibility checklist. Opens account security settings so the experience owner can turn on 2-step verification.',
-              translationKey(
-                'Action.TurnOnTwoStepVerification',
-                TranslationNamespace.ImmersiveAdsAnalytics,
-              ),
-            ),
-            url: `https://www.${process.env.robloxSiteDomain}/my/account#!/security`,
-          }}
-        />
-        <EligibilityRow
-          eligibilityInfo={translate('Description.VerifyPublicExperience')}
-          eligibilityDetails={translate('Description.VerifyPublicExperienceDetails')}
-          universePassesEligibilityItem={isUniversePublic}
-          action={{
-            label: tPendingTranslation(
-              'Edit',
-              'Generic button label meaning "change or modify this item". Used across Creator Hub to open a settings or configuration screen for editing. Keep short; appears on a small button.',
-              translationKey('Action.Edit', TranslationNamespace.Controls),
-            ),
-            func: () => redirectToContentSettingsPage(),
-          }}
-        />
-        {/* `shouldUseV2` is false until both flags load, so rendering early would show the old
-            copy and then swap it. Wait for the gate like `ExperienceQuestionnaireContainer` does. */}
-        {isQuestionnaireGateFetched && (
-          <EligibilityRow
-            eligibilityInfo={questionnaireInfo}
-            eligibilityDetails={questionnaireDetails}
-            universePassesEligibilityItem={
-              !isExperienceGuidelinesRejectedOrProhibited && meetsQuestionnaireContentRequirements
-            }
-            action={{
-              label: translateKey(translationKey('Action.Continue', TranslationNamespace.Controls)),
-              func: () => redirectToExperienceQuestionnairePage(),
-            }}
-          />
-        )}
-        <EligibilityRow
-          eligibilityInfo={translate('Description.VerifyMAU')}
-          eligibilityDetails={translate('Description.VerifyMAUDetails')}
-          universePassesEligibilityItem={isUniverseOverAnalyticsThreshold}
-          showActionButton={false}
-        />
-        {isPendingGuidelinesModeration && (
-          <EligibilityRow
-            eligibilityInfo={translate('Label.NeedsQuestionnaireReview')}
-            eligibilityDetails={translate('Label.NeedsQuestionnaireReviewDetail')}
-            universePassesEligibilityItem={false}
-            statusIcon={<AccessTimeIcon className={eligibilityIconStyle} color='warning' />}
-            action={{
-              label: translate(
-                hasRequestedQuestionnaireReview
-                  ? 'Label.QuestionnaireReviewRequested'
-                  : 'Label.RequestQuestionnaireReview',
-              ),
-              func: handleRequestQuestionnaireReviewClick,
-            }}
-            actionDisabled={hasRequestedQuestionnaireReview}
-            actionButtonColor='primaryBrand'
-          />
-        )}
+    <div className='flex flex-col'>
+      <p className='margin-none text-body-medium content-default'>
+        {translate('Description.ChecklistForEligibility')}
+      </p>
+      {canConfigure && (
+        <div className='padding-top-large padding-bottom-medium'>
+          <Button
+            variant='Standard'
+            size='Medium'
+            isDisabled={!isUniverseEligible || isQuestionnaireNotApproved}
+            onClick={handleInsertAdsButtonClick}>
+            <span className='flex items-center gap-small'>
+              <span>{translate('Label.InsertAds')}</span>
+              <Icon name='icon-regular-arrow-up-right-from-square' size='Small' aria-hidden />
+            </span>
+          </Button>
+        </div>
+      )}
+      <div className='flex flex-col'>
+        {rows.map((row, index) => (
+          <Fragment key={row.key}>
+            {index > 0 && <Divider />}
+            {row}
+          </Fragment>
+        ))}
       </div>
     </div>
   );

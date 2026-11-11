@@ -18,7 +18,6 @@ import {
   TAXONOMY_HOST_ASSET,
 } from '../../avatarItem/utils/taxonomyRoutingUtils';
 import { DevelopmentItemsAssetTypeFilter } from '../../contentManager/developmentItems/developmentItemsInventoryUtils';
-import useTaxonomyDashboardGate from '../../home/hooks/useTaxonomyDashboardGate';
 import menuItems from '../../menu/constants/MenuConstants';
 import creationsMenuManager from '../../menu/implementations/CreationsMenuManager';
 import useMomentsGate from '../../moments/hooks/useMomentsGate';
@@ -52,8 +51,6 @@ export function useCreationsNavigation(): {
   const currentGroup = useCurrentGroup();
   const isMomentsTabEnabled = useMomentsGate();
   const { value: isAAREnabled } = useFlag(isAssetAccessRequestsEnabled);
-  const isTaxonomyEnabled = useTaxonomyDashboardGate();
-
   const creationHref = useMemo(
     () =>
       (activeTab?: Asset | string, filterIndex?: number, inventoryAssetTypes?: string): string => {
@@ -96,11 +93,8 @@ export function useCreationsNavigation(): {
         const activeTab = menuItem.submenuItems?.[0]?.type ?? menuItem.type;
         const labelKey = creationMenuLabelKeys[menuItem.type];
         const isAvatarItems = menuItem.type === Asset.TShirt;
-        // Avatar Items opens straight into the category view when it is enabled, so the landing URL
-        // does not have to be rewritten after the fact. Every other entry is left untouched.
-        const avatarItemsActiveTab = isTaxonomyEnabled
-          ? AVATAR_ITEMS_ACTIVE_TAB
-          : Asset.AvatarLooks;
+        // Avatar Items opens straight into the category view, so the landing URL does not have to be
+        // redirected after the fact. Every other entry is left untouched.
         return {
           key: `${CREATION_MENU_ITEM_PREFIX}${menuItem.type}`,
           label: labelKey ? translate(labelKey) : translate(menuItem.nameKey),
@@ -108,13 +102,13 @@ export function useCreationsNavigation(): {
             menuItem.type === Asset.Place
               ? creationHref()
               : creationHref(
-                  isAvatarItems ? avatarItemsActiveTab : activeTab,
+                  isAvatarItems ? AVATAR_ITEMS_ACTIVE_TAB : activeTab,
                   isAvatarItems ? 0 : undefined,
                   isDevelopmentItems ? DevelopmentItemsAssetTypeFilter.All : undefined,
                 ),
         };
       });
-  }, [creationHref, currentGroup, isAAREnabled, isMomentsTabEnabled, isTaxonomyEnabled, translate]);
+  }, [creationHref, currentGroup, isAAREnabled, isMomentsTabEnabled, translate]);
 
   const activeKey = useMemo(() => {
     const isHostedTab =

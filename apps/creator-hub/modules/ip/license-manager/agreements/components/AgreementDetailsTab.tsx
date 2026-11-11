@@ -25,6 +25,7 @@ import {
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LinkButton from '../../../components/LinkButton';
+import BadgeOnlyLicenseDetails from '../../badgeOnlyAgreements/components/BadgeOnlyLicenseDetails';
 import AgreementCreatorLink from '../../components/AgreementCreatorLink';
 import AmDivider from '../../components/AmDivider';
 import { ContentTile, ContentType } from '../../components/ContentTile';
@@ -43,9 +44,9 @@ import {
 import { getMaturityRatingLabel } from '../../utils/maturityRating';
 import { getRevShareTimingKeys } from '../../utils/revShareTiming';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
+import { useAgreementRevenueTargetsEligibilityImpression } from '../utils/revenueTargetAnalytics';
 import AgreementRevenueTargetsSection from './AgreementRevenueTargetsSection';
 import IphViewOfCreatorIntent from './IphViewOfCreatorIntent';
-import { useAgreementRevenueTargetsEligibilityImpression } from './revenueTargetAnalytics';
 
 interface AgreementDetailsTabProps {
   agreement: HydratedAgreementWithHydratedTargetsResponse;
@@ -86,8 +87,12 @@ const CreationDetails: React.FC<{
   const badgeOverlays = useContentBadgeOverlays({ agreement, universeId: universe?.id });
 
   const isMarketplaceSaleLicense = effectiveLicenseType === LicenseType.MarketplaceSale;
+  const isInternalLicenseAvatarItem =
+    effectiveLicenseType === LicenseType.InternalLicense && !universe;
   const showAgreementRevenueTargets =
-    effectiveLicenseType === LicenseType.CollaborationInExperienceSale || isMarketplaceSaleLicense;
+    effectiveLicenseType === LicenseType.CollaborationInExperienceSale ||
+    isMarketplaceSaleLicense ||
+    isInternalLicenseAvatarItem;
 
   return (
     <>
@@ -118,7 +123,10 @@ const CreationDetails: React.FC<{
           agreementId={agreement.id ?? undefined}
           agreementStatus={agreement.status}
           audience='iph'
-          marketplaceEmptyStateAudience={isMarketplaceSaleLicense ? 'iph' : undefined}
+          isBadgeOnly={isInternalLicenseAvatarItem}
+          marketplaceEmptyStateAudience={
+            isMarketplaceSaleLicense || isInternalLicenseAvatarItem ? 'iph' : undefined
+          }
           maxRevenueTargets={agreement.revenueTargetCounts?.maxRevenueTargets}
           renderCollectibleTileOverlay={badgeOverlays.renderCollectibleTileOverlay}
           universeId={universeNumericId}
@@ -203,6 +211,7 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
     tPendingTranslation,
   );
   const isMarketplaceSaleLicense = effectiveLicenseType === LicenseType.MarketplaceSale;
+  const isInternalLicense = effectiveLicenseType === LicenseType.InternalLicense;
   const isTimeLimitedLicense =
     license.licenseDuration?.durationType === LicenseDurationType.TimeLimited;
   const keys = getRevShareTimingKeys(agreement, false, isTimeLimitedLicense);
@@ -232,56 +241,59 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
 
   return (
     <>
-      <Typography variant='h5' component='h2'>
-        {translate('Heading.Overview')}
-      </Typography>
+      {!isInternalLicense && (
+        <>
+          <Typography variant='h5' component='h2'>
+            {translate('Heading.Overview')}
+          </Typography>
 
-      <div
-        className={`grid gap-medium [grid-template-columns:minmax(0,1fr)] ${
-          mediumValue === 4
-            ? 'medium:[grid-template-columns:repeat(3,minmax(0,576px))]'
-            : 'medium:[grid-template-columns:repeat(2,minmax(0,576px))]'
-        }`}>
-        {isTimeLimitedLicense && (
-          <OverviewCard
-            heading={translate('Header.AgreementDuration')}
-            subheading={translate('Body.AgreementDuration')}>
-            <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
-              <Icon name='icon-regular-calendar' size='Large' />
-              <span>
-                {getDateRangeLabel(
-                  agreement.startTime,
-                  agreement.endTime,
-                  locale ?? Locale.English,
-                )}
-              </span>
-            </div>
-          </OverviewCard>
-        )}
+          <div
+            className={`grid gap-medium [grid-template-columns:minmax(0,1fr)] ${
+              mediumValue === 4
+                ? 'medium:[grid-template-columns:repeat(3,minmax(0,576px))]'
+                : 'medium:[grid-template-columns:repeat(2,minmax(0,576px))]'
+            }`}>
+            {isTimeLimitedLicense && (
+              <OverviewCard
+                heading={translate('Header.AgreementDuration')}
+                subheading={translate('Body.AgreementDuration')}>
+                <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+                  <Icon name='icon-regular-calendar' size='Large' />
+                  <span>
+                    {getDateRangeLabel(
+                      agreement.startTime,
+                      agreement.endTime,
+                      locale ?? Locale.English,
+                    )}
+                  </span>
+                </div>
+              </OverviewCard>
+            )}
 
-        {(license.royaltyRate ?? 0) > 0 && (
-          <OverviewCard
-            heading={translate('Label.RevenueShareTiming')}
-            subheading={translate(keys.description)}>
-            <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
-              <Icon name='icon-filled-robux' size='Large' />
-              <span>{translate(keys.iconLabel)}</span>
-            </div>
-          </OverviewCard>
-        )}
+            {(license.royaltyRate ?? 0) > 0 && (
+              <OverviewCard
+                heading={translate('Label.RevenueShareTiming')}
+                subheading={translate(keys.description)}>
+                <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+                  <Icon name='icon-filled-robux' size='Large' />
+                  <span>{translate(keys.iconLabel)}</span>
+                </div>
+              </OverviewCard>
+            )}
 
-        <OverviewCard
-          heading={translate('Label.RevenueShareRate')}
-          subheading={translate('Description.RevenueShareCardIph')}>
-          <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
-            <Icon name='icon-filled-robux' size='Large' />
-            <span>{formatRoyaltyRate(license.royaltyRate)}</span>
+            <OverviewCard
+              heading={translate('Label.RevenueShareRate')}
+              subheading={translate('Description.RevenueShareCardIph')}>
+              <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+                <Icon name='icon-filled-robux' size='Large' />
+                <span>{formatRoyaltyRate(license.royaltyRate)}</span>
+              </div>
+            </OverviewCard>
+
+            {transactionsCard}
           </div>
-        </OverviewCard>
-
-        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- transactionsCard is typed as a ReactElement or null, never text */}
-        {transactionsCard}
-      </div>
+        </>
+      )}
 
       <IphViewOfCreatorIntent
         agreement={agreement}
@@ -289,7 +301,7 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
         listingName={listing.name ?? ''}
       />
 
-      <AmDivider />
+      {!isInternalLicense && <AmDivider />}
 
       <CreationDetails
         agreement={agreement}
@@ -303,63 +315,72 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
 
       <Typography variant='h5'>{translate('Heading.LicenseDetails')}</Typography>
 
-      <ContentTile
-        thumbnailTargetId={listing.thumbnailAssetIds?.[0] ?? 0}
-        header={license.name ?? ''}
-        subheader={listing.name ?? ''}
-        type={ContentType.License}
-        link={listing.id != null ? IP_LISTING_DETAILS_HREF(listing.id) : undefined}
-      />
+      {isInternalLicense ? (
+        <BadgeOnlyLicenseDetails licenseName={license.name ?? ''} />
+      ) : (
+        <>
+          <ContentTile
+            thumbnailTargetId={listing.thumbnailAssetIds?.[0] ?? 0}
+            header={license.name ?? ''}
+            subheader={listing.name ?? ''}
+            type={ContentType.License}
+            link={listing.id != null ? IP_LISTING_DETAILS_HREF(listing.id) : undefined}
+          />
 
-      <KeyValuePairContainer>
-        <KeyValuePair
-          label={translate('Label.LicenseType')}
-          value={licenseTypeDetailText}
-          tooltipText={licenseTypeTooltipText}
-        />
-
-        <KeyValuePair
-          label={translate('Label.RevenueShare')}
-          value={formatRoyaltyRate(license.royaltyRate)}
-          tooltipText={translate('Label.TooltipGrossRevShare')}
-        />
-
-        <KeyValuePair
-          label={translate('Label.GuidelinesAndRestrictions')}
-          value={
-            <Flex>
-              <LinkButton onClick={openGuidelinesAndRestrictionsModal}>
-                <Typography variant='body1'>{translate('Action.View')}</Typography>
-              </LinkButton>
-            </Flex>
-          }
-          tooltipText={tPendingTranslation(
-            'This is a document that describes the restrictions and useful reference materials on how to use this IP',
-            'Tooltip shown to explain guidelines and restrictions',
-            translationKey('Label.TooltipGuidelinesAndRestrictions', TranslationNamespace.Licenses),
-          )}
-        />
-
-        {!isMarketplaceSaleLicense && (
-          <>
+          <KeyValuePairContainer>
             <KeyValuePair
-              label={translate('Label.MaximumContentMaturity')}
-              value={translate(getMaturityRatingLabel(license.maxAgeRating))}
-              tooltipText={translate('Label.TooltipMaxContentMaturity')}
+              label={translate('Label.LicenseType')}
+              value={licenseTypeDetailText}
+              tooltipText={licenseTypeTooltipText}
             />
 
             <KeyValuePair
-              label={translate('Label.MinimumAverageL7DAU')}
-              value={translate(getDauLicenseLabelFromEnum(license.dau7DayThreshold))}
+              label={translate('Label.RevenueShare')}
+              value={formatRoyaltyRate(license.royaltyRate)}
+              tooltipText={translate('Label.TooltipGrossRevShare')}
             />
-          </>
-        )}
 
-        <KeyValuePair
-          label={translate('Label.Description')}
-          value={<Typography whiteSpace='pre-wrap'>{license.description}</Typography>}
-        />
-      </KeyValuePairContainer>
+            <KeyValuePair
+              label={translate('Label.GuidelinesAndRestrictions')}
+              value={
+                <Flex>
+                  <LinkButton onClick={openGuidelinesAndRestrictionsModal}>
+                    <Typography variant='body1'>{translate('Action.View')}</Typography>
+                  </LinkButton>
+                </Flex>
+              }
+              tooltipText={tPendingTranslation(
+                'This is a document that describes the restrictions and useful reference materials on how to use this IP',
+                'Tooltip shown to explain guidelines and restrictions',
+                translationKey(
+                  'Label.TooltipGuidelinesAndRestrictions',
+                  TranslationNamespace.Licenses,
+                ),
+              )}
+            />
+
+            {!isMarketplaceSaleLicense && (
+              <>
+                <KeyValuePair
+                  label={translate('Label.MaximumContentMaturity')}
+                  value={translate(getMaturityRatingLabel(license.maxAgeRating))}
+                  tooltipText={translate('Label.TooltipMaxContentMaturity')}
+                />
+
+                <KeyValuePair
+                  label={translate('Label.MinimumAverageL7DAU')}
+                  value={translate(getDauLicenseLabelFromEnum(license.dau7DayThreshold))}
+                />
+              </>
+            )}
+
+            <KeyValuePair
+              label={translate('Label.Description')}
+              value={<Typography whiteSpace='pre-wrap'>{license.description}</Typography>}
+            />
+          </KeyValuePairContainer>
+        </>
+      )}
 
       {(agreement.status === AgreementStatus.Active ||
         agreement.status === AgreementStatus.Expired ||

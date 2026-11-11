@@ -32,7 +32,10 @@ export const getGameDetailsFieldChanges = (
   saved: TGameDetailsFields,
 ) => ({
   hasDetailsChanged: values.name !== saved.name || values.description !== saved.description,
-  hasGenreChanged: values.genre !== saved.genre || values.subgenre !== saved.subgenre,
+  // An unset genre is a lookup that has not landed, not the creator clearing a saved genre.
+  hasGenreChanged:
+    values.genre !== undefined &&
+    (values.genre !== saved.genre || values.subgenre !== saved.subgenre),
 });
 
 type TUseSaveGameDetailsFieldsOptions = TGameDetailsFields & {

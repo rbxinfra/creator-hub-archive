@@ -13,6 +13,8 @@ export const GENERIC_TABBED_PAGE_LAYOUT_PANEL_ID = 'generic-tabbed-page-layout-p
 export type TabConfig<T extends string> = {
   key: T;
   label: string;
+  /** Rendered after the label inside the tab, e.g. a "New" badge. */
+  badge?: React.ReactNode;
   content: React.ReactNode;
 };
 
@@ -21,6 +23,8 @@ export type TabbedLayoutProps<T extends string> = {
   defaultTab?: T;
   /** Matches the legacy analytics layout: when provided, HubMeta uses the active tab label. */
   navigationItem?: AnalyticsNavigationItem;
+  /** Called when the user selects a tab; not called for URL-driven tab changes. */
+  onTabChange?: (tab: T) => void;
 };
 
 const getTabId = (key: string) => `tab-${key}`;
@@ -48,6 +52,7 @@ function GenericTabbedPageLayout<T extends string>({
   tabs,
   defaultTab,
   navigationItem,
+  onTabChange,
 }: TabbedLayoutProps<T>) {
   const tabKeys = useMemo(() => tabs.map((t) => t.key), [tabs]);
   const { activeTab, setActiveTab } = useTabs(tabKeys, defaultTab);
@@ -61,8 +66,9 @@ function GenericTabbedPageLayout<T extends string>({
   const handleTabChange = useCallback(
     (_: SyntheticEvent, value: T) => {
       setActiveTab(value);
+      onTabChange?.(value);
     },
-    [setActiveTab],
+    [setActiveTab, onTabChange],
   );
 
   useEffect(() => {
@@ -92,12 +98,21 @@ function GenericTabbedPageLayout<T extends string>({
           capitalize={false}
           scrollButtons={false}
           variant='scrollable'>
-          {tabs.map(({ key, label }) => (
+          {tabs.map(({ key, label, badge }) => (
             <Tab
               key={key}
               id={getTabId(key)}
               aria-controls={GENERIC_TABBED_PAGE_LAYOUT_PANEL_ID}
-              label={label}
+              label={
+                badge ? (
+                  <span className='flex items-center gap-small'>
+                    <span>{label}</span>
+                    <span className='flex'>{badge}</span>
+                  </span>
+                ) : (
+                  label
+                )
+              }
               value={key}
             />
           ))}

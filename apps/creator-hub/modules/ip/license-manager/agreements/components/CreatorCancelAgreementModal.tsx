@@ -14,7 +14,7 @@ import {
 import { useTranslation } from '@rbx/intl';
 import { Button, FormHelperText } from '@rbx/ui';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
-import { foundationRadioLabel } from './foundationRadioLabel';
+import { foundationRadioLabel } from '../utils/foundationRadioLabel';
 
 const CANCELLATION_REASON_FROM_RADIO_VALUE_BASE: Record<string, CancellationReason> = {
   [CancellationReason.NoLongerPlanningToUseIp]: CancellationReason.NoLongerPlanningToUseIp,

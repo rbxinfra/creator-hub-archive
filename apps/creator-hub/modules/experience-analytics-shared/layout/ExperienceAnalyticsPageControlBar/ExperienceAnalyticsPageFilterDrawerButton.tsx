@@ -55,7 +55,7 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
   filterPositionOverrides,
 }) => {
   const {
-    classes: { controlBarFilter, foundationControlBarFilter },
+    classes: { controlBarFilter },
   } = useAnalyticsPageControlBarStyles();
   const { translate } = useRAQIV2TranslationDependencies();
 
@@ -136,10 +136,9 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
   return (
     <Grid
       item
-      // The control-bar 'default' variant keeps the shared gutter margin on the
-      // Grid item. 'standard' carries its own gutter on the spacer wrapper below
-      // (so it aligns with the labelled controls), and 'utilityPlus' is inline
-      // and manages its own spacing.
+      // 'default' keeps the legacy gutter margin on the Grid item. Other
+      // variants rely on the parent container for spacing; 'standard' uses
+      // the label spacer below to align with labelled controls.
       className={triggerVariant === 'default' ? controlBarFilter : undefined}
       onClick={() => logFilterButtonClick()}>
       {triggerVariant === 'utilityPlus' ||
@@ -151,7 +150,7 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
             // and the row is vertically centered. Mirror that label + control
             // stack with an invisible spacer so the button bottom-aligns with
             // the neighbouring dropdowns instead of floating to the middle.
-            <div className={`flex flex-col gap-small items-start ${foundationControlBarFilter}`}>
+            <div className='flex flex-col gap-small items-start'>
               <span aria-hidden='true' className='text-title-medium content-emphasis'>
                 &nbsp;
               </span>
@@ -160,6 +159,7 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
           ) : (
             foundationButton
           )}
+          {/* eslint-disable-next-line rbx/no-unwrapped-react-text -- createPortal returns a React portal, never a text node. */}
           {createPortal(
             <FilterDrawer
               title={translate(

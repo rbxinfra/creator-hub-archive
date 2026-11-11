@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import type { Question, Section } from '../../../clients/experienceQuestionnaire';
@@ -8,6 +8,8 @@ import PageLoading from '../../../components/shared/PageLoading';
 import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../../../constants/questionnaireConstants';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import { QuestionnaireTelemetryProvider } from '../../../contexts/QuestionnaireTelemetryContext';
+import useFailedSaveRetry from '../../../hooks/useFailedSaveRetry';
+import useLoadFailure from '../../../hooks/useLoadFailure';
 import useQuestionnaireTelemetry from '../../../hooks/useQuestionnaireTelemetry';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
 import useStepAnswerSave from '../../../hooks/useStepAnswerSave';
@@ -27,6 +29,7 @@ import {
   useAnswers,
   useSubmitAnswersV2,
 } from '../../../utils/queries';
+import { readUnsavedAnswers, storeUnsavedAnswers } from '../../../utils/unsavedAnswersStorage';
 import useQuestionnaireTraverser from '../../../utils/useQuestionnaireTraverser';
 import { validateQuestions, validateSections } from '../../../utils/validationHelpers';
 import QuestionnaireQuestionContainer from '../../QuestionnaireQuestionContainer';
@@ -57,6 +60,8 @@ interface MainQuestionnaireProps {
 }
 
 const noop = () => {};
+// Fails offline rather than pausing, so the footer can say so; Studio's client already does.
+const EMBEDDED_MUTATION_OPTIONS = { networkMode: 'always' } as const;
 
 const parseSelectedOptionIds = (value: string): string[] => {
   const parsed: unknown = JSON.parse(value);
@@ -108,6 +113,8 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   const [errors, setErrors] = useState<QuestionnaireResponseErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingAnswers, setPendingAnswers] = useState<ValidatedAnswer[]>([]);
+  // The answers whose App type was checked, so a background refetch can't re-raise a dismissed warning.
+  const violationCheckedAnswersRef = useRef<ValidatedAnswer[] | null>(null);
   const [violatedSectionIds, setViolatedSectionIds] = useState<Set<string>>(new Set());
 
   const { locale } = useLocalization();
@@ -135,15 +142,25 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     isError: isAnswersError,
     refetch: refetchAnswers,
   } = useAnswers(universeId);
-  const { handleSave, isAutosaving, saveStatus, setSaveStatus } = useStepAnswerSave({
+  const mutationOptions = isEmbedded ? EMBEDDED_MUTATION_OPTIONS : undefined;
+  const {
+    handleSave,
+    isAutosaving,
+    saveStatus,
+    setSaveStatus,
+    serverAnswersRef,
+    unsavedAnswersKey,
+    isUnsavedAnswersKeyPending,
+  } = useStepAnswerSave({
     universeId,
     questionnaireId,
     pendingAnswers,
     isEmbedded,
     onBusyChange,
+    mutationOptions,
   });
   const isSaving = isAutosaving || isSubmitting;
-  const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId);
+  const { mutateAsync: submitAnswers } = useSubmitAnswersV2(universeId, mutationOptions);
   const { traverseQuestionsForQuestionIds, traverseSectionsForQuestionIds } =
     useQuestionnaireTraverser();
 
@@ -232,16 +249,6 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     [appTypeQuestion, appTypeSectionId, isViolativeAppTypeOption],
   );
 
-  useEffect(() => {
-    if (!isStep0 || saveStatus !== null || !answersData) {
-      return;
-    }
-    const violated = getAppTypeViolation(answersData);
-    if (violated) {
-      onViolation?.(true, violated);
-    }
-  }, [isStep0, saveStatus, answersData, getAppTypeViolation, onViolation]);
-
   const remainingSectionsQuestionnaire: DeepValidatedQuestionnaire | null = useMemo(() => {
     if (!questionnaireData) {
       return null;
@@ -260,16 +267,6 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     };
   }, [questionnaireData, selectedChildSections, shouldUseAppTypeQuestion]);
 
-  useEffect(() => {
-    if (saveStatus !== null) {
-      return;
-    }
-    if (answersData) {
-      // oxlint-disable-next-line react/set-state-in-effect -- initializing editable answers from the server response
-      setPendingAnswers(answersData);
-    }
-  }, [answersData, saveStatus]);
-
   const setAnswers = useCallback(
     (questionId: string, answers: ValidatedAnswer[]) => {
       setPendingAnswers(answers);
@@ -281,6 +278,52 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     },
     [errors, setSaveStatus],
   );
+
+  const { footerSaveStatus, retrySave } = useFailedSaveRetry(saveStatus, isSaving, handleSave);
+
+  useEffect(() => {
+    // Embedded waits for the mount's refetch, so stale cached answers can't misjudge a kept copy,
+    // and for the creator, whose id keys it.
+    if (
+      saveStatus !== null ||
+      !answersData ||
+      (isEmbedded && (isAnswersFetching || isUnsavedAnswersKeyPending))
+    ) {
+      return;
+    }
+    // Answers a failed save left on this device are newer than the server's, so they save again.
+    serverAnswersRef.current = answersData;
+    const unsavedAnswers =
+      isEmbedded && unsavedAnswersKey ? readUnsavedAnswers(unsavedAnswersKey, answersData) : null;
+    const loadedAnswers = unsavedAnswers ?? answersData;
+    // oxlint-disable-next-line react/set-state-in-effect -- initializing editable answers from the server response
+    setPendingAnswers(loadedAnswers);
+    // A loaded violative App type warns once, as picking it does.
+    if (isStep0 && violationCheckedAnswersRef.current !== answersData) {
+      violationCheckedAnswersRef.current = answersData;
+      const violated = getAppTypeViolation(loadedAnswers);
+      if (violated) {
+        onViolation?.(true, violated);
+      }
+    }
+    if (unsavedAnswers) {
+      setSaveStatus('unsaved');
+      void handleSave(unsavedAnswers);
+    }
+  }, [
+    answersData,
+    getAppTypeViolation,
+    handleSave,
+    isAnswersFetching,
+    isEmbedded,
+    isStep0,
+    isUnsavedAnswersKeyPending,
+    onViolation,
+    saveStatus,
+    serverAnswersRef,
+    setSaveStatus,
+    unsavedAnswersKey,
+  ]);
 
   const handleSubmit = useCallback(async () => {
     if (!questionnaireId) {
@@ -297,6 +340,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
       const response = await submitAnswers({ questionnaireId, answers: pendingAnswers });
 
       if (response.isValid === false) {
+        telemetry.onStepSubmitted?.('validation_failed');
         const failedQuestionIds = (response.failures ?? [])
           .map((f) => f.questionId)
           .filter((id): id is string => !!id);
@@ -309,8 +353,13 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
         return;
       }
 
+      telemetry.onStepSubmitted?.('succeeded');
+      if (isEmbedded && unsavedAnswersKey) {
+        storeUnsavedAnswers(unsavedAnswersKey, null);
+      }
       onComplete(questionnaireId);
     } catch (e) {
+      telemetry.onStepSubmitted?.('error');
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       setIsSubmitting(false);
@@ -321,6 +370,9 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     showToastUserError,
     pendingAnswers,
     submitAnswers,
+    telemetry,
+    isEmbedded,
+    unsavedAnswersKey,
     onComplete,
     onBusyChange,
     remainingSectionsQuestionnaire,
@@ -384,14 +436,15 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     </div>
   );
 
-  const isWaitingForAnswers = isAnswersLoading || (saveStatus === null && isAnswersFetching);
+  const isWaitingForAnswers =
+    isAnswersLoading || (saveStatus === null && (isAnswersFetching || isUnsavedAnswersKeyPending));
   const isLoadingStep =
     isQuestionnaireLoading ||
     isWaitingForAnswers ||
     !questionnaireData ||
     !remainingSectionsQuestionnaire;
   // Without saved answers the form would start blank and autosave over the draft.
-  const hasAnswersLoadFailure = answersData === undefined && isAnswersError;
+  const hasAnswersLoadFailure = useLoadFailure(isAnswersError, answersData !== undefined);
   const isContentShown = !isLoadingStep && !(isEmbedded && hasAnswersLoadFailure);
   useEffect(() => {
     if (isContentShown) {
@@ -402,10 +455,13 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   if (isEmbedded && (hasAnswersLoadFailure || isLoadingStep)) {
     return (
       <StepLoadFallback
-        isLoading={!hasAnswersLoadFailure || isAnswersFetching}
+        hasFailed={hasAnswersLoadFailure}
+        isRetrying={isAnswersFetching}
+        failureReason='answersLoad'
         onRetry={handleRetryAnswers}
-        onBack={onBack}
         onCancel={onCancel}
+        failureFooter={{ saveStatus: 'saved' }}
+        loadingFooter={{ onBack }}
         actionBarContainer={actionBarContainer}
       />
     );
@@ -414,7 +470,6 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     return <PageLoading />;
   }
 
-  const footerSaveStatus = isSaving ? 'saving' : saveStatus;
   // Leaving mid-save would let a revisit load stale answers and save alongside this step.
   const appTypeActionBar = isEmbedded ? (
     <StepActionBarPortal container={actionBarContainer}>
@@ -423,6 +478,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
         onBack={onBack}
         isBackDisabled={isAutosaving}
         saveStatus={footerSaveStatus}
+        onRetrySave={retrySave}
         primaryAction={{
           label: translate('Button.Continue'),
           onClick: onNext,
@@ -454,6 +510,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
         isBackDisabled={isAutosaving}
         progress={{ completed: completedSectionsCount, total: totalSectionsCount }}
         saveStatus={footerSaveStatus}
+        onRetrySave={retrySave}
         primaryAction={{
           label: translate('Button.Continue'),
           onClick: handleSubmit,
@@ -492,6 +549,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
             validatedAnswers={pendingAnswers}
             errors={errors}
             question={appTypeQuestionStripped ?? initialQuestion}
+            isAppTypeQuestion
             updateAnswer={async (questionId: string, value: string) => {
               const currentAnswer = pendingAnswers.find((a) => a.questionId === questionId);
               const oldIds = currentAnswer ? parseSelectedOptionIds(currentAnswer.value) : [];
@@ -558,6 +616,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
               onExpandedSectionChange={onActiveSectionChange}
               violatedSectionIds={violatedSectionIds}
               hideSectionsCompleted={isEmbedded}
+              isEmbedded={isEmbedded}
             />
           </QuestionnaireTelemetryProvider>
           {contentActionBar}

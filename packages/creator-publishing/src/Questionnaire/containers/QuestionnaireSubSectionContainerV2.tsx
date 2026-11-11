@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
+import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import type { ValidatedAnswer, ValidatedSection } from '../interfaces/types';
 import { validateQuestions } from '../utils/validationHelpers';
 import type { QuestionnaireQuestionComponent } from './types';
@@ -27,14 +28,19 @@ const QuestionnaireSubSectionContainerV2: FunctionComponent<
   depth = 0,
   questionComponent: QuestionComponent,
 }) => {
+  const { useStudioV2Layout } = useQuestionnaireHost();
   const validatedQuestions = useMemo(
     () => validateQuestions(section.questions),
     [section.questions],
   );
 
   return (
-    <div className='margin-top-medium'>
-      <h2 className='text-title-large content-emphasis margin-none'>{section.name}</h2>
+    // Studio V2: Figma's 28px from the previous question and a 14px heading.
+    <div className={useStudioV2Layout ? 'margin-top-[var(--size-700)]' : 'margin-top-medium'}>
+      <h2
+        className={`${useStudioV2Layout ? 'text-title-medium' : 'text-title-large'} content-emphasis margin-none`}>
+        {section.name}
+      </h2>
       {validatedQuestions.map((question) => (
         <QuestionComponent
           key={question.id}

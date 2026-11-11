@@ -1,9 +1,9 @@
 __turbopack_context__.v({
-  "container": "DevelopmentItemsInventoryHeader-module__gWfo8W__container",
-  "filter": "DevelopmentItemsInventoryHeader-module__gWfo8W__filter",
-  "primaryControls": "DevelopmentItemsInventoryHeader-module__gWfo8W__primaryControls",
-  "quickFilter": "DevelopmentItemsInventoryHeader-module__gWfo8W__quickFilter",
-  "search": "DevelopmentItemsInventoryHeader-module__gWfo8W__search",
-  "toolbar": "DevelopmentItemsInventoryHeader-module__gWfo8W__toolbar",
-  "view": "DevelopmentItemsInventoryHeader-module__gWfo8W__view",
+  "container": "gWfo8W_container",
+  "filter": "gWfo8W_filter",
+  "primaryControls": "gWfo8W_primaryControls",
+  "quickFilter": "gWfo8W_quickFilter",
+  "search": "gWfo8W_search",
+  "toolbar": "gWfo8W_toolbar",
+  "view": "gWfo8W_view",
 });

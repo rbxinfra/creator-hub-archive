@@ -397,35 +397,27 @@ const CreatorStoreConfiguration: FunctionComponent<
   const isBackendFiatProductPriced =
     fiatProduct?.basePrice?.quantity?.significand !== undefined &&
     fiatProduct?.basePrice?.quantity?.significand !== null &&
+    // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- Open Cloud can encode 64-bit significand values as JSON strings
     Number(fiatProduct?.basePrice?.quantity?.significand) > 0;
   const assetTypeIsMonetizable =
     assetConfigurationRequirements?.pricing?.restrictions &&
     !assetConfigurationRequirements.pricing.restrictions.includes(Restriction.AssetType);
   const distributionErrorState = useMemo(() => {
-    if (
-      assetType === Asset.Plugin ||
-      frontendFlags[FrontendFlagName.FrontendFlagEnableNonPluginDistributionRestrictions]
-    ) {
-      return getDistributionErrorStateForRestrictions(
-        assetConfigurationRequirements?.publishing?.restrictions ?? [],
-        assetConfigurationRequirements?.publishing?.isAllowed ?? false,
-        assetConfigurationRequirements?.pricing?.restrictions ?? [],
-        assetConfigurationRequirements?.pricing?.isAllowed ?? false,
-        assetTypeIsMonetizable ?? false,
-        isBackendFiatProductPriced,
-        toolboxItemDetails?.asset?.visibilityStatus,
-      );
-    }
-
-    return undefined;
+    return getDistributionErrorStateForRestrictions(
+      assetConfigurationRequirements?.publishing?.restrictions ?? [],
+      assetConfigurationRequirements?.publishing?.isAllowed ?? false,
+      assetConfigurationRequirements?.pricing?.restrictions ?? [],
+      assetConfigurationRequirements?.pricing?.isAllowed ?? false,
+      assetTypeIsMonetizable ?? false,
+      isBackendFiatProductPriced,
+      toolboxItemDetails?.asset?.visibilityStatus,
+    );
   }, [
     assetConfigurationRequirements?.publishing?.isAllowed,
     assetConfigurationRequirements?.publishing?.restrictions,
     assetConfigurationRequirements?.pricing?.isAllowed,
     assetConfigurationRequirements?.pricing?.restrictions,
-    assetType,
     assetTypeIsMonetizable,
-    frontendFlags,
     isBackendFiatProductPriced,
     toolboxItemDetails?.asset?.visibilityStatus,
   ]);
@@ -742,6 +734,7 @@ const CreatorStoreConfiguration: FunctionComponent<
       !isBackendFiatProductDistributed || !isBackendFiatProductPriced;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- fiatPrice JSON is form-controlled via price dropdowns
     const parsedFiatPrice = JSON.parse(methods.getValues('fiatPrice')) as Money;
+    // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- Open Cloud can encode 64-bit significand values as JSON strings
     const fiatPriceSignificand = Number(parsedFiatPrice.quantity?.significand ?? 0);
     const isModelBeingDistributedAndPriced = isItemDistributedValue && fiatPriceSignificand > 0;
     if (

@@ -56,13 +56,13 @@ const CreatorConfigsHubPage = () => {
   return (
     <CreatorConfigsClientProvider client={client}>
       <CreatorConfigsRealtimeClientProvider>
-        {isTargetingConfigsEnabled ? (
-          <CreatorExperimentationClientProvider client={experimentationClient}>
+        <CreatorExperimentationClientProvider client={experimentationClient}>
+          {isTargetingConfigsEnabled ? (
             <CreatorConfigsHubPageContentV2 />
-          </CreatorExperimentationClientProvider>
-        ) : (
-          <CreatorConfigsHubPageContent />
-        )}
+          ) : (
+            <CreatorConfigsHubPageContent />
+          )}
+        </CreatorExperimentationClientProvider>
       </CreatorConfigsRealtimeClientProvider>
     </CreatorConfigsClientProvider>
   );

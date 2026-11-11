@@ -1,10 +1,12 @@
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { ButtonLink } from '@modules/monetization-shared/button-link';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
-import PassesTableEmptyState from '@modules/passes/components/PassesTableEmptyState';
 import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllPassesForUniverse';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
@@ -52,7 +54,20 @@ function FreeTrialsTabContainer({ universeId }: Props) {
   }
 
   if (passes.length === 0) {
-    return <PassesTableEmptyState universeId={universeId} />;
+    return (
+      <EmptyState
+        title={translate('Heading.FreeTrialsTabEmptyState')}
+        description={translate('Description.FreeTrialsTabEmptyState')}
+        size='small'
+        illustration='trialGamepass'>
+        <ButtonLink
+          variant='Standard'
+          size='Medium'
+          href={dashboard.getMonetizationPassesUrl(universeId)}>
+          {translate('Action.ManagePasses')}
+        </ButtonLink>
+      </EmptyState>
+    );
   }
 
   return (

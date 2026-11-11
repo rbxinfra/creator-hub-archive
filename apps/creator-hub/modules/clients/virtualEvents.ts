@@ -2,6 +2,7 @@ import type {
   VirtualEventsGetCreatorVirtualEventsRequest,
   UniversesV2GetUniverseVirtualEventsRequest,
   VirtualEventResponse,
+  GameEventResponse,
   EventRankedCategory,
   EventCategory,
   EventMedia,
@@ -12,6 +13,7 @@ import type {
 } from '@rbx/client-virtual-events-api/v1';
 import {
   VirtualEventsApi,
+  GameEventApi,
   UniversesV2Api,
   UniversesApi,
   EventStatus,
@@ -21,10 +23,13 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export type GetMyEventsRequest = VirtualEventsGetCreatorVirtualEventsRequest;
 export type VirtualEventDetails = VirtualEventResponse;
+export type GameEventDetails = GameEventResponse;
 export const EventSortOrder = SortOrder;
 
 export class VirtualEventsClient {
   private virtualEventsApi: VirtualEventsApi;
+
+  private gameEventApi: GameEventApi;
 
   private universesApi: UniversesApi;
 
@@ -34,6 +39,7 @@ export class VirtualEventsClient {
     const configuration = createClientConfiguration('virtual-events', 'bedev2');
 
     this.virtualEventsApi = new VirtualEventsApi(configuration);
+    this.gameEventApi = new GameEventApi(configuration);
     this.universesV2Api = new UniversesV2Api(configuration);
     this.universesApi = new UniversesApi(configuration);
   }
@@ -52,6 +58,13 @@ export class VirtualEventsClient {
 
   async getEventById(eventId: string) {
     return this.virtualEventsApi.virtualEventsGetVirtualEvent({ id: eventId });
+  }
+
+  async getGameEventById(eventId: string) {
+    return this.gameEventApi.gameEventGetGameEvent({
+      eventId,
+      fields: '*',
+    });
   }
 
   async createNewEvent(

@@ -1,8 +1,9 @@
 import type { NextLayoutPage } from 'next';
 import { useFlag } from '@rbx/flags';
 import { isQueueServiceAnalyticsEnabled } from '@generated/flags/extendedServices';
+import Authenticated from '@modules/authentication/Authenticated';
 import { analyticsQueueServiceNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
-import QueueServicePageContent from '@modules/cloud-services/insights/pages/QueueServicePageContent';
+import QueueServiceTabs from '@modules/cloud-services/queue-service/components/QueueServiceTabs';
 import getAnalyticsPageLayout from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsPageLayout';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { PageNotFound } from '@modules/miscellaneous/error';
@@ -18,7 +19,11 @@ const QueueServiceAnalyticsPage: NextLayoutPage = () => {
     return <PageNotFound />;
   }
 
-  return <QueueServicePageContent />;
+  return (
+    <Authenticated>
+      <QueueServiceTabs />
+    </Authenticated>
+  );
 };
 
 QueueServiceAnalyticsPage.getPageLayout = (page) =>

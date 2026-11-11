@@ -23,6 +23,7 @@ export interface QuestionnaireQuestionSwitchProps {
   updateAnswer: (questionId: string, value: string, unusedChildrenQuestionIds: string[]) => void;
   depth?: number;
   questionComponent: QuestionnaireQuestionComponent;
+  isAppTypeQuestion?: boolean;
 }
 
 const QuestionnaireQuestionSwitch: FunctionComponent<QuestionnaireQuestionSwitchProps> = ({
@@ -32,6 +33,7 @@ const QuestionnaireQuestionSwitch: FunctionComponent<QuestionnaireQuestionSwitch
   updateAnswer,
   depth = 0,
   questionComponent,
+  isAppTypeQuestion,
 }) => {
   return (
     <>
@@ -43,6 +45,7 @@ const QuestionnaireQuestionSwitch: FunctionComponent<QuestionnaireQuestionSwitch
           errors={errors}
           depth={depth}
           questionComponent={questionComponent}
+          isAppTypeQuestion={isAppTypeQuestion}
         />
       )}
       {isCheckBoxQuestion(question) && (

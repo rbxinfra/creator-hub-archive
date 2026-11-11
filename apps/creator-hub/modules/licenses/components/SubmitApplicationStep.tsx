@@ -307,7 +307,6 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
             </KeyValuePairContainer>
           </Grid>
         </Grid>
-        {/* TODO - aquach - remove marginTop once StickyFooter is implemented */}
         <Grid item marginTop={6}>
           <Flex flexDirection='row' gap={10}>
             <Button

@@ -1,6 +1,6 @@
 import type { FunctionComponent, ReactNode } from 'react';
 import React from 'react';
-import { Button, ProgressCircle } from '@rbx/foundation-ui';
+import { Button, clsx, ProgressCircle } from '@rbx/foundation-ui';
 import { Translate, useTranslation } from '@rbx/intl';
 import PublishingErrorAlert from '../PublishingErrorAlert';
 import AgeVerificationQrCode from './AgeVerificationQrCode';
@@ -22,6 +22,7 @@ export type TFacialAgeEstimationProps = {
   verificationSessionFailed?: boolean;
   isWwwFallback?: boolean;
   publishErrorKey?: string;
+  useStudioV2Layout?: boolean;
 };
 
 const IllustrationCard: FunctionComponent<{ viewBox: string; children: ReactNode }> = ({
@@ -68,6 +69,7 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   verificationSessionFailed = false,
   isWwwFallback = false,
   publishErrorKey,
+  useStudioV2Layout = false,
 }) => {
   const { translateWithNamespace } = useTranslation();
   const isDialog = variant === 'Dialog';
@@ -103,8 +105,11 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
     PublishingNamespace,
     'Description.PageRefreshesWhenVerificationDone',
   );
+  const isShowingQrCode = !isAgeVerificationBlocked && verificationQrUrl !== undefined;
+  // V2 matches Figma (no footer hint) except beside the QR code, which Figma doesn't show.
+  const showRefreshHint = !isAgeVerificationBlocked && (!useStudioV2Layout || isShowingQrCode);
   let verificationContent = <FacialAgeEstimationIllustration />;
-  if (!isAgeVerificationBlocked && verificationQrUrl !== undefined) {
+  if (isShowingQrCode) {
     verificationContent = (
       <div className='flex flex-col items-center gap-medium'>
         <AgeVerificationQrCode value={verificationQrUrl} label={scanLine} />
@@ -129,7 +134,7 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
           {publishErrorKey !== undefined && !verificationSessionFailed && (
             <PublishingErrorAlert translationKey={publishErrorKey} />
           )}
-          <div className='flex flex-col gap-xxsmall'>
+          <div className={clsx('flex flex-col', useStudioV2Layout ? 'gap-xsmall' : 'gap-xxsmall')}>
             <h1 className='text-title-large content-emphasis margin-none'>
               <Translate namespace={PublishingNamespace} translationKey={headingKey} />
             </h1>
@@ -141,15 +146,18 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
       <footer
         className={
           isDialog
-            ? `flex shrink-0 items-center gap-small padding-top-medium padding-bottom-xlarge ${isAgeVerificationBlocked ? 'justify-end' : 'justify-between'}`
-            : `flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none ${isAgeVerificationBlocked ? 'justify-end' : 'justify-between'}`
+            ? `flex shrink-0 items-center gap-small padding-top-medium padding-bottom-xlarge ${showRefreshHint ? 'justify-between' : 'justify-end'}`
+            : `flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none ${showRefreshHint ? 'justify-between' : 'justify-end'}`
         }>
-        {!isAgeVerificationBlocked && (
+        {showRefreshHint && (
           <p className='text-body-small content-muted margin-none'>{refreshHint}</p>
         )}
         <div className='flex shrink-0 items-center justify-end gap-small'>
           <Button type='button' size='Small' variant='Standard' onClick={onBack}>
-            <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
+            <Translate
+              namespace={ControlsNamespace}
+              translationKey={useStudioV2Layout ? 'Action.Cancel' : 'Action.Back'}
+            />
           </Button>
           {!isAgeVerificationBlocked && (
             <Button

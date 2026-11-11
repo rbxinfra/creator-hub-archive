@@ -1,10 +1,16 @@
 import { ExperimentState } from '../../api/universeExperimentationClientEnums';
-import type { ResultsBannerFacts } from './bannerFacts';
+import type {
+  ConfigsPageBannerFacts,
+  ConfigurationStepBannerFacts,
+  ResultsBannerFacts,
+} from './bannerFacts';
 
 // Banner letters refer to the banner rules in the results and banners revamp spec
 // (creator-experience-config: docs/handbook/technical-specification/experiment-results-and-banners-revamp.md).
 export type BannerId =
   | 'srm' // E
+  | 'noPlayers' // F, or I-F on the Configs page
+  | 'fewPlayers' // G, or I-G on the Configs page
   | 'harmDetected' // B
   | 'earlyMonitoring' // C
   | 'ehdInsufficientSample' // D
@@ -13,7 +19,8 @@ export type BannerId =
   | 'significant' // A3
   | 'noSignificance' // A4
   | 'significantSoFar' // A2
-  | 'notSignificantYet'; // A1
+  | 'notSignificantYet' // A1
+  | 'configNotRead'; // J
 
 export type BannerAction = 'learnMore' | 'makeDecision';
 
@@ -30,11 +37,16 @@ export type BannerSpec = {
   actions: BannerAction[];
 };
 
+// Pages whose facts have no planned duration (the Configs page, creation) never offer
+// "Make decision". Checked with `in` because a `{ durationMet?: boolean }` constraint would reject
+// fact types that share no property with it.
+const isDurationMet = (facts: object) => 'durationMet' in facts && facts.durationMet === true;
+
 /**
  * Evaluates one page's ordered rule list. The first matching exclusive rule wins. Otherwise every
  * matching rule shows in list order, keeping only the first match per group.
  */
-export const evaluateBannerRules = <F extends { durationMet?: boolean }>(
+export const evaluateBannerRules = <F extends object>(
   rules: ReadonlyArray<BannerRule<F>>,
   facts: F,
 ): BannerSpec[] => {
@@ -58,7 +70,7 @@ export const evaluateBannerRules = <F extends { durationMet?: boolean }>(
       id: rule.id,
       // "Make decision" never shows before the planned duration.
       actions: (rule.actions ?? []).filter(
-        (action) => action !== 'makeDecision' || facts.durationMet === true,
+        (action) => action !== 'makeDecision' || isDurationMet(facts),
       ),
     }));
 };
@@ -83,6 +95,16 @@ const isRunning = (facts: ResultsBannerFacts) => facts.state === ExperimentState
 
 export const resultsTabRules: ReadonlyArray<BannerRule<ResultsBannerFacts>> = [
   { id: 'srm', exclusive: true, when: (f) => f.srm, actions: ['learnMore'] },
+  {
+    id: 'noPlayers',
+    when: (f) => f.enrollment === 'noPlayers',
+    actions: ['learnMore', 'makeDecision'],
+  },
+  {
+    id: 'fewPlayers',
+    when: (f) => f.enrollment === 'fewPlayers',
+    actions: ['learnMore', 'makeDecision'],
+  },
   { id: 'harmDetected', when: (f) => f.ehd && f.harmDetected },
   { id: 'earlyMonitoring', when: (f) => f.ehd && !f.harmDetected },
   {
@@ -112,4 +134,16 @@ export const resultsTabRules: ReadonlyArray<BannerRule<ResultsBannerFacts>> = [
 
 export const detailsTabRules: ReadonlyArray<BannerRule<ResultsBannerFacts>> = [
   { id: 'srm', exclusive: true, when: (f) => f.srm, actions: ['learnMore'] },
+  { id: 'noPlayers', when: (f) => f.enrollment === 'noPlayers', actions: ['learnMore'] },
+  { id: 'fewPlayers', when: (f) => f.enrollment === 'fewPlayers', actions: ['learnMore'] },
+];
+
+// Runs once per running Configs experiment. The banners name the experiment (I-F, I-G).
+export const configsPageRules: ReadonlyArray<BannerRule<ConfigsPageBannerFacts>> = [
+  { id: 'noPlayers', when: (f) => f.enrollment === 'noPlayers', actions: ['learnMore'] },
+  { id: 'fewPlayers', when: (f) => f.enrollment === 'fewPlayers', actions: ['learnMore'] },
+];
+
+export const configurationStepRules: ReadonlyArray<BannerRule<ConfigurationStepBannerFacts>> = [
+  { id: 'configNotRead', when: (f) => f.configRead === 'never' || f.configRead === 'stale' },
 ];

@@ -1,9 +1,8 @@
 import type { KeyboardEvent } from 'react';
 import { getOverride } from '../config/overrides';
+import type { TFlagItem, TFlagMetadata } from '../types';
 import { NUMBER_OVERRIDE_ALLOWED_KEY_PATTERN } from './constants';
 import type {
-  FlagMetadata,
-  FlagItem,
   GroupFlagItem,
   OnOverrideChange,
   StaticFlagItem,
@@ -14,7 +13,7 @@ import type {
   WidgetProps,
 } from './widgetTypes';
 
-export function sortFlagItems(flags: readonly FlagItem[]): FlagItem[] {
+export function sortFlagItems(flags: readonly TFlagItem[]): TFlagItem[] {
   return [...flags].sort((a, b) => {
     const namespaceComparison = a.metadata.namespace.localeCompare(b.metadata.namespace);
     return namespaceComparison === 0
@@ -34,7 +33,7 @@ export function formatEvaluationContext(contexts: WidgetProps['contexts']): stri
   return parts.length > 0 ? parts.join(' | ') : 'No context';
 }
 
-export function getOverrideDisplayValue(item: FlagItem, override: unknown): unknown {
+export function getOverrideDisplayValue(item: TFlagItem, override: unknown): unknown {
   const { metadata } = item;
   if (metadata.isValue?.(override)) {
     return override;
@@ -51,7 +50,7 @@ export function getOverrideDisplayValue(item: FlagItem, override: unknown): unkn
   return metadata.defaultValue;
 }
 
-export function getValidOverride(metadata: FlagMetadata, override: unknown): unknown {
+export function getValidOverride(metadata: TFlagMetadata, override: unknown): unknown {
   if (override === undefined) {
     return undefined;
   }
@@ -71,7 +70,7 @@ export function getValidOverride(metadata: FlagMetadata, override: unknown): unk
 }
 
 export async function evaluateFlagItem(
-  item: FlagItem,
+  item: TFlagItem,
   contexts: WidgetProps['contexts'],
 ): Promise<unknown> {
   if (isUniverseFlagItem(item) && contexts?.universeId !== undefined) {
@@ -87,23 +86,23 @@ export async function evaluateFlagItem(
   return getOverrideDisplayValue(item, getOverride(item.metadata.namespace, item.metadata.name));
 }
 
-export function isBooleanFlagItem(item: FlagItem): item is FlagItem<boolean, 'boolean'> {
+export function isBooleanFlagItem(item: TFlagItem): item is TFlagItem<boolean, 'boolean'> {
   return item.metadata.valueType === 'boolean';
 }
 
-export function isStaticFlagItem(item: FlagItem): item is StaticFlagItem {
+export function isStaticFlagItem(item: TFlagItem): item is StaticFlagItem {
   return item.metadata.contextType === 'static';
 }
 
-export function isUniverseFlagItem(item: FlagItem): item is UniverseFlagItem {
+export function isUniverseFlagItem(item: TFlagItem): item is UniverseFlagItem {
   return item.metadata.contextType === 'universe';
 }
 
-export function isGroupFlagItem(item: FlagItem): item is GroupFlagItem {
+export function isGroupFlagItem(item: TFlagItem): item is GroupFlagItem {
   return item.metadata.contextType === 'group';
 }
 
-export function isTextFlagItem(item: FlagItem): item is TextFlagItem {
+export function isTextFlagItem(item: TFlagItem): item is TextFlagItem {
   return item.metadata.valueType === 'number' || item.metadata.valueType === 'string';
 }
 
@@ -132,7 +131,7 @@ function stringifyFlagValue(value: unknown): string {
   return serialized ?? String(value);
 }
 
-export function formatValue(value: unknown, metadata: FlagMetadata): string {
+export function formatValue(value: unknown, metadata: TFlagMetadata): string {
   if (value === null) {
     return stringifyFlagValue(metadata.defaultValue);
   }

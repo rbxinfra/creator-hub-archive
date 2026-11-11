@@ -28,6 +28,7 @@ import RemoteConfigMainTable from './components/RemoteConfigMainTable';
 import RemoteConfigNotificationArea from './components/RemoteConfigNotificationArea';
 import RemoteConfigStagingTable from './components/RemoteConfigStagingTable';
 import RemoteConfigToast, { RemoteConfigToastState } from './components/RemoteConfigToast';
+import ConfigExperimentEnrollmentBanners from './experimentation/components/ConfigExperimentEnrollmentBanners';
 import useCanConfigureOrPublish from './hooks/useCanConfigureOrPublish';
 import useRemoteConfigsDialogState from './hooks/useRemoteConfigsDialogState';
 import useRemoteConfigsPageBundle from './hooks/useRemoteConfigsPageBundle';
@@ -333,6 +334,7 @@ const CreatorConfigsHubPageContent: FC<CreatorConfigsHubPageContentProps> = ({
     }
     return (
       <>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- mainTableControls is a memoized element, never text */}
         {mainTableControls}
         <RemoteConfigMainTable
           isPublishing={isPublishing}
@@ -380,7 +382,9 @@ const CreatorConfigsHubPageContent: FC<CreatorConfigsHubPageContentProps> = ({
   const pageContent = useMemo(() => {
     return (
       <>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- controls is a memoized element, never text */}
         {controls}
+        <ConfigExperimentEnrollmentBanners />
         <RemoteConfigNotificationArea
           publishing={publishingMetadata}
           draftCount={drafts.length}
@@ -413,6 +417,7 @@ const CreatorConfigsHubPageContent: FC<CreatorConfigsHubPageContentProps> = ({
           copySnippet={onCopySnippet}
           {...draftRequestState}
         />
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- mainTableWrapper is a memoized element or null, never text */}
         {mainTableWrapper}
       </>
     );

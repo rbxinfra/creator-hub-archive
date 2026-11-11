@@ -1,9 +1,5 @@
 import { useMemo } from 'react';
-import {
-  EarningsSource,
-  FiatMovementType,
-  FiatTransactionStatus,
-} from '@rbx/client-transaction-history-api/v1';
+import { FiatMovementType, FiatTransactionStatus } from '@rbx/client-transaction-history-api/v1';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -48,51 +44,33 @@ const WalletStatusOrder = [
   FiatTransactionStatus.Refunded,
 ] as const;
 
+const WalletMovementTypeOrder = [
+  FiatMovementType.WalletPayout,
+  FiatMovementType.AdPurchase,
+  FiatMovementType.RobuxPurchase,
+  FiatMovementType.Withdrawal,
+] as const;
+
 export const useWalletFilterConfig = (): TransactionFiltersConfig => {
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { earningsLabel, movementLabel, statusLabel } = useWalletTransactionLabels();
+  const { movementLabel, statusLabel } = useWalletTransactionLabels();
   return useMemo(
     () => ({
       statusField: 'fiatStatuses',
-      transactionIdKind: 'wallet',
+      showSourceFilter: false,
+      showTransactionIdFilter: true,
       amountTooltip: tPendingTranslation(
         'Ranges match both money earned and spent.',
         'Tooltip explaining that wallet amount ranges compare the absolute amount of incoming and outgoing transactions',
         translationKey('Tooltip.WalletAmountRange', TranslationNamespace.Wallet),
       ),
-      typeOptions: [
-        {
-          field: 'fiatMovementTypes',
-          value: FiatMovementType.WalletPayout,
-          label: movementLabel(FiatMovementType.WalletPayout),
-        },
-        {
-          field: 'earningsSources',
-          value: EarningsSource.GroupPayment,
-          label: earningsLabel(EarningsSource.GroupPayment),
-        },
-        {
-          field: 'fiatMovementTypes',
-          value: FiatMovementType.RobuxPurchase,
-          label: movementLabel(FiatMovementType.RobuxPurchase),
-        },
-        {
-          field: 'fiatMovementTypes',
-          value: FiatMovementType.AdPurchase,
-          label: movementLabel(FiatMovementType.AdPurchase),
-        },
-        {
-          field: 'earningsSources',
-          value: EarningsSource.CreatorEarning,
-          label: tPendingTranslation(
-            'Creator store',
-            'Wallet transaction type filter option for Creator Store earnings',
-            translationKey('Earning.CreatorStore', TranslationNamespace.Wallet),
-          ),
-        },
-      ],
+      typeOptions: WalletMovementTypeOrder.map((value) => ({
+        field: 'fiatMovementTypes' as const,
+        value,
+        label: movementLabel(value),
+      })),
       statusOptions: WalletStatusOrder.map((value) => ({ value, label: statusLabel(value) })),
       amountOptions: WalletAmountBuckets.map(({ key, minimum, below }) => {
         const minimumLabel = formatFixedPointCurrencyMagnitude(
@@ -128,6 +106,6 @@ export const useWalletFilterConfig = (): TransactionFiltersConfig => {
         };
       }),
     }),
-    [activeLocale, earningsLabel, movementLabel, statusLabel, tPendingTranslation],
+    [activeLocale, movementLabel, statusLabel, tPendingTranslation],
   );
 };

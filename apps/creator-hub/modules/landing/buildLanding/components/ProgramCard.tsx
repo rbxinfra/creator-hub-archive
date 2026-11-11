@@ -1,3 +1,4 @@
+/* oxlint-disable rbx/no-hardcoded-translation-string -- Program owners confirmed this landing page is English-only. */
 import { useState, useCallback } from 'react';
 import { Button, Icon, clsx as cx, type TIconProps } from '@rbx/foundation-ui';
 import { useMediaQuery } from '@rbx/ui';
@@ -54,15 +55,7 @@ export default function ProgramCard({
         <span className='text-heading-small small:text-heading-medium content-emphasis'>
           {title}
         </span>
-        <span className='text-body-medium small:text-body-large content-default'>
-          {subtitle}{' '}
-          <button
-            type='button'
-            className={cx(styles.learnMoreButton, 'content-link')}
-            onClick={openDialog}>
-            Learn more
-          </button>
-        </span>
+        <span className='text-body-medium small:text-body-large content-default'>{subtitle}</span>
       </Flex>
       <Flex className='gap-medium' flexDirection='column'>
         {contents.map(({ iconName: name, description }) => (
@@ -74,22 +67,34 @@ export default function ProgramCard({
           </Flex>
         ))}
       </Flex>
-      <Flex className='padding-top-large margin-top-auto'>
+      <Flex className='padding-top-large margin-top-auto gap-small wrap'>
         {applicationsClosed ? (
-          <Button variant='Emphasis' size={isMobile ? 'Small' : 'Medium'} isDisabled>
+          <Button
+            className='grow basis-0'
+            variant='Emphasis'
+            size={isMobile ? 'Small' : 'Medium'}
+            isDisabled>
             Applications closed
           </Button>
         ) : (
           <Button
+            className='grow basis-0'
             as='a'
             href={applyUrl}
             target='_blank'
             rel='noopener noreferrer'
             variant='Emphasis'
             size={isMobile ? 'Small' : 'Medium'}>
-            Apply
+            Apply now
           </Button>
         )}
+        <Button
+          className='grow basis-0'
+          variant='Standard'
+          size={isMobile ? 'Small' : 'Medium'}
+          onClick={openDialog}>
+          Learn more
+        </Button>
       </Flex>
       <ProgramDetailsDialog
         open={dialogOpen}

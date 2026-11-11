@@ -12,19 +12,6 @@ export type TAvatarCreationToken = {
   saleInformation: TAvatarCreationTokenSaleInformation;
 };
 
-export const DefaultAvatarCreationToken: TAvatarCreationToken = {
-  displayInformation: {
-    name: '',
-    description: '',
-    itemType: null,
-    makeupAssetTypes: [],
-  },
-  saleInformation: {
-    priceOffset: undefined,
-    minimumPrice: undefined,
-  },
-};
-
 export type TAvatarCreationTokenItemTypeSaleInformation = {
   priceOffset: number | undefined;
   minimumPrice: number | undefined;

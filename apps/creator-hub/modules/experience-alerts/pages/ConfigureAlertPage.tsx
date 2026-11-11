@@ -21,6 +21,7 @@ import {
   analyticsAlertControlPlaneClient,
   type ExperienceAlertFormValues,
 } from '../constants/types';
+import useAnalyticsAlertReadPermissions from '../hooks/useAnalyticsAlertReadPermissions';
 import useCurrentAnalyticsAlertDetail from '../hooks/useCurrentAnalyticsAlertDetail';
 import analyticsAlertDetailToFormValues from '../utils/analyticsAlertDetailToFormValues';
 
@@ -37,6 +38,9 @@ const ConfigureAlertPageContent: FC<{ resource: RAQIV2ChartResource; alertId: st
     isFetched,
     isError,
   } = useCurrentAnalyticsAlertDetail(resource.id, alertId);
+  // The alert isn't requested when the experience isn't enrolled in performance monitoring, so
+  // handle that the same way as the 403 the request used to get.
+  const { canListAlerts } = useAnalyticsAlertReadPermissions(resource.id);
 
   useBreadcrumbRegistration(BreadcrumbItemType.Alerts, alertDetail?.name);
 
@@ -78,7 +82,7 @@ const ConfigureAlertPageContent: FC<{ resource: RAQIV2ChartResource; alertId: st
     );
   }
 
-  if (isError || (!isAlertLoading && isFetched && !defaultValues)) {
+  if (isError || !canListAlerts || (!isAlertLoading && isFetched && !defaultValues)) {
     void router.replace('/404');
     return null;
   }

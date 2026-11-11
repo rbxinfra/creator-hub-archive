@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type FC, useMemo } from 'react';
 import type { NextLayoutPage } from 'next';
 import { Translate } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
@@ -6,9 +6,11 @@ import DevexContainer from '@modules/devex/global/pageContainer/components/Devex
 import LuobuDevexContainer from '@modules/devex/luobu/devex/components/Devex';
 import getFinanceLayout from '@modules/finance/getFinanceLayout';
 import { PageLoading } from '@modules/miscellaneous/components';
+import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
+import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import { useIsUserEligibleForDevEx } from '@modules/react-query/devex/useIsUserEligibleForDevEx';
 
-const Devex: NextLayoutPage = () => {
+const DevexContent: FC = () => {
   const { isUserEligibleForDevEx, isFetched } = useIsUserEligibleForDevEx();
 
   const content = useMemo(() => {
@@ -21,7 +23,14 @@ const Devex: NextLayoutPage = () => {
     return <PageLoading />;
   }, [isFetched, isUserEligibleForDevEx]);
 
-  return <Authenticated>{content}</Authenticated>;
+  return content;
+};
+
+const Devex: NextLayoutPage = () => {
+  const { currentGroup, isFetched } = useGroups();
+  const content = currentGroup ? <PageNotFound /> : <DevexContent />;
+
+  return <Authenticated>{isFetched ? content : <PageLoading />}</Authenticated>;
 };
 
 Devex.getPageLayout = (page) =>

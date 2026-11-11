@@ -17,10 +17,13 @@ import {
 import { useSortItems } from '@modules/monetization-shared/table-sort/useSortItems';
 import TableControls from '@modules/monetization-shared/table-v1/TableControls';
 import type { TTableControlsProps } from '@modules/monetization-shared/table-v1/TableControls';
+import TableFilterEmptyState from '@modules/monetization-shared/table-v1/TableFilterEmptyState';
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
 import { useBatchUpdateGamePasses } from '@modules/passes/queries/useBatchUpdateGamePasses';
+import { useShopFreeTrialsNewBadge } from '../../hooks/useShopFreeTrialsNewBadge';
+import { withDisableFreeTrialsWarningDialog } from '../dialogs/DisableFreeTrialsWarningDialog';
 import type { FreeTrialPass } from '../types';
 import { sortFreeTrialPasses } from '../utils/sortFreeTrialPasses';
 import FreeTrialsActionBar from './FreeTrialsActionBar';
@@ -54,12 +57,16 @@ function FreeTrialsTable({
   rowsPerPageOptions = ROWS_PER_PAGE_OPTIONS,
 }: Props) {
   const { translate } = useTranslation();
+  const { dismiss: dismissFreeTrialsNewBadge } = useShopFreeTrialsNewBadge(universeId);
 
   const {
     searchQuery,
     setSearchQuery,
     results: searchedPasses,
   } = useTokenizedSearch(passes, SEARCH_FIELDS);
+
+  const showNoMatchingItemsEmptyState =
+    passes.length > 0 && searchedPasses.length === 0 && searchQuery.trim().length > 0;
 
   const { page, rowsPerPage, onPageChange, onRowsPerPageChange } = useTablePagination({
     initialRowsPerPage,
@@ -99,29 +106,42 @@ function FreeTrialsTable({
 
   const handleBulkToggleFreeTrial: BulkActionHandler = useCallback(
     (action) => {
+      dismissFreeTrialsNewBadge();
       const passIds = selectionStore.getSelectedViewableItems().map(getPassId);
-      batchUpdateFreeTrial(
-        { passIds, enabled: action === 'enabling', property: 'isTrialEnabled' },
-        {
-          onSuccess: ({ errors }) => {
-            selectionStore.reset();
+      const updateFreeTrials = () =>
+        batchUpdateFreeTrial(
+          { passIds, enabled: action === 'enabling', property: 'isTrialEnabled' },
+          {
+            onSuccess: ({ errors }) => {
+              selectionStore.reset();
 
-            const successCount = passIds.length - (errors?.length ?? 0);
-            if (successCount > 0) {
-              const message = pluralize(
-                successCount,
-                translate('Message.SuccessfullyUpdatedSingleGamePass'),
-                translate('Message.SuccessfullyUpdatedMultipleGamePasses', {
-                  count: successCount.toString(),
-                }),
-              );
-              toast({ title: message });
-            }
+              const successCount = passIds.length - (errors?.length ?? 0);
+              if (successCount > 0) {
+                const message = pluralize(
+                  successCount,
+                  translate('Message.SuccessfullyUpdatedSingleGamePass'),
+                  translate('Message.SuccessfullyUpdatedMultipleGamePasses', {
+                    count: successCount.toString(),
+                  }),
+                );
+                toast({ title: message });
+              }
+            },
           },
-        },
-      );
+        );
+
+      if (action === 'disabling') {
+        void withDisableFreeTrialsWarningDialog({
+          universeId,
+          count: passIds.length,
+          onConfirm: updateFreeTrials,
+        });
+        return;
+      }
+
+      updateFreeTrials();
     },
-    [batchUpdateFreeTrial, selectionStore, translate],
+    [batchUpdateFreeTrial, selectionStore, translate, dismissFreeTrialsNewBadge, universeId],
   );
 
   const rows = useMemo(
@@ -144,7 +164,7 @@ function FreeTrialsTable({
         />
 
         <FreeTrialsTableBase sortColumn={sortColumn} sortOrder={sortOrder} onSort={onSort}>
-          {rows}
+          {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
         </FreeTrialsTableBase>
 
         <FreeTrialsTableControls

@@ -13,6 +13,7 @@ import { createSeriesColorAssigner, useChartColors } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type {
   RangePointFormatterFn,
+  SeriesDetailForPointFormatter,
   SeriesKeyForPointFormatter,
   SeriesValueForPointFormatter,
   TooltipMetaTextFormatter,
@@ -99,6 +100,8 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
   tooltipFormatters: {
     formatSeriesKeyForPoint: SeriesKeyForPointFormatter<X>;
     formatSeriesValueForPoint: SeriesValueForPointFormatter<Y, X>;
+    /** A second line under a series' tooltip row, e.g. a confidence interval for the hovered line. */
+    formatSeriesDetailForPoint?: SeriesDetailForPointFormatter<Y, X>;
     formatXForPoint: (x: number | string) => string;
     formatRange?: RangePointFormatterFn<RangeTag, X>;
     /**
@@ -160,6 +163,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   const perSeriesPointFormatter = usePerSeriesTooltipPointFormatter({
     formatSeriesKeyForPoint: tooltipFormatters.formatSeriesKeyForPoint,
     formatSeriesValueForPoint: tooltipFormatters.formatSeriesValueForPoint,
+    formatSeriesDetailForPoint: tooltipFormatters.formatSeriesDetailForPoint,
   });
   const formatXForPoint = useStableCallback(tooltipFormatters.formatXForPoint);
   const hasRangeFormatter = tooltipFormatters.formatRange !== undefined;

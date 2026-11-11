@@ -21,11 +21,17 @@ const SUMMARY_DESCRIPTORS_CLASS_NAME =
 interface IarcSummaryTableProps {
   detailedGuidelines?: GetDetailedGuidelinesResponseV2;
   proposedPreview?: PreviewSubmissionsResponse;
+  /**
+   * Equal columns of at least 237px, scrolling when narrower, instead of the 15/15/70% split.
+   * Descriptors wrap there instead of clamping to two lines.
+   */
+  hasFixedWidthColumns?: boolean;
 }
 
 const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
   detailedGuidelines,
   proposedPreview,
+  hasFixedWidthColumns = false,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
   const { locale } = useLocalization();
@@ -34,14 +40,16 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
     ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation;
   const proposedAgeRecommendation =
     proposedPreview?.ageRecommendationDetails?.summary?.ageRecommendation;
-  let detailedRating = '';
-  if (detailedAgeRecommendation) {
-    const isUnrated =
-      !detailedAgeRecommendation.contentMaturity ||
-      detailedAgeRecommendation.contentMaturity === CONTENT_UNRATED;
-    detailedRating = isUnrated ? '—' : (detailedAgeRecommendation.displayNameWithHeaderShort ?? '');
-  }
-  const rating = proposedPreview ? (proposedAgeRecommendation?.displayName ?? '') : detailedRating;
+  const selectedAgeRecommendation = proposedPreview
+    ? proposedAgeRecommendation
+    : detailedAgeRecommendation;
+  const contentMaturity = detailedAgeRecommendation?.contentMaturity;
+  const isUnrated = !proposedPreview && (!contentMaturity || contentMaturity === CONTENT_UNRATED);
+  const rating = isUnrated
+    ? '—'
+    : translate('Label.RobloxMaturityRating', {
+        rating: selectedAgeRecommendation?.displayName ?? '',
+      });
   const descriptors = proposedPreview
     ? (proposedPreview.ageRecommendationDetails?.descriptorUsages
         ?.map((usage) => usage.descriptor?.displayName)
@@ -52,12 +60,6 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
         .filter((label): label is string => Boolean(label))
         .join(', ') ?? '');
 
-  const proposedAustraliaRestriction = proposedPreview?.restrictedCountries?.find(
-    (country) => country.countryCode === 'AU',
-  );
-  const detailedAustraliaRestriction = detailedGuidelines?.restrictedCountries?.find(
-    (country) => country.countryCode === 'AU',
-  );
   const iarcProducts = proposedPreview
     ? proposedPreview.robloxProducts
     : detailedGuidelines?.robloxProducts;
@@ -76,12 +78,11 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
       }).format(australiaEffectiveDate)
     : '';
   const australiaRating = australiaIarcRating?.localizedDisplayText ?? '';
-  const australiaDescriptors = proposedPreview
-    ? (proposedAustraliaRestriction?.displayDescriptorName ?? '')
-    : (detailedAustraliaRestriction?.experienceDescriptorUsages
-        ?.map((usage) => usage.descriptorDisplayName)
-        .filter((label): label is string => Boolean(label))
-        .join(', ') ?? '');
+  const australiaDescriptors =
+    australiaIarcRating?.descriptorList
+      ?.map((descriptor) => descriptor.localizedDisplayText ?? descriptor.descriptorText)
+      .filter((label): label is string => Boolean(label))
+      .join(', ') ?? '';
 
   const restrictedCountries = proposedPreview
     ? (proposedPreview.restrictedCountries ?? [])
@@ -131,14 +132,20 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
   const restrictedReasonLabel = translate('Label.OneRestrictedReason', {
     reason: restrictedDescriptors,
   });
+  // Two lines of the narrower fixed-width column would hide descriptors, with no tooltip.
+  const descriptorsClassName = hasFixedWidthColumns
+    ? QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME
+    : `${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`;
 
   return (
-    <QuestionnaireTable>
-      <colgroup>
-        <col className='[width:15%]' />
-        <col className='[width:15%]' />
-        <col className='[width:70%]' />
-      </colgroup>
+    <QuestionnaireTable hasFixedWidthColumns={hasFixedWidthColumns}>
+      {!hasFixedWidthColumns && (
+        <colgroup>
+          <col className='[width:15%]' />
+          <col className='[width:15%]' />
+          <col className='[width:70%]' />
+        </colgroup>
+      )}
       <TableHeader>
         <TableRow>
           <QuestionnaireTableHeaderCell>{translate('Title.Location')}</QuestionnaireTableHeaderCell>
@@ -159,10 +166,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
             <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>{rating}</span>
           </QuestionnaireTableCell>
           <QuestionnaireTableCell>
-            <span
-              className={`${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
-              {descriptors}
-            </span>
+            <span className={descriptorsClassName}>{descriptors}</span>
           </QuestionnaireTableCell>
         </TableRow>
         {australiaIarcRating && (
@@ -188,10 +192,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
               </div>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell>
-              <span
-                className={`${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
-                {australiaDescriptors}
-              </span>
+              <span className={descriptorsClassName}>{australiaDescriptors}</span>
             </QuestionnaireTableCell>
           </TableRow>
         )}
@@ -203,10 +204,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
               </span>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell colSpan={2}>
-              <span
-                className={`${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`}>
-                {restrictedReasonLabel}
-              </span>
+              <span className={descriptorsClassName}>{restrictedReasonLabel}</span>
             </QuestionnaireTableCell>
           </TableRow>
         )}

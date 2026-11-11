@@ -7,6 +7,7 @@ import {
   type AnalyticsAlertIncidentsListOptions,
 } from '../components/AnalyticsAlertClientProvider';
 import type { AnalyticsAlertIncidentDetail } from '../constants/types';
+import useAnalyticsAlertReadPermissions from './useAnalyticsAlertReadPermissions';
 
 export default function useAnalyticsAlertIncidentsQuery(
   universeId: number | undefined,
@@ -14,6 +15,7 @@ export default function useAnalyticsAlertIncidentsQuery(
   options?: AnalyticsAlertIncidentsListOptions,
 ): UseQueryResult<AnalyticsAlertIncidentDetail[]> {
   const alertClient = useAnalyticsAlertClientOrNull();
+  const { canListIncidents } = useAnalyticsAlertReadPermissions(universeId);
 
   return useQuery({
     queryKey: analyticsAlertIncidentsQueryKey(universeId, chartContext, options),
@@ -23,7 +25,12 @@ export default function useAnalyticsAlertIncidentsQuery(
       }
       return alertClient.listAlertIncidents(universeId, chartContext, options);
     },
-    enabled: alertClient !== null && chartContext != null && universeId != null && universeId > 0,
+    enabled:
+      alertClient !== null &&
+      canListIncidents &&
+      chartContext != null &&
+      universeId != null &&
+      universeId > 0,
     staleTime: ANALYTICS_ALERT_LIST_STALE_TIME_MS,
   });
 }

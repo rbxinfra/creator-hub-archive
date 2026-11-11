@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnalyticsTranslationNamespace } from '@rbx/creator-hub-analytics-config';
-import { Icon, MenuItem, MenuSeparator } from '@rbx/foundation-ui';
+import { MenuItem, MenuSeparator } from '@rbx/foundation-ui';
 import type {
   FormattedText,
   TranslationKey,
@@ -111,14 +111,7 @@ export function buildMetricGroupMenuItems(
       items.push(<MenuSeparator key={`sep-${group.groupKey.key}`} />);
     }
     const menuItems = group.metrics.map(({ metric, label }) => (
-      <MenuItem
-        key={metric}
-        value={metric}
-        title={label}
-        trailing={
-          selectedMetric === metric ? <Icon name='icon-filled-check' size='Medium' /> : undefined
-        }
-      />
+      <MenuItem key={metric} value={metric} title={label} isChecked={selectedMetric === metric} />
     ));
     items.push(
       <div key={`section-${group.groupKey.key}`} className='padding-small'>

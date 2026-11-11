@@ -4,8 +4,8 @@ import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import type { TAgeVerificationMethod } from '../age-verification/getAgeVerificationUrl';
 import { usePublishing, type TPublishingFlowState } from '../contexts/PublishingContext';
-import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsForm from '../game-details/GameDetailsForm';
+import useGameDetailsComplete from '../game-details/useGameDetailsComplete';
 import Invite from '../invite/Invite';
 import PublishStatus from '../status/PublishStatus';
 import PublishingQuestionnaireStep from './PublishingQuestionnaireStep';
@@ -45,6 +45,7 @@ const getStudioPublishingDestination = (
 const getStudioPublishingTitle = (
   destination: TStudioPublishingDestination,
   translateWithNamespace: TTranslateWithNamespace,
+  useStudioV2Layout: boolean,
   verificationMethod?: TAgeVerificationMethod,
 ) => {
   switch (destination) {
@@ -53,9 +54,10 @@ const getStudioPublishingTitle = (
     case 'invite':
       return translateWithNamespace('CreatorDashboard.Publishing', 'Heading.InviteEarlyTesters');
     case 'questionnaire':
+      // The V2 questionnaire shows its own heading, so the window keeps the intro's title.
       return translateWithNamespace(
         'CreatorDashboard.DeveloperQuestionnaire',
-        'Heading.ContentQuestionnaire',
+        useStudioV2Layout ? 'Heading.Rating' : 'Heading.ContentQuestionnaire',
       );
     case 'configuring':
       return translateWithNamespace('CreatorDashboard.DeveloperQuestionnaire', 'Heading.Rating');
@@ -67,7 +69,9 @@ const getStudioPublishingTitle = (
           : 'Heading.FacialAgeEstimation',
       );
     case 'status':
-      return translateWithNamespace('CreatorDashboard.ConfigureItem', 'Action.Publish');
+      return useStudioV2Layout
+        ? translateWithNamespace('CreatorDashboard.AudienceReach', 'Heading.ManageAudience')
+        : translateWithNamespace('CreatorDashboard.ConfigureItem', 'Action.Publish');
   }
 
   const exhaustiveCheck: never = destination;
@@ -77,12 +81,13 @@ const getStudioPublishingTitle = (
 const StudioPublishingView: FunctionComponent = () => {
   const { translateWithNamespace } = useTranslation();
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
-  const { questionnaireTreatment } = usePublishingData();
-  const { onManageCollaborators, onTitleChanged, viewTransition } = host;
+  const gameDetailsFulfillment = useGameDetailsComplete();
+  const { onManageCollaborators, onTitleChanged, viewTransition, useStudioV2Layout } = host;
   const destination = getStudioPublishingDestination(state, invite !== undefined);
   const title = getStudioPublishingTitle(
     destination,
     translateWithNamespace,
+    useStudioV2Layout,
     configuration.verificationMethod,
   );
 
@@ -117,6 +122,7 @@ const StudioPublishingView: FunctionComponent = () => {
         verificationQrUrl={configuration.verificationQrUrl}
         verificationSessionFailed={configuration.verificationSessionFailed}
         isWwwFallback={configuration.isWwwFallback}
+        useStudioV2Layout={useStudioV2Layout}
       />
     );
   } else if (destination === 'questionnaire') {
@@ -125,7 +131,6 @@ const StudioPublishingView: FunctionComponent = () => {
     content = (
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
-        treatment={questionnaireTreatment}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
         usePublishOnRobloxLabel
@@ -134,6 +139,7 @@ const StudioPublishingView: FunctionComponent = () => {
         onBack={actions.backFromConfiguring}
         onContinue={actions.openQuestionnaire}
         onPublish={actions.publish}
+        useStudioV2Layout={useStudioV2Layout}
       />
     );
   } else {
@@ -150,8 +156,10 @@ const StudioPublishingView: FunctionComponent = () => {
         onReachPlayersUnder16={actions.reachPlayersUnder16}
         onManageReach={actions.manageReach}
         onPlaytest={actions.onPlaytest}
+        gameDetailsFulfillment={gameDetailsFulfillment}
         isPublishing={configuration.isPublishing}
         publishErrorKey={configuration.publishErrorKey}
+        useStudioV2Layout={useStudioV2Layout}
       />
     );
   }

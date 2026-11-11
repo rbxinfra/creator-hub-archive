@@ -1,4 +1,5 @@
 import { resolveUrl } from '@rbx/env-utils';
+import { WASM_HASH_PARAM } from '@rbx/wasm-hash';
 import Creator from '../common/enums/Creator';
 
 const basePath = `https://www.${process.env.robloxSiteDomain}`;
@@ -6,8 +7,8 @@ const baseAdsManagerPath = `https://advertise.${process.env.robloxSiteDomain}`;
 export const getUrl = () => basePath;
 export const getHomeUrl = () => `${basePath}/home`;
 export const getGameDetailsUrl = (rootPlaceId: number) => `${basePath}/games/${rootPlaceId}`;
-export const getPlayOnWebUrl = (rootPlaceId: number) =>
-  `${resolveUrl('playRobloxUrl', process.env.targetEnvironment, process.env.buildTarget)}/games/start?placeId=${rootPlaceId}`;
+export const getPlayOnWebUrl = (rootPlaceId: number, wasmJoinId: string) =>
+  `${resolveUrl('playRobloxUrl', process.env.targetEnvironment, process.env.buildTarget)}/games/start?placeId=${rootPlaceId}&${WASM_HASH_PARAM}=${wasmJoinId}`;
 export const getCatalogUrl = (catalogId: number) => `${basePath}/catalog/${catalogId}`;
 export const getBundleUrl = (bundleId: number) => `${basePath}/bundles/${bundleId}`;
 export const getLookUrl = (lookId: number) => `${basePath}/looks/${lookId}`;

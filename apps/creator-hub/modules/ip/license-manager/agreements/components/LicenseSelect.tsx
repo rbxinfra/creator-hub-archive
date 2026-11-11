@@ -19,7 +19,7 @@ import {
   toFoundationDropdownValue,
   type BridgedSelectBlurHandler,
   type BridgedSelectChangeHandler,
-} from './foundationSelectBridge';
+} from '../utils/foundationSelectBridge';
 
 const useStyles = makeStyles()(() => ({
   optionContent: {

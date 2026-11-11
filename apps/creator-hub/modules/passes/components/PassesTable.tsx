@@ -19,6 +19,7 @@ import {
 import { useSortItems } from '@modules/monetization-shared/table-sort/useSortItems';
 import TableControls from '@modules/monetization-shared/table-v1/TableControls';
 import type { TTableControlsProps } from '@modules/monetization-shared/table-v1/TableControls';
+import TableFilterEmptyState from '@modules/monetization-shared/table-v1/TableFilterEmptyState';
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
@@ -69,6 +70,9 @@ function PassesTable({
     setSearchQuery,
     results: searchedPasses,
   } = useTokenizedSearch(passes, SEARCH_FIELDS);
+
+  const showNoMatchingItemsEmptyState =
+    passes.length > 0 && searchedPasses.length === 0 && searchQuery.trim().length > 0;
 
   const { page, rowsPerPage, onPageChange, onRowsPerPageChange } = useTablePagination({
     initialRowsPerPage,
@@ -206,7 +210,7 @@ function PassesTable({
           sortColumn={sortColumn}
           sortOrder={sortOrder}
           onSort={onSort}>
-          {rows}
+          {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
         </PassesTableBase>
 
         <PassesTableControls

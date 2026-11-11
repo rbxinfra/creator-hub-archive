@@ -47,6 +47,7 @@ const ImageEntryList: FunctionComponent<React.PropsWithChildren<ImageEntryListPr
       resetPageKey={resetPageKey}
       getPrimaryText={getImageEntryPrimaryText}
       renderItemStart={renderItemStart}
+      isPrimaryTextSelectable
     />
   );
 };

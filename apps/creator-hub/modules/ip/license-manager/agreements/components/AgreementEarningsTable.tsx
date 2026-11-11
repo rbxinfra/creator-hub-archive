@@ -29,7 +29,7 @@ import { useGetRevenueTargetEarningsByAgreement } from '../hooks/useGetRevenueTa
 import {
   getCollectibleIsOnSale,
   getCollectibleMatchPresentation,
-} from './collectibleMatchPresentation';
+} from '../utils/collectibleMatchPresentation';
 
 export type AgreementEarningsAudience = 'creator' | 'iph';
 
@@ -119,7 +119,7 @@ const AgreementEarningsSortableHeader = ({
                 : 'invisible group-hover/interactable:visible group-focus-within/interactable:visible'
             }`}
           />
-          {label}
+          <span className='[display:contents]'>{label}</span>
         </span>
       </Button>
     </TableHeaderCell>

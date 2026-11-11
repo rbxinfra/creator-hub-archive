@@ -8,6 +8,9 @@ const useGenericSummaryCardStyles = makeStyles()((theme) => {
       maxWidth: '100%',
       boxSizing: 'border-box',
     },
+    cardFullHeight: {
+      height: '100%',
+    },
     cardContent: {
       padding: '20px 24px',
       '&:last-child': {

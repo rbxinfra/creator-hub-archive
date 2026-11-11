@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Icon, TextInput, clsx } from '@rbx/foundation-ui';
+import type { TFlagItem, TFlagMetadata } from '../types';
 import useFlag from '../utils/useFlag';
 import { NUMBER_OVERRIDE_DRAFT_PATTERN, TEXT_OVERRIDE_COMMIT_DELAY_MS } from './constants';
 import {
@@ -18,8 +19,6 @@ import {
 import { useLocalOverride } from './hooks';
 import TriStateSwitch, { type OverrideState } from './TriStateSwitch';
 import type {
-  FlagItem,
-  FlagMetadata,
   GroupFlagItem,
   OnOverrideChange,
   StaticFlagItem,
@@ -39,7 +38,7 @@ function BooleanOverrideControl({
   metadata,
   onOverrideChange,
 }: {
-  metadata: FlagMetadata<boolean, 'boolean'>;
+  metadata: TFlagMetadata<boolean, 'boolean'>;
   onOverrideChange: OnOverrideChange;
 }) {
   const overrideValue = useLocalOverride(metadata);
@@ -147,6 +146,10 @@ function TextOverrideControl({
     const nextDraft =
       typedOverride === undefined ? formatValue(flagValue, metadata) : String(typedOverride);
     draftRef.current = nextDraft;
+    // Deriving the idle value during render would depend on `isFocused`, which never turns true:
+    // FloatingDraggableWidget stops `focusin` before it reaches React's root listener, so `onFocus`
+    // doesn't fire inside the widget.
+    // oxlint-disable-next-line react/set-state-in-effect
     setDraft(nextDraft);
   }, [flagValue, isFocused, metadata, typedOverride]);
 
@@ -202,6 +205,9 @@ function TextOverrideControl({
           isOverridden ? (
             <motion.button
               type='button'
+              // The baseline only changes while no override masks it, and this button only renders
+              // while one does, so the value read here is stable for as long as it's shown.
+              // oxlint-disable-next-line react/refs
               title={`Reset value to ${formatValue(getResetValue(), metadata)}`}
               onClick={handleReset}
               aria-label={`Reset ${metadata.name} override`}
@@ -268,7 +274,7 @@ function FlagRowContent({
   flagValue,
   onOverrideChange,
 }: {
-  item: FlagItem;
+  item: TFlagItem;
   flagValue: unknown;
   onOverrideChange: OnOverrideChange;
 }) {
@@ -371,7 +377,7 @@ function MissingContextFlagRow({
   item,
   onOverrideChange,
 }: {
-  item: FlagItem;
+  item: TFlagItem;
   onOverrideChange: OnOverrideChange;
 }) {
   const override = useLocalOverride(item.metadata);
@@ -384,7 +390,7 @@ function FlagRow({
   contexts,
   onOverrideChange,
 }: {
-  item: FlagItem;
+  item: TFlagItem;
   contexts: WidgetProps['contexts'];
   onOverrideChange: OnOverrideChange;
 }) {

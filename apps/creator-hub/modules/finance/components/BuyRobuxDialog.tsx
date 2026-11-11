@@ -3,12 +3,13 @@ import NextLink from 'next/link';
 import {
   Button,
   clsx,
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogTitle,
   Icon,
   Link,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetRoot,
+  SheetTitle,
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -100,7 +101,7 @@ const SpecialRatePackages: FC<SpecialRatePackagesProps> = ({
                   !fitsLimit && 'opacity-[0.5]',
                 )}>
                 <Icon name='icon-filled-robux' size='Large' aria-hidden='true' />
-                {formattedRobux}
+                <span>{formattedRobux}</span>
               </span>
               {fitsLimit ? (
                 <Button asChild variant={variant} size='Medium' className='width-3000 shrink-0'>
@@ -127,15 +128,17 @@ const SpecialRatePackages: FC<SpecialRatePackagesProps> = ({
           );
         })}
       </div>
-      <p className='text-caption-small content-default margin-none'>
-        {tPendingHtmlTranslation(
-          'You can buy up to {robux} Robux at the special rate. Your limit resets on {resetDate}. {linkStart}Buy Robux at the regular rate{linkEnd}.',
-          'Shown below the special-rate Robux packages; {robux} is the Robux the creator can still buy at the special rate this month, {resetDate} is the abbreviated month and day the limit resets (for example, Nov 1), and {linkStart}{linkEnd} wrap a link to the regular Buy Robux page',
-          translationKey('Description.BuyRobuxSpecialRateUpTo', TranslationNamespace.Wallet),
-          [{ opening: 'linkStart', closing: 'linkEnd', content: renderBuyRobuxLink }],
-          { robux: numberFormatter.format(remainingRobux), resetDate },
-        )}
-      </p>
+      <SheetDescription>
+        <p className='text-caption-small content-default margin-none'>
+          {tPendingHtmlTranslation(
+            'You can buy up to {robux} Robux at the special rate. Your limit resets on {resetDate}. {linkStart}Buy Robux at the regular rate{linkEnd}.',
+            'Shown below the special-rate Robux packages; {robux} is the Robux the creator can still buy at the special rate this month, {resetDate} is the abbreviated month and day the limit resets (for example, Nov 1), and {linkStart}{linkEnd} wrap a link to the regular Buy Robux page',
+            translationKey('Description.BuyRobuxSpecialRateUpTo', TranslationNamespace.Wallet),
+            [{ opening: 'linkStart', closing: 'linkEnd', content: renderBuyRobuxLink }],
+            { robux: numberFormatter.format(remainingRobux), resetDate },
+          )}
+        </p>
+      </SheetDescription>
     </div>
   );
 };
@@ -145,17 +148,19 @@ const SpecialRateLimitReached: FC<{ resetDate: string }> = ({ resetDate }) => {
 
   return (
     <div className='flex flex-col gap-large padding-top-[6px]'>
-      <p className='text-body-medium content-default margin-none'>
-        {tPendingTranslation(
-          "You've reached your special-rate limit. It resets on {resetDate}. You can still buy Robux at the regular rate.",
-          "Shown in the Buy Robux dialog instead of the Robux packages when none fits within the creator's remaining monthly special-rate limit; {resetDate} is the abbreviated month and day the limit resets (for example, Nov 1)",
-          translationKey(
-            'Description.BuyRobuxSpecialRateLimitReachedOn',
-            TranslationNamespace.Wallet,
-          ),
-          { resetDate },
-        )}
-      </p>
+      <SheetDescription>
+        <p className='text-body-medium content-default margin-none'>
+          {tPendingTranslation(
+            "You've reached your special-rate limit. It resets on {resetDate}. You can still buy Robux at the regular rate.",
+            "Shown in the Buy Robux dialog instead of the Robux packages when none fits within the creator's remaining monthly special-rate limit; {resetDate} is the abbreviated month and day the limit resets (for example, Nov 1)",
+            translationKey(
+              'Description.BuyRobuxSpecialRateLimitReachedOn',
+              TranslationNamespace.Wallet,
+            ),
+            { resetDate },
+          )}
+        </p>
+      </SheetDescription>
       <Button asChild variant='Emphasis' size='Medium' className='width-full'>
         <NextLink href={BUY_ROBUX_HREF} target='_blank' rel='noopener noreferrer'>
           {tPendingTranslation(
@@ -206,26 +211,24 @@ const BuyRobuxDialog: FC<BuyRobuxDialogProps> = ({
   const hasFittingPackage = products.some(({ robuxAmount }) => robuxAmount <= remainingRobux);
 
   return (
-    <Dialog
-      size='Medium'
-      open={open}
-      isModal
-      hasCloseAffordance
-      closeLabel={tPendingTranslation(
-        'Close',
-        'Accessible label for closing a Roblox Wallet dialog.',
-        translationKey('Action.CloseWalletDialog', TranslationNamespace.Wallet),
-      )}
-      onOpenChange={onOpenChange}>
-      <DialogContent className='!width-[429px] max-width-[calc(100vw-32px)]'>
-        <DialogBody className='!padding-top-medium !padding-bottom-large'>
-          <DialogTitle className='text-heading-small margin-none padding-right-xxlarge min-height-1000 flex items-center'>
-            {tPendingTranslation(
-              'Buy Robux',
-              'Title for the dialog where creators choose a Robux package',
-              translationKey('Heading.BuyRobux', TranslationNamespace.Wallet),
-            )}
-          </DialogTitle>
+    <SheetRoot open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        centerSheetSize='Medium'
+        largeScreenVariant='center'
+        largeScreenClassName='!max-width-[429px]'
+        closeLabel={tPendingTranslation(
+          'Close',
+          'Accessible label for closing a Roblox Wallet dialog.',
+          translationKey('Action.CloseWalletDialog', TranslationNamespace.Wallet),
+        )}>
+        <SheetTitle>
+          {tPendingTranslation(
+            'Buy Robux',
+            'Title for the dialog where creators choose a Robux package',
+            translationKey('Heading.BuyRobux', TranslationNamespace.Wallet),
+          )}
+        </SheetTitle>
+        <SheetBody className='padding-bottom-large'>
           {hasFittingPackage ? (
             <SpecialRatePackages
               products={products}
@@ -240,9 +243,9 @@ const BuyRobuxDialog: FC<BuyRobuxDialogProps> = ({
           ) : (
             <SpecialRateLimitReached resetDate={resetDate} />
           )}
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+        </SheetBody>
+      </SheetContent>
+    </SheetRoot>
   );
 };
 

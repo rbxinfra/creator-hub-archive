@@ -68,13 +68,13 @@ function AnalyticsCharts({ universeId }: { universeId: number }) {
             showIcon: true,
             primaryActionLabel: translate('Action.AddItems'),
             onPrimaryAction: () => setActiveTab('manage-items'),
-            className: 'margin-medium !bg-none stroke-standard stroke-muted',
+            className: '!bg-none stroke-standard stroke-muted',
           } as const satisfies TSystemBannerProps)
         : undefined;
 
     const payerConversionConfig = {
       type: AnalyticsComponentType.Chart,
-      chartKey: undefined,
+      chartKey: `managed-pricing:${universeId}:payer-conversion`,
       metric: RAQIV2Metric.PayingUsersCVR,
       chartType: ChartType.Bar,
       titleKey: translationKey('Label.PayerDistribution', TranslationNamespace.ManagedPricing),
@@ -89,9 +89,9 @@ function AnalyticsCharts({ universeId }: { universeId: number }) {
       chartBanner: bannerConfig,
     } as const satisfies ChartConfig;
 
-    const mauConfig = {
+    const dauConfig = {
       type: AnalyticsComponentType.Chart,
-      chartKey: undefined,
+      chartKey: `managed-pricing:${universeId}:user-distribution`,
       metric: RAQIV2Metric.DailyActiveUsers,
       chartType: ChartType.Map,
       titleKey: translationKey('Label.UserDistribution', TranslationNamespace.ManagedPricing),
@@ -109,7 +109,7 @@ function AnalyticsCharts({ universeId }: { universeId: number }) {
 
     const tabbedChartConfig = {
       type: AnalyticsComponentType.TabbedChart,
-      chartKey: undefined,
+      chartKey: `managed-pricing:${universeId}:distribution`,
       titleKey: translationKey(
         'Heading.PayerDistributionCharts',
         TranslationNamespace.ManagedPricing,
@@ -124,7 +124,7 @@ function AnalyticsCharts({ universeId }: { universeId: number }) {
           tabLabel: translationKey('Label.PayerDistribution', TranslationNamespace.ManagedPricing),
         },
         {
-          chart: mauConfig,
+          chart: dauConfig,
           tabLabel: translationKey('Label.UserDistribution', TranslationNamespace.ManagedPricing),
         },
       ],
@@ -139,6 +139,7 @@ function AnalyticsCharts({ universeId }: { universeId: number }) {
     lowPayerPenetrationThreshold,
     setActiveTab,
     translate,
+    universeId,
   ]);
 
   return (

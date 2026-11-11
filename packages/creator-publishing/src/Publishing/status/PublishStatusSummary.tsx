@@ -34,8 +34,11 @@ type TPublishStatusSummaryProps = {
   isUnrated?: boolean;
   /** Hides playtest/edit/copy and the Creator Hub overflow menu. Manage access stays up when passed. */
   hideActions?: boolean;
+  /** Public studio status hides Edit details while game details are still the defaults. */
+  hideEditDetails?: boolean;
   /** Creator Hub only: the experience was sequestered for a policy violation. */
   isRestricted?: boolean;
+  useStudioV2Layout?: boolean;
 };
 
 const reportAppealsUrl = `https://www.${process.env.robloxSiteDomain}/report-appeals`;
@@ -85,7 +88,9 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   onManageAccess,
   isUnrated = false,
   hideActions = false,
+  hideEditDetails = false,
   isRestricted = false,
+  useStudioV2Layout = false,
 }) => {
   const isUnplayable = useCreatorHubStatusLayout && isRestricted;
   const { translateWithNamespace } = useTranslation();
@@ -139,7 +144,10 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
     'shrink-0 radius-medium',
     useLargeIcon
       ? 'size-2600 [.studio-webview_&]:size-2300'
-      : 'size-1200 stroke-thin stroke-muted [.studio-webview_&]:size-1000',
+      : 'size-1200 [.studio-webview_&]:size-1000',
+    useStudioV2Layout
+      ? 'stroke-standard stroke-muted'
+      : !useLargeIcon && 'stroke-thin stroke-muted',
   );
 
   const icon = iconUrl ? (
@@ -170,7 +178,8 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           : clsx(
               'flex',
               useCreatorHubStatusLayout && 'width-full',
-              isPrivate ? 'items-start gap-large' : 'items-center gap-xlarge',
+              isPrivate ? 'items-start' : 'items-center',
+              isPrivate && !useStudioV2Layout ? 'gap-large' : 'gap-xlarge',
             ),
       )}>
       {isPrivate && !hideActions ? (
@@ -199,6 +208,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
         className={clsx(
           'flex min-width-0 flex-col items-start gap-small',
           useCreatorHubStatusLayout && isPrivate && 'grow',
+          useStudioV2Layout && !isPrivate && 'padding-top-small',
         )}>
         <div
           className={clsx(
@@ -238,6 +248,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           )}
           {isUnplayable && (
             <span className='[grid-column:2] text-body-medium content-default'>
+              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- unchanged Creator Hub markup */}
               {translateWithNamespace(AudienceReachNamespace, 'Description.GameUnplayable')}{' '}
               <Link
                 href={reportAppealsUrl}
@@ -287,7 +298,9 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                     icon={
                       hasCopiedExperienceUrl
                         ? 'icon-filled-circle-check'
-                        : 'icon-regular-chain-link'
+                        : useStudioV2Layout
+                          ? 'icon-filled-chain-link'
+                          : 'icon-regular-chain-link'
                     }
                     aria-label={
                       hasCopiedExperienceUrl
@@ -314,9 +327,11 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                     </span>
                   </Button>
                 )}
-                <Button type='button' variant='Standard' size='XSmall' onClick={onEditDetails}>
-                  {editDetailsLabel}
-                </Button>
+                {!hideEditDetails && (
+                  <Button type='button' variant='Standard' size='XSmall' onClick={onEditDetails}>
+                    {editDetailsLabel}
+                  </Button>
+                )}
               </>
             )}
           </div>

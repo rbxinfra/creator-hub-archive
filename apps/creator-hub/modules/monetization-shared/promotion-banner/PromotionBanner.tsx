@@ -1,4 +1,17 @@
 import { IconButton, clsx } from '@rbx/foundation-ui';
+import { useThemeMode } from '@rbx/settings';
+import emptyStateIllustrations from '@modules/miscellaneous/components/EmptyState/emptyStateIllustrations';
+
+export type PromotionBannerIllustration =
+  | { src: string }
+  | {
+      pictogram: keyof typeof emptyStateIllustrations;
+      /**
+       * Size multiplier around the pictogram's center. Scaled on the smallest and defaults to `1`.
+       * Foundation pictograms don't share a consistent artwork size, so this evens out ones that render larger.
+       */
+      scale?: number;
+    };
 
 export type PromotionBannerProps = {
   /** Banner heading. */
@@ -6,11 +19,14 @@ export type PromotionBannerProps = {
   /** Optional supporting copy. */
   description?: React.ReactNode;
   /** Primary CTA. Caller-rendered so each consumer controls variant/size/href/onClick. */
-  primary: React.ReactNode;
+  primary: React.ReactElement;
   /** Optional secondary CTA. Caller-rendered. */
-  secondary?: React.ReactNode;
-  /** Optional illustration on the right side. */
-  illustration?: { src: string };
+  secondary?: React.ReactElement;
+  /**
+   * Optional illustration on the right side: either a custom image `src`, or an
+   * pictogram key, which picks the light/dark variant for the current theme.
+   */
+  illustration?: PromotionBannerIllustration;
   /** When provided, renders a close `IconButton` in the top-right that fires this callback. */
   onClose?: () => void;
   /** Aria-label for the internal close icon. Defaults to `"close"`. */
@@ -20,6 +36,40 @@ export type PromotionBannerProps = {
   /** Ref to the root element. */
   ref?: React.Ref<HTMLDivElement>;
 };
+
+function PromotionBannerIllustrationImage({
+  illustration,
+}: {
+  illustration: PromotionBannerIllustration;
+}) {
+  const { themeMode } = useThemeMode();
+
+  if ('src' in illustration) {
+    return (
+      <img
+        src={illustration.src}
+        alt=''
+        aria-hidden='true'
+        className='hidden [@container(min-width:900px)]:block absolute top-[0] right-[0] bottom-[0] height-full max-width-[50%] pointer-events-none'
+      />
+    );
+  }
+
+  const { pictogram, scale = 1 } = illustration;
+  const { light, dark } = emptyStateIllustrations[pictogram];
+
+  // Pictograms center a tilted card in a wide transparent canvas; oversize and shift it so the
+  // card fills most of the banner height and sits near the right edge (overflow is clipped).
+  return (
+    <img
+      src={themeMode === 'dark' ? dark : light}
+      alt=''
+      aria-hidden='true'
+      className='hidden [@container(min-width:900px)]:block absolute top-[50%] right-[0] height-[114%] pointer-events-none'
+      style={{ transform: `translate(21%, -50%) scale(${scale})` }}
+    />
+  );
+}
 
 function PromotionBanner({
   title,
@@ -36,7 +86,7 @@ function PromotionBanner({
     <div
       ref={ref}
       className={clsx(
-        'relative flex bg-surface-200 clip radius-large width-full [container-type:inline-size]',
+        'relative flex bg-surface-200 stroke-standard stroke-default dark:stroke-none clip radius-large width-full [container-type:inline-size]',
         className,
       )}>
       <div
@@ -64,14 +114,7 @@ function PromotionBanner({
         </div>
       </div>
 
-      {illustration && (
-        <img
-          src={illustration.src}
-          alt=''
-          aria-hidden='true'
-          className='hidden [@container(min-width:900px)]:block absolute top-[0] right-[0] bottom-[0] height-full max-width-[50%] pointer-events-none'
-        />
-      )}
+      {illustration && <PromotionBannerIllustrationImage illustration={illustration} />}
 
       {onClose && (
         <IconButton

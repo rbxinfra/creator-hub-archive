@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { SortKey, SortOrder } from '../../api/universeConfigsClientEnums';
 import type { ValidConfigEntry, ValidConfigEntryDetail } from '../../api/validTypes';
-import useLatestConfigurations from '../../hooks/useLatestConfigurations';
+import { useLatestConfigurations } from '../../hooks/useLatestConfigurations';
 import { configEntryToKey } from '../../utils/configEntryAccessors';
 import configEntryToExperimentFormValue from '../utils/configEntryToExperimentFormValue';
 
@@ -19,7 +19,7 @@ const useLatestChosenConfigPublishedEntryForExperiment = ({
 }) => {
   const { id: universeId, isLoading: isUniverseLoading } = useUniverseResource();
 
-  const { entries } = useLatestConfigurations({
+  const { entries, isLoading, isError } = useLatestConfigurations({
     searchKey: chosenConfigKey,
     sortKey: SortKey.ConfigEntryKey,
     sortOrder: SortOrder.Ascending,
@@ -29,7 +29,13 @@ const useLatestChosenConfigPublishedEntryForExperiment = ({
 
   return useMemo(() => {
     if (!chosenConfigKey) {
-      return { publishedEntry: undefined, formValue: null };
+      return {
+        publishedEntry: undefined,
+        formValue: null,
+        configEntryDetail: undefined,
+        isLoading,
+        isError,
+      };
     }
 
     const configEntryDetail = entries.find((detail) => {
@@ -38,14 +44,23 @@ const useLatestChosenConfigPublishedEntryForExperiment = ({
 
     const entry = configEntryDetail?.overrideEntry.entry;
     if (!entry || !isConfigEntryValueEntry(entry)) {
-      return { publishedEntry: undefined, formValue: null };
+      return {
+        publishedEntry: undefined,
+        formValue: null,
+        configEntryDetail: undefined,
+        isLoading,
+        isError,
+      };
     }
 
     return {
       publishedEntry: entry,
+      configEntryDetail,
+      isLoading,
+      isError,
       formValue: configEntryToExperimentFormValue(entry.entryValue) ?? null,
     };
-  }, [chosenConfigKey, entries]);
+  }, [chosenConfigKey, entries, isLoading, isError]);
 };
 
 export default useLatestChosenConfigPublishedEntryForExperiment;

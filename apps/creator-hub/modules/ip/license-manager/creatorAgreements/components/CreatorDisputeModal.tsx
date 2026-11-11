@@ -17,7 +17,7 @@ import { Stepper, Step, StepLabel, FormControlLabel, FormHelperText, Link } from
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { foundationRadioLabel } from '../../agreements/components/foundationRadioLabel';
+import { foundationRadioLabel } from '../../agreements/utils/foundationRadioLabel';
 import { FAIR_USE_HREF } from '../../urls';
 import {
   LicenseManagerClickEvent,
@@ -228,23 +228,24 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
                   )}
                 />
               </div>
-              {licenseType !== LicenseType.MarketplaceSale && (
-                <div className={classes.option}>
-                  <Radio
-                    value={DisputeReason.IPRemoved}
-                    label={foundationRadioLabel(
-                      <>
-                        <div className='text-body-large content-emphasis'>
-                          {translate('Label.DisputeReasonIPRemoved')}
-                        </div>
-                        <div className='text-body-medium content-muted'>
-                          {translate('Label.DisputeReasonIPRemovedSupport')}
-                        </div>
-                      </>,
-                    )}
-                  />
-                </div>
-              )}
+              {licenseType !== LicenseType.MarketplaceSale &&
+                licenseType !== LicenseType.InternalLicense && (
+                  <div className={classes.option}>
+                    <Radio
+                      value={DisputeReason.IPRemoved}
+                      label={foundationRadioLabel(
+                        <>
+                          <div className='text-body-large content-emphasis'>
+                            {translate('Label.DisputeReasonIPRemoved')}
+                          </div>
+                          <div className='text-body-medium content-muted'>
+                            {translate('Label.DisputeReasonIPRemovedSupport')}
+                          </div>
+                        </>,
+                      )}
+                    />
+                  </div>
+                )}
             </RadioGroup>
           )}
           {activeStep === Steps.LegalAgreements && (

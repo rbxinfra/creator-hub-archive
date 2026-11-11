@@ -3,6 +3,7 @@ import type { FunctionComponent } from 'react';
 import React, { useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { HelpInfo } from '../clients/experienceQuestionnaire';
+import { useOpenQuestionnaireHelpInfo } from '../contexts/QuestionnaireHelpInfoContext';
 import HelpDialog from './HelpDialog';
 
 interface AnswerHelpButtonProps {
@@ -14,7 +15,12 @@ const hasContent = (helpInfo: HelpInfo): boolean =>
 
 const AnswerHelpButton: FunctionComponent<AnswerHelpButtonProps> = ({ helpInfo }) => {
   const { translate } = useTranslation();
+  const openHelpInfo = useOpenQuestionnaireHelpInfo();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // Once the panel takes over (e.g. the window widens), the dialog stays closed.
+  if (openHelpInfo && isDialogOpen) {
+    setIsDialogOpen(false);
+  }
 
   if (!hasContent(helpInfo)) {
     return null;
@@ -32,12 +38,22 @@ const AnswerHelpButton: FunctionComponent<AnswerHelpButtonProps> = ({ helpInfo }
         }}
         onClick={(event) => {
           event.preventDefault();
-          setIsDialogOpen(true);
+          if (openHelpInfo) {
+            openHelpInfo(helpInfo);
+          } else {
+            setIsDialogOpen(true);
+          }
         }}
         type='button'>
         {translate('Label.ViewDetails')}
       </button>
-      <HelpDialog open={isDialogOpen} onClose={() => setIsDialogOpen(false)} helpInfo={helpInfo} />
+      {!openHelpInfo && (
+        <HelpDialog
+          open={isDialogOpen}
+          onClose={() => setIsDialogOpen(false)}
+          helpInfo={helpInfo}
+        />
+      )}
     </>
   );
 };

@@ -13,6 +13,12 @@ import { openRenameCategoryDialog } from '../dialogs/RenameCategoryDialog';
 // Sentinel value distinguishes the "Add category" entry from real category ids.
 const ADD_CATEGORY_VALUE = '__add_category__';
 
+// A selected category reserves a check column on every row. This action is not
+// a category, so the column is hidden and the plus keeps the same inset the
+// check icon has inside that column.
+const ADD_CATEGORY_ITEM_CLASS =
+  '[&_[data-testid=foundation-web-menu-item-check]]:hidden ![padding-left:var(--size-100)]';
+
 // Per-category counts above this cap collapse to "999+" to keep the badge tight.
 const MAX_DISPLAYED_COUNT = 999;
 
@@ -64,7 +70,7 @@ const CategoryTrailing = memo(({ category, count, onEdit }: CategoryTrailingProp
       />
       <span
         aria-hidden='true'
-        className='absolute inset-0 hidden cursor-pointer items-center justify-center group-hover/category-row:flex'
+        className='absolute inset-[0] hidden cursor-pointer items-center justify-center group-hover/category-row:flex'
         onPointerDown={stopMenuSelection}
         onPointerUp={stopMenuSelection}
         onClick={handleClick}>
@@ -154,6 +160,7 @@ function ShopItemRowCategoryDropdown({
             <MenuItem
               value={ADD_CATEGORY_VALUE}
               disabled
+              className={ADD_CATEGORY_ITEM_CLASS}
               leading={<Icon name='icon-filled-plus-small' size='Medium' />}
               title={translate('Action.AddCategory')}
             />
@@ -161,6 +168,7 @@ function ShopItemRowCategoryDropdown({
         ) : (
           <MenuItem
             value={ADD_CATEGORY_VALUE}
+            className={ADD_CATEGORY_ITEM_CLASS}
             leading={<Icon name='icon-filled-plus-small' size='Medium' />}
             title={translate('Action.AddCategory')}
           />

@@ -97,6 +97,14 @@ export interface TPublishingQuestionnaireProps {
   submitAction?: 'Publish' | 'Submit';
   /** Adds a Game details step before the questions in the V2 questionnaire. V1 ignores it. */
   gameDetails?: TPublishingQuestionnaireGameDetails;
+  /** V2 reports its heading while its steps show, else `null`, so a dialog shows one title. */
+  onHeadingChange?: (heading: string | null) => void;
+  /** Hosts pass it to `QuestionnaireHostProvider` so a dialog widens for V2's guidance panel. */
+  onGuidancePanelOpenChange?: (isOpen: boolean) => void;
+  /**
+   * Offers a moderator's proposed answers before the V2 steps, read once on mount. V1 ignores it.
+   */
+  enableProposedIarcQuestionnaire?: boolean;
 }
 
 type TContentQuestionnaireProps = {

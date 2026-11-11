@@ -4,6 +4,7 @@ import React, { type ReactNode, useCallback, useState } from 'react';
 import { Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { HelpInfo } from '../clients/experienceQuestionnaire';
+import { useOpenQuestionnaireHelpInfo } from '../contexts/QuestionnaireHelpInfoContext';
 import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import useMarkdownParser from '../parser/useMarkdownParser';
 import HelpDialog from './HelpDialog';
@@ -39,6 +40,7 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
   const {
     questionnaireTypography,
     questionnaireVersion: { shouldUseV2: shouldUseQuestionnaireV2 },
+    useStudioV2Layout,
   } = useQuestionnaireHost();
   const questionPromptClasses = QUESTION_PROMPT_CLASSES[questionnaireTypography.questionPrompt];
 
@@ -51,6 +53,11 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
     [questionPromptClasses],
   );
 
+  const openHelpInfo = useOpenQuestionnaireHelpInfo();
+  // Once the panel takes over (e.g. the window widens), the dialog stays closed.
+  if (openHelpInfo && isDialogOpen) {
+    setIsDialogOpen(false);
+  }
   const hasHelpInfo =
     shouldUseQuestionnaireV2 &&
     helpInfo &&
@@ -58,7 +65,11 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
 
   const handleOpenDialog = (event: React.MouseEvent) => {
     event.preventDefault();
-    setIsDialogOpen(true);
+    if (openHelpInfo && helpInfo) {
+      openHelpInfo(helpInfo);
+    } else {
+      setIsDialogOpen(true);
+    }
   };
 
   const handleCloseDialog = () => {
@@ -74,6 +85,9 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
               {parseText(questionText.trim(), {
                 includeLineBreaks: true,
                 renderBody: renderQuestionPrompt,
+                headerClassName: useStudioV2Layout
+                  ? 'margin-bottom-[var(--gap-xsmall)]'
+                  : undefined,
               })}
             </span>
             {hasHelpInfo && (
@@ -93,7 +107,7 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
         </div>
         <div className='[display:contents]'>{children}</div>
       </div>
-      {hasHelpInfo && helpInfo && (
+      {hasHelpInfo && helpInfo && !openHelpInfo && (
         <HelpDialog open={isDialogOpen} onClose={handleCloseDialog} helpInfo={helpInfo} />
       )}
     </>

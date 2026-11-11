@@ -3,17 +3,19 @@ import { RevenueTargetType } from '@rbx/client-content-licensing-api/v1';
 import {
   resolveSalesAvenueProductForDisplay,
   SalesAvenueProductType,
-  type SalesAvenueSelection,
+  type SalesAvenueDisplaySelection,
 } from '@modules/licenses/utils/salesAvenue';
 import type { DisplayableRevenueTarget } from '../components/RevenueTargetCard';
 
 const GET_RESOLVED_REVENUE_TARGETS_QUERY_KEY = (
   universeId: number | undefined,
   revenueTargets: DisplayableRevenueTarget[],
+  allowPartialResults: boolean,
 ) =>
   [
     'resolvedRevenueTargets',
     universeId,
+    allowPartialResults,
     revenueTargets.map(({ revenueTargetId, revenueTargetType }) => ({
       revenueTargetId,
       revenueTargetType,
@@ -30,6 +32,7 @@ const getProductType = (
 interface UseResolveRevenueTargetsParams {
   universeId?: number;
   revenueTargets: DisplayableRevenueTarget[];
+  allowPartialResults?: boolean;
 }
 
 /**
@@ -38,25 +41,35 @@ interface UseResolveRevenueTargetsParams {
 export const useResolveRevenueTargets = ({
   universeId,
   revenueTargets,
+  allowPartialResults = false,
 }: UseResolveRevenueTargetsParams) =>
   useQuery({
-    queryKey: GET_RESOLVED_REVENUE_TARGETS_QUERY_KEY(universeId, revenueTargets),
+    queryKey: GET_RESOLVED_REVENUE_TARGETS_QUERY_KEY(
+      universeId,
+      revenueTargets,
+      allowPartialResults,
+    ),
     queryFn: async () => {
       if (universeId === undefined) {
         throw new Error('Missing universe ID');
       }
 
-      const resolvedTargets = await Promise.all(
-        revenueTargets.map(({ revenueTargetId, revenueTargetType }) =>
-          resolveSalesAvenueProductForDisplay(
-            Number(revenueTargetId),
-            getProductType(revenueTargetType),
-          ),
+      const resolutionRequests = revenueTargets.map(({ revenueTargetId, revenueTargetType }) =>
+        resolveSalesAvenueProductForDisplay(
+          Number(revenueTargetId),
+          getProductType(revenueTargetType),
         ),
       );
+      if (allowPartialResults) {
+        const resolvedTargets = await Promise.allSettled(resolutionRequests);
+        return resolvedTargets.flatMap((result): SalesAvenueDisplaySelection[] =>
+          result.status === 'fulfilled' && result.value !== null ? [result.value] : [],
+        );
+      }
 
+      const resolvedTargets = await Promise.all(resolutionRequests);
       return resolvedTargets.filter(
-        (revenueTarget): revenueTarget is SalesAvenueSelection => revenueTarget !== null,
+        (revenueTarget): revenueTarget is SalesAvenueDisplaySelection => revenueTarget !== null,
       );
     },
     enabled:

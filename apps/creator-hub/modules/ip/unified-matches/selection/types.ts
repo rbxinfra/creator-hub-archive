@@ -4,6 +4,8 @@ export const MAX_LICENSING_SELECTIONS = 10;
 export interface UnifiedMatchesSelectionItem {
   id: string;
   displayName: string;
+  creatorDisplayName?: string;
+  thumbnailTargetId?: number;
   ipFamilyId?: string;
   isLicensingEligible: boolean;
   isEnforcementEligible: boolean;

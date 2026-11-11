@@ -1,6 +1,7 @@
 /* istanbul ignore file */
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import { Badge } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { UniverseAnalyticsTabLayoutProviders } from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsTabLayout';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
@@ -14,11 +15,11 @@ import { useUniversePermissions } from '@modules/react-query/groups/resolvedPerm
 import FreeTrialsPromotionBanner from '../banners/FreeTrialsPromotionBanner';
 import PersonalizedShopPromotionBanner from '../banners/PersonalizedShopPromotionBanner';
 import { useIsFreeTrialsPromotionBannerShown } from '../banners/useFreeTrialsPromotionBanner';
-import ExternalEligibilityWarningBanner from '../components/ExternalEligibilityWarningBanner';
 import { GLOBAL_ICON_ENTRY_POINT_NAME } from '../constants';
 import FreeTrialsTabContainer from '../free-trials/containers/FreeTrialsTabContainer';
 import { useHasSeenPersonalizedShops } from '../hooks/useHasSeenPersonalizedShops';
 import { usePersonalizedShop } from '../hooks/usePersonalizedShop';
+import { useShopFreeTrialsNewBadge } from '../hooks/useShopFreeTrialsNewBadge';
 import ItemCatalogTabContainer from '../item-catalog/containers/ItemCatalogTabContainer';
 import OverviewTabContainer from '../overview/containers/OverviewTabContainer';
 import { useCreateShop } from '../queries/useCreateShop';
@@ -29,9 +30,20 @@ import type { PersonalizedShopsTab } from '../types';
 
 function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
   const router = useRouter();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
 
   useHasSeenPersonalizedShops(universeId, { setOnMount: true });
+  const { isShown: isFreeTrialsNewBadgeShown, dismiss: dismissFreeTrialsNewBadge } =
+    useShopFreeTrialsNewBadge(universeId);
+
+  const handleTabChange = useCallback(
+    (tab: string) => {
+      if (tab === ('free-trials' satisfies PersonalizedShopsTab)) {
+        dismissFreeTrialsNewBadge();
+      }
+    },
+    [dismissFreeTrialsNewBadge],
+  );
 
   const {
     data: shop,
@@ -50,6 +62,7 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
   const shopId = shop?.shopId;
   const { isLoading: isShopConfigLoading, isError: isShopConfigError } =
     useGetCreatorShopConfig(shopId);
+
   const { data: isGamePassTrialsEnabled = false } = useGetShopFeatureEligibility({
     select: (data) => data.isGamePassTrialsEnabled ?? false,
   });
@@ -104,7 +117,7 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
     {
       key: 'overview',
       label: translate('Heading.Overview'),
-      content: <OverviewTabContainer universeId={universeId} />,
+      content: <OverviewTabContainer universeId={universeId} shopId={shop.shopId} />,
     },
     {
       key: 'item-catalog',
@@ -117,6 +130,14 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
     tabs.push({
       key: 'free-trials',
       label: translate('Heading.FreeTrials'),
+      badge: isFreeTrialsNewBadgeShown && (
+        <Badge
+          label={translateWithNamespace(TranslationNamespace.Navigation, 'Label.New')}
+          variant='Emphasis'
+          size='Small'
+          shape='Box'
+        />
+      ),
       content: (
         <UniverseAnalyticsTabLayoutProviders>
           <FreeTrialsTabContainer universeId={universeId} />
@@ -134,14 +155,14 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
         ) : (
           <PersonalizedShopPromotionBanner universeId={universeId} />
         ))}
-      <ExternalEligibilityWarningBanner shopId={shop.shopId} universeId={universeId} />
-      <GenericTabbedPageLayout tabs={tabs} defaultTab='overview' />
+      <GenericTabbedPageLayout tabs={tabs} defaultTab='overview' onTabChange={handleTabChange} />
     </div>
   );
 }
 
 export default withTranslation(PersonalizedShopsPageContent, [
   TranslationNamespace.Error,
+  TranslationNamespace.Navigation,
   TranslationNamespace.Table,
   TranslationNamespace.Creations,
   TranslationNamespace.PersonalizedShop,

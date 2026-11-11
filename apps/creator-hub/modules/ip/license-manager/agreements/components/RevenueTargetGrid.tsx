@@ -5,13 +5,13 @@ import { Alert, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useVisibleImpression } from '@modules/licenses/hooks/useVisibleImpression';
 import { LicenseManagerImpressionEvent, useLicenseManagerLoggerLogOnce } from '../../utils/logger';
-import useResolveRevenueTargets from '../hooks/useResolveRevenueTargets';
+import { useResolveRevenueTargets } from '../hooks/useResolveRevenueTargets';
 import {
   getAgreementStatusAnalyticsValue,
   REVENUE_TARGET_GRID_IMPRESSION_VISIBILITY_THRESHOLD,
   type AgreementRevenueTargetAnalyticsContext,
   type AgreementRevenueTargetType,
-} from './revenueTargetAnalytics';
+} from '../utils/revenueTargetAnalytics';
 import RevenueTargetCard, { isDisplayableRevenueTarget } from './RevenueTargetCard';
 import RevenueTargetTileImpression from './RevenueTargetTileImpression';
 

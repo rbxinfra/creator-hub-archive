@@ -340,6 +340,15 @@ const PlayerSupportPage: React.FunctionComponent = () => {
 
   const ticketSummaries = data?.creatorTicketSummaries;
   const tickets = useMemo(() => ticketSummaries ?? [], [ticketSummaries]);
+  const showPreferenceSaveError = useCallback(() => {
+    showSnackbarMessage(
+      'error',
+      localization.translateWithNamespace(
+        TranslationNamespace.Preferences,
+        'Description.SetPreferenceFailed',
+      ),
+    );
+  }, [localization, showSnackbarMessage]);
   const translation = useTicketTitleTranslations({
     tickets,
     universeId,
@@ -352,6 +361,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       !isPlaceholderData &&
       !error &&
       !isSearchPending,
+    onPreferenceSaveError: showPreferenceSaveError,
   });
   const { errorSessionKey, isUnavailableOnly } = translation;
   const notifiedTranslationError = useRef<string | undefined>(undefined);
@@ -951,6 +961,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
 
 export default withTranslation(PlayerSupportPage, [
   TranslationNamespace.PlayerFeedback,
+  TranslationNamespace.Preferences,
   // The date range filter sources its preset and picker labels from these two.
   TranslationNamespace.Analytics,
   TranslationNamespace.Controls,

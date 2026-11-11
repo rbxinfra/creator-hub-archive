@@ -61,9 +61,9 @@ const ListingDetails: NextLayoutPage = () => {
     );
   }
 
-  // If the listingId is a locale code, redirect to the explore licenses page
-  // TODO - MUS-2133 - aquach - remove this once we have diagnosed and removed
-  // where the locale code is being appended
+  // If the listingId is a locale code, redirect to the explore licenses page.
+  // TODO - MUS-2133 - aquach - remove this after CRK-5156 fixes locale codes
+  // being appended to Explore Licenses URLs. That ticket is still open.
   const potentialLocale = router.query.listingId.toLowerCase();
   if (StringLocaleMap.has(potentialLocale)) {
     void router.push('/explore/licenses');

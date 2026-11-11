@@ -12,8 +12,7 @@ import { useFreeTrialsPromotionBanner } from './useFreeTrialsPromotionBanner';
 // Temporary for now until we finalize
 const LEARN_MORE_HREF = docs.getPersonalizedShopsMonetizationUrl();
 
-// TODO: Temporarily reuses the shop banner illustration until a free trials asset exists.
-const promoBannerIllustrationLink = `${process.env.assetPathPrefix}/shops/promo-banner-illustration.webp`;
+const TRIAL_PICTOGRAM_SCALE = 0.88;
 
 function FreeTrialsPromotionBanner({
   universeId,
@@ -103,7 +102,7 @@ function FreeTrialsPromotionBanner({
       }
       onClose={handleDismissBanner}
       closeLabel={translateWithNamespace(TranslationNamespace.PersonalizedShop, 'Action.Close')}
-      illustration={{ src: promoBannerIllustrationLink }}
+      illustration={{ pictogram: 'trial', scale: TRIAL_PICTOGRAM_SCALE }}
       className={className}
     />
   );

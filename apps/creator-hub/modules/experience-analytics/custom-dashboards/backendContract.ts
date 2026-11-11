@@ -8,6 +8,7 @@ import {
   RAQIV2UIPseudoDimension,
 } from '@rbx/creator-hub-analytics-config';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
+import type { TComparisonOffset } from '@modules/experience-analytics-shared/constants/comparisonOffset';
 import {
   isCustomEventsAtomicMetricLike,
   type ComputedMetric,
@@ -92,6 +93,9 @@ type ApiDashboardDateRangeDefault =
   components['schemas']['Roblox.DeveloperAnalytics.CustomDashboards.V1Beta1.DashboardDateRangeDefault'];
 type ApiChartOverlays =
   components['schemas']['Roblox.DeveloperAnalytics.CustomDashboards.V1Beta1.ChartOverlays'];
+type ApiPreviousPeriodConfig = NonNullable<ApiChartOverlays['previousPeriodConfig']>;
+type ApiComparisonRelativeOffset =
+  components['schemas']['Roblox.DeveloperAnalytics.CustomDashboards.V1Beta1.DashboardComparisonRelativeOffset'];
 type ApiTimestamp = components['schemas']['Google.Protobuf.WellKnownTypes.Timestamp'];
 type ProtoJsonTimestamp = string & ApiTimestamp;
 type ApiDashboardAggregation =
@@ -274,6 +278,21 @@ const PROTO_TO_SMOOTHING: Record<string, ChartTileSmoothing> = {
   DASHBOARD_CHART_SMOOTHING_WEEKLY: 'weekly',
   '1': 'none',
   '2': 'weekly',
+};
+
+const COMPARISON_OFFSET_TO_PROTO: Record<TComparisonOffset, ApiComparisonRelativeOffset> = {
+  '7d': 1,
+  '14d': 2,
+  '28d': 3,
+};
+
+const PROTO_TO_COMPARISON_OFFSET: Record<string, TComparisonOffset> = {
+  DASHBOARD_COMPARISON_RELATIVE_OFFSET_SEVEN_DAYS: '7d',
+  DASHBOARD_COMPARISON_RELATIVE_OFFSET_FOURTEEN_DAYS: '14d',
+  DASHBOARD_COMPARISON_RELATIVE_OFFSET_TWENTY_EIGHT_DAYS: '28d',
+  '1': '7d',
+  '2': '14d',
+  '3': '28d',
 };
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
@@ -1024,11 +1043,87 @@ function fromProtoControls(raw: unknown, field: string): DashboardSurfaceControl
   };
 }
 
+function toProtoPreviousPeriodOverlay(
+  comparison: ChartOverlays['previousPeriod'],
+): Pick<ApiChartOverlays, 'previousPeriod' | 'previousPeriodConfig'> {
+  if (comparison === undefined) {
+    return {};
+  }
+  if (typeof comparison === 'boolean') {
+    return { previousPeriod: comparison };
+  }
+
+  const config: ApiPreviousPeriodConfig = {};
+  if (comparison.relativeOffset !== undefined) {
+    config.relativeOffset = mapEnumOrThrow(
+      comparison.relativeOffset,
+      COMPARISON_OFFSET_TO_PROTO,
+      'comparison offset',
+    );
+  }
+  if (comparison.customStartTimeMs !== undefined) {
+    config.customStartTime = msToProtoTimestamp(comparison.customStartTimeMs);
+  }
+
+  // Configured comparisons must also set the API's previousPeriod flag.
+  const result: Pick<ApiChartOverlays, 'previousPeriod' | 'previousPeriodConfig'> = {
+    previousPeriod: true,
+  };
+  // Omit an empty config for the default previous period.
+  if (Object.keys(config).length > 0) {
+    result.previousPeriodConfig = config;
+  }
+  return result;
+}
+
+function fromProtoPreviousPeriodOverlay(
+  raw: Record<string, unknown>,
+): ChartOverlays['previousPeriod'] {
+  const enabled = raw.previousPeriod ?? raw.previous_period;
+  if (enabled === false) {
+    return false;
+  }
+  const config = raw.previousPeriodConfig ?? raw.previous_period_config;
+  if (config === undefined) {
+    if (enabled === true) {
+      return true;
+    }
+    return undefined;
+  }
+  if (!isObjectRecord(config)) {
+    fail('previousPeriodConfig must be an object.');
+  }
+
+  const comparison: { relativeOffset?: TComparisonOffset; customStartTimeMs?: number } = {};
+  const relativeOffset = config.relativeOffset ?? config.relative_offset;
+  // ProtoJSON normally omits the default enum value, but older clients may send it.
+  if (
+    relativeOffset !== undefined &&
+    relativeOffset !== 0 &&
+    relativeOffset !== 'DASHBOARD_COMPARISON_RELATIVE_OFFSET_INVALID'
+  ) {
+    comparison.relativeOffset = unmapEnumOrThrow(
+      relativeOffset,
+      PROTO_TO_COMPARISON_OFFSET,
+      'comparison offset',
+    );
+  }
+  const customStartTime = config.customStartTime ?? config.custom_start_time;
+  if (customStartTime !== undefined) {
+    comparison.customStartTimeMs = protoTimestampToMs(customStartTime, 'customStartTime');
+  }
+
+  if (Object.keys(comparison).length === 0) {
+    return true;
+  }
+  return comparison;
+}
+
 function toProtoChartOverlays(overlays: ChartOverlays | undefined): ApiChartOverlays | undefined {
   if (!overlays) {
     return undefined;
   }
-  const result: ApiChartOverlays = {};
+  const result: ApiChartOverlays = toProtoPreviousPeriodOverlay(overlays.previousPeriod);
   if (overlays.genreBenchmark !== undefined) {
     result.genreBenchmark = overlays.genreBenchmark;
   }
@@ -1037,14 +1132,6 @@ function toProtoChartOverlays(overlays: ChartOverlays | undefined): ApiChartOver
   }
   if (overlays.topExperienceBenchmark !== undefined) {
     result.topExperienceBenchmark = overlays.topExperienceBenchmark;
-  }
-  if (overlays.previousPeriod !== undefined) {
-    if (typeof overlays.previousPeriod !== 'boolean') {
-      // TODO(DSA-5989): persist configured previous-period offsets once the
-      // analytics custom dashboards backend contract supports them.
-      fail('Backend v1 cannot persist configured previous-period comparison offsets.');
-    }
-    result.previousPeriod = overlays.previousPeriod;
   }
   if (overlays.quota !== undefined) {
     result.quota = overlays.quota;
@@ -1056,6 +1143,7 @@ function fromProtoChartOverlays(raw: unknown): ChartOverlays | undefined {
   if (!isObjectRecord(raw)) {
     return undefined;
   }
+  const previousPeriod = fromProtoPreviousPeriodOverlay(raw);
   const overlays: ChartOverlays = {
     ...(typeof raw.genreBenchmark === 'boolean' || typeof raw.genre_benchmark === 'boolean'
       ? { genreBenchmark: Boolean(raw.genreBenchmark ?? raw.genre_benchmark) }
@@ -1076,9 +1164,7 @@ function fromProtoChartOverlays(raw: unknown): ChartOverlays | undefined {
           ),
         }
       : {}),
-    ...(typeof raw.previousPeriod === 'boolean' || typeof raw.previous_period === 'boolean'
-      ? { previousPeriod: Boolean(raw.previousPeriod ?? raw.previous_period) }
-      : {}),
+    ...(previousPeriod !== undefined ? { previousPeriod } : {}),
     ...(typeof raw.quota === 'boolean' ? { quota: raw.quota } : {}),
   };
   return Object.keys(overlays).length > 0 ? overlays : undefined;

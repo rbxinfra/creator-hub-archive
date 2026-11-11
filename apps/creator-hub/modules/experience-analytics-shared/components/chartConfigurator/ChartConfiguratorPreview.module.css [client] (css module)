@@ -1,4 +1,4 @@
 __turbopack_context__.v({
-  "previewChartFrame": "ChartConfiguratorPreview-module__whtjVG__previewChartFrame",
-  "previewTableFrame": "ChartConfiguratorPreview-module__whtjVG__previewTableFrame",
+  "previewChartFrame": "whtjVG_previewChartFrame",
+  "previewTableFrame": "whtjVG_previewTableFrame",
 });

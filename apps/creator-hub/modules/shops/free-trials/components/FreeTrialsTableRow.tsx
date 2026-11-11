@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import NextLink from 'next/link';
-import { Badge } from '@rbx/foundation-ui';
+import { StatusBadge } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Avatar, TableCell, TableRow } from '@rbx/ui';
@@ -57,10 +57,9 @@ function FreeTrialsTableRow({ universeId, pass }: Props) {
       </TableCell>
 
       <TableCell>
-        <Badge
+        <StatusBadge
           label={pass.isTrialEnabled ? translate('Label.Enabled') : translate('Label.Disabled')}
-          variant={pass.isTrialEnabled ? 'Neutral' : 'Warning'}
-          className='flex justify-center min-width-1600'
+          variant={pass.isTrialEnabled ? 'Standard' : 'Warning'}
         />
       </TableCell>
 

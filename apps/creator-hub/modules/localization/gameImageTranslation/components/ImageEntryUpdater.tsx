@@ -130,7 +130,11 @@ const ImageEntryUpdater: FunctionComponent<React.PropsWithChildren<ImageEntryUpd
         <Grid item XSmall={6}>
           <Grid container className={imageCard} direction='column'>
             <Grid item className={imageCardMedia}>
-              <AssetImage assetId={entryInfo.sourceAssetId} className={imageInCard} />
+              <AssetImage
+                assetId={entryInfo.sourceAssetId}
+                className={imageInCard}
+                isStatusTextShown
+              />
             </Grid>
             <Grid container direction='column' className={imageCardFooter}>
               <Grid item direction='row' className={cardTitleContainer}>
@@ -148,7 +152,11 @@ const ImageEntryUpdater: FunctionComponent<React.PropsWithChildren<ImageEntryUpd
           <Grid container className={imageCard} direction='column'>
             <Grid item className={imageCardMedia}>
               {entryInfo.translatedAssetId != null ? (
-                <AssetImage assetId={entryInfo.translatedAssetId} className={imageInCard} />
+                <AssetImage
+                  assetId={entryInfo.translatedAssetId}
+                  className={imageInCard}
+                  isStatusTextShown
+                />
               ) : (
                 <Typography className={emptyMedia} variant='largeLabel2'>
                   {translateWithNamespace(

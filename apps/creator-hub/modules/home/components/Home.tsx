@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { captureException } from '@sentry/nextjs';
 import { useRobloxAuthentication } from '@rbx/auth';
-import { GenericCreatorSettingType } from '@rbx/client-creator-settings/v1';
 import KnowledgeFeed from '@rbx/knowledge-feed';
 import { useMediaQuery } from '@rbx/ui';
 import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
@@ -12,10 +11,6 @@ import {
   type CreatorUpdatesChangelogPost,
 } from '@modules/clients/creatorUpdatesApi';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
-import {
-  useCreateOrUpdateGenericCreatorSettings,
-  useGetGenericCreatorSetting,
-} from '@modules/react-query/creatorSettings';
 import PlusGrantLapseBanner from '@modules/roblox-plus/components/PlusGrantLapseBanner';
 import { useLicenseSwimlanePlacement } from '../hooks/useHomeLicenses';
 import useShowOpportunities from '../hooks/useShowOpportunities';
@@ -89,10 +84,6 @@ const Home: FunctionComponent = () => {
       return false;
     }
   });
-  const { mutateAsync: updateSettings } = useCreateOrUpdateGenericCreatorSettings();
-  const { data: currentLastViewedDate, isFetched: isFetchedLastViewedDate } =
-    useGetGenericCreatorSetting(userId, GenericCreatorSettingType.HubHomeLastViewedDate);
-
   const { show: showOpportunities } = useShowOpportunities();
   const licenseSwimlanePlacement = useLicenseSwimlanePlacement();
   const knowledgeFeedRobloxSiteDomain =
@@ -101,16 +92,10 @@ const Home: FunctionComponent = () => {
       ? process.env.robloxSiteDomain
       : null;
 
-  const shouldProceedWithUpdateSettingsLastViewedDate =
-    isFetchedUserAuthentication && Boolean(userId) && isFetchedLastViewedDate;
-  const announcements = useMemo<TDevForumAnnouncement[] | null>(() => {
-    if (changelogPosts === null || !isFetchedLastViewedDate) {
-      return null;
-    }
-
-    const lastViewedDate = currentLastViewedDate ?? '';
-    return changelogPosts.map((post) => mapChangelogPostToHomeAnnouncement(post, lastViewedDate));
-  }, [changelogPosts, currentLastViewedDate, isFetchedLastViewedDate]);
+  const announcements = useMemo<TDevForumAnnouncement[] | null>(
+    () => changelogPosts?.map((post) => mapChangelogPostToHomeAnnouncement(post)) ?? null,
+    [changelogPosts],
+  );
   const homePageLayoutType = 'homePageLayoutNewWithAlert';
   const homeLayoutClassName = cx(
     classes.homeLayout,
@@ -124,23 +109,6 @@ const Home: FunctionComponent = () => {
   useEffect(() => {
     captureHomepageImpression();
   }, []);
-
-  useEffect(() => {
-    if (!shouldProceedWithUpdateSettingsLastViewedDate) {
-      return;
-    }
-
-    void updateSettings({
-      userId,
-      setting: GenericCreatorSettingType.HubHomeLastViewedDate,
-      settingValue: new Date().toISOString(),
-    }).catch((error: unknown) => {
-      if (error instanceof Error) {
-        error.message = `Creator Hub Home: Error updating last viewed date: ${error.message}`;
-      }
-      captureException(error);
-    });
-  }, [shouldProceedWithUpdateSettingsLastViewedDate, updateSettings, userId]);
 
   useEffect(() => {
     captureHomepageView(homePageLayoutType, EHomepageSection.HomePageAnnouncements);

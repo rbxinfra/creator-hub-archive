@@ -27,6 +27,8 @@ import type {
   ListRevenueTargetEarningsResponse,
   ListRevenueTargetsResponse,
   AgreementsSetContentBadgesRequest,
+  AgreementsCreateInternalLicenseAgreementRequest,
+  CreateInternalLicenseAgreementResponse,
   ListContentBadgesResponse,
   SetContentBadgesResponse,
   RequestedScanCandidatesCreateRequestedScanCandidateRequest,
@@ -58,6 +60,7 @@ import type {
   AgreementCandidateIndexSortDirection,
   CreatorEarningsBucket,
   AvatarCategory,
+  BatchPromoteAgreementCandidatesResponse,
   ListingShowcaseContentResponse,
   ListShowcaseEligibleContentResponse,
   ListingsReplaceListingShowcaseContentRequest,
@@ -366,6 +369,20 @@ export class ContentLicensingApiClient {
       accountId,
       agreementId: agreementId.trim(),
       agreementsSetContentBadgesRequest: request,
+    });
+  }
+
+  /**
+   * As an IP Holder this adds an agreement made with a creator outside Roblox for one universe or
+   * collectible. The creator gets an offer they can dispute, and the badge shows once it's active.
+   */
+  async createInternalLicenseAgreement(
+    accountId: string,
+    request: AgreementsCreateInternalLicenseAgreementRequest,
+  ): Promise<CreateInternalLicenseAgreementResponse> {
+    return this.agreementsApi.agreementsCreateInternalLicenseAgreement({
+      accountId,
+      agreementsCreateInternalLicenseAgreementRequest: request,
     });
   }
 
@@ -1013,6 +1030,25 @@ export class ContentLicensingApiClient {
         enableMonetization,
         promotionType,
         feedbackText,
+      },
+    });
+  }
+
+  /**
+   * As an IP Holder this promotes an ordered batch of agreement candidates.
+   */
+  async batchPromoteAgreementCandidates(
+    accountId: string,
+    agreementCandidateIds: string[],
+    licenseId: string,
+    enableMonetization: boolean,
+  ): Promise<BatchPromoteAgreementCandidatesResponse> {
+    return this.agreementCandidatesApi.agreementCandidatesBatchPromoteAgreementCandidates({
+      accountId,
+      agreementCandidatesBatchPromoteAgreementCandidatesRequest: {
+        licenseId,
+        enableMonetization,
+        agreementCandidateIds,
       },
     });
   }

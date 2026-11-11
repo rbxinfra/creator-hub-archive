@@ -1,4 +1,4 @@
-import React, { type FunctionComponent, useCallback, useMemo } from 'react';
+import React, { type FunctionComponent, useCallback, useEffect, useMemo } from 'react';
 import { type SubmitHandler, useForm, useWatch } from 'react-hook-form';
 import { Alert, Button } from '@rbx/foundation-ui';
 import { Translate } from '@rbx/intl';
@@ -88,21 +88,31 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
   hasUnsavedMediaChanges = false,
   variant = 'Standalone',
 }) => {
+  const defaultValues = useMemo<TGameDetailsFormValues>(
+    () => ({
+      name,
+      description,
+      genre: genre !== undefined && isExperienceGenre(genre) ? genre : undefined,
+      subgenre: subgenre !== undefined && isExperienceSubgenre(subgenre) ? subgenre : undefined,
+    }),
+    [description, genre, name, subgenre],
+  );
   const {
     control,
     handleSubmit,
+    reset,
     setValue,
     formState: { errors, isDirty, isValid },
   } = useForm<TGameDetailsFormValues>({
     mode: 'onChange',
     reValidateMode: 'onChange',
-    defaultValues: {
-      name,
-      description,
-      genre: genre !== undefined && isExperienceGenre(genre) ? genre : undefined,
-      subgenre: subgenre !== undefined && isExperienceSubgenre(subgenre) ? subgenre : undefined,
-    },
+    defaultValues,
   });
+  // The dialog mounts before the genre lookup settles. Fill fields the creator has not touched.
+  // keepDirty leaves Save enabled; keepDirtyValues alone clears isDirty in react-hook-form 7.55.
+  useEffect(() => {
+    reset(defaultValues, { keepDirtyValues: true, keepDirty: true });
+  }, [defaultValues, reset]);
   const selectedGenre = useWatch({ control, name: 'genre' });
   const watchedName = useWatch({ control, name: 'name' });
   const subgenreOptions = getExperienceSubgenres(selectedGenre);

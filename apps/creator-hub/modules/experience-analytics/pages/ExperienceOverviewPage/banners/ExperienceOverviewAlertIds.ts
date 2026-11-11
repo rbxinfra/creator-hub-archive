@@ -8,5 +8,6 @@ export enum ExperienceOverviewAlertId {
   ActivationEligibility = 'activation-eligibility',
   UnratedExperience = 'unrated-experience',
   UnratedExperienceGracePeriod = 'unrated-experience-grace-period',
+  ModAssistRatingsReady = 'mod-assist-ratings-ready',
 }
 export default ExperienceOverviewAlertId;

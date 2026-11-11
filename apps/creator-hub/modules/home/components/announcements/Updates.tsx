@@ -8,6 +8,11 @@ import {
   DialogContent,
   DialogTitle,
   Icon,
+  Menu,
+  MenuItem,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Tooltip,
   TooltipTrigger,
 } from '@rbx/foundation-ui';
@@ -40,6 +45,24 @@ const isCollapseTooltipExpired = (): boolean => {
 
 const handleViewAllClick = () => {
   captureHomepageEvent('clickViewUpdates', EHomepageSection.HomePageAnnouncements);
+};
+
+const UpdatesFilterMenuItem = ({
+  value,
+  label,
+  isChecked,
+  onSelect,
+}: {
+  value: string;
+  label: string;
+  isChecked: boolean;
+  onSelect: (value: string) => void;
+}) => {
+  const handleSelect = useCallback(() => {
+    onSelect(value);
+  }, [onSelect, value]);
+
+  return <MenuItem value={value} title={label} isChecked={isChecked} onSelect={handleSelect} />;
 };
 
 interface UpdatesProps {
@@ -118,28 +141,13 @@ const Updates: FunctionComponent<UpdatesProps> = ({
   );
   const [selectedFilter, setSelectedFilter] = useState('featured');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const filterWrapperRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isFilterOpen) {
-      return undefined;
-    }
-    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
-      if (
-        filterWrapperRef.current &&
-        event.target instanceof Node &&
-        !filterWrapperRef.current.contains(event.target)
-      ) {
-        setIsFilterOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('touchstart', handleOutsideClick);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('touchstart', handleOutsideClick);
-    };
-  }, [isFilterOpen]);
+  const selectFilter = useCallback((value: string) => {
+    captureHomepageEvent('clickHomeUpdateFilter', EHomepageSection.HomePageAnnouncements, {
+      filter: value,
+    });
+    setSelectedFilter(value);
+    setIsFilterOpen(false);
+  }, []);
 
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<TDevForumAnnouncement | null>(
     null,
@@ -245,6 +253,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
       </div>
     ) : (
       <>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- Array.from returns UpdatesLoadingTile elements */}
         {Array.from({ length: loadingTilesCount }, (_, i) => (
           <UpdatesLoadingTile key={`loading-${i}`} />
         ))}
@@ -422,60 +431,41 @@ const Updates: FunctionComponent<UpdatesProps> = ({
               {translate('Heading.Updates')}
             </Typography>
             {!isSingleColumnResolved && (
-              <div className={classes.moreWrapper} ref={filterWrapperRef}>
-                {/* oxlint-disable-next-line react/forbid-elements -- this legacy announcement filter trigger wraps an interactive Chip with custom behavior. */}
-                <button
-                  className={classes.tagButtonWrapper}
-                  onClick={() => setIsFilterOpen((prev) => !prev)}
-                  type='button'>
-                  <Chip
-                    variant='Standard'
-                    size='Small'
-                    text={
+              <div className={classes.moreWrapper}>
+                <Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+                  <PopoverTrigger asChild>
+                    <Chip
+                      variant='Standard'
+                      size='Small'
+                      text={
+                        filterOptions.find((opt) => opt.value === selectedFilter)?.label ??
+                        translate('Label.Featured')
+                      }
+                      isChecked={isFilterOpen}
+                      onCheckedChange={setIsFilterOpen}
+                      trailingIconName='icon-filled-chevron-large-down'
+                    />
+                  </PopoverTrigger>
+                  <PopoverContent
+                    side='bottom'
+                    align='start'
+                    ariaLabel={
                       filterOptions.find((opt) => opt.value === selectedFilter)?.label ??
                       translate('Label.Featured')
-                    }
-                    isChecked={isFilterOpen}
-                    trailingIconName='icon-filled-chevron-large-down'
-                    className='pointer-events-none'
-                    tabIndex={-1}
-                  />
-                </button>
-                {isFilterOpen && (
-                  <div className={classes.moreMenu}>
-                    {filterOptions.map((option) => {
-                      const isActive = option.value === selectedFilter;
-                      return (
-                        // oxlint-disable-next-line react/forbid-elements -- this legacy custom menu predates the Foundation menu primitives.
-                        <button
+                    }>
+                    <Menu size='XSmall' className='[min-width:118px] [width:max-content]'>
+                      {filterOptions.map((option) => (
+                        <UpdatesFilterMenuItem
                           key={option.value}
-                          className={cx(
-                            classes.moreMenuItem,
-                            isActive && classes.moreMenuItemActive,
-                          )}
-                          type='button'
-                          onClick={() => {
-                            captureHomepageEvent(
-                              'clickHomeUpdateFilter',
-                              EHomepageSection.HomePageAnnouncements,
-                              { filter: option.value },
-                            );
-                            setSelectedFilter(option.value);
-                            setIsFilterOpen(false);
-                          }}>
-                          <span>{option.label}</span>
-                          {isActive && (
-                            <Icon
-                              name='icon-filled-check-large'
-                              size='XSmall'
-                              className={classes.moreMenuIcon}
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                          value={option.value}
+                          label={option.label}
+                          isChecked={option.value === selectedFilter}
+                          onSelect={selectFilter}
+                        />
+                      ))}
+                    </Menu>
+                  </PopoverContent>
+                </Popover>
               </div>
             )}
           </div>
@@ -511,10 +501,12 @@ const Updates: FunctionComponent<UpdatesProps> = ({
         </div>
 
         <div className={classes.tilesList}>
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- tilesContent is an element tree or null */}
           {isSingleColumnResolved && tilesContent}
           {!isSingleColumnResolved && needsScroll && (
             <div className={classes.tilesScrollArea}>{tilesContent}</div>
           )}
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- tilesContent is an element tree or null */}
           {!isSingleColumnResolved && !needsScroll && tilesContent}
         </div>
       </div>
@@ -590,6 +582,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                         {translate('Label.ViewDetails')}
                       </Typography>
                     </button>
+                    {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- the function returns the footer nav element */}
                     {(() => {
                       const currentIndex = items.findIndex(
                         (item) => item.id === selectedAnnouncement.id,

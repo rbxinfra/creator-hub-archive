@@ -21,11 +21,15 @@ import {
   useVirtualTransactionDetail,
   useVirtualTransactionTotals,
 } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
+import { TransactionTab } from '@modules/transactions/types';
+import { DefaultPageSize } from '../../constants/pagination';
+import useTransactionFiltersUrlState, {
+  useIsFirstHolder,
+} from '../../hooks/useTransactionFiltersUrlState';
 import useWalletTransactionsAccess from '../../hooks/useWalletTransactionsAccess';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type TransactionDateRange,
-  type TransactionSortOrder,
   type VirtualTransaction,
   type WalletFilterState,
 } from '../../types';
@@ -34,6 +38,7 @@ import {
   sameSourceFilters,
   virtualFiltersMatchNothing,
 } from '../../utils/transactionFilters';
+import { DefaultSortOrder } from '../../utils/transactionFilterUrl';
 import {
   mapFiatTransactionDetail,
   mapVirtualTransactionDetail,
@@ -45,12 +50,11 @@ import AppliedFiltersChips, { type AppliedFilterChipItem } from '../shared/Appli
 import type { DownloadRange } from '../shared/DownloadCsvDialog';
 import TransactionFiltersDrawer from '../shared/TransactionFiltersDrawer';
 import TransactionsEmptyState, { TransactionsErrorState } from '../shared/TransactionsEmptyState';
-import WalletFiltersBar, { getDefaultWalletDateRange } from '../wallet/WalletFiltersBar';
+import WalletFiltersBar from '../wallet/WalletFiltersBar';
 import VirtualSummaryCards from './VirtualSummaryCards';
 import VirtualTransactionDetailsSheet from './VirtualTransactionDetailsSheet';
 import VirtualTransactionsTable from './VirtualTransactionsTable';
 
-const DefaultPageSize = 10;
 const FilterListMaxLength = 14;
 const AllTimeDateRange: TransactionDateRange = { start: null, end: null };
 const InitialVirtualPage = { number: 1 } as const;
@@ -67,7 +71,6 @@ const truncateFilterValues = (values: readonly string[]): string => {
 
 export interface VirtualTransactionsTabProps {
   active: boolean;
-  initialTransactionIds?: string[];
   walletTransactionId?: string | null;
   onClearWalletTransactionId?: () => void;
   onViewWalletTransaction?: (walletTransactionId: string) => void;
@@ -77,7 +80,7 @@ interface VirtualTransactionsWorkspaceProps {
   active: boolean;
   holderType: HolderType;
   holderId: string;
-  initialTransactionIds?: string[];
+  hydrateFromUrl: boolean;
   walletTransactionId?: string | null;
   onClearWalletTransactionId?: () => void;
   onViewWalletTransaction?: (walletTransactionId: string) => void;
@@ -87,35 +90,53 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   active,
   holderType,
   holderId,
-  initialTransactionIds,
+  hydrateFromUrl,
   walletTransactionId,
   onClearWalletTransactionId,
   onViewWalletTransaction,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { hasWalletTransactions } = useWalletTransactionsAccess();
-  const filterConfig = useVirtualFilterConfig(hasWalletTransactions);
-  const [sortOrder, setSortOrder] = useState<TransactionSortOrder>('date_desc');
-  const [dateRange, setDateRange] = useState<TransactionDateRange>(() =>
-    initialTransactionIds?.length || walletTransactionId
-      ? AllTimeDateRange
-      : getDefaultWalletDateRange(),
-  );
-  const [filters, setFilters] = useState<WalletFilterState>(() => ({
-    ...EMPTY_WALLET_FILTER_STATE,
-    transactionIds: walletTransactionId ? [] : (initialTransactionIds ?? []),
-  }));
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterConfig = useVirtualFilterConfig();
   const [selectedTransaction, setSelectedTransaction] = useState<VirtualTransaction | null>(null);
-  const [isBannerVisible, setIsBannerVisible] = useState(true);
   const [virtualPage, setVirtualPage] = useState<{
     number: number;
     cursor?: string;
     previous?: true;
     asOfTime?: Date;
   }>(InitialVirtualPage);
-  const [pageSize, setPageSize] = useState(DefaultPageSize);
   const [sessionEpoch, setSessionEpoch] = useState(0);
+  const {
+    filters,
+    setFilters,
+    dateRange,
+    setDateRange,
+    sortOrder,
+    setSortOrder,
+    pageSize,
+    setPageSize,
+  } = useTransactionFiltersUrlState({
+    tab: TransactionTab.Robux,
+    config: filterConfig,
+    active,
+    disabled: Boolean(walletTransactionId),
+    hydrateFromUrl,
+    onUrlStateChange: () => {
+      setVirtualPage(InitialVirtualPage);
+      setSessionEpoch((current) => current + 1);
+      setSelectedTransaction(null);
+    },
+    initialState: walletTransactionId
+      ? {
+          filters: EMPTY_WALLET_FILTER_STATE,
+          dateRange: AllTimeDateRange,
+          sortOrder: DefaultSortOrder,
+          pageSize: DefaultPageSize,
+        }
+      : undefined,
+  });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [isBannerVisible, setIsBannerVisible] = useState(true);
   const [previousActive, setPreviousActive] = useState(active);
   if (active !== previousActive) {
     setPreviousActive(active);
@@ -252,11 +273,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     [holderId, holderType, mappedSelectedDetail],
   );
   const linkedWalletDetail = useFiatTransactionDetail(linkedWalletDetailParams, {
-    enabled:
-      enabled &&
-      hasWalletTransactions &&
-      mappedSelectedDetail?.walletPayout?.status === 'paid' &&
-      mappedSelectedDetail.walletPayout.transactionId.length > 0,
+    enabled: enabled && mappedSelectedDetail?.walletPayout?.status === 'paid',
   });
   const transactions = useMemo(
     () =>
@@ -273,7 +290,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   );
   const selectedDetail = useMemo(() => {
     const paidAt = mapFiatTransactionDetail(linkedWalletDetail.data)?.paidAt;
-    if (!mappedSelectedDetail?.walletPayout || !paidAt) {
+    if (mappedSelectedDetail?.walletPayout?.status !== 'paid' || !paidAt) {
       return mappedSelectedDetail;
     }
     return {
@@ -298,12 +315,15 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     translationKey('Action.RetryRobux', TranslationNamespace.Wallet),
   );
 
-  const changeFilters = useCallback((next: WalletFilterState) => {
-    setFilters(next);
-    setVirtualPage(InitialVirtualPage);
-    setSessionEpoch((current) => current + 1);
-    setSelectedTransaction(null);
-  }, []);
+  const changeFilters = useCallback(
+    (next: WalletFilterState) => {
+      setFilters(next);
+      setVirtualPage(InitialVirtualPage);
+      setSessionEpoch((current) => current + 1);
+      setSelectedTransaction(null);
+    },
+    [setFilters],
+  );
   const changePayoutPage = useCallback(
     (nextPage: number) => {
       const loadedPageCount = payoutSearch.data?.pages.length ?? 0;
@@ -354,12 +374,15 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     }));
     setSelectedTransaction(null);
   }, [search.data?.pageInfo?.previousCursor, snapshotTime]);
-  const changePageSize = useCallback((nextPageSize: number) => {
-    setPageSize(nextPageSize);
-    setVirtualPage(InitialVirtualPage);
-    setSessionEpoch((current) => current + 1);
-    setSelectedTransaction(null);
-  }, []);
+  const changePageSize = useCallback(
+    (nextPageSize: number) => {
+      setPageSize(nextPageSize);
+      setVirtualPage(InitialVirtualPage);
+      setSessionEpoch((current) => current + 1);
+      setSelectedTransaction(null);
+    },
+    [setPageSize],
+  );
   const resetVirtualSession = useCallback(() => {
     setVirtualPage(InitialVirtualPage);
     setSessionEpoch((current) => current + 1);
@@ -386,7 +409,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
       });
       setSelectedTransaction(null);
     },
-    [changeFilters],
+    [changeFilters, setDateRange],
   );
   const chips = useMemo<AppliedFilterChipItem[]>(() => {
     const nextChips: AppliedFilterChipItem[] = [];
@@ -401,19 +424,6 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           { id: walletTransactionId },
         ),
         onRemove: () => onClearWalletTransactionId?.(),
-      });
-    }
-
-    if (filters.transactionIds.length > 0) {
-      nextChips.push({
-        key: 'transactionIds',
-        label: tPendingTranslation(
-          'Transaction ID: {list}',
-          'Applied Robux filter chip for transaction identifiers; {list} is the selected identifier list',
-          translationKey('Filter.RobuxAppliedTransactionIds', TranslationNamespace.Wallet),
-          { list: truncateFilterValues(filters.transactionIds) },
-        ),
-        onRemove: () => changeFilters({ ...filters, transactionIds: [] }),
       });
     }
 
@@ -514,34 +524,6 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
         key: 'statuses',
         label: selectedStatusLabels.join(', '),
         onRemove: () => changeFilters({ ...filters, virtualStatuses: [] }),
-      });
-    }
-
-    if (filters.payoutStatus !== 'all') {
-      const paidLabel = tPendingTranslation(
-        'Paid',
-        'Filter option for transactions paid to a wallet',
-        translationKey('Label.Paid', TranslationNamespace.Wallet),
-      );
-      nextChips.push({
-        key: 'payoutStatus',
-        label:
-          filters.payoutStatus === 'unpaid'
-            ? tPendingTranslation(
-                'Awaiting payout',
-                'Filter option for transactions awaiting wallet payout',
-                translationKey('Label.AwaitingPayout', TranslationNamespace.Wallet),
-              )
-            : filters.payoutWalletTransactionIds.length === 0
-              ? paidLabel
-              : tPendingTranslation(
-                  'Paid: {list}',
-                  'Applied Robux filter chip for transactions paid out in specific wallet transactions; {list} is the selected wallet transaction identifier list',
-                  translationKey('Filter.RobuxAppliedPaidWalletIds', TranslationNamespace.Wallet),
-                  { list: truncateFilterValues(filters.payoutWalletTransactionIds) },
-                ),
-        onRemove: () =>
-          changeFilters({ ...filters, payoutStatus: 'all', payoutWalletTransactionIds: [] }),
       });
     }
 
@@ -735,8 +717,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
         }}
         onRetry={() => settleQuery(detail.refetch())}
         onViewAll={viewAllRecent}
-        onViewWalletTransaction={onViewWalletTransaction}
-        showWalletPayout={hasWalletTransactions}
+        onViewWalletTransaction={hasWalletTransactions ? onViewWalletTransaction : undefined}
       />
     </div>
   );
@@ -744,7 +725,6 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
 
 const VirtualTransactionsTab: FC<VirtualTransactionsTabProps> = ({
   active,
-  initialTransactionIds,
   walletTransactionId,
   onClearWalletTransactionId,
   onViewWalletTransaction,
@@ -753,16 +733,16 @@ const VirtualTransactionsTab: FC<VirtualTransactionsTabProps> = ({
   const { user } = useAuthentication();
   const holderType = currentGroup ? HolderType.Group : HolderType.User;
   const holderId = String(currentGroup?.id ?? user?.id ?? '');
-  const workspaceKey = `${holderType}:${holderId}:${walletTransactionId ?? ''}:${
-    initialTransactionIds?.join(',') ?? ''
-  }`;
+  const holderKey = `${holderType}:${holderId}`;
+  const hydrateFromUrl = useIsFirstHolder(holderKey, holderId.length > 0);
+  const workspaceKey = `${holderKey}:${walletTransactionId ?? ''}`;
   return (
     <VirtualTransactionsWorkspace
       key={workspaceKey}
       active={active}
       holderType={holderType}
       holderId={holderId}
-      initialTransactionIds={initialTransactionIds}
+      hydrateFromUrl={hydrateFromUrl}
       walletTransactionId={walletTransactionId}
       onClearWalletTransactionId={onClearWalletTransactionId}
       onViewWalletTransaction={onViewWalletTransaction}

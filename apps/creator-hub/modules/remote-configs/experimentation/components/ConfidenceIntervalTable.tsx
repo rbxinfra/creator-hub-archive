@@ -25,6 +25,7 @@ import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-share
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ResultsMetric } from '../utils/resultsMetric';
 import { resultsMetricLabel, resultsMetricRaqiMetric } from '../utils/resultsMetric';
+import { formatSampleSize } from '../utils/sampleSize';
 import { ConfidenceIntervalCellContent, ConfidenceIntervalCellHeader } from './ConfidenceInterval';
 
 enum ColumnKey {
@@ -45,6 +46,8 @@ const MetricColumnConfig: TableColumnConfig<ColumnKey> = {
 export type CellDataWithConfidenceInterval = {
   cellData: TableValueTypes[ColumnType.Number];
   variantName: string;
+  /** The number of users in the variant, shown under the variant name. */
+  variantSampleSize?: number;
   confidenceInterval: [number, number];
   liftPercentage?: number;
 };
@@ -175,7 +178,10 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
     const targetAxisAlpha = (statSigThreshold - minMark) / (maxMark - minMark);
 
     return orderedCellDataWithConfidenceInterval.map(
-      ([variantId, { cellData, variantName, confidenceInterval, liftPercentage }]) => {
+      ([
+        variantId,
+        { cellData, variantName, variantSampleSize, confidenceInterval, liftPercentage },
+      ]) => {
         let confidenceIntervalContent: React.ReactNode | null = null;
 
         // Clamp non-finite CI bounds
@@ -221,7 +227,22 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
 
         return (
           <TableRow key={variantId} data-testid={`variant-row-${variantId}`}>
-            <TableCell data-testid={`variant-name-${variantId}`}>{variantName}</TableCell>
+            <TableCell data-testid={`variant-name-${variantId}`}>
+              {variantName}
+              {variantSampleSize !== undefined && (
+                <div
+                  className='text-caption-medium content-muted'
+                  data-testid={`variant-sample-size-${variantId}`}>
+                  {translate(
+                    translationKey(
+                      'Label.ConfidenceIntervalDialog.VariantSampleSize',
+                      TranslationNamespace.UniverseConfigAndExperimentation,
+                    ),
+                    { count: formatSampleSize(variantSampleSize, { locale, translate }) },
+                  )}
+                </div>
+              )}
+            </TableCell>
             <TableCell
               data-testid={`metric-value-${variantId}`}
               style={formatCellBackgroundStyle(cellData, MetricColumnConfig, theme)}

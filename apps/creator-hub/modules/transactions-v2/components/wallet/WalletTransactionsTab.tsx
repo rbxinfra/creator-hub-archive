@@ -23,16 +23,19 @@ import {
   useInfiniteSearchFiatTransactions,
   useWalletPayoutEarningsSummary,
 } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
+import { TransactionTab } from '@modules/transactions/types';
+import { DefaultPageSize } from '../../constants/pagination';
+import useTransactionFiltersUrlState, {
+  useIsFirstHolder,
+} from '../../hooks/useTransactionFiltersUrlState';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type FiatTransaction,
   type TransactionDateRange,
-  type TransactionSource,
-  type TransactionSourceFilter,
-  type TransactionSortOrder,
   type WalletFilterState,
 } from '../../types';
-import { hasActiveTransactionFilters, sameSourceFilters } from '../../utils/transactionFilters';
+import { hasActiveTransactionFilters } from '../../utils/transactionFilters';
+import { DefaultSortOrder } from '../../utils/transactionFilterUrl';
 import {
   mapFiatTransactionDetail,
   mapFiatTransactions,
@@ -45,24 +48,13 @@ import AppliedFiltersChips, { type AppliedFilterChipItem } from '../shared/Appli
 import type { DownloadRange } from '../shared/DownloadCsvDialog';
 import TransactionFiltersDrawer from '../shared/TransactionFiltersDrawer';
 import TransactionsEmptyState, { TransactionsErrorState } from '../shared/TransactionsEmptyState';
-import WalletFiltersBar, { getDefaultWalletDateRange } from './WalletFiltersBar';
+import WalletFiltersBar from './WalletFiltersBar';
 import WalletSummaryCards from './WalletSummaryCards';
 import WalletTransactionDetailsSheet from './WalletTransactionDetailsSheet';
 import WalletTransactionsTable from './WalletTransactionsTable';
 
-const DefaultPageSize = 10;
-// One more than the sheet shows, since the open transaction is usually among the results.
-const RecentTransactionsLimit = 4;
 const FilterListMaxLength = 14;
 const AllTimeDateRange: TransactionDateRange = { start: null, end: null };
-const SourceFilters: Record<TransactionSource['kind'], TransactionSourceFilter> = {
-  user: 'users',
-  group: 'groups',
-  experience: 'groups',
-  platform: 'roblox',
-  beneficiary: 'all',
-  unknown: 'all',
-};
 const settleQuery = (request: Promise<unknown>): undefined => {
   request.catch(() => undefined);
   return undefined;
@@ -85,39 +77,59 @@ const truncateFilterValues = (values: readonly string[]): string => {
 export interface WalletTransactionsTabProps {
   active: boolean;
   initialTransactionIds?: string[];
-  onRelatedRobuxClick?: (walletTransactionId: string, transactionIds: string[]) => void;
+  onRelatedRobuxClick?: (walletTransactionId: string) => void;
 }
 
 interface WalletTransactionsWorkspaceProps {
   active: boolean;
   holderType: HolderType;
   holderId: string;
+  hydrateFromUrl: boolean;
   initialTransactionIds?: string[];
-  onRelatedRobuxClick?: (walletTransactionId: string, transactionIds: string[]) => void;
+  onRelatedRobuxClick?: (walletTransactionId: string) => void;
 }
 
 const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
   active,
   holderType,
   holderId,
+  hydrateFromUrl,
   initialTransactionIds,
   onRelatedRobuxClick,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const filterConfig = useWalletFilterConfig();
-  const [sortOrder, setSortOrder] = useState<TransactionSortOrder>('date_desc');
-  const [dateRange, setDateRange] = useState<TransactionDateRange>(() =>
-    initialTransactionIds?.length ? AllTimeDateRange : getDefaultWalletDateRange(),
-  );
-  const [filters, setFilters] = useState<WalletFilterState>(() => ({
-    ...EMPTY_WALLET_FILTER_STATE,
-    transactionIds: initialTransactionIds ?? [],
-  }));
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<FiatTransaction | null>(null);
-  const [earningsSummaryOpenId, setEarningsSummaryOpenId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DefaultPageSize);
+  const {
+    filters,
+    setFilters,
+    dateRange,
+    setDateRange,
+    sortOrder,
+    setSortOrder,
+    pageSize,
+    setPageSize,
+  } = useTransactionFiltersUrlState({
+    tab: TransactionTab.Wallet,
+    config: filterConfig,
+    active,
+    hydrateFromUrl,
+    onUrlStateChange: () => {
+      setPage(1);
+      setSelectedTransaction(null);
+    },
+    initialState: initialTransactionIds?.length
+      ? {
+          filters: { ...EMPTY_WALLET_FILTER_STATE, transactionIds: initialTransactionIds },
+          dateRange: AllTimeDateRange,
+          sortOrder: DefaultSortOrder,
+          pageSize: DefaultPageSize,
+        }
+      : undefined,
+  });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [earningsSummaryOpenId, setEarningsSummaryOpenId] = useState<string | null>(null);
   const enabled = active && holderId.length > 0;
   const query = useMemo(
     () => buildFiatTransactionQuery(filters, dateRange, sortOrder, WalletAmountRanges),
@@ -191,39 +203,6 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     [holderId, holderType, selectedDetail?.linkedTransactionIds],
   );
   const linked = useFiatTransactionDetails(linkedParams, { enabled }, combineLinkedDetails);
-  // Wallet recents share the open row's movement type, and its counterparty when that is searchable.
-  const recentFilters = useMemo((): WalletFilterState | null => {
-    if (selectedTransaction === null) {
-      return null;
-    }
-    return {
-      ...(sameSourceFilters(selectedTransaction.source) ?? EMPTY_WALLET_FILTER_STATE),
-      fiatMovementTypes: [selectedTransaction.movementType],
-    };
-  }, [selectedTransaction]);
-  const recentParams = useMemo(
-    () => ({
-      holderType,
-      holderId,
-      request: {
-        query: buildFiatTransactionQuery(
-          recentFilters ?? EMPTY_WALLET_FILTER_STATE,
-          AllTimeDateRange,
-          'date_desc',
-          WalletAmountRanges,
-        ),
-        page: { limit: RecentTransactionsLimit },
-      },
-    }),
-    [holderId, holderType, recentFilters],
-  );
-  const recentSearch = useInfiniteSearchFiatTransactions(recentParams, {
-    enabled: enabled && recentFilters !== null,
-  });
-  const recentTransactions = useMemo(
-    () => mapFiatTransactions(recentSearch.data?.pages[0]?.transactions),
-    [recentSearch.data?.pages],
-  );
   const mappedPayoutSources = useMemo(
     () =>
       mapVirtualTransactions(
@@ -255,7 +234,6 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           query: {
             fiatFilter: exportQuery.filter,
             movementTypes: exportQuery.movementTypes,
-            earningsSources: exportQuery.earningsSources,
           },
           format: ExportFormat.Csv,
           schemaVersion: TransactionExportSchemaVersion,
@@ -265,11 +243,14 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     [exportMutation, filters, holderId, holderType, query, sortOrder],
   );
 
-  const changeFilters = useCallback((next: WalletFilterState) => {
-    setFilters(next);
-    setPage(1);
-    setSelectedTransaction(null);
-  }, []);
+  const changeFilters = useCallback(
+    (next: WalletFilterState) => {
+      setFilters(next);
+      setPage(1);
+      setSelectedTransaction(null);
+    },
+    [setFilters],
+  );
   const changePage = useCallback(
     (nextPage: number) => {
       if (nextPage > (search.data?.pages.length ?? 0) && hasNextPage) {
@@ -288,10 +269,13 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     },
     [hasNextPage, search],
   );
-  const changePageSize = useCallback((nextPageSize: number) => {
-    setPageSize(nextPageSize);
-    setPage(1);
-  }, []);
+  const changePageSize = useCallback(
+    (nextPageSize: number) => {
+      setPageSize(nextPageSize);
+      setPage(1);
+    },
+    [setPageSize],
+  );
   const selectTransaction = useCallback((transaction: FiatTransaction) => {
     setEarningsSummaryOpenId(null);
     setSelectedTransaction(transaction);
@@ -300,21 +284,9 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     (open: boolean) => setEarningsSummaryOpenId(open ? (selectedTransaction?.id ?? null) : null),
     [selectedTransaction?.id],
   );
-  const viewAllRecent = useCallback(
-    (source: TransactionSource) => {
-      setDateRange(AllTimeDateRange);
-      changeFilters({
-        ...EMPTY_WALLET_FILTER_STATE,
-        source: SourceFilters[source.kind],
-        // Roblox is filtered by kind alone, and beneficiaries are not a filterable source type.
-        sourceIds:
-          source.id &&
-          (source.kind === 'user' || source.kind === 'group' || source.kind === 'experience')
-            ? [source.id]
-            : [],
-      });
-    },
-    [changeFilters],
+  const openRelatedRobux = useCallback(
+    (transaction: FiatTransaction) => onRelatedRobuxClick?.(transaction.id),
+    [onRelatedRobuxClick],
   );
   const chips = useMemo<AppliedFilterChipItem[]>(() => {
     const nextChips: AppliedFilterChipItem[] = [];
@@ -332,64 +304,11 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       });
     }
 
-    if (filters.source !== 'all' || filters.sourceIds.length > 0) {
-      const sourceLabel =
-        filters.source === 'users'
-          ? tPendingTranslation(
-              'Users',
-              'Filter option for user counterparts',
-              translationKey('Label.Users', TranslationNamespace.Wallet),
-            )
-          : filters.source === 'groups'
-            ? tPendingTranslation(
-                'Groups',
-                'Filter option for group counterparts',
-                translationKey('Label.Groups', TranslationNamespace.Wallet),
-              )
-            : filters.source === 'roblox'
-              ? tPendingTranslation(
-                  'Roblox',
-                  'Filter option for Roblox as counterparty',
-                  translationKey('Label.Roblox', TranslationNamespace.Wallet),
-                )
-              : '';
-      const sourceIds = truncateFilterValues(filters.sourceIds);
-      nextChips.push({
-        key: 'source',
-        label:
-          filters.source === 'all'
-            ? tPendingTranslation(
-                'Source: {list}',
-                'Applied Wallet filter chip for source identifiers; {list} is the selected identifier list',
-                translationKey('Filter.WalletAppliedSourceIds', TranslationNamespace.Wallet),
-                { list: sourceIds },
-              )
-            : filters.sourceIds.length === 0
-              ? sourceLabel
-              : tPendingTranslation(
-                  'From/To: {kind} - {list}',
-                  'Applied Wallet filter chip for counterpart identifiers; {kind} is the source kind and {list} is the selected identifier list',
-                  translationKey('Filter.WalletAppliedFromToIds', TranslationNamespace.Wallet),
-                  { kind: sourceLabel, list: sourceIds },
-                ),
-        onRemove: () => changeFilters({ ...filters, source: 'all', sourceIds: [] }),
-      });
-    }
-
     const selectedTypeLabels = filterConfig.typeOptions
-      .filter((option) => {
-        switch (option.field) {
-          case 'fiatMovementTypes':
-            return filters.fiatMovementTypes.includes(option.value);
-          case 'earningsSources':
-            return filters.earningsSources.includes(option.value);
-          case 'virtualTransactionTypes':
-            return filters.virtualTransactionTypes.includes(option.value);
-          case 'flag':
-            return filters[option.value];
-        }
-        return false;
-      })
+      .filter(
+        (option) =>
+          option.field === 'fiatMovementTypes' && filters.fiatMovementTypes.includes(option.value),
+      )
       .map((option) => option.label);
     if (selectedTypeLabels.length > 0) {
       nextChips.push({
@@ -403,14 +322,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
                 translationKey('Filter.WalletTypesSelected', TranslationNamespace.Wallet),
                 { count: String(selectedTypeLabels.length) },
               ),
-        onRemove: () =>
-          changeFilters({
-            ...filters,
-            fiatMovementTypes: [],
-            earningsSources: [],
-            virtualTransactionTypes: [],
-            virtualRefunds: false,
-          }),
+        onRemove: () => changeFilters({ ...filters, fiatMovementTypes: [] }),
       });
     }
 
@@ -529,11 +441,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           isLoading={pageIsLoading}
           onPageChange={changePage}
           onPageSizeChange={changePageSize}
-          onRelatedVirtualClick={
-            onRelatedRobuxClick
-              ? (transaction) => onRelatedRobuxClick(transaction.id, [])
-              : undefined
-          }
+          onRelatedVirtualClick={onRelatedRobuxClick ? openRelatedRobux : undefined}
           onTransactionClick={selectTransaction}
         />
       )}
@@ -548,9 +456,6 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       <WalletTransactionDetailsSheet
         open={selectedTransaction !== null}
         transaction={selectedDetail}
-        recentTransactions={recentTransactions}
-        recentLoading={recentSearch.isLoading}
-        recentSource={selectedTransaction?.source}
         payoutSources={mappedPayoutSources}
         detailLoading={detail.isLoading}
         detailError={detail.isError}
@@ -572,7 +477,6 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         onRetryDetail={() => settleQuery(detail.refetch())}
         onRetryPayoutSources={() => settleQuery(payoutSources.refetch())}
         onLoadMorePayoutSources={() => settleQuery(payoutSources.fetchNextPage())}
-        onViewAllRecent={viewAllRecent}
         linkedTransactions={linked.transactions}
         linkedLoading={linked.isLoading}
         linkedError={linked.isError}
@@ -581,10 +485,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         onViewRelatedRobux={
           onRelatedRobuxClick
             ? () => {
-                onRelatedRobuxClick(
-                  selectedTransaction?.id ?? '',
-                  mappedPayoutSources.map((transaction) => transaction.id),
-                );
+                onRelatedRobuxClick(selectedTransaction?.id ?? '');
                 setSelectedTransaction(null);
               }
             : undefined
@@ -603,13 +504,16 @@ const WalletTransactionsTab: FC<WalletTransactionsTabProps> = ({
   const { user } = useAuthentication();
   const holderType = currentGroup ? HolderType.Group : HolderType.User;
   const holderId = String(currentGroup?.id ?? user?.id ?? '');
-  const workspaceKey = `${holderType}:${holderId}:${initialTransactionIds?.join(',') ?? ''}`;
+  const holderKey = `${holderType}:${holderId}`;
+  const hydrateFromUrl = useIsFirstHolder(holderKey, holderId.length > 0);
+  const workspaceKey = `${holderKey}:${initialTransactionIds?.join(',') ?? ''}`;
   return (
     <WalletTransactionsWorkspace
       key={workspaceKey}
       active={active}
       holderType={holderType}
       holderId={holderId}
+      hydrateFromUrl={hydrateFromUrl}
       initialTransactionIds={initialTransactionIds}
       onRelatedRobuxClick={onRelatedRobuxClick}
     />

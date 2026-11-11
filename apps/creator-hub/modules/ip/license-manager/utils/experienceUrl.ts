@@ -52,7 +52,7 @@ const extractExperienceRootPlaceId = (urlString: string | undefined): number | u
  * Resolves a Roblox experience URL or root place ID string to a universe ID.
  * Returns null if the input is invalid or the place has no universe.
  */
-const getUniverseIdFromExperienceInput = async (
+export const getUniverseIdFromExperienceInput = async (
   urlOrPlaceId: string | undefined,
 ): Promise<number | null> => {
   const rootPlaceId = extractExperienceRootPlaceId(urlOrPlaceId);

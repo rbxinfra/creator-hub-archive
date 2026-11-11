@@ -5,11 +5,11 @@ import CellError from '../../../components/error/CellError';
 import { CollectibleItemTile } from '../../components/CollectibleItemTile';
 import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
+import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
 import type {
   CollectibleMatchCandidate,
   CollectibleMatchesDataReq,
 } from './CollectibleMatchesTable';
-import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
 
 interface CollectibleMatchesGridProps {
   dataReq: CollectibleMatchesDataReq;

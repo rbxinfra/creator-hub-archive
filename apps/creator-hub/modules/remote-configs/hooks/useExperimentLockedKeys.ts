@@ -21,7 +21,7 @@ const useExperimentLockedKeys = (configEntries: ValidConfigEntryDetail[]) => {
   const { id: universeId, isLoading: isUniverseLoading } = useUniverseResource();
   const client = useCreatorExperimentationClient();
 
-  const { data } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: getExperimentLockedKeysQueryKey(universeId),
     queryFn: () =>
       client.v1UniversesUniverseIdExperimentsGet({
@@ -43,7 +43,13 @@ const useExperimentLockedKeys = (configEntries: ValidConfigEntryDetail[]) => {
     [configEntries, lockedConfigKeys],
   );
 
-  return { lockedConfigKeys, lockedConditionKeys };
+  return {
+    lockedConfigKeys,
+    lockedConditionKeys,
+    experimentsSummary: data?.experimentsSummary,
+    isLoading: isPending,
+    isError,
+  };
 };
 
 export default useExperimentLockedKeys;

@@ -18,6 +18,7 @@ import useFinanceAnalyticsChartFormatters, {
   makeFinanceAnalyticsEstimatedZones,
   makeFinanceAnalyticsSnapshotSummarySpecs,
   useFinanceAnalyticsSnapshotLabels,
+  useFinanceAnalyticsZoneLegendItemFormatter,
 } from '../../hooks/useFinanceAnalyticsChartFormatters';
 import type { FinanceAnalyticsData } from '../../types/financeAnalytics';
 
@@ -44,6 +45,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
   const snapshotLabels = useFinanceAnalyticsSnapshotLabels();
   const { tooltipFormatters, xAxisFormatter, xAxisType, yAxisConfig } =
     useFinanceAnalyticsChartFormatters(locale, formatCurrency, data?.periods, data?.granularity);
+  const zoneLegendItemFormatter = useFinanceAnalyticsZoneLegendItemFormatter();
   const cashFlowYAxisConfig = useMemo(() => ({ ...yAxisConfig, centerZero: true }), [yAxisConfig]);
   const cashFlowTooltipFormatters = useMemo(
     () => ({
@@ -109,6 +111,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
         xAxisFormatter={xAxisFormatter}
         xAxisType={xAxisType}
         yAxisConfig={cashFlowYAxisConfig}
+        zoneLegendItemFormatter={zoneLegendItemFormatter}
         stacking
         legendAlign='left'
         chartStyleMode={ChartStyleMode.Normal}

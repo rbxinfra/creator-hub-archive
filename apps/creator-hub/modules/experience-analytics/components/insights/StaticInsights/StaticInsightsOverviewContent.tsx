@@ -9,7 +9,9 @@ import { StaticInsightType } from '@modules/clients/analytics';
 import useUniversePublishStatus from '@modules/creations-overview/hooks/useUniversePublishStatus';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useConfigurationRequestAllowed from '@modules/providers/game/hooks/useConfigurationRequestAllowed';
 import { MetricAverageTypeProvider } from '../../../pages/ExperienceOverviewPage/MetricAverageTypeContext';
 import SnapshotSection from '../../../pages/ExperienceOverviewPage/SnapshotSection';
 import StaticInsightCard from './StaticInsightCard';
@@ -26,7 +28,12 @@ const useStaticInsightsStyles = makeStyles()(() => ({
 
 const StaticInsightsOverviewContent: React.FC = () => {
   const { id: universeId } = useUniverseResource();
-  const { isPublished } = useUniversePublishStatus(universeId);
+  const isConfigurationRequestAllowed = useConfigurationRequestAllowed();
+  // useUniversePublishStatus skips its configuration request for uninitializedUniverseId. Pass it
+  // until the configure check allows the request, since users who can't configure get a 403.
+  const { isPublished } = useUniversePublishStatus(
+    isConfigurationRequestAllowed ? universeId : uninitializedUniverseId,
+  );
   const { translate } = useRAQIV2TranslationDependencies();
   const {
     classes: { container, cardContainer },

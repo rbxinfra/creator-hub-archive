@@ -18,12 +18,12 @@ import {
   useLicenseManagerLoggerLogOnce,
 } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
-import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
 import {
   getAgreementStatusAnalyticsValue,
   REVENUE_TARGET_GRID_IMPRESSION_VISIBILITY_THRESHOLD,
   type AgreementRevenueTargetAnalyticsContext,
-} from './revenueTargetAnalytics';
+} from '../utils/revenueTargetAnalytics';
 import RevenueTargetTileImpression from './RevenueTargetTileImpression';
 
 export type RenderCollectibleTileOverlay = (collectibleItemId: string) => ReactNode;

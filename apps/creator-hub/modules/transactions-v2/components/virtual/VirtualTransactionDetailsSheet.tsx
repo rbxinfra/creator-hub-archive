@@ -1,5 +1,4 @@
 import { type FC, type ReactNode, useMemo } from 'react';
-import { VirtualTransactionStatus } from '@rbx/client-transaction-history-api/v1';
 import { Alert, Button, Icon, Link, VisuallyHidden } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -33,8 +32,6 @@ import { TransactionListSkeletonRows } from '../shared/TransactionSkeletons';
 
 const MaxRecentTransactions = 3;
 
-type ResolvedWalletPayout = WalletPayout | { status: 'processing'; transactionId?: undefined };
-
 export interface VirtualTransactionDetailsSheetProps {
   open: boolean;
   transaction: VirtualTransaction | null;
@@ -48,7 +45,6 @@ export interface VirtualTransactionDetailsSheetProps {
   onRetry: () => void;
   onViewAll: (source: TransactionSource) => void;
   onViewWalletTransaction?: (walletTransactionId: string) => void;
-  showWalletPayout?: boolean;
 }
 
 /** Opens `href` on roblox.com in a new tab; renders the value unlinked when there is no URL. */
@@ -72,24 +68,8 @@ const DetailValueLink: FC<{ href: string | undefined; children: ReactNode }> = (
     </Link>
   );
 
-const resolveWalletPayout = (transaction: VirtualTransaction): ResolvedWalletPayout | null => {
-  if (transaction.amount.direction !== 'credit') {
-    return null;
-  }
-  if (transaction.walletPayout) {
-    return transaction.walletPayout;
-  }
-  if (
-    transaction.status === VirtualTransactionStatus.Pending ||
-    transaction.status === VirtualTransactionStatus.Cleared
-  ) {
-    return { status: 'processing' };
-  }
-  return null;
-};
-
 interface WalletPayoutCardProps {
-  payout: ResolvedWalletPayout;
+  payout: WalletPayout;
   locale: Locale;
   onViewWalletTransaction?: (walletTransactionId: string) => void;
 }
@@ -132,12 +112,13 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
             )
       }
       action={
-        payout.status === 'paid' && (
+        payout.status === 'paid' &&
+        onViewWalletTransaction && (
           <Button
             variant='Standard'
             size='Medium'
             className='width-full'
-            onClick={() => onViewWalletTransaction?.(payout.transactionId)}>
+            onClick={() => onViewWalletTransaction(payout.transactionId)}>
             {tPendingTranslation(
               'View',
               'Action to view a related wallet transaction',
@@ -285,7 +266,6 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
   onRetry,
   onViewAll,
   onViewWalletTransaction,
-  showWalletPayout = false,
 }) => {
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
@@ -312,12 +292,7 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
     return null;
   }
 
-  const payout = showWalletPayout ? resolveWalletPayout(transaction) : null;
-  const transactionIdLabel = tPendingTranslation(
-    'Transaction ID',
-    'Robux transaction identifier label',
-    translationKey('Label.RobuxTransactionId', TranslationNamespace.Wallet),
-  );
+  const payout = transaction.walletPayout;
 
   return (
     <TransactionDetailsSheet
@@ -328,10 +303,9 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
         translationKey('Heading.RobuxDetails', TranslationNamespace.Wallet),
       )}
       description={tPendingTranslation(
-        'Details for Robux transaction {transactionId}',
+        'Details for this Robux transaction',
         'Accessible Robux transaction detail description',
-        translationKey('Aria.RobuxDetails', TranslationNamespace.Wallet),
-        { transactionId: transaction.id },
+        translationKey('Aria.RobuxTransactionDetails', TranslationNamespace.Wallet),
       )}
       closeLabel={tPendingTranslation(
         'Close transaction details',
@@ -442,9 +416,6 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
               translationKey('Label.RobuxDate', TranslationNamespace.Wallet),
             )}>
             {formatTransactionDateTime(transaction.issuedAt, activeLocale)}
-          </TransactionDetailRow>
-          <TransactionDetailRow labelTone='default' label={transactionIdLabel}>
-            <CopyableTransactionId label={transactionIdLabel} value={transaction.id} />
           </TransactionDetailRow>
         </div>
       </TransactionDetailsSection>

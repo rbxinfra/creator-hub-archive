@@ -9,11 +9,15 @@ import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import chartTypeToGenericRAQIV2Chart from './chartTypeToGenericRAQIV2Chart';
 import GenericRAQIV2MetricComparisonChart from './GenericRAQIV2MetricComparisonChart';
 
-type RAQIV2GenericSingleMetricChartProps = GenericRAQIV2ChartProps & {
+// Warnings are computed here from the spec, so callers cannot pass them in.
+type RAQIV2GenericSingleMetricChartProps = Omit<GenericRAQIV2ChartProps, 'chartWarnings'> & {
   chartType: Exclude<ChartType, ChartType.MultipleMetricSpline | ChartType.Table>;
 };
 
-type RAQIV2GenericMultiMetricsChartProps = GenericRAQIV2MultiMetricChartProps & {
+type RAQIV2GenericMultiMetricsChartProps = Omit<
+  GenericRAQIV2MultiMetricChartProps,
+  'chartWarnings'
+> & {
   chartType: ChartType.MultipleMetricSpline;
 };
 
@@ -44,6 +48,7 @@ const RAQIV2GenericChart: FC<RAQIV2GenericChartProps> = (chartProps) => {
     return (
       <GenericRAQIV2MetricComparisonChart
         {...chartProps}
+        chartWarnings={chartWarnings}
         overlays={resolvedOverlays}
         displayOptions={resolvedDisplayOptions}
       />

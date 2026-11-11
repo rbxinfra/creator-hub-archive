@@ -1,40 +1,43 @@
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import type { NavigationLayoutEntry } from '../utils/buildNavigationLayout';
 
-// Source: Creator_Hub_IA_Comparison, "L2 - IA Side by Side", November 3, 2026.
+// Source: proposed Creator Hub navigation layout, November 5, 2026.
 // Move entries to change order or grouping. Strings reference existing feature keys;
 // objects define groups. Routes, badges, queries and permissions stay in the manager.
 // Every group key must be unique, including each category's independent More group.
+// Destinations outside the proposal are intentionally absent from this sidebar;
+// their page routes and the flag-off sidebar remain available.
 export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
   'overview',
   {
     key: 'settings',
     nameKey: 'Title.Publish',
-    children: ['publishing', 'gameDetails', 'contentRating'],
+    children: ['publishing', 'gameDetails', 'contentRating', 'gameJoin'],
+  },
+  {
+    key: 'teamAndAccessCategory',
+    nameKey: 'Heading.TeamAndAccess',
+    children: ['permissions', 'activityFeed'],
   },
   {
     key: 'configureCategory',
     children: [
       'places',
-      'permissions',
+      'remoteConfigs',
+      {
+        key: 'matchmaking',
+        nameTranslation: {
+          namespace: TranslationNamespace.Matchmaking,
+          key: 'Heading.Matchmaking',
+        },
+      },
       'chat',
-      'matchmaking',
+      // Chat owns communication settings when enabled; retain the legacy link otherwise.
+      'communication-settings',
       {
         key: 'configureMore',
         nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
-        children: [
-          'remoteConfigs',
-          'experiments',
-          'alerts',
-          'secrets',
-          'webhooks',
-          'dataStoresManager',
-          'leaderboard',
-          'extendedServicesUnlock',
-          // Existing destinations omitted from the proposal remain accessible.
-          'environments',
-          'serverManagement',
-        ],
+        children: ['experiments', 'secrets', 'webhooks', 'leaderboard', 'extendedServicesUnlock'],
       },
     ],
   },
@@ -42,6 +45,7 @@ export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
     key: 'analyticsCategory',
     nameKey: 'Heading.Analyze',
     children: [
+      'explore',
       'retention',
       'engagement',
       'userAcquisition',
@@ -52,9 +56,6 @@ export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
           'audience',
           'economy',
           'funnels',
-          'explore',
-          'journeys',
-          'selectEligibility',
           { key: 'customDashboardsManage', nameKey: 'Heading.CustomDashboards' },
         ],
       },
@@ -66,96 +67,80 @@ export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
     nameKey: 'Heading.Monetize',
     children: [
       'monetizationOverview',
-      'monetizationPersonalizedShop',
+      'monetizationGamePasses',
+      'monetizationDevProduct',
       'monetizationManagedPricing',
-      {
-        key: 'inGameProductsCategory',
-        nameKey: 'Heading.InGameProducts',
-        children: ['monetizationDevProduct', 'monetizationGamePasses'],
-      },
+      'monetizationPersonalizedShop',
       'monetizationCreatorRewards',
       {
         key: 'monetizationMore',
         nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
         children: [
-          'monetizationImmersiveAds',
+          { key: 'monetizationAvatarItems', nameKey: 'Heading.AvatarItemCommissions' },
           'monetizationCommerce',
-          'monetizationAvatarItems',
-          'monetizationAvatarCreationTokens',
+          { key: 'monetizationImmersiveAds', nameKey: 'Heading.AdRevenue' },
           'monetizationExperienceSubscriptions',
           // The sheet's Roblox Plus destination uses the existing payout route.
           'monetizationBountyPayouts',
+          'monetizationAvatarCreationTokens',
         ],
       },
     ],
   },
   {
     key: 'monitorCategory',
-    nameKey: 'Heading.Monitor',
+    nameKey: 'Heading.Operate',
     children: [
+      // These routes are mutually exclusive under the Client Sessions flag.
+      'serverManagement',
+      'observabilityServerManagement',
       'performance',
       'errorReport',
       'crashes',
+      'alerts',
       {
-        key: 'observabilityCategory',
+        key: 'operateMore',
+        nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
         children: [
-          { key: 'observabilityServerManagement', nameKey: 'Heading.Server' },
           'clientSessions',
-          'observabilityDataCaptures',
-          // Luau executions and Cloud clients have no feature definitions yet.
-        ],
-      },
-      {
-        key: 'cloudServicesCategory',
-        nameKey: 'Heading.CloudServices',
-        children: [
+          'dataStores',
           'memoryStores',
           'speechToText',
           'textToSpeech',
-          'dataStores',
           'httpServicce', // Existing feature key spelling; the route is unchanged.
           'messagingService',
           'videoService',
           'generativeAI',
-          'queueService',
         ],
       },
     ],
   },
   {
-    key: 'growCategory',
-    nameKey: 'Heading.Grow',
+    key: 'playersCategory',
+    nameKey: 'Heading.Players',
     children: [
       'feedback',
-      'playerSupport',
       'eventsAndUpdates',
-      'socialLinks',
-      'sponsor', // Existing Ads Manager link, including its external-link badge.
+      'localization',
+      'badges',
       {
-        key: 'growMore',
+        key: 'playersMore',
         nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
         children: [
-          'localization',
-          'gameJoin',
+          'playerSupport',
+          'notifications',
           'referralRewardDetails',
           'recommendationService',
-          'notifications',
-          'badges',
-          // Legacy communication settings remain available until Chat is enabled.
-          'communication-settings',
         ],
       },
     ],
   },
   {
     key: 'safetyCategory',
-    children: [
-      'safety',
-      'bans',
-      'antiCheat',
-      'safetyCollaborators',
-      'issuesAndAppeals',
-      'activityFeed',
-    ],
+    children: ['safety', 'bans', 'antiCheat'],
+  },
+  {
+    key: 'promotionCategory',
+    children: ['sponsor'],
   },
 ];

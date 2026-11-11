@@ -24,6 +24,7 @@ import type {
   RAQIV2QueryFilter,
 } from '@modules/clients/analytics';
 import { AnnotationType, isAnnotationAlertType } from '@modules/clients/analytics';
+import useAnalyticsAlertReadPermissions from '@modules/experience-alerts/hooks/useAnalyticsAlertReadPermissions';
 import { getRecordEntries } from '@modules/miscellaneous/utils/helperUtils';
 import { adaptConfiguredAlertIncidentsToRangeAnnotations } from '../adapters/configuredAlertIncidentAdapter';
 import { adaptAlertAnnotationSeriesToRange } from '../adapters/customAnnotationAdapter';
@@ -292,6 +293,14 @@ export const useTimeSeriesAnnotations = ({
     });
     return Array.from(new Set([...givenAnnotationTypes, ...notSelectableAnnotationTypes]));
   }, [givenAnnotationTypes]);
+  // Configured-alert incidents are universe-scoped. The alert control plane needs a universe
+  // enrolled in performance monitoring and view-analytics permission. Wait for those so we skip
+  // the request instead of getting a 403.
+  const needsIncidentPermission =
+    resource.type === ChartResourceType.Universe &&
+    annotationTypes.includes(AnnotationType.ConfiguredAlertIncident);
+  const { canListIncidents, isPending: isIncidentPermissionPending } =
+    useAnalyticsAlertReadPermissions(needsIncidentPermission ? resource.id : undefined);
   const annotationRequestKey = useMemo(
     () =>
       JSON.stringify({
@@ -342,6 +351,9 @@ export const useTimeSeriesAnnotations = ({
               return [annotationType, announcementAnnotations];
             }
             case AnnotationType.ConfiguredAlertIncident: {
+              if (needsIncidentPermission && !canListIncidents) {
+                return [annotationType, []];
+              }
               const items = await annotationsClient.getCustomAlertAnnotation({
                 resource,
                 startUtc,
@@ -383,6 +395,8 @@ export const useTimeSeriesAnnotations = ({
       startUtc,
       translate,
       announcementAnnotations,
+      needsIncidentPermission,
+      canListIncidents,
     ],
   );
 
@@ -391,7 +405,11 @@ export const useTimeSeriesAnnotations = ({
     isResponseFailed,
     isUserForbidden,
     orderedData: initialAnnotationData,
-  } = useMappedApiRequest(annotationTypes, fetchAnnotationsByTypes);
+  } = useMappedApiRequest(
+    annotationTypes,
+    fetchAnnotationsByTypes,
+    !needsIncidentPermission || !isIncidentPermissionPending,
+  );
 
   const initialTimeSeriesAnnotations = useMemo(
     () =>

@@ -1,7 +1,17 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { captureException } from '@sentry/nextjs';
-import { Chip, Icon, IconButton, Menu, MenuItem, SearchInput } from '@rbx/foundation-ui';
+import {
+  Chip,
+  Icon,
+  IconButton,
+  Menu,
+  MenuItem,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  SearchInput,
+} from '@rbx/foundation-ui';
 import { Locale, withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
@@ -91,7 +101,6 @@ const ChangelogTab: FunctionComponent = () => {
     ? (postsQuery.data?.posts ?? (postsQuery.isError ? EMPTY_ANNOUNCEMENTS : null))
     : null;
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const filterWrapperRef = useRef<HTMLDivElement>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchTopicIds, setSearchTopicIds] = useState<Set<string> | null>(null);
@@ -106,27 +115,6 @@ const ChangelogTab: FunctionComponent = () => {
       setSearchTopicIds(null);
     }
   }, [searchInput]);
-
-  useEffect(() => {
-    if (!isFilterOpen) {
-      return undefined;
-    }
-    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) {
-        return;
-      }
-      if (filterWrapperRef.current && !filterWrapperRef.current.contains(target)) {
-        setIsFilterOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('touchstart', handleOutsideClick);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('touchstart', handleOutsideClick);
-    };
-  }, [isFilterOpen]);
 
   const getDevforumJsonUrl = useCallback((url: string) => `${url}.json`, []);
   const getDevforumSearchUrl = useCallback((query: string) => {
@@ -271,41 +259,45 @@ const ChangelogTab: FunctionComponent = () => {
     <div className={classes.container}>
       {/* Filters Section */}
       <div className={classes.filtersSection}>
-        <div className={classes.filterDropdownWrapper} ref={filterWrapperRef}>
-          <Chip
-            variant='Standard'
-            size='Medium'
-            text={filterLabel}
-            isChecked={isFilterOpen}
-            trailingIconName='icon-filled-chevron-large-down'
-            onCheckedChange={setIsFilterOpen}
-            aria-haspopup='listbox'
-            aria-expanded={isFilterOpen}
-          />
-          {isFilterOpen && (
-            <Menu size='XSmall' className={classes.filterDropdownMenu}>
-              {tagFilterOptions.map((option) => {
-                const isActive = option.value === selectedFilter;
-                return (
-                  <MenuItem
-                    key={option.value}
-                    value={option.value}
-                    title={option.label}
-                    trailing={
-                      isActive ? <Icon name='icon-filled-check-large' size='XSmall' /> : undefined
-                    }
-                    onSelect={() => {
-                      captureUpdatesPageEvent('clickFilter', EUpdatesPageSection.ChangelogFilters, {
-                        filter: option.value,
-                      });
-                      setSelectedFilter(option.value);
-                      setIsFilterOpen(false);
-                    }}
-                  />
-                );
-              })}
-            </Menu>
-          )}
+        <div className={classes.filterDropdownWrapper}>
+          <Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+            <PopoverTrigger asChild>
+              <Chip
+                variant='Standard'
+                size='Medium'
+                text={filterLabel}
+                isChecked={isFilterOpen}
+                trailingIconName='icon-filled-chevron-large-down'
+                onCheckedChange={setIsFilterOpen}
+              />
+            </PopoverTrigger>
+            <PopoverContent side='bottom' align='start' ariaLabel={filterLabel}>
+              <Menu size='XSmall' className='[min-width:118px] [width:max-content]'>
+                {tagFilterOptions.map((option) => {
+                  const isActive = option.value === selectedFilter;
+                  return (
+                    <MenuItem
+                      key={option.value}
+                      value={option.value}
+                      title={option.label}
+                      isChecked={isActive}
+                      onSelect={() => {
+                        captureUpdatesPageEvent(
+                          'clickFilter',
+                          EUpdatesPageSection.ChangelogFilters,
+                          {
+                            filter: option.value,
+                          },
+                        );
+                        setSelectedFilter(option.value);
+                        setIsFilterOpen(false);
+                      }}
+                    />
+                  );
+                })}
+              </Menu>
+            </PopoverContent>
+          </Popover>
         </div>
         <SearchInput
           size='Small'
@@ -410,6 +402,7 @@ const ChangelogTab: FunctionComponent = () => {
                     </Typography>
                   </div>
                 </div>
+                {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- renderPostRow returns a post row element */}
                 {renderPostRow({
                   post,
                   postIndex: 0,
@@ -433,6 +426,7 @@ const ChangelogTab: FunctionComponent = () => {
                   {date}
                 </Typography>
               </div>
+              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- map returns post row elements */}
               {posts.map((post, postIndex) =>
                 renderPostRow({ post, postIndex, date, isPinned: false }),
               )}

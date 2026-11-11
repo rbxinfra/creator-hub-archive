@@ -1,6 +1,7 @@
 import { Button, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 
 const DEVEX_O18_LEARN_MORE_URL =
   'https://create.roblox.com/docs/production/monetization/18-plus-devex-rate';
@@ -11,6 +12,7 @@ type DevExO18CriteriaCardProps = {
 
 function DevExO18CriteriaCard({ isEligible }: DevExO18CriteriaCardProps) {
   const { translate } = useTranslation();
+  const group = useCurrentGroup();
 
   const title = translate('Heading.DevExO18ExperienceEligibility' /* TranslationNamespace.DevEx */);
 
@@ -79,11 +81,13 @@ function DevExO18CriteriaCard({ isEligible }: DevExO18CriteriaCardProps) {
       <div className='flex flex-col small:flex-row gap-medium'>
         {isEligible ? (
           <>
-            <Button asChild variant='Emphasis' size='Medium' className='grow-1'>
-              <a href={dashboard.getDevexUrl()}>
-                {translate('Action.ViewDevExO18Balance' /* TranslationNamespace.DevEx */)}
-              </a>
-            </Button>
+            {!group && (
+              <Button asChild variant='Emphasis' size='Medium' className='grow-1'>
+                <a href={dashboard.getDevexUrl()}>
+                  {translate('Action.ViewDevExO18Balance' /* TranslationNamespace.DevEx */)}
+                </a>
+              </Button>
+            )}
             <Button asChild variant='Standard' size='Medium' className='grow-1'>
               <a href={DEVEX_O18_LEARN_MORE_URL} target='_blank' rel='noreferrer'>
                 {translate('Action.LearnMoreDevExO18' /* TranslationNamespace.DevEx */)}

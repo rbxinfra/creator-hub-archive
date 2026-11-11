@@ -23,13 +23,10 @@ import { Asset } from '@modules/miscellaneous/common';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { normalizeSingleQueryParam } from '@modules/miscellaneous/hooks/useQueryParams';
-import { useCurrentGroup, useGroups } from '@modules/providers/groups/GroupsProvider';
-import { AvatarMenuMap } from '../../avatarItem/constants/avatarItemConstants';
+import { useGroups } from '@modules/providers/groups/GroupsProvider';
+import useTaxonomySelection from '../../avatarItem/hooks/useTaxonomySelection';
 import useTaxonomyView from '../../avatarItem/hooks/useTaxonomyView';
-import {
-  buildTaxonomyActiveTab,
-  TAXONOMY_HOST_ASSET,
-} from '../../avatarItem/utils/taxonomyRoutingUtils';
+import { isAvatarItemsTab, TAXONOMY_HOST_ASSET } from '../../avatarItem/utils/taxonomyRoutingUtils';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import useIsCreatorContextResolving from '../../common/hooks/useIsCreatorContextResolving';
 import { getSortForAssetType } from '../../common/interfaces/CreationsFilters';
@@ -39,7 +36,6 @@ import {
   ValidTimedOptionsBundleTypes,
 } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
 import { eventSortTranslationKeys, universeSortTranslationKeys } from '../constants/MenuConstants';
-import useEnabledSubmenuItems from '../hooks/useEnabledSubmenuItems';
 import creationsMenuManager from '../implementations/CreationsMenuManager';
 import type MenuState from '../interfaces/MenuState';
 import StudioPublishSettingsModal from './StudioPublishSettingsModal';
@@ -101,22 +97,21 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
   // actually applies. Opening on that alone would show the previous creator's preferences and let Save
   // write them as this creator's.
   const isCreatorContextResolving = useIsCreatorContextResolving();
-  const [, setViewParams] = useQueryParams(['activeTab', 'filterIndex']);
   const [, setPublishSettingsParam] = useQueryParams(publishSettingsParamKeys);
   const assetType = useMemo(() => {
     const raw = creationsMenuManager.getAssetType(menuState);
     // The Recents option is index 0 of the All tab's folder dropdown and behaves like the former
     // Recents tab (it lists every avatar item type), so resolve it to the taxonomy host asset type to
     // surface the same toolbar controls (Show Archived, settings, sort). Folders (index > 0) keep the
-    // All-tab asset type, which intentionally has no Show Archived toggle.
+    // All-tab asset type, which intentionally disables the Show Archived toggle.
     const isRecentsInAllTab = raw === Asset.AllCatalogAsset && !(Number(filterIndex) > 0);
     return isRecentsInAllTab ? TAXONOMY_HOST_ASSET : raw;
   }, [menuState, filterIndex]);
 
-  // The All tab (folder view) is not in AvatarMenuMap but is still an avatar-item surface, so its
-  // settings gear stays available alongside folders.
-  const isAvatarItemTab = assetType in AvatarMenuMap || assetType === Asset.AllCatalogAsset;
-  const isAvatarItemSettings = isAvatarItemTab && autoPublishEnabled;
+  // Every tab under Avatar Items, including Showcases and the folder-backed All tab, gets the same
+  // toolbar controls, so the row looks the same whichever chip is selected.
+  const isAvatarItemsSection = isAvatarItemsTab(creationsMenuManager.getAssetType(menuState));
+  const isAvatarItemSettings = isAvatarItemsSection && autoPublishEnabled;
 
   const requestedPublishSettings = normalizeSingleQueryParam(publishSettings);
   // Held until the group context resolves, because the modal keys its preferences fetch on the
@@ -164,68 +159,38 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
     }
   }, [isPublishSettingsRequestedByUrl, setPublishSettingsParam]);
 
-  // Taxonomy is the default view for the Avatar Items tabs it replaces; the URL only records an
-  // explicit opt-out back to the legacy item-type view.
-  // The toggle tracks the category experience as a whole, not whether the grid happens to be
-  // filtering by a category: All Asset Types keeps the chips on screen while filtering by folder, and
-  // the switch must still read as on there.
-  const { canUseTaxonomy: showTaxonomyToggle, isTaxonomyMode } = useTaxonomyView(assetType);
-  const currentGroup = useCurrentGroup();
-  const enabledSubmenuItems = useEnabledSubmenuItems(menuState, currentGroup);
+  // Looks are curated outfits served by the look system, which has no archive.
+  const { isTaxonomyView, isAvatarLooksView } = useTaxonomyView();
+  const { selection: taxonomySelection } = useTaxonomySelection(isTaxonomyView);
+  const isLooksSelection = isAvatarLooksView || taxonomySelection?.lookType !== undefined;
 
-  const { isSortable, isArchivable } = useMemo(() => {
-    // In the category view `filterIndex` addresses taxonomy sub-categories, not entries in
-    // AvatarMenuMap, so resolving it here would look up the wrong option (and hide Show Archived).
-    const parsedFilterIndex =
-      isTaxonomyMode || filterIndex === undefined || filterIndex === null
-        ? undefined
-        : Number(filterIndex);
-    const isAssetArchivable = creationsMenuManager.isAssetTypeArchivable(
-      assetType,
-      parsedFilterIndex,
-    );
-    return {
+  const { isSortable, isArchivable } = useMemo(
+    () => ({
       isSortable: creationsMenuManager.isAssetTypeSortable(assetType),
       isArchivable:
-        isAssetArchivable || creationsMenuManager.isAssetTypeDirectlyArchivable(assetType),
-    };
-  }, [assetType, filterIndex, isTaxonomyMode]);
-
-  const taxonomyToggleLabel = translate('Label.CategorizeByTaxonomy');
-
-  const handleTaxonomyToggle = useCallback(() => {
-    // The view follows activeTab, so switching is just a move between the two namespaces. Replace
-    // the current entry rather than pushing: toggling back and forth should not have to be undone
-    // one step at a time.
-    //
-    // Either direction lands on the first tab of the row being switched to, because the two rows
-    // list different things and there is no honest mapping between them. Turning the view on uses
-    // the keyless taxonomy tab, which resolves to the first L1; turning it off uses the first item
-    // type, rather than the asset that happens to host the taxonomy tab.
-    // The first tab the user can actually see, not the first in the menu definition: Avatars, Moments
-    // and the marketplace types are each gated, so the definition's first entry may not be on screen.
-    const firstVisibleAssetType = enabledSubmenuItems[0]?.type;
-    const nextActiveTab = isTaxonomyMode
-      ? (firstVisibleAssetType ?? assetType)
-      : buildTaxonomyActiveTab();
-    setViewParams(
-      {
-        activeTab: nextActiveTab,
-        filterIndex: 0,
-      },
-      { skipHistory: true },
-    );
-  }, [isTaxonomyMode, assetType, enabledSubmenuItems, setViewParams]);
-
-  const isToolbarHidden = useMemo(
-    () =>
-      !isSortable &&
-      !isArchivable &&
-      !showTaxonomyToggle &&
-      assetType !== Asset.MyExperiences &&
-      assetType !== Asset.SharedExperiences,
-    [isSortable, isArchivable, showTaxonomyToggle, assetType],
+        !isLooksSelection &&
+        (creationsMenuManager.isAssetTypeArchivable(assetType) ||
+          creationsMenuManager.isAssetTypeDirectlyArchivable(assetType)),
+    }),
+    [assetType, isLooksSelection],
   );
+
+  // Every Avatar Items selection keeps Show Archived on screen, disabled where archiving does not
+  // apply (Avatars, Showcases, looks, folders), so the toolbar does not shift as the selection
+  // changes.
+  const shouldShowArchivedToggle = isArchivable || isAvatarItemsSection;
+
+  useEffect(() => {
+    if (isAvatarItemsSection && !isArchivable && isArchived) {
+      setIsArchived(false);
+    }
+  }, [isAvatarItemsSection, isArchivable, isArchived, setIsArchived]);
+
+  const isToolbarHidden =
+    !isSortable &&
+    !shouldShowArchivedToggle &&
+    assetType !== Asset.MyExperiences &&
+    assetType !== Asset.SharedExperiences;
 
   const handleSortChange = useCallback(
     (value: string) => {
@@ -290,7 +255,7 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
 
   // The bulk update applies to every rentable type the creator has, not just the open tab's.
   const hasTimedOptionsTypes =
-    isAvatarItemTab &&
+    isAvatarItemsSection &&
     timedOptionsTypesLoaded &&
     (ValidTimedOptionsAssetTypes.length > 0 || ValidTimedOptionsBundleTypes.length > 0);
 
@@ -301,8 +266,7 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
   const shouldShowFilters =
     assetType === Asset.MyExperiences ||
     assetType === Asset.SharedExperiences ||
-    isArchivable ||
-    showTaxonomyToggle ||
+    shouldShowArchivedToggle ||
     assetType === Asset.MeshPart;
 
   const shouldShowAgeRestrictedCollaborationFilter =
@@ -317,7 +281,7 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
     !!(
       assetType === Asset.MyExperiences ||
       shouldShowAgeRestrictedCollaborationFilter ||
-      (isArchivable && assetType)
+      (shouldShowArchivedToggle && assetType)
     );
 
   return (
@@ -347,7 +311,7 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
               onCheckedChange={handleImpactedFilterChange}
             />
           )}
-          {isArchivable && assetType && (
+          {shouldShowArchivedToggle && assetType && (
             <Toggle
               size='Large'
               placement='Start'
@@ -356,17 +320,9 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
                   ? translate('Action.ShowArchived')
                   : translate('Label.Archived')
               }
-              isChecked={isArchived}
+              isChecked={isArchivable && isArchived}
+              isDisabled={!isArchivable}
               onCheckedChange={() => setIsArchived((prev) => !prev)}
-            />
-          )}
-          {showTaxonomyToggle && (
-            <Toggle
-              size='Large'
-              placement='Start'
-              label={taxonomyToggleLabel}
-              isChecked={isTaxonomyMode}
-              onCheckedChange={handleTaxonomyToggle}
             />
           )}
           {shouldShowSettingsMenu && (

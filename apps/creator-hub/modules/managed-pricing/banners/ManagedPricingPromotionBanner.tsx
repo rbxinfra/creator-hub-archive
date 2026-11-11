@@ -18,8 +18,6 @@ type ManagedPricingPromotionBannerProps = {
   className?: string;
 };
 
-const promoBannerIllustrationLink = `${process.env.assetPathPrefix}/regional-pricing/promo-banner-illustration.png`;
-
 function ManagedPricingPromotionBanner({
   universeId,
   page,
@@ -129,7 +127,7 @@ function ManagedPricingPromotionBanner({
           </NextLink>
         </Button>
       }
-      illustration={{ src: promoBannerIllustrationLink }}
+      illustration={{ pictogram: 'robux' }}
       onClose={handleDismissBanner}
       closeLabel={translate('Action.Dismiss')}
       className={className}

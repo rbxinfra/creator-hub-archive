@@ -172,17 +172,6 @@ const useStyles = makeStyles()(() => ({
     flexDirection: 'column',
     height: 'calc(100vh - var(--app-header-height, 56px))',
   },
-  headerRow: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerTitleBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    minWidth: 0,
-  },
   subtitle: {
     fontSize: '14px',
     lineHeight: '20px',
@@ -325,8 +314,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   const {
     classes: {
       root,
-      headerRow,
-      headerTitleBlock,
       subtitle,
       layout,
       configuratorShell,
@@ -2029,12 +2016,10 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
 
   const pageContent = (
     <div className={root}>
-      <div className={`${headerRow} gap-medium margin-bottom-medium`}>
-        <div className={`${headerTitleBlock} gap-xxsmall`}>
-          {/* The Hub page chrome already renders the "Explore" page title
-              in the standard layout, so we only show the subtitle here. */}
-          <p className={subtitle}>{exploreSubtitleLabel}</p>
-        </div>
+      <div className='flex flex-col gap-medium margin-bottom-medium medium:flex-row medium:items-center medium:justify-between'>
+        {/* The Hub page chrome already renders the "Explore" page title
+            in the standard layout, so we only show the subtitle here. */}
+        <p className={`${subtitle} min-width-0`}>{exploreSubtitleLabel}</p>
         <ExploreModeCTAs actions={ctaActions} moreOptionsLabel={moreOptionsLabel} />
       </div>
       <ChartConfigurator

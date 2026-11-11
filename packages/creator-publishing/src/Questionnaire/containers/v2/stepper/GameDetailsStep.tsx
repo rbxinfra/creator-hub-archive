@@ -20,6 +20,7 @@ import { PublishingOperationStatus } from '../../../../telemetry/publishingEvent
 import { getHttpStatusFallbackTranslationKey } from '../../../../utils/getHttpStatusFallbackTranslationKey';
 import { MetadataStatus } from '../../../clients/experienceQuestionnaire';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
+import useLoadFailure from '../../../hooks/useLoadFailure';
 import { fetchQuestionnaireMetadataStatus } from '../../../utils/questionnaireMetadataStatus';
 import type { TPublishingQuestionnaireGameDetails } from '../../PublishingQuestionnaire';
 import QuestionnaireStepFooter from './QuestionnaireStepFooter';
@@ -227,6 +228,7 @@ const GameDetailsStep: FunctionComponent<GameDetailsStepProps> = (props) => {
     refetch,
   } = useQuery({ ...getExperienceGenreQueryOptions(universeId), refetchOnMount: false });
   const isContentShown = genreData !== undefined;
+  const hasFailed = useLoadFailure(isError, isContentShown);
   useEffect(() => {
     if (isContentShown) {
       onContentShown?.();
@@ -240,10 +242,12 @@ const GameDetailsStep: FunctionComponent<GameDetailsStepProps> = (props) => {
   if (!isContentShown) {
     return (
       <StepLoadFallback
-        isLoading={!isError || isFetching}
+        hasFailed={hasFailed}
+        isRetrying={isFetching}
+        failureReason='genreLoad'
         onRetry={handleRetry}
-        onBack={onBack}
         onCancel={onCancel}
+        loadingFooter={{ onBack }}
         actionBarContainer={actionBarContainer}
       />
     );

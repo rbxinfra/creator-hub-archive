@@ -67,6 +67,7 @@ import {
   getCreatorHubPlaceIconUrl,
   getCreatorHubPlaceThumbnailsUrl,
 } from '../game-details/getCreatorHubPlaceMediaUrl';
+import type { TGameDetailsFulfillment } from '../game-details/useGameDetailsComplete';
 import useGameDetailsEditor, { type TGameDetailsEditor } from '../hooks/useGameDetailsEditor';
 import type { TInviteProps, TInviteShareSummary } from '../invite/Invite';
 import { getExperienceUrl } from '../status/getExperienceUrl';
@@ -109,6 +110,10 @@ export type TPublishingAudienceReachProps = {
    * The checklist should hold off its own verification polling meanwhile.
    */
   isAgeVerificationPolling: boolean;
+  /** Opens the game details editor. */
+  onOpenGameDetails: VoidFunction;
+  /** Pending and error omit the checklist row. Incomplete and complete render it. */
+  gameDetailsFulfillment: TGameDetailsFulfillment;
 };
 
 /**
@@ -232,6 +237,7 @@ export type TPublishingFlow = {
     viewTransition: TPublishingViewTransition;
     renderQuestionnaire: TPublishingQuestionnaireRenderer | undefined;
     renderAudienceReach: TPublishingAudienceReachRenderer | undefined;
+    useStudioV2Layout: boolean;
   };
 };
 
@@ -273,6 +279,7 @@ export type TPublishingProviderProps = PropsWithChildren<{
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
   /** Presents feedback, such as the early testers success toast, in the host's notification UI. */
   onNotify?: TPublishingNotificationHandler;
+  useStudioV2Layout?: boolean;
 }>;
 
 export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = ({
@@ -295,6 +302,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   onPlaytest = noop,
   onOpenStudio = noop,
   onNotify = noop,
+  useStudioV2Layout = false,
   children,
 }) => {
   const {
@@ -914,7 +922,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     if (publishOperationStartedAt.current !== null) {
       completePublishOperation(PublishingOperationStatus.Failure);
     }
-    telemetry.logActionClicked(PublishingAction.Back);
+    // The V2 screen labels this button Cancel.
+    telemetry.logActionClicked(useStudioV2Layout ? PublishingAction.Cancel : PublishingAction.Back);
     setPublishErrorKey(undefined);
     if (
       ageVerificationOrigin === 'invite' ||
@@ -933,6 +942,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     completePublishOperation,
     hasContentRating,
     telemetry,
+    useStudioV2Layout,
   ]);
 
   const handleContinueAgeVerification = useCallback(() => {
@@ -1278,6 +1288,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         viewTransition,
         renderQuestionnaire,
         renderAudienceReach,
+        useStudioV2Layout,
       },
       platform,
     }),
@@ -1321,6 +1332,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       isWwwFallback,
       state,
       universeId,
+      useStudioV2Layout,
       verificationMethod,
       viewTransition,
     ],

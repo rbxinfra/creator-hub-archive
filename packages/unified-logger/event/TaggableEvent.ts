@@ -4,7 +4,8 @@ import BaseEvent from './BaseEvent';
 
 export type TTaggableEventParams = TBaseEventParams & { tags?: TTag[] };
 export default class TaggableEvent extends BaseEvent {
-  private tags: TTag[] = [];
+  // Downstream rollups count one row per tag, so a tag must appear at most once per event.
+  private tags: Set<TTag>;
 
   constructor({
     product,
@@ -16,17 +17,17 @@ export default class TaggableEvent extends BaseEvent {
     sessionId,
   }: TTaggableEventParams) {
     super({ product, url, eventName, parameters, source, sessionId });
-    this.tags = tags || [];
+    this.tags = new Set(tags);
   }
 
   toLogEventObject(): Record<TFieldName, TFieldValue> {
     return {
       ...super.toLogEventObject(),
-      tags: this.tags && this.tags.length > 0 ? this.tags.toString() : undefined,
+      tags: this.tags.size > 0 ? Array.from(this.tags).join(',') : undefined,
     };
   }
 
   addTag(tag: TTag): void {
-    this.tags.push(tag);
+    this.tags.add(tag);
   }
 }

@@ -9,6 +9,7 @@ import {
   isWalletAccountOpen,
 } from '@modules/creator-wallets/types/creatorWalletsApi';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useTaxDocumentationAccess } from '../hooks/useTaxDocumentationAccess';
 import TaxesLoading from './TaxesLoading';
 
@@ -60,6 +61,11 @@ const DevexTaxAccessGate: FC<PropsWithChildren> = ({ children }) => {
 
 const TaxDocumentationFlagGate: FC<PropsWithChildren> = ({ children }) => {
   const router = useRouter();
+  const group = useCurrentGroup();
+
+  if (group) {
+    return <PageNotFound />;
+  }
 
   if (process.env.buildTarget === 'global' && isWalletOverviewTaxReturn(router.query ?? {})) {
     return <WalletSetupTaxAccessGate>{children}</WalletSetupTaxAccessGate>;

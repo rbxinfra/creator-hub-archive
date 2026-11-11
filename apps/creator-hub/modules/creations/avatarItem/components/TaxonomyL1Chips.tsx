@@ -13,15 +13,27 @@ import {
   isAvatarLooksActiveTab,
 } from '../utils/taxonomyRoutingUtils';
 
+export interface TaxonomyL1ChipsProps {
+  /**
+   * The Showcases chip, when the creator can see Showcases. It has no taxonomy category and keeps
+   * its own tab, so the caller owns its navigation.
+   */
+  showcases?: {
+    text: string;
+    isSelected: boolean;
+    onSelect: () => void;
+  };
+}
+
 /**
  * Top-level taxonomy categories, rendered inline with the Avatar Items toolbar controls. Selection
  * lives in the `activeTab` query param so it is shareable and survives navigation.
  */
-const TaxonomyL1Chips: FunctionComponent = () => {
+const TaxonomyL1Chips: FunctionComponent<TaxonomyL1ChipsProps> = ({ showcases }) => {
   const { translate } = useTranslation();
   const [{ activeTab }, setActiveTabParams] = useQueryParams(['activeTab', 'filterIndex']);
   // Shared with the grid so the chips and the listing can never disagree about which L1 is active.
-  const { l1Options, activeL1Key } = useTaxonomySelection(true);
+  const { l1Options, activeL1Key, isLoading } = useTaxonomySelection(true);
 
   const isAllTab = isAllAssetTypesActiveTab(activeTab);
   const isAvatarLooksTab = isAvatarLooksActiveTab(activeTab);
@@ -54,12 +66,21 @@ const TaxonomyL1Chips: FunctionComponent = () => {
     });
   }, [setActiveTabParams]);
 
+  const isShowcasesSelected = showcases?.isSelected ?? false;
+  const onSelectShowcases = showcases?.onSelect;
+  const handleSelectShowcases = useCallback(() => {
+    if (!isShowcasesSelected) {
+      onSelectShowcases?.();
+    }
+  }, [isShowcasesSelected, onSelectShowcases]);
+
   const categoriesLabel = translate('Label.Categories');
 
-  // Categories are still loading or failed to load. Hiding the row is fine for a category tab, but on
-  // All Asset Types — which does not need the taxonomy tree — it would leave the page with no
-  // sub-navigation at all, since this row replaces the item-type submenu in taxonomy mode.
-  if (l1Options.length === 0 && !isAllTab) {
+  // Hidden while the tree loads so the categories do not pop in between the other chips — except on
+  // All Asset Types and Showcases, which do not need the tree. Once loading ends the row always
+  // renders: it is the only Avatar Items navigation, so if the tree failed, Avatars, Showcases and
+  // All Asset Types must stay reachable.
+  if (isLoading && !isAllTab && !isShowcasesSelected) {
     return null;
   }
 
@@ -87,6 +108,15 @@ const TaxonomyL1Chips: FunctionComponent = () => {
           onCheckedChange={() => handleSelect(option.taxonomyKey)}
         />
       ))}
+      {showcases && (
+        <Chip
+          text={showcases.text}
+          size='Medium'
+          variant='Standard'
+          isChecked={isShowcasesSelected}
+          onCheckedChange={handleSelectShowcases}
+        />
+      )}
       <Chip
         text={translate('Label.AllAssetTypes')}
         size='Medium'

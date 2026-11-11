@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import NextLink from 'next/link';
 import {
-  Badge,
   clsx,
   Icon,
   IconButton,
@@ -11,6 +10,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  StatusBadge,
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
@@ -226,7 +226,7 @@ function PassesTableRow({ universeId, showArchived, ...item }: Props) {
           {item.isForSale ? (
             <span className='flex items-center justify-start gap-xsmall'>
               <Icon name='icon-filled-robux' size='Small' aria-label='Robux' />
-              {item.defaultPriceInRobux}
+              <span>{item.defaultPriceInRobux}</span>
             </span>
           ) : (
             <span className='content-muted'>{translate('Label.Offsale')}</span>
@@ -236,14 +236,13 @@ function PassesTableRow({ universeId, showArchived, ...item }: Props) {
       {!showArchived && (
         <TableCell>
           {item.isForSale && (
-            <Badge
+            <StatusBadge
               label={
                 item.isManagedPricingEnabled
                   ? translate('Label.Enabled')
                   : translate('Label.Disabled')
               }
-              variant={item.isManagedPricingEnabled ? 'Neutral' : 'Warning'}
-              className='flex justify-center min-width-1600'
+              variant={item.isManagedPricingEnabled ? 'Standard' : 'Warning'}
             />
           )}
         </TableCell>

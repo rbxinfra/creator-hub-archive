@@ -11,6 +11,7 @@ import {
   ThumbnailTargetType,
   VirtualTransactionStatus,
   VirtualTransactionType,
+  WalletPayoutStatus,
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   EntityReference,
@@ -197,21 +198,17 @@ export const mapVirtualTransactionDetail = (
     return null;
   }
   const mapped = mapVirtualTransaction(transaction);
-  if (mapped === null || transaction.linkedWalletPayout == null) {
-    return mapped;
-  }
-
-  const { walletTransactionId, status } = transaction.linkedWalletPayout;
-  if (!walletTransactionId || !hasValue(FiatStatuses, status)) {
+  if (mapped === null) {
     return null;
   }
-  return {
-    ...mapped,
-    walletPayout: {
-      status: status === FiatTransactionStatus.Paid ? 'paid' : 'processing',
-      transactionId: walletTransactionId,
-    },
-  };
+  const walletTransactionId = transaction.linkedWalletPayout?.walletTransactionId;
+  if (transaction.walletPayoutStatus === WalletPayoutStatus.Awaiting) {
+    return { ...mapped, walletPayout: { status: 'processing' } };
+  }
+  if (transaction.walletPayoutStatus === WalletPayoutStatus.Paid && walletTransactionId) {
+    return { ...mapped, walletPayout: { status: 'paid', transactionId: walletTransactionId } };
+  }
+  return mapped;
 };
 
 const PurchaseMovementTypes: readonly FiatMovementType[] = [

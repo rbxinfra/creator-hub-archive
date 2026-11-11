@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  getPlaceImageMediaQueryKey,
+  getUniverseIconQueryKey,
+} from '../../queries/gameDetailsMediaQueries';
+import {
   getUploadGameIconMutationOptions,
   getUploadGameThumbnailMutationOptions,
 } from '../../queries/publishQueries';
@@ -334,11 +338,20 @@ const useGameDetailsEditor = ({
     };
 
     const results = await Promise.allSettled([commitIcon(), commitThumbnail()]);
+    if (stagedIcon !== undefined) {
+      void queryClient.invalidateQueries({ queryKey: getUniverseIconQueryKey(universeId) });
+    }
+    if (stagedThumbnail !== undefined) {
+      void queryClient.invalidateQueries({ queryKey: getPlaceImageMediaQueryKey(rootPlaceId) });
+    }
     return results.some((result) => result.status === 'rejected');
   }, [
+    queryClient,
+    rootPlaceId,
     stagedIcon,
     stagedThumbnail,
     thumbnailIds,
+    universeId,
     uploadDefaultIconAsync,
     uploadDefaultThumbnailAsync,
     uploadIconAsync,

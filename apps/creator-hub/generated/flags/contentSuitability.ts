@@ -10,7 +10,7 @@ export const questionnaireV2Allowlist = defineFlag({
 export const questionnaireV2Q1Release = defineFlag({
     namespace: 'content-suitability',
     name: 'questionnaireV2Q1Release',
-    defaultValue: false,
+    defaultValue: true,
   });
 export const enableProposedIarcQuestionnaire = defineFlag({
     namespace: 'content-suitability',
@@ -20,5 +20,5 @@ export const enableProposedIarcQuestionnaire = defineFlag({
 export const enableStudioQuestionnaireV2 = defineFlag({
     namespace: 'content-suitability',
     name: 'enableStudioQuestionnaireV2',
-    defaultValue: false,
+    defaultValue: true,
   });

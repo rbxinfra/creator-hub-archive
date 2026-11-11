@@ -7,8 +7,8 @@ import MenuItems from '../../menu/constants/MenuConstants';
  * category", or with a `-{taxonomyKey}` suffix to select a specific L1 (a category `webStableId`,
  * or a synthetic key such as `classics`).
  *
- * Legacy deep links carry a plain asset type (e.g. `activeTab=TShirtAccessory`) and therefore never
- * parse as a taxonomy tab, which keeps them on the item-type view.
+ * Legacy deep links carry a plain asset type (e.g. `activeTab=TShirtAccessory`) instead; they are
+ * redirected to the equivalent taxonomy tab (see {@link getLegacyAvatarItemsTab}).
  */
 export const AVATAR_ITEMS_ACTIVE_TAB = 'AvatarItems';
 
@@ -96,8 +96,8 @@ export function isAvatarLooksActiveTab(value: string | string[] | undefined | nu
 }
 
 /**
- * Every tab under Avatar Items, derived from the menu definition so the two cannot drift. The
- * taxonomy view is offered across all of them, including Backgrounds, Looks and All Asset Types.
+ * Every tab under Avatar Items, derived from the menu definition so the two cannot drift. Includes
+ * the item-type tabs that only survive as legacy deep links, as well as Showcases and All.
  */
 const AVATAR_ITEMS_TAB_TYPES = new Set<Asset>(
   MenuItems.find((menuItem) => menuItem.nameKey === 'Label.AvatarItems')?.submenuItems?.map(
@@ -105,27 +105,7 @@ const AVATAR_ITEMS_TAB_TYPES = new Set<Asset>(
   ) ?? [],
 );
 
-/** Whether the taxonomy view can be offered on the given tab. */
-export function isTaxonomyEligibleAssetTab(assetType: Asset): boolean {
+/** Whether the given tab belongs to the Avatar Items section. */
+export function isAvatarItemsTab(assetType: Asset): boolean {
   return AVATAR_ITEMS_TAB_TYPES.has(assetType);
-}
-
-/**
- * Whether a menu navigation to `nextAssetType` should land on the taxonomy view instead of an
- * item-type tab.
- *
- * The category view is the default for Avatar Items, so entering the section from anywhere else
- * opens it. Moving between tabs within Avatar Items is excluded: that is how the item-type view is
- * navigated after the toolbar toggle opts out, and rewriting it would make the opt-out impossible.
- */
-export function shouldOpenTaxonomyView({
-  isTaxonomyEnabled,
-  isChangingSection,
-  nextAssetType,
-}: {
-  isTaxonomyEnabled: boolean;
-  isChangingSection: boolean;
-  nextAssetType: Asset;
-}): boolean {
-  return isTaxonomyEnabled && isChangingSection && isTaxonomyEligibleAssetTab(nextAssetType);
 }

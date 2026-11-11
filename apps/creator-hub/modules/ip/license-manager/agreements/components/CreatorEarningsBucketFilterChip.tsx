@@ -6,7 +6,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import {
   getCreatorEarningsBucketLabel,
   getCreatorEarningsLabel,
-} from './creatorEarningsBucketPresentation';
+} from '../utils/creatorEarningsBucketPresentation';
 
 const OPTIONS = [
   undefined,

@@ -28,7 +28,6 @@ const getEnabledChartConfiguratorMetrics = ({
       ? [
           RAQIV2Metric.ClientCrashCountMigration,
           RAQIV2Metric.ClientCrashRate15mMigration,
-          RAQIV2Metric.OomUnexpectedExitsMigration,
           RAQIV2UIMetric.SessionDurationSecondsMigration,
         ]
       : []),

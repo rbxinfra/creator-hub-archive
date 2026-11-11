@@ -19,6 +19,7 @@ import useFinanceAnalyticsChartFormatters, {
   makeFinanceAnalyticsEstimatedZones,
   makeFinanceAnalyticsSummarySpecs,
   useFinanceAnalyticsSummaryLabels,
+  useFinanceAnalyticsZoneLegendItemFormatter,
 } from '../../hooks/useFinanceAnalyticsChartFormatters';
 import type { FinanceAnalyticsData } from '../../types/financeAnalytics';
 
@@ -43,6 +44,7 @@ const BalanceOverTimeChart: FC<BalanceOverTimeChartProps> = ({
   const summaryLabels = useFinanceAnalyticsSummaryLabels();
   const { tooltipFormatters, xAxisFormatter, xAxisType, yAxisConfig } =
     useFinanceAnalyticsChartFormatters(locale, formatCurrency, data?.periods, data?.granularity);
+  const zoneLegendItemFormatter = useFinanceAnalyticsZoneLegendItemFormatter();
   const seriesName = translate('Label.ClosingBalance');
   const lastBalanceLabel = translate(
     includesToday ? 'Summary.CurrentBalance' : 'Summary.EndingBalance',
@@ -89,6 +91,8 @@ const BalanceOverTimeChart: FC<BalanceOverTimeChartProps> = ({
           xAxisFormatter={xAxisFormatter}
           xAxisType={xAxisType}
           yAxisConfigs={yAxisConfigs}
+          zoneLegendItemFormatter={zoneLegendItemFormatter}
+          legendAlign='left'
           chartStyleMode={ChartStyleMode.Normal}
           height={CHART_HEIGHT_PX}
         />

@@ -6,12 +6,12 @@ import {
   resolveSalesAvenueProductForDisplay,
   SalesAvenueProductType,
 } from '@modules/licenses/utils/salesAvenue';
-import { getCollectibleMatchPresentation } from '../components/collectibleMatchPresentation';
 import {
   parseRegisteredRevenueTargetNotes,
   type RegisteredRevenueTargetDisplayType,
   type RegisteredRevenueTargetReference,
 } from '../utils/agreementActivity';
+import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
 import useCollectibleMatchItemDetails from './useCollectibleMatchItemDetails';
 
 const REGISTERED_REVENUE_TARGET_DETAILS_QUERY_KEY = 'registeredRevenueTargetActivityDetails';

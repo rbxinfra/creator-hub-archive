@@ -9,10 +9,11 @@ const useMarketplaceAgreementAssetCount = ({
   hydratedCount,
   licenseType,
 }: UseMarketplaceAgreementAssetCountParams) => {
-  const isMarketplaceSale = licenseType === LicenseType.MarketplaceSale;
+  const countsAssets =
+    licenseType === LicenseType.MarketplaceSale || licenseType === LicenseType.InternalLicense;
 
   return {
-    assetCount: isMarketplaceSale ? (hydratedCount ?? undefined) : undefined,
+    assetCount: countsAssets ? (hydratedCount ?? undefined) : undefined,
     isError: false,
     isPending: false,
   };

@@ -31,6 +31,9 @@ import {
   isExperimentStoppable,
 } from '../../utils/experimentProperties';
 import useExperiment from '../hooks/useExperiment';
+import useExperimentSignificance, {
+  resolveIsExperimentStatsSig,
+} from '../hooks/useExperimentSignificance';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
 import usePreviewRollout from '../hooks/usePreviewRollout';
 
@@ -63,6 +66,7 @@ const ExperimentRolloutDialog = ({
   const locale = useLocale();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { experiment } = useExperiment({ experimentId });
+  const significance = useExperimentSignificance(experiment);
   const { experimentVariantsResults } = useExperimentVariantsResults({ experimentId });
 
   const validateConditionName = useConfigConditionNameValidator();
@@ -149,10 +153,15 @@ const ExperimentRolloutDialog = ({
       };
     }
 
-    return isExperimentStatsSig({
-      experiment,
-      experimentVariantsResults,
-    })
+    // No warning while CAaaS answers, so it doesn't show and then disappear.
+    if (significance === 'pending') {
+      return null;
+    }
+
+    return resolveIsExperimentStatsSig(
+      significance,
+      isExperimentStatsSig({ experiment, experimentVariantsResults }),
+    )
       ? null
       : {
           title: tPendingTranslation(
@@ -181,7 +190,7 @@ const ExperimentRolloutDialog = ({
             ),
           ),
         };
-  }, [experiment, experimentVariantsResults, locale, tPendingTranslation]);
+  }, [experiment, experimentVariantsResults, locale, significance, tPendingTranslation]);
 
   const handlePreviewClick = useCallback(() => {
     setStep(DialogStep.Preview);

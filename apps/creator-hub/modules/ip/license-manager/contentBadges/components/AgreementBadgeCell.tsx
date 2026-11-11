@@ -2,7 +2,7 @@ import type { FunctionComponent } from 'react';
 import { useMemo } from 'react';
 import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
 import { Locale, useLocalization } from '@rbx/intl';
-import { canBadgeAgreement, getAgreementBadgeCounts } from '../contentBadges';
+import { getAgreementBadgeCounts, listsAgreementBadges } from '../contentBadges';
 import { useContentBadgeCopy } from '../hooks/useContentBadgeCopy';
 
 interface AgreementBadgeCellProps {
@@ -23,7 +23,9 @@ const AgreementBadgeCell: FunctionComponent<AgreementBadgeCellProps> = ({ agreem
     () => new Intl.ListFormat(resolvedLocale, { style: 'narrow', type: 'conjunction' }),
     [resolvedLocale],
   );
-  const badgeCounts = canBadgeAgreement(agreement.status) ? getAgreementBadgeCounts(agreement) : [];
+  const badgeCounts = listsAgreementBadges(agreement.status)
+    ? getAgreementBadgeCounts(agreement)
+    : [];
 
   if (!badgeCounts) {
     return null;

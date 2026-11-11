@@ -1,19 +1,7 @@
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
-import type { ComputedMetric } from '../../../types/ComputedMetric';
 import type { AnalyticsComponentConfig } from '../../../types/RAQIV2PageConfig';
-import getStableKey from '../../../utils/getStableKey';
+import { getComputedMetricQueryFingerprint } from '../../../utils/getAnalyticsChartIdentity';
 import getUniqueKeyForAnalyticsComponent from '../../../utils/getUniqueKeyForAnalyticsComponent';
-
-/**
- * Fingerprint the query-relevant computed-metric payload so renaming a formula
- * does not remount the chart, but formula/source edits do.
- */
-const getComputedMetricQueryFingerprint = (computedMetric: ComputedMetric): string =>
-  getStableKey({
-    sources: computedMetric.sources,
-    formula: computedMetric.formula,
-    l7Smoothing: computedMetric.l7Smoothing ?? false,
-  });
 
 const getReactKey =
   /**
@@ -35,6 +23,7 @@ const getReactKey =
     if (
       typeof config === 'object' &&
       config.type === AnalyticsComponentType.Chart &&
+      config.chartKey &&
       config.computedMetric
     ) {
       return `${uniqueKey}:${getComputedMetricQueryFingerprint(config.computedMetric)}`;

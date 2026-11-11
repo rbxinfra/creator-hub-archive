@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import type { AgreementStatus, BadgeContentType } from '@rbx/client-content-licensing-api/v1';
-import { canBadgeAgreement, getContentBadges } from '../contentBadges';
+import { getContentBadges, listsAgreementBadges } from '../contentBadges';
 import { useGetContentBadgesByAgreement } from '../hooks/useGetContentBadgesByAgreement';
 import ContentThumbnailBadge from './ContentThumbnailBadge';
 
@@ -21,10 +21,10 @@ const ContentBadgeOverlay: FunctionComponent<ContentBadgeOverlayProps> = ({
   contentType,
   contentId,
 }) => {
-  const isBadgeable = canBadgeAgreement(agreementStatus);
-  const badgesQuery = useGetContentBadgesByAgreement({ agreementId, enabled: isBadgeable });
+  const showsBadges = listsAgreementBadges(agreementStatus);
+  const badgesQuery = useGetContentBadgesByAgreement({ agreementId, enabled: showsBadges });
 
-  if (!isBadgeable || !badgesQuery.isSuccess) {
+  if (!showsBadges || !badgesQuery.isSuccess) {
     return null;
   }
 

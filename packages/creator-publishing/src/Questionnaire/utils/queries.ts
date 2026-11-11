@@ -20,6 +20,7 @@ import type {
 } from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient, {
   experienceQuestionnaireV2Client,
+  type GetQuestionnairePublishStatusListResponse,
   type PreviewSubmissionsResponse,
   type SubmitResponseResponse,
   type SubmitResponseResponseV2,
@@ -63,8 +64,9 @@ const retry = (failureCount: number, error: Error) => {
 // Do not pin `staleTime` here. It would not remove a loading state — the page gates on `isPending`,
 // which is false once anything is cached — it would only let one user's answer outlive them in the
 // module-scoped cache.
-export const useQuestionnaireStatus = () => {
+export const useQuestionnaireStatus = ({ enabled = true }: { enabled?: boolean } = {}) => {
   return useQuery({
+    enabled,
     queryKey: ['experienceQuestionnaire', 'getQuestionnaireStatus'],
     queryFn: () => experienceQuestionnaireClient.getQuestionnaireStatus(),
     retry,
@@ -267,6 +269,22 @@ export const useAdditionalQuestionnaire = (
     queryFn: typeof questionnaireId === 'undefined' ? skipToken : () => queryFn(questionnaireId),
     retry,
   });
+};
+
+/** The viewer's current Roblox questionnaire id; null before their first IARC submission. */
+export const fetchAdditionalQuestionnaireId = async (universeId: number) => {
+  try {
+    const response = await experienceQuestionnaireV2Client.getAdditionalQuestionnaire(
+      universeId,
+      null,
+    );
+    return response.questionnaire?.id ?? null;
+  } catch (error) {
+    if (getResponseFromError(error)?.status === 409) {
+      return null;
+    }
+    throw error;
+  }
 };
 
 export const getAdditionalQuestionnaireAnswersQueryKeyPrefix = () =>
@@ -487,8 +505,54 @@ export const getQuestionnairePublishStatusListQueryOptions = (universeId: number
   retry,
 });
 
+export const PUBLISH_STATUS_POLL_INTERVAL_MS = 10_000;
+export const PUBLISH_STATUS_SLOW_POLL_INTERVAL_MS = 60_000;
+/** Pending for less than this polls every `PUBLISH_STATUS_POLL_INTERVAL_MS`. */
+export const PUBLISH_STATUS_FAST_POLL_WINDOW_MS = 2 * 60_000;
+/** Pending for longer than this stops polling; a reload fetches again. */
+export const PUBLISH_STATUS_POLL_WINDOW_MS = 30 * 60_000;
+
+/** Whether the universe's latest questionnaire publish is still waiting to be assigned. */
+export const isLatestPublishPending = (data?: GetQuestionnairePublishStatusListResponse | null) =>
+  data?.statuses?.[0]?.externalState?.toLowerCase() === 'pending';
+
+const parseUtcMs = (value?: Date | string | null) => {
+  const ms = value ? new Date(value).getTime() : Number.NaN;
+  return Number.isNaN(ms) ? undefined : ms;
+};
+
+/**
+ * How often to poll the publish status list, from how long the latest publish has been pending,
+ * so remounts don't restart the schedule. `false` when it isn't pending or has waited too long.
+ */
+export const getPublishStatusPollInterval = (
+  data?: GetQuestionnairePublishStatusListResponse | null,
+  now = Date.now(),
+): number | false => {
+  if (!isLatestPublishPending(data)) {
+    return false;
+  }
+  const latest = data?.statuses?.[0];
+  const pendingSinceMs = parseUtcMs(latest?.updatedUtc) ?? parseUtcMs(latest?.createdUtc);
+  if (pendingSinceMs === undefined) {
+    return PUBLISH_STATUS_SLOW_POLL_INTERVAL_MS;
+  }
+  const pendingForMs = now - pendingSinceMs;
+  if (pendingForMs < PUBLISH_STATUS_FAST_POLL_WINDOW_MS) {
+    return PUBLISH_STATUS_POLL_INTERVAL_MS;
+  }
+  if (pendingForMs <= PUBLISH_STATUS_POLL_WINDOW_MS) {
+    return PUBLISH_STATUS_SLOW_POLL_INTERVAL_MS;
+  }
+  return false;
+};
+
+/** Polls while the latest publish is pending, so its outcome shows without a reload. */
 export const useQuestionnairePublishStatusList = (universeId: number) => {
-  return useQuery(getQuestionnairePublishStatusListQueryOptions(universeId));
+  return useQuery({
+    ...getQuestionnairePublishStatusListQueryOptions(universeId),
+    refetchInterval: (query) => getPublishStatusPollInterval(query.state.data),
+  });
 };
 
 export const getMetadataStatusQueryKey = (universeId: number) =>
@@ -501,8 +565,11 @@ export const getMetadataStatusQueryOptions = (universeId: number) =>
     retry,
   });
 
-export const useMetadataStatus = (universeId: number) => {
-  return useQuery(getMetadataStatusQueryOptions(universeId));
+export const useMetadataStatus = (
+  universeId: number,
+  { enabled = true }: { enabled?: boolean } = {},
+) => {
+  return useQuery({ ...getMetadataStatusQueryOptions(universeId), enabled });
 };
 
 const formatActivityTitle = (type: string | undefined): string => {

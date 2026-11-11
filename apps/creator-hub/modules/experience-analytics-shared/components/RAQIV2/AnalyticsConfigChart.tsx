@@ -18,7 +18,6 @@ import {
 } from '../../constants/RAQIV2PredefinedChartConfig';
 import type RAQIV2PredefinedChartKey from '../../constants/RAQIV2PredefinedChartKey';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
-import useRAQIV2PredefinedWarnings from '../../hooks/useRAQIV2PredefinedWarnings';
 import { isComputedMetric, type MetricLike } from '../../types/ComputedMetric';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
 import type RAQIV2ChartContext from '../../types/RAQIV2ChartContext';
@@ -133,8 +132,6 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
     });
   }
 
-  const chartWarnings = useRAQIV2PredefinedWarnings(chartSpecs);
-
   const multiMetricSpec = useMemo(() => {
     const metricSpecs = metricConfigs.map(({ metric }, index) => ({
       metric,
@@ -170,7 +167,6 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
 
     const commonProps = {
       chartKeyOrConfig,
-      chartWarnings,
       summarySpec: effectiveSummarySpec,
       comparison: effectiveComparison,
       ...predefinedProps,
@@ -201,7 +197,6 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
     };
   }, [
     chartKeyOrConfig,
-    chartWarnings,
     effectiveSummarySpec,
     effectiveComparison,
     predefinedOverlays,

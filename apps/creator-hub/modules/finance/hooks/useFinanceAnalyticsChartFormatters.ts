@@ -7,7 +7,9 @@ import {
   type SingleChartCardContainerProps,
 } from '@rbx/analytics-ui';
 import type { Locale } from '@rbx/intl';
-import { useTranslationWithNamespace } from '@rbx/intl';
+import { useTranslation, useTranslationWithNamespace } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type {
   FinanceAnalyticsDailyPoint,
@@ -120,6 +122,30 @@ export const makeFinanceAnalyticsEstimatedZones = (
   // `ColumnChart` styles the columns and total line in the zone as projected.
   const estimated = points?.find(({ isEstimated }) => isEstimated);
   return estimated && [{ start: estimated.timestamp, end: null, type: SeriesDataTypes.Projection }];
+};
+
+/** Labels the estimated zone's legend items as "Validated" and "Unvalidated". */
+export const useFinanceAnalyticsZoneLegendItemFormatter = () => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  return useCallback(
+    (type: SeriesDataTypes) => {
+      if (type === SeriesDataTypes.Normal) {
+        return tPendingTranslation(
+          'Validated',
+          'Legend label for wallet analytics values that are final',
+          translationKey('Label.WalletValidated', TranslationNamespace.Wallet),
+        );
+      }
+      return type === SeriesDataTypes.Projection
+        ? tPendingTranslation(
+            'Unvalidated',
+            'Legend label for wallet analytics values that are still estimates',
+            translationKey('Label.WalletUnvalidated', TranslationNamespace.Wallet),
+          )
+        : '';
+    },
+    [tPendingTranslation],
+  );
 };
 
 export const useFinanceAnalyticsSummaryLabels = () => {

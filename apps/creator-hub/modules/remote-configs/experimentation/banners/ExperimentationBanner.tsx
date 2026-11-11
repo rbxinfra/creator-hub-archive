@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
+import { Banner, Link as FoundationLink, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Alert, AlertTitle, Button, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -66,7 +67,7 @@ const ExperimentationBanner = ({ banner, context }: ExperimentationBannerProps) 
   );
 
   const title = definition.title?.(copyArgs);
-  const description = definition.description(copyArgs);
+  const description = definition.description?.(copyArgs);
 
   const makeDecisionButton =
     banner.actions.includes('makeDecision') && context.experimentId ? (
@@ -83,23 +84,44 @@ const ExperimentationBanner = ({ banner, context }: ExperimentationBannerProps) 
       />
     ) : undefined;
 
-  const learnMoreButton =
-    learnMoreUrl && !definition.isLearnMoreInline ? (
-      <Link href={learnMoreUrl} target='_blank'>
-        <Button variant='contained' color='secondary'>
-          {translate(
-            translationKey(
-              'Label.LearnMore',
-              TranslationNamespace.UniverseConfigAndExperimentation,
-            ),
-          )}
-        </Button>
-      </Link>
-    ) : undefined;
+  const learnMoreLabel = translate(
+    translationKey('Label.LearnMore', TranslationNamespace.UniverseConfigAndExperimentation),
+  );
+  const hasLearnMoreAction = !!learnMoreUrl && !definition.isLearnMoreInline;
+
+  const { appearance } = definition;
+  if (appearance.component === 'banner') {
+    return (
+      <Banner
+        className='width-full'
+        aria-live='polite'
+        density={appearance.density}
+        title={title}
+        description={description}
+        leading={<Icon name={appearance.icon} />}
+        trailing={makeDecisionButton}
+        actions={
+          hasLearnMoreAction ? (
+            <FoundationLink href={learnMoreUrl} target='_blank' rel='noopener noreferrer'>
+              {learnMoreLabel}
+            </FoundationLink>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  const learnMoreButton = hasLearnMoreAction ? (
+    <Link href={learnMoreUrl} target='_blank'>
+      <Button variant='contained' color='secondary'>
+        {learnMoreLabel}
+      </Button>
+    </Link>
+  ) : undefined;
 
   return (
     <Alert
-      variant={definition.appearance.variant}
+      variant={appearance.variant}
       severity={definition.severity}
       className='width-full'
       action={

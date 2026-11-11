@@ -30,6 +30,9 @@ export interface EntryListProps<TEntry extends BaseEntryBriefInfo> {
   getPrimaryText: (entry: TEntry) => string;
   // Optional leading content rendered before the primary text (e.g. an image thumbnail avatar).
   renderItemStart?: (entry: TEntry) => ReactNode;
+  // Lets the primary text be selected and copied (e.g. image asset ids). The row is a button, which
+  // disables text selection by default.
+  isPrimaryTextSelectable?: boolean;
   // A value the caller derives from its sort/filter selection. When it changes, the list
   // resets to page 1. Keyed off the selection rather than `entries` identity so unrelated
   // re-renders (row selection, background data refreshes) don't snap back to page 1.
@@ -43,11 +46,13 @@ const EntryList = <TEntry extends BaseEntryBriefInfo>({
   onSelect,
   getPrimaryText,
   renderItemStart,
+  isPrimaryTextSelectable = false,
   resetPageKey,
 }: EntryListProps<TEntry>): ReactElement => {
   const { translateWithNamespace } = useTranslation();
   const {
     classes: { buttonListItem, list, text, shimmerText },
+    cx,
   } = useEntryListStyle();
   const currentRef = useRef<HTMLDivElement>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -91,7 +96,11 @@ const EntryList = <TEntry extends BaseEntryBriefInfo>({
               onClick={() => onSelect(entry.identifier)}>
               {renderItemStart?.(entry)}
               <ListItemText>
-                <Typography className={isUpdating ? shimmerText : text} variant='largeLabel2'>
+                <Typography
+                  className={cx(isUpdating ? shimmerText : text, {
+                    'select-text': isPrimaryTextSelectable,
+                  })}
+                  variant='largeLabel2'>
                   {getPrimaryText(entry)}
                 </Typography>
               </ListItemText>

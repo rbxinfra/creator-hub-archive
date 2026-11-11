@@ -1,9 +1,9 @@
 __turbopack_context__.v({
-  "cardFrame": "TableColumnDragGhost-module__H7PVeG__cardFrame",
-  "columnFrame": "TableColumnDragGhost-module__H7PVeG__columnFrame",
-  "columnHandle": "TableColumnDragGhost-module__H7PVeG__columnHandle",
-  "content": "TableColumnDragGhost-module__H7PVeG__content",
-  "frame": "TableColumnDragGhost-module__H7PVeG__frame",
-  "linkedGhost": "TableColumnDragGhost-module__H7PVeG__linkedGhost",
-  "overlayHost": "TableColumnDragGhost-module__H7PVeG__overlayHost",
+  "cardFrame": "H7PVeG_cardFrame",
+  "columnFrame": "H7PVeG_columnFrame",
+  "columnHandle": "H7PVeG_columnHandle",
+  "content": "H7PVeG_content",
+  "frame": "H7PVeG_frame",
+  "linkedGhost": "H7PVeG_linkedGhost",
+  "overlayHost": "H7PVeG_overlayHost",
 });

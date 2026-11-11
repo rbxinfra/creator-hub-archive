@@ -20,6 +20,7 @@ import AudienceReachV3Container from '@modules/audience-reach/v3/components/Audi
 import AudienceReachNoticesView from '@modules/audience-reach/v3/components/AudienceReachV3Notices';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import CreatorHubPublishingQuestionnaire from '@modules/creations/publishing/components/CreatorHubPublishingQuestionnaire';
+import usePublishingQuestionnaireV2Gate from '@modules/creations/publishing/hooks/usePublishingQuestionnaireV2Gate';
 import showPublishingNotification from '@modules/creations/publishing/utils/showPublishingNotification';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
@@ -65,9 +66,6 @@ class PublishingAccessBoundary extends Component<
     return this.props.children;
   }
 }
-const renderQuestionnaire: TPublishingQuestionnaireRenderer = (props) => (
-  <CreatorHubPublishingQuestionnaire {...props} />
-);
 // Its own boundary keeps a checklist failure from replacing the publishing view.
 const renderAudienceReach: TPublishingAudienceReachRenderer = (props) => ({
   notices: (
@@ -98,6 +96,18 @@ const PublishingPage: NextLayoutPage = () => {
     isGroupEarlyTestersEnabled &&
     isEarlyTestersFlagReady &&
     isEarlyTestersEnabled;
+  // Runs with the page, so the flags have usually settled before the dialog opens.
+  const { isFetched, shouldUseV2, enableProposedIarcQuestionnaire } =
+    usePublishingQuestionnaireV2Gate();
+  const renderQuestionnaire = useCallback<TPublishingQuestionnaireRenderer>(
+    (props) => (
+      <CreatorHubPublishingQuestionnaire
+        {...props}
+        questionnaireVersion={{ isFetched, shouldUseV2, enableProposedIarcQuestionnaire }}
+      />
+    ),
+    [enableProposedIarcQuestionnaire, isFetched, shouldUseV2],
+  );
   const universeId =
     typeof router.query.id === 'string' && /^\d+$/.test(router.query.id)
       ? Number(router.query.id)

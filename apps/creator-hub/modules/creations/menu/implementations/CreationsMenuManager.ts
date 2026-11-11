@@ -7,7 +7,6 @@ import {
   itemFullNameKeys,
   assetTypeToItemType,
 } from '@modules/miscellaneous/common';
-import { AvatarMenuMap } from '../../avatarItem/constants/avatarItemConstants';
 import MenuItems, {
   allowedAssetTypesForDirectArchiving,
   allowedAssetTypesForArchiving,
@@ -185,18 +184,7 @@ const creationsMenuManager: MenuManager = {
   isAssetTypeDirectlyArchivable(type: Asset): boolean {
     return allowedAssetTypesForDirectArchiving.has(type);
   },
-  isAssetTypeArchivable(type: Asset, filterIndex?: number): boolean {
-    if (filterIndex !== undefined && AvatarMenuMap[type]) {
-      const menuOptions = AvatarMenuMap[type];
-      const selectedOption = menuOptions[filterIndex];
-      const selectedAssetType = selectedOption?.assetType;
-
-      // All bundle types are archivable
-      return (
-        selectedOption?.bundleType !== undefined ||
-        (selectedAssetType !== undefined && allowedAssetTypesForArchiving.has(selectedAssetType))
-      );
-    }
+  isAssetTypeArchivable(type: Asset): boolean {
     return allowedAssetTypesForArchiving.has(type);
   },
   isAssetTypeSortable(type: Asset): boolean {

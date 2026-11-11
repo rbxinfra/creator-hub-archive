@@ -32,12 +32,14 @@ interface QuestionnaireContentHeaderProps {
   titleSize?: QuestionnaireContentHeaderTitleSize;
   descriptionGap?: QuestionnaireContentHeaderDescriptionGap;
   description?: ReactNode;
+  isTitleOnly?: boolean;
 }
 
 const QuestionnaireContentHeader: FunctionComponent<QuestionnaireContentHeaderProps> = ({
   titleSize = QuestionnaireContentHeaderTitleSize.TitleLarge,
   descriptionGap = QuestionnaireContentHeaderDescriptionGap.XSmall,
   description,
+  isTitleOnly = false,
 }) => {
   const { translate } = useTranslation();
 
@@ -46,9 +48,11 @@ const QuestionnaireContentHeader: FunctionComponent<QuestionnaireContentHeaderPr
       <span className={`${headerTitleClassNames[titleSize]} content-emphasis`}>
         {translate('Heading.ContentQuestionnaire')}
       </span>
-      <span className='text-body-medium content-default'>
-        {description ?? translate('Description.ContentQuestionnaire')}
-      </span>
+      {!isTitleOnly && (
+        <span className='text-body-medium content-default'>
+          {description ?? translate('Description.ContentQuestionnaire')}
+        </span>
+      )}
     </div>
   );
 };

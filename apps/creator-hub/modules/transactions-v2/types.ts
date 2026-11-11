@@ -18,8 +18,14 @@ export type TransactionSourceKind =
   | 'beneficiary'
   | 'unknown';
 export type TransactionSourceFilter = 'all' | 'users' | 'groups' | 'roblox';
-export type PayoutStatusFilter = 'all' | 'paidToWallet' | 'unpaid';
 export type TransactionSortOrder = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
+
+export const TRANSACTION_SORT_ORDERS: readonly TransactionSortOrder[] = [
+  'date_desc',
+  'date_asc',
+  'amount_desc',
+  'amount_asc',
+];
 
 export interface TransactionDateRange {
   start: Date | null;
@@ -58,11 +64,9 @@ export interface TransactionLocation {
   rootPlaceId?: string;
 }
 
-export interface WalletPayout {
-  status: 'paid' | 'processing';
-  transactionId: string;
-  paidAt?: string;
-}
+export type WalletPayout =
+  | { status: 'paid'; transactionId: string; paidAt?: string }
+  | { status: 'processing'; transactionId?: undefined; paidAt?: undefined };
 
 export interface FiatAmountBreakdown {
   grossMagnitude: string;
@@ -137,16 +141,12 @@ export interface AmountRange {
  */
 export interface WalletFilterState {
   transactionIds: string[];
-  payoutStatus: PayoutStatusFilter;
-  /** Wallet transaction IDs entered under the Robux "Paid" payout option. */
-  payoutWalletTransactionIds: string[];
   source: TransactionSourceFilter;
   sourceIds: string[];
   amountRangeKeys: string[];
   fiatStatuses: FiatTransactionStatus[];
   virtualStatuses: VirtualTransactionStatus[];
   fiatMovementTypes: FiatMovementType[];
-  earningsSources: EarningsSource[];
   virtualTransactionTypes: VirtualTransactionType[];
   /** Robux "Refunds" type. Transaction history has no refund type to query yet. */
   virtualRefunds: boolean;
@@ -156,15 +156,12 @@ export type TransactionTypeFlag = 'virtualRefunds';
 
 export const EMPTY_WALLET_FILTER_STATE: WalletFilterState = {
   transactionIds: [],
-  payoutStatus: 'all',
-  payoutWalletTransactionIds: [],
   source: 'all',
   sourceIds: [],
   amountRangeKeys: [],
   fiatStatuses: [],
   virtualStatuses: [],
   fiatMovementTypes: [],
-  earningsSources: [],
   virtualTransactionTypes: [],
   virtualRefunds: false,
 };

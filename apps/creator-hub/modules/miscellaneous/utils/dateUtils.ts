@@ -9,6 +9,15 @@ export const formatDate = (date: string | Date, locale: Locale): string => {
   });
 };
 
+/** Like `formatDate`, but the UTC calendar day rather than the viewer's. */
+export const formatUtcDate = (date: string | Date, locale: Locale): string => {
+  const parsedDate: Date = typeof date === 'string' ? new Date(date) : date;
+  return dateTimeFormatter(locale).getCustomDateTime(parsedDate, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
+};
+
 export const formatTime = (date: string | Date, locale: Locale): string => {
   const parsedDate: Date = typeof date === 'string' ? new Date(date) : date;
   return dateTimeFormatter(locale).getCustomDateTime(parsedDate, {

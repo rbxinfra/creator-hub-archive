@@ -1,5 +1,5 @@
 __turbopack_context__.v({
-  "applyButton": "InspireCafe-module__1Cv-eq__applyButton",
-  "locationCard": "InspireCafe-module__1Cv-eq__locationCard",
-  "tileGrid": "InspireCafe-module__1Cv-eq__tileGrid",
+  "applyButton": "_1Cv-eq_applyButton",
+  "locationCard": "_1Cv-eq_locationCard",
+  "tileGrid": "_1Cv-eq_tileGrid",
 });

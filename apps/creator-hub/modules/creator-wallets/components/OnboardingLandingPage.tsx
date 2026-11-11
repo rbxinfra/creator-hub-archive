@@ -48,6 +48,8 @@ export interface OnboardingLandingPageProps {
   primaryActionHref?: string;
   /** Describes the creator's existing wallet instead of inviting them to apply. */
   hasWallet?: boolean;
+  /** Shows a Group Wallet coming soon hero instead of inviting the creator to apply. */
+  isGroupWallet?: boolean;
   /** Tells the creator their application was rejected and links them to support. */
   isRejected?: boolean;
   /** Shows the in-progress banner, whose Continue resumes through `onStart`. */
@@ -101,7 +103,7 @@ interface CallToActionPanelProps {
   orbClassName: string;
   headingLevel: 'h1' | 'h2';
   heading: ReactNode;
-  body: string;
+  body?: string;
   primaryActionLabel: string;
   primaryActionDisabled: boolean;
   primaryActionLoading: boolean;
@@ -132,7 +134,7 @@ const CallToActionPanel = ({
         <HeadingTag className={`text-heading-large margin-none ${styles.displayHeading}`}>
           {heading}
         </HeadingTag>
-        <p className='text-body-large margin-none'>{body}</p>
+        {body !== undefined && <p className='text-body-large margin-none'>{body}</p>}
       </div>
       <div className='flex flex-col gap-small width-[280px] max-width-full'>
         {primaryActionHref === undefined ? (
@@ -172,6 +174,7 @@ const OnboardingLandingPage = ({
   onReload,
   primaryActionHref,
   hasWallet = false,
+  isGroupWallet = false,
   isRejected = false,
   hasApplicationInProgress = false,
   hasSavedDraft = false,
@@ -198,6 +201,11 @@ const OnboardingLandingPage = ({
         'Roblox Wallet',
         'Roblox Wallet product name in the onboarding landing heading.',
         translationKey('Label.RobloxWalletName', TranslationNamespace.Wallet),
+      ),
+      groupWalletTitle: tPendingTranslation(
+        'Group Wallet coming soon',
+        'Heading on the Roblox Wallet landing page when viewing as a group, which cannot open a wallet yet.',
+        translationKey('Heading.GroupWalletComingSoon', TranslationNamespace.Wallet),
       ),
       heroBody: tPendingTranslation(
         'Apply today with $0 fee',
@@ -594,13 +602,17 @@ const OnboardingLandingPage = ({
         orbClassName={styles.heroOrb}
         headingLevel='h1'
         heading={
-          <>
-            <span>{copy.heroTitlePrefix}</span>
-            <br />
-            <span>{copy.walletName}</span>
-          </>
+          isGroupWallet ? (
+            copy.groupWalletTitle
+          ) : (
+            <>
+              <span>{copy.heroTitlePrefix}</span>
+              <br />
+              <span>{copy.walletName}</span>
+            </>
+          )
         }
-        body={callToActionBody}
+        body={isGroupWallet ? undefined : callToActionBody}
         primaryActionLabel={primaryActionLabel}
         primaryActionDisabled={primaryActionDisabled}
         primaryActionLoading={primaryActionLoading}
@@ -703,20 +715,22 @@ const OnboardingLandingPage = ({
         </section>
       </div>
 
-      <CallToActionPanel
-        className={styles.bottomCtaPanel}
-        orbClassName={styles.bottomCtaOrb}
-        headingLevel='h2'
-        heading={copy.finalCtaTitle}
-        body={callToActionBody}
-        primaryActionLabel={primaryActionLabel}
-        primaryActionDisabled={primaryActionDisabled}
-        primaryActionLoading={primaryActionLoading}
-        primaryActionVariant={primaryActionVariant}
-        primaryActionHref={primaryActionHref}
-        onPrimaryAction={handleSetUp}
-        announcementLabel={copy.viewAnnouncement}
-      />
+      {!isGroupWallet && (
+        <CallToActionPanel
+          className={styles.bottomCtaPanel}
+          orbClassName={styles.bottomCtaOrb}
+          headingLevel='h2'
+          heading={copy.finalCtaTitle}
+          body={callToActionBody}
+          primaryActionLabel={primaryActionLabel}
+          primaryActionDisabled={primaryActionDisabled}
+          primaryActionLoading={primaryActionLoading}
+          primaryActionVariant={primaryActionVariant}
+          primaryActionHref={primaryActionHref}
+          onPrimaryAction={handleSetUp}
+          announcementLabel={copy.viewAnnouncement}
+        />
+      )}
       <MinorParentSetupDialog
         open={isMinorDialogOpen}
         onOpenChange={setIsMinorDialogOpen}

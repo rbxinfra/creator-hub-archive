@@ -33,14 +33,14 @@ import {
   useLicenseManagerLoggerLogOnce,
 } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
-import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
 import {
   getCreatorEarningsBucketLabel,
   getCreatorEarningsLabel,
-} from './creatorEarningsBucketPresentation';
-import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
+} from '../utils/creatorEarningsBucketPresentation';
+import getCollectibleItemTypeLabel from '../utils/getCollectibleItemTypeLabel';
+import { canViewAgreement } from '../utils/matchPanelAgreementStatus';
 import IgnoreMatchPanelContent from './IgnoreMatchPanelContent';
-import { canViewAgreement } from './matchPanelAgreementStatus';
 import MatchPanelLayout from './MatchPanelLayout';
 import type {
   MatchDetailsPanelNavigation,
@@ -381,7 +381,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
 
   const footerButtons = (
     <>
-      {primaryCta}
+      <span className='[display:contents]'>{primaryCta}</span>
       {candidate.id && (
         <Button
           asChild

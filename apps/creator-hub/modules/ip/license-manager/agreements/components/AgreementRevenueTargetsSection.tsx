@@ -3,20 +3,21 @@ import { useEffect, useMemo } from 'react';
 import { AgreementStatus, RevenueTargetType } from '@rbx/client-content-licensing-api/v1';
 import { LicenseManagerImpressionEvent, useLicenseManagerLoggerLogOnce } from '../../utils/logger';
 import { useGetRevenueTargetsByAgreement } from '../hooks/useGetRevenueTargetsByAgreement';
-import type { RenderCollectibleTileOverlay } from './CollectibleRevenueTargetGrid';
-import InGameAgreementRevenueTargetsContent from './InGameAgreementRevenueTargetsContent';
-import MarketplaceAgreementRevenueTargetsContent from './MarketplaceAgreementRevenueTargetsContent';
 import {
   getAgreementStatusAnalyticsValue,
   type AgreementRevenueTargetsAudience,
   type AgreementRevenueTargetsDisplayState,
   type AgreementRevenueTargetsFeature,
-} from './revenueTargetAnalytics';
+} from '../utils/revenueTargetAnalytics';
+import type { RenderCollectibleTileOverlay } from './CollectibleRevenueTargetGrid';
+import InGameAgreementRevenueTargetsContent from './InGameAgreementRevenueTargetsContent';
+import MarketplaceAgreementRevenueTargetsContent from './MarketplaceAgreementRevenueTargetsContent';
 
 interface AgreementRevenueTargetsSectionProps {
   agreementId?: string;
   agreementStatus?: AgreementStatus;
   audience: AgreementRevenueTargetsAudience;
+  isBadgeOnly?: boolean;
   marketplaceEmptyStateAudience?: 'creator' | 'iph';
   maxRevenueTargets?: number;
   renderCollectibleTileOverlay?: RenderCollectibleTileOverlay;
@@ -29,6 +30,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
   agreementId,
   agreementStatus,
   audience,
+  isBadgeOnly = false,
   marketplaceEmptyStateAudience,
   maxRevenueTargets,
   renderCollectibleTileOverlay,
@@ -156,6 +158,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
         analyticsContext={gridAnalyticsContext}
         audience={marketplaceEmptyStateAudience}
         displayState={displayState}
+        isBadgeOnly={isBadgeOnly}
         maxRevenueTargets={maxRevenueTargets}
         renderTileOverlay={renderCollectibleTileOverlay}
         revenueTargets={collectibles}

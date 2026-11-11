@@ -34,12 +34,12 @@ import useCollectibleMatchItemDetails, {
   type CollectibleMatchItemDetails,
 } from '../hooks/useCollectibleMatchItemDetails';
 import type { UseMatchesQueryResult } from '../hooks/useMatchesQuery';
-import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
 import {
   getCreatorEarningsBucketLabel,
   getCreatorEarningsLabel,
-} from './creatorEarningsBucketPresentation';
-import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
+} from '../utils/creatorEarningsBucketPresentation';
+import getCollectibleItemTypeLabel from '../utils/getCollectibleItemTypeLabel';
 import SortableMatchesHeader from './SortableMatchesHeader';
 
 export type CollectibleMatchCandidate = AgreementCandidateResponse &
@@ -203,7 +203,6 @@ const CollectibleMatchRowSkeleton = () => {
         </div>
       </TableCell>
       {Array.from({ length: COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT - 1 }, (_, index) => (
-        // eslint-disable-next-line react/no-array-index-key -- Static table skeleton cells have no identity.
         <TableCell key={index}>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>

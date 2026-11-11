@@ -65,6 +65,11 @@ export interface QuestionnaireHostContextValue {
   surface?: QuestionnaireSurface;
   /** Called when the embedded 320px guidance panel opens or closes, including on unmount. */
   onGuidancePanelOpenChange?: (isOpen: boolean) => void;
+  /**
+   * False where YouTube iframes can't play, e.g. Studio's WebView: the guidance panel then links
+   * each YouTube video's thumbnail to youtube.com. Unset embeds them.
+   */
+  canEmbedYouTube?: boolean;
 }
 
 const ignoreNotification: QuestionnaireNotificationHandler = () => undefined;
@@ -109,6 +114,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
   onNotify = DEFAULT_HOST_VALUE.onNotify,
   surface,
   onGuidancePanelOpenChange,
+  canEmbedYouTube,
 }) => {
   const value = useMemo<QuestionnaireHostContextValue>(
     () => ({
@@ -131,6 +137,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
         ...questionnaireStepper,
       },
       useStudioV2Layout,
+      canEmbedYouTube,
     }),
     [
       scrollContainerId,
@@ -143,6 +150,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       questionnaireTypography,
       questionnaireStepper,
       useStudioV2Layout,
+      canEmbedYouTube,
     ],
   );
 

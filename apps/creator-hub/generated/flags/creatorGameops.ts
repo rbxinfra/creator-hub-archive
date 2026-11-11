@@ -2,6 +2,11 @@ import { defineFlag } from '@rbx/flags';
 
 // oxlint-disable-next-line typescript-eslint/triple-slash-reference -- generated flags need registry augmentation in type-aware consumers
 /// <reference path='./registry.d.ts' />
+export const enablePlayerSupportAccountTranslationPreference = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enablePlayerSupportAccountTranslationPreference',
+    defaultValue: false,
+  });
 export const enablePlayerSupport = defineFlag({
     namespace: 'creator-gameops',
     name: 'enablePlayerSupport',

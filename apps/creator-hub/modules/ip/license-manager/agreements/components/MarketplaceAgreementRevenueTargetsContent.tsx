@@ -7,20 +7,22 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import CollectibleRevenueTargetGrid, {
-  type RenderCollectibleTileOverlay,
-} from './CollectibleRevenueTargetGrid';
 import type {
   AgreementRevenueTargetAnalyticsContext,
   AgreementRevenueTargetsAudience,
   AgreementRevenueTargetsDisplayState,
-} from './revenueTargetAnalytics';
+} from '../utils/revenueTargetAnalytics';
+import CollectibleRevenueTargetGrid, {
+  type RenderCollectibleTileOverlay,
+} from './CollectibleRevenueTargetGrid';
 
 interface MarketplaceAgreementRevenueTargetsContentProps {
   agreementStatus?: AgreementStatus;
   analyticsContext: AgreementRevenueTargetAnalyticsContext;
   audience: AgreementRevenueTargetsAudience;
   displayState: AgreementRevenueTargetsDisplayState;
+  /** Badge-only agreements cover one existing item, so the creator can't publish under them. */
+  isBadgeOnly?: boolean;
   maxRevenueTargets?: number;
   renderTileOverlay?: RenderCollectibleTileOverlay;
   revenueTargets: RevenueTargetResponse[];
@@ -35,6 +37,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
   analyticsContext,
   audience,
   displayState,
+  isBadgeOnly = false,
   maxRevenueTargets,
   renderTileOverlay,
   revenueTargets,
@@ -46,7 +49,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
   const renderSectionContent = (content: ReactNode) => (
     <section className='flex flex-col gap-medium'>
       <Typography variant='h6'>{translate('Label.AvatarItems')}</Typography>
-      {content}
+      <span className='[display:contents]'>{content}</span>
     </section>
   );
 
@@ -108,6 +111,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
     agreementStatus === AgreementStatus.Accepted ||
     agreementStatus === AgreementStatus.ConditionalOffer;
   const canCreatorPublishAvatarItems =
+    !isBadgeOnly &&
     audience === 'creator' &&
     (agreementStatus === AgreementStatus.Accepted || agreementStatus === AgreementStatus.Active);
   const canShowEmptyState =
@@ -165,8 +169,10 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
 
   const isClosedAgreement =
     agreementStatus === AgreementStatus.Cancelled || agreementStatus === AgreementStatus.Archived;
+  // Ending a badge-only agreement leaves its item on sale.
   const isInactiveAgreement =
-    agreementStatus === AgreementStatus.Expired || agreementStatus === AgreementStatus.Terminated;
+    !isBadgeOnly &&
+    (agreementStatus === AgreementStatus.Expired || agreementStatus === AgreementStatus.Terminated);
 
   return renderSectionContent(
     <>

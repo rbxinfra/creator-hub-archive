@@ -1,12 +1,25 @@
 import type { FC } from 'react';
-import AgreementEarningsOverview from '../../agreements/components/AgreementEarningsOverview';
+import AgreementEarningsOverview, {
+  type AgreementEarningsMode,
+} from '../../agreements/components/AgreementEarningsOverview';
 
 interface CreatorAgreementAnalyticsTabProps {
   agreementId: string;
+  mode?: AgreementEarningsMode;
+  universeId?: number;
 }
 
-const CreatorAgreementAnalyticsTab: FC<CreatorAgreementAnalyticsTabProps> = ({ agreementId }) => (
-  <AgreementEarningsOverview agreementId={agreementId} audience='creator' />
+const CreatorAgreementAnalyticsTab: FC<CreatorAgreementAnalyticsTabProps> = ({
+  agreementId,
+  mode,
+  universeId,
+}) => (
+  <AgreementEarningsOverview
+    agreementId={agreementId}
+    audience='creator'
+    mode={mode}
+    universeId={universeId}
+  />
 );
 
 export default CreatorAgreementAnalyticsTab;

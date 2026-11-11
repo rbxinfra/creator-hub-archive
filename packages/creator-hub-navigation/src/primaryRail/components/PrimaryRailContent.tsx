@@ -325,7 +325,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         active={active === 'Finances'}
         label={translate('Heading.Finances')}
         onClick={() => selectItem('Finances', 'Finances')}
-        href={Dashboard.finances}
+        href={creatorType === CreatorType.Group ? Dashboard.groupPayouts : Dashboard.finances}
       />
     ),
     Analytics: isAuth && (

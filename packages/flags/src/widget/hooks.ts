@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { getOverride, subscribe } from '../config/overrides';
+import type { TFlagMetadata } from '../types';
 import {
   COLLAPSED_SECTIONS_STORAGE_KEY,
   MAX_RECENTLY_CHANGED,
@@ -7,12 +8,11 @@ import {
 } from './constants';
 import { getValidOverride } from './flagUtils';
 import { readRecentEntries, readStringArray, setStorageItem } from './storage';
-import type { FlagMetadata } from './widgetTypes';
 
 export function useLocalOverride<T, TValueType extends string>(
-  metadata: FlagMetadata<T, TValueType>,
+  metadata: TFlagMetadata<T, TValueType>,
 ): T | undefined;
-export function useLocalOverride(metadata: FlagMetadata): unknown {
+export function useLocalOverride(metadata: TFlagMetadata): unknown {
   const getSnapshot = useCallback(
     () => getValidOverride(metadata, getOverride(metadata.namespace, metadata.name)),
     [metadata],
@@ -52,7 +52,7 @@ export function useRecentlyChangedFlags() {
     setStorageItem(RECENTLY_CHANGED_STORAGE_KEY, JSON.stringify(recentlyChanged));
   }, [recentlyChanged]);
 
-  const recordFlagChange = useCallback((metadata: FlagMetadata) => {
+  const recordFlagChange = useCallback((metadata: TFlagMetadata) => {
     setRecentlyChanged((prev) => {
       const existingIndex = prev.findIndex(
         (entry) => entry.namespace === metadata.namespace && entry.name === metadata.name,

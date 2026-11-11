@@ -1,6 +1,5 @@
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import type { TPublishStatusVariant } from '../Publishing/status/PublishStatus';
-import type { TQuestionnaireTreatment } from '../Questionnaire/QuestionnaireIntro';
 
 export const PublishingPlatform = {
   CreatorHub: 'creatorHub',
@@ -89,12 +88,15 @@ export type TInviteOperationCounts = {
   playtestersRemoved: number;
 };
 
+/** Screen design generation; set only for the redesigned Studio screens. */
+export type TPublishingUiVersion = 'v2';
+
 export type TPublishingEventContext = {
   universeId: number;
   initialPublishState: TPublishStatusVariant;
   ageVerified: TPublishingAgeVerificationStatus;
   platform: TPublishingPlatform;
-  questionnaireTreatment?: TQuestionnaireTreatment;
+  uiVersion?: TPublishingUiVersion;
 };
 
 export type PublishingTelemetryLogger = Pick<UnifiedLogger, 'logClickEvent' | 'logImpressionEvent'>;
@@ -115,9 +117,9 @@ const getCommonParameters = (context: TPublishingEventContext): Record<string, s
   initialPublishState: context.initialPublishState,
   ageVerified: String(context.ageVerified),
   platform: context.platform,
-  ...(context.questionnaireTreatment === undefined
-    ? {}
-    : { questionnaireTreatment: String(context.questionnaireTreatment) }),
+  // Shipped arm from the questionnaire experiment. DSA still splits on this parameter.
+  questionnaireTreatment: '2',
+  ...(context.uiVersion === undefined ? {} : { uiVersion: context.uiVersion }),
 });
 
 export const logPublishingFlowStarted = (

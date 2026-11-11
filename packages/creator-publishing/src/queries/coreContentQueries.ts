@@ -42,6 +42,28 @@ export const getUniverseAudienceReachQueryOptions = (universeId: number) => {
   });
 };
 
+export const getUniversePublishEligibilityQueryKey = (universeId: number) =>
+  ['coreContent', 'publishEligibility', universeId] as const;
+
+export const fetchUniversePublishEligibility = async (universeId: number) => {
+  const { data, error, response } = await getCoreContentClient().POST(
+    '/v1/universe-eligibility/batch',
+    {
+      body: { universeIds: [universeId] },
+    },
+  );
+  if (error || !data) {
+    throw createQueryError('Failed to fetch universe publish eligibility.', error, response);
+  }
+  return data.universeEligibilities[String(universeId)] ?? null;
+};
+
+export const getUniversePublishEligibilityQueryOptions = (universeId: number) =>
+  queryOptions({
+    queryKey: getUniversePublishEligibilityQueryKey(universeId),
+    queryFn: () => fetchUniversePublishEligibility(universeId),
+  });
+
 const RATED_REACH_POLL_ATTEMPTS = 5;
 const RATED_REACH_POLL_INTERVAL_MS = 1000;
 

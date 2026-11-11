@@ -72,6 +72,10 @@ import type {
 import NoMatchesContent from './NoMatchesContent';
 import NoMatchesWithFiltersContent from './NoMatchesWithFiltersContent';
 import UniverseMatchesTable from './UniverseMatchesTable';
+import type {
+  UniverseMatchesBulkSelection,
+  UniverseMatchesTableProps,
+} from './UniverseMatchesTable';
 
 enum MatchPanelView {
   None = 'none',
@@ -96,6 +100,10 @@ const useStyles = makeStyles()((theme) => ({
     gap: theme.spacing(1),
     alignItems: 'center',
     flexWrap: 'wrap',
+  },
+  filtersContainerWithTableSelectionBar: {
+    marginBottom: 0,
+    minHeight: 'auto',
   },
   filterButtonContainer: {
     marginLeft: 'auto',
@@ -134,6 +142,13 @@ interface MatchesProps {
   candidateType?: AgreementCandidateType;
   collectibleMatchesView?: GridListView;
   onCollectibleMatchesViewChange?: (view: GridListView) => void;
+  universeBulkSelection?: UniverseMatchesBulkSelection;
+  universeMatchesTableComponent?: React.ComponentType<UniverseMatchesTableProps>;
+  offerLicenseDisabledReason?: string;
+  allowIgnoreMatch?: boolean;
+  loadAgreementStatuses?: boolean;
+  tableSelectionBar?: React.ReactNode;
+  bulkPromotedCandidateIds?: readonly string[];
 }
 
 interface MatchesFilters {
@@ -261,8 +276,15 @@ const Matches: React.FC<MatchesProps> = ({
   candidateType,
   collectibleMatchesView: controlledCollectibleMatchesView,
   onCollectibleMatchesViewChange,
+  universeBulkSelection,
+  universeMatchesTableComponent: UniverseMatchesTableComponent = UniverseMatchesTable,
+  offerLicenseDisabledReason,
+  allowIgnoreMatch,
+  loadAgreementStatuses,
+  tableSelectionBar,
+  bulkPromotedCandidateIds,
 }) => {
-  const { classes } = useStyles();
+  const { classes, cx } = useStyles();
   const { translate } = useTranslation();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
@@ -312,6 +334,9 @@ const Matches: React.FC<MatchesProps> = ({
   const [selectedCandidate, setSelectedCandidate] = useState<
     AgreementCandidateResponse | undefined
   >(undefined);
+  const [lastSelectedCandidateFromMatches, setLastSelectedCandidateFromMatches] = useState<
+    AgreementCandidateResponse | undefined
+  >(undefined);
   const [internalCollectibleMatchesView, setInternalCollectibleMatchesView] =
     useState<GridListView>('grid');
   const collectibleMatchesView = controlledCollectibleMatchesView ?? internalCollectibleMatchesView;
@@ -321,14 +346,19 @@ const Matches: React.FC<MatchesProps> = ({
   const [currentMatchPanelView, setCurrentMatchPanelView] = useState<MatchPanelView>(
     MatchPanelView.None,
   );
+  const [handledBulkPromotedCandidateIds, setHandledBulkPromotedCandidateIds] =
+    useState(bulkPromotedCandidateIds);
+  if (bulkPromotedCandidateIds !== handledBulkPromotedCandidateIds) {
+    setHandledBulkPromotedCandidateIds(bulkPromotedCandidateIds);
+    if (selectedCandidate?.id && bulkPromotedCandidateIds?.includes(selectedCandidate.id)) {
+      setCurrentMatchPanelView(MatchPanelView.None);
+    }
+  }
   const panelOpenedAtRef = useRef<number | null>(null);
   const offerPanelOpenedAtRef = useRef<number | null>(null);
   const panelNavigationCountRef = useRef(0);
   const panelStateRef = useRef<MatchPanelState>('loading');
   const lastImpressedCollectibleMatchesViewRef = useRef<GridListView | null>(null);
-
-  const isMatchPanelOpen = currentMatchPanelView !== MatchPanelView.None;
-  const isSidePanelOpen = isMatchPanelOpen || filterDrawerOpen;
 
   const ipFamiliesReq = useIpFamiliesQuery();
   const candidatesQuery = useMatchesQuery({
@@ -350,28 +380,47 @@ const Matches: React.FC<MatchesProps> = ({
       : undefined,
     priceMin: isCollectibleMatchesRequest ? filters.collectiblePriceRange.min : undefined,
     priceMax: isCollectibleMatchesRequest ? filters.collectiblePriceRange.max : undefined,
-    loadAgreementStatuses: true,
+    loadAgreementStatuses: loadAgreementStatuses ?? offerLicenseDisabledReason === undefined,
     onRequestCompleted: handleMatchesRequestCompleted,
   });
 
   const { allAgreementCandidates, agreementStatusesColumn } = candidatesQuery;
+  const selectedCandidateInMatches = useMemo(() => {
+    if (!selectedCandidate?.id) {
+      return undefined;
+    }
+    return allAgreementCandidates.find(({ id }) => id === selectedCandidate.id);
+  }, [allAgreementCandidates, selectedCandidate]);
+  if (
+    selectedCandidateInMatches &&
+    selectedCandidateInMatches !== lastSelectedCandidateFromMatches
+  ) {
+    setLastSelectedCandidateFromMatches(selectedCandidateInMatches);
+  }
+  const selectedCandidateFromMatches =
+    selectedCandidateInMatches ??
+    (lastSelectedCandidateFromMatches?.id === selectedCandidate?.id
+      ? lastSelectedCandidateFromMatches
+      : selectedCandidate);
+  const isMatchPanelOpen = currentMatchPanelView !== MatchPanelView.None;
+  const isSidePanelOpen = isMatchPanelOpen || filterDrawerOpen;
 
   const matchPanelAgreementStatus = useMemo((): MatchPanelAgreementStatus | undefined => {
-    if (!selectedCandidate?.agreementId) {
+    if (!selectedCandidateFromMatches?.agreementId) {
       return undefined;
     }
     const col = agreementStatusesColumn;
     if (!col) {
       return undefined;
     }
-    const aid = selectedCandidate.agreementId;
+    const aid = selectedCandidateFromMatches.agreementId;
     return {
       status: col.statusByAgreementId?.[aid],
       rowError: col.errorsByAgreementId?.[aid],
       isPending: col.isPending,
       isError: col.isError,
     };
-  }, [selectedCandidate?.agreementId, agreementStatusesColumn]);
+  }, [selectedCandidateFromMatches, agreementStatusesColumn]);
 
   const hasActiveFilters =
     Boolean(filters.ipFamilyId) ||
@@ -717,6 +766,7 @@ const Matches: React.FC<MatchesProps> = ({
       allAgreementCandidates[ignoredIndex + 1] ?? allAgreementCandidates[ignoredIndex - 1];
     if (ignoredId) {
       markMatchCandidateIgnored(queryClient, ignoredId);
+      universeBulkSelection?.onRemove(ignoredId);
     }
     if (nextCandidate) {
       setSelectedCandidate(nextCandidate);
@@ -729,6 +779,7 @@ const Matches: React.FC<MatchesProps> = ({
     handleCloseMatchPanelProgrammatically,
     queryClient,
     selectedCandidate?.id,
+    universeBulkSelection,
   ]);
 
   const openFilterDrawer = useCallback(() => {
@@ -776,13 +827,16 @@ const Matches: React.FC<MatchesProps> = ({
       offerPanelOpenedAtRef.current = null;
       const agreementId = agreement.id?.trim();
       if (selectedCandidate && agreementId) {
+        if (selectedCandidate.id) {
+          universeBulkSelection?.onRemove(selectedCandidate.id);
+        }
         setSelectedCandidate({
           ...selectedCandidate,
           agreementId,
         });
       }
     },
-    [setCurrentMatchPanelView, selectedCandidate, setSelectedCandidate],
+    [setCurrentMatchPanelView, selectedCandidate, setSelectedCandidate, universeBulkSelection],
   );
 
   const matchPanelAriaLabel =
@@ -952,11 +1006,12 @@ const Matches: React.FC<MatchesProps> = ({
           />
         )
       ) : (
-        <UniverseMatchesTable
+        <UniverseMatchesTableComponent
           dataReq={candidatesQuery}
           onSelectMatch={handleSelectCandidate}
           agreementStatusesColumn={agreementStatusesColumn}
           selectedMatchId={isMatchPanelOpen ? (selectedCandidate?.id ?? undefined) : undefined}
+          bulkSelection={universeBulkSelection}
           sortBy={sort.sortBy}
           sortDirection={sort.sortDirection}
           onSort={handleSort}
@@ -986,9 +1041,13 @@ const Matches: React.FC<MatchesProps> = ({
       : undefined;
 
   return (
-    <div>
+    <div className={tableSelectionBar != null ? 'flex flex-col gap-small' : undefined}>
       {candidateType !== AgreementCandidateType.Collectible && (
-        <div className={classes.filtersContainer}>
+        <div
+          className={cx(
+            classes.filtersContainer,
+            tableSelectionBar != null && classes.filtersContainerWithTableSelectionBar,
+          )}>
           <IpFamilyFilterChip
             selectedIpFamilyId={filters.ipFamilyId}
             onFilterChange={handleIpFamilyFilterChange}
@@ -1012,7 +1071,11 @@ const Matches: React.FC<MatchesProps> = ({
         </div>
       )}
       {isCollectibleMatchesRequest && (
-        <div className={classes.filtersContainer}>
+        <div
+          className={cx(
+            classes.filtersContainer,
+            tableSelectionBar != null && classes.filtersContainerWithTableSelectionBar,
+          )}>
           <IpFamilyFilterChip
             selectedIpFamilyId={filters.ipFamilyId}
             onFilterChange={handleIpFamilyFilterChange}
@@ -1041,6 +1104,7 @@ const Matches: React.FC<MatchesProps> = ({
           </div>
         </div>
       )}
+      <span className='[display:contents]'>{tableSelectionBar}</span>
 
       <MatchesSidePanel
         open={filterDrawerOpen}
@@ -1079,11 +1143,11 @@ const Matches: React.FC<MatchesProps> = ({
         testId='matches-side-panel'
         ariaLabel={matchPanelAriaLabel}
         dismissMode='match'>
-        {selectedCandidate &&
+        {selectedCandidateFromMatches &&
           currentMatchPanelView === MatchPanelView.Details &&
           (isCollectibleMatchesRequest ? (
             <CollectibleMatchDetailsPanelContent
-              candidate={selectedCandidate}
+              candidate={selectedCandidateFromMatches}
               onClose={handleCloseButtonClick}
               onOfferLicense={handleOfferLicense}
               onIgnored={handleMatchIgnored}
@@ -1095,9 +1159,11 @@ const Matches: React.FC<MatchesProps> = ({
             />
           ) : (
             <MatchDetailsPanelContent
-              candidate={selectedCandidate}
+              candidate={selectedCandidateFromMatches}
               onClose={handleCloseButtonClick}
               onOfferLicense={handleOfferLicense}
+              offerLicenseDisabledReason={offerLicenseDisabledReason}
+              allowIgnoreMatch={allowIgnoreMatch}
               agreementStatusFromList={matchPanelAgreementStatus}
               navigation={matchDetailsNavigation}
               onIgnored={handleMatchIgnored}

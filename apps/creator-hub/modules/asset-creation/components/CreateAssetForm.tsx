@@ -441,8 +441,14 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
     if (/Id( )?Verification/i.test(msg)) {
       return translate('Message.IdVerification');
     }
-    if (/Premium/i.test(msg)) {
-      return translate('Message.Premium');
+    // The upload pipeline reports a missing subscription as "Roblox Plus is required ...".
+    if (/Premium|Roblox Plus/i.test(msg)) {
+      // The shared message is a lowercase fragment written to follow a publish/save prefix.
+      const missingSubscription = translateWithNamespace(
+        TranslationNamespace.ConfigureItem,
+        'Message.MissingPremiumSubscription',
+      );
+      return missingSubscription.charAt(0).toUpperCase() + missingSubscription.slice(1);
     }
     if (/rate limit/i.test(msg)) {
       return translate('Message.UploadRateLimited');
@@ -451,7 +457,9 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
       setDisableUpload(true);
       return translate('Message.UploadAttemptLimitReached');
     }
-    if (/available quota/i.test(msg)) {
+    // The upload pipeline reports an exhausted marketplace action quota as
+    // "You can only upload {quota} ... items ...".
+    if (/available quota|You can only upload \d+ .*items/i.test(msg)) {
       setDisableUpload(true);
       return translate('Message.UploadQuotaExhausted');
     }
@@ -678,6 +686,8 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
       thumbnailFile,
       queryClient,
       uploadStillProcessingMessage,
+      getGroupId,
+      redirectBack,
     ],
   );
   const onButtonSubmit: SubmitHandler<AssetUploadFormType> = useCallback(
