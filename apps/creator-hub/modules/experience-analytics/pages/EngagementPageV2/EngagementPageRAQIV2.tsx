@@ -8,8 +8,19 @@ import { analyticsEngagementNavigationItem } from '@modules/charts-generic/const
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
-import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartKey';
-import RAQIV2PredefinedTabbedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTabbedChartKey';
+import {
+  chartConfigDailyActiveUsers,
+  chartConfigEngagementAveragePlayTimePerDAU,
+  chartConfigEngagementAverageSessionTime,
+  chartConfigEngagementNewUserSessionTimeRetention,
+  chartConfigEngagementSessions,
+  chartConfigEngagementTotalPlayTime,
+  chartConfigMonthlyActiveUsers,
+} from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
+import {
+  tabbedChartConfigDailyActiveUsers,
+  tabbedChartConfigEngagementSessionTime,
+} from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedChartConfigLiterals';
 import {
   CreatorAnalyticsPageMode,
   EndDateBehavior,
@@ -83,17 +94,17 @@ const EngagementPageRAQIV2 = () => {
       breakdownDimensions: engagementDimensions,
       filterDimensions: engagementDimensions,
       body: [
-        RAQIV2PredefinedChartKey.DailyActiveUsers,
-        RAQIV2PredefinedTabbedChartKey.DailyActiveUsers,
-        RAQIV2PredefinedChartKey.EngagementAveragePlayTimePerDAU,
-        RAQIV2PredefinedChartKey.EngagementTotalPlayTime,
-        RAQIV2PredefinedChartKey.EngagementAverageSessionTime,
-        RAQIV2PredefinedTabbedChartKey.EngagementSessionTime,
-        RAQIV2PredefinedChartKey.EngagementNewUserSessionTimeRetention,
-        RAQIV2PredefinedChartKey.EngagementSessions,
+        chartConfigDailyActiveUsers,
+        tabbedChartConfigDailyActiveUsers,
+        chartConfigEngagementAveragePlayTimePerDAU,
+        chartConfigEngagementTotalPlayTime,
+        chartConfigEngagementAverageSessionTime,
+        tabbedChartConfigEngagementSessionTime,
+        chartConfigEngagementNewUserSessionTimeRetention,
+        chartConfigEngagementSessions,
         {
           type: RAQIV2SpecialLayoutType.FullWidthLayout,
-          items: [RAQIV2PredefinedChartKey.MonthlyActiveUsers],
+          items: [chartConfigMonthlyActiveUsers],
         },
       ],
       endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,

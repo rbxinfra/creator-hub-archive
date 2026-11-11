@@ -204,7 +204,7 @@ const EventCompareChartContainer: FunctionComponent<EventCompareChartContainerPr
         key: metric.key,
         label: metric.label,
         spec: tabSpec,
-        chartKeyOrConfig: null,
+        chartConfig: null,
         onSelectChartRegion: () => 0,
       } satisfies EventCompareTab;
     });

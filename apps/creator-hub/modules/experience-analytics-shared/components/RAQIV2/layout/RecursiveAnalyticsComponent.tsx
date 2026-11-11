@@ -5,11 +5,9 @@ import type { ChartStyleMode, SelectionCallback } from '@rbx/analytics-ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';
 import type { RAQIV2SummarySpec } from '../../../adapters/genericRAQIV2ChartSummaryAdapter';
-import { getPredefinedChartKey } from '../../../constants/RAQIV2PredefinedChartConfig';
 import type { RAQIV2ChartUpdatePolicy } from '../../../types/GenericRAQIV2ChartProps';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import type { AnalyticsComponentConfig } from '../../../types/RAQIV2PageConfig';
-import getTypedComponentKey from '../../../utils/getTypedComponentKey';
 import AnalyticsConfigChart from '../AnalyticsConfigChart';
 import AnalyticsConfigTabbedChart from '../AnalyticsConfigTabbedChart';
 import type { RAQIV2PredefinedControlledSubcontextProps } from '../subcontext/types';
@@ -42,16 +40,12 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
   chartLocation,
   subcontextComponent: SubcontextComponent,
 }) => {
-  const typedComponentKey = getTypedComponentKey(config);
-  const { type } = typedComponentKey;
-
-  switch (type) {
+  switch (config.type) {
     case AnalyticsComponentType.Chart:
       return (
         <AnalyticsConfigChart
-          key={`chart-${getReactKey(typedComponentKey.keyOrConfig)}`}
-          chartKeyOrConfig={typedComponentKey.keyOrConfig}
-          predefinedChartKeyForAssistant={getPredefinedChartKey(typedComponentKey.keyOrConfig)}
+          key={`chart-${getReactKey(config)}`}
+          chartConfig={config}
           chartContext={chartContext}
           onSelectChartRegion={onSelectChartRegion}
           chartStyleMode={chartStyleMode}
@@ -64,8 +58,8 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
     case AnalyticsComponentType.TabbedChart:
       return (
         <AnalyticsConfigTabbedChart
-          key={`tabbed-chart-${getReactKey(typedComponentKey.keyOrConfig)}`}
-          tabbedChartKeyOrConfig={typedComponentKey.keyOrConfig}
+          key={`tabbed-chart-${getReactKey(config)}`}
+          tabbedChartConfig={config}
           chartContext={chartContext}
           onSelectChartRegion={onSelectChartRegion}
           chartControl={chartControl}
@@ -76,8 +70,8 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
     case AnalyticsComponentType.Table:
       return (
         <AnalyticsConfigTable
-          key={`table-${getReactKey(typedComponentKey.config)}`}
-          config={typedComponentKey.config}
+          key={`table-${getReactKey(config)}`}
+          config={config}
           tableContext={chartContext}
           chartControl={chartControl}
         />
@@ -85,8 +79,8 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
     case AnalyticsComponentType.TabbedTable:
       return (
         <AnalyticsConfigTabbedTable
-          key={`tabbed-table-${getReactKey(typedComponentKey.config)}`}
-          config={typedComponentKey.config}
+          key={`tabbed-table-${getReactKey(config)}`}
+          config={config}
           chartContext={chartContext}
           chartControl={chartControl}
         />
@@ -94,22 +88,18 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
     case AnalyticsComponentType.SummaryCard:
       return (
         <AnalyticsConfigSummaryCard
-          key={`card-${getReactKey(typedComponentKey.config)}`}
+          key={`card-${getReactKey(config)}`}
           chartContext={chartContext}
-          config={typedComponentKey.config}
+          config={config}
         />
       );
     case AnalyticsComponentType.NonGeneric:
-      return renderAnalyticsArbitraryComponent(
-        typedComponentKey.config,
-        chartContext,
-        onSelectChartRegion,
-      );
+      return renderAnalyticsArbitraryComponent(config, chartContext, onSelectChartRegion);
     case AnalyticsComponentType.ControlledSubcontext:
       return (
         <SubcontextComponent
-          key={`subcontext-${getReactKey(typedComponentKey.config)}`}
-          config={typedComponentKey.config}
+          key={`subcontext-${getReactKey(config)}`}
+          config={config}
           chartContext={chartContext}
           onSelectChartRegion={onSelectChartRegion}
           chartLocation={chartLocation}
@@ -117,7 +107,7 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
         />
       );
     default: {
-      const exhaustiveCheck: never = type;
+      const exhaustiveCheck: never = config;
       throw new Error(`Unknown predefined component type ${String(exhaustiveCheck)}`);
     }
   }

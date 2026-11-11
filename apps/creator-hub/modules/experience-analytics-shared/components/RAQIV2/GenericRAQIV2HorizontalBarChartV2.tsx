@@ -46,7 +46,7 @@ const GenericRAQIV2HorizontalBarChartV2: FC<
   sort,
   breakdownLimit,
   chartStyleMode = ChartStyleMode.Normal,
-  chartKeyOrConfig,
+  chartConfig,
   summarySpec,
   renderWithoutPeripherals,
   onChartDataUpdated,
@@ -87,7 +87,7 @@ const GenericRAQIV2HorizontalBarChartV2: FC<
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     breakdown: telemetryBreakdown,
     timeSpecs: telemetryTimeSpecs,
     granularity: spec.granularity,
@@ -366,7 +366,7 @@ const GenericRAQIV2HorizontalBarChartV2: FC<
       // If the user explicitly passes in no summarySpec, we don't want to show any summaries.
       // chartSummarySpecs is always non-empty since tabbed charts rely on passing in summarySpec=undefined and getting the default summary spec
       chartSummarySpecs={summarySpec ? chartSummarySpecs : getEmptyArray()}
-      chartKeyOrConfig={chartKeyOrConfig}
+      chartConfig={chartConfig}
       spec={spec}
       kpiType={metricLabel}
       exporter={exporter}

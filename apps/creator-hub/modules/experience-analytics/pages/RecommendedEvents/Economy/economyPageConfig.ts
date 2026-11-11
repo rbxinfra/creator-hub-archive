@@ -8,9 +8,12 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { analyticsRecommendedEventsEconomyNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
+import {
+  chartConfigAverageWalletBalanceMigration,
+  chartConfigTotalSourceAndSinkMigration,
+} from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
+import { tabbedChartConfigTopSourcesAndSinksMigration } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedChartConfigLiterals';
 import { tableConfigInGameEconomyTransactionsMigration } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTableConfigLiterals';
-import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartKey';
-import RAQIV2PredefinedTabbedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTabbedChartKey';
 import { DateRangeSelectionType } from '@modules/experience-analytics-shared/types/DateRangeSelection';
 import {
   CreatorAnalyticsPageMode,
@@ -79,9 +82,9 @@ const economyPageConfig: CreatorAnalyticsBreakdownTabPageConfig<
       } as const satisfies AnalyticsPageConfigAnnotationOptions,
       granularity: recommendedEventsIntervalGranularityOptions,
       body: [
-        RAQIV2PredefinedChartKey.TotalSourceAndSinkMigration,
-        RAQIV2PredefinedChartKey.AverageWalletBalanceMigration,
-        RAQIV2PredefinedTabbedChartKey.TopSourcesAndSinksMigration,
+        chartConfigTotalSourceAndSinkMigration,
+        chartConfigAverageWalletBalanceMigration,
+        tabbedChartConfigTopSourcesAndSinksMigration,
         tableConfigInGameEconomyTransactionsMigration,
       ],
       endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,

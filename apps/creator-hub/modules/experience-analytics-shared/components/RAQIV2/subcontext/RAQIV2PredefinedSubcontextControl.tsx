@@ -9,13 +9,13 @@ import FilterStringChoice, {
   BlankHandlingType,
 } from '@modules/charts-generic/components/FilterStringChoice';
 import type { RAQIV2APIQueryFilter } from '@modules/clients/analytics';
-import type { ChartConfigOrPredefinedKey } from '../../../constants/RAQIV2PredefinedChartConfig';
-import type { TabbedChartConfigOrPredefinedKey } from '../../../constants/RAQIV2PredefinedTabbedChartConfig';
 import type { AnalyticsTabbedTableConfig } from '../../../constants/RAQIV2PredefinedTabbedTableConfigs';
 import type { AnalyticsTableConfig } from '../../../constants/RAQIV2PredefinedTableConfig';
 import useRAQIV2DimensionChoiceRenderBundle from '../../../hooks/useRAQIV2DimensionChoiceRenderBundle';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
 import type { ChartResource } from '../../../types/ChartResourceContextType';
+import type { ChartConfig } from '../../../types/RAQIV2ChartConfig';
+import type { TabbedChartConfig } from '../../../types/RAQIV2TabbedChartConfig';
 import getPredefinedComponentMetrics from '../../../utils/getPredefinedComponentMetrics';
 import type { RAQIV2DimensionFilterAndBreakdownOverrideConfig } from './RAQIV2ControlledSubcontextConfig';
 import { RAQIV2DefaultFilterDimensionValueMode } from './RAQIV2ControlledSubcontextConfig';
@@ -32,11 +32,7 @@ export const useStyles = makeStyles()(() => ({
 }));
 
 type RAQIV2PredefinedSubcontextControlChoiceBundleProps = {
-  body:
-    | ChartConfigOrPredefinedKey
-    | TabbedChartConfigOrPredefinedKey
-    | AnalyticsTableConfig
-    | AnalyticsTabbedTableConfig;
+  body: ChartConfig | TabbedChartConfig | AnalyticsTableConfig | AnalyticsTabbedTableConfig;
   resource: ChartResource;
   filterDimension: RAQIV2DimensionFilterAndBreakdownOverrideConfig['filterDimension'];
   defaultFilterDimensionValueMode?: RAQIV2DimensionFilterAndBreakdownOverrideConfig['defaultFilterDimensionValueMode'];

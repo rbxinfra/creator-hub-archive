@@ -5,11 +5,8 @@ import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';
-import {
-  getChartConfigFromPredefinedChart,
-  type ChartConfigOrPredefinedKey,
-} from '../../constants/RAQIV2PredefinedChartConfig';
 import useChartOverflowMenu from '../../hooks/useChartOverflowMenu';
+import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import { useAddChartToDashboardAction } from './AddChartToDashboardAction';
 import {
@@ -24,7 +21,7 @@ export type ResolvedChartHeaderActions = {
 };
 
 type ChartHeaderActionsOptions = {
-  readonly chartKeyOrConfig: ChartConfigOrPredefinedKey | null;
+  readonly chartConfig: ChartConfig | null;
   readonly spec: RAQIV2ChartSpec;
   readonly kpiType: string;
   readonly exporter: GenericCsvExporter;
@@ -68,7 +65,7 @@ export default function ChartActionsSlot({ children, ...options }: ChartActionsS
 
 function DefaultChartActionsSlot({
   children,
-  chartKeyOrConfig,
+  chartConfig,
   spec,
   kpiType,
   exporter,
@@ -79,7 +76,7 @@ function DefaultChartActionsSlot({
   compositionPolicy,
 }: DefaultChartActionsSlotProps) {
   const defaults = useDefaultChartHeaderActions({
-    chartKeyOrConfig,
+    chartConfig,
     spec,
     kpiType,
     exporter,
@@ -94,10 +91,6 @@ function DefaultChartActionsSlot({
     disabled: downloadDisabled,
   });
 
-  const chartConfig = useMemo(
-    () => (chartKeyOrConfig ? getChartConfigFromPredefinedChart(chartKeyOrConfig) : null),
-    [chartKeyOrConfig],
-  );
   const addToDashboardAction = useAddChartToDashboardAction({ config: chartConfig, spec });
   const standaloneOverflowAction = useChartOverflowMenu({
     actions: addToDashboardAction ? [addToDashboardAction] : [],

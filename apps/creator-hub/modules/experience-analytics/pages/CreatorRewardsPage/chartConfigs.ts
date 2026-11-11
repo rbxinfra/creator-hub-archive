@@ -45,7 +45,7 @@ export const componentConfigCreatorRewardsEarnedRobux = {
       onSelectChartRegion: null | SelectionCallback<number>,
     ): React.ReactNode => {
       return React.createElement(AnalyticsConfigChart, {
-        chartKeyOrConfig: chartConfigCreatorRewardsEarnedRobux,
+        chartConfig: chartConfigCreatorRewardsEarnedRobux,
         chartContext,
         onSelectChartRegion,
         customExporter: CreatorRewardsTimeSeriesChartExporter,

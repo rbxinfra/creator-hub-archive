@@ -23,7 +23,7 @@ const GenericRAQIV2DurationAreaChartV2: FC<GenericRAQIV2ChartProps> = (props) =>
     chartHeight,
     renderWithoutPeripherals,
     chartStyleMode = ChartStyleMode.Normal,
-    chartKeyOrConfig,
+    chartConfig,
   } = props;
 
   const hookData = useDurationChartData(props, ChartType.DurationArea);
@@ -37,8 +37,7 @@ const GenericRAQIV2DurationAreaChartV2: FC<GenericRAQIV2ChartProps> = (props) =>
 
   const convertedData = useMemo(() => {
     const series: Array<SingleAreaSeries<number, number>> = [];
-    const chartConfigLabel =
-      typeof chartKeyOrConfig === 'string' ? chartKeyOrConfig : 'custom chart config';
+    const chartConfigLabel = chartConfig?.chartKey ?? 'custom chart config';
 
     getRenderableDurationSeries(chart.series).forEach(({ name, dataPoints, type }) => {
       if (!isValidArrayEnumValue(AreaSeriesDataTypes, type)) {
@@ -53,7 +52,7 @@ const GenericRAQIV2DurationAreaChartV2: FC<GenericRAQIV2ChartProps> = (props) =>
       });
     });
     return { series };
-  }, [chart.series, chartKeyOrConfig]);
+  }, [chart.series, chartConfig]);
 
   const enableMetricAwareYAxisFormatter = useMetricAwareYAxisFormatterEnabled();
   const yAxisConfig = useMemo(() => {

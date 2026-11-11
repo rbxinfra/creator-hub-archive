@@ -1,10 +1,10 @@
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { brandString } from '@modules/charts-generic/types/Branded';
-import { getUniqueKeyForChartConfig } from '../constants/RAQIV2PredefinedChartConfig';
-import { getUniqueKeyForTabbedChartConfig } from '../constants/RAQIV2PredefinedTabbedChartConfig';
 import type { AnalyticsComponentConfig } from '../types/RAQIV2PageConfig';
+import getAnalyticsChartIdentity, {
+  type UniqueKeyForAnalyticsComponent,
+} from './getAnalyticsChartIdentity';
 import getStableKey from './getStableKey';
-import type { UniqueKeyForAnalyticsComponent } from './getUniqueKeyForKeyOrConfig';
 
 /**
  * Frequently we need to use a unique key per-chart, when rendering react,
@@ -13,27 +13,20 @@ import type { UniqueKeyForAnalyticsComponent } from './getUniqueKeyForKeyOrConfi
  * or its RAQIV2PredefinedChartKey if it has one.
  */
 const getUniqueKeyForAnalyticsComponent = (
-  chartKeyOrConfig: AnalyticsComponentConfig,
+  config: AnalyticsComponentConfig,
 ): UniqueKeyForAnalyticsComponent => {
-  if (typeof chartKeyOrConfig === 'string') {
-    return brandString<UniqueKeyForAnalyticsComponent>(chartKeyOrConfig);
-  }
-
-  switch (chartKeyOrConfig.type) {
+  switch (config.type) {
     case AnalyticsComponentType.TabbedChart:
-      return getUniqueKeyForTabbedChartConfig(chartKeyOrConfig);
     case AnalyticsComponentType.Chart:
-      return getUniqueKeyForChartConfig(chartKeyOrConfig);
+      return getAnalyticsChartIdentity(config);
     case AnalyticsComponentType.Table:
-      return brandString<UniqueKeyForAnalyticsComponent>(
-        chartKeyOrConfig.tableKey ?? getStableKey(chartKeyOrConfig),
-      );
+      return brandString<UniqueKeyForAnalyticsComponent>(config.tableKey ?? getStableKey(config));
     case AnalyticsComponentType.TabbedTable:
     case AnalyticsComponentType.SummaryCard:
     case AnalyticsComponentType.NonGeneric:
     case AnalyticsComponentType.ControlledSubcontext:
     default:
-      return brandString<UniqueKeyForAnalyticsComponent>(getStableKey(chartKeyOrConfig));
+      return brandString<UniqueKeyForAnalyticsComponent>(getStableKey(config));
   }
 };
 

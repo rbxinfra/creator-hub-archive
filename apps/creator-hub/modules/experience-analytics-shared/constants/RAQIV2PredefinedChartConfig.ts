@@ -16,10 +16,6 @@ import type RAQIV2ChartContext from '../types/RAQIV2ChartContext';
 import type { ChartOverlays } from '../types/RAQIV2ChartSpec';
 import type { SpecOverride } from '../utils/computeRAQIV2SpecOverride';
 import { getQuotaConfigForMetric } from '../utils/getQuotaConfigForMetric';
-import {
-  getUniqueKeyForKeyOrConfig,
-  type UniqueKeyForAnalyticsComponent,
-} from '../utils/getUniqueKeyForKeyOrConfig';
 import { hasMetricFanoutBreakdown } from '../utils/isMetricFanoutDimension';
 import { getRAQIV2BenchmarkMetricFromMetricLike } from '../utils/metricLikeSemantics';
 import getAnalyticsMetricDisplayConfig, {
@@ -296,36 +292,26 @@ const RAQIV2PredefinedChartConfig: Record<TRAQIV2PredefinedChartKey, ChartConfig
     chartConfigPerformanceExperienceLaunchTime,
 };
 
-export type ChartConfigOrPredefinedKey = TRAQIV2PredefinedChartKey | ChartConfig;
 export type ChartConfigWithPredefinedKey = ChartConfig & { chartKey: TRAQIV2PredefinedChartKey };
 
-const getConfigFromKeyOrConfig = (chartKeyOrConfig: ChartConfigOrPredefinedKey): ChartConfig => {
-  return typeof chartKeyOrConfig === 'string'
-    ? RAQIV2PredefinedChartConfig[chartKeyOrConfig]
-    : chartKeyOrConfig;
-};
-
 export const getChartConfigFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
-): ChartConfig => getConfigFromKeyOrConfig(chartKeyOrConfig);
+  chartKey: TRAQIV2PredefinedChartKey,
+): ChartConfig => RAQIV2PredefinedChartConfig[chartKey];
 
 /** We don't expose the entire config,
  * but we need to know which metrics are showing
  * so that we can implement explore mode based on the client config. */
 export const getMetricsFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
 ): NonEmptyArray<TRAQIV2NumericUIMetric> => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
   if (isMultiMetricChartConfig(config)) {
     return mapNonEmptyArray(config.metricsConfig, (metricConfig) => metricConfig.metric);
   }
   return [config.metric];
 };
 
-export const getFirstMetricFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
-): TRAQIV2NumericUIMetric => {
-  return getMetricsFromPredefinedChart(chartKeyOrConfig)[0];
+export const getFirstMetricFromPredefinedChart = (config: ChartConfig): TRAQIV2NumericUIMetric => {
+  return getMetricsFromPredefinedChart(config)[0];
 };
 
 /**
@@ -333,10 +319,7 @@ export const getFirstMetricFromPredefinedChart = (
  * carries one, otherwise the atomic `metric`. Overlay identity still comes
  * from {@link getBenchmarkIdentityFromPredefinedChart}.
  */
-export const getExecutionMetricFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
-): MetricLike => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
+export const getExecutionMetricFromPredefinedChart = (config: ChartConfig): MetricLike => {
   if (isMultiMetricChartConfig(config)) {
     return config.metricsConfig[0].metric;
   }
@@ -349,10 +332,10 @@ export const getExecutionMetricFromPredefinedChart = (
  * names until that service accepts `{ base, l7_average }`.
  */
 export const getBenchmarkIdentityFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
 ): TRAQIV2NumericUIMetric | RAQIV2BenchmarkDatasetKey => {
   const overlayIdentity = getRAQIV2BenchmarkMetricFromMetricLike(
-    getExecutionMetricFromPredefinedChart(chartKeyOrConfig),
+    getExecutionMetricFromPredefinedChart(config),
   );
   if (
     overlayIdentity &&
@@ -360,13 +343,12 @@ export const getBenchmarkIdentityFromPredefinedChart = (
   ) {
     return overlayIdentity;
   }
-  return getFirstMetricFromPredefinedChart(chartKeyOrConfig);
+  return getFirstMetricFromPredefinedChart(config);
 };
 
 export const getNonMetricRelatedConfigFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
 ): Omit<ChartConfig, 'metric' | 'metricConfig' | 'overrides' | 'computedMetric'> => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
   if (isMultiMetricChartConfig(config)) {
     const { metricsConfig, computedMetric: _computedMetric, ...commonConfig } = config;
     return commonConfig;
@@ -376,9 +358,8 @@ export const getNonMetricRelatedConfigFromPredefinedChart = (
 };
 
 export const getMetricRelatedConfigFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
 ): [MetricConfig, ...MetricConfig[]] => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
   if (isMultiMetricChartConfig(config)) {
     return config.metricsConfig;
   }
@@ -400,10 +381,9 @@ export const getMetricRelatedConfigFromPredefinedChart = (
  * identity (same contract as `useActiveMetricForQuery`).
  */
 export const getChartConfigExecutionMetric = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
   atomicMetric: TRAQIV2NumericUIMetric,
 ): MetricLike => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
   if (!isMultiMetricChartConfig(config) && config.computedMetric) {
     const { name: _name, ...computedMetricForQuery } = config.computedMetric;
     return computedMetricForQuery;
@@ -436,11 +416,9 @@ export const getDisplayOptions = (
 };
 
 export const getTitleKeyFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
   context?: ChartDisplayContext,
 ): TranslationKey => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
-
   // Use context-specific title if available
   if (context && config.titleKeyByContext?.[context]) {
     return config.titleKeyByContext[context];
@@ -450,24 +428,21 @@ export const getTitleKeyFromPredefinedChart = (
 };
 
 export const getTooltipKeyFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
 ): TranslationKey | undefined => {
-  return getConfigFromKeyOrConfig(chartKeyOrConfig).definitionTooltipKey;
+  return config.definitionTooltipKey;
 };
 
 export const getChartTypeFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
   chartGranularity?: RAQIV2MetricGranularity,
 ): ChartType => {
   // We cannot display none granularity with a spline chart
-  if (
-    chartGranularity === RAQIV2MetricGranularity.None &&
-    getConfigFromKeyOrConfig(chartKeyOrConfig).chartType === ChartType.Spline
-  ) {
+  if (chartGranularity === RAQIV2MetricGranularity.None && config.chartType === ChartType.Spline) {
     return ChartType.Bar;
   }
 
-  return getConfigFromKeyOrConfig(chartKeyOrConfig).chartType;
+  return config.chartType;
 };
 
 export const getExploreModeChartType = (
@@ -482,7 +457,10 @@ export const getExploreModeChartType = (
       : ChartType.Spline;
   }
   const chartTypeFromPresetOrMetric = preset
-    ? getChartTypeFromPredefinedChart(preset, chartContext.granularity)
+    ? getChartTypeFromPredefinedChart(
+        getChartConfigFromPredefinedChart(preset),
+        chartContext.granularity,
+      )
     : getAnalyticsMetricDisplayConfig(metric).exploreModeChartType;
 
   const { breakdown, granularity } = chartContext;
@@ -506,18 +484,11 @@ export const getExploreModeChartType = (
 };
 
 export const getPredefinedChartKey = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
 ): RAQIV2PredefinedChartKey | undefined => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
   return config.chartKey && isValidEnumValue(RAQIV2PredefinedChartKey, config.chartKey)
     ? config.chartKey
     : undefined;
-};
-
-export const getUniqueKeyForChartConfig = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
-): UniqueKeyForAnalyticsComponent => {
-  return getUniqueKeyForKeyOrConfig(chartKeyOrConfig, getConfigFromKeyOrConfig);
 };
 
 /**
@@ -529,10 +500,7 @@ export const getUniqueKeyForChartConfig = (
  * is `Metric` but the companion metric isn't a numeric UI metric we can
  * render, or when the chart isn't a spline chart.
  */
-export const getQuotaConfigFromPredefinedChart = (
-  chartKeyOrConfig: ChartConfigOrPredefinedKey,
-): QuotaConfig | undefined => {
-  const config = getConfigFromKeyOrConfig(chartKeyOrConfig);
+export const getQuotaConfigFromPredefinedChart = (config: ChartConfig): QuotaConfig | undefined => {
   if (config.chartType !== ChartType.Spline || isMultiMetricChartConfig(config)) {
     return undefined;
   }

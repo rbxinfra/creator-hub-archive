@@ -1,5 +1,11 @@
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
-import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartKey';
+import {
+  chartConfigCommerceCheckouts,
+  chartConfigCommerceClicks,
+  chartConfigCommerceGMV,
+  chartConfigCommerceOrders,
+  chartConfigCommerceQuantitySold,
+} from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
 import type { TabbedChartConfig } from '@modules/experience-analytics-shared/types/RAQIV2TabbedChartConfig';
 import {
   CommerceProductEventsTitleTranslationKey,
@@ -20,11 +26,11 @@ export const gmvAndQuantityTabbedChartConfigs: TabbedChartConfig = {
   definitionTooltipKey: CommerceGMVAndQuantitySoldDefinitionTooltipKey,
   tabs: [
     {
-      chart: RAQIV2PredefinedChartKey.CommerceGMV,
+      chart: chartConfigCommerceGMV,
       tabLabel: CommerceGMVTabLabelTranslationKey,
     },
     {
-      chart: RAQIV2PredefinedChartKey.CommerceQuantitySold,
+      chart: chartConfigCommerceQuantitySold,
       tabLabel: CommerceQuantitySoldTabLabelTranslationKey,
     },
   ],
@@ -37,15 +43,15 @@ export const productEventsTabbedChartConfigs: TabbedChartConfig = {
   definitionTooltipKey: CommerceProductEventsDefinitionTooltipKey,
   tabs: [
     {
-      chart: RAQIV2PredefinedChartKey.CommerceClicks,
+      chart: chartConfigCommerceClicks,
       tabLabel: CommerceClicksTitleTranslationKey,
     },
     {
-      chart: RAQIV2PredefinedChartKey.CommerceCheckouts,
+      chart: chartConfigCommerceCheckouts,
       tabLabel: CommerceCheckoutsTitleTranslationKey,
     },
     {
-      chart: RAQIV2PredefinedChartKey.CommerceOrders,
+      chart: chartConfigCommerceOrders,
       tabLabel: CommerceOrdersTitleTranslationKey,
     },
   ],

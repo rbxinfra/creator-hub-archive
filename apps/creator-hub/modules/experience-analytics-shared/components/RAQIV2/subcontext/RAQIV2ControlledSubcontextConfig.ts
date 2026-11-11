@@ -2,10 +2,10 @@ import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config'
 import type { RAQIV2DateRangeType, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKey } from '@modules/analytics-translations/types';
-import type { ChartConfigOrPredefinedKey } from '../../../constants/RAQIV2PredefinedChartConfig';
-import type { TabbedChartConfigOrPredefinedKey } from '../../../constants/RAQIV2PredefinedTabbedChartConfig';
 import type { AnalyticsTabbedTableConfig } from '../../../constants/RAQIV2PredefinedTabbedTableConfigs';
 import type { AnalyticsTableConfig } from '../../../constants/RAQIV2PredefinedTableConfig';
+import type { ChartConfig } from '../../../types/RAQIV2ChartConfig';
+import type { TabbedChartConfig } from '../../../types/RAQIV2TabbedChartConfig';
 
 export enum RAQIV2ControlledSubcontextType {
   DimensionFilterAndBreakdownOverride = 'DimensionFilterAndBreakdownOverride',
@@ -21,11 +21,7 @@ type AnalyticsSubcontextConfigBase = {
   subcontextType: RAQIV2ControlledSubcontextType;
   // TODO(gperkins@20240725): AnalyticsComponentConfig would be more ideal
   // but we need to generalize the header logic first...
-  body:
-    | ChartConfigOrPredefinedKey
-    | TabbedChartConfigOrPredefinedKey
-    | AnalyticsTableConfig
-    | AnalyticsTabbedTableConfig;
+  body: ChartConfig | TabbedChartConfig | AnalyticsTableConfig | AnalyticsTabbedTableConfig;
 };
 
 type TUnfilteredEntry = {

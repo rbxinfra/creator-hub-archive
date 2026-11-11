@@ -245,7 +245,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
     <Grid item container direction='column'>
       <Grid item>
         <ChartActionsSlot
-          chartKeyOrConfig={activeTab.chartKeyOrConfig ?? null}
+          chartConfig={activeTab.chartConfig ?? null}
           spec={activeTab.spec}
           kpiType={activeTabMetricLabel}
           exporter={exporter}

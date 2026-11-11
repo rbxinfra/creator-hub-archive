@@ -105,7 +105,7 @@ const getPageConfig = (
               render: (chartContext, onSelectChartRegion) => (
                 <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.FullWidthLayout}>
                   <AnalyticsConfigChart
-                    chartKeyOrConfig={chartConfigVideoServicePlaybackSeconds}
+                    chartConfig={chartConfigVideoServicePlaybackSeconds}
                     chartContext={chartContext}
                     onSelectChartRegion={onSelectChartRegion}
                     displayOptions={{

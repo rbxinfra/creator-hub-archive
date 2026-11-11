@@ -20,6 +20,7 @@ import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryPa
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import {
+  getChartConfigFromPredefinedChart,
   getFirstMetricFromPredefinedChart,
   getTitleKeyFromPredefinedChart,
 } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
@@ -77,7 +78,10 @@ const InsightCardV2: FC<InsightCardV2Props> = ({ spec }) => {
   const { id: universeId } = useUniverseResource();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { mutate: snoozeInsight } = useSnoozeInsight(universeId, spec.type, spec.snoozeKey);
-  const metric = useMemo(() => getFirstMetricFromPredefinedChart(spec.chartKey), [spec.chartKey]);
+  const metric = useMemo(
+    () => getFirstMetricFromPredefinedChart(getChartConfigFromPredefinedChart(spec.chartKey)),
+    [spec.chartKey],
+  );
 
   const onSnooze = useCallback(() => {
     snoozeInsight();
@@ -135,7 +139,9 @@ const InsightCardV2: FC<InsightCardV2Props> = ({ spec }) => {
     switch (insightType) {
       case InsightTypeV2.PercentChange: {
         const { localizedName } = getAnalyticsMetricDisplayConfig(metric);
-        const titleKey = getTitleKeyFromPredefinedChart(spec.chartKey) ?? localizedName;
+        const titleKey =
+          getTitleKeyFromPredefinedChart(getChartConfigFromPredefinedChart(spec.chartKey)) ??
+          localizedName;
         return {
           title: translate(titleKey),
           displayValue: formattedValue,
@@ -185,7 +191,7 @@ const InsightCardV2: FC<InsightCardV2Props> = ({ spec }) => {
           return creatorHub.dashboard.getAnalyticAcquisitionHomeRecommendationsUrl(universeId);
         }
         const exploreModeParams = getExploreModeUrlParams({
-          preset: spec.chartKey,
+          preset: getChartConfigFromPredefinedChart(spec.chartKey),
           chartContext: {
             granularity: RAQIV2MetricGranularity.OneDay,
           },
@@ -242,7 +248,7 @@ const InsightCardV2: FC<InsightCardV2Props> = ({ spec }) => {
     });
   }, [exploreLink, metric, spec.chartKey, spec.date, spec.type, unifiedLogger, universeId]);
 
-  const exploreButton = useMemo(() => {
+  const exploreButton: React.ReactElement = useMemo(() => {
     return (
       <Link href={exploreLink} underline='none' onClick={handleButtonOnClick}>
         <Button className={insightCardButton} variant='Standard' size='Medium' color='primaryBrand'>

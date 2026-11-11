@@ -58,7 +58,7 @@ const GenericRAQIV2TimeComparatorColumnChart: FC<
   GenericRAQIV2TimeComparatorChartProps & Omit<ColumnChartConfig, 'chartType'>
 > = ({
   spec,
-  chartKeyOrConfig,
+  chartConfig,
   ignoreCache,
   chartHeight,
   renderWithoutPeripherals,
@@ -83,7 +83,7 @@ const GenericRAQIV2TimeComparatorColumnChart: FC<
   );
   const telemetryBundle = useChartLoadTelemetry({
     metric: spec.metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     timeSpecs: telemetryTimeSpecs,
     granularity: spec.granularity,
     resource: spec.resource,

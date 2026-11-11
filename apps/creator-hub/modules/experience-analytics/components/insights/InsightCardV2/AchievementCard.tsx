@@ -13,7 +13,10 @@ import { analyticsExploreNavigationItem } from '@modules/charts-generic/constant
 import useLocale from '@modules/charts-generic/context/useLocale';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
-import { getFirstMetricFromPredefinedChart } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
+import {
+  getChartConfigFromPredefinedChart,
+  getFirstMetricFromPredefinedChart,
+} from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import getExploreModeUrlParams from '@modules/experience-analytics-shared/exploreMode/getExploreModeUrlParams';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -41,11 +44,14 @@ const AchievementCard: FC<{ spec: InsightAchievementSpec }> = ({ spec }) => {
     description: descriptionKey,
     action: actionKey,
   } = RAQIV2PredefinedChartKeysToInsightTranslationKeys[spec.chartKey];
-  const metric = useMemo(() => getFirstMetricFromPredefinedChart(spec.chartKey), [spec.chartKey]);
+  const metric = useMemo(
+    () => getFirstMetricFromPredefinedChart(getChartConfigFromPredefinedChart(spec.chartKey)),
+    [spec.chartKey],
+  );
 
   const exploreMetricLink = useMemo(() => {
     const exploreModeBaseParams = getExploreModeUrlParams({
-      preset: spec.chartKey,
+      preset: getChartConfigFromPredefinedChart(spec.chartKey),
       chartContext: {
         granularity: RAQIV2MetricGranularity.OneDay,
       },

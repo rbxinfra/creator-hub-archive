@@ -15,10 +15,13 @@ import {
   RAQIV2DefaultFilterDimensionValueMode,
 } from '@modules/experience-analytics-shared/components/RAQIV2/subcontext/RAQIV2ControlledSubcontextConfig';
 import {
+  chartConfigFunnelCohortCompletionRate,
+  chartConfigFunnelCohortSessionCompletionRate,
+} from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
+import {
   tableConfigFunnelsProgressionBySessionRealtime,
   tableConfigFunnelsProgressionByUserRealtime,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTableConfigLiterals';
-import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartKey';
 import { DateRangeSelectionType } from '@modules/experience-analytics-shared/types/DateRangeSelection';
 import {
   CreatorAnalyticsPageMode,
@@ -72,10 +75,10 @@ const getFunnelProgressionSummaryCards = (viewKey: string) => {
       ];
 };
 
-const getFunnelCohortCompletionRateChartKey = (viewKey: string) => {
+const getFunnelCohortCompletionRateChartConfig = (viewKey: string) => {
   return viewKey === FunnelProgressionViewKey.Session
-    ? RAQIV2PredefinedChartKey.FunnelCohortSessionCompletionRate
-    : RAQIV2PredefinedChartKey.FunnelCohortCompletionRate;
+    ? chartConfigFunnelCohortSessionCompletionRate
+    : chartConfigFunnelCohortCompletionRate;
 };
 
 // User and Session charts share the same funnel steps, so preserve valid
@@ -86,7 +89,7 @@ const getControlledSubcontextConfigFunnelCohortCompletionRateByStep = (viewKey: 
   ({
     type: AnalyticsComponentType.ControlledSubcontext,
     subcontextType: RAQIV2ControlledSubcontextType.DimensionFilterAndBreakdownOverride,
-    body: getFunnelCohortCompletionRateChartKey(viewKey),
+    body: getFunnelCohortCompletionRateChartConfig(viewKey),
     selectionStateKey: funnelCohortStepSelectionStateKey,
     controlConfigs: [
       {

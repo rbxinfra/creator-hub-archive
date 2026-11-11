@@ -219,7 +219,7 @@ const AnnouncementNotificationCtrInner: React.FC<{
 
   return (
     <AnalyticsConfigChart
-      chartKeyOrConfig={effectiveConfig}
+      chartConfig={effectiveConfig}
       chartContext={effectiveChartContext}
       onSelectChartRegion={onSelectChartRegion}
       chartControl={chartControl}

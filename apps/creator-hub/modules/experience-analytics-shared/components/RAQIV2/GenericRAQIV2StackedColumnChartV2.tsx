@@ -40,7 +40,7 @@ import useMetricOwnershipWatermarkSlots from './useMetricOwnershipWatermarkSlots
 
 const GenericRAQIV2StackedColumnChartV2: FC<GenericRAQIV2ChartProps & { stacking?: boolean }> = ({
   spec,
-  chartKeyOrConfig,
+  chartConfig,
   hideTotalSeriesBecauseAllBreakdownsAreUniformlyPositiveOrNegative = false,
   comparison,
   titleLabel,
@@ -130,7 +130,7 @@ const GenericRAQIV2StackedColumnChartV2: FC<GenericRAQIV2ChartProps & { stacking
   const telemetryTimeSpecs = useMemo(() => [spec.timeSpec], [spec.timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     breakdown: telemetryBreakdown,
     timeSpecs: telemetryTimeSpecs,
     granularity,
@@ -362,7 +362,7 @@ const GenericRAQIV2StackedColumnChartV2: FC<GenericRAQIV2ChartProps & { stacking
         definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
       }
       chartSummarySpecs={charSummarySpecs}
-      chartKeyOrConfig={chartKeyOrConfig}
+      chartConfig={chartConfig}
       spec={spec}
       kpiType={metricLabel}
       exporter={exporter}

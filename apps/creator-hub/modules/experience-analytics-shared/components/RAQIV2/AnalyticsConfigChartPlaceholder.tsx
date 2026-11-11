@@ -7,9 +7,9 @@ import { Grid } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { getChartDefaultHeightByMode } from '@modules/charts-generic/charts/options';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { ChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedChartConfig';
 import { getNonMetricRelatedConfigFromPredefinedChart } from '../../constants/RAQIV2PredefinedChartConfig';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
+import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartContext from '../../types/RAQIV2ChartContext';
 
 export enum AnalyticsConfigChartPlaceholderState {
@@ -18,7 +18,7 @@ export enum AnalyticsConfigChartPlaceholderState {
 }
 
 type AnalyticsConfigChartPlaceholderProps = {
-  chartKeyOrConfig: ChartConfigOrPredefinedKey;
+  chartConfig: ChartConfig;
   chartContext: RAQIV2ChartContext;
   state: AnalyticsConfigChartPlaceholderState;
 };
@@ -36,14 +36,14 @@ const emptyChartSummarySpecs: ComponentProps<typeof SingleChartCardContainer>['c
  * because mounting the real chart would issue an incomplete, unfiltered query.
  */
 const AnalyticsConfigChartPlaceholder: FC<AnalyticsConfigChartPlaceholderProps> = ({
-  chartKeyOrConfig,
+  chartConfig,
   chartContext,
   state,
 }) => {
   const { translate } = useRAQIV2TranslationDependencies();
-  const chartConfig = useMemo(
-    () => getNonMetricRelatedConfigFromPredefinedChart(chartKeyOrConfig),
-    [chartKeyOrConfig],
+  const nonMetricConfig = useMemo(
+    () => getNonMetricRelatedConfigFromPredefinedChart(chartConfig),
+    [chartConfig],
   );
   const chartNoDataState = useMemo(
     () => ({
@@ -62,7 +62,7 @@ const AnalyticsConfigChartPlaceholder: FC<AnalyticsConfigChartPlaceholderProps> 
     titleKey,
     titleKeyByGranularity,
     titleLabel,
-  } = chartConfig;
+  } = nonMetricConfig;
   const effectiveTitleKey = titleKeyByGranularity?.[chartContext.granularity] ?? titleKey;
   const effectiveDefinitionTooltipKey =
     definitionTooltipKeyByGranularity?.[chartContext.granularity] ?? definitionTooltipKey;

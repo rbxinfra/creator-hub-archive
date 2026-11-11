@@ -7,7 +7,6 @@ import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/type
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
-import type { ChartConfigOrPredefinedKey } from '../constants/RAQIV2PredefinedChartConfig';
 import { getPredefinedChartKey } from '../constants/RAQIV2PredefinedChartConfig';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
 import type { MetricLike } from '../types/ComputedMetric';
@@ -15,6 +14,7 @@ import {
   getTelemetryMetricNameFromMetricLike,
   getTelemetryMetricNameFromMetricLikes,
 } from '../types/ComputedMetric';
+import type { ChartConfig } from '../types/RAQIV2ChartConfig';
 import getExpectedChartDataPoints from '../utils/getExpectedChartDataPoints';
 import type { ChartLoadComparisonOptions } from '../utils/getExpectedChartDataPoints';
 import type { RAQIV2RequestPath } from './useRAQIV2Request';
@@ -86,10 +86,8 @@ export const ChartDependencyTimeoutMilliseconds = 10_000;
 const KnownErrorTypes = new Set(['AbortError', 'NetworkError', 'TimeoutError', 'TypeError']);
 const flagGatedLoggerStates = new WeakMap<UnifiedLogger, FlagGatedLoggerState>();
 
-const getOptionalPresetKey = (
-  componentKeyOrConfig: ChartConfigOrPredefinedKey | null,
-): string | undefined =>
-  componentKeyOrConfig === null ? undefined : getPredefinedChartKey(componentKeyOrConfig);
+const getOptionalPresetKey = (componentConfig: ChartConfig | null): string | undefined =>
+  componentConfig === null ? undefined : getPredefinedChartKey(componentConfig);
 
 const isMetricList = (
   metric: ChartTelemetryMetric,
@@ -191,7 +189,7 @@ const logFlagGatedImpressionEvent = (
 /** Emits one terminal EventStream event for each chart load attempt. */
 const useChartLoadTelemetry = ({
   metric,
-  componentKeyOrConfig,
+  componentConfig,
   breakdown,
   timeSpecs,
   granularity,
@@ -201,7 +199,7 @@ const useChartLoadTelemetry = ({
   requiredRenderTargetCount = 1,
 }: {
   metric: ChartTelemetryMetric;
-  componentKeyOrConfig: ChartConfigOrPredefinedKey | null;
+  componentConfig: ChartConfig | null;
   breakdown?: TRAQIV2Dimension[];
   timeSpecs: readonly TExplicitTimeRangeSpec[];
   granularity: ChartLoadComparisonOptions['granularity'];
@@ -231,7 +229,7 @@ const useChartLoadTelemetry = ({
   const timedDependency = useRef<ChartLoadDependency | undefined>(undefined);
   const universeId = resource.type === ChartResourceType.Universe ? resource.id : undefined;
 
-  const componentKey = getOptionalPresetKey(componentKeyOrConfig);
+  const componentKey = getOptionalPresetKey(componentConfig);
   const metricName = useMemo(
     () =>
       isMetricList(metric)

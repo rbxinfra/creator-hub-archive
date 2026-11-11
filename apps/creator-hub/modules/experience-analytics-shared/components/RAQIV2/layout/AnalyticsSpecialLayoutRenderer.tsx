@@ -20,8 +20,8 @@ import type {
 } from '../../../types/RAQIV2SpecialLayoutConfig';
 import { RAQIV2SpecialLayoutType } from '../../../types/RAQIV2SpecialLayoutConfig';
 import computeRAQIV2SpecialLayoutGridContainerStylingOverride from '../../../utils/computeRAQIV2SpecialLayoutGridContainerStylingOverride';
+import type { UniqueKeyForAnalyticsComponent } from '../../../utils/getAnalyticsChartIdentity';
 import getUniqueKeyForAnalyticsComponent from '../../../utils/getUniqueKeyForAnalyticsComponent';
-import type { UniqueKeyForAnalyticsComponent } from '../../../utils/getUniqueKeyForKeyOrConfig';
 import RAQIV2SectionTitle from '../RAQIV2SectionTitle';
 import AnalyticsComponent from './AnalyticsComponent';
 import useDropdownSelectorLayoutStyles from './DropdownSelectorLayout.styles';

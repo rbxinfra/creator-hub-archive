@@ -18,7 +18,7 @@ export enum SignalChartElementType {
 
 export type AnalyticsConfigChartElementProps = Pick<
   AnalyticsConfigChartProps,
-  'chartKeyOrConfig' | 'chartContext'
+  'chartConfig' | 'chartContext'
 >;
 
 export type AnalyticsConfigTableElementProps = Pick<

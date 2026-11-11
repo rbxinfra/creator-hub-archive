@@ -190,7 +190,7 @@ const DataStoreRequestsByApiChart: FunctionComponent<DataStoreRequestsByApiChart
 
   return (
     <AnalyticsConfigChart
-      chartKeyOrConfig={chartConfigDataStoreRequestsByEndpoint}
+      chartConfig={chartConfigDataStoreRequestsByEndpoint}
       chartContext={chartContextWithOperationFilter}
       onSelectChartRegion={onSelectChartRegion}
       chartControl={chartControl}

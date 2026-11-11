@@ -20,12 +20,7 @@ const getReactKey =
    */
   (config: AnalyticsComponentConfig) => {
     const uniqueKey = getUniqueKeyForAnalyticsComponent(config);
-    if (
-      typeof config === 'object' &&
-      config.type === AnalyticsComponentType.Chart &&
-      config.chartKey &&
-      config.computedMetric
-    ) {
+    if (config.type === AnalyticsComponentType.Chart && config.chartKey && config.computedMetric) {
       return `${uniqueKey}:${getComputedMetricQueryFingerprint(config.computedMetric)}`;
     }
     return uniqueKey;

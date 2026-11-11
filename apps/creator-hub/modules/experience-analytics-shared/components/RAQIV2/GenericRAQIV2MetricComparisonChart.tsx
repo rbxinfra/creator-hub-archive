@@ -43,7 +43,7 @@ import genericChartStateToChartAbnormalState from './genericChartStateToChartAbn
  */
 const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps> = ({
   spec,
-  chartKeyOrConfig,
+  chartConfig,
   titleLabel,
   titleKey,
   definitionTooltipKey,
@@ -313,7 +313,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric: metrics,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     timeSpecs: telemetryTimeSpecs,
     granularity,
     resource,

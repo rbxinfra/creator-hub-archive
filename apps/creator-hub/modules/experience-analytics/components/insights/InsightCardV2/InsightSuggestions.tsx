@@ -8,7 +8,10 @@ import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberForma
 import { percentageFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import type { RecommendationType } from '@modules/clients/analytics';
-import { getFirstMetricFromPredefinedChart } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
+import {
+  getChartConfigFromPredefinedChart,
+  getFirstMetricFromPredefinedChart,
+} from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import { useExperienceAnalyticsGameDetails } from '@modules/experience-analytics-shared/context/ExperienceAnalyticsGameDetailsProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import type { InsightCardSpec } from '@modules/experience-analytics-shared/types/insights';
@@ -87,7 +90,9 @@ const InsightSuggestions: FC<{ spec: InsightCardSpec }> = ({ spec }) => {
                 closing: `linkEnd${index}`,
                 content(linkText) {
                   const logEmbedLinkClick = () => {
-                    const metric = getFirstMetricFromPredefinedChart(spec.chartKey);
+                    const metric = getFirstMetricFromPredefinedChart(
+                      getChartConfigFromPredefinedChart(spec.chartKey),
+                    );
                     logInsightsV2EmbeddedLinkClick(unifiedLogger, {
                       universeId: gameDetails.universeId,
                       insightType: spec.type,

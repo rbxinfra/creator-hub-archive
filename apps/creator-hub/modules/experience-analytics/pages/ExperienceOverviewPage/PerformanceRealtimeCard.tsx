@@ -32,7 +32,7 @@ import {
 import AnalyticsConfigChart from '@modules/experience-analytics-shared/components/RAQIV2/AnalyticsConfigChart';
 import RAQIV2PredefinedSummaryComparisonChip from '@modules/experience-analytics-shared/components/RAQIV2/summaryItem/GenericRAQIV2MetricSummaryComparisonChip';
 import RAQIV2PredefinedSummaryItem from '@modules/experience-analytics-shared/components/RAQIV2/summaryItem/RAQIV2PredefinedSummaryItem';
-import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartKey';
+import { chartConfigOverviewMiniConcurrentPlayers } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
 import RAQIV2PredefinedSummaryItemConfig, {
   RAQIV2PredefinedSummaryItemKey,
 } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryItemConfig';
@@ -235,7 +235,7 @@ const PerformanceRealtimeCard: FC = () => {
           <Grid container item>
             <Grid item XSmall={12} classes={{ root: miniChartContainer }}>
               <AnalyticsConfigChart
-                chartKeyOrConfig={RAQIV2PredefinedChartKey.OverviewMiniConcurrentPlayers}
+                chartConfig={chartConfigOverviewMiniConcurrentPlayers}
                 chartContext={chartContext}
                 onSelectChartRegion={null}
                 eventLogging={chartEventLogging}

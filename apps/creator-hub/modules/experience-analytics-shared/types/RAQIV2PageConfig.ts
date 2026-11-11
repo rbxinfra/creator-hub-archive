@@ -18,9 +18,7 @@ import { DefaultExploreModeDateRanges } from '../chartConfigurator/defaultExplor
 import type { ArbitraryComponentConfig } from '../components/RAQIV2/layout/AnalyticsArbitraryComponent';
 import type { AnalyticsControlledSubcontextConfig } from '../components/RAQIV2/subcontext/RAQIV2ControlledSubcontextConfig';
 import type { OnboardingTipsConfigs } from '../constants/onboardingTipsConfigs';
-import type { ChartConfigOrPredefinedKey } from '../constants/RAQIV2PredefinedChartConfig';
 import type { AnalyticsSummaryCardConfig } from '../constants/RAQIV2PredefinedSummaryCardConfig';
-import type { TabbedChartConfigOrPredefinedKey } from '../constants/RAQIV2PredefinedTabbedChartConfig';
 import type { AnalyticsTabbedTableConfig } from '../constants/RAQIV2PredefinedTabbedTableConfigs';
 import type { AnalyticsTableConfig } from '../constants/RAQIV2PredefinedTableConfig';
 import type { SpecOverride } from '../utils/computeRAQIV2SpecOverride';
@@ -34,8 +32,8 @@ import type { TabbedChartConfig } from './RAQIV2TabbedChartConfig';
 
 export type AnalyticsComponentConfigLiteral = ChartConfig | TabbedChartConfig;
 export type AnalyticsComponentConfig =
-  | ChartConfigOrPredefinedKey
-  | TabbedChartConfigOrPredefinedKey
+  | ChartConfig
+  | TabbedChartConfig
   | AnalyticsControlledSubcontextConfig
   | AnalyticsTableConfig
   | AnalyticsTabbedTableConfig

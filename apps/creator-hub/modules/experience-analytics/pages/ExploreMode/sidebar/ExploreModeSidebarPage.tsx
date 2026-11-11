@@ -77,6 +77,7 @@ import getAnalyticsMetricDisplayConfig, {
 } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { getFilterBarDimensionForRAQIV2Dimension } from '@modules/experience-analytics-shared/constants/FilterDimensionConfig';
 import {
+  getChartConfigFromPredefinedChart,
   getExploreModeChartType,
   getTitleKeyFromPredefinedChart,
   getTooltipKeyFromPredefinedChart,
@@ -1884,19 +1885,21 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     }),
     [isL7SmoothingEnabled, selectedCustomEventNameForTitle],
   );
-  const previewChartOptions = useMemo(
-    () => ({
-      chartKeyOrConfig: preset,
-      titleKey: preset ? getTitleKeyFromPredefinedChart(preset) : undefined,
-      definitionTooltipKey: preset ? getTooltipKeyFromPredefinedChart(preset) : undefined,
+  const previewChartOptions = useMemo(() => {
+    const presetChartConfig = preset ? getChartConfigFromPredefinedChart(preset) : null;
+    return {
+      chartConfig: presetChartConfig,
+      titleKey: presetChartConfig ? getTitleKeyFromPredefinedChart(presetChartConfig) : undefined,
+      definitionTooltipKey: presetChartConfig
+        ? getTooltipKeyFromPredefinedChart(presetChartConfig)
+        : undefined,
       quotaConfig: overlayOption === 'quota' ? quotaConfigForDisplayMetric : undefined,
       onSelectChartRegion,
       onChartDataUpdated,
       chartHeight: 450,
       chartLocation: 'explore-mode' as const,
-    }),
-    [onChartDataUpdated, onSelectChartRegion, overlayOption, preset, quotaConfigForDisplayMetric],
-  );
+    };
+  }, [onChartDataUpdated, onSelectChartRegion, overlayOption, preset, quotaConfigForDisplayMetric]);
   const previewEmptyState = useMemo(
     () => ({
       titleLabel: isOperationsToggleOn

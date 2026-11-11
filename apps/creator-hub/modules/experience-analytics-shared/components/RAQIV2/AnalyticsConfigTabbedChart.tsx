@@ -20,18 +20,17 @@ import {
   getDisplayOptions,
   getQuotaConfigFromPredefinedChart,
 } from '../../constants/RAQIV2PredefinedChartConfig';
-import type { TabbedChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedTabbedChartConfig';
-import { getTabbedConfigFromKeyOrConfig } from '../../constants/RAQIV2PredefinedTabbedChartConfig';
 import useRAQIV2PredefinedWarnings from '../../hooks/useRAQIV2PredefinedWarnings';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import type { TChartEventLogging } from '../../types/ChartEventLogger';
 import type { RAQIV2ChartUpdatePolicy } from '../../types/GenericRAQIV2ChartProps';
 import type RAQIV2ChartContext from '../../types/RAQIV2ChartContext';
+import type { TabbedChartConfig } from '../../types/RAQIV2TabbedChartConfig';
 import computeRAQIV2LoggingMetricOverride from '../../utils/computeRAQIV2LoggingMetricOverride';
 import computeRAQIV2LoggingResourceField from '../../utils/computeRAQIV2LoggingResourceField';
 import computeRAQIV2SpecOverride from '../../utils/computeRAQIV2SpecOverride';
+import type { UniqueKeyForAnalyticsComponent } from '../../utils/getAnalyticsChartIdentity';
 import getUniqueKeyForAnalyticsComponent from '../../utils/getUniqueKeyForAnalyticsComponent';
-import type { UniqueKeyForAnalyticsComponent } from '../../utils/getUniqueKeyForKeyOrConfig';
 import OnboardingTipsCarousel from '../OnboardingTips/OnboardingTipsCarousel';
 import type { GenericRAQIV2TabbedChartSpec } from './GenericRAQIV2TabbedChartsV2';
 import GenericRAQIV2TabbedChartsV2 from './GenericRAQIV2TabbedChartsV2';
@@ -39,7 +38,7 @@ import { useAnalyticsChartContainerDragDropContext } from './layout/AnalyticsCha
 import SortableAnalyticsChartContainer from './layout/SortableAnalyticsChartContainer';
 
 type AnalyticsConfigTabbedChartProps = {
-  tabbedChartKeyOrConfig: TabbedChartConfigOrPredefinedKey;
+  tabbedChartConfig: TabbedChartConfig;
   chartContext: RAQIV2ChartContext;
   onSelectChartRegion: null | SelectionCallback<number>;
   eventLogging?: TChartEventLogging;
@@ -61,7 +60,7 @@ const buildSearchParamsWithTimeRange = (
 };
 
 const AnalyticsConfigTabbedChart = ({
-  tabbedChartKeyOrConfig,
+  tabbedChartConfig,
   chartContext,
   onSelectChartRegion,
   eventLogging,
@@ -72,8 +71,7 @@ const AnalyticsConfigTabbedChart = ({
   const { startDate, endDate, rangeType } = useAnalyticsCurrentDateRangeBundle();
   const { translate } = useRAQIV2TranslationDependencies();
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const { tabs, titleKey, definitionTooltipKey, onboardingTipsConfig } =
-    getTabbedConfigFromKeyOrConfig(tabbedChartKeyOrConfig);
+  const { tabs, titleKey, definitionTooltipKey, onboardingTipsConfig } = tabbedChartConfig;
 
   const titleSuffix = onboardingTipsConfig ? (
     <OnboardingTipsCarousel
@@ -135,7 +133,7 @@ const AnalyticsConfigTabbedChart = ({
 
         const genericTabSpec: GenericRAQIV2TabbedChartSpec<UniqueKeyForAnalyticsComponent> = {
           key: uniqueKey,
-          chartKeyOrConfig: chart,
+          chartConfig: chart,
           tabLabel: translate(tabLabel),
           ...partialPredefinedChartConfig,
           quotaConfig: getQuotaConfigFromPredefinedChart(chart),
@@ -151,7 +149,6 @@ const AnalyticsConfigTabbedChart = ({
         return genericTabSpec;
       }),
     [
-      // oxlint-disable-next-line react/preserve-manual-memoization -- preserve tab spec identity so warning memoization survives unrelated renders
       tabs,
       chartContext,
       startDate,
@@ -180,8 +177,8 @@ const AnalyticsConfigTabbedChart = ({
   }, [chartWarnings]);
 
   const chartContainerId = useMemo(
-    () => getUniqueKeyForAnalyticsComponent(tabbedChartKeyOrConfig),
-    [tabbedChartKeyOrConfig],
+    () => getUniqueKeyForAnalyticsComponent(tabbedChartConfig),
+    [tabbedChartConfig],
   );
   const dragDropContext = useAnalyticsChartContainerDragDropContext();
 

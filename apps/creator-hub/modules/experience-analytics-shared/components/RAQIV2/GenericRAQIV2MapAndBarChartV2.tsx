@@ -107,7 +107,7 @@ const GenericRAQIV2MapAndBarChartV2: FC<
   GenericRAQIV2ChartProps & Omit<MapAndBarChartConfig, 'chartType'>
 > = ({
   spec,
-  chartKeyOrConfig,
+  chartConfig,
   titleLabel,
   titleKey,
   definitionTooltipKey,
@@ -156,7 +156,7 @@ const GenericRAQIV2MapAndBarChartV2: FC<
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     breakdown: telemetryBreakdown,
     timeSpecs: telemetryTimeSpecs,
     granularity: spec.granularity,
@@ -485,7 +485,7 @@ const GenericRAQIV2MapAndBarChartV2: FC<
       // If the user explicitly passes in no summarySpec, we don't want to show any summaries.
       // chartSummarySpecs is always non-empty since tabbed charts rely on passing in summarySpec=undefined and getting the default summary spec
       chartSummarySpecs={summarySpec ? chartSummarySpecs : getEmptyArray()}
-      chartKeyOrConfig={null}
+      chartConfig={null}
       spec={spec}
       kpiType={metricLabel}
       exporter={exporter}

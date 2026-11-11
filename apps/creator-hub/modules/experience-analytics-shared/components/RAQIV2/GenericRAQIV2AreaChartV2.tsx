@@ -18,7 +18,6 @@ import {
   summaryRendersComparisonChip,
 } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
 import genericRAQIV2TimeSeriesSplineChartAdapter from '../../adapters/genericRAQIV2TimeSeriesSplineChartAdapter';
-import type { ChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedChartConfig';
 import useExperienceAnalyticsCurrentXAxisGranularity from '../../context/useExperienceAnalyticsCurrentXAxisGranularity';
 import getEmptyArray from '../../emptyArray';
 import useBreakdownColors from '../../hooks/useBreakdownColors';
@@ -33,6 +32,7 @@ import useSuccessfulChartRenderCallback from '../../hooks/useSuccessfulChartRend
 import useTimeAxisSpecFromChartContext from '../../hooks/useTimeAxisSpecFromChartContext';
 import useTimeSeriesWebbloxAnnotations from '../../hooks/useTimeSeriesWebbloxAnnotations';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
+import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import getFetchComparison from '../../utils/getFetchComparison';
 import { hasMetricFanoutBreakdown } from '../../utils/isMetricFanoutDimension';
 import type { MakeRAQIV2RequestOptions } from '../../utils/makeRAQIV2Request';
@@ -49,21 +49,16 @@ import useMetricOwnershipWatermarkSlots from './useMetricOwnershipWatermarkSlots
 const isAnnotationSupported = (annotationType: AnnotationType): boolean | undefined =>
   annotationType === AnnotationType.Benchmark ? false : undefined;
 
-const chartKeyOrConfigForErrorMessage = (
-  keyOrConfig: ChartConfigOrPredefinedKey | null,
-): string => {
-  if (keyOrConfig === null) {
+const chartConfigForErrorMessage = (chartConfig: ChartConfig | null): string => {
+  if (chartConfig === null) {
     return 'null';
   }
-  if (typeof keyOrConfig === 'string') {
-    return keyOrConfig;
-  }
-  return JSON.stringify(keyOrConfig);
+  return chartConfig.chartKey ?? JSON.stringify(chartConfig);
 };
 
 const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
   spec,
-  chartKeyOrConfig,
+  chartConfig,
   comparison,
   titleKey,
   definitionTooltipKey,
@@ -148,7 +143,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     breakdown: telemetryBreakdown,
     timeSpecs: telemetryTimeSpecs,
     granularity,
@@ -244,7 +239,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     ({ name, dataPoints, type, custom }: SplineChartTimeSeriesNamedData, color?: ChartColor) => {
       if (!isValidArrayEnumValue(AreaSeriesDataTypes, type)) {
         throw new Error(
-          `Unsupported area series data type found in chart ${chartKeyOrConfigForErrorMessage(chartKeyOrConfig)}: ${type}`,
+          `Unsupported area series data type found in chart ${chartConfigForErrorMessage(chartConfig)}: ${type}`,
         );
       }
 
@@ -256,7 +251,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
         color,
       };
     },
-    [chartKeyOrConfig],
+    [chartConfig],
   );
 
   const dataForAreaChart = useMemo(() => {
@@ -265,7 +260,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     );
     if (unsupportedSeriesDataTypes.length > 0) {
       throw new Error(
-        `Unsupported area series data type found in chart ${chartKeyOrConfigForErrorMessage(chartKeyOrConfig)}: ${unsupportedSeriesDataTypes.map((s) => s.type).join(', ')}`,
+        `Unsupported area series data type found in chart ${chartConfigForErrorMessage(chartConfig)}: ${unsupportedSeriesDataTypes.map((s) => s.type).join(', ')}`,
       );
     }
 
@@ -285,7 +280,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     return {
       series,
     };
-  }, [chart.series, chartKeyOrConfig, formatDataForAreaChart, getBreakdownColor]);
+  }, [chart.series, chartConfig, formatDataForAreaChart, getBreakdownColor]);
 
   const timeAxisSpec = useTimeAxisSpecFromChartContext({
     chartContext: spec,
@@ -405,7 +400,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
         definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
       }
       chartSummarySpecs={charSummarySpecs}
-      chartKeyOrConfig={chartKeyOrConfig}
+      chartConfig={chartConfig}
       spec={spec}
       kpiType={metricLabel}
       exporter={exporter}

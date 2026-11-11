@@ -7,7 +7,7 @@ import ChartFooter from '@modules/charts-generic/charts/ChartFooter';
 import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';
-import type { ChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedChartConfig';
+import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import type { ChartHeaderActionLayout } from './ChartActionsContext';
 import ChartActionsSlot from './ChartActionsSlot';
@@ -18,7 +18,7 @@ type RAQIV2SingleChartCardProps = {
   readonly titleLabel: string;
   readonly titleTooltipLabel?: string;
   readonly chartSummarySpecs: SingleChartCardContainerProps['chartSummarySpecs'];
-  readonly chartKeyOrConfig: ChartConfigOrPredefinedKey | null;
+  readonly chartConfig: ChartConfig | null;
   readonly spec: RAQIV2ChartSpec;
   readonly kpiType: string;
   readonly exporter: GenericCsvExporter;
@@ -43,7 +43,7 @@ export default function RAQIV2SingleChartCard({
   titleLabel,
   titleTooltipLabel,
   chartSummarySpecs,
-  chartKeyOrConfig,
+  chartConfig,
   spec,
   kpiType,
   exporter,
@@ -61,7 +61,7 @@ export default function RAQIV2SingleChartCard({
 }: RAQIV2SingleChartCardProps) {
   return (
     <ChartActionsSlot
-      chartKeyOrConfig={chartKeyOrConfig}
+      chartConfig={chartConfig}
       spec={spec}
       kpiType={kpiType}
       exporter={exporter}

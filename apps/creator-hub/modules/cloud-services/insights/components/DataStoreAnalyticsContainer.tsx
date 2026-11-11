@@ -71,7 +71,7 @@ const getRequestSourceAnalyticsBody = (): NonNullable<
       type: 'withChartContext',
       render: (chartContext, onSelectChartRegion) => (
         <AnalyticsConfigChart
-          chartKeyOrConfig={chartConfigDataStoreRequestsByStatus}
+          chartConfig={chartConfigDataStoreRequestsByStatus}
           chartContext={chartContext}
           onSelectChartRegion={onSelectChartRegion}
           chartControl={<DataStoreRequestsByApiChartControlSpacer />}
@@ -201,7 +201,7 @@ const getPageConfig = (universeId: number): CreatorAnalyticsUntabbedPageConfig =
                 return (
                   <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.FullWidthLayout}>
                     <AnalyticsConfigChart
-                      chartKeyOrConfig={chartConfigDataStoreStorageUsageBytes}
+                      chartConfig={chartConfigDataStoreStorageUsageBytes}
                       chartContext={overrideContext}
                       onSelectChartRegion={onSelectChartRegion}
                     />

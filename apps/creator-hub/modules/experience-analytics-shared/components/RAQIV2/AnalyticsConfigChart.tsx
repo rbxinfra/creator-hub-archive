@@ -6,7 +6,6 @@ import { Grid } from '@rbx/ui';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { shouldShowComparison } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
 import type { RAQIV2SummarySpec } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
-import type { ChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedChartConfig';
 import {
   getChartConfigExecutionMetric,
   getChartTypeFromPredefinedChart,
@@ -16,10 +15,10 @@ import {
   getOverlays,
   getDisplayOptions,
 } from '../../constants/RAQIV2PredefinedChartConfig';
-import type RAQIV2PredefinedChartKey from '../../constants/RAQIV2PredefinedChartKey';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import { isComputedMetric, type MetricLike } from '../../types/ComputedMetric';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
+import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartContext from '../../types/RAQIV2ChartContext';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import computeRAQIV2SpecOverride from '../../utils/computeRAQIV2SpecOverride';
@@ -31,8 +30,7 @@ import type { RAQIV2GenericChartProps } from './RAQIV2GenericChart';
 import RAQIV2GenericChart from './RAQIV2GenericChart';
 
 export type AnalyticsConfigChartProps = {
-  chartKeyOrConfig: ChartConfigOrPredefinedKey;
-  predefinedChartKeyForAssistant?: RAQIV2PredefinedChartKey;
+  chartConfig: ChartConfig;
   chartContext: RAQIV2ChartContext;
   breakdownSummaryFilterOverride?: RAQIV2SummarySpec['breakdownSummaryFilter'];
 } & Omit<GenericRAQIV2ChartProps, 'spec' | 'footerProps' | 'chartWarnings'>;
@@ -62,15 +60,15 @@ const getChartSpecsIdentityKey = (specs: readonly RAQIV2ChartSpec[]) =>
 
 // Single chart component for predefined RAQI V2 charts
 const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
-  chartKeyOrConfig,
+  chartConfig,
   chartContext,
   comparison,
   breakdownSummaryFilterOverride,
   ...chartProps
 }) => {
   const partialPredefinedChartConfig = useMemo(
-    () => getNonMetricRelatedConfigFromPredefinedChart(chartKeyOrConfig),
-    [chartKeyOrConfig],
+    () => getNonMetricRelatedConfigFromPredefinedChart(chartConfig),
+    [chartConfig],
   );
   const {
     summarySpec,
@@ -84,8 +82,8 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
   const predefinedOverlays = getOverlays(partialPredefinedChartConfig);
   const predefinedDisplayOptions = getDisplayOptions(partialPredefinedChartConfig);
   const metricConfigs = useMemo(
-    () => getMetricRelatedConfigFromPredefinedChart(chartKeyOrConfig),
-    [chartKeyOrConfig],
+    () => getMetricRelatedConfigFromPredefinedChart(chartConfig),
+    [chartConfig],
   );
   const effectiveSummarySpec = useMemo(
     () =>
@@ -105,12 +103,12 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
   // MetricLike) from getChartConfigExecutionMetric so a rename does not rebuild
   // queryRequest. Adjusting state during render is required: useMemo keyed only
   // on the signature would omit producing inputs from its deps, and React
-  // Compiler would add them back and bust identity on a new chartKeyOrConfig.
+  // Compiler would add them back and bust identity on a new chartConfig.
   const nextChartSpecs = metricConfigs.map(({ metric, overrides }) =>
     computeRAQIV2SpecOverride(
       {
         ...chartContext,
-        metric: getChartConfigExecutionMetric(chartKeyOrConfig, metric),
+        metric: getChartConfigExecutionMetric(chartConfig, metric),
       },
       overrides,
     ),
@@ -166,7 +164,7 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
     };
 
     const commonProps = {
-      chartKeyOrConfig,
+      chartConfig,
       summarySpec: effectiveSummarySpec,
       comparison: effectiveComparison,
       ...predefinedProps,
@@ -175,9 +173,9 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
       displayOptions: mergedDisplayOptions,
       titleKey: effectiveTitleKey,
       definitionTooltipKey: effectiveDefinitionTooltipKey,
-      quotaConfig: getQuotaConfigFromPredefinedChart(chartKeyOrConfig),
+      quotaConfig: getQuotaConfigFromPredefinedChart(chartConfig),
     };
-    const chartType = getChartTypeFromPredefinedChart(chartKeyOrConfig, chartSpecs[0]?.granularity);
+    const chartType = getChartTypeFromPredefinedChart(chartConfig, chartSpecs[0]?.granularity);
     if (chartType === ChartType.MultipleMetricSpline) {
       return {
         ...commonProps,
@@ -196,7 +194,7 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
       spec: chartSpecs[0],
     };
   }, [
-    chartKeyOrConfig,
+    chartConfig,
     effectiveSummarySpec,
     effectiveComparison,
     predefinedOverlays,
@@ -217,8 +215,8 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
   }, [chartContext, updateTimeSeriesAnnotationsGivenChartContext]);
 
   const chartContainerId = useMemo(
-    () => getUniqueKeyForAnalyticsComponent(chartKeyOrConfig),
-    [chartKeyOrConfig],
+    () => getUniqueKeyForAnalyticsComponent(chartConfig),
+    [chartConfig],
   );
   const dragDropContext = useAnalyticsChartContainerDragDropContext();
 

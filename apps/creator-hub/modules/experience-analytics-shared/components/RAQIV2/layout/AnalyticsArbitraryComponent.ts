@@ -32,8 +32,6 @@ export type ArbitraryComponentConfig = {
       };
 };
 
-export type ArbitraryComponentConfigOrPredefinedKey = ArbitraryComponentConfig;
-
 export const renderAnalyticsArbitraryComponent = (
   config: ArbitraryComponentConfig,
   chartContext: RAQIV2ChartContext,

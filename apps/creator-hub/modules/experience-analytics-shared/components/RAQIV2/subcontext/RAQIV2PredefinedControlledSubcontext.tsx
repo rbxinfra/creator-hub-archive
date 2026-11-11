@@ -1,6 +1,6 @@
 'use memo';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import { subDays } from '@rbx/core';
 import {
@@ -26,7 +26,6 @@ import type { RAQIV2ChartUpdatePolicy } from '../../../types/GenericRAQIV2ChartP
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import type { SpecOverride } from '../../../utils/computeRAQIV2SpecOverride';
 import computeRAQIV2SpecOverride from '../../../utils/computeRAQIV2SpecOverride';
-import getTypedComponentKey from '../../../utils/getTypedComponentKey';
 import DateRangeControl from '../../DateRangeControl';
 import AnalyticsConfigChartPlaceholder, {
   AnalyticsConfigChartPlaceholderState,
@@ -232,13 +231,8 @@ const renderLastOptionPlaceholder = (
   chartContext: RAQIV2ChartContext,
   state: AnalyticsConfigChartPlaceholderState,
 ) => {
-  const typedBody = getTypedComponentKey(body);
-  return typedBody.type === AnalyticsComponentType.Chart ? (
-    <AnalyticsConfigChartPlaceholder
-      chartKeyOrConfig={typedBody.keyOrConfig}
-      chartContext={chartContext}
-      state={state}
-    />
+  return body.type === AnalyticsComponentType.Chart ? (
+    <AnalyticsConfigChartPlaceholder chartConfig={body} chartContext={chartContext} state={state} />
   ) : null;
 };
 
@@ -559,30 +553,34 @@ function ResolvedDimensionFilterAndBreakdownOverrideControlledSubcontext({
     return Object.keys(breakdownSummaryFilter).length > 0 ? breakdownSummaryFilter : undefined;
   }, [choiceBundles, controlConfigs]);
 
-  const controls = useMemo(() => {
-    return controlConfigs.map((controlConfig, controlIdx) => {
-      const selectedOptionsForControl = selectedOptions[controlIdx] ?? [];
-      const choiceBundle = choiceBundles[controlIdx];
-      if (!choiceBundle) {
-        return null;
-      }
-      const controlConfigKey = JSON.stringify({
-        controlConfig: controlConfigWithContextOverride[controlIdx] ?? controlConfig,
-        dimensionValueScopingFilters,
-      });
-      return (
-        <RAQIV2PredefinedSubcontextControl
-          key={`${controlConfig.filterDimension}-${controlConfigKey}`}
-          selectedOptions={selectedOptionsForControl}
-          setSelectedOptions={(newValue: string[]) =>
-            setSelectedOptionsForControl(controlIdx, newValue)
+  const controls: ReactElement = useMemo(() => {
+    return (
+      <>
+        {controlConfigs.map((controlConfig, controlIdx) => {
+          const selectedOptionsForControl = selectedOptions[controlIdx] ?? [];
+          const choiceBundle = choiceBundles[controlIdx];
+          if (!choiceBundle) {
+            return null;
           }
-          choiceBundle={choiceBundle}
-          {...controlConfig}
-          configKey={controlConfigKey}
-        />
-      );
-    });
+          const controlConfigKey = JSON.stringify({
+            controlConfig: controlConfigWithContextOverride[controlIdx] ?? controlConfig,
+            dimensionValueScopingFilters,
+          });
+          return (
+            <RAQIV2PredefinedSubcontextControl
+              key={`${controlConfig.filterDimension}-${controlConfigKey}`}
+              selectedOptions={selectedOptionsForControl}
+              setSelectedOptions={(newValue: string[]) =>
+                setSelectedOptionsForControl(controlIdx, newValue)
+              }
+              choiceBundle={choiceBundle}
+              {...controlConfig}
+              configKey={controlConfigKey}
+            />
+          );
+        })}
+      </>
+    );
   }, [
     dimensionValueScopingFilters,
     choiceBundles,
@@ -599,7 +597,7 @@ function ResolvedDimensionFilterAndBreakdownOverrideControlledSubcontext({
         config={bodyKey}
         chartContext={chartContext}
         onSelectChartRegion={onSelectChartRegion}
-        chartControl={<>{controls}</>}
+        chartControl={controls}
         breakdownSummaryFilterOverride={breakdownSummaryFilterOverride}
         chartLocation={chartLocation}
         chartUpdatePolicy={chartUpdatePolicy}
@@ -741,13 +739,9 @@ function TimeRangeDropdownSubcontext({
     [],
   );
 
-  const { minStartDate, maxEndDate } = useMemo(
-    () => ({
-      minStartDate: minimalDateForQuerying,
-      maxEndDate: new Date(),
-    }),
-    [],
-  );
+  const minStartDate = minimalDateForQuerying;
+  // Fixed at mount, like the range options it bounds.
+  const [maxEndDate] = useState(() => new Date());
 
   return (
     <Grid item container direction='column'>

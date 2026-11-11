@@ -23,6 +23,7 @@ import getAnalyticsMetricDisplayConfig, {
   isNumericUIMetric,
   type TRAQIV2NumericUIMetric,
 } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import { chartConfigDailyRevenueBySource } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
 import { tableConfigFunnelsProgressionByUserRealtime } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTableConfigLiterals';
 import type {
   ChartConfig,
@@ -276,7 +277,7 @@ export const createItemMonetizationChartElement = (
       dedupKey: `predefined:${RAQIV2PredefinedChartKey.DailyRevenueBySource}::${hashFilters([])}`,
       type: SignalChartElementType.AnalyticsConfigChart,
       props: {
-        chartKeyOrConfig: RAQIV2PredefinedChartKey.DailyRevenueBySource,
+        chartConfig: chartConfigDailyRevenueBySource,
         chartContext,
       },
     };
@@ -298,7 +299,7 @@ export const createItemMonetizationChartElement = (
     },
     chartHeight: AssistantCanvasChartHeight,
     inRoundedComparisonChipContext: true,
-  } as ChartConfig;
+  };
 
   const chartContext: RAQIV2ChartContext = {
     ...buildBaseChartContext(universeId, signal.startDate, signal.endDate),
@@ -309,7 +310,7 @@ export const createItemMonetizationChartElement = (
     dedupKey: `item-monetization:${itemType}`,
     type: SignalChartElementType.AnalyticsConfigChart,
     props: {
-      chartKeyOrConfig: chartConfig,
+      chartConfig,
       chartContext,
     },
   };
@@ -361,7 +362,7 @@ const createAcquisitionChartElement = (
     dedupKey: `predefined:${predefinedChartKey}::${hashFilters([])}`,
     type: SignalChartElementType.AnalyticsConfigChart,
     props: {
-      chartKeyOrConfig: predefinedChartKey,
+      chartConfig,
       chartContext,
     },
   };
@@ -548,7 +549,7 @@ const createDynamicChartElement = (
     dedupKey: `dynamic:${metric}:${hashBreakdowns(breakdown)}:${hashFilters(filter)}`,
     type: SignalChartElementType.AnalyticsConfigChart,
     props: {
-      chartKeyOrConfig: chartConfig,
+      chartConfig,
       chartContext,
     },
   };
@@ -628,7 +629,7 @@ export const createGenericSignalChartElements = (
       dedupKey: `generic:${index}:${numericMetric}:${hashBreakdowns(breakdown)}:${hashFilters(filter)}:${startDate.toISOString()}:${endDate.toISOString()}`,
       type: SignalChartElementType.AnalyticsConfigChart,
       props: {
-        chartKeyOrConfig: chartConfig,
+        chartConfig,
         chartContext,
       },
     });

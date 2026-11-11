@@ -29,7 +29,6 @@ import getMetricDisplayConfig, {
 import type { AnnotationOptions } from '../constants/annotationConfig';
 import { getAnnotationTypesFromAnnotationOptions } from '../constants/annotationConfig';
 import { raqiSupportedFilterBarDimensions } from '../constants/FilterDimensionConfig';
-import type { ChartConfigOrPredefinedKey } from '../constants/RAQIV2PredefinedChartConfig';
 import {
   getMetricRelatedConfigFromPredefinedChart,
   getOverlays,
@@ -41,6 +40,7 @@ import { uiGranularityToQueryGranularity } from '../context/AnalyticsCurrentGran
 import { mergeUIFiltersIntoQueryParams } from '../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { isComputedMetric } from '../types/ComputedMetric';
 import { serializeComputedMetricToQueryParam } from '../types/ComputedMetricQueryParam';
+import type { ChartConfig } from '../types/RAQIV2ChartConfig';
 import type RAQIV2ChartContext from '../types/RAQIV2ChartContext';
 import type { ChartOverlays } from '../types/RAQIV2ChartSpec';
 import { getOverlay } from '../types/RAQIV2ChartSpec';
@@ -215,7 +215,7 @@ const getExploreModeUrlParams = ({
   alertIdsToPreselect,
   chartContextIsResolved = false,
 }: {
-  preset: ChartConfigOrPredefinedKey;
+  preset: ChartConfig;
   chartContext: TExploreModeChartContext;
   annotationOptions: AnnotationOptions[] | null;
   routerForReferrerParam?: NextRouter;

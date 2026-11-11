@@ -210,7 +210,7 @@ function DevExO18AnalyticsSection({ universeId, o18Eligibility }: DevExO18Analyt
             />
             <div ref={chartWrapperRef} className='flex flex-col grow-1'>
               <AnalyticsConfigChart
-                chartKeyOrConfig={chartConfig}
+                chartConfig={chartConfig}
                 chartContext={chartContext}
                 onSelectChartRegion={null}
                 renderWithoutPeripherals

@@ -101,7 +101,7 @@ export const RewardItemCtrChart = ({
   return (
     <DeveloperProductNameMapProvider namesMap={rewardNamesMap}>
       <AnalyticsConfigChart
-        chartKeyOrConfig={chartConfig}
+        chartConfig={chartConfig}
         chartContext={chartContext}
         onSelectChartRegion={onSelectChartRegion}
         chartControl={chartControl}

@@ -42,7 +42,7 @@ export function renderSignalChartElement(element: SignalChartElement): React.Rea
             type: AnalyticsComponentType.ControlledSubcontext,
             subcontextType: RAQIV2ControlledSubcontextType.TimeRangeOverride,
             controlMode: RAQIV2TimeRangeControlMode.ZoomResetOnly,
-            body: element.props.chartKeyOrConfig,
+            body: element.props.chartConfig,
           }}
           chartContext={element.props.chartContext}
           chartLocation='assistant'

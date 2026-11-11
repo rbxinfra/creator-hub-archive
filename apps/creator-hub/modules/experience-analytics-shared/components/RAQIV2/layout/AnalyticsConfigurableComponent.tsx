@@ -11,12 +11,7 @@ import AnalyticsComponent from './AnalyticsComponent';
 import AnalyticsSpecialLayoutRenderer from './AnalyticsSpecialLayoutRenderer';
 import GenericAnalyticsLayoutItem from './GenericAnalyticsLayoutItem';
 
-const isComponentKeyOrConfig = (
-  component: RAQIV2UIComponent,
-): component is AnalyticsComponentConfig => {
-  if (typeof component === 'string') {
-    return true;
-  }
+const isComponentConfig = (component: RAQIV2UIComponent): component is AnalyticsComponentConfig => {
   const { type } = component;
   if (isValidEnumValue(RAQIV2SpecialLayoutType, type)) {
     return false;
@@ -54,7 +49,7 @@ const AnalyticsConfigurableComponent: React.FC<AnalyticsConfigurableComponentPro
   chartUpdatePolicy,
   layout,
 }) => {
-  if (isComponentKeyOrConfig(component)) {
+  if (isComponentConfig(component)) {
     return (
       <GenericAnalyticsLayoutItem layout={layout}>
         <AnalyticsComponent

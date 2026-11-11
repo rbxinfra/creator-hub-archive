@@ -34,9 +34,7 @@ const getAnalyticsChartIdentity = (
     config.type === AnalyticsComponentType.TabbedChart
       ? {
           type: config.type,
-          tabs: config.tabs.map(({ chart }) =>
-            typeof chart === 'string' ? chart : getAnalyticsChartIdentity(chart),
-          ),
+          tabs: config.tabs.map(({ chart }) => getAnalyticsChartIdentity(chart)),
         }
       : {
           type: config.type,

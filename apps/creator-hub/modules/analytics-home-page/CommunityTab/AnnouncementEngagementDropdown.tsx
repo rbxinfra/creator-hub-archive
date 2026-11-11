@@ -57,7 +57,7 @@ const AnnouncementEngagementInner: React.FC<{
 
   return (
     <AnalyticsConfigTabbedChart
-      tabbedChartKeyOrConfig={tabbedConfig}
+      tabbedChartConfig={tabbedConfig}
       chartContext={chartContext}
       onSelectChartRegion={onSelectChartRegion}
       chartControl={chartControl}

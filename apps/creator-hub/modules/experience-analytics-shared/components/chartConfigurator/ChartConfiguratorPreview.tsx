@@ -1,6 +1,6 @@
 'use memo';
 
-import { type FC, type ReactNode, useMemo } from 'react';
+import { type FC, type ReactElement, type ReactNode, useMemo } from 'react';
 import { ChartStyleMode } from '@rbx/analytics-ui';
 import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import { Icon } from '@rbx/foundation-ui';
@@ -51,7 +51,7 @@ export type ChartConfiguratorPreviewChartOptions = Partial<
   Pick<
     GenericRAQIV2ChartProps,
     | 'chartHeight'
-    | 'chartKeyOrConfig'
+    | 'chartConfig'
     | 'chartLocation'
     | 'definitionTooltipKey'
     | 'onChartDataUpdated'
@@ -139,7 +139,7 @@ export type ChartConfiguratorPreviewProps = {
    * chart editor's "Filter by" drawer button). Rendered in the preview toolbar
    * row alongside the date range control, matching Explore Mode's layout.
    */
-  readonly filterControlSlot?: ReactNode;
+  readonly filterControlSlot?: ReactElement;
 };
 
 /**
@@ -307,7 +307,7 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
                 ? undefined
                 : (chartOptions.definitionTooltipKey ?? localizedDescription)
             }
-            chartKeyOrConfig={chartOptions.chartKeyOrConfig ?? null}
+            chartConfig={chartOptions.chartConfig ?? null}
             spec={chartSpec}
             chartType={selectedChartType}
             chartStyleMode={ChartStyleMode.Normal}

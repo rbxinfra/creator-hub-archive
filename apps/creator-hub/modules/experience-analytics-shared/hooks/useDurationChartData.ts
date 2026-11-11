@@ -37,15 +37,8 @@ const useDurationChartData = (
   props: GenericRAQIV2ChartProps,
   chartType: ChartConfiguratorChartType,
 ) => {
-  const {
-    spec,
-    comparison,
-    ignoreCache,
-    summarySpec,
-    chartKeyOrConfig,
-    onChartDataUpdated,
-    overlays,
-  } = props;
+  const { spec, comparison, ignoreCache, summarySpec, chartConfig, onChartDataUpdated, overlays } =
+    props;
   const { breakdown, timeSpec, metric, resource } = spec;
 
   const durationBucketDimension = useMemo(
@@ -55,7 +48,7 @@ const useDurationChartData = (
 
   if (!durationBucketDimension) {
     throw new Error(
-      `Duration chart requires a breakdown with a duration bucket dimension (chart: ${JSON.stringify(chartKeyOrConfig)}).`,
+      `Duration chart requires a breakdown with a duration bucket dimension (chart: ${JSON.stringify(chartConfig)}).`,
     );
   }
 
@@ -123,7 +116,7 @@ const useDurationChartData = (
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     breakdown: telemetryBreakdown,
     timeSpecs: telemetryTimeSpecs,
     granularity: spec.granularity,

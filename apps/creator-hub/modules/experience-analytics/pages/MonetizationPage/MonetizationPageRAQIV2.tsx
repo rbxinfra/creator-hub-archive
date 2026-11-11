@@ -14,7 +14,10 @@ import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analyt
 import { O18Eligibility } from '@modules/clients/creatorDevexApi';
 import { useIsMonetizationBreakglassBannerOn } from '@modules/experience-analytics-shared/components/Banners/MonetizationBreakglassBanner';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
-import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartKey';
+import {
+  chartConfigConversionRate,
+  chartConfigPayingUsers,
+} from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
 import USER_SEGMENTATION_DIMENSIONS from '@modules/experience-analytics-shared/constants/UserSegmentationDimensions';
 import {
   CreatorAnalyticsPageMode,
@@ -138,8 +141,8 @@ const MonetizationPageRAQIV2 = () => {
                 chartConfigMonetizationDailyRevenueByBalanceType,
               ] satisfies RAQIV2UIComponent[])
             : [chartConfigMonetizationDailyRevenue, chartConfigMonetizationDailyRevenueBySource]),
-          RAQIV2PredefinedChartKey.ConversionRate,
-          RAQIV2PredefinedChartKey.PayingUsers,
+          chartConfigConversionRate,
+          chartConfigPayingUsers,
           chartConfigMonetizationAverageRevenuePerPayingUser,
           chartConfigMonetizationAverageRevenuePerDailyActiveUser,
         ],

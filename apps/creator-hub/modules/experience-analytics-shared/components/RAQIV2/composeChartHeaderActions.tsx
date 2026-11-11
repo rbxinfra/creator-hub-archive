@@ -12,12 +12,12 @@ import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/
 import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';
 import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { ChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedChartConfig';
 import useCreateAlertAction from '../../createAlert/useCreateAlertAction';
 import emptyFunction from '../../emptyFunction';
 import type ExploreNavigationTarget from '../../exploreMode/ExploreNavigationTarget';
 import useExploreModeAction from '../../exploreMode/useExploreModeAction';
 import useChartOverflowMenu from '../../hooks/useChartOverflowMenu';
+import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import ChartOverflowMenu, {
   ChartSourceQueryDialog,
@@ -40,7 +40,7 @@ const EMPTY_SECONDARY_ACTIONS: readonly ChartSecondaryAction[] = [];
 const MIN_ACTIONS_FOR_OVERFLOW_MENU = 2;
 
 type UseExploreHeaderActionArgs = {
-  readonly chartKeyOrConfig: ChartConfigOrPredefinedKey | null;
+  readonly chartConfig: ChartConfig | null;
   readonly spec: RAQIV2ChartSpec;
   readonly visibleTimeSeriesAnnotations?: readonly TimeSeriesAnnotation[];
 };
@@ -78,16 +78,16 @@ type ExploreHeaderActionsByLayout = {
 };
 
 function useExploreHeaderAction({
-  chartKeyOrConfig,
+  chartConfig,
   spec,
   visibleTimeSeriesAnnotations,
 }: UseExploreHeaderActionArgs): ExploreHeaderActionsByLayout {
   const target = useMemo<ExploreNavigationTarget | null>(
     () =>
-      chartKeyOrConfig
-        ? { kind: 'chart', preset: chartKeyOrConfig, context: spec, contextIsResolved: true }
+      chartConfig
+        ? { kind: 'chart', preset: chartConfig, context: spec, contextIsResolved: true }
         : null,
-    [chartKeyOrConfig, spec],
+    [chartConfig, spec],
   );
   const exploreAction = useExploreModeAction(target, visibleTimeSeriesAnnotations);
 
@@ -302,7 +302,7 @@ function useResolvedChartHeaderActions({
 }
 
 export function useDefaultChartHeaderActions({
-  chartKeyOrConfig,
+  chartConfig,
   spec,
   kpiType,
   exporter,
@@ -320,7 +320,7 @@ export function useDefaultChartHeaderActions({
     showViewSourceQueryAction,
   } = { ...DEFAULT_LAYOUT, ...actionLayout };
   const exploreActions = useExploreHeaderAction({
-    chartKeyOrConfig,
+    chartConfig,
     spec,
     visibleTimeSeriesAnnotations,
   });

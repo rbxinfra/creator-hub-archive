@@ -30,7 +30,7 @@ const DurationChartCardWrapper: FC<DurationChartCardWrapperProps> = ({
         definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
       }
       chartSummarySpecs={chartSummarySpecs}
-      chartKeyOrConfig={chartProps.chartKeyOrConfig}
+      chartConfig={chartProps.chartConfig}
       spec={chartProps.spec}
       kpiType={metricLabel}
       exporter={exporter}

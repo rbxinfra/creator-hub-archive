@@ -34,9 +34,6 @@ function getRenderableComponent(
   component: AnalyticsComponentConfig,
   chartContext: RAQIV2ChartContext,
 ): AnalyticsComponentConfig {
-  if (typeof component === 'string') {
-    return component;
-  }
   if (component.type === AnalyticsComponentType.Table) {
     return applyActiveDashboardOverridesToTable(component, chartContext);
   }

@@ -9,25 +9,23 @@ import { MetricGranularity } from '@rbx/client-universe-analytics-insights/v1';
 import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
-import type { ChartConfigOrPredefinedKey } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import { getMetricRelatedConfigFromPredefinedChart } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
-import type { TabbedChartConfigOrPredefinedKey } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTabbedChartConfig';
-import { getTabbedConfigFromKeyOrConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTabbedChartConfig';
 import type { AnalyticsTabbedTableConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTabbedTableConfigs';
 import { isAnalyticsTableWithControlConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTabbedTableConfigs';
 import { isMetricTableColumnConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableColumnConfig';
 import type { AnalyticsTableConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableConfig';
 import { getAtomicMetricsFromMetricLike } from '@modules/experience-analytics-shared/types/ComputedMetric';
+import type { ChartConfig } from '@modules/experience-analytics-shared/types/RAQIV2ChartConfig';
 import type {
   CreatorAnalyticsPageConfig,
   RAQIV2UIComponent,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
+import type { TabbedChartConfig } from '@modules/experience-analytics-shared/types/RAQIV2TabbedChartConfig';
 import type { SpecOverride } from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
 import { getAPIMetricFromUIMetric } from '@modules/experience-analytics-shared/utils/getAPIMetricFromUIMetric';
 import getCreatorAnalyticsPageSurfaceConfig from '@modules/experience-analytics-shared/utils/getCreatorAnalyticsPageSurfaceConfig';
-import { getTypedUIOrLayoutComponent } from '@modules/experience-analytics-shared/utils/getTypedComponentKey';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 
 /**
@@ -143,13 +141,13 @@ function buildQueriesFromMetricAndOverrides(
  * Builds queries from a Chart component
  */
 function buildQueriesFromChart(
-  keyOrConfig: ChartConfigOrPredefinedKey,
+  config: ChartConfig,
   resourceType: ResourceType,
   resourceId: string,
   startUtcTime: string,
   endUtcTime: string,
 ): RaqiQuery[] {
-  const metricConfigs = getMetricRelatedConfigFromPredefinedChart(keyOrConfig);
+  const metricConfigs = getMetricRelatedConfigFromPredefinedChart(config);
 
   return metricConfigs.flatMap((mc) =>
     buildQueriesFromMetricAndOverrides(
@@ -167,14 +165,12 @@ function buildQueriesFromChart(
  * Builds queries from a TabbedChart component
  */
 function buildQueriesFromTabbedChart(
-  keyOrConfig: TabbedChartConfigOrPredefinedKey,
+  config: TabbedChartConfig,
   resourceType: ResourceType,
   resourceId: string,
   startUtcTime: string,
   endUtcTime: string,
 ): RaqiQuery[] {
-  const config = getTabbedConfigFromKeyOrConfig(keyOrConfig);
-
   return config.tabs.flatMap((tab) =>
     buildQueriesFromChart(tab.chart, resourceType, resourceId, startUtcTime, endUtcTime),
   );
@@ -255,24 +251,19 @@ function buildQueriesFromTabbedTable(
  * Handles both regular components and layout configurations
  */
 function buildQueriesFromComponent(
-  component: RAQIV2UIComponent,
+  config: RAQIV2UIComponent,
   resourceType: ResourceType,
   resourceId: string,
   startUtcTime: string,
   endUtcTime: string,
 ): RaqiQuery[] {
-  const typedComponent = getTypedUIOrLayoutComponent(component);
-  const { type } = typedComponent;
-
-  switch (type) {
+  switch (config.type) {
     case AnalyticsComponentType.Chart: {
-      const { keyOrConfig } = typedComponent;
-      return buildQueriesFromChart(keyOrConfig, resourceType, resourceId, startUtcTime, endUtcTime);
+      return buildQueriesFromChart(config, resourceType, resourceId, startUtcTime, endUtcTime);
     }
     case AnalyticsComponentType.TabbedChart: {
-      const { keyOrConfig } = typedComponent;
       return buildQueriesFromTabbedChart(
-        keyOrConfig,
+        config,
         resourceType,
         resourceId,
         startUtcTime,
@@ -280,11 +271,9 @@ function buildQueriesFromComponent(
       );
     }
     case AnalyticsComponentType.Table: {
-      const { config } = typedComponent;
       return buildQueriesFromTable(config, resourceType, resourceId, startUtcTime, endUtcTime);
     }
     case AnalyticsComponentType.SummaryCard: {
-      const { config } = typedComponent;
       return buildQueriesFromSummaryCard(
         config,
         resourceType,
@@ -294,7 +283,6 @@ function buildQueriesFromComponent(
       );
     }
     case AnalyticsComponentType.TabbedTable: {
-      const { config } = typedComponent;
       return buildQueriesFromTabbedTable(
         config,
         resourceType,
@@ -303,48 +291,30 @@ function buildQueriesFromComponent(
         endUtcTime,
       );
     }
-    case AnalyticsComponentType.Layout: {
-      const { config } = typedComponent;
-      const { type: layoutType } = config;
-
-      switch (layoutType) {
-        case RAQIV2SpecialLayoutType.VerticalPriorityLayout: {
-          const { firstColumn, secondColumn } = config;
-          return [...firstColumn, ...secondColumn].flatMap((item) =>
-            buildQueriesFromComponent(item, resourceType, resourceId, startUtcTime, endUtcTime),
-          );
-        }
-        case RAQIV2SpecialLayoutType.RowLayout:
-        case RAQIV2SpecialLayoutType.TwoPerRowLayout:
-        case RAQIV2SpecialLayoutType.FullWidthLayout: {
-          const { items } = config;
-          return items.flatMap((item) =>
-            buildQueriesFromComponent(item, resourceType, resourceId, startUtcTime, endUtcTime),
-          );
-        }
-        case RAQIV2SpecialLayoutType.DropdownSelectorLayout: {
-          const { items } = config;
-          return items.flatMap((item) =>
-            buildQueriesFromComponent(
-              item.value,
-              resourceType,
-              resourceId,
-              startUtcTime,
-              endUtcTime,
-            ),
-          );
-        }
-        case RAQIV2SpecialLayoutType.SectionTitle:
-          // Skip section titles - no metrics
-          return [];
-        default: {
-          const exhaustiveCheck: never = layoutType;
-          throw new Error(`Unhandled layout type: ${String(exhaustiveCheck)}`);
-        }
-      }
+    case RAQIV2SpecialLayoutType.VerticalPriorityLayout: {
+      const { firstColumn, secondColumn } = config;
+      return [...firstColumn, ...secondColumn].flatMap((item) =>
+        buildQueriesFromComponent(item, resourceType, resourceId, startUtcTime, endUtcTime),
+      );
     }
+    case RAQIV2SpecialLayoutType.RowLayout:
+    case RAQIV2SpecialLayoutType.TwoPerRowLayout:
+    case RAQIV2SpecialLayoutType.FullWidthLayout: {
+      const { items } = config;
+      return items.flatMap((item) =>
+        buildQueriesFromComponent(item, resourceType, resourceId, startUtcTime, endUtcTime),
+      );
+    }
+    case RAQIV2SpecialLayoutType.DropdownSelectorLayout: {
+      const { items } = config;
+      return items.flatMap((item) =>
+        buildQueriesFromComponent(item.value, resourceType, resourceId, startUtcTime, endUtcTime),
+      );
+    }
+    case RAQIV2SpecialLayoutType.SectionTitle:
+      // Skip section titles - no metrics
+      return [];
     case AnalyticsComponentType.ControlledSubcontext: {
-      const { config } = typedComponent;
       return buildQueriesFromComponent(
         config.body,
         resourceType,
@@ -357,7 +327,7 @@ function buildQueriesFromComponent(
       // Skip ArbitraryComponentConfig / NonGeneric components
       return [];
     default: {
-      const exhaustiveCheck: never = type;
+      const exhaustiveCheck: never = config;
       throw new Error(`Unhandled component type: ${String(exhaustiveCheck)}`);
     }
   }

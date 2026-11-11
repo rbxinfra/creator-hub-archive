@@ -46,7 +46,7 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
   displayOptions,
   chartHeight,
   chartStyleMode = ChartStyleMode.Normal,
-  chartKeyOrConfig,
+  chartConfig,
   renderWithoutPeripherals,
   onChartDataUpdated,
   chartBanner,
@@ -86,7 +86,7 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     breakdown: telemetryBreakdown,
     timeSpecs: telemetryTimeSpecs,
     granularity: spec.granularity,
@@ -354,7 +354,7 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
       titleLabel={titleLabel || translate(titleKey)}
       titleTooltipLabel={definitionTooltipKey ? translate(definitionTooltipKey) : undefined}
       chartSummarySpecs={chartSummarySpecs}
-      chartKeyOrConfig={chartKeyOrConfig}
+      chartConfig={chartConfig}
       spec={spec}
       kpiType={metricLabel}
       exporter={exporter}

@@ -97,7 +97,7 @@ export type GenericRAQIV2SplineChartV2Props = GenericRAQIV2ChartProps & {
 
 const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   spec,
-  chartKeyOrConfig,
+  chartConfig,
   comparison,
   titleLabel,
   titleKey,
@@ -136,17 +136,17 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
 
   const configOverlays = useMemo(
     () =>
-      chartKeyOrConfig
-        ? getOverlays(getNonMetricRelatedConfigFromPredefinedChart(chartKeyOrConfig))
+      chartConfig
+        ? getOverlays(getNonMetricRelatedConfigFromPredefinedChart(chartConfig))
         : undefined,
-    [chartKeyOrConfig],
+    [chartConfig],
   );
   const configDisplayOptions = useMemo(
     () =>
-      chartKeyOrConfig
-        ? getDisplayOptions(getNonMetricRelatedConfigFromPredefinedChart(chartKeyOrConfig))
+      chartConfig
+        ? getDisplayOptions(getNonMetricRelatedConfigFromPredefinedChart(chartConfig))
         : undefined,
-    [chartKeyOrConfig],
+    [chartConfig],
   );
   const effectiveOverlays = overlays ?? configOverlays;
   const effectiveDisplayOptions = useMemo(
@@ -267,7 +267,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
     metric,
-    componentKeyOrConfig: chartKeyOrConfig,
+    componentConfig: chartConfig,
     breakdown: telemetryBreakdown,
     timeSpecs: telemetryTimeSpecs,
     granularity,
@@ -773,7 +773,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
         definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
       }
       chartSummarySpecs={charSummarySpecs}
-      chartKeyOrConfig={chartKeyOrConfig}
+      chartConfig={chartConfig}
       spec={spec}
       kpiType={metricLabel}
       exporter={exporter}

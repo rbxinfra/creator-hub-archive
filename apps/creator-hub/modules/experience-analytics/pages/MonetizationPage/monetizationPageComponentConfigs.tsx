@@ -90,7 +90,7 @@ const MonetizationHourlyChart: FC<MonetizationHourlyChartProps> = ({
   return (
     <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.FullWidthLayout}>
       <AnalyticsConfigChart
-        chartKeyOrConfig={chartConfigHourlyRevenueBySource}
+        chartConfig={chartConfigHourlyRevenueBySource}
         chartContext={hourlyContext}
         onSelectChartRegion={onSelectChartRegion}
       />

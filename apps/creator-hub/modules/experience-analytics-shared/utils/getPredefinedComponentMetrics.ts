@@ -10,48 +10,38 @@ import {
   getMetricRelatedConfigFromPredefinedChart,
   getMetricsFromPredefinedChart,
 } from '../constants/RAQIV2PredefinedChartConfig';
-import {
-  getMetricsFromPredefinedTabbedChart,
-  getTabbedConfigFromKeyOrConfig,
-} from '../constants/RAQIV2PredefinedTabbedChartConfig';
+import { getMetricsFromPredefinedTabbedChart } from '../constants/RAQIV2PredefinedTabbedChartConfig';
 import { isAnalyticsTableWithControlConfig } from '../constants/RAQIV2PredefinedTabbedTableConfigs';
 import { isMetricTableColumnConfig } from '../constants/RAQIV2PredefinedTableColumnConfig';
 import { getAtomicMetricsFromMetricLike } from '../types/ComputedMetric';
 import type { RAQIV2UIComponent } from '../types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '../types/RAQIV2SpecialLayoutConfig';
 import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
-import { getTypedUIOrLayoutComponent } from './getTypedComponentKey';
 
 const getPredefinedComponentUIMetrics = (
-  given: RAQIV2UIComponent,
+  config: RAQIV2UIComponent,
   onlyPageGranularityMetrics = false,
 ): Array<TRAQIV2UIMetric> => {
-  const typedComponent = getTypedUIOrLayoutComponent(given);
-  const { type } = typedComponent;
-  switch (type) {
+  switch (config.type) {
     case AnalyticsComponentType.Chart: {
-      const { keyOrConfig } = typedComponent;
       if (onlyPageGranularityMetrics) {
-        return getMetricRelatedConfigFromPredefinedChart(keyOrConfig)
+        return getMetricRelatedConfigFromPredefinedChart(config)
           .filter(({ overrides }) => overrides.granularity == null)
           .map(({ metric }) => metric);
       }
-      return getMetricsFromPredefinedChart(keyOrConfig);
+      return getMetricsFromPredefinedChart(config);
     }
     case AnalyticsComponentType.TabbedChart: {
-      const { keyOrConfig } = typedComponent;
       if (onlyPageGranularityMetrics) {
-        const config = getTabbedConfigFromKeyOrConfig(keyOrConfig);
         return config.tabs.flatMap(({ chart }) =>
           getMetricRelatedConfigFromPredefinedChart(chart)
             .filter(({ overrides }) => overrides.granularity == null)
             .map(({ metric }) => metric),
         );
       }
-      return getMetricsFromPredefinedTabbedChart(keyOrConfig);
+      return getMetricsFromPredefinedTabbedChart(config);
     }
     case AnalyticsComponentType.Table: {
-      const { config } = typedComponent;
       const { dataColumns } = config;
       // For computed metrics, fan out to the atomic source metrics so callers
       // (assistant query builder, etc.) see the underlying inputs.
@@ -60,41 +50,30 @@ const getPredefinedComponentUIMetrics = (
         .filter(({ overrides }) => !onlyPageGranularityMetrics || overrides?.granularity == null)
         .flatMap(({ metric }) => getAtomicMetricsFromMetricLike(metric));
     }
-    case AnalyticsComponentType.Layout: {
-      const { config } = typedComponent;
-      const { type: layoutType } = config;
-      switch (layoutType) {
-        case RAQIV2SpecialLayoutType.VerticalPriorityLayout: {
-          const { firstColumn, secondColumn } = config;
-          return [...firstColumn, ...secondColumn].flatMap((key) => {
-            return getPredefinedComponentUIMetrics(key, onlyPageGranularityMetrics);
-          });
-        }
-        case RAQIV2SpecialLayoutType.RowLayout:
-        case RAQIV2SpecialLayoutType.TwoPerRowLayout:
-        case RAQIV2SpecialLayoutType.FullWidthLayout: {
-          const { items } = config;
-          return items.flatMap((key) => {
-            return getPredefinedComponentUIMetrics(key, onlyPageGranularityMetrics);
-          });
-        }
-        case RAQIV2SpecialLayoutType.DropdownSelectorLayout: {
-          const { items } = config;
-          return items.flatMap(({ value }) => {
-            return getPredefinedComponentUIMetrics(value, onlyPageGranularityMetrics);
-          });
-        }
-        case RAQIV2SpecialLayoutType.SectionTitle: {
-          return [];
-        }
-        default: {
-          const exhaustiveCheck: never = layoutType;
-          throw new Error(`Unhandled special layout type: ${String(exhaustiveCheck)}`);
-        }
-      }
+    case RAQIV2SpecialLayoutType.VerticalPriorityLayout: {
+      const { firstColumn, secondColumn } = config;
+      return [...firstColumn, ...secondColumn].flatMap((key) => {
+        return getPredefinedComponentUIMetrics(key, onlyPageGranularityMetrics);
+      });
+    }
+    case RAQIV2SpecialLayoutType.RowLayout:
+    case RAQIV2SpecialLayoutType.TwoPerRowLayout:
+    case RAQIV2SpecialLayoutType.FullWidthLayout: {
+      const { items } = config;
+      return items.flatMap((key) => {
+        return getPredefinedComponentUIMetrics(key, onlyPageGranularityMetrics);
+      });
+    }
+    case RAQIV2SpecialLayoutType.DropdownSelectorLayout: {
+      const { items } = config;
+      return items.flatMap(({ value }) => {
+        return getPredefinedComponentUIMetrics(value, onlyPageGranularityMetrics);
+      });
+    }
+    case RAQIV2SpecialLayoutType.SectionTitle: {
+      return [];
     }
     case AnalyticsComponentType.SummaryCard: {
-      const { config } = typedComponent;
       const { metric } = config;
       if (onlyPageGranularityMetrics && config.overrides.granularity != null) {
         return [];
@@ -102,12 +81,10 @@ const getPredefinedComponentUIMetrics = (
       return [metric];
     }
     case AnalyticsComponentType.TabbedTable: {
-      const { config: tabbedTableConfig } = typedComponent;
-      const tableConfigs = tabbedTableConfig.tabs;
-      const dataColumns = tableConfigs.flatMap(({ config }) =>
-        isAnalyticsTableWithControlConfig(config)
-          ? config.options.flatMap((option) => option.config.dataColumns)
-          : config.dataColumns,
+      const dataColumns = config.tabs.flatMap(({ config: tableConfig }) =>
+        isAnalyticsTableWithControlConfig(tableConfig)
+          ? tableConfig.options.flatMap((option) => option.config.dataColumns)
+          : tableConfig.dataColumns,
       );
       return dataColumns
         .filter(isMetricTableColumnConfig)
@@ -115,7 +92,6 @@ const getPredefinedComponentUIMetrics = (
         .flatMap(({ metric }) => getAtomicMetricsFromMetricLike(metric));
     }
     case AnalyticsComponentType.ControlledSubcontext: {
-      const { config } = typedComponent;
       const { body } = config;
       if (
         onlyPageGranularityMetrics &&
@@ -131,12 +107,11 @@ const getPredefinedComponentUIMetrics = (
       return getPredefinedComponentUIMetrics(body, onlyPageGranularityMetrics);
     }
     case AnalyticsComponentType.NonGeneric: {
-      const { config } = typedComponent;
       const { metrics } = config;
       return metrics;
     }
     default: {
-      const exhaustiveCheck: never = type;
+      const exhaustiveCheck: never = config;
       throw new Error(`Unknown metrics for component type: ${String(exhaustiveCheck)}`);
     }
   }
