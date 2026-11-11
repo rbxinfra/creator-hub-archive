@@ -15,6 +15,8 @@ import {
   RobloxPrivacyPolicyUrl,
 } from '../../consts/walletLegalLinks';
 import { useAcceptOnboardingTerms } from '../../hooks/useCreatorWalletsApi';
+import { useOnboardingAttemptTelemetry } from '../../hooks/useOnboardingTelemetry';
+import { logWalletLegalLinkClick, type WalletLegalLink } from '../../utils/walletTelemetry';
 import OnboardingStepLayout from './OnboardingStepLayout';
 
 interface TermsAndConditionsStepProps {
@@ -51,14 +53,15 @@ const TermsCheckbox = ({ isChecked, onCheckedChange, label }: TermsCheckboxProps
   );
 };
 
-const renderDocumentLink = (href: string) => (chunks: ReactNode) => (
+const renderDocumentLink = (href: string, onClick: () => void) => (chunks: ReactNode) => (
   <Link
     href={href}
     target='_blank'
     rel='noreferrer'
     variant='Inline'
     underline='always'
-    isExternal={false}>
+    isExternal={false}
+    onClick={onClick}>
     {chunks}
   </Link>
 );
@@ -66,6 +69,17 @@ const renderDocumentLink = (href: string) => (chunks: ReactNode) => (
 const TermsAndConditionsStep = ({ onBack, onContinue, onCancel }: TermsAndConditionsStepProps) => {
   const { tPendingTranslation, tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
   const acceptTerms = useAcceptOnboardingTerms();
+  const trackAttempt = useOnboardingAttemptTelemetry();
+  const legalLinkHandlers = useMemo(() => {
+    const logLink = (link: WalletLegalLink) => () =>
+      trackAttempt(logWalletLegalLinkClick, { link });
+    return {
+      terms: logLink('terms'),
+      privacy: logLink('privacy'),
+      airwallexTerms: logLink('airwallex_terms'),
+      airwallexPrivacy: logLink('airwallex_privacy'),
+    };
+  }, [trackAttempt]);
   const [hasAcceptedWalletTerms, setHasAcceptedWalletTerms] = useState(false);
   const [hasAcceptedAgreement, setHasAcceptedAgreement] = useState(false);
   const copy = useMemo(
@@ -91,12 +105,12 @@ const TermsAndConditionsStep = ({ onBack, onContinue, onCancel }: TermsAndCondit
       {
         opening: 'linkStart',
         closing: 'linkEnd',
-        content: renderDocumentLink(CreatorWalletTermsUrl),
+        content: renderDocumentLink(CreatorWalletTermsUrl, legalLinkHandlers.terms),
       },
       {
         opening: 'privacyLinkStart',
         closing: 'privacyLinkEnd',
-        content: renderDocumentLink(RobloxPrivacyPolicyUrl),
+        content: renderDocumentLink(RobloxPrivacyPolicyUrl, legalLinkHandlers.privacy),
       },
     ],
   );
@@ -108,12 +122,15 @@ const TermsAndConditionsStep = ({ onBack, onContinue, onCancel }: TermsAndCondit
       {
         opening: 'linkStart',
         closing: 'linkEnd',
-        content: renderDocumentLink(AirwallexConnectedAccountAgreementUrl),
+        content: renderDocumentLink(
+          AirwallexConnectedAccountAgreementUrl,
+          legalLinkHandlers.airwallexTerms,
+        ),
       },
       {
         opening: 'privacyLinkStart',
         closing: 'privacyLinkEnd',
-        content: renderDocumentLink(AirwallexPrivacyPolicyUrl),
+        content: renderDocumentLink(AirwallexPrivacyPolicyUrl, legalLinkHandlers.airwallexPrivacy),
       },
     ],
   );

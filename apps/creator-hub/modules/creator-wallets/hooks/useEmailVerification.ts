@@ -2,7 +2,12 @@ import { useCallback, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isEmailVerificationConfirmed } from '../types/creatorWalletsApi';
 import { getOnboardingRequirements } from '../utils/creatorWalletsApiClient';
+import {
+  logWalletEmailVerificationResult,
+  logWalletEmailVerificationSent,
+} from '../utils/walletTelemetry';
 import { creatorWalletsKeys, useOnboardingRequirements } from './useCreatorWalletsApi';
+import { useOnboardingAttemptTelemetry } from './useOnboardingTelemetry';
 
 const CLICK_THROTTLE_MS = 10_000;
 
@@ -19,6 +24,7 @@ export function useEmailVerification(): UseEmailVerificationResult {
   const requirementsQuery = useOnboardingRequirements();
   const { refetch } = requirementsQuery;
   const lastClickRef = useRef(0);
+  const trackAttempt = useOnboardingAttemptTelemetry();
   const {
     mutateAsync,
     isPending: isMutationPending,
@@ -38,14 +44,22 @@ export function useEmailVerification(): UseEmailVerificationResult {
       return null;
     }
     lastClickRef.current = now;
+    trackAttempt(logWalletEmailVerificationSent, {});
     try {
       const response = await mutateAsync();
-      return isEmailVerificationConfirmed(response?.requirements?.emailVerificationStatus);
+      const isVerified = isEmailVerificationConfirmed(
+        response?.requirements?.emailVerificationStatus,
+      );
+      trackAttempt(logWalletEmailVerificationResult, {
+        outcome: isVerified ? 'verified' : 'unverified',
+      });
+      return isVerified;
     } catch (error) {
       lastClickRef.current = 0;
+      trackAttempt(logWalletEmailVerificationResult, { outcome: 'failed' });
       throw error;
     }
-  }, [mutateAsync]);
+  }, [mutateAsync, trackAttempt]);
   const retry = useCallback(() => {
     resetMutation();
     void refetch();

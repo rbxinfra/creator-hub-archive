@@ -12,6 +12,7 @@ interface WalletStatusScreenProps {
   /** Opens `actionHref` in a new tab, for pages outside Creator Hub such as Roblox support. */
   isActionExternal?: boolean;
   actionWidth?: 'Default' | 'Wide';
+  onAction?: () => void;
 }
 
 const WalletStatusScreen = ({
@@ -23,6 +24,7 @@ const WalletStatusScreen = ({
   actionVariant = 'Standard',
   isActionExternal = false,
   actionWidth = 'Default',
+  onAction,
 }: WalletStatusScreenProps) => (
   <div className='flex width-full flex-col items-center'>
     <div className='flex width-full justify-center padding-x-[var(--size-800)] padding-y-[160px]'>
@@ -42,11 +44,12 @@ const WalletStatusScreen = ({
               href={actionHref}
               target='_blank'
               rel='noreferrer'
-              className='[text-decoration:none]'>
+              className='[text-decoration:none]'
+              onClick={onAction}>
               {actionLabel}
             </a>
           ) : (
-            <Link href={actionHref} className='[text-decoration:none]'>
+            <Link href={actionHref} className='[text-decoration:none]' onClick={onAction}>
               {actionLabel}
             </Link>
           )}

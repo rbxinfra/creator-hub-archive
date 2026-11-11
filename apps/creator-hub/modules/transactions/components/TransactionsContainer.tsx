@@ -12,6 +12,12 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Divider, Grid, Tab, Tabs } from '@rbx/ui';
+import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
+import {
+  logWalletTransactionsTabViewed,
+  type WalletTransactionsTab as WalletTelemetryTab,
+  type WalletTransactionsTabSource,
+} from '@modules/creator-wallets/utils/walletTelemetry';
 import FiatServiceProvider from '@modules/marketplaceFiatService/MarketplaceFiatServiceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
@@ -38,6 +44,11 @@ const TRANSACTION_TAB_VALUES: string[] = Object.values(TransactionTab);
 
 const isTransactionTab = (value: string): value is TransactionTab =>
   TRANSACTION_TAB_VALUES.includes(value);
+
+const WalletTelemetryTabs: Partial<Record<TransactionTab, WalletTelemetryTab>> = {
+  [TransactionTab.Wallet]: 'wallet',
+  [TransactionTab.Robux]: 'robux',
+};
 
 const resolveActiveTab = (
   urlQueryTab: string | string[] | undefined,
@@ -199,6 +210,30 @@ const TransactionsContainer: FunctionComponent<
     urlWalletTransactionId,
   ]);
 
+  const track = useWalletTelemetry();
+  const loggedTabRef = useRef<TransactionTab | null>(null);
+  const pendingTabSourceRef = useRef<WalletTransactionsTabSource | null>(null);
+  // Each change of tab is reported once; the URL sync above re-runs without changing the tab.
+  // A change the creator didn't make, such as the fallback when a tab disappears, isn't reported.
+  useEffect(() => {
+    if (!router.isReady || loggedTabRef.current === activeTab) {
+      return;
+    }
+    const isFirstView = loggedTabRef.current === null;
+    loggedTabRef.current = activeTab;
+    let source = pendingTabSourceRef.current;
+    if (source === null && isFirstView) {
+      source = typeof urlQueryTab === 'string' ? 'deep_link' : 'initial';
+    } else if (source === null && urlQueryTab === activeTab) {
+      source = 'deep_link';
+    }
+    pendingTabSourceRef.current = null;
+    const walletTab = WalletTelemetryTabs[activeTab];
+    if (walletTab && source !== null) {
+      track(logWalletTransactionsTabViewed, { tab: walletTab, source });
+    }
+  }, [activeTab, router.isReady, track, urlQueryTab]);
+
   const onChangeTab = useCallback(
     (newTab: string) => {
       if (!isTransactionTab(newTab) || !tabs.some((tab) => tab.key === newTab)) {
@@ -208,6 +243,7 @@ const TransactionsContainer: FunctionComponent<
         window.open(www.getLegacyTransactionsUrl(), '_blank', 'noopener,noreferrer');
         return;
       }
+      pendingTabSourceRef.current = 'tab_click';
       setWalletTransactionId(null);
       setWalletTransactionIds(undefined);
       setSelectionGroupId(groupId);
@@ -226,6 +262,7 @@ const TransactionsContainer: FunctionComponent<
 
   const onRelatedRobuxClick = useCallback(
     (relatedWalletTransactionId: string) => {
+      pendingTabSourceRef.current = 'deep_link';
       setWalletTransactionIds(undefined);
       setWalletTransactionId(relatedWalletTransactionId);
       setSelectionGroupId(groupId);
@@ -236,6 +273,7 @@ const TransactionsContainer: FunctionComponent<
 
   const onViewWalletTransaction = useCallback(
     (transactionId: string) => {
+      pendingTabSourceRef.current = 'deep_link';
       setWalletTransactionId(null);
       setWalletTransactionIds([transactionId]);
       setSelectionGroupId(groupId);

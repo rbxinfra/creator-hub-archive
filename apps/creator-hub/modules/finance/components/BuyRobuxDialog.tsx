@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useMemo } from 'react';
+import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import NextLink from 'next/link';
 import {
   Button,
@@ -44,7 +44,7 @@ type SpecialRatePackagesProps = {
   remainingRobux: number;
   locale: Locale;
   resetDate: string;
-  onSelect: () => void;
+  onSelect: (product: PreferentialRateProduct) => void;
 };
 
 const SpecialRatePackages: FC<SpecialRatePackagesProps> = ({
@@ -80,7 +80,8 @@ const SpecialRatePackages: FC<SpecialRatePackagesProps> = ({
         )}
       </p>
       <div className='flex flex-col gap-large stroke-standard stroke-default radius-large padding-xlarge'>
-        {products.map(({ productId, robuxAmount, price, currencyCode }) => {
+        {products.map((product) => {
+          const { productId, robuxAmount, price, currencyCode } = product;
           const formattedRobux = numberFormatter.format(robuxAmount);
           const formattedPrice = formatPrice(price, currencyCode);
           const fitsLimit = robuxAmount <= remainingRobux;
@@ -110,7 +111,7 @@ const SpecialRatePackages: FC<SpecialRatePackagesProps> = ({
                     target='_blank'
                     rel='noopener noreferrer'
                     aria-label={buyPackageLabel}
-                    onClick={onSelect}>
+                    onClick={() => onSelect(product)}>
                     {formattedPrice}
                   </NextLink>
                 </Button>
@@ -186,7 +187,12 @@ type BuyRobuxDialogProps = {
   /** Start of the next calendar month (UTC), when the monthly limit resets. */
   limitResetsAt: Date;
   /** Called when a package opens checkout in a new tab. */
-  onPurchaseStarted: () => void;
+  onPurchaseStarted: (product: PreferentialRateProduct) => void;
+  /**
+   * Called once `purchasedRobux` rises after a package was chosen. Checkout runs on another page,
+   * so a purchase that fails or is abandoned there is never reported.
+   */
+  onPurchaseResult?: (outcome: 'success') => void;
 };
 
 const BuyRobuxDialog: FC<BuyRobuxDialogProps> = ({
@@ -197,6 +203,7 @@ const BuyRobuxDialog: FC<BuyRobuxDialogProps> = ({
   limitRobux,
   limitResetsAt,
   onPurchaseStarted,
+  onPurchaseResult,
 }) => {
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -209,6 +216,29 @@ const BuyRobuxDialog: FC<BuyRobuxDialogProps> = ({
   }).format(limitResetsAt);
   const remainingRobux = limitRobux - purchasedRobux;
   const hasFittingPackage = products.some(({ robuxAmount }) => robuxAmount <= remainingRobux);
+  const purchaseBaselineRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const baseline = purchaseBaselineRef.current;
+    if (baseline === null) {
+      return;
+    }
+    if (purchasedRobux > baseline) {
+      purchaseBaselineRef.current = null;
+      onPurchaseResult?.('success');
+    } else if (purchasedRobux < baseline) {
+      // The monthly count reset; measure from the new month.
+      purchaseBaselineRef.current = purchasedRobux;
+    }
+  }, [onPurchaseResult, purchasedRobux]);
+  const selectPackage = useCallback(
+    (product: PreferentialRateProduct) => {
+      purchaseBaselineRef.current ??= purchasedRobux;
+      onPurchaseStarted(product);
+      onOpenChange(false);
+    },
+    [onOpenChange, onPurchaseStarted, purchasedRobux],
+  );
 
   return (
     <SheetRoot open={open} onOpenChange={onOpenChange}>
@@ -235,10 +265,7 @@ const BuyRobuxDialog: FC<BuyRobuxDialogProps> = ({
               remainingRobux={remainingRobux}
               locale={resolvedLocale}
               resetDate={resetDate}
-              onSelect={() => {
-                onPurchaseStarted();
-                onOpenChange(false);
-              }}
+              onSelect={selectPackage}
             />
           ) : (
             <SpecialRateLimitReached resetDate={resetDate} />

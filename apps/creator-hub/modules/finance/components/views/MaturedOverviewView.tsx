@@ -1,17 +1,32 @@
 'use client';
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import type { WalletTarget } from '@rbx/creator-wallets/core';
-import { moneyAttosToNumber } from '@rbx/creator-wallets/core';
-import { WalletTransferDialog } from '@rbx/creator-wallets/transfer';
+import { getWalletAmountBucket, moneyAttosToNumber } from '@rbx/creator-wallets/core';
+import {
+  WalletTransferDialog,
+  type WalletTransferTelemetryEvent,
+} from '@rbx/creator-wallets/transfer';
 import { Button, Icon, Skeleton, Snackbar } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import type { PreferentialRateProduct } from '@modules/clients/paymentsGateway';
 import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
+import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
+import {
+  logWalletBuyRobuxClick,
+  logWalletBuyRobuxDialogViewed,
+  logWalletBuyRobuxPurchaseStarted,
+  logWalletBuyRobuxResult,
+  logWalletOverviewViewed,
+  logWalletRecentTransactionsViewAllClick,
+  logWalletTransferEvent,
+  logWalletWithdrawClick,
+} from '@modules/creator-wallets/utils/walletTelemetry';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { BUY_ROBUX_CTX_CREATOR_HUB, getBuyRobuxUrl } from '@modules/miscellaneous/urls/www';
 import { useEventListener } from '@modules/monetization-shared/useEventListener';
@@ -62,6 +77,14 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   onTurnOnAccountSecurity,
 }) => {
   const queryClient = useQueryClient();
+  const track = useWalletTelemetry();
+  const hasLoggedOverviewRef = useRef(false);
+  useEffect(() => {
+    if (!hasLoggedOverviewRef.current) {
+      hasLoggedOverviewRef.current = true;
+      track(logWalletOverviewViewed, {});
+    }
+  }, [track]);
   const walletBalance = useWalletBalance(walletTarget);
   const { refetch: refetchWalletBalance } = walletBalance;
   const retryWalletBalance = useCallback(() => {
@@ -137,9 +160,37 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
       ? { ...listing, limitResetsAt: listing.limitResetsAt }
       : undefined;
   const awaitingPurchaseReturn = useRef(false);
-  const handlePurchaseStarted = useCallback(() => {
-    awaitingPurchaseReturn.current = true;
-  }, []);
+  const handlePurchaseStarted = useCallback(
+    ({ price, currencyCode }: PreferentialRateProduct) => {
+      awaitingPurchaseReturn.current = true;
+      track(logWalletBuyRobuxPurchaseStarted, {
+        amountBucket: currencyCode === 'USD' ? getWalletAmountBucket(price) : undefined,
+      });
+    },
+    [track],
+  );
+  const handlePurchaseResult = useCallback(
+    (outcome: 'success') => track(logWalletBuyRobuxResult, { outcome }),
+    [track],
+  );
+  const handleBuyRobuxClick = useCallback(() => track(logWalletBuyRobuxClick, {}), [track]);
+  const openBuyRobux = useCallback(() => {
+    handleBuyRobuxClick();
+    track(logWalletBuyRobuxDialogViewed, {});
+    setIsBuyRobuxOpen(true);
+  }, [handleBuyRobuxClick, track]);
+  const openWithdraw = useCallback(() => {
+    track(logWalletWithdrawClick, {});
+    setWithdrawOpen(true);
+  }, [track]);
+  const handleRecentTransactionsClick = useCallback(
+    () => track(logWalletRecentTransactionsViewAllClick, {}),
+    [track],
+  );
+  const handleTransferTelemetry = useCallback(
+    (event: WalletTransferTelemetryEvent) => track(logWalletTransferEvent, event),
+    [track],
+  );
   // Checkout opens in a new tab and the app disables refetch on focus, so refresh on every return
   // once a purchase has started: the creator may come back before finishing checkout.
   const refreshAfterPurchase = useCallback(() => {
@@ -230,7 +281,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                   size='Medium'
                   isDisabled={walletBalanceUnavailable || onTurnOnAccountSecurity !== undefined}
                   className='width-full'
-                  onClick={() => setWithdrawOpen(true)}>
+                  onClick={openWithdraw}>
                   {tPendingTranslation(
                     'Transfer',
                     'Button for transferring between wallets.',
@@ -268,12 +319,16 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                 variant='Standard'
                 size='Medium'
                 className='width-full'
-                onClick={() => setIsBuyRobuxOpen(true)}>
+                onClick={openBuyRobux}>
                 {buyRobuxLabel}
               </Button>
             ) : canBuyRobux ? (
               <Button asChild variant='Standard' size='Medium' className='width-full'>
-                <Link href={BUY_ROBUX_HREF} target='_blank' rel='noopener noreferrer'>
+                <Link
+                  href={BUY_ROBUX_HREF}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  onClick={handleBuyRobuxClick}>
                   {buyRobuxLabel}
                 </Link>
               </Button>
@@ -312,6 +367,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
         <div className='flex width-full flex-col gap-large'>
           <OverviewSectionHeading
             href={transactionHref}
+            onClick={handleRecentTransactionsClick}
             title={tPendingTranslation(
               'Recent transactions',
               'Heading for recent Roblox Wallet transactions.',
@@ -331,6 +387,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
           limitRobux={buyRobuxListing.limitRobux}
           limitResetsAt={buyRobuxListing.limitResetsAt}
           onPurchaseStarted={handlePurchaseStarted}
+          onPurchaseResult={handlePurchaseResult}
         />
       ) : null}
       {usdBalance?.availableAmount && isTransferCopyReady ? (
@@ -343,6 +400,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
           currencyScale={FIAT_CURRENCY_SCALE}
           copy={transferCopy}
           walletTarget={walletTarget}
+          onTelemetryEvent={handleTransferTelemetry}
           withdrawalLockedNotice={
             isWithdrawalLocked
               ? tPendingTranslation(

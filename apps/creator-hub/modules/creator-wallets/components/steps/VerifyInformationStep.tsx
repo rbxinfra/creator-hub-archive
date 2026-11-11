@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { List, ProgressCircle } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation } from '@rbx/intl';
@@ -13,11 +13,13 @@ import {
   useSanctionsScreening,
 } from '../../hooks/useCreatorWalletsApi';
 import { useEmailVerification } from '../../hooks/useEmailVerification';
+import { useOnboardingAttemptTelemetry } from '../../hooks/useOnboardingTelemetry';
 import {
   BirthdateRequirementStatus,
   isBirthdateEligible,
   isSanctionsScreeningClear,
 } from '../../types/creatorWalletsApi';
+import { logWalletBlockerViewed } from '../../utils/walletTelemetry';
 import ListItemVerify, { type ListItemVerifyStatus } from '../ListItemVerify';
 import OnboardingStepLayout from './OnboardingStepLayout';
 import SanctionsScreeningRow from './SanctionsScreeningRow';
@@ -56,6 +58,7 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
   const emailVerification = useEmailVerification();
   const sanctionsScreeningQuery = useSanctionsScreening();
   const queryClient = useQueryClient();
+  const trackAttempt = useOnboardingAttemptTelemetry();
   const screeningStatus = sanctionsScreeningQuery.data?.sanctionsScreening?.status;
   const requirementsScreeningStatus =
     requirementsQuery.data?.requirements?.sanctionsScreening?.status;
@@ -167,6 +170,14 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
   const birthdateStatus = requirements?.birthdateStatus;
   const isBirthdateReady = isBirthdateEligible(birthdateStatus);
   const birthdateRowStatus = getBirthdateRowStatus(birthdateStatus);
+  const isBirthdateBlocked = birthdateRowStatus === 'error';
+  const wasBirthdateBlockedRef = useRef(false);
+  useEffect(() => {
+    if (isBirthdateBlocked && !wasBirthdateBlockedRef.current) {
+      trackAttempt(logWalletBlockerViewed, { reason: 'birthdate_ineligible' });
+    }
+    wasBirthdateBlockedRef.current = isBirthdateBlocked;
+  }, [isBirthdateBlocked, trackAttempt]);
   const isBirthdateMissing = birthdateRowStatus === 'incomplete';
   const formattedBirthdate =
     !isBirthdateMissing && requirements?.birthdate
@@ -223,7 +234,7 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
             isActionDisabled={!isBirthdateReady || !isEmailVerified}
           />
         </List>
-        {birthdateRowStatus === 'error' && (
+        {isBirthdateBlocked && (
           <p role='alert' className='text-body-small content-system-alert margin-none'>
             {copy.under18}
           </p>

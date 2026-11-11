@@ -9,7 +9,7 @@ import {
   type WalletTelemetryLogger,
 } from '../utils/walletTelemetry';
 
-type WalletTelemetryFn<P> = (
+export type WalletTelemetryFn<P> = (
   logger: WalletTelemetryLogger,
   context: WalletTelemetryContext,
   parameters: P,

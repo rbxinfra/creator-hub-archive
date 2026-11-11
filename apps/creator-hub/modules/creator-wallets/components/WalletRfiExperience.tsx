@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Button, ProgressCircle } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
@@ -6,9 +6,11 @@ import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { RobloxWalletRoute } from '../consts/robloxWalletRoutes';
 import { useInitializeKycRfiEmbedding, useOnboardingState } from '../hooks/useCreatorWalletsApi';
+import { useWalletTelemetry } from '../hooks/useWalletTelemetry';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import { getOnboardingStatus } from '../types/creatorWalletsApi';
 import type { TranslationDescriptor } from '../types/walletTranslation';
+import { logWalletRfiSubmitted, logWalletRfiViewed } from '../utils/walletTelemetry';
 import { WithAirwallexDisclosure } from './AirwallexDisclosure';
 import AirwallexOnboardingEmbed from './AirwallexOnboardingEmbed';
 import OnboardingPendingScreen from './OnboardingPendingScreen';
@@ -74,7 +76,11 @@ const WalletRfiExperience = () => {
   const finishReview = useCallback(() => {
     window.location.assign('/dashboard/finance/overview');
   }, []);
-  const showComplete = useCallback(() => setResult('complete'), []);
+  const track = useWalletTelemetry();
+  const showComplete = useCallback(() => {
+    track(logWalletRfiSubmitted, {});
+    setResult('complete');
+  }, [track]);
   const showNoAction = useCallback(() => setResult('noAction'), []);
 
   useEffect(() => {
@@ -89,6 +95,20 @@ const WalletRfiExperience = () => {
     }
     router.push('/dashboard/finance/overview').catch(() => undefined);
   }, [isStateResolved, onboardingState.isError, ready, result, router, status]);
+
+  const isFormShown =
+    ready &&
+    isStateResolved &&
+    !onboardingState.isError &&
+    result === 'form' &&
+    status === 'requestedForInformation';
+  const hasLoggedViewRef = useRef(false);
+  useEffect(() => {
+    if (isFormShown && !hasLoggedViewRef.current) {
+      hasLoggedViewRef.current = true;
+      track(logWalletRfiViewed, {});
+    }
+  }, [isFormShown, track]);
 
   if (!ready || !isStateResolved) {
     return (

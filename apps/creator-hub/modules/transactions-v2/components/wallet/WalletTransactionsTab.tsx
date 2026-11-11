@@ -12,6 +12,11 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
 import { TransactionExportSchemaVersion } from '@modules/clients/transactionHistory';
+import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
+import {
+  logWalletTransactionsInteraction,
+  type WalletTransactionsAction,
+} from '@modules/creator-wallets/utils/walletTelemetry';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import {
@@ -98,6 +103,12 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
   onRelatedRobuxClick,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const track = useWalletTelemetry();
+  const logInteraction = useCallback(
+    (action: WalletTransactionsAction) =>
+      track(logWalletTransactionsInteraction, { tab: 'wallet', action }),
+    [track],
+  );
   const filterConfig = useWalletFilterConfig();
   const [selectedTransaction, setSelectedTransaction] = useState<FiatTransaction | null>(null);
   const [page, setPage] = useState(1);
@@ -248,11 +259,13 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       setFilters(next);
       setPage(1);
       setSelectedTransaction(null);
+      logInteraction('filter_apply');
     },
-    [setFilters],
+    [logInteraction, setFilters],
   );
   const changePage = useCallback(
     (nextPage: number) => {
+      logInteraction('page_change');
       if (nextPage > (search.data?.pages.length ?? 0) && hasNextPage) {
         setPage(nextPage);
         search.fetchNextPage().then(
@@ -267,7 +280,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       }
       setPage(nextPage);
     },
-    [hasNextPage, search],
+    [hasNextPage, logInteraction, search],
   );
   const changePageSize = useCallback(
     (nextPageSize: number) => {
@@ -374,6 +387,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         onDateRangeChange={(next) => {
           setDateRange(next);
           setPage(1);
+          logInteraction('filter_apply');
         }}
         onOpenFilters={() => setFiltersOpen(true)}
         onDownload={download}

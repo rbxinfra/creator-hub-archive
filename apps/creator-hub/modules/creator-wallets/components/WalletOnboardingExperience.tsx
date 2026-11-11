@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProgressCircle } from '@rbx/foundation-ui';
@@ -12,13 +12,22 @@ import {
   useInitializeKycEmbedding,
   useOnboardingState,
 } from '../hooks/useCreatorWalletsApi';
-import { useOnboardingTelemetry } from '../hooks/useOnboardingTelemetry';
+import {
+  useOnboardingAttemptTelemetry,
+  useOnboardingTelemetry,
+} from '../hooks/useOnboardingTelemetry';
 import {
   getAnnouncedOutcome,
   useWalletStatusAnnouncement,
 } from '../hooks/useWalletStatusAnnouncement';
+import { useWalletTelemetry } from '../hooks/useWalletTelemetry';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
-import { AgeGroup, getOnboardingStatus, isWalletAccountOpen } from '../types/creatorWalletsApi';
+import {
+  AgeGroup,
+  getOnboardingStatus,
+  isWalletAccountOpen,
+  KycPrerequisite,
+} from '../types/creatorWalletsApi';
 import type { OnboardingStatus } from '../types/creatorWalletsApi';
 import type { TranslationDescriptor } from '../types/walletTranslation';
 import { getUnmetKycPrerequisites } from '../utils/creatorWalletsApiClient';
@@ -28,6 +37,13 @@ import {
   getResumeOnboardingStep,
   type OnboardingStep,
 } from '../utils/onboardingSteps';
+import {
+  logWalletBlockerViewed,
+  logWalletLandingCtaClick,
+  logWalletStatusAnnouncementDismissed,
+  logWalletStatusAnnouncementViewed,
+  logWalletSupportLinkClick,
+} from '../utils/walletTelemetry';
 import { WithAirwallexDisclosure } from './AirwallexDisclosure';
 import AirwallexOnboardingEmbed from './AirwallexOnboardingEmbed';
 import OnboardingLandingPage, { type AgeGroup as LandingAgeGroup } from './OnboardingLandingPage';
@@ -164,6 +180,60 @@ const WalletOnboardingExperience = () => {
     view,
     outcome,
   });
+  const track = useWalletTelemetry();
+  const trackAttempt = useOnboardingAttemptTelemetry();
+  // A refetch after a failed load is pending again; it keeps the page and loads only the call to action.
+  const isInitialLoad = onboardingState.isPending && onboardingState.errorUpdateCount === 0;
+  const isPersonalContentShown =
+    !group && ready && !isInitialLoad && onboardingState.dataUpdatedAt >= mountedAt;
+  const isAnnouncementShown = outcome !== null && outcome === announcement;
+  const hasLoggedIneligibleRef = useRef(false);
+  const hasLoggedGroupRef = useRef(false);
+  const loggedAnnouncementRef = useRef<OnboardingOutcome | null>(null);
+  useEffect(() => {
+    if (
+      isPersonalContentShown &&
+      action === 'ineligible' &&
+      view.type === 'landing' &&
+      outcome === null &&
+      !hasLoggedIneligibleRef.current
+    ) {
+      hasLoggedIneligibleRef.current = true;
+      trackAttempt(logWalletBlockerViewed, { reason: 'ineligible' });
+    }
+  }, [action, isPersonalContentShown, outcome, trackAttempt, view.type]);
+  useEffect(() => {
+    if (group && ready && !hasLoggedGroupRef.current) {
+      hasLoggedGroupRef.current = true;
+      trackAttempt(logWalletBlockerViewed, { reason: 'group_wallet' });
+    }
+  }, [group, ready, trackAttempt]);
+  useEffect(() => {
+    if (
+      isPersonalContentShown &&
+      isAnnouncementShown &&
+      outcome !== null &&
+      outcome !== loggedAnnouncementRef.current
+    ) {
+      loggedAnnouncementRef.current = outcome;
+      track(logWalletStatusAnnouncementViewed, { outcome });
+    }
+  }, [isAnnouncementShown, isPersonalContentShown, outcome, track]);
+  const handleLandingCtaClick = useCallback(
+    () => trackAttempt(logWalletLandingCtaClick, { action }),
+    [action, trackAttempt],
+  );
+  const handleOutcomeAction = useCallback(() => {
+    if (outcome === 'rejected') {
+      trackAttempt(logWalletSupportLinkClick, {
+        entryPoint: 'landing_rejected',
+        link: 'contact_support',
+      });
+    }
+    if (isAnnouncementShown && outcome !== null) {
+      track(logWalletStatusAnnouncementDismissed, { outcome });
+    }
+  }, [isAnnouncementShown, outcome, track, trackAttempt]);
 
   const showStep = useCallback(
     (step: OnboardingStep) => setView({ type: 'step', step }),
@@ -200,6 +270,11 @@ const WalletOnboardingExperience = () => {
             .invalidateQueries({ queryKey: creatorWalletsKeys.all })
             .catch(() => undefined);
           if (destination === 'landing') {
+            trackAttempt(logWalletBlockerViewed, {
+              reason: unmetPrerequisites.includes(KycPrerequisite.GroupWallet)
+                ? 'group_wallet'
+                : 'invalid_prerequisite',
+            });
             markSegmentOutcome('blocked');
           } else {
             markRedirect();
@@ -211,7 +286,15 @@ const WalletOnboardingExperience = () => {
         throw error;
       }
     },
-    [initializeKycEmbedding, logError, markRedirect, markSegmentOutcome, queryClient, setView],
+    [
+      initializeKycEmbedding,
+      logError,
+      markRedirect,
+      markSegmentOutcome,
+      queryClient,
+      setView,
+      trackAttempt,
+    ],
   );
   const handleKycSuccess = useCallback(() => {
     markSegmentOutcome('completed');
@@ -269,8 +352,6 @@ const WalletOnboardingExperience = () => {
     );
   }
 
-  // A refetch after a failed load is pending again; it keeps the page and loads only the call to action.
-  const isInitialLoad = onboardingState.isPending && onboardingState.errorUpdateCount === 0;
   if (!ready || isInitialLoad) {
     return (
       <div className='flex justify-center padding-xlarge'>
@@ -283,7 +364,7 @@ const WalletOnboardingExperience = () => {
     );
   }
   if (outcome !== null) {
-    return <OnboardingOutcomeStep outcome={outcome} />;
+    return <OnboardingOutcomeStep outcome={outcome} onAction={handleOutcomeAction} />;
   }
   if (view.type === 'step') {
     if (isWalletAccountOpen(status)) {
@@ -353,6 +434,7 @@ const WalletOnboardingExperience = () => {
       hasSavedDraft={action === 'start' && draft !== undefined}
       onStartNewApplication={startNewApplication}
       draftSavedAt={draft?.termsAcceptedTime}
+      onPrimaryActionClick={handleLandingCtaClick}
     />
   );
 };

@@ -14,6 +14,8 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useDeleteOnboardingDraft } from '../hooks/useCreatorWalletsApi';
+import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
+import { logWalletDraftBannerClick } from '../utils/walletTelemetry';
 
 interface OnboardingDraftBannerProps {
   onContinue: () => void;
@@ -29,6 +31,7 @@ const OnboardingDraftBanner = ({
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const deleteDraft = useDeleteOnboardingDraft();
+  const trackAttempt = useOnboardingAttemptTelemetry();
   const copy = useMemo(
     () => ({
       inProgress: tPendingTranslation(
@@ -80,19 +83,29 @@ const OnboardingDraftBanner = ({
     [tPendingTranslation],
   );
   const { mutate, reset } = deleteDraft;
+  const handleContinue = useCallback(() => {
+    trackAttempt(logWalletDraftBannerClick, { action: 'continue' });
+    onContinue();
+  }, [onContinue, trackAttempt]);
   const openDeleteDialog = useCallback(() => {
+    trackAttempt(logWalletDraftBannerClick, { action: 'delete' });
     reset();
     setIsDeleteDialogOpen(true);
-  }, [reset]);
+  }, [reset, trackAttempt]);
   const closeDeleteDialog = useCallback(() => setIsDeleteDialogOpen(false), []);
+  const keepDraft = useCallback(() => {
+    trackAttempt(logWalletDraftBannerClick, { action: 'keep_draft' });
+    closeDeleteDialog();
+  }, [closeDeleteDialog, trackAttempt]);
   const handleOpenChange = useCallback((isOpen: boolean) => {
     if (!isOpen) {
       setIsDeleteDialogOpen(false);
     }
   }, []);
   const confirmDelete = useCallback(() => {
+    trackAttempt(logWalletDraftBannerClick, { action: 'confirm_delete' });
     mutate(undefined, { onSuccess: closeDeleteDialog });
-  }, [closeDeleteDialog, mutate]);
+  }, [closeDeleteDialog, mutate, trackAttempt]);
 
   return (
     <>
@@ -103,7 +116,7 @@ const OnboardingDraftBanner = ({
         leading={<Icon name='icon-regular-floppy-disk' size='Medium' />}
         trailing={
           <div className='flex gap-small'>
-            <Button variant='Emphasis' size='Small' onClick={onContinue}>
+            <Button variant='Emphasis' size='Small' onClick={handleContinue}>
               {copy.continue}
             </Button>
             <Button variant='Alert' size='Small' onClick={openDeleteDialog}>
@@ -146,11 +159,7 @@ const OnboardingDraftBanner = ({
               onClick={confirmDelete}>
               {copy.confirmDelete}
             </Button>
-            <Button
-              variant='Standard'
-              size='Medium'
-              className='width-full'
-              onClick={closeDeleteDialog}>
+            <Button variant='Standard' size='Medium' className='width-full' onClick={keepDraft}>
               {copy.saveDraft}
             </Button>
           </DialogFooter>

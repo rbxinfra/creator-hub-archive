@@ -12,6 +12,11 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useDeleteOnboardingDraft } from '../hooks/useCreatorWalletsApi';
+import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
+import {
+  logWalletContinueApplicationChoice,
+  type WalletContinueApplicationChoice,
+} from '../utils/walletTelemetry';
 
 interface ContinueApplicationDialogProps {
   open: boolean;
@@ -40,6 +45,12 @@ const ContinueApplicationDialog = ({
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
   const deleteDraft = useDeleteOnboardingDraft();
+  const trackAttempt = useOnboardingAttemptTelemetry();
+  const logChoice = useCallback(
+    (choice: WalletContinueApplicationChoice) =>
+      trackAttempt(logWalletContinueApplicationChoice, { choice }),
+    [trackAttempt],
+  );
   const formattedDraftDate = useMemo(
     () =>
       draftSavedAt
@@ -100,24 +111,27 @@ const ContinueApplicationDialog = ({
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
+        logChoice('dismiss');
         reset();
         onOpenChange(false);
       }
     },
-    [onOpenChange, reset],
+    [logChoice, onOpenChange, reset],
   );
   const handleContinue = useCallback(() => {
+    logChoice('resume');
     onOpenChange(false);
     onContinue();
-  }, [onContinue, onOpenChange]);
+  }, [logChoice, onContinue, onOpenChange]);
   const handleStartNewApplication = useCallback(() => {
+    logChoice('start_over');
     mutate(undefined, {
       onSuccess: () => {
         onOpenChange(false);
         onStartNewApplication();
       },
     });
-  }, [mutate, onOpenChange, onStartNewApplication]);
+  }, [logChoice, mutate, onOpenChange, onStartNewApplication]);
 
   return (
     <Dialog

@@ -1,26 +1,34 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useCallback } from 'react';
 import { Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { AirwallexStateLicensesUrl } from '../consts/walletLegalLinks';
+import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
+import { logWalletLegalLinkClick } from '../utils/walletTelemetry';
 import styles from './AirwallexDisclosure.module.css';
 
-const renderStateLicensesLink = (chunks: ReactNode) => (
+const renderStateLicensesLink = (onClick: () => void) => (chunks: ReactNode) => (
   <Link
     href={AirwallexStateLicensesUrl}
     target='_blank'
     rel='noreferrer'
     variant='Inline'
     underline='always'
-    isExternal={false}>
+    isExternal={false}
+    onClick={onClick}>
     {chunks}
   </Link>
 );
 
 const AirwallexDisclosure = () => {
   const { tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
+  const trackAttempt = useOnboardingAttemptTelemetry();
+  const handleLinkClick = useCallback(
+    () => trackAttempt(logWalletLegalLinkClick, { link: 'airwallex_disclosure' }),
+    [trackAttempt],
+  );
   return (
     <p className={`${styles.disclosure} text-body-medium content-default`}>
       {tPendingHtmlTranslation(
@@ -30,7 +38,13 @@ const AirwallexDisclosure = () => {
           'Description.AirwallexPaymentServicesDisclosure',
           TranslationNamespace.Wallet,
         ),
-        [{ opening: 'linkStart', closing: 'linkEnd', content: renderStateLicensesLink }],
+        [
+          {
+            opening: 'linkStart',
+            closing: 'linkEnd',
+            content: renderStateLicensesLink(handleLinkClick),
+          },
+        ],
       )}
     </p>
   );

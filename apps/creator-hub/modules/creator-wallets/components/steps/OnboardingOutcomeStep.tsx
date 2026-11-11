@@ -26,9 +26,10 @@ interface OutcomeContent {
 
 interface OnboardingOutcomeStepProps {
   outcome: OnboardingOutcome;
+  onAction?: () => void;
 }
 
-const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
+const OnboardingOutcomeStep = ({ outcome, onAction }: OnboardingOutcomeStepProps) => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const content = useMemo<Record<OnboardingOutcome, OutcomeContent>>(
     () => ({
@@ -127,7 +128,7 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
       </div>
     );
   }
-  return <WalletStatusScreen {...current} />;
+  return <WalletStatusScreen {...current} onAction={onAction} />;
 };
 
 export default OnboardingOutcomeStep;

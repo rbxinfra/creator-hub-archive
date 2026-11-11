@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
@@ -26,6 +26,12 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getSupportFormUrl, getUrl } from '@modules/miscellaneous/urls/www';
+import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
+import {
+  logWalletBlockerViewed,
+  logWalletFaqToggle,
+  logWalletSupportLinkClick,
+} from '../utils/walletTelemetry';
 import ChildAgeBlockDialog from './ChildAgeBlockDialog';
 import ContinueApplicationDialog from './ContinueApplicationDialog';
 import MinorParentSetupDialog from './MinorParentSetupDialog';
@@ -62,6 +68,8 @@ export interface OnboardingLandingPageProps {
   hasSavedDraft?: boolean;
   onStartNewApplication: () => void;
   draftSavedAt?: Date;
+  /** Called on every press of a call to action, before it acts. */
+  onPrimaryActionClick?: () => void;
 }
 
 type ComparisonRow = {
@@ -110,6 +118,7 @@ interface CallToActionPanelProps {
   primaryActionVariant: TButtonVariant;
   primaryActionHref?: string;
   onPrimaryAction: () => void;
+  onPrimaryLinkClick?: () => void;
   announcementLabel: string;
 }
 
@@ -125,6 +134,7 @@ const CallToActionPanel = ({
   primaryActionVariant,
   primaryActionHref,
   onPrimaryAction,
+  onPrimaryLinkClick,
   announcementLabel,
 }: CallToActionPanelProps) => (
   <section className={className}>
@@ -149,7 +159,10 @@ const CallToActionPanel = ({
           </Button>
         ) : (
           <Button asChild variant={primaryActionVariant} size='Medium' className='width-full'>
-            <Link href={primaryActionHref} className='[text-decoration:none]'>
+            <Link
+              href={primaryActionHref}
+              className='[text-decoration:none]'
+              onClick={onPrimaryLinkClick}>
               {primaryActionLabel}
             </Link>
           </Button>
@@ -180,8 +193,18 @@ const OnboardingLandingPage = ({
   hasSavedDraft = false,
   onStartNewApplication,
   draftSavedAt,
+  onPrimaryActionClick,
 }: OnboardingLandingPageProps) => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const trackAttempt = useOnboardingAttemptTelemetry();
+  const handleContactSupport = useCallback(
+    () =>
+      trackAttempt(logWalletSupportLinkClick, {
+        entryPoint: 'landing_rejected',
+        link: 'contact_support',
+      }),
+    [trackAttempt],
+  );
   const [isMinorDialogOpen, setIsMinorDialogOpen] = useState(false);
   const [isChildDialogOpen, setIsChildDialogOpen] = useState(false);
   const [isContinueDialogOpen, setIsContinueDialogOpen] = useState(false);
@@ -530,7 +553,18 @@ const OnboardingLandingPage = ({
     }),
     [tPendingTranslation],
   );
+  const faqToggleHandlers = useMemo(
+    () =>
+      Object.fromEntries(
+        copy.faqItems.map(({ key }) => [
+          key,
+          (isExpanded: boolean) => trackAttempt(logWalletFaqToggle, { faqKey: key, isExpanded }),
+        ]),
+      ),
+    [copy.faqItems, trackAttempt],
+  );
   const handleSetUp = () => {
+    onPrimaryActionClick?.();
     if (onReload) {
       onReload();
       return;
@@ -544,9 +578,11 @@ const OnboardingLandingPage = ({
         }
         break;
       case 'minor':
+        trackAttempt(logWalletBlockerViewed, { reason: 'minor_parent_setup' });
         setIsMinorDialogOpen(true);
         break;
       case 'child':
+        trackAttempt(logWalletBlockerViewed, { reason: 'under_18' });
         setIsChildDialogOpen(true);
         break;
       default:
@@ -583,7 +619,8 @@ const OnboardingLandingPage = ({
               size='Medium'
               color='Standard'
               underline='always'
-              isExternal={false}>
+              isExternal={false}
+              onClick={handleContactSupport}>
               {copy.contactSupport}
             </FoundationLink>
           }>
@@ -619,6 +656,7 @@ const OnboardingLandingPage = ({
         primaryActionVariant={primaryActionVariant}
         primaryActionHref={primaryActionHref}
         onPrimaryAction={handleSetUp}
+        onPrimaryLinkClick={onPrimaryActionClick}
         announcementLabel={copy.viewAnnouncement}
       />
 
@@ -687,7 +725,7 @@ const OnboardingLandingPage = ({
             hasDivider
             className='radius-large clip stroke-standard stroke-emphasis'>
             {copy.faqItems.map((item) => (
-              <AccordionItem key={item.key}>
+              <AccordionItem key={item.key} onOpenChange={faqToggleHandlers[item.key]}>
                 <AccordionItemTrigger className='!min-height-1500 !padding-x-xxlarge !padding-y-xlarge'>
                   {item.question}
                 </AccordionItemTrigger>
@@ -728,6 +766,7 @@ const OnboardingLandingPage = ({
           primaryActionVariant={primaryActionVariant}
           primaryActionHref={primaryActionHref}
           onPrimaryAction={handleSetUp}
+          onPrimaryLinkClick={onPrimaryActionClick}
           announcementLabel={copy.viewAnnouncement}
         />
       )}

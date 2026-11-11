@@ -10,6 +10,11 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
 import { TransactionExportSchemaVersion } from '@modules/clients/transactionHistory';
+import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
+import {
+  logWalletTransactionsInteraction,
+  type WalletTransactionsAction,
+} from '@modules/creator-wallets/utils/walletTelemetry';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -96,6 +101,12 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   onViewWalletTransaction,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const track = useWalletTelemetry();
+  const logInteraction = useCallback(
+    (action: WalletTransactionsAction) =>
+      track(logWalletTransactionsInteraction, { tab: 'robux', action }),
+    [track],
+  );
   const { hasWalletTransactions } = useWalletTransactionsAccess();
   const filterConfig = useVirtualFilterConfig();
   const [selectedTransaction, setSelectedTransaction] = useState<VirtualTransaction | null>(null);
@@ -321,11 +332,13 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
       setVirtualPage(InitialVirtualPage);
       setSessionEpoch((current) => current + 1);
       setSelectedTransaction(null);
+      logInteraction('filter_apply');
     },
-    [setFilters],
+    [logInteraction, setFilters],
   );
   const changePayoutPage = useCallback(
     (nextPage: number) => {
+      logInteraction('page_change');
       const loadedPageCount = payoutSearch.data?.pages.length ?? 0;
       if (nextPage > loadedPageCount && hasNextPage) {
         setVirtualPage({ number: nextPage });
@@ -342,7 +355,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
       }
       setVirtualPage({ number: nextPage });
     },
-    [hasNextPage, payoutSearch],
+    [hasNextPage, logInteraction, payoutSearch],
   );
   const previousPayoutPage = useCallback(
     () => changePayoutPage(Math.max(1, page - 1)),
@@ -354,18 +367,20 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     if (!cursor || snapshotTime === undefined) {
       return;
     }
+    logInteraction('page_change');
     setVirtualPage((current) => ({
       number: current.number + 1,
       cursor,
       asOfTime: snapshotTime,
     }));
     setSelectedTransaction(null);
-  }, [search.data?.pageInfo?.nextCursor, snapshotTime]);
+  }, [logInteraction, search.data?.pageInfo?.nextCursor, snapshotTime]);
   const previousPage = useCallback(() => {
     const cursor = search.data?.pageInfo?.previousCursor;
     if (!cursor || snapshotTime === undefined) {
       return;
     }
+    logInteraction('page_change');
     setVirtualPage((current) => ({
       number: Math.max(1, current.number - 1),
       cursor,
@@ -373,7 +388,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
       asOfTime: snapshotTime,
     }));
     setSelectedTransaction(null);
-  }, [search.data?.pageInfo?.previousCursor, snapshotTime]);
+  }, [logInteraction, search.data?.pageInfo?.previousCursor, snapshotTime]);
   const changePageSize = useCallback(
     (nextPageSize: number) => {
       setPageSize(nextPageSize);
@@ -423,7 +438,10 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           translationKey('Filter.AppliedWalletTransactionId', TranslationNamespace.Wallet),
           { id: walletTransactionId },
         ),
-        onRemove: () => onClearWalletTransactionId?.(),
+        onRemove: () => {
+          logInteraction('filter_apply');
+          onClearWalletTransactionId?.();
+        },
       });
     }
 
@@ -532,6 +550,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     changeFilters,
     filterConfig,
     filters,
+    logInteraction,
     onClearWalletTransactionId,
     tPendingTranslation,
     walletTransactionId,
@@ -617,6 +636,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           onDateRangeChange={(next) => {
             setDateRange(next);
             resetVirtualSession();
+            logInteraction('filter_apply');
           }}
           onOpenFilters={() => setFiltersOpen(true)}
           onDownload={download}

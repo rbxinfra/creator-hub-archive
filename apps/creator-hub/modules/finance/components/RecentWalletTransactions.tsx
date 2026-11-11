@@ -6,6 +6,8 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
+import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
+import { logWalletRecentTransactionsViewAllClick } from '@modules/creator-wallets/utils/walletTelemetry';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useRecentFiatTransactions } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
 import TransactionsEmptyState, {
@@ -26,6 +28,11 @@ type RecentWalletTransactionsProps = {
 const RecentWalletTransactions: FC<RecentWalletTransactionsProps> = ({ groupId }) => {
   const { user } = useAuthentication();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const track = useWalletTelemetry();
+  const handleViewAllClick = useCallback(
+    () => track(logWalletRecentTransactionsViewAllClick, {}),
+    [track],
+  );
   const holderType = groupId ? HolderType.Group : HolderType.User;
   const holderId = groupId ?? String(user?.id ?? '');
   const recentParams = useMemo(
@@ -103,6 +110,7 @@ const RecentWalletTransactions: FC<RecentWalletTransactionsProps> = ({ groupId }
         <Link asChild color='Emphasis' underline='none'>
           <NextLink
             href={walletTransactionsHref}
+            onClick={handleViewAllClick}
             className='flex height-1800 width-full items-center justify-center text-label-medium stroke-default [border-top-style:solid] [border-top-width:1px]'>
             {tPendingTranslation(
               'View all transactions',

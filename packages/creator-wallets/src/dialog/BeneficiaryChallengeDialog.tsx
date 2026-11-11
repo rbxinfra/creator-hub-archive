@@ -24,6 +24,8 @@ const noop = (): void => undefined;
 
 export type BeneficiaryChallengeDialogProps = {
   title: string;
+  /** Called each time the challenge iframe appears. */
+  onShown?: () => void;
 };
 
 /**
@@ -36,6 +38,7 @@ export type BeneficiaryChallengeDialogProps = {
  */
 export const BeneficiaryChallengeDialog: FunctionComponent<BeneficiaryChallengeDialogProps> = ({
   title,
+  onShown,
 }) => {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [isActive, setIsActive] = useState(false);
@@ -47,6 +50,12 @@ export const BeneficiaryChallengeDialog: FunctionComponent<BeneficiaryChallengeD
     observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (isActive) {
+      onShown?.();
+    }
+  }, [isActive, onShown]);
 
   useEffect(() => {
     const frame = document.getElementById(CHALLENGE_FRAME_ID);

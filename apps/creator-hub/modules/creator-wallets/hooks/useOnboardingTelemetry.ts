@@ -18,9 +18,10 @@ import {
   type WalletErrorStage,
   type WalletOnboardingSegmentOutcome,
   type WalletOnboardingStartReason,
+  type AttemptParameters,
   type WalletStepDirection,
 } from '../utils/walletTelemetry';
-import { useWalletTelemetry } from './useWalletTelemetry';
+import { useWalletTelemetry, type WalletTelemetryFn } from './useWalletTelemetry';
 
 export const ONBOARDING_ATTEMPT_STORAGE_PREFIX = 'roblox-wallet:onboarding-attempt:';
 /** An attempt picked up again within this window (e.g. after a reload) keeps its ID. */
@@ -70,6 +71,9 @@ const readStoredAttempt = (key: string): StoredAttempt | null => {
   }
   return null;
 };
+
+const getAttemptStorageKey = (userId: number | undefined) =>
+  `${ONBOARDING_ATTEMPT_STORAGE_PREFIX}${userId ?? 'anonymous'}`;
 
 const writeStoredAttempt = (key: string, attempt: StoredAttempt | null) => {
   try {
@@ -121,6 +125,25 @@ const attachActivityListeners = (tracker: ActiveTimeTracker) => {
 };
 
 /**
+ * Logs a wallet event with the creator's in-progress onboarding attempt, if one is stored, so
+ * events outside the funnel (landing engagement, blockers, KYC) group with that attempt.
+ */
+export const useOnboardingAttemptTelemetry = () => {
+  const track = useWalletTelemetry();
+  const { user } = useAuthentication();
+  const storageKey = getAttemptStorageKey(user?.id);
+  return useCallback(
+    <P>(log: WalletTelemetryFn<P & AttemptParameters>, parameters: P) => {
+      const stored = readStoredAttempt(storageKey);
+      const isActive =
+        stored !== null && Date.now() - stored.lastActiveAt < ONBOARDING_ATTEMPT_REUSE_MS;
+      track(log, { ...parameters, attemptId: isActive ? stored.id : undefined });
+    },
+    [storageKey, track],
+  );
+};
+
+/**
  * Wallet onboarding funnel telemetry: landing, attempt start, step views and active time per
  * step, and one duration event per visit to the flow. Duration counts only engaged time
  * (`active_ms`) alongside elapsed time (`wall_ms`).
@@ -135,7 +158,7 @@ export const useOnboardingTelemetry = ({
 }: OnboardingTelemetryInput) => {
   const track = useWalletTelemetry();
   const { user } = useAuthentication();
-  const storageKey = `${ONBOARDING_ATTEMPT_STORAGE_PREFIX}${user?.id ?? 'anonymous'}`;
+  const storageKey = getAttemptStorageKey(user?.id);
   const attemptIdRef = useRef<string | null>(null);
   const completedAttemptIdRef = useRef<string | null>(null);
   const segmentRef = useRef<Segment | null>(null);

@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type FunctionComponent,
   useCallback,
+  useEffect,
   useMemo,
   useReducer,
   useRef,
@@ -26,6 +27,7 @@ import {
   type BeneficiaryFormStatus,
 } from '../core/airwallex/BeneficiaryForm';
 import { getBeneficiaryNickname } from '../core/airwallex/getBeneficiaryNickname';
+import { getWalletAmountBucket } from '../core/amountBucket';
 import { createIdempotencyKey } from '../core/createIdempotencyKey';
 import {
   useArchiveBeneficiary,
@@ -33,15 +35,26 @@ import {
   useInitiateWithdrawal,
   useSaveBeneficiary,
 } from '../core/hooks';
+import { moneyAttosToNumber } from '../core/money';
 import { isMutationBusy } from '../core/queryCompat';
-import type { InitiateWithdrawalResponse, MoneyAttos, WalletTarget } from '../core/types';
+import {
+  Currency,
+  type InitiateWithdrawalResponse,
+  type MoneyAttos,
+  type WalletTarget,
+} from '../core/types';
 import { AmountStep } from './AmountStep';
 import { BeneficiaryChallengeDialog } from './BeneficiaryChallengeDialog';
 import { AccountRow, ChooseAccountStep } from './ChooseAccountStep';
 import type { WalletTransferCopy } from './copy';
 import { RecipientStep } from './RecipientStep';
 import { ReviewStep } from './ReviewStep';
+import type { WalletTransferStep } from './steps';
 import { createInitialTransferState, transferReducer } from './transferState';
+import type {
+  WalletTransferTelemetryEvent,
+  WalletTransferTelemetryEventName,
+} from './transferTelemetry';
 import type { WalletTransferRecipientAccount, WalletTransferSourceWallet } from './transferTypes';
 import { useTransferAmounts } from './useTransferAmounts';
 
@@ -120,7 +133,11 @@ export type WalletTransferDialogProps = {
    * step; the notice explains why withdrawals are locked.
    */
   withdrawalLockedNotice?: string;
+  /** Receives funnel events for analytics. Each open of the dialog gets a new `transfer_id`. */
+  onTelemetryEvent?: (event: WalletTransferTelemetryEvent) => void;
 };
+
+type ChallengeOutcome = 'success' | 'failed' | 'cancelled';
 
 const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = ({
   open,
@@ -135,6 +152,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   onSubmitted,
   walletTarget,
   withdrawalLockedNotice,
+  onTelemetryEvent,
 }) => {
   const [state, dispatch] = useReducer(transferReducer, undefined, createInitialTransferState);
   const isWithdrawalLocked = withdrawalLockedNotice !== undefined;
@@ -146,6 +164,43 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   const beneficiaryFormRef = useRef<BeneficiaryFormHandle>(null);
   const pendingBeneficiarySubmissionRef = useRef<BeneficiaryFormSubmission | null>(null);
   const [openedAt] = useState(() => new Date());
+  const [transferId] = useState(createIdempotencyKey);
+  const onTelemetryEventRef = useRef(onTelemetryEvent);
+  const viewedStepRef = useRef<WalletTransferStep | null>(null);
+  const hasLoggedLockedNoticeRef = useRef(false);
+  const challengeStepRef = useRef<WalletTransferStep | null>(null);
+
+  useEffect(() => {
+    onTelemetryEventRef.current = onTelemetryEvent;
+  }, [onTelemetryEvent]);
+
+  const emitTelemetry = useCallback(
+    (name: WalletTransferTelemetryEventName, params: Record<string, string> = {}) => {
+      try {
+        onTelemetryEventRef.current?.({ name, params: { transfer_id: transferId, ...params } });
+      } catch {
+        // Analytics must never change the outcome of a transfer.
+      }
+    },
+    [transferId],
+  );
+
+  const handleChallengeShown = useCallback(() => {
+    if (challengeStepRef.current === null) {
+      challengeStepRef.current = state.step;
+      emitTelemetry('beneficiary_challenge_shown');
+    }
+  }, [emitTelemetry, state.step]);
+
+  const settleChallenge = useCallback(
+    (outcome: ChallengeOutcome) => {
+      if (challengeStepRef.current !== null) {
+        challengeStepRef.current = null;
+        emitTelemetry('beneficiary_challenge_result', { outcome });
+      }
+    },
+    [emitTelemetry],
+  );
 
   const beneficiariesQuery = useBeneficiaries(walletTarget, { enabled: open });
   const archiveMutation = useArchiveBeneficiary(walletTarget);
@@ -206,6 +261,48 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     }
   }, [archiveCandidate, isBusy, onOpenChange]);
 
+  const isLockedNoticeVisible = state.step === 'chooseAccount' && isWithdrawalLocked;
+
+  useEffect(() => {
+    if (viewedStepRef.current !== state.step) {
+      viewedStepRef.current = state.step;
+      emitTelemetry('transfer_step_viewed', { step: state.step });
+    }
+  }, [emitTelemetry, state.step]);
+
+  useEffect(() => {
+    if (isLockedNoticeVisible && !hasLoggedLockedNoticeRef.current) {
+      hasLoggedLockedNoticeRef.current = true;
+      emitTelemetry('withdrawal_locked_viewed');
+    }
+  }, [emitTelemetry, isLockedNoticeVisible]);
+
+  useEffect(() => {
+    if (challengeStepRef.current !== 'addBeneficiary') {
+      return;
+    }
+    if (beneficiaryStatus === 'ready' || beneficiaryStatus === 'valid') {
+      settleChallenge('success');
+    } else if (beneficiaryStatus === 'failed') {
+      settleChallenge('failed');
+    }
+  }, [beneficiaryStatus, settleChallenge]);
+
+  useEffect(() => {
+    if (challengeStepRef.current !== null && challengeStepRef.current !== state.step) {
+      settleChallenge('cancelled');
+    }
+  }, [settleChallenge, state.step]);
+
+  useEffect(() => () => settleChallenge('cancelled'), [settleChallenge]);
+
+  const reportBeneficiaryResult = (outcome: 'success' | 'failed' | 'invalid') => {
+    emitTelemetry('beneficiary_add_result', { outcome });
+    if (outcome !== 'invalid') {
+      settleChallenge(outcome);
+    }
+  };
+
   const saveBeneficiary = async () => {
     if (
       isSaving ||
@@ -217,20 +314,28 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     let submission = pendingBeneficiarySubmissionRef.current;
     if (!submission) {
       const submitResult = (await beneficiaryFormRef.current?.submit()) ?? { outcome: 'failed' };
+      if (submitResult.outcome === 'ignored') {
+        return;
+      }
+      emitTelemetry('beneficiary_add_attempted');
       /*
         `create()` runs Airwallex's validation, and the element renders its own
         inline errors for whatever failed. Keep the user on the form instead of
         replacing it with our generic save error.
       */
-      if (submitResult.outcome === 'invalid' || submitResult.outcome === 'ignored') {
+      if (submitResult.outcome === 'invalid') {
+        reportBeneficiaryResult('invalid');
         return;
       }
       if (submitResult.outcome === 'failed') {
+        reportBeneficiaryResult('failed');
         dispatch({ type: 'showError', error: copy.saveRecipientError });
         return;
       }
       submission = submitResult;
       pendingBeneficiarySubmissionRef.current = submission;
+    } else {
+      emitTelemetry('beneficiary_add_attempted');
     }
 
     try {
@@ -239,13 +344,16 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
         nickname: getBeneficiaryNickname(submission.values),
       });
       if (!saved.beneficiaryId) {
+        reportBeneficiaryResult('failed');
         dispatch({ type: 'showError', error: copy.saveRecipientError });
         return;
       }
+      reportBeneficiaryResult('success');
       pendingBeneficiarySubmissionRef.current = null;
       dispatch({ type: 'selectBeneficiary', beneficiaryId: saved.beneficiaryId });
       dispatch({ type: 'back' });
     } catch {
+      reportBeneficiaryResult('failed');
       dispatch({ type: 'showError', error: copy.saveRecipientError });
     }
   };
@@ -280,15 +388,28 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       dispatch({ type: 'showError', error: copy.transferError });
       return;
     }
+    const amountParams: Record<string, string> =
+      parsedAmount.money.currency === Currency.Usd
+        ? { amount_bucket: getWalletAmountBucket(moneyAttosToNumber(parsedAmount.money) ?? 0) }
+        : {};
+    emitTelemetry('withdrawal_attempted', amountParams);
+    let hasSubmitted = false;
     try {
       const response = await withdrawalMutation.mutateAsync({
         amountAttos: parsedAmount.money,
         beneficiaryId: selectedAccount.id,
         clientIdempotencyKey: state.idempotencyKey,
       });
+      hasSubmitted = true;
+      emitTelemetry('withdrawal_result', { outcome: 'success', ...amountParams });
+      settleChallenge('success');
       onOpenChange(false);
       onSubmitted?.(parsedAmount.money, response, selectedAccount);
     } catch {
+      if (!hasSubmitted) {
+        emitTelemetry('withdrawal_result', { outcome: 'failed', ...amountParams });
+        settleChallenge('failed');
+      }
       dispatch({ type: 'showError', error: copy.transferError });
     }
   };
@@ -348,7 +469,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 onSelectRecipient={() => dispatch({ type: 'showRecipients' })}
               />
             ) : null}
-            {state.step === 'chooseAccount' && isWithdrawalLocked ? (
+            {isLockedNoticeVisible ? (
               <p className='text-body-medium content-default margin-none padding-top-medium'>
                 {withdrawalLockedNotice}
               </p>
@@ -535,7 +656,12 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {open ? <BeneficiaryChallengeDialog title={copy.twoStepVerificationTitle} /> : null}
+      {open ? (
+        <BeneficiaryChallengeDialog
+          title={copy.twoStepVerificationTitle}
+          onShown={handleChallengeShown}
+        />
+      ) : null}
     </>
   );
 };

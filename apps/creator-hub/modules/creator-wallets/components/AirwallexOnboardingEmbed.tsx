@@ -8,8 +8,16 @@ import {
 import type { InitializeKycEmbeddingResponse } from '@rbx/creator-wallets/core';
 import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { useLocalization } from '@rbx/intl';
+import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import type { TranslationDescriptor } from '../types/walletTranslation';
+import {
+  logWalletError,
+  logWalletKycEmbedCancelled,
+  logWalletKycEmbedLoaded,
+  logWalletKycEmbedNoActionRequired,
+  type WalletErrorStage,
+} from '../utils/walletTelemetry';
 
 type EmbedMode = 'kyc' | 'kycRfi';
 type InitializeEmbedding = (codeChallenge: string) => Promise<InitializeKycEmbeddingResponse>;
@@ -116,6 +124,8 @@ const AirwallexOnboardingEmbed = ({
   const onSuccessRef = useRef(onSuccess);
   const onCancelRef = useRef(onCancel);
   const onNoActionRequiredRef = useRef(onNoActionRequired);
+  const trackAttempt = useOnboardingAttemptTelemetry();
+  const trackAttemptRef = useRef(trackAttempt);
   const [windowWidth, setWindowWidth] = useState(() =>
     typeof window === 'undefined' ? MediumBreakpointWidth + 1 : window.innerWidth,
   );
@@ -131,7 +141,8 @@ const AirwallexOnboardingEmbed = ({
     onSuccessRef.current = onSuccess;
     onCancelRef.current = onCancel;
     onNoActionRequiredRef.current = onNoActionRequired;
-  }, [onCancel, onNoActionRequired, onSuccess]);
+    trackAttemptRef.current = trackAttempt;
+  }, [onCancel, onNoActionRequired, onSuccess, trackAttempt]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -145,7 +156,30 @@ const AirwallexOnboardingEmbed = ({
     let mounted = false;
     let element: MountedElement | null = null;
     let revealTimer: ReturnType<typeof setTimeout> | undefined;
+    const startedAt = Date.now();
+    const telemetryMode = mode === 'kyc' ? 'kyc' : 'rfi';
+    let isInitializing = false;
+    let hasLoaded = false;
     const isCurrent = () => !disposed && lifecycleRef.current === lifecycle;
+    const reportLoaded = () => {
+      if (!hasLoaded) {
+        hasLoaded = true;
+        trackAttemptRef.current(logWalletKycEmbedLoaded, {
+          mode: telemetryMode,
+          loadMs: Date.now() - startedAt,
+        });
+      }
+    };
+    const reportCancelled = () =>
+      trackAttemptRef.current(logWalletKycEmbedCancelled, { mode: telemetryMode });
+    // An RFI widget that fails after it loaded failed on submit.
+    const reportError = () => {
+      let stage: WalletErrorStage = 'kyc_embed';
+      if (mode === 'kycRfi') {
+        stage = hasLoaded ? 'rfi_submit' : 'rfi_embed';
+      }
+      trackAttemptRef.current(logWalletError, { stage });
+    };
     const destroyElement = () => {
       if (!element) {
         return;
@@ -164,7 +198,9 @@ const AirwallexOnboardingEmbed = ({
         if (!isCurrent()) {
           return;
         }
+        isInitializing = true;
         const { clientId, authCode } = await initializeEmbedding(codeChallenge);
+        isInitializing = false;
         if (!isCurrent()) {
           return;
         }
@@ -222,6 +258,7 @@ const AirwallexOnboardingEmbed = ({
               onSuccessRef.current();
               return;
             }
+            reportLoaded();
             clearTimeout(revealTimer);
             revealTimer = setTimeout(() => {
               if (isCurrent()) {
@@ -236,11 +273,13 @@ const AirwallexOnboardingEmbed = ({
           });
           kycElement.on('cancel', () => {
             if (isCurrent()) {
+              reportCancelled();
               onCancelRef.current();
             }
           });
           kycElement.on('error', () => {
             if (isCurrent()) {
+              reportError();
               setState('error');
             }
           });
@@ -259,6 +298,7 @@ const AirwallexOnboardingEmbed = ({
           element = rfiElement;
           rfiElement.on('ready', () => {
             if (isCurrent()) {
+              reportLoaded();
               setState('ready');
             }
           });
@@ -269,6 +309,7 @@ const AirwallexOnboardingEmbed = ({
           });
           rfiElement.on('cancel', () => {
             if (isCurrent()) {
+              reportCancelled();
               onCancelRef.current();
             }
           });
@@ -277,9 +318,11 @@ const AirwallexOnboardingEmbed = ({
               return;
             }
             if (error.code === 'INVALID_RFI_STATUS') {
+              trackAttemptRef.current(logWalletKycEmbedNoActionRequired, { mode: telemetryMode });
               onNoActionRequiredRef.current?.();
               return;
             }
+            reportError();
             setState('error');
           });
         }
@@ -293,6 +336,11 @@ const AirwallexOnboardingEmbed = ({
       } catch {
         destroyElement();
         if (isCurrent()) {
+          // KYC initialization failures are reported by the onboarding flow, which knows whether
+          // they were unmet prerequisites.
+          if (!isInitializing || mode === 'kycRfi') {
+            reportError();
+          }
           setState('error');
         }
       }

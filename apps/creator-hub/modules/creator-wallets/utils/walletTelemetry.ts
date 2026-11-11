@@ -1,3 +1,5 @@
+import type { WalletAmountBucket } from '@rbx/creator-wallets/core';
+import type { WalletTransferTelemetryEvent } from '@rbx/creator-wallets/transfer';
 import { ThemeOption, type ThemeMode } from '@rbx/settings';
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import type { LandingAction } from './onboardingLanding';
@@ -14,6 +16,7 @@ const WALLET_ONBOARDING_COMPLETED_EVENT = 'roblox_wallet_onboarding_completed';
 const WALLET_ONBOARDING_DURATION_EVENT = 'roblox_wallet_onboarding_duration';
 const WALLET_ONBOARDING_OUTCOME_VIEWED_EVENT = 'roblox_wallet_onboarding_outcome_viewed';
 const WALLET_ERROR_EVENT = 'roblox_wallet_error';
+const WALLET_EVENT_PREFIX = 'roblox_wallet_';
 
 export type WalletTelemetryLogger = Pick<
   UnifiedLogger,
@@ -42,7 +45,38 @@ export type WalletNavEntryPoint = 'finance_rail' | 'overview_get_started' | 'ove
 export type WalletOnboardingStartReason = 'new' | 'resume';
 export type WalletStepDirection = 'initial' | 'next' | 'previous' | 'redirect';
 export type WalletOnboardingSegmentOutcome = 'completed' | 'exited' | 'blocked';
-export type WalletErrorStage = 'onboarding_state_load' | 'kyc_initialize';
+export type WalletErrorStage =
+  | 'onboarding_state_load'
+  | 'kyc_initialize'
+  | 'kyc_embed'
+  | 'rfi_embed'
+  | 'rfi_submit';
+export type WalletTransactionsTab = 'wallet' | 'robux';
+export type WalletTransactionsTabSource = 'initial' | 'tab_click' | 'deep_link';
+export type WalletTransactionsAction = 'page_change' | 'filter_apply';
+export type WalletSupportEntryPoint = 'overview' | 'landing_rejected' | 'rfi' | 'transfer_error';
+export type WalletSupportLink = 'help_center' | 'contact_support';
+export type WalletBlockerReason =
+  | 'under_18'
+  | 'minor_parent_setup'
+  | 'group_wallet'
+  | 'invalid_prerequisite'
+  | 'ineligible'
+  | 'birthdate_ineligible';
+export type WalletLegalLink =
+  | 'terms'
+  | 'privacy'
+  | 'airwallex_terms'
+  | 'airwallex_privacy'
+  | 'airwallex_disclosure';
+export type WalletContinueApplicationChoice = 'resume' | 'start_over' | 'dismiss';
+export type WalletDraftBannerAction = 'continue' | 'delete' | 'confirm_delete' | 'keep_draft';
+export type WalletEmailVerificationOutcome = 'verified' | 'unverified' | 'failed';
+export type WalletKycEmbedMode = 'kyc' | 'rfi';
+export type WalletBuyRobuxOutcome = 'success';
+
+export type AttemptParameters = { attemptId?: string };
+type NoParameters = Record<string, never>;
 
 export type WalletUtmParameters = {
   utm_source?: string;
@@ -121,6 +155,37 @@ const logImpression = (
     tags: [WALLET_TELEMETRY_TAG],
   });
 };
+
+const logClick = (
+  logger: WalletTelemetryLogger,
+  context: WalletTelemetryContext,
+  eventName: string,
+  parameters: Record<string, string>,
+) => {
+  logger.logClickEvent({
+    eventName,
+    parameters: { ...toContextParameters(context), ...parameters },
+    tags: [WALLET_TELEMETRY_TAG],
+  });
+};
+
+const toAttemptParameters = ({ attemptId }: AttemptParameters): Record<string, string> =>
+  attemptId ? { attempt_id: attemptId } : {};
+
+/** Defines a log function whose event carries only the given parameter mapping. */
+const defineWalletEvent =
+  <P>(
+    kind: 'click' | 'impression',
+    name: string,
+    toParameters: (parameters: P) => Record<string, string>,
+  ) =>
+  (logger: WalletTelemetryLogger, context: WalletTelemetryContext, parameters: P) =>
+    (kind === 'click' ? logClick : logImpression)(
+      logger,
+      context,
+      `${WALLET_EVENT_PREFIX}${name}`,
+      toParameters(parameters),
+    );
 
 export const logWalletLandingViewed = (
   logger: WalletTelemetryLogger,
@@ -269,3 +334,231 @@ export const logWalletError = (
     tags: [WALLET_TELEMETRY_TAG],
   });
 };
+
+// Usage
+
+export const logWalletOverviewViewed = defineWalletEvent<NoParameters>(
+  'impression',
+  'overview_viewed',
+  () => ({
+    has_wallet_account: 'true',
+  }),
+);
+
+export const logWalletTransactionsTabViewed = defineWalletEvent(
+  'impression',
+  'transactions_tab_viewed',
+  ({ tab, source }: { tab: WalletTransactionsTab; source: WalletTransactionsTabSource }) => ({
+    tab,
+    action: source,
+  }),
+);
+
+export const logWalletTransactionsInteraction = defineWalletEvent(
+  'click',
+  'transactions_interaction',
+  ({ tab, action }: { tab: WalletTransactionsTab; action: WalletTransactionsAction }) => ({
+    tab,
+    action,
+  }),
+);
+
+export const logWalletRecentTransactionsViewAllClick = defineWalletEvent<NoParameters>(
+  'click',
+  'recent_transactions_view_all_click',
+  () => ({ entry_point: 'overview' }),
+);
+
+export const logWalletSupportLinkClick = defineWalletEvent(
+  'click',
+  'support_link_click',
+  ({
+    entryPoint,
+    link,
+    attemptId,
+  }: { entryPoint: WalletSupportEntryPoint; link: WalletSupportLink } & AttemptParameters) => ({
+    entry_point: entryPoint,
+    tab: link,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletStatusAnnouncementViewed = defineWalletEvent(
+  'impression',
+  'status_announcement_viewed',
+  ({ outcome }: { outcome: string }) => ({ outcome }),
+);
+
+export const logWalletStatusAnnouncementDismissed = defineWalletEvent(
+  'click',
+  'status_announcement_dismissed',
+  ({ outcome }: { outcome: string }) => ({ outcome }),
+);
+
+// Money movement
+
+export const logWalletWithdrawClick = defineWalletEvent<NoParameters>(
+  'click',
+  'withdraw_click',
+  () => ({
+    entry_point: 'overview',
+  }),
+);
+
+/** Logs an event emitted by the transfer dialog in `@rbx/creator-wallets`, keeping its name. */
+export const logWalletTransferEvent = (
+  logger: WalletTelemetryLogger,
+  context: WalletTelemetryContext,
+  { name, params }: WalletTransferTelemetryEvent,
+) =>
+  (name.endsWith('_attempted') ? logClick : logImpression)(
+    logger,
+    context,
+    `${WALLET_EVENT_PREFIX}${name}`,
+    params,
+  );
+
+export const logWalletBuyRobuxClick = defineWalletEvent<NoParameters>(
+  'click',
+  'buy_robux_click',
+  () => ({}),
+);
+
+export const logWalletBuyRobuxDialogViewed = defineWalletEvent<NoParameters>(
+  'impression',
+  'buy_robux_dialog_viewed',
+  () => ({}),
+);
+
+export const logWalletBuyRobuxPurchaseStarted = defineWalletEvent(
+  'click',
+  'buy_robux_purchase_started',
+  ({ amountBucket }: { amountBucket?: WalletAmountBucket }): Record<string, string> =>
+    amountBucket ? { amount_bucket: amountBucket } : {},
+);
+
+export const logWalletBuyRobuxResult = defineWalletEvent(
+  'impression',
+  'buy_robux_result',
+  ({ outcome }: { outcome: WalletBuyRobuxOutcome }) => ({ outcome }),
+);
+
+// Onboarding extras
+
+export const logWalletBlockerViewed = defineWalletEvent(
+  'impression',
+  'blocker_viewed',
+  ({ reason, attemptId }: { reason: WalletBlockerReason } & AttemptParameters) => ({
+    reason,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletLandingCtaClick = defineWalletEvent(
+  'click',
+  'landing_cta_click',
+  ({ action, attemptId }: { action: LandingAction } & AttemptParameters) => ({
+    action,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletFaqToggle = defineWalletEvent(
+  'click',
+  'faq_toggle',
+  ({
+    faqKey,
+    isExpanded,
+    attemptId,
+  }: { faqKey: string; isExpanded: boolean } & AttemptParameters) => ({
+    tab: faqKey,
+    action: isExpanded ? 'expand' : 'collapse',
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletLegalLinkClick = defineWalletEvent(
+  'click',
+  'legal_link_click',
+  ({ link, attemptId }: { link: WalletLegalLink } & AttemptParameters) => ({
+    tab: link,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletContinueApplicationChoice = defineWalletEvent(
+  'click',
+  'continue_application_choice',
+  ({ choice, attemptId }: { choice: WalletContinueApplicationChoice } & AttemptParameters) => ({
+    action: choice,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletDraftBannerClick = defineWalletEvent(
+  'click',
+  'draft_banner_click',
+  ({ action, attemptId }: { action: WalletDraftBannerAction } & AttemptParameters) => ({
+    action,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletEmailVerificationSent = defineWalletEvent(
+  'click',
+  'email_verification_sent',
+  toAttemptParameters,
+);
+
+export const logWalletEmailVerificationResult = defineWalletEvent(
+  'impression',
+  'email_verification_result',
+  ({ outcome, attemptId }: { outcome: WalletEmailVerificationOutcome } & AttemptParameters) => ({
+    outcome,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletKycEmbedLoaded = defineWalletEvent(
+  'impression',
+  'kyc_embed_loaded',
+  ({
+    mode,
+    loadMs,
+    attemptId,
+  }: { mode: WalletKycEmbedMode; loadMs: number } & AttemptParameters) => ({
+    stage: mode,
+    load_ms: toDurationMs(loadMs),
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletKycEmbedCancelled = defineWalletEvent(
+  'click',
+  'kyc_embed_cancelled',
+  ({ mode, attemptId }: { mode: WalletKycEmbedMode } & AttemptParameters) => ({
+    stage: mode,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletKycEmbedNoActionRequired = defineWalletEvent(
+  'impression',
+  'kyc_embed_no_action_required',
+  ({ mode, attemptId }: { mode: WalletKycEmbedMode } & AttemptParameters) => ({
+    stage: mode,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+export const logWalletRfiViewed = defineWalletEvent<NoParameters>(
+  'impression',
+  'rfi_viewed',
+  () => ({}),
+);
+
+export const logWalletRfiSubmitted = defineWalletEvent<NoParameters>(
+  'impression',
+  'rfi_submitted',
+  () => ({}),
+);
