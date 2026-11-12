@@ -81,6 +81,7 @@ const AssetCreationEntryway: FunctionComponent<
   const durationLimit = maxDurationInSeconds(assetType);
   const maxResolutionLimit = maxResolution(assetType);
   const maxNumberOfAttachments = 1;
+  const assetLabelKey = createAssetButtonLabelByAsset[assetType];
 
   const redirectToCreateAssetForm = (type: Asset) => {
     let queryParams = `assetType=${type}`;
@@ -202,9 +203,11 @@ const AssetCreationEntryway: FunctionComponent<
         color={showEnhancedCta ? undefined : 'primary'}
         onClick={() => redirectToCreateAssetForm(assetType)}>
         <span>
-          {showEnhancedCta
-            ? createAssetTitle
-            : translate(createAssetButtonLabelByAsset[assetType] ?? 'Label.CreateAsset')}
+          {assetLabelKey !== undefined
+            ? translate(assetLabelKey)
+            : showEnhancedCta
+              ? createAssetTitle
+              : translate('Label.CreateAsset')}
         </span>
       </Button>,
       <Typography key='createAssetZoneDragAndDropText' variant='body2' color='disabled'>
@@ -290,19 +293,6 @@ const AssetCreationEntryway: FunctionComponent<
     showEnhancedCta,
     createAssetTitle,
   ]);
-
-  if (assetType === Asset.AvatarBackground) {
-    return (
-      <Grid container justifyContent={containerHasData() ? 'flex-start' : 'center'}>
-        <Button
-          size='large'
-          variant='contained'
-          onClick={() => redirectToCreateAssetForm(assetType)}>
-          <span>{translate(createAssetButtonLabelByAsset[assetType] ?? 'Label.CreateAsset')}</span>
-        </Button>
-      </Grid>
-    );
-  }
 
   return (
     <Grid

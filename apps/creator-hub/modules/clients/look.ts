@@ -1,15 +1,12 @@
 import type {
-  GetLinkedAvatarsByUniverseResponse,
   GetLookDetailResponseV2,
   GetLooksByCuratorResponse,
-  LinkAvatarsToUniverseResponse,
   LookDeleteAvatarRequest,
   LookGetLooksByCuratorAndTypeRequest,
   LookGetLooksByGroupCuratorAndTypeRequest,
   LookType,
-  UnlinkAvatarsFromUniverseResponse,
 } from '@rbx/client-look-api/v1';
-import { AvatarUniverseLinkApi, LookApi } from '@rbx/client-look-api/v1';
+import { LookApi } from '@rbx/client-look-api/v1';
 import { BaseAPI } from '@rbx/clients-core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
@@ -22,14 +19,12 @@ export type {
 
 class LookClient extends BaseAPI {
   private looksV1Api: LookApi;
-  private avatarUniverseLinkApi: AvatarUniverseLinkApi;
 
   constructor() {
     const configuration = createClientConfiguration('look-api', 'bedev2');
 
     super(configuration);
     this.looksV1Api = new LookApi(configuration);
-    this.avatarUniverseLinkApi = new AvatarUniverseLinkApi(configuration);
   }
 
   getLookDetail(lookId: string): Promise<GetLookDetailResponseV2> {
@@ -90,30 +85,6 @@ class LookClient extends BaseAPI {
       lookId,
       lookUpdateLookRequest: { name, description },
     });
-  }
-
-  linkAvatarsToUniverse(
-    universeId: string,
-    lookIds: string[],
-  ): Promise<LinkAvatarsToUniverseResponse> {
-    return this.avatarUniverseLinkApi.avatarUniverseLinkLinkAvatarsToUniverse({
-      universeId,
-      avatarUniverseLinkLinkAvatarsToUniverseRequest: { lookIds },
-    });
-  }
-
-  unlinkAvatarsFromUniverse(
-    universeId: string,
-    lookIds: string[],
-  ): Promise<UnlinkAvatarsFromUniverseResponse> {
-    return this.avatarUniverseLinkApi.avatarUniverseLinkUnlinkAvatarsFromUniverse({
-      universeId,
-      avatarUniverseLinkUnlinkAvatarsFromUniverseRequest: { lookIds },
-    });
-  }
-
-  getLinkedAvatarsByUniverse(universeId: string): Promise<GetLinkedAvatarsByUniverseResponse> {
-    return this.avatarUniverseLinkApi.avatarUniverseLinkGetLinkedAvatarsByUniverse({ universeId });
   }
 }
 

@@ -4,12 +4,6 @@ import lookClient from './look';
 
 export type { LookDetailV2 };
 
-export type TUseAvatarLooksInfiniteQueryArgs = {
-  curatorUserId: string;
-  pageSize: number;
-  enabled: boolean;
-};
-
 function lookDetailQueryOptions(lookId: string) {
   return {
     queryKey: ['look-detail', lookId],
