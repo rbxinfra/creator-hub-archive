@@ -140,6 +140,7 @@ enum TranslationNamespace {
   Publishing = 'CreatorDashboard.Publishing',
   ItemModel = 'Feature.ItemModel',
   ProductTrials = 'CreatorDashboard.ProductTrials',
+  AnalyticsObservability = 'CreatorDashboard.AnalyticsObservability',
 }
 
 export default TranslationNamespace;

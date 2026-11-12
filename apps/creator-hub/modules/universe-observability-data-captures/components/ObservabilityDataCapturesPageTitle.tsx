@@ -8,7 +8,17 @@ import { AnalyticsPageTitle } from '@modules/charts-generic/layout/AnalyticsPage
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItemType';
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';
+import {
+  dataCaptureFixtureApiClient,
+  type DataCaptureApiClient,
+} from '../clients/dataCaptureApiClient';
+import { DataCaptureHomeTabs, resolveDataCaptureHomeTab } from '../constants/dataCaptureHomeTabs';
+import useDataCaptureRequests, {
+  isDataCaptureRequestListEmpty,
+} from '../hooks/useDataCaptureRequests';
 import useObservabilityDataCapturesAccess from '../hooks/useObservabilityDataCapturesAccess';
+import DataCaptureClientProvider from './DataCaptureClientProvider';
+import DataCaptureCreateLink from './DataCaptureCreateLink';
 
 export type ObservabilityDataCapturesPageVariant = 'list' | 'create' | 'edit';
 
@@ -16,10 +26,15 @@ type ObservabilityDataCapturesPageTitleProps = {
   variant: ObservabilityDataCapturesPageVariant;
 };
 
-const ObservabilityDataCapturesPageTitle = ({
+type ObservabilityDataCapturesPageTitleWithClientProps = ObservabilityDataCapturesPageTitleProps & {
+  client?: DataCaptureApiClient;
+};
+
+const ObservabilityDataCapturesPageTitleContent = ({
   variant,
 }: ObservabilityDataCapturesPageTitleProps) => {
-  const { canShow } = useObservabilityDataCapturesAccess();
+  const { canShow, universeId } = useObservabilityDataCapturesAccess();
+  const requests = useDataCaptureRequests(universeId);
   const { query } = useRouter();
   const dataCaptureKey =
     typeof query.dataCaptureKey === 'string' ? query.dataCaptureKey : undefined;
@@ -37,15 +52,54 @@ const ObservabilityDataCapturesPageTitle = ({
     create: translate(translationKey('Action.Create', TranslationNamespace.Analytics)),
     edit: translate(translationKey('Action.Edit', TranslationNamespace.Analytics)),
   } satisfies Record<ObservabilityDataCapturesPageVariant, FormattedText>;
+  const description = tPendingTranslation(
+    'Request data captures to diagnose your experience.',
+    'Page description on the Data captures index, shown beside the create action.',
+    translationKey('Description.DataCapturesPage', TranslationNamespace.AnalyticsObservability),
+  );
 
   if (!canShow) {
     return null;
   }
 
-  return <AnalyticsPageTitle text={titleByVariant[variant]} />;
+  const title = <AnalyticsPageTitle text={titleByVariant[variant]} />;
+  if (variant !== 'list') {
+    return title;
+  }
+
+  const activeTab = resolveDataCaptureHomeTab(query.tab);
+  // The Requests tab puts this action in its empty state. The Data collected tab has no empty
+  // state, so the action stays in the title even when there are no requests.
+  const showHeaderCreate =
+    canShow &&
+    (!isDataCaptureRequestListEmpty(requests) || activeTab === DataCaptureHomeTabs.Collected);
+  return (
+    <div className='flex flex-row items-center justify-between gap-medium width-full'>
+      <div className='flex flex-col width-full gap-y-xsmall'>
+        {title}
+        <div className='text-body-large content-default padding-y-small'>{description}</div>
+      </div>
+      {showHeaderCreate ? <DataCaptureCreateLink universeId={universeId} /> : null}
+    </div>
+  );
 };
 
-export default withNamespaceSwitchedTranslation(ObservabilityDataCapturesPageTitle, [
-  TranslationNamespace.Navigation,
-  TranslationNamespace.Analytics,
-]);
+const TranslatedObservabilityDataCapturesPageTitle = withNamespaceSwitchedTranslation(
+  ObservabilityDataCapturesPageTitleContent,
+  [
+    TranslationNamespace.Navigation,
+    TranslationNamespace.Analytics,
+    TranslationNamespace.AnalyticsObservability,
+  ],
+);
+
+const ObservabilityDataCapturesPageTitle = ({
+  client = dataCaptureFixtureApiClient,
+  ...props
+}: ObservabilityDataCapturesPageTitleWithClientProps) => (
+  <DataCaptureClientProvider client={client}>
+    <TranslatedObservabilityDataCapturesPageTitle {...props} />
+  </DataCaptureClientProvider>
+);
+
+export default ObservabilityDataCapturesPageTitle;

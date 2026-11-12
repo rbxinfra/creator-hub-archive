@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useState, useMemo, useContext, useCallback, createContext } from 'react';
-import type { UniverseEligibility } from '@rbx/client-core-content-api/v1';
 import type { UniverseModel } from '@rbx/client-universes-api/v1';
 import {
   SearchCreatorType,
@@ -10,12 +9,9 @@ import {
 } from '@rbx/client-universes-api/v1';
 import type { TPageSettledOutcome } from '@rbx/unified-logger';
 import { usePageSettled } from '@rbx/unified-logger/react';
-import coreContentClient from '@modules/clients/coreContent';
 import type { UniverseResponse } from '@modules/clients/develop';
-import experienceGuidelinesServiceApiClient from '@modules/clients/experienceGuidelinesService';
 import gamesClient, { type GameDetailResponse } from '@modules/clients/games';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
-import placeSafetyStatusApi from '@modules/clients/placeSafetyStatus';
 import universesClient, { type V1SearchUniversesRequest } from '@modules/clients/universes';
 import type { ReachStatus } from '@modules/creations/common/components/ReachStatusBadge';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
@@ -35,17 +31,7 @@ export type TExperience = Omit<UniverseResponse, 'audiences'> & {
 };
 export type TExperienceDetails = GameDetailResponse & { id: number };
 
-export type PlaceSafetyFlags = {
-  isSequestered: boolean;
-  isDiscoveryBlocked: boolean;
-};
-
-const NO_PLACE_SAFETY_FLAGS: PlaceSafetyFlags = {
-  isSequestered: false,
-  isDiscoveryBlocked: false,
-};
-
-// The carousel renders at most this many tiles. Per-experience fan-out (analytics, place-safety)
+// The carousel renders at most this many tiles. Per-experience analytics fan-out
 // is restricted to the same top-N by `updated` so we don't pay for data the user can't see.
 // Exported so `Experiences.tsx` and the provider stay in sync.
 export const maxExperienceTiles = 12;
@@ -63,13 +49,6 @@ export type TExperienceContext = {
   visibleExperiences: readonly TExperience[] | null;
   experiencesDetails: Record<TExperienceDetails['id'], TExperienceDetails> | null;
   experiencesAnalytics: Readonly<Record<TExperience['id'], TExperienceAnalytics | null> | null>;
-  experiencesContentMaturity: Readonly<Record<number, string | undefined> | null>;
-  experiencesCoreContentEligibility: Readonly<Record<
-    number,
-    UniverseEligibility | undefined
-  > | null>;
-  experiencesSequestration: Readonly<Record<number, PlaceSafetyFlags> | null>;
-  experiencesAgeRecommendation: Readonly<Record<number, number | null> | null>;
   removeExperience: (id: number) => void;
   updateExperience: (id: number, experience: TExperience) => void;
 };
@@ -79,10 +58,6 @@ const ExperienceContext = createContext<TExperienceContext>({
   visibleExperiences: null,
   experiencesDetails: null,
   experiencesAnalytics: null,
-  experiencesContentMaturity: null,
-  experiencesCoreContentEligibility: null,
-  experiencesSequestration: null,
-  experiencesAgeRecommendation: null,
   removeExperience: () => new Error('useExperience should be used within a ExperienceProvider'),
   updateExperience: () => new Error('useExperience should be used within a ExperienceProvider'),
 });
@@ -93,10 +68,6 @@ export const useExperience = () => {
     visibleExperiences,
     experiencesDetails,
     experiencesAnalytics,
-    experiencesContentMaturity,
-    experiencesCoreContentEligibility,
-    experiencesSequestration,
-    experiencesAgeRecommendation,
     removeExperience,
     updateExperience,
   } = useContext(ExperienceContext);
@@ -105,10 +76,6 @@ export const useExperience = () => {
     visibleExperiences,
     experiencesDetails,
     experiencesAnalytics,
-    experiencesContentMaturity,
-    experiencesCoreContentEligibility,
-    experiencesSequestration,
-    experiencesAgeRecommendation,
     removeExperience,
     updateExperience,
   };
@@ -142,26 +109,6 @@ export const ExperienceProvider: FunctionComponent<
   const [experiencesAnalytics, setExperiencesAnalytics] = useState<Record<
     TExperience['id'],
     TExperienceAnalytics | null
-  > | null>(null);
-
-  const [experiencesContentMaturity, setExperiencesContentMaturity] = useState<Record<
-    number,
-    string | undefined
-  > | null>(null);
-
-  const [experiencesCoreContentEligibility, setExperiencesCoreContentEligibility] = useState<Record<
-    number,
-    UniverseEligibility | undefined
-  > | null>(null);
-
-  const [experiencesSequestration, setExperiencesSequestration] = useState<Record<
-    number,
-    PlaceSafetyFlags
-  > | null>(null);
-
-  const [experiencesAgeRecommendation, setExperiencesAgeRecommendation] = useState<Record<
-    number,
-    number | null
   > | null>(null);
 
   const getExperienceAnalytics = useCallback(
@@ -239,10 +186,6 @@ export const ExperienceProvider: FunctionComponent<
       setExperiences(null);
       setExperiencesAnalytics(null);
       setExperiencesDetails(null);
-      setExperiencesContentMaturity(null);
-      setExperiencesCoreContentEligibility(null);
-      setExperiencesSequestration(null);
-      setExperiencesAgeRecommendation(null);
       const canViewAnalytics = getAnalyticsPermissionCheck(context);
       try {
         loadedExperiences = await getExperiences(context);
@@ -257,7 +200,7 @@ export const ExperienceProvider: FunctionComponent<
         setExperiences([]);
       }
 
-      // Restrict the expensive per-experience fan-out (analytics + place-safety) and the
+      // Restrict the expensive per-experience analytics fan-out and the
       // batched lookups to the carousel's visible set so we don't pay for off-screen data.
       const topExperiences = pickVisibleExperiences(loadedExperiences);
       const universeIds = topExperiences
@@ -270,76 +213,19 @@ export const ExperienceProvider: FunctionComponent<
         topExperiences.map(async (experience) =>
           (await canViewAnalytics(experience.id)) ? getExperienceAnalytics(experience.id) : null,
         ),
-      );
-      const detailsPromise = getExperienceDetails(universeIds);
-      const maturityPromise =
-        universeIds.length > 0
-          ? experienceGuidelinesServiceApiClient.multiGetAgeRecommendations(universeIds, true)
-          : Promise.resolve(null);
-      const eligibilityPromise =
-        universeIds.length > 0
-          ? coreContentClient.coreContentBatchGetUniversePublishEligibility({
-              coreContentBatchGetUniversePublishEligibilityRequest: { universeIds },
-            })
-          : Promise.resolve(null);
-      const sequestrationPromise = Promise.all(
-        topExperiences.map(async (experience) => {
-          if (!experience.rootPlaceId) {
-            return { universeId: experience.id, flags: NO_PLACE_SAFETY_FLAGS };
-          }
-          try {
-            const res = await placeSafetyStatusApi.getPlaceSafetyStatusById(experience.rootPlaceId);
-            const status = res.placeSafetyStatus;
-            const restriction: unknown = status?.userPlayabilityRestrictions;
-            const flags: PlaceSafetyFlags = {
-              isSequestered:
-                restriction === 'RestrictedForAll' || restriction === 'RestrictedToOwner',
-              isDiscoveryBlocked: status?.discoveryBlocked === true,
-            };
-            return { universeId: experience.id, flags };
-          } catch {
-            return { universeId: experience.id, flags: NO_PLACE_SAFETY_FLAGS };
-          }
-        }),
-      );
-
-      const requests = Promise.allSettled([
-        analyticsPromise,
-        detailsPromise,
-        maturityPromise,
-        eligibilityPromise,
-        sequestrationPromise,
-      ]);
+      ).catch(() => null);
 
       // Analytics polling does not determine page-settled timing.
-      const readinessRequests = await Promise.allSettled([
-        detailsPromise,
-        maturityPromise,
-        eligibilityPromise,
-        sequestrationPromise,
-      ]);
-      const isDegraded = readinessRequests.some((request) => request.status === 'rejected');
-      if (isError) {
-        setPageState('error');
-      } else if (isDegraded) {
-        setPageState('degraded');
-      } else {
-        setPageState('ready');
-      }
+      const details = await getExperienceDetails(universeIds);
+      setPageState(isError ? 'error' : 'ready');
 
-      const [
-        analyticsResult,
-        detailsResult,
-        maturityResult,
-        eligibilityResult,
-        sequestrationResult,
-      ] = await requests;
+      const analytics = await analyticsPromise;
 
-      if (analyticsResult.status === 'fulfilled') {
+      if (analytics) {
         setExperiencesAnalytics(
           topExperiences.reduce<Record<TExperience['id'], TExperienceAnalytics | null>>(
             (acc, curr, index) => {
-              acc[curr.id || 0] = analyticsResult.value[index];
+              acc[curr.id || 0] = analytics[index];
               return acc;
             },
             {},
@@ -349,52 +235,7 @@ export const ExperienceProvider: FunctionComponent<
         setExperiencesAnalytics({});
       }
 
-      if (detailsResult.status === 'fulfilled') {
-        setExperiencesDetails(detailsResult.value);
-      } else {
-        setExperiencesDetails({});
-      }
-
-      if (maturityResult.status === 'fulfilled' && maturityResult.value) {
-        const guidelines = maturityResult.value.ageRecommendationDetailsByUniverse ?? [];
-        const contentMaturityByUniverseId: Record<number, string | undefined> = {};
-        const ageRecommendationByUniverseId: Record<number, number | null> = {};
-        guidelines.forEach((guideline) => {
-          if (guideline.universeId) {
-            contentMaturityByUniverseId[guideline.universeId] =
-              guideline.ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation?.contentMaturity;
-            const minAge =
-              guideline.ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation
-                ?.minimumAge;
-            ageRecommendationByUniverseId[guideline.universeId] = minAge ?? null;
-          }
-        });
-        setExperiencesContentMaturity(contentMaturityByUniverseId);
-        setExperiencesAgeRecommendation(ageRecommendationByUniverseId);
-      } else {
-        setExperiencesContentMaturity({});
-        setExperiencesAgeRecommendation({});
-      }
-
-      if (eligibilityResult.status === 'fulfilled' && eligibilityResult.value) {
-        const eligibilityByUniverseId: Record<number, UniverseEligibility | undefined> = {};
-        universeIds.forEach((uid) => {
-          eligibilityByUniverseId[uid] = eligibilityResult.value?.universeEligibilities?.[uid];
-        });
-        setExperiencesCoreContentEligibility(eligibilityByUniverseId);
-      } else {
-        setExperiencesCoreContentEligibility({});
-      }
-
-      if (sequestrationResult.status === 'fulfilled') {
-        const byUniverseId: Record<number, PlaceSafetyFlags> = {};
-        sequestrationResult.value.forEach(({ universeId, flags }) => {
-          byUniverseId[universeId] = flags;
-        });
-        setExperiencesSequestration(byUniverseId);
-      } else {
-        setExperiencesSequestration({});
-      }
+      setExperiencesDetails(details);
     };
 
     void loadData();
@@ -437,24 +278,16 @@ export const ExperienceProvider: FunctionComponent<
     () => ({
       experiences,
       visibleExperiences,
-      experiencesAgeRecommendation,
       experiencesAnalytics,
-      experiencesContentMaturity,
-      experiencesCoreContentEligibility,
       experiencesDetails,
-      experiencesSequestration,
       removeExperience,
       updateExperience,
     }),
     [
       experiences,
       visibleExperiences,
-      experiencesAgeRecommendation,
       experiencesAnalytics,
-      experiencesContentMaturity,
-      experiencesCoreContentEligibility,
       experiencesDetails,
-      experiencesSequestration,
       removeExperience,
       updateExperience,
     ],
