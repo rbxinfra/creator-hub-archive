@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   AgreementCandidateIndexSortBy,
   AgreementCandidateIndexSortDirection,
@@ -364,6 +364,7 @@ const UnifiedUniverseMatchesTable = ({
   agreementStatusesColumn,
   selectedMatchId,
   bulkSelection,
+  hiddenCandidateIds,
   sortBy,
   sortDirection,
   onSort,
@@ -372,7 +373,21 @@ const UnifiedUniverseMatchesTable = ({
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const { allAgreementCandidates, fetchNextPage, hasNextPage, isFetchingNextPage } = dataReq;
+  const {
+    allAgreementCandidates: loadedAgreementCandidates,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = dataReq;
+  const allAgreementCandidates = useMemo(() => {
+    if (!hiddenCandidateIds?.length) {
+      return loadedAgreementCandidates;
+    }
+    const hiddenCandidateIdSet = new Set(hiddenCandidateIds);
+    return loadedAgreementCandidates.filter(
+      ({ id }) => id == null || !hiddenCandidateIdSet.has(id),
+    );
+  }, [hiddenCandidateIds, loadedAgreementCandidates]);
   const { areAllLoadedRowsResolved, areAllResolvedRowsSelected, resolvedSelectionRows } =
     useUniverseMatchesResolvedSelection(allAgreementCandidates, bulkSelection);
   const isBulkSelectionDisabled = !areAllLoadedRowsResolved || resolvedSelectionRows.length === 0;

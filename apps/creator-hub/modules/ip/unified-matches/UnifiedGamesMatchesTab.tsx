@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AgreementCandidateType,
   type AgreementCandidateResponse,
@@ -22,11 +22,18 @@ import {
 import UnifiedGamesBulkOfferReviewSheet, {
   type UnifiedGamesBulkOfferTerms,
 } from './components/UnifiedGamesBulkOfferReviewSheet';
+import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
 import UnifiedUniverseMatchesTable from './components/UnifiedUniverseMatchesTable';
+import { UnifiedMatchesOfferResultStatus } from './selection/types';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
 import mapBatchOfferResults from './utils/mapBatchOfferResults';
 import mapUniverseCandidateToSelectionItem from './utils/mapUniverseCandidateToSelectionItem';
+
+const mergeCandidateIds = (
+  current: readonly string[] | undefined,
+  next: readonly string[],
+): readonly string[] => Array.from(new Set([...(current ?? []), ...next]));
 
 const UnifiedGamesMatchesTab = () => {
   const translation = useTranslation();
@@ -34,15 +41,23 @@ const UnifiedGamesMatchesTab = () => {
   const { features, user } = useCurrentAccountContext();
   const {
     selections,
+    licensingResults,
     licensingAvailability,
     addSelections,
+    clearSelections,
+    dismissLicensingResults,
     isSelected,
+    mergeLicensingResults,
     removeSelection,
+    replaceWithLicensingResults,
     toggleSelection,
   } = useUnifiedMatchesSelection();
   const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
-  const [hasBatchResultError, setHasBatchResultError] = useState(false);
+  const [submittedTerms, setSubmittedTerms] = useState<UnifiedGamesBulkOfferTerms>();
+  const [retryingSelectionIds, setRetryingSelectionIds] = useState<readonly string[]>([]);
+  const [hasRetryError, setHasRetryError] = useState(false);
   const [bulkPromotedCandidateIds, setBulkPromotedCandidateIds] = useState<readonly string[]>();
+  const isMountedRef = useRef(false);
   const {
     mutateAsync: batchPromote,
     reset: resetBatchPromote,
@@ -57,6 +72,13 @@ const UnifiedGamesMatchesTab = () => {
   const ipFamilyQuery = useIpFamilyQuery(
     isBulkOfferReviewOpen && licensingAvailability.isAvailable ? selectedIpFamilyId : undefined,
   );
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      clearSelections();
+    };
+  }, [clearSelections]);
 
   const handleToggle = useCallback(
     (candidate: AgreementCandidateResponse, displayName: string, creatorDisplayName?: string) => {
@@ -133,42 +155,97 @@ const UnifiedGamesMatchesTab = () => {
   );
   const handleOpenBulkOfferReview = useCallback(() => {
     resetBatchPromote();
-    setHasBatchResultError(false);
     setIsBulkOfferReviewOpen(true);
   }, [resetBatchPromote]);
   const handleBulkOfferReviewOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
         resetBatchPromote();
-        setHasBatchResultError(false);
       }
       setIsBulkOfferReviewOpen(isOpen);
     },
     [resetBatchPromote],
   );
   const handleSubmitBulkOffer = useCallback(
-    ({ licenseId, enableMonetization }: UnifiedGamesBulkOfferTerms) => {
-      const candidateIds = selections.map(({ id }) => id);
-      setHasBatchResultError(false);
-      void batchPromote({ candidateIds, licenseId, enableMonetization })
+    (terms: UnifiedGamesBulkOfferTerms) => {
+      const submittedSelections = [...selections];
+      const candidateIds = submittedSelections.map(({ id }) => id);
+      void batchPromote({ candidateIds, ...terms })
         .then(({ results }) => {
-          const licensingResults = mapBatchOfferResults(selections, results);
-          if (!licensingResults.some(({ agreementId }) => agreementId !== undefined)) {
-            setHasBatchResultError(true);
+          if (!isMountedRef.current) {
             return;
           }
-          setBulkPromotedCandidateIds(
-            licensingResults.flatMap(({ agreementId, selection }) =>
-              agreementId === undefined ? [] : [selection.id],
+          const nextLicensingResults = mapBatchOfferResults(submittedSelections, results);
+          setSubmittedTerms(terms);
+          replaceWithLicensingResults(nextLicensingResults);
+          setBulkPromotedCandidateIds((current) =>
+            mergeCandidateIds(
+              current,
+              nextLicensingResults.flatMap(({ agreementId, selection, status }) =>
+                status === UnifiedMatchesOfferResultStatus.Succeeded && agreementId
+                  ? [selection.id]
+                  : [],
+              ),
             ),
           );
-          candidateIds.forEach(removeSelection);
           setIsBulkOfferReviewOpen(false);
         })
         .catch(() => undefined);
     },
-    [batchPromote, removeSelection, selections],
+    [batchPromote, replaceWithLicensingResults, selections],
   );
+  const handleRetryBulkOffers = useCallback(
+    (selectionIds: readonly string[]) => {
+      if (!submittedTerms || !licensingResults || selectionIds.length === 0) {
+        return;
+      }
+      const selectionIdsSet = new Set(selectionIds);
+      const retrySelections = licensingResults.flatMap(({ isRetryable, selection }) =>
+        isRetryable && selectionIdsSet.has(selection.id) ? [selection] : [],
+      );
+      if (retrySelections.length === 0) {
+        return;
+      }
+      const candidateIds = retrySelections.map(({ id }) => id);
+      setRetryingSelectionIds(candidateIds);
+      setHasRetryError(false);
+      void batchPromote({ candidateIds, ...submittedTerms })
+        .then(({ results }) => {
+          if (!isMountedRef.current) {
+            return;
+          }
+          const retryResults = mapBatchOfferResults(retrySelections, results);
+          mergeLicensingResults(retryResults);
+          setBulkPromotedCandidateIds((current) =>
+            mergeCandidateIds(
+              current,
+              retryResults.flatMap(({ agreementId, selection, status }) =>
+                status === UnifiedMatchesOfferResultStatus.Succeeded && agreementId
+                  ? [selection.id]
+                  : [],
+              ),
+            ),
+          );
+        })
+        .catch(() => {
+          if (isMountedRef.current) {
+            setHasRetryError(true);
+          }
+        })
+        .finally(() => {
+          if (isMountedRef.current) {
+            setRetryingSelectionIds([]);
+          }
+        });
+    },
+    [batchPromote, licensingResults, mergeLicensingResults, submittedTerms],
+  );
+  const handleDismissLicensingResults = useCallback(() => {
+    setSubmittedTerms(undefined);
+    setRetryingSelectionIds([]);
+    setHasRetryError(false);
+    dismissLicensingResults();
+  }, [dismissLicensingResults]);
   const licensingAction = useMemo(
     () => ({
       label: offerLicensesLabel,
@@ -177,21 +254,32 @@ const UnifiedGamesMatchesTab = () => {
     }),
     [handleOpenBulkOfferReview, offerLicenseDisabledReason, offerLicensesLabel],
   );
+  const tableSelectionContent = licensingResults ? undefined : (
+    <UnifiedMatchesSelectionBar hasTopMargin={false} licensingAction={licensingAction} />
+  );
 
   return (
     <>
       <Matches
         candidateType={AgreementCandidateType.Universe}
-        universeBulkSelection={bulkSelection}
+        universeBulkSelection={licensingResults ? undefined : bulkSelection}
         universeMatchesTableComponent={UnifiedUniverseMatchesTable}
         offerLicenseDisabledReason={offerLicenseDisabledReason}
         allowIgnoreMatch={user?.role !== UserRoleEnum.Viewer}
         loadAgreementStatuses={features?.enableAgreements === true}
         bulkPromotedCandidateIds={bulkPromotedCandidateIds}
-        tableSelectionBar={
-          <UnifiedMatchesSelectionBar hasTopMargin={false} licensingAction={licensingAction} />
-        }
+        hiddenCandidateIds={bulkPromotedCandidateIds}
+        tableSelectionBar={tableSelectionContent}
       />
+      {licensingResults ? (
+        <UnifiedMatchesOfferSummary
+          results={licensingResults}
+          retryingSelectionIds={retryingSelectionIds}
+          hasRetryError={hasRetryError}
+          onRetry={handleRetryBulkOffers}
+          onDismiss={handleDismissLicensingResults}
+        />
+      ) : null}
       <UnifiedGamesBulkOfferReviewSheet
         isOpen={isBulkOfferReviewOpen}
         selections={selections}
@@ -200,7 +288,7 @@ const UnifiedGamesMatchesTab = () => {
         isLoadingLicenses={licensesQuery.isPending}
         hasLicenseLoadError={licensesQuery.isError}
         isSubmitting={isBatchPromotePending}
-        hasSubmissionError={hasBatchPromoteError || hasBatchResultError}
+        hasSubmissionError={hasBatchPromoteError}
         onOpenChange={handleBulkOfferReviewOpenChange}
         onSubmit={handleSubmitBulkOffer}
       />

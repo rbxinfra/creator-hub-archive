@@ -149,6 +149,7 @@ interface MatchesProps {
   loadAgreementStatuses?: boolean;
   tableSelectionBar?: React.ReactNode;
   bulkPromotedCandidateIds?: readonly string[];
+  hiddenCandidateIds?: readonly string[];
 }
 
 interface MatchesFilters {
@@ -283,6 +284,7 @@ const Matches: React.FC<MatchesProps> = ({
   loadAgreementStatuses,
   tableSelectionBar,
   bulkPromotedCandidateIds,
+  hiddenCandidateIds,
 }) => {
   const { classes, cx } = useStyles();
   const { translate } = useTranslation();
@@ -384,7 +386,17 @@ const Matches: React.FC<MatchesProps> = ({
     onRequestCompleted: handleMatchesRequestCompleted,
   });
 
-  const { allAgreementCandidates, agreementStatusesColumn } = candidatesQuery;
+  const { allAgreementCandidates: loadedAgreementCandidates, agreementStatusesColumn } =
+    candidatesQuery;
+  const allAgreementCandidates = useMemo(() => {
+    if (!hiddenCandidateIds?.length) {
+      return loadedAgreementCandidates;
+    }
+    const hiddenCandidateIdSet = new Set(hiddenCandidateIds);
+    return loadedAgreementCandidates.filter(
+      ({ id }) => id == null || !hiddenCandidateIdSet.has(id),
+    );
+  }, [hiddenCandidateIds, loadedAgreementCandidates]);
   const selectedCandidateInMatches = useMemo(() => {
     if (!selectedCandidate?.id) {
       return undefined;
@@ -433,7 +445,7 @@ const Matches: React.FC<MatchesProps> = ({
         filters.lifetimeVisitsRange != null ||
         filters.contentMaturities.length > 0 ||
         filters.offerStatusFilter != null);
-  const hasNoMatches = allAgreementCandidates.length === 0;
+  const hasNoMatches = allAgreementCandidates.length === 0 && !candidatesQuery.hasNextPage;
   const hasNoIpFamilies = ipFamiliesReq.data?.ipFamilies.length === 0;
   const showCollectibleViewToggle =
     isCollectibleMatchesRequest && candidatesQuery.isSuccess && !hasNoMatches;
@@ -1012,6 +1024,7 @@ const Matches: React.FC<MatchesProps> = ({
           agreementStatusesColumn={agreementStatusesColumn}
           selectedMatchId={isMatchPanelOpen ? (selectedCandidate?.id ?? undefined) : undefined}
           bulkSelection={universeBulkSelection}
+          hiddenCandidateIds={hiddenCandidateIds}
           sortBy={sort.sortBy}
           sortDirection={sort.sortDirection}
           onSort={handleSort}
