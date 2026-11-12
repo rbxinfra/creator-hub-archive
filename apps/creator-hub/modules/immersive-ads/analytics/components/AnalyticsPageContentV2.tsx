@@ -245,16 +245,38 @@ const AnalyticsPageContentV2 = ({
     [isManagedRewardedTabAvailable, isTemplateRewardedTabAvailable],
   );
 
-  const rewardItemCtrChartTitle = tPendingTranslation(
-    'CTR by reward',
-    'Title of the chart on the ads analytics page with one click-through rate line per reward item',
-    translationKey('Title.CtrByReward', TranslationNamespace.ImmersiveAdsAnalytics),
+  const rewardItemCtrChartTitle = translate(
+    translationKey('Title.CtrByRewardItem', TranslationNamespace.ImmersiveAdsAnalytics),
   );
 
   const rewardItemPlacementLabel = tPendingTranslation(
     'Ad placement',
     'Label of the dropdown that picks which ad placement the click-through rate by reward chart shows',
     translationKey('Label.RewardItemAdPlacement', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
+
+  const rewardItemPlacementCoachmark = useMemo(
+    () => ({
+      title: tPendingTranslation(
+        'Select placement',
+        'Title of a one-time tip pointing at the ad placement dropdown of the click-through rate by reward item chart on the ads analytics page',
+        translationKey(
+          'Title.SelectPlacementCoachmark',
+          TranslationNamespace.ImmersiveAdsAnalytics,
+        ),
+      ),
+      description: tPendingTranslation(
+        "Select an individual placement to view the reward item's CTR.",
+        'Body of a one-time tip pointing at the ad placement dropdown of the click-through rate by reward item chart on the ads analytics page. CTR is click-through rate',
+        translationKey(
+          'Description.SelectPlacementCoachmark',
+          TranslationNamespace.ImmersiveAdsAnalytics,
+        ),
+      ),
+      okLabel: translate(translationKey('Action.OK', TranslationNamespace.Controls)),
+      closeLabel: translate(translationKey('Action.Close', TranslationNamespace.Controls)),
+    }),
+    [tPendingTranslation, translate],
   );
 
   const rewardItemTableTitle = tPendingTranslation(
@@ -314,6 +336,7 @@ const AnalyticsPageContentV2 = ({
                 placements: templatePlacements,
                 title: rewardItemCtrChartTitle,
                 placementLabel: rewardItemPlacementLabel,
+                placementCoachmark: rewardItemPlacementCoachmark,
               }),
             ])
           : [],
@@ -332,6 +355,7 @@ const AnalyticsPageContentV2 = ({
                 placements: playWithRewardPlacements,
                 title: rewardItemCtrChartTitle,
                 placementLabel: rewardItemPlacementLabel,
+                placementCoachmark: rewardItemPlacementCoachmark,
                 benchmark: ctrBenchmark,
               }),
               makeRewardItemTableConfig({
@@ -354,6 +378,7 @@ const AnalyticsPageContentV2 = ({
     isRewardItemAnalyticsOn,
     rewardItemCtrChartTitle,
     rewardItemPlacementLabel,
+    rewardItemPlacementCoachmark,
     rewardItemTableTitle,
     rewardItemTableColumnTitles,
     playWithRewardPlacements,

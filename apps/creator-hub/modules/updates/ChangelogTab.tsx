@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { captureException } from '@sentry/nextjs';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Chip,
   Icon,
@@ -14,18 +13,16 @@ import {
 } from '@rbx/foundation-ui';
 import { Locale, withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
-import { IXPLayers } from '@modules/clients/ixpExperiments';
-import { useIXPParameters } from '@modules/miscellaneous/hooks';
+import type { CreatorUpdatesChangelogPost } from '@modules/clients/creatorUpdatesApi';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import localeNameMapping from '@modules/miscellaneous/localization/constants/localeNameMapping';
-import ChangelogPost, { type ChangelogPostAnnouncement } from './ChangelogPost';
+import ChangelogPost from './ChangelogPost';
 import useChangelogTabStyles from './ChangelogTab.styles';
 import { CHANGELOG_MORE_TAG_OPTIONS, normalizeChangelogTag } from './ChangelogTags';
 import { captureUpdatesPageEvent, EUpdatesPageSection } from './eventUtils';
 import { useChangelogPosts } from './hooks/useChangelogPosts';
-import { getOrFetchTakeaways, type TakeawaysPayload } from './takeaways';
 
-const EMPTY_ANNOUNCEMENTS: ChangelogPostAnnouncement[] = [];
+const EMPTY_ANNOUNCEMENTS: CreatorUpdatesChangelogPost[] = [];
 const DEFAULT_CHANGELOG_LANG = 'en_us';
 const SUPPORTED_CHANGELOG_LANGS = new Set([
   DEFAULT_CHANGELOG_LANG,
@@ -46,30 +43,11 @@ const getChangelogLang = (locale: Locale | null | undefined) => {
   return SUPPORTED_CHANGELOG_LANGS.has(lang) ? lang : DEFAULT_CHANGELOG_LANG;
 };
 
-const getAnnouncementDateLabel = (announcement: ChangelogPostAnnouncement) =>
+const getAnnouncementDateLabel = (announcement: CreatorUpdatesChangelogPost) =>
   new Date(announcement.createdAt).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
   });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
-const getSearchTopicIds = (value: unknown): Set<string> => {
-  if (!isRecord(value) || !Array.isArray(value.posts)) {
-    return new Set();
-  }
-
-  return new Set(
-    value.posts.flatMap((post) => {
-      if (!isRecord(post) || typeof post.topic_id !== 'number') {
-        return [];
-      }
-
-      return [post.topic_id.toString()];
-    }),
-  );
-};
 
 const ChangelogTab: FunctionComponent = () => {
   const { classes, cx } = useChangelogTabStyles();
@@ -81,79 +59,28 @@ const ChangelogTab: FunctionComponent = () => {
     () => [{ label: translate('Label.All'), value: 'all' }, ...CHANGELOG_MORE_TAG_OPTIONS],
     [translate],
   );
-  const {
-    isFetched: isChangelogCMSFetched,
-    params: { enableChangelogCMS },
-  } = useIXPParameters(IXPLayers.CreatorHubChangelog, { restoreInitialValueFromCache: true });
-  const useChangelogCMS = enableChangelogCMS === true;
   const [selectedFilter, setSelectedFilter] = useState('all');
   const postsQuery = useChangelogPosts({
-    enabled: isChangelogCMSFetched,
-    useChangelogCMS,
     lang: changelogLang,
     tag: selectedFilter,
   });
   const pinnedAnnouncements =
-    useChangelogCMS && isChangelogCMSFetched
-      ? (postsQuery.data?.pinnedPosts ?? (postsQuery.isError ? EMPTY_ANNOUNCEMENTS : null))
-      : null;
-  const announcements = isChangelogCMSFetched
-    ? (postsQuery.data?.posts ?? (postsQuery.isError ? EMPTY_ANNOUNCEMENTS : null))
-    : null;
+    postsQuery.data?.pinnedPosts ?? (postsQuery.isError ? EMPTY_ANNOUNCEMENTS : null);
+  const announcements = postsQuery.data?.posts ?? (postsQuery.isError ? EMPTY_ANNOUNCEMENTS : null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchTopicIds, setSearchTopicIds] = useState<Set<string> | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
-  const takeawaysCache = useRef(new Map<string, TakeawaysPayload>());
-  const takeawaysInFlight = useRef(new Map<string, Promise<TakeawaysPayload>>());
-
   useEffect(() => {
     if (!searchInput.trim()) {
       // oxlint-disable-next-line react/set-state-in-effect -- pre-existing lint exception; scoped from the removed broad suppression
       setSearchQuery('');
-      setSearchTopicIds(null);
     }
   }, [searchInput]);
 
-  const getDevforumJsonUrl = useCallback((url: string) => `${url}.json`, []);
-  const getDevforumSearchUrl = useCallback((query: string) => {
-    const fullQuery = `#updates:announcements status:public after:2025-12-01 in:title ${query} order:latest`;
-    return `https://devforum.roblox.com/search.json?q=${encodeURIComponent(fullQuery)}`;
-  }, []);
-
-  const sanitizeText = useCallback((text: string) => {
-    const decoded = new DOMParser().parseFromString(text, 'text/html').textContent ?? text;
-    const withoutEmoji = decoded.replaceAll(/:[a-z0-9_+-]+:/gi, '');
-    const normalizedEllipsis = withoutEmoji.replaceAll(/&hellip;/gi, '...').replaceAll('…', '...');
-    return normalizedEllipsis.replaceAll(/[ \t]+/g, ' ').trim();
-  }, []);
-
-  const getTakeaways = useCallback(
-    async (announcement: ChangelogPostAnnouncement): Promise<TakeawaysPayload> => {
-      if (!useChangelogCMS && announcement.devForumAnnouncement) {
-        return getOrFetchTakeaways({
-          announcement: announcement.devForumAnnouncement,
-          getDevforumJsonUrl,
-          sanitizeText,
-          takeawaysCache: takeawaysCache.current,
-          takeawaysInFlight: takeawaysInFlight.current,
-        });
-      }
-
-      return {
-        content: announcement.keyTakeaways ?? '',
-        html: null,
-      };
-    },
-    [getDevforumJsonUrl, sanitizeText, useChangelogCMS],
-  );
-
-  const handleSearch = useCallback(async () => {
+  const handleSearch = useCallback(() => {
     const query = searchInput.trim();
     if (!query) {
       setSearchQuery('');
-      setSearchTopicIds(null);
       return;
     }
 
@@ -161,31 +88,11 @@ const ChangelogTab: FunctionComponent = () => {
       query,
     });
     setSearchInput(query);
-    setIsSearching(true);
-    if (useChangelogCMS) {
-      setSearchTopicIds(null);
-      setSearchQuery(query.toLowerCase());
-      setIsSearching(false);
-      return;
-    }
-
-    setSearchQuery('');
-    try {
-      const response = await fetch(getDevforumSearchUrl(query));
-      if (!response.ok) {
-        throw new Error(`Search request failed: ${response.status}`);
-      }
-      setSearchTopicIds(getSearchTopicIds(await response.json()));
-    } catch (error) {
-      captureException(error);
-      setSearchTopicIds(new Set());
-    } finally {
-      setIsSearching(false);
-    }
-  }, [getDevforumSearchUrl, searchInput, useChangelogCMS]);
+    setSearchQuery(query.toLowerCase());
+  }, [searchInput]);
 
   const filteredPinnedAnnouncements = useMemo(() => {
-    if (!useChangelogCMS || !pinnedAnnouncements) {
+    if (!pinnedAnnouncements) {
       return [];
     }
 
@@ -205,7 +112,7 @@ const ChangelogTab: FunctionComponent = () => {
         .filter((value): value is string => typeof value === 'string')
         .some((value) => value.toLowerCase().includes(searchQuery));
     });
-  }, [pinnedAnnouncements, searchQuery, selectedFilter, useChangelogCMS]);
+  }, [pinnedAnnouncements, searchQuery, selectedFilter]);
 
   const pinnedAnnouncementIds = useMemo(
     () => new Set((pinnedAnnouncements ?? []).map((announcement) => announcement.id)),
@@ -217,34 +124,26 @@ const ChangelogTab: FunctionComponent = () => {
       return [];
     }
 
-    const unpinnedAnnouncements = useChangelogCMS
-      ? announcements.filter((announcement) => !pinnedAnnouncementIds.has(announcement.id))
-      : announcements;
+    const unpinnedAnnouncements = announcements.filter(
+      (announcement) => !pinnedAnnouncementIds.has(announcement.id),
+    );
 
-    if (!searchQuery && !searchTopicIds) {
+    if (!searchQuery) {
       return unpinnedAnnouncements;
     }
 
-    if (useChangelogCMS) {
-      return unpinnedAnnouncements.filter((announcement) => {
-        return [announcement.title, announcement.keyTakeaways]
-          .filter((value): value is string => typeof value === 'string')
-          .some((value) => value.toLowerCase().includes(searchQuery));
-      });
-    }
-
-    if (!searchTopicIds) {
-      return unpinnedAnnouncements;
-    }
-
-    return unpinnedAnnouncements.filter((announcement) => searchTopicIds.has(announcement.id));
-  }, [announcements, pinnedAnnouncementIds, searchQuery, searchTopicIds, useChangelogCMS]);
+    return unpinnedAnnouncements.filter((announcement) => {
+      return [announcement.title, announcement.keyTakeaways]
+        .filter((value): value is string => typeof value === 'string')
+        .some((value) => value.toLowerCase().includes(searchQuery));
+    });
+  }, [announcements, pinnedAnnouncementIds, searchQuery]);
 
   const filterLabel =
     tagFilterOptions.find((opt) => opt.value === selectedFilter)?.label ?? translate('Label.All');
 
   const groupedByDate = useMemo(() => {
-    const groups: Map<string, ChangelogPostAnnouncement[]> = new Map();
+    const groups: Map<string, CreatorUpdatesChangelogPost[]> = new Map();
     filteredAnnouncements.forEach((announcement) => {
       const dateKey = getAnnouncementDateLabel(announcement);
       if (!groups.has(dateKey)) {
@@ -312,9 +211,8 @@ const ChangelogTab: FunctionComponent = () => {
               size='XSmall'
               icon='icon-regular-magnifying-glass'
               onClick={() => {
-                void handleSearch();
+                handleSearch();
               }}
-              isDisabled={isSearching}
               ariaLabel={translate('Label.SearchUpdates')}
             />
           }
@@ -322,7 +220,7 @@ const ChangelogTab: FunctionComponent = () => {
           onChange={(event) => setSearchInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
-              void handleSearch();
+              handleSearch();
             }
           }}
         />
@@ -338,7 +236,7 @@ const ChangelogTab: FunctionComponent = () => {
             date,
             isPinned,
           }: {
-            post: ChangelogPostAnnouncement;
+            post: CreatorUpdatesChangelogPost;
             postIndex: number;
             date: string;
             isPinned: boolean;
@@ -375,11 +273,7 @@ const ChangelogTab: FunctionComponent = () => {
                   <div className={classes.timelineLineBottom} />
                 </div>
                 <div className={classes.postContentWrapper}>
-                  <ChangelogPost
-                    announcement={post}
-                    position={position}
-                    getTakeaways={getTakeaways}
-                  />
+                  <ChangelogPost announcement={post} position={position} />
                 </div>
               </div>
             );

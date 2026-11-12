@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { getPrettifiedNumber } from '@rbx/core';
@@ -7,31 +7,20 @@ import { Button, Icon } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import type { CreatorUpdatesChangelogPost } from '@modules/clients/creatorUpdatesApi';
-import type { TDevForumAnnouncement } from '@modules/home/utils/apiUtils';
 import { useConversionTracker } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useChangelogPostStyles from './ChangelogPost.styles';
 import { CHANGELOG_TAG_VALUES } from './ChangelogTags';
 import { captureUpdatesPageEvent, EUpdatesPageSection } from './eventUtils';
 
-export type ChangelogPostAnnouncement = CreatorUpdatesChangelogPost & {
-  devForumAnnouncement?: TDevForumAnnouncement;
-};
+const REMARK_PLUGINS = [remarkGfm];
 
 type ChangelogPostProps = {
-  announcement: ChangelogPostAnnouncement;
+  announcement: CreatorUpdatesChangelogPost;
   position: number;
-  getTakeaways: (announcement: ChangelogPostAnnouncement) => Promise<{
-    content: string;
-    html: string | null;
-  }>;
 };
 
-const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({
-  announcement,
-  position,
-  getTakeaways,
-}) => {
+const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({ announcement, position }) => {
   const { translate } = useTranslation();
   const { classes, cx } = useChangelogPostStyles();
 
@@ -43,8 +32,6 @@ const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({
       position: position.toString(),
     },
   });
-  const [takeawaysContent, setTakeawaysContent] = useState<string>('');
-  const [takeawaysContentHtml, setTakeawaysContentHtml] = useState<string | null>(null);
 
   const {
     title,
@@ -59,6 +46,7 @@ const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({
   } = announcement;
   const shouldShowLikeCount = likeCount != null && likeCount > 0;
   const shouldShowPostCount = postCount != null && postCount > 0;
+  const takeawaysContent = keyTakeaways ?? '';
   const shouldShowTakeaways = takeawaysContent.length > 0;
   const shouldShowMedia = imageUrl != null || youtubeUrl != null;
 
@@ -69,30 +57,6 @@ const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({
         .filter((t) => CHANGELOG_TAG_VALUES.has(t))
         .map((t) => `#${t}`)
     : [];
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadTakeaways = async () => {
-      try {
-        const result = await getTakeaways(announcement);
-        if (isMounted) {
-          setTakeawaysContent(result.content);
-          setTakeawaysContentHtml(result.html);
-        }
-      } catch {
-        if (isMounted) {
-          setTakeawaysContent(keyTakeaways ?? '');
-          setTakeawaysContentHtml(null);
-        }
-      }
-    };
-
-    void loadTakeaways();
-    return () => {
-      isMounted = false;
-    };
-  }, [announcement, getTakeaways, keyTakeaways]);
 
   return (
     <div className={classes.container} ref={postRef}>
@@ -133,12 +97,7 @@ const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({
           <div className={classes.takeaways}>
             {shouldShowTakeaways && (
               <div className={cx(classes.takeawaysContent, classes.takeawaysContentRich)}>
-                {takeawaysContentHtml ? (
-                  /* eslint-disable-next-line react/no-danger -- DevForum cooked HTML is trusted by the legacy changelog path. */
-                  <div dangerouslySetInnerHTML={{ __html: takeawaysContentHtml }} />
-                ) : (
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{takeawaysContent}</ReactMarkdown>
-                )}
+                <ReactMarkdown remarkPlugins={REMARK_PLUGINS}>{takeawaysContent}</ReactMarkdown>
               </div>
             )}
             {imageUrl && (

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { useLocalStorage } from '@rbx/react-utilities';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import FilterStringChoice from '@modules/charts-generic/components/FilterStringChoice';
@@ -9,14 +10,22 @@ import type { ArbitraryComponentConfig } from '@modules/experience-analytics-sha
 import { DeveloperProductNameMapProvider } from '@modules/experience-analytics-shared/context/DeveloperProductNameMapProvider';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { brandUserSuppliedText } from '@modules/experience-analytics-shared/utils/metricLikeSemantics';
+import useCoachmarkSeen from '../../hooks/useCoachmarkSeen';
 import type { Placement } from '../../types/placementTypes';
 import managedRewardedChartConfigs from '../configs/managedRewardedChartConfigs';
 import type { CtrBenchmarkBounds } from '../configs/managedRewardedChartConfigs';
+import {
+  PLACEMENT_COACHMARK_SEEN_STORAGE_KEY,
+  PRODUCT_TYPE_COACHMARK_SEEN_STORAGE_KEY,
+} from '../utils';
+import AnalyticsCoachmark from './AnalyticsCoachmark';
+import type { AnalyticsCoachmarkText } from './AnalyticsCoachmark';
 
 export type RewardItemCtrChartOptions = {
   placements: readonly Placement[];
   title: string;
   placementLabel: FormattedText;
+  placementCoachmark: AnalyticsCoachmarkText;
   benchmark?: CtrBenchmarkBounds;
 };
 
@@ -29,6 +38,7 @@ export const RewardItemCtrChart = ({
   placements,
   title,
   placementLabel,
+  placementCoachmark,
   benchmark,
   chartContext,
   onSelectChartRegion,
@@ -73,18 +83,42 @@ export const RewardItemCtrChart = ({
     }
   }, []);
 
+  const [hasSeenProductTypeCoachmark] = useLocalStorage(
+    PRODUCT_TYPE_COACHMARK_SEEN_STORAGE_KEY,
+    false,
+  );
+  const [hasSeenPlacementCoachmark, markPlacementCoachmarkSeen] = useCoachmarkSeen(
+    PLACEMENT_COACHMARK_SEEN_STORAGE_KEY,
+  );
+
   const chartControl = useMemo(
     () => (
-      <FilterStringChoice
-        className='min-width-[200px]'
-        label={placementLabel}
-        selectedOptions={selectedPlacementId !== undefined ? [selectedPlacementId] : []}
-        options={placementIds}
-        formatOption={formatPlacement}
-        onChange={handlePlacementChange}
-      />
+      <AnalyticsCoachmark
+        {...placementCoachmark}
+        open={hasSeenProductTypeCoachmark && !hasSeenPlacementCoachmark}
+        onDismiss={markPlacementCoachmarkSeen}
+        position='bottom-end'>
+        <FilterStringChoice
+          className='min-width-[200px]'
+          label={placementLabel}
+          selectedOptions={selectedPlacementId !== undefined ? [selectedPlacementId] : []}
+          options={placementIds}
+          formatOption={formatPlacement}
+          onChange={handlePlacementChange}
+        />
+      </AnalyticsCoachmark>
     ),
-    [formatPlacement, handlePlacementChange, placementIds, placementLabel, selectedPlacementId],
+    [
+      formatPlacement,
+      handlePlacementChange,
+      hasSeenPlacementCoachmark,
+      hasSeenProductTypeCoachmark,
+      placementCoachmark,
+      placementIds,
+      placementLabel,
+      selectedPlacementId,
+      markPlacementCoachmarkSeen,
+    ],
   );
 
   // Names the chart lines, which would otherwise show the raw reward id.

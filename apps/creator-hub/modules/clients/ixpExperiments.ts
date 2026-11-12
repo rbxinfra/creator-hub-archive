@@ -188,14 +188,6 @@ export type CreatorHubHomePageExperienceTileParameterResults = {
   [CreatorHubHomePageExperienceTileParameters.EnableExperienceDataTileV2]: boolean | null;
 };
 
-enum CreatorHubChangelogParameters {
-  EnableChangelogCMS = 'enableChangelogCMS',
-}
-
-export type CreatorHubChangelogParameterResults = {
-  [CreatorHubChangelogParameters.EnableChangelogCMS]: boolean | null;
-};
-
 export enum IXPLayers {
   CreatorDashboard = 'CreatorDashboard',
   CreatorHubHomePage = 'CreatorHub.HomePage.UserId',
@@ -214,7 +206,6 @@ export enum IXPLayers {
   CreatorHubCreationsPermission = 'CreatorHub.Creations.Permission',
   CreatorHubExperienceWebhooks = 'CreatorHub.ExperienceWebhooks.UserId',
   CreatorHubGameAppeals = 'CreatorHub.GameAppeals.UserId',
-  CreatorHubChangelog = 'CreatorHub.Changelog',
   TalentHub = 'CreatorHub.TalentHub.UserId',
 }
 
@@ -265,7 +256,6 @@ const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameters,
   [IXPLayers.CreatorHubGameAppeals]: CreatorHubGameAppealsParameters,
   [IXPLayers.CreatorHubHomePageExperienceTile]: CreatorHubHomePageExperienceTileParameters,
-  [IXPLayers.CreatorHubChangelog]: CreatorHubChangelogParameters,
   [IXPLayers.TalentHub]: TalentHubParameters,
 };
 
@@ -288,7 +278,6 @@ export type TIXPParameterResults = {
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameterResults;
   [IXPLayers.CreatorHubGameAppeals]: CreatorHubGameAppealsParameterResults;
   [IXPLayers.CreatorHubHomePageExperienceTile]: CreatorHubHomePageExperienceTileParameterResults;
-  [IXPLayers.CreatorHubChangelog]: CreatorHubChangelogParameterResults;
   [IXPLayers.TalentHub]: TalentHubParameterResults;
 };
 

@@ -7,8 +7,6 @@ import Item from '../common/enums/Item';
 const creatorStoreBaseUrl = `${process.env.baseUrl}/store`;
 const docSiteUrl = `${process.env.baseUrl}/docs`;
 const developerForumUrl = 'https://devforum.roblox.com';
-const developerForumCdnUrl = 'https://doy2mn9upadnk.cloudfront.net';
-const developerForumMediaCdnUrl = '//d3vcfwomg2mj2z.cloudfront.net';
 
 const categoryTypeToCreatorStorePath: Record<CategoryType, string> = {
   [CategoryType.Model]: 'models',
@@ -39,9 +37,6 @@ export const creatorStore = {
 
 export const developerForum = {
   getBaseUrl: () => developerForumUrl,
-  getCdnBaseUrl: () => developerForumCdnUrl,
-  getMediaCdnBaseUrl: () => developerForumMediaCdnUrl,
-  getAnnouncementsPath: () => '/c/updates/announcements/36',
   getPublicSfxAnnouncementPath: () =>
     '/t/public-sound-effects-upload-are-now-available-for-creators/2980704',
 };
