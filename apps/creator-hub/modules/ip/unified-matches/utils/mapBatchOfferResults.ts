@@ -2,6 +2,7 @@ import type { Result as BatchPromoteResult } from '@rbx/client-content-licensing
 import {
   UnifiedMatchesOfferResultStatus,
   type UnifiedMatchesOfferResult,
+  type UnifiedMatchesSelectionItem,
 } from '../selection/types';
 
 const getOfferResultStatus = (
@@ -26,24 +27,37 @@ const getOfferResultStatus = (
 };
 
 const mapBatchOfferResults = (
-  candidateIds: readonly string[],
+  selections: readonly UnifiedMatchesSelectionItem[],
   results: readonly BatchPromoteResult[] | null | undefined,
 ): UnifiedMatchesOfferResult[] =>
-  candidateIds.map((candidateId, index) => {
+  selections.map((selection, index) => {
     const result = results?.[index];
-    const hasMatchingCandidateId = result?.agreementCandidateId === candidateId;
-    const status = hasMatchingCandidateId
+    const hasMatchingCandidateId = result?.agreementCandidateId === selection.id;
+    let status = hasMatchingCandidateId
       ? getOfferResultStatus(result.outcome)
       : UnifiedMatchesOfferResultStatus.Indeterminate;
+    if (status === UnifiedMatchesOfferResultStatus.Succeeded && !result?.agreementId) {
+      status = UnifiedMatchesOfferResultStatus.Indeterminate;
+    }
+    const isRetryable =
+      hasMatchingCandidateId && typeof result?.retryable === 'boolean'
+        ? result.retryable
+        : status === UnifiedMatchesOfferResultStatus.RetryableFailed ||
+          status === UnifiedMatchesOfferResultStatus.Indeterminate ||
+          status === UnifiedMatchesOfferResultStatus.NotAttempted;
 
     return {
-      selectionId: candidateId,
+      selection,
       status,
       agreementId:
         status === UnifiedMatchesOfferResultStatus.Succeeded
           ? (result?.agreementId ?? undefined)
           : undefined,
-      errorMessage: result?.error && result.error !== 'INVALID' ? result.error : undefined,
+      errorCode:
+        hasMatchingCandidateId && result?.error && result.error !== 'INVALID'
+          ? result.error
+          : undefined,
+      isRetryable,
     };
   });
 

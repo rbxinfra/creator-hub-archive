@@ -2,11 +2,10 @@ import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { Translate } from '@rbx/intl';
 import CreateAssetContainer from '@modules/asset-creation/components/CreateAssetContainer';
-import CreateAssetFormProvider from '@modules/asset-creation/components/providers/CreateAssetFormProvider';
 import Authenticated from '@modules/authentication/Authenticated';
 import VerificationMetadataProvider from '@modules/creations/verification/hooks/VerificationMetadataProvider';
 import CreatorHubLayout from '@modules/creator-hub-layout/CreatorHubLayout';
-import ToolboxServiceApiProvider from '@modules/toolboxService/ToolboxServiceApiProvider';
+import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
 
 const getCreationsPageLayout = (page: ReactNode) => (
   <CreatorHubLayout
@@ -14,17 +13,17 @@ const getCreationsPageLayout = (page: ReactNode) => (
     title={
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Creations' />
     }>
-    <CreateAssetFormProvider>{page}</CreateAssetFormProvider>
+    {page}
   </CreatorHubLayout>
 );
 
 const Create: NextLayoutPage = () => (
   <Authenticated>
-    <ToolboxServiceApiProvider>
+    <ToolboxServiceApiRoot>
       <VerificationMetadataProvider>
         <CreateAssetContainer />
       </VerificationMetadataProvider>
-    </ToolboxServiceApiProvider>
+    </ToolboxServiceApiRoot>
   </Authenticated>
 );
 

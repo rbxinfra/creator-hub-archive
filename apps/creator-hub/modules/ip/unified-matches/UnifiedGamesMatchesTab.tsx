@@ -152,14 +152,14 @@ const UnifiedGamesMatchesTab = () => {
       setHasBatchResultError(false);
       void batchPromote({ candidateIds, licenseId, enableMonetization })
         .then(({ results }) => {
-          const licensingResults = mapBatchOfferResults(candidateIds, results);
+          const licensingResults = mapBatchOfferResults(selections, results);
           if (!licensingResults.some(({ agreementId }) => agreementId !== undefined)) {
             setHasBatchResultError(true);
             return;
           }
           setBulkPromotedCandidateIds(
-            licensingResults.flatMap(({ agreementId, selectionId }) =>
-              agreementId === undefined ? [] : [selectionId],
+            licensingResults.flatMap(({ agreementId, selection }) =>
+              agreementId === undefined ? [] : [selection.id],
             ),
           );
           candidateIds.forEach(removeSelection);

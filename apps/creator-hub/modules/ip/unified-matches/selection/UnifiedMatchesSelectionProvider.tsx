@@ -21,6 +21,7 @@ type SelectionAction =
   | { type: 'clear' }
   | { type: 'complete-enforcement'; accepted: boolean }
   | { type: 'replace-with-licensing-results'; results: readonly UnifiedMatchesOfferResult[] }
+  | { type: 'merge-licensing-results'; results: readonly UnifiedMatchesOfferResult[] }
   | { type: 'dismiss-licensing-results' }
   | { type: 'dismiss-limit-feedback' };
 
@@ -100,6 +101,20 @@ const selectionReducer = (state: SelectionState, action: SelectionAction): Selec
         licensingResults: [...action.results],
         isSelectionLimitFeedbackVisible: false,
       };
+    case 'merge-licensing-results': {
+      if (!state.licensingResults) {
+        return state;
+      }
+      const resultsBySelectionId = new Map(
+        action.results.map((result) => [result.selection.id, result]),
+      );
+      return {
+        ...state,
+        licensingResults: state.licensingResults.map(
+          (result) => resultsBySelectionId.get(result.selection.id) ?? result,
+        ),
+      };
+    }
     case 'dismiss-licensing-results':
       return initialState;
     case 'dismiss-limit-feedback':
@@ -125,6 +140,7 @@ interface UnifiedMatchesSelectionContextValue {
   clearSelections: () => void;
   completeEnforcementSubmission: (accepted: boolean) => void;
   replaceWithLicensingResults: (results: readonly UnifiedMatchesOfferResult[]) => void;
+  mergeLicensingResults: (results: readonly UnifiedMatchesOfferResult[]) => void;
   dismissLicensingResults: () => void;
   dismissSelectionLimitFeedback: () => void;
 }
@@ -169,6 +185,9 @@ export const UnifiedMatchesSelectionProvider = ({ children }: { children: ReactN
     },
     [],
   );
+  const mergeLicensingResults = useCallback((results: readonly UnifiedMatchesOfferResult[]) => {
+    dispatch({ type: 'merge-licensing-results', results });
+  }, []);
   const dismissLicensingResults = useCallback(() => {
     dispatch({ type: 'dismiss-licensing-results' });
   }, []);
@@ -189,6 +208,7 @@ export const UnifiedMatchesSelectionProvider = ({ children }: { children: ReactN
       clearSelections,
       completeEnforcementSubmission,
       replaceWithLicensingResults,
+      mergeLicensingResults,
       dismissLicensingResults,
       dismissSelectionLimitFeedback,
     }),
@@ -201,6 +221,7 @@ export const UnifiedMatchesSelectionProvider = ({ children }: { children: ReactN
       enforcementAvailability,
       isSelected,
       licensingAvailability,
+      mergeLicensingResults,
       removeSelection,
       replaceWithLicensingResults,
       selections,

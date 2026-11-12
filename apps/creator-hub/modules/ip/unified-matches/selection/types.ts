@@ -33,8 +33,9 @@ export enum UnifiedMatchesOfferResultStatus {
 }
 
 export interface UnifiedMatchesOfferResult {
-  selectionId: string;
+  selection: UnifiedMatchesSelectionItem;
   status: UnifiedMatchesOfferResultStatus;
   agreementId?: string;
-  errorMessage?: string;
+  errorCode?: string;
+  isRetryable: boolean;
 }

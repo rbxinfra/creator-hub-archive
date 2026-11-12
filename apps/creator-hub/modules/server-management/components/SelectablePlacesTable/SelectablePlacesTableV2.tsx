@@ -224,11 +224,15 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
       };
     });
 
+    // Show the root place first; the remaining places keep their original order
+    const rootPlaceId = gameDetails?.rootPlaceId;
+    allPlaces.sort((a, b) => Number(b.id === rootPlaceId) - Number(a.id === rootPlaceId));
+
     setPlaces(allPlaces);
     if (allPlaces.length === 0) {
       setSelected([]);
     }
-  }, [gameDetails?.id, handleForecastRestart, placesInfo]);
+  }, [gameDetails?.id, gameDetails?.rootPlaceId, handleForecastRestart, placesInfo]);
 
   useEffect(() => {
     if (!isPlacesLoading) {

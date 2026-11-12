@@ -37,6 +37,7 @@ import {
 import { createWebVitalsReporter } from '@rbx/web-vitals';
 import { enableGroupModerationPage } from '@generated/flags/groups';
 import { AgeVerificationUpsellProvider } from '@modules/age-verification-upsell/context/AgeVerificationUpsellContext';
+import CreateAssetFormProvider from '@modules/asset-creation/components/providers/CreateAssetFormProvider';
 import { AuthenticationProvider } from '@modules/authentication/providers';
 import { ApplicationAuthorizationsClient } from '@modules/clients/applicationAuthorization';
 import { AuthClient } from '@modules/clients/auth';
@@ -250,6 +251,7 @@ not change */
             <AgeVerificationUpsellProvider />,
             <UniversalFeatureRestrictionsProvider />,
             <UserAgreementCheckProvider />,
+            <CreateAssetFormProvider />,
             /* eslint-enable react/jsx-key -- NOTE(jcountryman, 05/06/24): This is manually managed and does
 not change */
           ]}>

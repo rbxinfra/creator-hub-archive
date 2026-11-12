@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import type { NextLayoutPage } from 'next';
 import AffiliateProgramProvider from '@modules/affiliate-program/providers/AffiliateProgramProvider';
-import CreateAssetFormProvider from '@modules/asset-creation/components/providers/CreateAssetFormProvider';
 import Authenticated from '@modules/authentication/Authenticated';
 import CreationsIALeftNav from '@modules/creations/common/components/CreationsIALeftNav';
 import CreationsPageTitle from '@modules/creations/common/components/CreationsPageTitle';
@@ -19,7 +18,7 @@ const CreationsPageLayout = ({ children }: { children: ReactNode }) => {
       secondaryRail={<CreationsIALeftNav />}
       secondarySize='small'
       noBreadCrumbs>
-      <CreateAssetFormProvider>{children}</CreateAssetFormProvider>
+      {children}
     </CreatorHubLayout>
   );
 };
