@@ -239,8 +239,16 @@ const TransactionsContainer: FunctionComponent<
       if (!isTransactionTab(newTab) || !tabs.some((tab) => tab.key === newTab)) {
         return;
       }
+      // External links only open a new window; they never become the selected tab.
       if (newTab === TransactionTab.External) {
         window.open(www.getLegacyTransactionsUrl(), '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (newTab === TransactionTab.Legacy) {
+        const legacyUrl = groupId
+          ? www.getLegacyGroupTransactionsUrl(groupId)
+          : www.getLegacyTransactionsUrl();
+        window.open(legacyUrl, '_blank', 'noopener,noreferrer');
         return;
       }
       pendingTabSourceRef.current = 'tab_click';
@@ -250,12 +258,6 @@ const TransactionsContainer: FunctionComponent<
       setActiveTab(newTab);
       // The URL sync (paymentType drop + tab reflect) is handled by the effect above, keyed on
       // activeTab, so it stays a single owner of those params.
-      if (newTab === TransactionTab.Legacy) {
-        const legacyUrl = groupId
-          ? www.getLegacyGroupTransactionsUrl(groupId)
-          : www.getLegacyTransactionsUrl();
-        window.open(legacyUrl, '_blank', 'noopener,noreferrer');
-      }
     },
     [groupId, tabs],
   );
@@ -393,9 +395,11 @@ const TransactionsContainer: FunctionComponent<
   return (
     <>
       {metadata}
+      {/* Manual activation: focusing an external-link tab must not open another window. */}
       <FoundationTabs
         value={activeTab}
         onValueChange={onChangeTab}
+        activationMode='manual'
         fitBehavior='Fit'
         size='Medium'
         variant='Inlined'
