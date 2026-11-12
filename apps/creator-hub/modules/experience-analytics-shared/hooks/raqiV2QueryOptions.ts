@@ -3,11 +3,10 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createCachedAnalyticsQueryGatewayClient } from '../context/AnalyticsQueryGatewayProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
-import isComparisonWithinRetention from '../utils/isComparisonWithinRetention';
 import type { RAQIV2CombinedAPIClientWrapper } from '../utils/makeRAQIV2Request';
 import type { MakeRAQIV2RequestOptions } from '../utils/makeRAQIV2Request';
 import makeRAQIV2Request from '../utils/makeRAQIV2Request';
-import stripFetchComparisonForBreakdown from '../utils/stripFetchComparisonForBreakdown';
+import { resolveRAQIV2RequestOptions } from '../utils/resolveRAQIV2RequestOptions';
 import { validateRAQIV2Request } from '../utils/validateRAQIV2Request';
 import { assertRAQIV2TransportScope, withRAQIV2Transport } from '../utils/withRAQIV2Transport';
 import {
@@ -59,26 +58,6 @@ export const getExecutionRAQIV2QueryRequest = (
   ...getSemanticRAQIV2QueryRequest(request),
   ...(request.breakdown === undefined ? {} : { breakdown: request.breakdown }),
 });
-
-export const resolveRAQIV2RequestOptions = (
-  request: SemanticRAQIV2QueryRequest,
-  options: MakeRAQIV2RequestOptions | undefined,
-): MakeRAQIV2RequestOptions => {
-  const callerOptions = stripFetchComparisonForBreakdown(request, options) ?? {};
-  const resolvedOptions: MakeRAQIV2RequestOptions = {
-    ...callerOptions,
-    enableAceVariantFanout: options?.enableAceVariantFanout ?? true,
-  };
-
-  if (
-    !resolvedOptions.fetchComparison ||
-    isComparisonWithinRetention(request.metric, request.timeSpec, resolvedOptions.fetchComparison)
-  ) {
-    return resolvedOptions;
-  }
-
-  return { ...resolvedOptions, fetchComparison: undefined };
-};
 
 type GetRAQIV2QueryOptionsParameters = {
   request: RAQIV2UIQueryRequest;

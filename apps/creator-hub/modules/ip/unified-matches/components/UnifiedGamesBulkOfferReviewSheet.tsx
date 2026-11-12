@@ -22,6 +22,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LicenseSelect from '../../license-manager/agreements/components/LicenseSelect';
+import { foundationRadioLabel } from '../../license-manager/agreements/utils/foundationRadioLabel';
 import getEligibleAgreementCandidateLicenses from '../../license-manager/agreements/utils/getEligibleAgreementCandidateLicenses';
 import type { UnifiedMatchesSelectionItem } from '../selection/types';
 
@@ -324,7 +325,7 @@ const UnifiedGamesBulkOfferReviewSheet = ({
 
               {selectedLicense && selectedLicense.royaltyRate !== 0 ? (
                 <div className='flex flex-col gap-small'>
-                  <h2 className='margin-none text-heading-small content-emphasis'>
+                  <h2 className='margin-none text-title-medium content-emphasis'>
                     {translate('Heading.RevenueSharingOptions')}
                   </h2>
                   <RadioGroup
@@ -333,13 +334,42 @@ const UnifiedGamesBulkOfferReviewSheet = ({
                     size='Small'>
                     <Radio
                       value={MonetizationTiming.OnActivation}
-                      label={translate('Label.MonetizeOnActivation')}
+                      label={foundationRadioLabel(
+                        <span className='flex flex-col gap-xsmall'>
+                          <strong className='margin-top-[-3px] text-body-medium content-default'>
+                            {translate('Label.MonetizeOnActivation')}
+                          </strong>
+                          <span className='text-body-small content-muted'>
+                            {translate('Description.MonetizeOnActivation')}
+                          </span>
+                        </span>,
+                      )}
                     />
                     <Radio
                       value={MonetizationTiming.Later}
-                      label={translate('Label.MonetizeLater')}
+                      label={foundationRadioLabel(
+                        <span className='flex flex-col gap-xsmall'>
+                          <strong className='margin-top-[-3px] text-body-medium content-default'>
+                            {translate('Label.MonetizeLater')}
+                          </strong>
+                          <span className='text-body-small content-muted'>
+                            {translate('Description.MonetizeLater')}
+                          </span>
+                        </span>,
+                      )}
                     />
                   </RadioGroup>
+                </div>
+              ) : null}
+
+              {selectedLicense ? (
+                <div className='flex flex-col gap-xsmall'>
+                  <h2 className='margin-none text-title-medium content-emphasis'>
+                    {translate('Label.ChangeRequests')}
+                  </h2>
+                  <p className='margin-none text-body-medium content-default'>
+                    {translate('Description.ChangeRequests')}
+                  </p>
                 </div>
               ) : null}
             </section>

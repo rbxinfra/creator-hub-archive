@@ -7,11 +7,10 @@ import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
-import isComparisonWithinRetention from '../utils/isComparisonWithinRetention';
 import type { MakeRAQIV2RequestOptions } from '../utils/makeRAQIV2Request';
 import makeRAQIV2Request from '../utils/makeRAQIV2Request';
 import { maybeThrowRAQIV2InternalException } from '../utils/RAQIV2InternalException';
-import stripFetchComparisonForBreakdown from '../utils/stripFetchComparisonForBreakdown';
+import { resolveRAQIV2RequestOptions } from '../utils/resolveRAQIV2RequestOptions';
 import { validateRAQIV2Request } from '../utils/validateRAQIV2Request';
 import { withRAQIV2Transport } from '../utils/withRAQIV2Transport';
 import useApiRequest from './useApiRequest';
@@ -47,32 +46,10 @@ const useRAQIV2RequestLegacy = (
   const scope = useRAQIV2ExecutionScope(shouldFetch);
   const clientCacheStatus = useRef<ClientCacheStatus | undefined>(undefined);
 
-  const resolvedOptions = useMemo((): MakeRAQIV2RequestOptions => {
-    const callerOptions = stripFetchComparisonForBreakdown(request, makeRAQIV2RequestOptions) ?? {};
-    const effectiveOptions: MakeRAQIV2RequestOptions = {
-      ...callerOptions,
-      enableAceVariantFanout: makeRAQIV2RequestOptions?.enableAceVariantFanout ?? true,
-    };
-
-    if (!effectiveOptions.fetchComparison) {
-      return effectiveOptions;
-    }
-
-    const withinRetention = isComparisonWithinRetention(
-      request.metric,
-      request.timeSpec,
-      effectiveOptions.fetchComparison,
-    );
-
-    if (withinRetention) {
-      return effectiveOptions;
-    }
-
-    return {
-      ...effectiveOptions,
-      fetchComparison: undefined,
-    };
-  }, [makeRAQIV2RequestOptions, request]);
+  const resolvedOptions = useMemo(
+    () => resolveRAQIV2RequestOptions(request, makeRAQIV2RequestOptions),
+    [makeRAQIV2RequestOptions, request],
+  );
 
   const makeRaqiRequest = useCallback(async () => {
     clientCacheStatus.current = undefined;
