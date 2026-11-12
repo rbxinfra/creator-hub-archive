@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type ReactElement, useMemo } from 'react';
 import { clsx, Icon, type TIconProps } from '@rbx/foundation-ui';
 import { TableCell, TableSortLabel, type TTableCellProps } from '@rbx/ui';
 import { Tooltip } from '../tooltip';
@@ -81,7 +81,7 @@ function SortableTableHeader<TColumn extends string>({
   const isActive = column === activeColumn && sortOrder !== undefined && sortOrder !== 'default';
   const direction = isActive ? sortOrder : undefined;
 
-  const tooltip = useMemo(
+  const tooltip: ReactElement | null = useMemo(
     () =>
       tooltipTitle || tooltipDescription ? (
         <Tooltip
@@ -110,7 +110,7 @@ function SortableTableHeader<TColumn extends string>({
           align === 'right' && 'flex-row-reverse',
         )}>
         {align === 'right' && tooltip}
-        {label}
+        <span>{label}</span>
         {align !== 'right' && tooltip}
       </TableSortLabel>
     </TableCell>
