@@ -424,7 +424,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
       <SheetContent
         largeScreenVariant='side'
         className={styles.dimmedSheet}
-        largeScreenClassName={`${styles.sideSheet} !margin-left-auto self-start height-fit radius-large`}
+        largeScreenClassName={`${styles.sideSheet} !margin-left-auto radius-large`}
         closeLabel={tPendingTranslation(
           'Close filters',
           'Accessible label for closing the transaction filters',

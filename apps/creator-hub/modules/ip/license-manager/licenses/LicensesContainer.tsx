@@ -118,7 +118,7 @@ const LicensesContainer = () => {
               <Button
                 size='medium'
                 variant='contained'
-                color='primaryBrand'
+                color='secondary'
                 className={classes.viewEarningsButton}
                 onClick={handleOpenAddAgreementDialog}>
                 {tPendingTranslation(
