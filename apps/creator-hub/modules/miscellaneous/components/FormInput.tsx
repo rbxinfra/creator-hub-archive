@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useState } from 'react';
 import { InputLabel, TextField, Typography, Grid } from '@rbx/ui';
 import useFormInputStyles from './FormInput.styles';
@@ -54,7 +54,7 @@ const FormInput: FunctionComponent<React.PropsWithChildren<FormInputProps>> = ({
     }
   };
 
-  let bottomInputLabel;
+  let bottomInputLabel: ReactElement | undefined;
 
   // show maxInput fractional chaaracter counter if a max character limit is provided
   if (maxInputLength) {
@@ -90,10 +90,10 @@ const FormInput: FunctionComponent<React.PropsWithChildren<FormInputProps>> = ({
         placeholder={placeholder}
         rows={rows}
         error={required && inputValue?.length === 0}
-        value={inputValue || ''}
+        value={inputValue ?? ''}
         onChange={onInputChange}
         label=''
-        id={htmlForAttr || ''}
+        id={htmlForAttr ?? ''}
         fullWidth
       />
 

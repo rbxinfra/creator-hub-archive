@@ -403,12 +403,14 @@ const AirwallexOnboardingEmbed = ({
         `light-dark()` would resolve to the light surface.
         While loading, KYC is hidden with opacity rather than visibility: browsers throttle
         rendering of visibility-hidden cross-origin iframes, so they paint late on reveal.
+        The KYC widget's ID verification dialog scrolls inside the iframe, and below 380px its
+        scroll area can't show the whole QR code with its expiry text.
       */}
       <div className='bg-surface-0 margin-x-[-32px] width-[calc(100%+64px)]'>
         <div
           ref={containerRef}
           id={`airwallex-container-${id}`}
-          className='min-height-[300px] width-full'
+          className={`${mode === 'kyc' ? 'min-height-[380px]' : 'min-height-[300px]'} width-full`}
           style={{
             colorScheme: 'normal',
             height: getContainerHeight(windowWidth),

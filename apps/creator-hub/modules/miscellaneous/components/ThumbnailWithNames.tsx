@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
@@ -104,7 +104,7 @@ export interface ThumbnailWithNamesProps {
   targetType: TThumbnailTargetTypes;
   /** When non-empty, shown as the primary label instead of deriving it from the target fields. */
   displayNameOverride?: string;
-  adornment?: React.JSX.Element;
+  adornment?: ReactElement;
   label?: string;
   disabled?: boolean;
   variant?: ThumbnailVariant;
@@ -133,7 +133,7 @@ const ThumbnailWithNames: FunctionComponent<React.PropsWithChildren<ThumbnailWit
   textVariant = 'primary',
   labelTooltip,
   secondaryLabelClassName,
-}) => {
+}: ThumbnailWithNamesProps) => {
   const {
     classes: {
       container,

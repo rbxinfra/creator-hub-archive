@@ -207,7 +207,7 @@ const ThumbnailImageUploader = (
           <span>{`${translate('Label.Format')} ${imageType
             .map((type) => `*.${type}`)
             .join(', ')}`}</span>
-          {imageDimensionWidth && imageDimensionHeight && (
+          {Boolean(imageDimensionWidth && imageDimensionHeight) && (
             <>
               <br />
               {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- "x" is a dimension ratio separator (e.g. 512 x 512), not a word requiring translation */}
@@ -237,7 +237,7 @@ const ThumbnailImageUploader = (
           className={defaultToAutogenThumbnailOnSaveNotice}
           data-testid='default-to-autogen-thumbnail-on-save-notice'>
           <InfoOutlinedIcon color='info' fontSize='small' />
-          {translate('Message.DefaultToAutogenThumbnailOnSave')}
+          <span>{translate('Message.DefaultToAutogenThumbnailOnSave')}</span>
         </span>
       );
     }

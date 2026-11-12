@@ -1,4 +1,4 @@
-import type { FunctionComponent, SyntheticEvent } from 'react';
+import type { FunctionComponent, ReactElement, SyntheticEvent } from 'react';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -28,6 +28,12 @@ const useStyles = makeStyles()(() => ({
   },
 }));
 
+const renderChipLabel = (label: React.ReactNode): ReactElement => (
+  <Grid item flex='0 0 auto'>
+    <Chip color='secondary' label={label} size='small' variant='filled' />
+  </Grid>
+);
+
 const UserSelect: FunctionComponent<UserSelectProps> = ({
   onSelect,
   userOptions,
@@ -49,13 +55,14 @@ const UserSelect: FunctionComponent<UserSelectProps> = ({
 
   const inputValue = useRef('');
 
-  const handleAutocompleteChange = (event: SyntheticEvent<Element>, selectedUser: User | null) => {
+  const handleAutocompleteChange = (event: SyntheticEvent, selectedUser: User | null) => {
     if (selectedUser && onSelect) {
       logState.current.numCharsInSearchbarOnItemClick = inputValue.current.length;
       logState.current.itemClickedTimestampMilliseconds = Date.now();
       onSelect(
         selectedUser,
-        userStatus.get(selectedUser.id!)?.category ?? 'unknown',
+        (selectedUser.id === undefined ? undefined : userStatus.get(selectedUser.id)?.category) ??
+          'unknown',
         logState.current,
       );
     }
@@ -89,13 +96,15 @@ const UserSelect: FunctionComponent<UserSelectProps> = ({
         }
       }}
       options={userOptions}
-      getOptionDisabled={(option) => userStatus.get(option.id!)?.disabled ?? false}
+      getOptionDisabled={(option) =>
+        option.id !== undefined && (userStatus.get(option.id)?.disabled ?? false)
+      }
       // this sets the input value to an empty string whenever a user is selected
       getOptionLabel={() => ''}
       loading={isFetching}
       noOptionsText={translate(noOptionsText)}
       renderOption={(props, option) => {
-        const status = userStatus.get(option.id!);
+        const status = option.id === undefined ? undefined : userStatus.get(option.id);
 
         const renderUserInfo = () => (
           <ThumbnailWithNames
@@ -119,12 +128,6 @@ const UserSelect: FunctionComponent<UserSelectProps> = ({
           }
           return translate(`Label.${status.category}`);
         };
-
-        const renderChipLabel = (label: React.ReactNode) => (
-          <Grid item flex='0 0 auto'>
-            <Chip color='secondary' label={label} size='small' variant='filled' />
-          </Grid>
-        );
 
         const defaultRender = () => {
           const chipLabel = getDefaultChipLabel();
