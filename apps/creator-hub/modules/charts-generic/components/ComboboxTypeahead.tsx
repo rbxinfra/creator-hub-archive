@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TextInput, Icon, VisuallyHidden } from '@rbx/foundation-ui';
@@ -354,6 +354,12 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
     [close, isOpen, activeIndex],
   );
 
+  const listboxContent: ReactElement | null =
+    listbox &&
+    (renderListboxInPortal && typeof document !== 'undefined'
+      ? createPortal(listbox, document.body)
+      : listbox);
+
   return (
     <div
       ref={containerRef}
@@ -417,7 +423,7 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
         }}
         onKeyDown={handleKeyDown}
         trailingIconName='icon-regular-chevron-large-down'
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/interactive-supports-focus -- TextInput renders a focusable <input>; role/aria-expanded establish the WAI-ARIA combobox pattern.
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- TextInput renders a focusable <input>; role/aria-expanded establish the WAI-ARIA combobox pattern.
         role='combobox'
         aria-expanded={isOpen && hasResults && hasVisibleOptions}
         aria-controls={isOpen && hasResults && hasVisibleOptions ? listboxId : undefined}
@@ -432,10 +438,7 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
         isDisabled={disabled}
         isRequired={isRequired}
       />
-      {listbox &&
-        (renderListboxInPortal && typeof document !== 'undefined'
-          ? createPortal(listbox, document.body)
-          : listbox)}
+      {listboxContent}
     </div>
   );
 };

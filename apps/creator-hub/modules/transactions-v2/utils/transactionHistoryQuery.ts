@@ -18,12 +18,18 @@ import type {
 } from '../types';
 import { compareDecimalMagnitudes } from './transactionFilters';
 
-const AllTimeYears = 10;
+// THS returns at most the last three years of transaction history.
+const AllTimeYears = 3;
 
 export const getAllTimeStart = (now: Date = new Date()): Date => {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
+  const month = start.getMonth();
   start.setFullYear(start.getFullYear() - AllTimeYears);
+  // Feb 29 rolls over to Mar 1 in a non-leap year; THS's AddYears clamps it to Feb 28 instead.
+  if (start.getMonth() !== month) {
+    start.setDate(0);
+  }
   return start;
 };
 

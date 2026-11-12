@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect, useCallback, useMemo } from 'react';
+import { type ReactElement, useState, useRef, useLayoutEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { CancelIcon, Chip, IconButton, Tooltip } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -45,7 +45,7 @@ function FilterChip({ label, disabled, onDelete }: FilterChipProps) {
     }
   }, [label]);
 
-  const deleteIconForDisabledChip = useMemo(() => {
+  const deleteIconForDisabledChip: ReactElement | null = useMemo(() => {
     if (disabled) {
       return <CloseIconForDisabledChip onDelete={onDelete} />;
     }

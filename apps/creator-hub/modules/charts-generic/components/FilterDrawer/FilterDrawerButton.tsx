@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { type ReactElement, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, FilterListIcon } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
@@ -31,6 +31,13 @@ function FilterDrawerButton({
     buttonRef.current?.focus();
   }, []);
 
+  const drawer: ReactElement = createPortal(
+    <FilterDrawer title={drawerTitle} open={open} onClose={closeDrawer}>
+      {filterDrawerContent}
+    </FilterDrawer>,
+    getDrawerContainer() ?? document.body,
+  );
+
   return (
     <>
       <Button
@@ -44,12 +51,7 @@ function FilterDrawerButton({
         }}>
         {buttonLabel}
       </Button>
-      {createPortal(
-        <FilterDrawer title={drawerTitle} open={open} onClose={closeDrawer}>
-          {filterDrawerContent}
-        </FilterDrawer>,
-        getDrawerContainer() ?? document.body,
-      )}
+      {drawer}
     </>
   );
 }

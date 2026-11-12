@@ -18,6 +18,7 @@ import {
   type TransactionTypeFlag,
   type WalletFilterState,
 } from '../types';
+import { getAllTimeStart } from './transactionHistoryQuery';
 
 export const TRANSACTION_FILTER_QUERY_KEYS = [
   'ids',
@@ -147,14 +148,16 @@ const parseDateRange = (query: ParsedUrlQuery): TransactionDateRange => {
   }
   const start = rawStart === undefined ? null : parseLocalDate(rawStart);
   const end = rawEnd === undefined ? null : parseLocalDate(rawEnd);
+  const earliest = getAllTimeStart();
   if (
     (rawStart !== undefined && start === null) ||
     (rawEnd !== undefined && end === null) ||
-    (start !== null && end !== null && start > end)
+    (start !== null && end !== null && start > end) ||
+    (end !== null && end < earliest)
   ) {
     return getDefaultWalletDateRange();
   }
-  return { start, end };
+  return { start: start !== null && start < earliest ? earliest : start, end };
 };
 
 export const serializeTransactionFilterQuery = (
