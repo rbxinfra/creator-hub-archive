@@ -94,6 +94,7 @@ export const getBytesChartConfig = (filters: QueueServiceDashboardFilters) =>
       TranslationNamespace.CloudServices,
     ),
     chartType: ChartType.MultipleMetricSpline,
+    shareYAxis: true,
     metricsConfig: [
       {
         metric: RAQIV2Metric.QueueServicePublishedBytes,

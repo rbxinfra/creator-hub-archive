@@ -22,6 +22,7 @@ export type ChartConfigDisplayOptions = {
   // This remains chart-level because bar/map paths use it to determine total-series fetch behavior.
   labelDataAsPercent?: boolean;
   tooltipDataAsPercent?: boolean;
+  shareYAxis?: boolean;
 };
 
 export type BarChartDisplayOptions = Pick<ChartConfigDisplayOptions, 'labelDataAsPercent'>;
@@ -190,6 +191,12 @@ export type MultipleMetricSplineChartConfig = Omit<
   chartType: ChartType.MultipleMetricSpline;
   metricsConfig: NonEmptyArray<MultiMetricConfig>;
   summarySpec?: never;
+  /**
+   * Plot every metric, however many, against the first metric's y-axis instead of one axis per
+   * metric. Use it when the metrics' magnitudes should be compared, such as bytes in and bytes
+   * out. Every metric must have the same unit; otherwise the chart keeps one axis per metric.
+   */
+  shareYAxis?: boolean;
 };
 
 type SingleMetricChartConfig = ChartConfigBase &

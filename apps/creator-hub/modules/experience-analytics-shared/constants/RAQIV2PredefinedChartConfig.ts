@@ -412,6 +412,9 @@ export const getDisplayOptions = (
   if ('tooltipDataAsPercent' in partialConfig) {
     result.tooltipDataAsPercent = !!partialConfig.tooltipDataAsPercent;
   }
+  if ('shareYAxis' in partialConfig) {
+    result.shareYAxis = !!partialConfig.shareYAxis;
+  }
   return Object.keys(result).length > 0 ? result : undefined;
 };
 

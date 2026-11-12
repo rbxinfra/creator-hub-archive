@@ -34,12 +34,17 @@ import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDe
 import useSuccessfulChartRenderCallback from '../../hooks/useSuccessfulChartRenderCallback';
 import useTimeSeriesWebbloxAnnotations from '../../hooks/useTimeSeriesWebbloxAnnotations';
 import type { GenericRAQIV2MultiMetricChartProps } from '../../types/GenericRAQIV2ChartProps';
+import areMetricUnitsEqual from '../../utils/areMetricUnitsEqual';
 import makeRAQIV2Request from '../../utils/makeRAQIV2Request';
 import { isLoadingRAQIV2Prerequisites } from '../../utils/RAQIV2InternalException';
 import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
 
+const warnedMixedUnitMetrics = new Set<string>();
+
 /**
- * This Chart is for comparing the trends of two metrics only, not supporting breakdowns, benchmarks, or summaries.
+ * Compares the trends of any number of metrics, without breakdowns, benchmarks, or summaries.
+ * Each metric gets its own y-axis unless `displayOptions.shareYAxis` is set and every metric has
+ * the same unit; then every metric is plotted against the first metric's y-axis.
  */
 const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps> = ({
   spec,
@@ -61,6 +66,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   const locale = useLocale();
   const { resource, granularity, timeSpec, metricSpec } = spec;
   const hideTotalSeriesInChart = displayOptions?.hideTotalSeriesInChart ?? false;
+  const isSharedYAxisRequested = displayOptions?.shareYAxis ?? false;
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate } = translationDependencies;
   const xAxisGranularity = useExperienceAnalyticsCurrentXAxisGranularity();
@@ -106,6 +112,22 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
     };
   }, [makeRAQIRequestForSingleMetric]);
   const metrics = useMemo(() => metricSpec.map((mSpec) => mSpec.metric), [metricSpec]);
+  const hasSameMetricUnit = useMemo(() => areMetricUnitsEqual(metrics), [metrics]);
+  const shareYAxis = isSharedYAxisRequested && hasSameMetricUnit;
+  useEffect(() => {
+    const warningKey = metrics.join(',');
+    if (
+      isSharedYAxisRequested &&
+      !hasSameMetricUnit &&
+      process.env.NODE_ENV !== 'production' &&
+      !warnedMixedUnitMetrics.has(warningKey)
+    ) {
+      warnedMixedUnitMetrics.add(warningKey);
+      console.warn(
+        `[GenericRAQIV2MetricComparisonChart] shareYAxis needs metrics with the same unit, so each metric gets its own y-axis: ${metrics.join(', ')}`,
+      );
+    }
+  }, [hasSameMetricUnit, isSharedYAxisRequested, metrics]);
   const announcementTargetingDimensions = useMemo(() => {
     const filterDimensions = metricSpec.flatMap(
       (currentMetricSpec) => currentMetricSpec.filter?.map(({ dimension }) => dimension) ?? [],
@@ -281,8 +303,10 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
         };
       }
 
-      const yAxisId = `${specIndex}`;
-      configs.push({ yAxisFormatter, id: yAxisId });
+      const yAxisId = shareYAxis ? '0' : `${specIndex}`;
+      if (!shareYAxis || specIndex === 0) {
+        configs.push({ yAxisFormatter, id: yAxisId });
+      }
 
       givenSeriesData.forEach(({ name, dataPoints, type, zones, custom }, idx) => {
         const seriesId = `${specIndex}-${idx}`;
@@ -308,7 +332,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
       seriesIdToSeriesValueFormatters: valueFormatters,
       yAxisConfigs: configs,
     };
-  }, [charts, enableMetricAwareYAxisFormatter, translationDependencies]);
+  }, [charts, enableMetricAwareYAxisFormatter, shareYAxis, translationDependencies]);
 
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({
