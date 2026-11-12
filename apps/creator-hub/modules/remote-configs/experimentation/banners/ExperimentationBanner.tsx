@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
-import { Banner, Link as FoundationLink, Icon } from '@rbx/foundation-ui';
+import { Banner, ContextBanner, Link as FoundationLink, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Alert, AlertTitle, Button, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -88,8 +88,37 @@ const ExperimentationBanner = ({ banner, context }: ExperimentationBannerProps) 
     translationKey('Label.LearnMore', TranslationNamespace.UniverseConfigAndExperimentation),
   );
   const hasLearnMoreAction = !!learnMoreUrl && !definition.isLearnMoreInline;
+  const learnMoreAction = hasLearnMoreAction ? (
+    <FoundationLink href={learnMoreUrl} target='_blank' rel='noopener noreferrer'>
+      {learnMoreLabel}
+    </FoundationLink>
+  ) : undefined;
 
   const { appearance } = definition;
+  if (appearance.component === 'contextBanner') {
+    // ContextBanner uses the available width and wraps copy instead of clamping Banner titles.
+    return (
+      <ContextBanner
+        className='width-full'
+        aria-live='polite'
+        variant='Emphasis'
+        leading={<Icon name={appearance.icon} />}
+        trailing={
+          learnMoreAction || makeDecisionButton ? (
+            <div className='flex items-center gap-small wrap'>
+              {learnMoreAction}
+              {makeDecisionButton}
+            </div>
+          ) : undefined
+        }>
+        <div className='flex flex-col gap-xxsmall'>
+          {title && <span className='text-title-medium'>{title}</span>}
+          {description && <div className='text-body-small'>{description}</div>}
+        </div>
+      </ContextBanner>
+    );
+  }
+
   if (appearance.component === 'banner') {
     return (
       <Banner
@@ -100,13 +129,7 @@ const ExperimentationBanner = ({ banner, context }: ExperimentationBannerProps) 
         description={description}
         leading={<Icon name={appearance.icon} />}
         trailing={makeDecisionButton}
-        actions={
-          hasLearnMoreAction ? (
-            <FoundationLink href={learnMoreUrl} target='_blank' rel='noopener noreferrer'>
-              {learnMoreLabel}
-            </FoundationLink>
-          ) : undefined
-        }
+        actions={learnMoreAction}
       />
     );
   }

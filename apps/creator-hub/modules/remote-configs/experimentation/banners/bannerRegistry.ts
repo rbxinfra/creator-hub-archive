@@ -48,6 +48,7 @@ type BannerCopy = (args: BannerCopyArgs) => ReactNode;
 // separate PR, after design signs off.
 export type BannerAppearance =
   | { component: 'alert'; variant: 'standard' | 'outlined' }
+  | { component: 'contextBanner'; icon: TIconProps['name'] }
   | { component: 'banner'; icon: TIconProps['name']; density?: TBannerDensity };
 
 export type BannerDefinition = {
@@ -365,9 +366,8 @@ export const bannerRegistry: Record<BannerId, BannerDefinition> = {
   configNotRead: {
     severity: 'warning',
     appearance: {
-      component: 'banner',
+      component: 'contextBanner',
       icon: 'icon-regular-triangle-exclamation',
-      density: 'Compact',
     },
     title: ({ tPendingTranslation }) =>
       tPendingTranslation(
