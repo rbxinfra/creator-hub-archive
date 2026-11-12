@@ -44,3 +44,7 @@ export function getLandingAction(
     ? 'ineligible'
     : statusAction;
 }
+
+/** The finance overview is hidden from creators whose landing page shows Coming soon. */
+export const canViewWalletOverview = (status: OnboardingStatus | null, isIneligible: boolean) =>
+  getLandingAction(status, isIneligible) !== 'ineligible';

@@ -45,7 +45,8 @@ const validatedDates = (
   now: Date,
 ): Pick<NonNullable<FiatTransactionQuery['filter']>, 'startUtc' | 'endUtc'> => {
   const { end } = dateRange;
-  const start = dateRange.start ?? getAllTimeStart(end ?? now);
+  const floor = getAllTimeStart(now);
+  const start = dateRange.start ?? (end !== null && end < floor ? getAllTimeStart(end) : floor);
   if (Number.isNaN(start.getTime()) || (end !== null && Number.isNaN(end.getTime()))) {
     throw new TypeError('Transaction date ranges must contain valid dates');
   }

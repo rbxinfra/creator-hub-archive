@@ -32,7 +32,7 @@ const FinanceRail: React.FC = () => {
     enabled: isGroupsFetched && !hasGroup,
   });
   const showCreatorWallets = creatorWalletsReady && creatorWalletsEnabled;
-  const { hasWalletAccount } = useWalletAccountAccess({
+  const { hasWalletAccount, canViewOverview } = useWalletAccountAccess({
     enabled: showCreatorWallets && !hasGroup,
   });
   const trackWalletEvent = useWalletTelemetry();
@@ -57,7 +57,7 @@ const FinanceRail: React.FC = () => {
     const bottomMenuItems = [];
     const baseUrl = '/dashboard';
     // Overview and Analytics describe the user's personal wallet, so they don't apply to a group.
-    if (showCreatorWallets && !hasGroup) {
+    if (showCreatorWallets && !hasGroup && canViewOverview) {
       topMenuItems.push({
         key: 'overview',
         href: `${baseUrl}/finance/overview`,
@@ -154,6 +154,7 @@ const FinanceRail: React.FC = () => {
   }, [
     analyticsLabel,
     canAccessTaxDocumentation,
+    canViewOverview,
     hasGroup,
     hasWalletAccount,
     isGroupsFetched,

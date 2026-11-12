@@ -1,4 +1,11 @@
-import { type FunctionComponent, type ReactElement, useCallback, useMemo } from 'react';
+import {
+  type FunctionComponent,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
@@ -6,13 +13,17 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { newTransactionsFlag } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { FinanceOverviewRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
+import {
+  FinanceOverviewRoute,
+  RobloxWalletRoute,
+} from '@modules/creator-wallets/consts/robloxWalletRoutes';
 import { isWalletSetupTaxSubmitted } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import {
   getOnboardingStatus,
   isWalletAccountOpen,
 } from '@modules/creator-wallets/types/creatorWalletsApi';
+import { canViewWalletOverview } from '@modules/creator-wallets/utils/onboardingLanding';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -46,6 +57,22 @@ const FinanceOverviewPage: FunctionComponent = () => {
   const retryOnboarding = useCallback(() => {
     onboardingState.refetch().catch(() => undefined);
   }, [onboardingState]);
+  const isOverviewHidden =
+    !onboardingState.isError &&
+    onboardingState.data !== undefined &&
+    !canViewWalletOverview(
+      onboardingStatus,
+      onboardingState.data.eligibility?.ineligible !== undefined,
+    );
+  // The cached state can predate an allowlist change, so only state fetched since mount redirects.
+  // Restoring counts as a fetch but keeps the stored update time, so compare that to the mount time.
+  const [mountedAt] = useState(Date.now);
+  const shouldRedirect = isOverviewHidden && onboardingState.dataUpdatedAt >= mountedAt;
+  useEffect(() => {
+    if (shouldRedirect) {
+      router.replace(RobloxWalletRoute).catch(() => undefined);
+    }
+  }, [shouldRedirect, router]);
 
   const isSelfOpenWallet = !walletTarget && isWalletAccountOpen(onboardingStatus);
   const setupStatus = useWalletSetupStatus({ enabled: isSelfOpenWallet });
@@ -77,7 +104,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
     ],
   );
 
-  if (onboardingState.isLoading || setupStatus.isLoading) {
+  if (onboardingState.isLoading || setupStatus.isLoading || isOverviewHidden) {
     return (
       <div className='flex min-height-[60vh] items-center justify-center'>
         <ProgressCircle ariaLabel={loadingLabel} size='Large' variant='Indeterminate' />

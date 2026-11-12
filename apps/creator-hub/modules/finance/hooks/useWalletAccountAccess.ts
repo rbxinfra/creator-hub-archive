@@ -4,6 +4,7 @@ import {
   getOnboardingStatus,
   isWalletAccountOpen,
 } from '@modules/creator-wallets/types/creatorWalletsApi';
+import { canViewWalletOverview } from '@modules/creator-wallets/utils/onboardingLanding';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 
 /** Whether the selected workspace has a created wallet account (`accountCreated` or `verified`). */
@@ -16,12 +17,13 @@ const useWalletAccountAccess = ({ enabled = true }: { enabled?: boolean } = {}) 
   const { data, isLoading, isLoadingError, refetch } = useOnboardingState(walletTarget, {
     enabled,
   });
-  const onboardingState = data?.onboardingState;
+  const onboardingStatus = data?.onboardingState ? getOnboardingStatus(data.onboardingState) : null;
 
   return {
-    hasWalletAccount: isWalletAccountOpen(
-      onboardingState ? getOnboardingStatus(onboardingState) : null,
-    ),
+    hasWalletAccount: isWalletAccountOpen(onboardingStatus),
+    canViewOverview:
+      data !== undefined &&
+      canViewWalletOverview(onboardingStatus, data.eligibility?.ineligible !== undefined),
     isLoading,
     // Only the first load; a failed background refetch keeps the cached state.
     isLoadingError,
