@@ -196,6 +196,8 @@ type ImageCellType = BaseCellType & {
 
 type StatusCellType = BaseCellType & {
   type: ColumnType.Status;
+  /** Secondary line under the status that only becomes visible while the row is hovered or focused. */
+  hoverSubText?: string;
 } & TStatus;
 
 type TextWithIconType = BaseCellType & {
@@ -338,6 +340,13 @@ export type GenericTableV2RowExpansionConfig<
   showToggleInFirstCell?: boolean;
   /** Defaults to the first visible cell. When set, places the toggle in this column. */
   expandTogglePlacement?: TColumnKey;
+  /**
+   * Defaults to false. When true (and `tableConfig.hover` is on), expanded child rows get the
+   * same row hover styling as parent rows (hover-revealed action icons and `hoverSubText`, and
+   * an opaque sticky last column on hover). Group hover highlighting between parent and children
+   * is unaffected.
+   */
+  enableExpandedRowHover?: boolean;
 };
 export type GenericTableV2Config<
   TColumnKey extends string | number,

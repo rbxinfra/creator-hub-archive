@@ -7,12 +7,14 @@ const findPoint = (
   experimentMetricKey: string | undefined,
   label: string,
   resultType: RAQIV2MetricResultType,
+  segment?: { dimension: RAQIV2Dimension; value: string },
 ) =>
   response?.response?.values?.find(({ breakdownValue }) => {
     const dimensions = new Map(breakdownValue?.map(({ dimension, value }) => [dimension, value]));
     return (
       (experimentMetricKey === undefined ||
         dimensions.get(RAQIV2Dimension.ExperimentMetricKey) === experimentMetricKey) &&
+      (segment === undefined || dimensions.get(segment.dimension) === segment.value) &&
       dimensions.get(RAQIV2Dimension.ExperimentVariant) === label &&
       dimensions.get(RAQIV2Dimension.MetricResultType) === resultType
     );
@@ -25,15 +27,19 @@ const findPoint = (
  * `experimentMetricKey` is the `ExperimentMetricKey` breakdown value for custom
  * metrics (the `id:version` pin); pass `undefined` for metrics queried without
  * that breakdown (e.g. the ads `ExperimentMetricAds*V2` result metrics).
+ *
+ * For a response that is also broken down by a segmentation dimension, pass
+ * `segment` to read the interval for that one segment value.
  */
 export const getRaqiConfidenceInterval = (
   response: RAQIV2QueryResponses | null | undefined,
   experimentMetricKey: string | undefined,
   variantLabel: string,
   baselineLabel: string,
+  segment?: { dimension: RAQIV2Dimension; value: string },
 ): [number, number] | undefined => {
   const getPoint = (label: string, resultType: RAQIV2MetricResultType) =>
-    findPoint(response, experimentMetricKey, label, resultType);
+    findPoint(response, experimentMetricKey, label, resultType, segment);
 
   const baseline = getPoint(baselineLabel, RAQIV2MetricResultType.Mean);
   const treatment = getPoint(variantLabel, RAQIV2MetricResultType.Mean);
@@ -77,17 +83,22 @@ export const getRaqiConfidenceInterval = (
  * mean point: `Valid` when IXP decided it's significant, and `NotStatisticallySignificant` or
  * `InsufficientSampleSize` when it isn't. `undefined` when the point is missing or has no such
  * status, so callers can fall back to the results API.
+ *
+ * For a response that is also broken down by a segmentation dimension, pass `segment` to read
+ * the decision for that one segment value.
  */
 export const getRaqiSignificance = (
   response: RAQIV2QueryResponses | null | undefined,
   experimentMetricKey: string | undefined,
   variantLabel: string,
+  segment?: { dimension: RAQIV2Dimension; value: string },
 ): boolean | undefined => {
   const status = findPoint(
     response,
     experimentMetricKey,
     variantLabel,
     RAQIV2MetricResultType.Mean,
+    segment,
   )?.status;
   if (status === AnalyticsDataStatus.Valid) {
     return true;

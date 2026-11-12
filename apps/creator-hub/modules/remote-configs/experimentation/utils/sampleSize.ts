@@ -105,6 +105,39 @@ export const parseVariantSampleSizes = (
   return sampleSizes;
 };
 
+/**
+ * The sample size of each variant (by variant label) within each segment (by segment value)
+ * from a metric's sample-size response broken down by `ExperimentVariant` and the
+ * `segmentDimension`. As in {@link parseVariantSampleSizes}, `experimentMetricKey` picks a
+ * custom metric's rows; leave it undefined otherwise.
+ */
+export const parseSegmentedVariantSampleSizes = (
+  response: RAQIV2QueryResponses | null | undefined,
+  segmentDimension: RAQIV2Dimension,
+  experimentMetricKey?: string,
+): Map<string, Map<string, number>> => {
+  const sampleSizes = new Map<string, Map<string, number>>();
+  response?.response?.values?.forEach(({ breakdownValue, dataPoints }) => {
+    const dimensions = new Map(breakdownValue?.map(({ dimension, value }) => [dimension, value]));
+    if (
+      experimentMetricKey !== undefined &&
+      dimensions.get(RAQIV2Dimension.ExperimentMetricKey) !== experimentMetricKey
+    ) {
+      return;
+    }
+    const segmentValue = dimensions.get(segmentDimension);
+    const label = dimensions.get(RAQIV2Dimension.ExperimentVariant);
+    const count = dataPoints?.[0]?.value;
+    if (segmentValue === undefined || label === undefined || !isSampleSizeCount(count)) {
+      return;
+    }
+    const variantSizes = sampleSizes.get(segmentValue) ?? new Map<string, number>();
+    variantSizes.set(label, count);
+    sampleSizes.set(segmentValue, variantSizes);
+  });
+  return sampleSizes;
+};
+
 /** The total across variants of per-variant sample sizes, or undefined when there are none. */
 export const totalSampleSize = (variantSampleSizes: Map<string, number>): number | undefined =>
   variantSampleSizes.size === 0

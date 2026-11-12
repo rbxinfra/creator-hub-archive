@@ -643,6 +643,7 @@ const GenericTableV2 = <
                 isRowDisabled && disabledRow,
                 isGroupHovered && !isRowSelected && '!bg-[var(--color-state-hover)]',
               )}
+              hover={isRowHoverEnabled && !!rowExpansion?.enableExpandedRowHover}
               selected={isRowSelected}
               onMouseEnter={handleGroupMouseEnter}
               onMouseLeave={handleGroupMouseLeave}>

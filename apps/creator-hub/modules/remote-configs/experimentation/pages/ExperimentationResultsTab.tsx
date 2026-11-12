@@ -1,12 +1,14 @@
 import type { FC } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { startOfToday, subDays } from '@rbx/core';
 import {
   RAQIV2Dimension,
+  RAQIV2DimensionDisplayConfig,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
 } from '@rbx/creator-hub-analytics-config';
 import { useFlag } from '@rbx/flags';
+import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { CircularProgress, Grid } from '@rbx/ui';
 import {
@@ -24,15 +26,16 @@ import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RA
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { isRAQIV2LoadingException } from '@modules/experience-analytics-shared/utils/RAQIV2InternalException';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
-  ExperimentMetric,
   ExperimentState,
   ExperimentResultsSource,
 } from '../../api/universeExperimentationClientEnums';
+import type { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type {
   ValidExperimentVariantBase,
   ValidExperimentVariantsResults,
@@ -53,6 +56,11 @@ import ExperimentLiftChart from '../components/ExperimentLiftChart';
 import ExperimentMetricsResultChart from '../components/ExperimentMetricsResultChart';
 import ExperimentMetricsResultTable from '../components/ExperimentMetricsResultTable';
 import ExperimentStartedTime from '../components/ExperimentStartedTime';
+import {
+  ExperimentSegmentationDimensionByValue,
+  ExperimentSegmentationDimensions,
+  NoExperimentSegmentationValue,
+} from '../constants/experimentSegmentation';
 import useExperiment from '../hooks/useExperiment';
 import useExperimentSignificance from '../hooks/useExperimentSignificance';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
@@ -63,10 +71,13 @@ import {
   resultsMetricExperimentMetricKey,
   resultsMetricKey,
   resultsMetricQueryMetric,
+  resultsMetricSegmentedQueryMetric,
   toResultsMetrics,
 } from '../utils/resultsMetric';
+import { isRetentionResultLikelyBlank } from '../utils/retentionBlank';
 import {
   EXPERIMENT_SAMPLE_SIZE_KEY,
+  parseSegmentedVariantSampleSizes,
   parseVariantSampleSizes,
   resultsMetricSampleSizeMetric,
   totalSampleSize,
@@ -132,6 +143,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     isExperimentMetricsV2EnabledFlag,
   );
   const isMetricsV2Enabled = isMetricsV2FlagReady && (isMetricsV2FlagValue ?? false);
+  const [segmentationDimension, setSegmentationDimension] = useState<RAQIV2Dimension>();
   const { ready: isLiftChartFlagReady, value: isLiftChartFlagValue } = useFlag(
     isExperimentLiftChartEnabledFlag,
   );
@@ -148,6 +160,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   const { experiment, isDataLoading: isExperimentLoading } = useExperiment({
     experimentId,
   });
+  const { isSRMDetected, isLoading: isSRMLoading } = useExperimentSRMDetected(experimentId);
   const startedTime = experiment ? getExperimentStartedTime(experiment) : undefined;
   const isEarlyHarmAnalysisPeriod = isEhdResultsEnabled && !!experiment?.isEarlyHarmAnalysisPeriod;
 
@@ -307,39 +320,19 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           // return 0 in this scenario, so we check for that here. If all
           // returned data points are 0, treat the result as null to represent N/A.
           if (
-            resultsMetric.type === 'builtIn' &&
-            (resultsMetric.metric === ExperimentMetric.Day7Retention ||
-              resultsMetric.metric === ExperimentMetric.Day1Retention)
+            isRetentionResultLikelyBlank({
+              resultsMetric,
+              response,
+              isD1RetentionLikelyToBeBlank,
+              isD7RetentionLikelyToBeBlank,
+            })
           ) {
-            const areDataPointsZero = response.response?.values?.every(
-              (v) => v.dataPoints?.length === 1 && v.dataPoints[0].value === 0,
-            );
-
-            if (areDataPointsZero) {
-              if (
-                resultsMetric.metric === ExperimentMetric.Day7Retention &&
-                isD7RetentionLikelyToBeBlank
-              ) {
-                return {
-                  key,
-                  response: {
-                    response: null,
-                  },
-                };
-              }
-
-              if (
-                resultsMetric.metric === ExperimentMetric.Day1Retention &&
-                isD1RetentionLikelyToBeBlank
-              ) {
-                return {
-                  key,
-                  response: {
-                    response: null,
-                  },
-                };
-              }
-            }
+            return {
+              key,
+              response: {
+                response: null,
+              },
+            };
           }
 
           return {
@@ -544,6 +537,201 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     return sampleSizes;
   }, [metricVariantSampleSizes]);
 
+  // Segments are a V2-path feature: each metric's V2 result metric (value, confidence interval
+  // and significance) and its sample-size metric are queried again, broken down by the selected
+  // segment dimension. Early-harm results come from the results API, and an experiment with a
+  // sample ratio mismatch hides its results, so neither has segments.
+  const segmentedMetricKeys = useMemo(
+    () =>
+      availableMetricOptions
+        .filter((metric) => resultsMetricSegmentedQueryMetric(metric) !== undefined)
+        .map(resultsMetricKey),
+    [availableMetricOptions],
+  );
+  const areSegmentsAvailable =
+    isMetricsV2Enabled &&
+    isExperimentSegmentationEnabled &&
+    !isEarlyHarmAnalysisPeriod &&
+    !isSRMDetected &&
+    segmentedMetricKeys.length > 0;
+  const activeSegmentationDimension = areSegmentsAvailable ? segmentationDimension : undefined;
+  const areSegmentedRequestsEnabled =
+    areRaqiRequestsEnabled && activeSegmentationDimension !== undefined;
+
+  const makeSegmentedRequestsForMetrics = useCallback(
+    async (keys: string[]): Promise<Map<string, RAQIV2QueryResponses>> => {
+      if (!activeSegmentationDimension) {
+        return new Map();
+      }
+
+      const responses = await Promise.all(
+        keys.map(async (key) => {
+          const resultsMetric = metricsByKey.get(key);
+          const raqiMetric = resultsMetric
+            ? resultsMetricSegmentedQueryMetric(resultsMetric)
+            : undefined;
+          if (!raqiMetric) {
+            return { key, response: { response: null } };
+          }
+
+          // Custom metrics are additionally filtered and broken down by their
+          // ExperimentMetricKey (the `id:version` key), like the unsegmented query.
+          const experimentMetricKey = resultsMetric
+            ? resultsMetricExperimentMetricKey(resultsMetric)
+            : undefined;
+          try {
+            const response = await makeRAQIV2Request(
+              {
+                resource,
+                metric: raqiMetric,
+                granularity: RAQIV2MetricGranularity.None,
+                breakdown: [
+                  ...(experimentMetricKey !== undefined
+                    ? [RAQIV2Dimension.ExperimentMetricKey]
+                    : []),
+                  RAQIV2Dimension.ExperimentVariant,
+                  RAQIV2Dimension.MetricResultType,
+                  activeSegmentationDimension,
+                ],
+                filter: [
+                  { dimension: RAQIV2Dimension.Experiment, values: [experimentId] },
+                  ...(experimentMetricKey !== undefined
+                    ? [
+                        {
+                          dimension: RAQIV2Dimension.ExperimentMetricKey,
+                          values: [experimentMetricKey],
+                        },
+                      ]
+                    : []),
+                ],
+                timeSpec,
+              },
+              raqiClient,
+            );
+            return { key, response };
+          } catch (e) {
+            if (isRAQIV2LoadingException(e)) {
+              throw e;
+            }
+            // Segments are supplementary: a failed request leaves that metric without segment
+            // rows instead of failing the results.
+            return { key, response: { response: null } };
+          }
+        }),
+      );
+      return new Map(responses.map(({ key, response }) => [key, response]));
+    },
+    [activeSegmentationDimension, experimentId, metricsByKey, raqiClient, resource, timeSpec],
+  );
+
+  const { data: segmentedResponsesByMetric } = useMappedApiRequest(
+    segmentedMetricKeys,
+    makeSegmentedRequestsForMetrics,
+    areSegmentedRequestsEnabled,
+  );
+
+  // Each segment's sample size for each metric: the users that variant's result for the metric
+  // is based on within the segment, keyed by metric key, then segment value, then variant label.
+  const segmentedSampleSizeKeys = useMemo(
+    () =>
+      isSampleSizeEnabled
+        ? availableMetricOptions
+            .filter((metric) => resultsMetricSampleSizeMetric(metric) !== undefined)
+            .map(resultsMetricKey)
+        : emptyArray,
+    [availableMetricOptions, isSampleSizeEnabled],
+  );
+
+  const makeSegmentedSampleSizeRequests = useCallback(
+    async (keys: string[]): Promise<Map<string, RAQIV2QueryResponses>> => {
+      if (!activeSegmentationDimension) {
+        return new Map();
+      }
+
+      const responses = await Promise.all(
+        keys.map(async (key) => {
+          const resultsMetric = metricsByKey.get(key);
+          const metric = resultsMetric ? resultsMetricSampleSizeMetric(resultsMetric) : undefined;
+          if (!resultsMetric || !metric) {
+            return { key, response: { response: null } };
+          }
+
+          // As in `makeSampleSizeRequests`, a custom metric is filtered by its
+          // ExperimentMetricKey, which also requires the breakdown.
+          const experimentMetricKey = resultsMetricExperimentMetricKey(resultsMetric);
+          try {
+            const response = await makeRAQIV2Request(
+              {
+                resource,
+                metric,
+                granularity: RAQIV2MetricGranularity.None,
+                breakdown: [
+                  ...(experimentMetricKey !== undefined
+                    ? [RAQIV2Dimension.ExperimentMetricKey]
+                    : []),
+                  RAQIV2Dimension.ExperimentVariant,
+                  activeSegmentationDimension,
+                ],
+                filter: [
+                  { dimension: RAQIV2Dimension.Experiment, values: [experimentId] },
+                  ...(experimentMetricKey !== undefined
+                    ? [
+                        {
+                          dimension: RAQIV2Dimension.ExperimentMetricKey,
+                          values: [experimentMetricKey],
+                        },
+                      ]
+                    : []),
+                ],
+                timeSpec,
+              },
+              raqiClient,
+            );
+            return { key, response };
+          } catch (e) {
+            if (isRAQIV2LoadingException(e)) {
+              throw e;
+            }
+            // Sample sizes are supplementary: a failed request hides that count.
+            return { key, response: { response: null } };
+          }
+        }),
+      );
+      return new Map(responses.map(({ key, response }) => [key, response]));
+    },
+    [activeSegmentationDimension, experimentId, metricsByKey, raqiClient, resource, timeSpec],
+  );
+
+  const { data: segmentedSampleSizeResponses } = useMappedApiRequest(
+    segmentedSampleSizeKeys,
+    makeSegmentedSampleSizeRequests,
+    areSampleSizeRequestsEnabled && areSegmentedRequestsEnabled,
+  );
+
+  const segmentedMetricVariantSampleSizes = useMemo(() => {
+    const sampleSizes = new Map<string, Map<string, Map<string, number>>>();
+    if (!isSampleSizeEnabled || !activeSegmentationDimension) {
+      return sampleSizes;
+    }
+    availableMetricOptions.forEach((metric) => {
+      const key = resultsMetricKey(metric);
+      const segmentSizes = parseSegmentedVariantSampleSizes(
+        segmentedSampleSizeResponses.get(key),
+        activeSegmentationDimension,
+        resultsMetricExperimentMetricKey(metric),
+      );
+      if (segmentSizes.size > 0) {
+        sampleSizes.set(key, segmentSizes);
+      }
+    });
+    return sampleSizes;
+  }, [
+    activeSegmentationDimension,
+    availableMetricOptions,
+    isSampleSizeEnabled,
+    segmentedSampleSizeResponses,
+  ]);
+
   const chartTimeSpec = useMemo(() => {
     const resultsTime = experimentVariantsResults?.resultsTime;
     if (!resultsTime || resultsTime.getTime() >= timeSpec.endTime.getTime()) {
@@ -555,8 +743,6 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
       endTime: resultsTime,
     };
   }, [experimentVariantsResults?.resultsTime, timeSpec]);
-
-  const { isSRMDetected, isLoading: isSRMLoading } = useExperimentSRMDetected(experimentId);
 
   const caasSignificance = useExperimentSignificance(experiment);
   const bannerInputs = useResultsBannerFacts({
@@ -570,6 +756,10 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     () => (bannerInputs ? evaluateBannerRules(resultsTabRules, bannerInputs.facts) : []),
     [bannerInputs],
   );
+
+  const onSegmentationDimensionChange = useCallback((value: string) => {
+    setSegmentationDimension(ExperimentSegmentationDimensionByValue.get(value));
+  }, []);
 
   const targetingSegments = useMemo(() => {
     if (!isExperimentSegmentationEnabled) {
@@ -609,10 +799,12 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           <ExperimentStartedTime startedTime={startedTime} withDate />
         </div>
       )}
-      {isExperimentSegmentationEnabled && (
-        <div className='flex flex-col gap-small width-full'>
+      {isExperimentSegmentationEnabled && (targetingSegments ?? areSegmentsAvailable) && (
+        <div className='flex flex-row items-end gap-small width-full'>
           {targetingSegments && (
-            <>
+            // Takes the room the dropdown leaves and may shrink below its content, so the chips
+            // measure that width and truncate instead of pushing the dropdown off the edge.
+            <div className='flex flex-col gap-small grow-1 min-width-0 basis-0'>
               <div className='text-heading-small'>
                 {translate(
                   translationKey(
@@ -622,7 +814,38 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
                 )}
               </div>
               <TargetingCriteriaChips segments={targetingSegments} />
-            </>
+            </div>
+          )}
+          {areSegmentsAvailable && (
+            <div className='width-[220px] shrink-0 margin-left-auto'>
+              <Dropdown
+                size='Medium'
+                label={translate(
+                  translationKey(
+                    'Label.Dropdown.BreakdownBy',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                )}
+                placeholder={translate(
+                  translationKey('Label.None', TranslationNamespace.Analytics),
+                )}
+                value={segmentationDimension ?? NoExperimentSegmentationValue}
+                onValueChange={onSegmentationDimensionChange}>
+                <Menu>
+                  <MenuItem
+                    value={NoExperimentSegmentationValue}
+                    title={translate(translationKey('Label.None', TranslationNamespace.Analytics))}
+                  />
+                  {ExperimentSegmentationDimensions.map((dimension) => (
+                    <MenuItem
+                      key={dimension}
+                      value={dimension}
+                      title={translate(RAQIV2DimensionDisplayConfig[dimension].name)}
+                    />
+                  ))}
+                </Menu>
+              </Dropdown>
+            </div>
           )}
         </div>
       )}
@@ -638,6 +861,9 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           TranslationNamespace.UniverseConfigAndExperimentation,
         )}
         raqiResponseByMetric={responsesByGoalMetric}
+        segmentedRaqiResponseByMetric={segmentedResponsesByMetric}
+        segmentDimension={activeSegmentationDimension}
+        segmentedMetricVariantSampleSizes={segmentedMetricVariantSampleSizes}
         metricsByKey={metricsByKey}
         experimentVariantsResults={experimentVariantsResults}
         resultsSource={resultsSource}
@@ -662,6 +888,9 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           TranslationNamespace.UniverseConfigAndExperimentation,
         )}
         raqiResponseByMetric={responsesByLearningMetric}
+        segmentedRaqiResponseByMetric={segmentedResponsesByMetric}
+        segmentDimension={activeSegmentationDimension}
+        segmentedMetricVariantSampleSizes={segmentedMetricVariantSampleSizes}
         metricsByKey={metricsByKey}
         experimentVariantsResults={experimentVariantsResults}
         resultsSource={resultsSource}

@@ -1,10 +1,18 @@
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
-import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  RAQIV2DimensionDisplayConfig,
+  RAQIV2MetricResultType,
+} from '@rbx/creator-hub-analytics-config';
 import { useTranslation } from '@rbx/intl';
 import { Grid, InfoOutlinedIcon, makeStyles, Tooltip, Typography } from '@rbx/ui';
-import type { TranslationKey } from '@modules/analytics-translations/types';
+import type {
+  FormattedText,
+  TranslationKey,
+  TranslationKeyToFormattedText,
+} from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import {
@@ -21,13 +29,16 @@ import {
 } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type {
   CellDataType,
+  GenericTableV2RowExpansionConfig,
   TableConfig,
   TableValueTypes,
 } from '@modules/charts-generic/tables/types/GenericTableType';
 import { TableCellBackgroundColor } from '@modules/charts-generic/tables/types/TableCellBackgroundColor';
 import { getComparisonChipSpec } from '@modules/charts-generic/utils/comparisonChipUtils';
+import { getSingleDimensionBreakdownLabel } from '@modules/experience-analytics-shared/adapters/genericRAQIV2ChartAdapter';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { generateAnalyticsNumberFormattingSpec } from '@modules/experience-analytics-shared/utils/analyticsNumberFormattingSpec';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -44,6 +55,7 @@ import {
   DEFAULT_EARLY_HARM_DURATION_HRS,
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
+import { MaxSegmentRowCount } from '../constants/experimentSegmentation';
 import { getRaqiConfidenceInterval, getRaqiSignificance } from '../utils/raqiConfidenceInterval';
 import type { ResultsMetric } from '../utils/resultsMetric';
 import {
@@ -54,7 +66,9 @@ import {
   resultsMetricLabel,
   resultsMetricRaqiMetric,
 } from '../utils/resultsMetric';
-import { formatSampleSize, isPayingUsersSampleSize } from '../utils/sampleSize';
+import { formatSampleSize, isPayingUsersSampleSize, totalSampleSize } from '../utils/sampleSize';
+import type { SegmentVariantResult } from '../utils/segmentedResults';
+import { getSegmentedResults } from '../utils/segmentedResults';
 import ConfidenceIntervalDialog, {
   type ConfidenceIntervalDialogContentProps,
 } from './ConfidenceIntervalDialog';
@@ -72,6 +86,46 @@ const SECONDS_PER_MINUTE = 60;
 const MetricColumnKey = 'metric';
 const ActionColumnKey = 'action';
 
+const getViewConfidenceIntervalActionCell = (
+  translate: TranslationKeyToFormattedText,
+  actionOn: string,
+  onActionInvoked: () => void,
+): TableValueTypes[ColumnType.Actions] => ({
+  type: ColumnType.Actions,
+  actions: [
+    {
+      actionType: 'confidence-interval',
+      onActionInvoked,
+      actionOn,
+      renderedAsInNonCompactTable: 'dedicated-button',
+      displayLabel: translate(
+        translationKey(
+          'Label.ViewConfidenceInterval',
+          TranslationNamespace.UniverseConfigAndExperimentation,
+        ),
+      ),
+    },
+  ],
+});
+
+type SegmentRow = {
+  label: FormattedText;
+  segmentValue: string;
+  resultsByVariantId: Map<string, SegmentVariantResult>;
+  // Whether the segment has a valid V2 confidence interval to show in the dialog.
+  hasConfidenceInterval: boolean;
+  // The users each variant's result for the metric is based on within the segment, by variant label.
+  variantSampleSizes: Map<string, number> | undefined;
+  // The total across variants of `variantSampleSizes`.
+  sampleSize: number | undefined;
+};
+
+type MetricSegmentRows = {
+  key: string;
+  metric: ResultsMetric;
+  segmentRows: SegmentRow[];
+};
+
 const useStyles = makeStyles()(() => ({
   tooltipIcon: {
     verticalAlign: 'middle',
@@ -87,6 +141,13 @@ type ExperimentMetricsResultTableProps = {
   tooltipKey?: TranslationKey;
   // Responses keyed by the stable results-metric key (see `resultsMetricKey`).
   raqiResponseByMetric: Map<string, RAQIV2QueryResponses | null>;
+  /**
+   * Per-segment V2 responses keyed like `raqiResponseByMetric`, broken down by
+   * `ExperimentVariant` + `MetricResultType` + `segmentDimension`. Only used on the V2 path
+   * (`useV2Metrics`) while a `segmentDimension` is selected.
+   */
+  segmentedRaqiResponseByMetric?: Map<string, RAQIV2QueryResponses | null>;
+  segmentDimension?: RAQIV2Dimension;
   // Descriptor for each results-metric key: a built-in metric or a custom metric
   // (which carries its display name + queryable RAQI metric).
   metricsByKey: Map<string, ResultsMetric>;
@@ -118,6 +179,12 @@ type ExperimentMetricsResultTableProps = {
   metricSampleSizes?: Map<string, number>;
   /** Each metric's sample size by variant label, for the confidence interval dialog. */
   metricVariantSampleSizes?: Map<string, Map<string, number>>;
+  /**
+   * Each metric's sample size within each segment of `segmentDimension`, keyed by the stable
+   * results-metric key, then segment value, then variant label. Shown under the segment's row
+   * and in the segment's confidence interval dialog.
+   */
+  segmentedMetricVariantSampleSizes?: Map<string, Map<string, Map<string, number>>>;
 };
 
 const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
@@ -126,6 +193,8 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   titleKey,
   tooltipKey,
   raqiResponseByMetric,
+  segmentedRaqiResponseByMetric,
+  segmentDimension,
   metricsByKey,
   experimentVariantsResults,
   resultsSource = ExperimentResultsSource.Batch,
@@ -138,12 +207,14 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   variantSampleSizes,
   metricSampleSizes,
   metricVariantSampleSizes,
+  segmentedMetricVariantSampleSizes,
 }) => {
   const {
     classes: { tooltipIcon },
   } = useStyles();
   const locale = useLocale();
   const { translate } = useTranslationWrapper(useTranslation());
+  const translationDependencies = useRAQIV2TranslationDependencies();
 
   // The experiment's enrolled count per variant arrives keyed by variant label; the column
   // headers look it up by variant id.
@@ -209,12 +280,16 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       metric,
       statSigThreshold,
       orderedCellDataWithConfidenceInterval,
+      dimension,
+      segment,
     }: ConfidenceIntervalDialogContentProps) => {
       setConfidenceIntervalDialogProps({
         hasSufficientSampleSize,
         metric,
         statSigThreshold,
         orderedCellDataWithConfidenceInterval,
+        dimension,
+        segment,
       });
       setShowConfidenceIntervalDialog(true);
     },
@@ -532,6 +607,30 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     [translate],
   );
 
+  // "N users" for a metric's (or a segment's) sample size, or "N paying users" for a metric over
+  // paying users only.
+  const getMetricSampleSizeText = useCallback(
+    (resultsMetric: ResultsMetric, sampleSize: number): string => {
+      const count = formatSampleSize(sampleSize, { locale, translate });
+      return isPayingUsersSampleSize(resultsMetric)
+        ? translate(
+            translationKey(
+              'Label.ExperimentResultTable.MetricPayingUsersSampleSize',
+              TranslationNamespace.UniverseConfigAndExperimentation,
+            ),
+            { count },
+          )
+        : translate(
+            translationKey(
+              'Label.ExperimentResultTable.MetricSampleSize',
+              TranslationNamespace.UniverseConfigAndExperimentation,
+            ),
+            { count },
+          );
+    },
+    [locale, translate],
+  );
+
   const adaptToRows = useCallback(
     (responses: Map<string, RAQIV2QueryResponses | null>) => {
       if (!baselineVariant) {
@@ -635,25 +734,10 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
           // The users this metric's result is based on, shown while the row is hovered.
           const metricSampleSize = metricSampleSizes?.get(key);
-          let metricSampleSizeText: string | undefined;
-          if (metricSampleSize !== undefined) {
-            const count = formatSampleSize(metricSampleSize, { locale, translate });
-            metricSampleSizeText = isPayingUsersSampleSize(resultsMetric)
-              ? translate(
-                  translationKey(
-                    'Label.ExperimentResultTable.MetricPayingUsersSampleSize',
-                    TranslationNamespace.UniverseConfigAndExperimentation,
-                  ),
-                  { count },
-                )
-              : translate(
-                  translationKey(
-                    'Label.ExperimentResultTable.MetricSampleSize',
-                    TranslationNamespace.UniverseConfigAndExperimentation,
-                  ),
-                  { count },
-                );
-          }
+          const metricSampleSizeText =
+            metricSampleSize === undefined
+              ? undefined
+              : getMetricSampleSizeText(resultsMetric, metricSampleSize);
 
           // A custom metric can legitimately return rows for only some variants
           // (e.g. the tracked event never fired for the baseline), so the
@@ -787,28 +871,15 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
             !isSRMDetected &&
             !isUnavailableEarlyHarmMetric
           ) {
-            row.set(ActionColumnKey, {
-              type: ColumnType.Actions,
-              actions: [
-                {
-                  actionType: 'confidence-interval',
-                  onActionInvoked: () => {
-                    onViewConfidenceIntervalActionInvoked({
-                      metric: resultsMetric,
-                      cellDataWithVariantId: cellDataWithComparisonSpec,
-                    });
-                  },
-                  actionOn: builtInMetric ?? key,
-                  renderedAsInNonCompactTable: 'dedicated-button',
-                  displayLabel: translate(
-                    translationKey(
-                      'Label.ViewConfidenceInterval',
-                      TranslationNamespace.UniverseConfigAndExperimentation,
-                    ),
-                  ),
-                },
-              ],
-            });
+            row.set(
+              ActionColumnKey,
+              getViewConfidenceIntervalActionCell(translate, builtInMetric ?? key, () => {
+                onViewConfidenceIntervalActionInvoked({
+                  metric: resultsMetric,
+                  cellDataWithVariantId: cellDataWithComparisonSpec,
+                });
+              }),
+            );
           }
           return [row];
         });
@@ -817,8 +888,8 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       baselineVariant,
       experimentVariantsResults,
       isEarlyHarmAnalysisPeriod,
+      getMetricSampleSizeText,
       isSRMDetected,
-      locale,
       metricLabel,
       metricSampleSizes,
       metricsByKey,
@@ -848,6 +919,341 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     }
     return String(rowIndex);
   }, []);
+
+  // Per-segment rows (shown as expansions under each metric row), keyed by the metric row title.
+  // Segments are a V2-path feature: values, significance and confidence intervals come from the
+  // segmented V2 response, and sample sizes from the segmented sample-size responses. Early-harm
+  // results and results with a sample ratio mismatch have no segments.
+  const segmentRowsByMetricTitle = useMemo(() => {
+    const segmentRowsByTitle = new Map<string, MetricSegmentRows>();
+    if (
+      !useV2Metrics ||
+      !segmentedRaqiResponseByMetric ||
+      !segmentDimension ||
+      !baselineVariant ||
+      isSRMDetected ||
+      isEarlyHarmAnalysisPeriod
+    ) {
+      return segmentRowsByTitle;
+    }
+
+    const comparisonVariant = orderedExperimentVariants.find(({ isBaseline }) => !isBaseline);
+
+    segmentedRaqiResponseByMetric.forEach((queryResponse, key) => {
+      const resultsMetric = metricsByKey.get(key);
+      // The segmented responses cover every metric on the results tab; keep this table's own.
+      // A metric whose own response was nulled (for example all-zero D1/D7 retention of a young
+      // experiment, which reads N/A) has no segments either, or they'd show the 0% the row hides.
+      if (!resultsMetric || !raqiResponseByMetric.get(key)?.response) {
+        return;
+      }
+      const experimentMetricKey = resultsMetricExperimentMetricKey(resultsMetric);
+      const segmentedResults = getSegmentedResults(
+        queryResponse,
+        segmentDimension,
+        experimentMetricKey,
+        baselineVariant.label,
+      );
+
+      const allSegmentRows = Array.from(segmentedResults.entries()).map(
+        ([segmentValue, resultsByVariantLabel]) => {
+          const resultsByVariantId = new Map<string, SegmentVariantResult>();
+          orderedExperimentVariants.forEach(({ variantId, label }) => {
+            const result = resultsByVariantLabel.get(label);
+            if (result) {
+              resultsByVariantId.set(variantId, result);
+            }
+          });
+          const baselineValue = resultsByVariantId.get(baselineVariant.variantId)?.value;
+          const comparisonValue = comparisonVariant
+            ? resultsByVariantId.get(comparisonVariant.variantId)?.value
+            : undefined;
+          const absoluteLift =
+            baselineValue !== undefined && baselineValue !== 0 && comparisonValue !== undefined
+              ? Math.abs((comparisonValue - baselineValue) / baselineValue)
+              : Number.NEGATIVE_INFINITY;
+          const segmentVariantSampleSizes = segmentedMetricVariantSampleSizes
+            ?.get(key)
+            ?.get(segmentValue);
+
+          return {
+            label: getSingleDimensionBreakdownLabel(
+              { dimension: segmentDimension, value: segmentValue },
+              translationDependencies,
+            ).name,
+            segmentValue,
+            resultsByVariantId,
+            absoluteLift,
+            hasConfidenceInterval: orderedExperimentVariants.some(
+              (variant) =>
+                !variant.isBaseline &&
+                getRaqiConfidenceInterval(
+                  queryResponse,
+                  experimentMetricKey,
+                  variant.label,
+                  baselineVariant.label,
+                  { dimension: segmentDimension, value: segmentValue },
+                ) !== undefined,
+            ),
+            variantSampleSizes: segmentVariantSampleSizes,
+            sampleSize: segmentVariantSampleSizes
+              ? totalSampleSize(segmentVariantSampleSizes)
+              : undefined,
+          };
+        },
+      );
+
+      // If segments are cut off, keep the ones with the largest absolute lift (the most
+      // interesting), then sort alphabetically, as when nothing is cut off.
+      const segmentRows = (
+        allSegmentRows.length > MaxSegmentRowCount
+          ? allSegmentRows
+              .sort((a, b) => b.absoluteLift - a.absoluteLift)
+              .slice(0, MaxSegmentRowCount)
+          : allSegmentRows
+      ).sort((a, b) => a.label.localeCompare(b.label));
+
+      if (segmentRows.length === 0) {
+        return;
+      }
+
+      segmentRowsByTitle.set(metricLabel(resultsMetric), {
+        key,
+        metric: resultsMetric,
+        segmentRows,
+      });
+    });
+
+    return segmentRowsByTitle;
+  }, [
+    baselineVariant,
+    isEarlyHarmAnalysisPeriod,
+    isSRMDetected,
+    metricLabel,
+    metricsByKey,
+    orderedExperimentVariants,
+    raqiResponseByMetric,
+    segmentDimension,
+    segmentedMetricVariantSampleSizes,
+    segmentedRaqiResponseByMetric,
+    translationDependencies,
+    useV2Metrics,
+  ]);
+
+  const getSegmentVariantCell = useCallback(
+    ({
+      metric,
+      variantId,
+      segmentRow,
+    }: {
+      metric: ResultsMetric;
+      variantId: string;
+      segmentRow: SegmentRow;
+    }): TableValueTypes[ColumnType.Number] => {
+      const raqiMetric = resultsMetricRaqiMetric(metric);
+      const analyticsFormattingSpec = generateAnalyticsNumberFormattingSpec({
+        metric: raqiMetric,
+        context: NumberContext.TableDataPoint,
+      });
+      const { isPositiveGood } = getAnalyticsMetricDisplayConfig(raqiMetric);
+      const result = segmentRow.resultsByVariantId.get(variantId);
+      const value = result?.value ?? Number.NaN;
+      const isBaselineVariant = variantId === baselineVariant?.variantId;
+      const baselineValue = baselineVariant
+        ? segmentRow.resultsByVariantId.get(baselineVariant.variantId)?.value
+        : undefined;
+      // Like the metric rows, only trust the RAQI status for significance when that is on. The
+      // results API has nothing per segment to fall back to, so a segment is then not significant.
+      const statsSig =
+        !isBaselineVariant && useRaqiSignificance && (result?.isStatisticallySignificant ?? false);
+      const cellData: TableValueTypes[ColumnType.Number] = {
+        type: ColumnType.Number,
+        value,
+        analyticsFormattingSpec,
+      };
+      const comparisonChipSpec =
+        !isBaselineVariant &&
+        baselineValue !== undefined &&
+        Number.isFinite(value) &&
+        shouldShowComparisonChip({ cellData, baselineValue })
+          ? getComparisonChipSpec({
+              isPositiveGood,
+              current: value,
+              previous: baselineValue,
+              dimmedLabel: !statsSig,
+              maximumDecimals: 2,
+              useWarningBackgroundWhenNotGood: statsSig,
+              allowZeroCurrent: true,
+            })
+          : undefined;
+      const cellBackground = statsSig
+        ? {
+            type: CellBackgroundType.ConstantFill,
+            color: comparisonChipSpec?.isGood
+              ? TableCellBackgroundColor.Positive
+              : TableCellBackgroundColor.Negative,
+          }
+        : undefined;
+
+      return { ...cellData, comparisonChipSpec, cellBackground };
+    },
+    [baselineVariant, shouldShowComparisonChip, useRaqiSignificance],
+  );
+
+  const onViewSegmentConfidenceInterval = useCallback(
+    ({
+      key,
+      metric,
+      segmentRow,
+    }: {
+      key: string;
+      metric: ResultsMetric;
+      segmentRow: SegmentRow;
+    }) => {
+      if (!baselineVariant || !segmentDimension) {
+        return;
+      }
+      const baselineValue = segmentRow.resultsByVariantId.get(baselineVariant.variantId)?.value;
+      const cellDataWithConfidenceInterval: Array<[string, CellDataWithConfidenceInterval]> = [];
+      let hasSufficientSampleSize = true;
+
+      orderedExperimentVariants.forEach(({ variantId, label, isBaseline }) => {
+        const result = segmentRow.resultsByVariantId.get(variantId);
+        const confidenceInterval = getRaqiConfidenceInterval(
+          segmentedRaqiResponseByMetric?.get(key),
+          resultsMetricExperimentMetricKey(metric),
+          label,
+          baselineVariant.label,
+          { dimension: segmentDimension, value: segmentRow.segmentValue },
+        );
+        if (
+          isBaseline ||
+          !result ||
+          !confidenceInterval ||
+          baselineValue === undefined ||
+          !Number.isFinite(result.value)
+        ) {
+          return;
+        }
+        if (!result.hasSufficientSampleSize) {
+          hasSufficientSampleSize = false;
+        }
+        cellDataWithConfidenceInterval.push([
+          variantId,
+          {
+            cellData: getSegmentVariantCell({ metric, variantId, segmentRow }),
+            variantName: label,
+            variantSampleSize: segmentRow.variantSampleSizes?.get(label),
+            confidenceInterval,
+            liftPercentage: (result.value - baselineValue) / Math.abs(baselineValue),
+          },
+        ]);
+      });
+
+      onShowConfidenceInterval({
+        hasSufficientSampleSize,
+        metric,
+        // The harm threshold only applies to early-harm results, which have no segments.
+        statSigThreshold: 0,
+        orderedCellDataWithConfidenceInterval: cellDataWithConfidenceInterval,
+        dimension: translate(RAQIV2DimensionDisplayConfig[segmentDimension].name),
+        segment: segmentRow.label,
+      });
+    },
+    [
+      baselineVariant,
+      getSegmentVariantCell,
+      onShowConfidenceInterval,
+      orderedExperimentVariants,
+      segmentDimension,
+      segmentedRaqiResponseByMetric,
+      translate,
+    ],
+  );
+
+  const rowExpansion = useMemo((): GenericTableV2RowExpansionConfig<string> | undefined => {
+    if (segmentRowsByMetricTitle.size === 0) {
+      return undefined;
+    }
+
+    const variantColumns = orderedExperimentVariants.map(({ variantId }) => {
+      return [
+        variantId,
+        {
+          columnConfig: { columnType: ColumnType.Number, columnAlignment: 'right' as const },
+          getCellData: ({ rowKey }: { rowKey: string }) => {
+            const metricSegmentRows = segmentRowsByMetricTitle.get(rowKey);
+            if (!metricSegmentRows) {
+              return null;
+            }
+            const { metric, segmentRows } = metricSegmentRows;
+            return segmentRows.map((segmentRow) =>
+              getSegmentVariantCell({ metric, variantId, segmentRow }),
+            );
+          },
+        },
+      ] as const;
+    });
+
+    return {
+      enableExpandedRowHover: true,
+      isRowExpandable: (rowInfo, rowIndex) =>
+        segmentRowsByMetricTitle.has(getRowKey(rowInfo, rowIndex)),
+      expandedRowColumnsByColumn: {
+        [MetricColumnKey]: {
+          columnConfig: {
+            columnType: ColumnType.Status,
+            endAdormentColumnKeyInCompactView: ActionColumnKey,
+          },
+          getCellData: ({ rowKey }) => {
+            const metricSegmentRows = segmentRowsByMetricTitle.get(rowKey);
+            if (!metricSegmentRows) {
+              return null;
+            }
+            const { metric, segmentRows } = metricSegmentRows;
+            // The users the metric's result is based on within the segment, shown while the
+            // segment's row is hovered.
+            return segmentRows.map(({ label, sampleSize }) => ({
+              type: ColumnType.Status as const,
+              chipType: 'badge' as const,
+              variant: 'Neutral' as const,
+              label,
+              hoverSubText:
+                sampleSize === undefined ? undefined : getMetricSampleSizeText(metric, sampleSize),
+            }));
+          },
+        },
+        ...Object.fromEntries(variantColumns),
+        [ActionColumnKey]: {
+          columnConfig: { columnType: ColumnType.Actions },
+          getCellData: ({ rowKey }) => {
+            const metricSegmentRows = segmentRowsByMetricTitle.get(rowKey);
+            if (!metricSegmentRows) {
+              return null;
+            }
+            const { key, metric, segmentRows } = metricSegmentRows;
+            // A segment is only offered a confidence interval when its V2 response has valid
+            // bounds.
+            return segmentRows.map((segmentRow) =>
+              segmentRow.hasConfidenceInterval
+                ? getViewConfidenceIntervalActionCell(translate, key, () => {
+                    onViewSegmentConfidenceInterval({ key, metric, segmentRow });
+                  })
+                : null,
+            );
+          },
+        },
+      },
+    };
+  }, [
+    getMetricSampleSizeText,
+    getRowKey,
+    getSegmentVariantCell,
+    onViewSegmentConfidenceInterval,
+    orderedExperimentVariants,
+    segmentRowsByMetricTitle,
+    translate,
+  ]);
 
   return (
     <Grid container item>
@@ -908,6 +1314,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
         columnConfigs={columnConfigs}
         tableConfig={tableConfig}
         getRowKey={getRowKey}
+        rowExpansion={rowExpansion}
       />
       <ConfidenceIntervalDialog
         open={showConfidenceIntervalDialog}

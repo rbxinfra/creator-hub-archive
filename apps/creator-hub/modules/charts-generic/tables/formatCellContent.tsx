@@ -303,6 +303,16 @@ const formatCellContent = <
       );
     }
     case ColumnType.Status: {
+      if (cellValue.hoverSubText) {
+        return (
+          <div>
+            <StatusChip status={cellValue} />
+            <div data-row-hover-reveal className='text-body-small content-muted'>
+              {cellValue.hoverSubText}
+            </div>
+          </div>
+        );
+      }
       return <StatusChip status={cellValue} />;
     }
     case ColumnType.TextWithIcon: {

@@ -101,6 +101,17 @@ export const resultsMetricQueryMetric = (
     ? ExperimentMetricToRAQIV2MetricV2[metric.metric]
     : undefined) ?? resultsMetricRaqiMetric(metric);
 
+// The RAQI result metric to query a segment breakdown from, or undefined when the
+// metric cannot be segmented. Segments are only shown on the V2 path, so this reads
+// the V2 result metric of a built-in (or the ads result metric for ads built-ins), and
+// the RAQI metric of a custom metric's calculation (queried by `ExperimentMetricKey`).
+// Each of these also has a sample-size counterpart that supports the same segment
+// dimensions (see `resultsMetricSampleSizeMetric`).
+export const resultsMetricSegmentedQueryMetric = (
+  metric: ResultsMetric,
+): TRAQIV2NumericUIMetric | undefined =>
+  metric.type === 'builtIn' ? builtInRaqiResultsMetric(metric.metric, true) : metric.raqiMetric;
+
 // The localized display label for a results metric: the creator-provided name
 // for custom metrics, and the metric catalog's localized name (from the
 // analytics config) for built-ins. Used everywhere the metric is shown on the

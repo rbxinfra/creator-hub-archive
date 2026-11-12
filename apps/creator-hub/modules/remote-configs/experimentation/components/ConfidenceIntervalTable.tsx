@@ -11,6 +11,7 @@ import {
   TableRow,
   useTheme,
 } from '@rbx/ui';
+import type { FormattedText } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useLocale from '@modules/charts-generic/context/useLocale';
@@ -46,7 +47,10 @@ const MetricColumnConfig: TableColumnConfig<ColumnKey> = {
 export type CellDataWithConfidenceInterval = {
   cellData: TableValueTypes[ColumnType.Number];
   variantName: string;
-  /** The number of users in the variant, shown under the variant name. */
+  /**
+   * The number of users in the variant (within the segment, for a segment's intervals), shown
+   * under the variant name.
+   */
   variantSampleSize?: number;
   confidenceInterval: [number, number];
   liftPercentage?: number;
@@ -55,6 +59,9 @@ export type CellDataWithConfidenceInterval = {
 export type ConfidenceIntervalTableProps = {
   metric: ResultsMetric;
   statSigThreshold: number;
+  /** Set together when the intervals are for one segment of a segmentation breakdown. */
+  dimension?: FormattedText;
+  segment?: FormattedText;
   orderedCellDataWithConfidenceInterval: Array<[string, CellDataWithConfidenceInterval]>;
 };
 

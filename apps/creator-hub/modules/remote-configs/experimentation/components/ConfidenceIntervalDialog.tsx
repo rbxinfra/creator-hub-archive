@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+import { Chip } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   Button,
@@ -50,6 +51,8 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
   orderedCellDataWithConfidenceInterval,
   isEarlyHarmAnalysisPeriod,
   hasSufficientSampleSize,
+  dimension,
+  segment,
 }) => {
   const { translate, translateHTML } = useTranslationWrapper(useTranslation());
   const locale = useLocale();
@@ -67,6 +70,26 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
         )}
       </DialogTitle>
       <DialogContent>
+        {dimension && segment && (
+          <div className='flex flex-row items-center gap-small margin-bottom-medium'>
+            <span className='text-body-small content-muted'>
+              {translate(
+                translationKey(
+                  'Label.ConfidenceIntervalDialog.Dimension',
+                  TranslationNamespace.UniverseConfigAndExperimentation,
+                ),
+                { dimension },
+              )}
+            </span>
+            <Chip
+              text={segment}
+              size='Small'
+              variant='Standard'
+              isChecked={false}
+              style={{ pointerEvents: 'none' }}
+            />
+          </div>
+        )}
         <DialogContentText color='secondary' variant='caption'>
           {!hasSufficientSampleSize
             ? translateHTML(
