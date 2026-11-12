@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import { List, ListItem, ListItemLeadingIcon } from '@rbx/foundation-ui';
@@ -239,7 +239,7 @@ const ChartSummaryItem: FunctionComponent<ChartSummaryItemSpec> = (item) => {
     }
   }, [item, translate, tPendingTranslation, locale, tooltipKey, summaryValueType]);
 
-  const comparisonChip = useMemo(() => {
+  const comparisonChip: ReactElement | null = useMemo(() => {
     if (summaryValueType !== SummaryValueType.Numeric) {
       return null;
     }
@@ -252,7 +252,7 @@ const ChartSummaryItem: FunctionComponent<ChartSummaryItemSpec> = (item) => {
     ) : null;
   }, [item, summaryValueType]);
 
-  const startingIcon = useMemo(() => {
+  const startingIcon: ReactElement | null = useMemo(() => {
     if (summaryValueType !== SummaryValueType.Numeric) {
       return null;
     }

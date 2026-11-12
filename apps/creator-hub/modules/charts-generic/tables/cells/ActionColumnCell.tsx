@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type ReactElement, useMemo } from 'react';
 import type { TTableCellProps, TIconButtonProps } from '@rbx/ui';
 import { Tooltip, IconButton, useMediaQuery, Button, CircularProgress } from '@rbx/ui';
 import { Link } from '@modules/miscellaneous/components';
@@ -59,7 +59,7 @@ const ActionColumnCell = <TActionType extends string, TActionOn>({
     };
   }, [actions, isCompactView]);
 
-  const optionMenu = useMemo(() => {
+  const optionMenu: ReactElement | null = useMemo(() => {
     if (!menuOptions.length) {
       return null;
     }

@@ -35,7 +35,7 @@ const HighlightedTagText: FC<HighlightedTagTextProps> = ({
       return (
         // eslint-disable-next-line react/no-array-index-key
         <span key={i}>
-          {start}
+          <span>{start}</span>
           {highlight ? (
             <strong className='bg-shift-200' data-testid='highlight-tag'>
               {highlight}

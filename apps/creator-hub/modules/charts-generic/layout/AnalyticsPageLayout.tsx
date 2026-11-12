@@ -23,7 +23,7 @@ export type AnalyticsPageLayoutProps = {
   /**
    * An optional element to show above the floater bar
    */
-  heroElement?: React.JSX.Element;
+  heroElement?: ReactElement;
 
   /**
    * Optional boolean to add a divider after hero Element
