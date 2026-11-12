@@ -16,7 +16,7 @@ import {
   useGetPricingPolicy,
   useGetTokenDetails,
   useUpdateAvatarCreationToken,
-} from '@modules/react-query/openCloudAvatarCreationTokens';
+} from '@modules/react-query/openCloudAvatarCreationTokens/openCloudAvatarCreationTokensQueries';
 import type { AvatarCreationTokenPricingPolicy } from '@modules/react-query/openCloudAvatarCreationTokens/openCloudAvatarCreationTokensRequests';
 import type { BundleType } from '../../../avatarItem/constants/avatarItemConstants';
 import useEnabledIecItemTypes from '../../../common/hooks/useEnabledIecItemTypes';

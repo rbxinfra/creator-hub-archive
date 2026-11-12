@@ -126,11 +126,12 @@ const CreationsGridContainer: FunctionComponent<
     (state: TItemPagerLoadState) => setLoadResult({ parameters: pagingParameters, state }),
     [pagingParameters],
   );
+  // The impacted banner scout is deliberately excluded: it can page through up to 8 searches, its
+  // common "none" result is the slowest, and the banner it gates is rare and often hidden.
   usePageSettled(
     isTelemetryReady &&
       scoutEnabled &&
       areExperimentParametersReady &&
-      impactStatus !== 'checking' &&
       loadResult?.parameters === pagingParameters
       ? loadResult.state
       : undefined,
@@ -174,8 +175,8 @@ const CreationsGridContainer: FunctionComponent<
         })}
         onClick={handleCreateEventButtonClick}>
         <AddIcon />
+        <span>&nbsp;</span>
         <span>
-          &nbsp;
           {translate('Button.CreateNewItem', {
             itemType: translate('Label.Event'),
           })}
@@ -309,7 +310,7 @@ const CreationsGridContainer: FunctionComponent<
           />
         )}
       </Grid>
-      {dialog}
+      <div className='[display:contents]'>{dialog}</div>
     </>
   );
 };

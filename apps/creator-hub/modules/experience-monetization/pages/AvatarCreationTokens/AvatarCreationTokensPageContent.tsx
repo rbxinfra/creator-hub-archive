@@ -17,10 +17,8 @@ import { EmptyGrid } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import {
-  OCAvatarCreationTokenError,
-  useListAvatarCreationTokens,
-} from '@modules/react-query/openCloudAvatarCreationTokens';
+import { OCAvatarCreationTokenError } from '@modules/react-query/openCloudAvatarCreationTokens/openCloudAvatarCreationTokenErrorHandler';
+import { useListAvatarCreationTokens } from '@modules/react-query/openCloudAvatarCreationTokens/openCloudAvatarCreationTokensQueries';
 import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
 
 const AvatarCreationTokensPageContent: FunctionComponent<React.PropsWithChildren> = () => {
