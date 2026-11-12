@@ -1,7 +1,11 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RAQIV2DateRangeType, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  RAQIV2UIMetric,
+  RAQIV2UIPseudoDimension,
+} from '@rbx/creator-hub-analytics-config';
 import { IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
@@ -10,6 +14,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import wellKnownAnalyticsTranslationNamespaces from '@modules/analytics-translations/wellKnownAnalyticsTranslationNamespaces';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
+import { StatusBanners } from '@modules/charts-generic/components/StatusBanner';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { ChartResource as RAQIV2ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
@@ -70,7 +75,9 @@ import {
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import { SourceMetricContextProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
 import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
-import buildAnalyticsTableConfig from '@modules/experience-analytics-shared/components/RAQIV2/table/buildAnalyticsTableConfig';
+import buildAnalyticsTableConfig, {
+  mergePerColumnAndPageLevelFilters,
+} from '@modules/experience-analytics-shared/components/RAQIV2/table/buildAnalyticsTableConfig';
 import buildTableMetricColumnInputs from '@modules/experience-analytics-shared/components/RAQIV2/table/buildTableMetricColumnInputs';
 import getAnalyticsMetricDisplayConfig, {
   isNumericUIMetric,
@@ -99,6 +106,7 @@ import useCurrentChartContext from '@modules/experience-analytics-shared/explore
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useOnSelectChartRegion from '@modules/experience-analytics-shared/hooks/useOnSelectChartRegion';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import { useAnalyticsBannerConfiguration } from '@modules/experience-analytics-shared/hooks/useStatusConfiguration';
 import ExperienceAnalyticsFilterChipsWithPlaceLock from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsFilterChipsWithPlaceLock';
 import { getFilterValueForDimension } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { logGranularityChange } from '@modules/experience-analytics-shared/logging/experienceAnalyticsUnifiedLogger';
@@ -135,6 +143,7 @@ import {
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import AddToDashboardPickerCta from '../../../custom-dashboards/components/AddToDashboardPickerCta';
 import {
   buildChartTileFromEditor,
@@ -1272,6 +1281,39 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     tableAdditionalColumns,
     tableConstraintMetrics.length,
   ]);
+  // Chart mode keeps the selected-metric API list. Table mode follows the
+  // columns the table query actually runs, including formula sources and
+  // per-column filters merged with the page filters.
+  const bannerTargetMetrics = useMemo(() => {
+    if (!isTableMode) {
+      return chartContextApiMetrics;
+    }
+
+    const pageLevelFilters = chartContextWithPresentation.filter;
+    const apiMetrics = new Set<ReturnType<typeof getApiMetricsForMetricLike>[number]>();
+    tableColumns.forEach((column) => {
+      if (column.metric === null) {
+        return;
+      }
+      const columnFilters =
+        column.type === 'formula'
+          ? pageLevelFilters
+          : mergePerColumnAndPageLevelFilters(column.filters, pageLevelFilters);
+      const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(
+        columnFilters,
+        column.type === 'metric' && isValidEnumValue(RAQIV2UIMetric, column.metric)
+          ? column.metric
+          : undefined,
+      );
+      getApiMetricsForMetricLike(column.metric, {
+        fallbackPseudoDimensionValues: pseudoDimensionValues,
+      }).forEach((apiMetric) => {
+        apiMetrics.add(apiMetric);
+      });
+    });
+    return Array.from(apiMetrics);
+  }, [chartContextApiMetrics, chartContextWithPresentation.filter, isTableMode, tableColumns]);
+  const { data: activeBanners } = useAnalyticsBannerConfiguration(bannerTargetMetrics, resource.id);
 
   const breakdownDimensions = useMemo(() => {
     const filtered = toSelectableBreakdownDimensions(
@@ -2024,6 +2066,9 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
             in the standard layout, so we only show the subtitle here. */}
         <p className={`${subtitle} min-width-0`}>{exploreSubtitleLabel}</p>
         <ExploreModeCTAs actions={ctaActions} moreOptionsLabel={moreOptionsLabel} />
+      </div>
+      <div className='width-full'>
+        <StatusBanners bannerConfigs={activeBanners} universeId={resource.id} />
       </div>
       <ChartConfigurator
         className={configuratorShell}

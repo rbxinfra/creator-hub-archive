@@ -988,40 +988,48 @@ const fillMissingDataPoints = (
     return result;
   }
 
-  const allRequiredTimestamps = generateTimestamps(startTime, endTime, granularity);
+  const allRequiredTimestamps = generateTimestamps(startTime, endTime, granularity).map((date) => ({
+    date,
+    time: date.getTime(),
+  }));
 
   try {
+    let valueType: RAQIV2MetricValueType | undefined;
     const updatedValues = result.values.map((metricValue) => {
-      const existingTimestamps = new Set(
-        metricValue.dataPoints
-          ?.map((dp) => (dp.time ? new Date(dp.time).getTime() : null))
-          .filter((time): time is number => time !== null) ?? [],
-      );
+      const existingPoints = (metricValue.dataPoints ?? []).map((point) => ({
+        point,
+        time: point.time ? new Date(point.time).getTime() : null,
+      }));
+      const existingTimestamps = new Set(existingPoints.map(({ time }) => time));
 
       const missingTimestamps = allRequiredTimestamps.filter(
-        (timestamp) => !existingTimestamps.has(timestamp.getTime()),
+        ({ time }) => !existingTimestamps.has(time),
       );
 
       if (missingTimestamps.length === 0) {
         return metricValue;
       }
 
-      const valueType = getValueType(metrics[0]);
-      if (!metrics.every((m) => getValueType(m) === valueType)) {
-        logAnalyticsError('All metrics must have the same value type to fill missing data points');
-        throw new Error('All metrics must have the same value type to fill missing data points');
+      if (valueType === undefined) {
+        valueType = getValueType(metrics[0]);
+        if (!metrics.every((m) => getValueType(m) === valueType)) {
+          logAnalyticsError(
+            'All metrics must have the same value type to fill missing data points',
+          );
+          throw new Error('All metrics must have the same value type to fill missing data points');
+        }
       }
 
-      const newDataPoints = missingTimestamps.map((timestamp) =>
-        createDefaultDataPoint(timestamp, valueType),
-      );
+      const fillValueType = valueType;
+      const newDataPoints = missingTimestamps.map(({ date, time }) => ({
+        point: createDefaultDataPoint(date, fillValueType),
+        time,
+      }));
 
       // Combine existing and new data points, then sort by time
-      const allDataPoints = [...(metricValue.dataPoints ?? []), ...newDataPoints].sort((a, b) => {
-        const timeA = a.time ? new Date(a.time).getTime() : 0;
-        const timeB = b.time ? new Date(b.time).getTime() : 0;
-        return timeA - timeB;
-      });
+      const allDataPoints = [...existingPoints, ...newDataPoints]
+        .sort((a, b) => (a.time ?? 0) - (b.time ?? 0))
+        .map(({ point }) => point);
 
       return {
         ...metricValue,
