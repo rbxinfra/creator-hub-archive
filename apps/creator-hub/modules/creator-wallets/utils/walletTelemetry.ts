@@ -74,6 +74,31 @@ export type WalletDraftBannerAction = 'continue' | 'delete' | 'confirm_delete' |
 export type WalletEmailVerificationOutcome = 'verified' | 'unverified' | 'failed';
 export type WalletKycEmbedMode = 'kyc' | 'rfi';
 export type WalletBuyRobuxOutcome = 'success';
+export type WalletPersonaEntryPoint = 'basic_information' | 'identity_rfi';
+export type WalletPersonaTryAction = 'first_try' | 'retry';
+export type WalletPersonaOpenFailureStage =
+  | 'screening_load'
+  | 'start_screening'
+  | 'initialize_embedding'
+  | 'persona_load'
+  | 'persona_error';
+export type WalletPersonaFailureReason =
+  | 'network'
+  | 'timeout'
+  | 'http_4xx'
+  | 'http_5xx'
+  | 'persona_error'
+  | 'unknown';
+export type WalletPersonaScreeningOutcome =
+  | 'clear'
+  | 'in_review'
+  | 'needs_input'
+  | 'failed'
+  | 'blocked'
+  | 'expired'
+  | 'not_started';
+/** Whether a screening status is the first one read in the visit or a later change. */
+export type WalletPersonaScreeningStatusAction = 'initial' | 'changed';
 
 export type AttemptParameters = { attemptId?: string };
 type NoParameters = Record<string, never>;
@@ -169,18 +194,33 @@ const logClick = (
   });
 };
 
+const logError = (
+  logger: WalletTelemetryLogger,
+  context: WalletTelemetryContext,
+  eventName: string,
+  parameters: Record<string, string>,
+) => {
+  logger.logErrorEvent({
+    eventName,
+    parameters: { ...toContextParameters(context), ...parameters },
+    tags: [WALLET_TELEMETRY_TAG],
+  });
+};
+
+const LOGGERS_BY_KIND = { click: logClick, impression: logImpression, error: logError };
+
 const toAttemptParameters = ({ attemptId }: AttemptParameters): Record<string, string> =>
   attemptId ? { attempt_id: attemptId } : {};
 
 /** Defines a log function whose event carries only the given parameter mapping. */
 const defineWalletEvent =
   <P>(
-    kind: 'click' | 'impression',
+    kind: keyof typeof LOGGERS_BY_KIND,
     name: string,
     toParameters: (parameters: P) => Record<string, string>,
   ) =>
   (logger: WalletTelemetryLogger, context: WalletTelemetryContext, parameters: P) =>
-    (kind === 'click' ? logClick : logImpression)(
+    LOGGERS_BY_KIND[kind](
       logger,
       context,
       `${WALLET_EVENT_PREFIX}${name}`,
@@ -561,4 +601,122 @@ export const logWalletRfiSubmitted = defineWalletEvent<NoParameters>(
   'impression',
   'rfi_submitted',
   () => ({}),
+);
+
+// Persona sanctions screening. `step_index` carries the try number within the visit.
+
+type PersonaParameters = { entryPoint: WalletPersonaEntryPoint } & AttemptParameters;
+type PersonaTryParameters = PersonaParameters & { tryNumber: number };
+
+const toPersonaParameters = ({ entryPoint, attemptId }: PersonaParameters) => ({
+  entry_point: entryPoint,
+  ...toAttemptParameters({ attemptId }),
+});
+
+const toPersonaTryParameters = ({ tryNumber, ...parameters }: PersonaTryParameters) => ({
+  ...toPersonaParameters(parameters),
+  step_index: String(tryNumber),
+});
+
+export const logWalletPersonaScreeningStarted = defineWalletEvent(
+  'impression',
+  'persona_screening_started',
+  ({ action, ...parameters }: PersonaParameters & { action: WalletPersonaTryAction }) => ({
+    ...toPersonaParameters(parameters),
+    action,
+  }),
+);
+
+export const logWalletPersonaOpenAttempted = defineWalletEvent(
+  'click',
+  'persona_open_attempted',
+  ({ action, ...parameters }: PersonaTryParameters & { action: WalletPersonaTryAction }) => ({
+    ...toPersonaTryParameters(parameters),
+    action,
+  }),
+);
+
+export const logWalletPersonaOpened = defineWalletEvent(
+  'impression',
+  'persona_opened',
+  ({ loadMs, ...parameters }: PersonaTryParameters & { loadMs: number }) => ({
+    ...toPersonaTryParameters(parameters),
+    load_ms: toDurationMs(loadMs),
+  }),
+);
+
+export const logWalletPersonaOpenFailed = defineWalletEvent(
+  'error',
+  'persona_open_failed',
+  ({
+    stage,
+    reason,
+    loadMs,
+    ...parameters
+  }: PersonaTryParameters & {
+    stage: WalletPersonaOpenFailureStage;
+    reason: WalletPersonaFailureReason;
+    /** Omitted when the failure did not follow a try the creator started, such as the screening's first load. */
+    loadMs?: number;
+  }) => ({
+    ...toPersonaTryParameters(parameters),
+    stage,
+    reason,
+    ...(loadMs === undefined ? {} : { load_ms: toDurationMs(loadMs) }),
+  }),
+);
+
+export const logWalletPersonaRetryClick = defineWalletEvent(
+  'click',
+  'persona_retry_click',
+  toPersonaTryParameters,
+);
+
+export const logWalletPersonaCompleted = defineWalletEvent(
+  'impression',
+  'persona_completed',
+  ({ activeMs, ...parameters }: PersonaTryParameters & { activeMs: number }) => ({
+    ...toPersonaTryParameters(parameters),
+    active_ms: toDurationMs(activeMs),
+  }),
+);
+
+export const logWalletPersonaCancelled = defineWalletEvent(
+  'click',
+  'persona_cancelled',
+  ({ activeMs, ...parameters }: PersonaTryParameters & { activeMs: number }) => ({
+    ...toPersonaTryParameters(parameters),
+    active_ms: toDurationMs(activeMs),
+  }),
+);
+
+export const logWalletPersonaError = defineWalletEvent(
+  'error',
+  'persona_error',
+  ({
+    reason,
+    activeMs,
+    ...parameters
+  }: PersonaTryParameters & { reason: WalletPersonaFailureReason; activeMs: number }) => ({
+    ...toPersonaTryParameters(parameters),
+    reason,
+    active_ms: toDurationMs(activeMs),
+  }),
+);
+
+export const logWalletPersonaScreeningStatus = defineWalletEvent(
+  'impression',
+  'persona_screening_status',
+  ({
+    outcome,
+    action,
+    ...parameters
+  }: PersonaParameters & {
+    outcome: WalletPersonaScreeningOutcome;
+    action: WalletPersonaScreeningStatusAction;
+  }) => ({
+    ...toPersonaParameters(parameters),
+    outcome,
+    action,
+  }),
 );

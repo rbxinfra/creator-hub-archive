@@ -14,6 +14,7 @@ import {
 } from '../../hooks/useCreatorWalletsApi';
 import { useEmailVerification } from '../../hooks/useEmailVerification';
 import { useOnboardingAttemptTelemetry } from '../../hooks/useOnboardingTelemetry';
+import { usePersonaScreeningTelemetry } from '../../hooks/usePersonaScreeningTelemetry';
 import {
   BirthdateRequirementStatus,
   isBirthdateEligible,
@@ -59,6 +60,8 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
   const sanctionsScreeningQuery = useSanctionsScreening();
   const queryClient = useQueryClient();
   const trackAttempt = useOnboardingAttemptTelemetry();
+  // The row is swapped for a load error while the step reloads, so the visit's Persona tries are counted here.
+  const personaTelemetry = usePersonaScreeningTelemetry('basic_information');
   const screeningStatus = sanctionsScreeningQuery.data?.sanctionsScreening?.status;
   const requirementsScreeningStatus =
     requirementsQuery.data?.requirements?.sanctionsScreening?.status;
@@ -232,6 +235,7 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
           <SanctionsScreeningRow
             statusLabels={copy.statusLabels}
             isActionDisabled={!isBirthdateReady || !isEmailVerified}
+            telemetry={personaTelemetry}
           />
         </List>
         {isBirthdateBlocked && (

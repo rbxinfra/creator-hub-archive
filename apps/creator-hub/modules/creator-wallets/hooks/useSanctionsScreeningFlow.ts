@@ -5,12 +5,18 @@ import {
   type CreatorWalletSanctionsScreening,
   type SanctionsScreeningSession,
 } from '@rbx/creator-wallets/core';
+import { getPersonaFailureReason } from '../utils/personaTelemetry';
+import type { WalletPersonaEntryPoint } from '../utils/walletTelemetry';
 import {
   useInitializeSanctionsScreeningEmbedding,
   useSanctionsScreening,
   useStartSanctionsScreening,
 } from './useCreatorWalletsApi';
 import { usePersonaInquiry } from './usePersonaInquiry';
+import {
+  type PersonaScreeningTelemetry,
+  usePersonaScreeningTelemetry,
+} from './usePersonaScreeningTelemetry';
 
 const PollIntervalMs = 2_000;
 const SlowPollIntervalMs = 15_000;
@@ -52,6 +58,14 @@ const AwaitingResultStatuses: ReadonlySet<CreatorWalletSanctionsScreeningStatus 
     CreatorWalletSanctionsScreeningStatus.ActionRequired,
   ]);
 
+// The legal name row shows these statuses rather than Try again, even when a refresh fails.
+const LoadFailureHiddenStatuses: ReadonlySet<CreatorWalletSanctionsScreeningStatus | undefined> =
+  new Set([
+    CreatorWalletSanctionsScreeningStatus.Clear,
+    CreatorWalletSanctionsScreeningStatus.Blocked,
+    CreatorWalletSanctionsScreeningStatus.InReview,
+  ]);
+
 const isStaleInquiryError = (error: unknown) =>
   error instanceof CreatorWalletsApiError &&
   typeof error.body === 'object' &&
@@ -73,6 +87,18 @@ export interface UseSanctionsScreeningFlowResult {
   phase: SanctionsScreeningFlowPhase;
   begin: () => void;
   retry: () => void;
+  /** Try again after a failure: re-reads the screening if it failed to load, otherwise opens Persona again. */
+  tryAgain: () => void;
+}
+
+export interface UseSanctionsScreeningFlowOptions {
+  /** Which flow screens the creator, for telemetry. */
+  entryPoint?: WalletPersonaEntryPoint;
+  /**
+   * Telemetry owned by the caller, so tries keep counting when the component using this flow remounts during the
+   * same visit. Defaults to telemetry scoped to this hook.
+   */
+  telemetry?: PersonaScreeningTelemetry;
 }
 
 /**
@@ -80,7 +106,12 @@ export interface UseSanctionsScreeningFlowResult {
  * session, show Persona, then poll until the backend reports a result. The backend is the source of truth throughout;
  * Persona's callbacks only move the UI between phases.
  */
-export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
+export function useSanctionsScreeningFlow({
+  entryPoint = 'basic_information',
+  telemetry: callerTelemetry,
+}: UseSanctionsScreeningFlowOptions = {}): UseSanctionsScreeningFlowResult {
+  const ownTelemetry = usePersonaScreeningTelemetry(entryPoint);
+  const telemetry = callerTelemetry ?? ownTelemetry;
   const [storedPhase, setStoredPhase] = useState<StoredPhase>('idle');
   const [session, setSession] = useState<SanctionsScreeningSession | null>(null);
   const { mutateAsync: startScreening } = useStartSanctionsScreening();
@@ -106,6 +137,10 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
   });
   const { refetch } = query;
   const screening = query.data?.sanctionsScreening;
+  const screeningStatus = screening?.status;
+  useEffect(() => {
+    telemetry.screeningStatusChanged(screeningStatus);
+  }, [screeningStatus, telemetry]);
 
   let phase: SanctionsScreeningFlowPhase = storedPhase;
   if (storedPhase === 'starting' && isLaunching) {
@@ -113,6 +148,16 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
   } else if (storedPhase === 'submitted' && !AwaitingResultStatuses.has(screening?.status)) {
     phase = 'idle';
   }
+  const isLoadFailureShown =
+    query.isError && phase !== 'submitted' && !LoadFailureHiddenStatuses.has(screening?.status);
+  const { error: queryError, errorUpdateCount, isError: isQueryError, isSuccess } = query;
+  useEffect(() => {
+    if (isLoadFailureShown) {
+      telemetry.screeningLoadFailed(queryError, errorUpdateCount);
+    } else if (isSuccess) {
+      telemetry.screeningLoaded();
+    }
+  }, [errorUpdateCount, isLoadFailureShown, isSuccess, queryError, telemetry]);
   const isPollingPhase = phase === 'starting' || phase === 'launching' || phase === 'submitted';
   useEffect(() => {
     isPollingPhaseRef.current = isPollingPhase;
@@ -132,12 +177,14 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
     const isCurrent = () => generation === flowGenerationRef.current;
     try {
       let nextSession: SanctionsScreeningSession | null = null;
+      let launchError: unknown;
       try {
         nextSession = await initializeEmbedding();
       } catch (error) {
         if (!isStaleInquiryError(error)) {
           console.error('Failed to open sanctions screening', error);
           if (isCurrent()) {
+            telemetry.openFailed('initialize_embedding', getPersonaFailureReason(error));
             moveTo('error');
           }
           return;
@@ -149,11 +196,13 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
           return;
         }
         if (!data?.sanctionsScreening?.canLaunchProvider) {
+          telemetry.abandonTry();
           moveTo('idle');
           return;
         }
         nextSession = await initializeEmbedding().catch((retryError: unknown) => {
           console.error('Failed to open sanctions screening', retryError);
+          launchError = retryError;
           return null;
         });
       }
@@ -164,26 +213,30 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
         setSession(nextSession);
         setStoredPhase('open');
       } else {
+        telemetry.openFailed('initialize_embedding', getPersonaFailureReason(launchError));
         moveTo('error');
       }
     } finally {
       isLaunchingRef.current = false;
     }
-  }, [initializeEmbedding, moveTo, refetch]);
+  }, [initializeEmbedding, moveTo, refetch, telemetry]);
 
   const begin = useCallback(() => {
+    telemetry.startTry(screening?.canLaunchProvider ? 'initialize_embedding' : 'start_screening');
     moveTo('starting');
     pollingSinceRef.current = null;
     if (!screening?.canLaunchProvider) {
+      telemetry.screeningStarted();
       const generation = flowGenerationRef.current;
       startScreening().catch((error: unknown) => {
         console.error('Failed to start sanctions screening', error);
         if (generation === flowGenerationRef.current) {
+          telemetry.openFailed('start_screening', getPersonaFailureReason(error));
           moveTo('error');
         }
       });
     }
-  }, [moveTo, screening?.canLaunchProvider, startScreening]);
+  }, [moveTo, screening?.canLaunchProvider, startScreening, telemetry]);
 
   useEffect(
     () => () => {
@@ -194,20 +247,28 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
 
   useEffect(() => {
     if (storedPhase === 'starting' && screening?.canLaunchProvider) {
+      telemetry.reachedStage('initialize_embedding');
       void launch();
     }
-  }, [launch, storedPhase, screening?.canLaunchProvider]);
+  }, [launch, storedPhase, screening?.canLaunchProvider, telemetry]);
 
   useEffect(() => {
     if (storedPhase !== 'starting' && storedPhase !== 'submitted') {
       return undefined;
     }
     const timeout = setTimeout(
-      () => moveTo(storedPhase === 'starting' ? 'error' : 'idle'),
+      () => {
+        if (storedPhase === 'starting') {
+          telemetry.timedOut();
+          moveTo('error');
+        } else {
+          moveTo('idle');
+        }
+      },
       storedPhase === 'starting' ? StartTimeoutMs : SubmittedPollTimeoutMs,
     );
     return () => clearTimeout(timeout);
-  }, [moveTo, storedPhase]);
+  }, [moveTo, storedPhase, telemetry]);
 
   const closeSession = useCallback(
     (nextPhase: StoredPhase) => {
@@ -219,15 +280,35 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
   );
 
   usePersonaInquiry(session, {
-    onComplete: () => closeSession('submitted'),
-    onCancel: () => closeSession('idle'),
-    onError: () => closeSession('error'),
+    onReady: telemetry.opened,
+    onComplete: () => {
+      telemetry.completed();
+      closeSession('submitted');
+    },
+    onCancel: () => {
+      telemetry.cancelled();
+      closeSession('idle');
+    },
+    onError: (failure) => {
+      telemetry.personaFailed(failure);
+      closeSession('error');
+    },
   });
 
   const retry = useCallback(() => {
     moveTo('idle');
     void refetch();
   }, [moveTo, refetch]);
+
+  const tryAgain = useCallback(() => {
+    telemetry.retryClicked();
+    if (isQueryError) {
+      telemetry.startTry('screening_load');
+      retry();
+    } else {
+      begin();
+    }
+  }, [begin, isQueryError, retry, telemetry]);
 
   return {
     screening,
@@ -236,5 +317,6 @@ export function useSanctionsScreeningFlow(): UseSanctionsScreeningFlowResult {
     phase,
     begin,
     retry,
+    tryAgain,
   };
 }

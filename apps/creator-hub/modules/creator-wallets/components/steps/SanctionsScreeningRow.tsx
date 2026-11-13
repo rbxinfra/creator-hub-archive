@@ -3,6 +3,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import type { PersonaScreeningTelemetry } from '../../hooks/usePersonaScreeningTelemetry';
 import {
   type SanctionsScreeningFlowPhase,
   useSanctionsScreeningFlow,
@@ -15,6 +16,8 @@ interface SanctionsScreeningRowProps {
   statusLabels: Record<ListItemVerifyStatus, string>;
   /** Screening starts only once the creator is 18 or older with a verified email. */
   isActionDisabled: boolean;
+  /** Owned by the step, so tries keep counting when the row remounts after the step reloads. */
+  telemetry: PersonaScreeningTelemetry;
 }
 
 type RowState =
@@ -63,9 +66,13 @@ const getRowState = (
  * The legal name row of Roblox Wallet setup, backed by Persona sanctions screening. The creator enters their legal
  * name in Persona; the row is complete once Financial Platform reports the screening as clear.
  */
-const SanctionsScreeningRow = ({ statusLabels, isActionDisabled }: SanctionsScreeningRowProps) => {
+const SanctionsScreeningRow = ({
+  statusLabels,
+  isActionDisabled,
+  telemetry,
+}: SanctionsScreeningRowProps) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const flow = useSanctionsScreeningFlow();
+  const flow = useSanctionsScreeningFlow({ entryPoint: 'basic_information', telemetry });
   const copy = useMemo(
     () => ({
       title: tPendingTranslation(
@@ -159,7 +166,7 @@ const SanctionsScreeningRow = ({ statusLabels, isActionDisabled }: SanctionsScre
           statusLabel={statusLabels.incomplete}
           actionLabel={copy.tryAgain}
           isActionEmphasized
-          onAction={flow.isError ? flow.retry : flow.begin}
+          onAction={flow.tryAgain}
           isActionDisabled={isActionDisabled}
           hasDivider={false}
         />

@@ -3,10 +3,21 @@ import type { SanctionsScreeningSession } from '@rbx/creator-wallets/core';
 import { useLocalization } from '@rbx/intl';
 import { useThemeMode } from '@rbx/settings';
 
+/**
+ * - `load`: the Persona SDK could not be loaded or set up.
+ * - `inquiry`: Persona reported an error through `onError`.
+ */
+export interface PersonaInquiryFailure {
+  source: 'load' | 'inquiry';
+  error: unknown;
+}
+
 export interface PersonaInquiryHandlers {
+  /** Persona is ready and about to open. */
+  onReady?: () => void;
   onComplete: () => void;
   onCancel: () => void;
-  onError: () => void;
+  onError: (failure: PersonaInquiryFailure) => void;
 }
 
 /**
@@ -16,8 +27,9 @@ export interface PersonaInquiryHandlers {
  */
 export function usePersonaInquiry(
   session: SanctionsScreeningSession | null,
-  { onComplete, onCancel, onError }: PersonaInquiryHandlers,
+  { onReady, onComplete, onCancel, onError }: PersonaInquiryHandlers,
 ) {
+  const handleReady = useEffectEvent(() => onReady?.());
   const handleComplete = useEffectEvent(onComplete);
   const handleCancel = useEffectEvent(onCancel);
   const handleError = useEffectEvent(onError);
@@ -48,16 +60,19 @@ export function usePersonaInquiry(
           inquiryId,
           sessionToken,
           ...getAppearance(),
-          onReady: () => personaClient.open(),
+          onReady: () => {
+            handleReady();
+            personaClient.open();
+          },
           onComplete: () => handleComplete(),
           onCancel: () => handleCancel(),
-          onError: () => handleError(),
+          onError: (error) => handleError({ source: 'inquiry', error }),
         });
         client = personaClient;
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!isDisposed) {
-          handleError();
+          handleError({ source: 'load', error });
         }
       });
 
