@@ -39,13 +39,16 @@ const ENABLED_ELEMENTS = ['payouts'] as const;
  * pinned with `disabled` plus `BENEFICIARY_FORM_DEFAULT_VALUES`. The blacklist
  * stays for when Airwallex honours it. Paper check is a `LOCAL` clearing
  * system, which the form does filter by blacklist.
+ *
+ * Standard ACH is hidden on purpose so US payouts go through Next Day ACH.
+ * The blacklist matches exact values (SPA v0.219.0), so `NEXT_DAY_ACH` stays.
  * @see https://www.airwallex.com/docs/js/payouts/beneficiary-form-element/#createElement.beneficiaryForm.parameters.options.customizations.fields
  */
 const BENEFICIARY_FORM_FIELDS = {
   transfer_methods: { disabled: true, blacklist: ['SWIFT'] },
   'beneficiary.bank_details.bank_country_code': { whitelist: ['US'] },
   'beneficiary.bank_details.account_currency': { whitelist: ['USD'] },
-  'beneficiary.bank_details.local_clearing_system': { blacklist: ['PAPER_CHECK'] },
+  'beneficiary.bank_details.local_clearing_system': { blacklist: ['PAPER_CHECK', 'ACH'] },
 } satisfies Payouts.BeneficiaryFormCustomizationsFields;
 const BENEFICIARY_FORM_DEFAULT_VALUES = {
   transfer_methods: ['LOCAL'],
