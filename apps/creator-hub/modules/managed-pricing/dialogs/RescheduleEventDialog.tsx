@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
+  Alert,
   Button,
   Dialog,
   DialogBody,
@@ -7,7 +8,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from '@rbx/foundation-ui';
-import { useTranslation, withTranslation } from '@rbx/intl';
+import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { DateTimePickerSinglePopoverInput } from '@modules/monetization-shared/date-picker-input/DateTimePickerSinglePopoverInput';
 import { openDialog } from '@modules/monetization-shared/dialog/actions';
@@ -15,6 +16,8 @@ import { toast } from '@modules/monetization-shared/snackbar/actions';
 import { useGetManagedPricingMetadata } from '../queries/useGetManagedPricingMetadata';
 import { useRescheduleManagedPricingEvent } from '../queries/useRescheduleManagedPricingEvent';
 import {
+  FREEZE_DATE_FORMAT_OPTIONS,
+  getFreezesInRescheduleWindow,
   getSelectableDateRanges,
   MAX_RESCHEDULE_WEEKS,
   MS_PER_DAY,
@@ -52,6 +55,7 @@ function getRescheduledStartTime(selectedDate: Date): Date {
 
 function RescheduleEventDialog({ universeId, eventId, eventStartTime, open, onOpenChange }: Props) {
   const { translate } = useTranslation();
+  const { locale } = useLocalization();
   const [date, setDate] = useState<Date | null>(null);
 
   const { mutateAsync: rescheduleEvent, isPending: isRescheduling } =
@@ -68,6 +72,21 @@ function RescheduleEventDialog({ universeId, eventId, eventStartTime, open, onOp
       freezeRanges: metadata?.disabledDateRanges ?? [],
     });
   }, [isMetadataLoading, eventStartTime, metadata]);
+
+  const freezeAlertMessage = useMemo(() => {
+    const [freeze] = getFreezesInRescheduleWindow({
+      eventStartTime,
+      freezeRanges: metadata?.disabledDateRanges ?? [],
+    });
+    if (!freeze) {
+      return null;
+    }
+    const formatter = new Intl.DateTimeFormat(locale ?? undefined, FREEZE_DATE_FORMAT_OPTIONS);
+    return translate('Description.PriceTestsUnavailableDates', {
+      startDate: formatter.format(freeze.startDate),
+      endDate: formatter.format(freeze.endDate),
+    });
+  }, [eventStartTime, metadata, locale, translate]);
 
   const handleClose = useCallback(() => {
     onOpenChange(false);
@@ -113,6 +132,16 @@ function RescheduleEventDialog({ universeId, eventId, eventStartTime, open, onOp
             {/* Note: only one event type for now */}
             {translate('Heading.ReschedulePriceTest')}
           </DialogTitle>
+
+          {freezeAlertMessage && (
+            <Alert
+              variant='Feedback'
+              severity='Info'
+              hasCloseAffordance={false}
+              className='margin-bottom-small'>
+              {freezeAlertMessage}
+            </Alert>
+          )}
 
           <DateTimePickerSinglePopoverInput
             value={date}

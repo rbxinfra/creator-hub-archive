@@ -1,5 +1,6 @@
 import { useFlag } from '@rbx/flags';
 import {
+  isManagedPricingHolidayFreezeAlertEnabled,
   isProductArchiveEnabled,
   mockHardCodedPrices,
   mockManagedPricingEvents,
@@ -8,6 +9,7 @@ import {
 } from '@generated/flags/monetization';
 
 const monetizationFlags = {
+  isManagedPricingHolidayFreezeAlertEnabled,
   isProductArchiveEnabled,
   mockHardCodedPrices,
   mockManagedPricingEvents,

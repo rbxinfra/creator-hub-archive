@@ -10,45 +10,98 @@ import type { TDateRange } from '@rbx/foundation-ui';
 export const MS_PER_MINUTE = 60 * 1000;
 export const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
 
-/** Reschedules are allowed up to this many weeks past the anchor date. */
+/** Display format for freeze dates in alerts, e.g. "Dec 19". */
+export const FREEZE_DATE_FORMAT_OPTIONS = {
+  month: 'short',
+  day: 'numeric',
+} as const satisfies Intl.DateTimeFormatOptions;
+
+/** Reschedules are allowed up to this many weeks past the anchor date, or past a freeze inside the window. */
 export const MAX_RESCHEDULE_WEEKS = 4;
 const DAYS_PER_WEEK = 7;
+const RESCHEDULE_WINDOW_DAYS = MAX_RESCHEDULE_WEEKS * DAYS_PER_WEEK;
 
 /** Hard ceiling: never allow a reschedule more than this many days out, regardless of the event window. */
 const LAST_POSSIBLE_DATE_OFFSET_DAYS = 180;
 
-/** Returns a new Date offset from `date` by `days` calendar days. */
+type RescheduleWindowParams = {
+  eventStartTime: Date | null;
+  freezeRanges: readonly DateRange[];
+};
+
+/** A freeze snapped to local days: `[from, until)` = [first greyed local day, first allowed local day). */
+type FrozenDays = { from: Date; until: Date };
+
+/** Returns a new Date offset from `date` by `days` calendar days, keeping the local time-of-day across DST. */
 export function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * MS_PER_DAY);
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
 }
 
 /**
- * The selectable reschedule windows: the base window (`today → min(eventStart + 4 weeks, today + 180
- * days)`, anchored on the viewer's local "today") with the freeze (blackout) dates removed. Returns the
- * allowed sub-windows, or `[]` when every day in the base window is frozen.
+ * The reschedule window before freezes are removed: `today → eventStart + 4 weeks` (or `today + 4 weeks` once
+ * the event has started), pushed out to 4 weeks past the end of any freeze that falls inside it, and capped
+ * at `today + 180 days`.
  */
-export function getSelectableDateRanges(params: {
-  eventStartTime: Date | null;
-  freezeRanges: readonly DateRange[];
-}): TDateRange[] {
+function getRescheduleWindow({ eventStartTime, freezeRanges }: RescheduleWindowParams): TDateRange {
   const now = new Date();
-
-  // Hard ceiling: never allow a reschedule more than 180 days out.
   const absoluteMaxDate = addDays(now, LAST_POSSIBLE_DATE_OFFSET_DAYS);
 
-  // 4 weeks past the event start, or 4 weeks from today when the event has
-  // already started (active event) or has no start time yet.
-  const windowAnchor =
-    params.eventStartTime && params.eventStartTime > now ? params.eventStartTime : now;
-  const eventWindowMaxDate = addDays(windowAnchor, MAX_RESCHEDULE_WEEKS * DAYS_PER_WEEK);
+  const windowAnchor = eventStartTime && eventStartTime > now ? eventStartTime : now;
+  let windowEnd = addDays(windowAnchor, RESCHEDULE_WINDOW_DAYS);
 
-  const baseWindow: TDateRange = {
+  // Freezes are sorted, so each extension can pull the next freeze into the window.
+  for (const { from, until } of toFrozenDays(freezeRanges)) {
+    if (from.getTime() > windowEnd.getTime()) {
+      break;
+    }
+    const extendedEnd = addDays(until, RESCHEDULE_WINDOW_DAYS);
+    if (extendedEnd.getTime() > windowEnd.getTime()) {
+      windowEnd = extendedEnd;
+    }
+  }
+
+  return {
     startDate: now,
-    // Take the earlier of the two so the absolute cap always wins.
-    endDate: absoluteMaxDate < eventWindowMaxDate ? absoluteMaxDate : eventWindowMaxDate,
+    endDate: absoluteMaxDate < windowEnd ? absoluteMaxDate : windowEnd,
   };
+}
 
-  return subtractFreezeDates(baseWindow, params.freezeRanges);
+/**
+ * The selectable reschedule windows: the reschedule window (see `getRescheduleWindow`), anchored on the
+ * viewer's local "today", with the freeze (blackout) dates removed. Returns the allowed sub-windows, or `[]`
+ * when every day in the window is frozen.
+ */
+export function getSelectableDateRanges(params: RescheduleWindowParams): TDateRange[] {
+  return subtractFreezeDates(getRescheduleWindow(params), params.freezeRanges);
+}
+
+/** The freezes that grey out at least one day of the reschedule window, as inclusive local-day ranges. */
+export function getFreezesInRescheduleWindow(params: RescheduleWindowParams): TDateRange[] {
+  const window = getRescheduleWindow(params);
+  const windowStart = floorToLocalDay(window.startDate);
+  const windowEnd = floorToLocalDay(window.endDate);
+
+  return toFrozenDays(params.freezeRanges)
+    .filter(
+      ({ from, until }) =>
+        until.getTime() > windowStart.getTime() && from.getTime() <= windowEnd.getTime(),
+    )
+    .map(toInclusiveRange);
+}
+
+/** The freezes that haven't ended yet (including one in progress), as inclusive local-day ranges. */
+export function getUpcomingFreezes(freezeRanges: readonly DateRange[]): TDateRange[] {
+  const today = floorToLocalDay(new Date());
+  return toFrozenDays(freezeRanges)
+    .filter(({ until }) => until.getTime() > today.getTime())
+    .map(toInclusiveRange);
+}
+
+/** `endDate` becomes the last greyed day, so displayed dates match what the picker shows. */
+function toInclusiveRange({ from, until }: FrozenDays): TDateRange {
+  return { startDate: from, endDate: addDays(until, -1) };
 }
 
 /** Local-midnight Date for the given calendar day. */
@@ -68,40 +121,34 @@ function ceilToLocalDay(date: Date): Date {
 }
 
 /**
- * Removes the freeze dates from `window`, returning the allowed sub-windows (or `[]` if all frozen).
  * Each freeze is greyed on every LOCAL day it overlaps: `from` snaps its start down to local midnight,
  * `until` snaps its end up — so partially-covered boundary days are greyed and selectable days stay clear.
+ * The backend returns freezes sorted.
  */
+function toFrozenDays(freezeRanges: readonly DateRange[]): FrozenDays[] {
+  return freezeRanges.map((range) => ({
+    from: floorToLocalDay(range.startDate),
+    until: ceilToLocalDay(range.endDate),
+  }));
+}
+
+/** Removes the freeze dates from `window`, returning the allowed sub-windows (or `[]` if all frozen). */
 export function subtractFreezeDates(
   window: TDateRange,
   freezeRanges: readonly DateRange[],
 ): TDateRange[] {
-  const windowStart = localMidnight(
-    window.startDate.getFullYear(),
-    window.startDate.getMonth(),
-    window.startDate.getDate(),
-  );
-  const windowEnd = localMidnight(
-    window.endDate.getFullYear(),
-    window.endDate.getMonth(),
-    window.endDate.getDate(),
-  );
-
-  // Each freeze → [first greyed local day, first allowed local day); backend returns them sorted.
-  const frozen = freezeRanges.map((range) => ({
-    from: floorToLocalDay(range.startDate),
-    until: ceilToLocalDay(range.endDate),
-  }));
+  const windowStart = floorToLocalDay(window.startDate);
+  const windowEnd = floorToLocalDay(window.endDate);
 
   const allowedRanges: TDateRange[] = [];
   let cursor = windowStart;
 
-  for (const { from, until } of frozen) {
+  for (const { from, until } of toFrozenDays(freezeRanges)) {
     if (until.getTime() <= cursor.getTime()) {
       continue; // freeze already behind the cursor
     }
-    if (from.getTime() >= windowEnd.getTime()) {
-      break; // freeze at or past the window end
+    if (from.getTime() > windowEnd.getTime()) {
+      break; // freeze past the window end
     }
     if (from.getTime() > cursor.getTime()) {
       allowedRanges.push({ startDate: cursor, endDate: addDays(from, -1) });
@@ -109,7 +156,7 @@ export function subtractFreezeDates(
     cursor = until;
   }
 
-  if (cursor.getTime() < windowEnd.getTime()) {
+  if (cursor.getTime() <= windowEnd.getTime()) {
     allowedRanges.push({ startDate: cursor, endDate: windowEnd });
   }
 

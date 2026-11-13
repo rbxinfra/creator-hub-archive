@@ -1323,6 +1323,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: monetizationFlags.isManagedPricingHolidayFreezeAlertEnabled,
+      metadata: {
+        namespace: 'monetization',
+        name: 'isManagedPricingHolidayFreezeAlertEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: monetizationFlags.mockShopItemsExternalEligibility,
       metadata: {
         namespace: 'monetization',
