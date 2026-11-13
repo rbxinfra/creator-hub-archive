@@ -283,6 +283,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.isCreatorAcceptLicenseOfferEnabled,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'isCreatorAcceptLicenseOfferEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentPublishingFlags.isPromotionalTextEnabled,
       metadata: {
         namespace: 'content-publishing',

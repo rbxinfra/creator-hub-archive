@@ -1,4 +1,4 @@
-import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import { getProductionCreatorHubUrl, resolveUrl } from '@rbx/env-utils';
 import getContentStandardsBucketDomain from './utils/getContentStandardsBucketDomain';
 
 export const AGREEMENT_MANAGER_CREATOR_REQUESTS_HREF =
@@ -86,3 +86,8 @@ const CREATOR_HUB_DOCS_BASE_URL =
     : `https://create.${process.env.targetEnvironment}.robloxlabs.com`;
 
 export const MARKETPLACE_FEES_AND_COMMISSIONS_HREF = `${CREATOR_HUB_DOCS_BASE_URL}/docs/marketplace/marketplace-fees-and-commissions`;
+export const ROBLOX_TERMS_OF_USE_HREF = resolveUrl(
+  'robloxTermsOfUseUrl',
+  process.env.targetEnvironment,
+  process.env.buildTarget,
+);

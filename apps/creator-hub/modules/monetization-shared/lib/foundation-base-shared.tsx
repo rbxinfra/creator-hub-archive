@@ -219,10 +219,36 @@ export const MENU_ITEM_RADIUS_CLASS_BY_SIZE: Record<TDropdownSize, TTailwindRadi
 };
 
 export const CHECK_ICON_SIZE_CLASS_BY_SIZE: Record<TDropdownSize, string> = {
-  XSmall: 'size-[var(--icon-size-xsmall)]',
+  XSmall: 'size-[var(--icon-size-small)]',
   Small: 'size-[var(--icon-size-small)]',
   Medium: 'size-[var(--icon-size-medium)]',
   Large: 'size-[var(--icon-size-large)]',
+};
+
+/** Same check column as Foundation Menu, so the mark sits left of the title. */
+export const CHECK_SLOT_WIDTH_CLASS_BY_SIZE: Record<TDropdownSize, string> = {
+  XSmall: 'width-500',
+  Small: 'width-600',
+  Medium: 'width-700',
+  Large: 'width-800',
+};
+
+export const CHECK_SLOT_HEIGHT_CLASS_BY_SIZE: Record<TDropdownSize, string> = {
+  XSmall: 'height-400',
+  Small: 'height-400',
+  Medium: 'height-500',
+  Large: 'height-600',
+};
+
+/**
+ * Matches Foundation `MenuSeparator` outset. Listboxes cannot host a Foundation
+ * `Menu` just to supply that context, because that menu renders `role="menu"`.
+ */
+export const SEPARATOR_OUTSET_CLASS_BY_SIZE: Record<TDropdownSize, string> = {
+  XSmall: '[margin-inline:calc(var(--padding-xsmall)*-1)] [margin-block:var(--padding-xsmall)]',
+  Small: '[margin-inline:calc(var(--padding-small)*-1)] [margin-block:var(--padding-small)]',
+  Medium: '[margin-inline:calc(var(--padding-small)*-1)] [margin-block:var(--padding-small)]',
+  Large: '[margin-inline:calc(var(--padding-small)*-1)] [margin-block:var(--padding-small)]',
 };
 
 // ---------------------------------------------------------------------------

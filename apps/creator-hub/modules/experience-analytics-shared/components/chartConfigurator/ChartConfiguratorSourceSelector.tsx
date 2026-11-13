@@ -112,8 +112,7 @@ const ChartConfiguratorSourceSelector: FC<ChartConfiguratorSourceSelectorProps> 
       placeholder={placeholderOverride ?? selectSourcePlaceholder}
       selectedLabel={selectedOption?.label ?? ''}
       hasResults={sourceOptions.length > 0}
-      isRequired={isRequired}
-      renderListboxInPortal>
+      isRequired={isRequired}>
       {({ searchText, close }) => {
         const filtered = searchText
           ? sourceOptions.filter((o) => o.label.toLowerCase().includes(searchText.toLowerCase()))

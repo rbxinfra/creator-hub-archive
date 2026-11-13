@@ -57,10 +57,13 @@ let globalId = 0;
 
 export const useId = (prefix = ':r'): string => {
   const idRef = useRef<string>(undefined);
+  // oxlint-disable-next-line react/refs -- lazy ref init keeps one id per component instance
   if (!idRef.current) {
+    // oxlint-disable-next-line react/globals -- the module counter is the id source; replacing it would change generated ids
     globalId += 1;
     idRef.current = `${prefix}${globalId}`;
   }
+  // oxlint-disable-next-line react/refs -- lazy ref init keeps one id per component instance
   return idRef.current;
 };
 
@@ -270,10 +273,25 @@ export const MENU_ITEM_RADIUS_CLASS_BY_SIZE: Record<TDropdownSize, TTailwindRadi
 };
 
 export const CHECK_ICON_SIZE_CLASS_BY_SIZE: Record<TDropdownSize, string> = {
-  XSmall: 'size-[var(--icon-size-xsmall)]',
+  XSmall: 'size-[var(--icon-size-small)]',
   Small: 'size-[var(--icon-size-small)]',
   Medium: 'size-[var(--icon-size-medium)]',
   Large: 'size-[var(--icon-size-large)]',
+};
+
+/** Same check column as Foundation Menu, so the mark sits left of the title. */
+export const CHECK_SLOT_WIDTH_CLASS_BY_SIZE: Record<TDropdownSize, string> = {
+  XSmall: 'width-500',
+  Small: 'width-600',
+  Medium: 'width-700',
+  Large: 'width-800',
+};
+
+export const CHECK_SLOT_HEIGHT_CLASS_BY_SIZE: Record<TDropdownSize, string> = {
+  XSmall: 'height-400',
+  Small: 'height-400',
+  Medium: 'height-500',
+  Large: 'height-600',
 };
 
 // ---------------------------------------------------------------------------

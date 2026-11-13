@@ -5672,6 +5672,9 @@
 .\[letter-spacing\:0\.08333em\] {
   letter-spacing: 0.08333em;
 }
+.\[letter-spacing\:inherit\] {
+  letter-spacing: inherit;
+}
 .\[line-height\:100\%\] {
   line-height: 100%;
 }

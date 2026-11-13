@@ -1,7 +1,10 @@
 import type { FC, ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CHECK_SLOT_HEIGHT_CLASS_BY_SIZE,
+  CHECK_SLOT_WIDTH_CLASS_BY_SIZE,
   clsx,
+  DropdownContext,
   interactable,
   MENU_ITEM_GAP_X_CLASS_BY_SIZE,
   MENU_ITEM_PADDING_Y_CLASS_BY_SIZE,
@@ -331,13 +334,16 @@ const ExploreModeAlertsCascadingMenuRow: FC<ExploreModeAlertsCascadingMenuRowPro
     [onOpenSubmenu],
   );
 
+  const dropdownContext = useContext(DropdownContext);
+  const showCheckColumn = (dropdownContext?.selectedValues?.length ?? 0) > 0;
+
   const itemClassName = clsx(
     interactable,
     'flex items-center content-default text-truncate-split focus-visible:hover:outline-none cursor-pointer stroke-none bg-none text-align-x-left width-full',
     TEXT_CLASS_BY_SIZE.Medium,
-    MENU_PADDING_X_CLASS_BY_SIZE.Medium,
+    showCheckColumn ? 'padding-left-none' : MENU_PADDING_X_CLASS_BY_SIZE.Medium,
+    showCheckColumn && 'padding-right-medium',
     MENU_ITEM_PADDING_Y_CLASS_BY_SIZE.Medium,
-    MENU_ITEM_GAP_X_CLASS_BY_SIZE.Medium,
     MENU_ITEM_RADIUS_CLASS_BY_SIZE.Medium,
   );
 
@@ -363,11 +369,27 @@ const ExploreModeAlertsCascadingMenuRow: FC<ExploreModeAlertsCascadingMenuRowPro
         onMouseEnter={onOpenSubmenu}
         onFocus={onOpenSubmenu}>
         <StateLayer />
-        <span className='grow-1 text-no-wrap text-truncate-split content-emphasis'>{title}</span>
+        {showCheckColumn && (
+          <span
+            aria-hidden
+            className={clsx(
+              'flex items-center justify-center shrink-0',
+              CHECK_SLOT_WIDTH_CLASS_BY_SIZE.Medium,
+              CHECK_SLOT_HEIGHT_CLASS_BY_SIZE.Medium,
+            )}
+          />
+        )}
         <span
-          aria-hidden='true'
-          className='size-400 icon content-muted icon-regular-chevron-large-right'
-        />
+          className={clsx(
+            'flex grow-1 min-width-0 items-center',
+            MENU_ITEM_GAP_X_CLASS_BY_SIZE.Medium,
+          )}>
+          <span className='grow-1 text-no-wrap text-truncate-split content-emphasis'>{title}</span>
+          <span
+            aria-hidden='true'
+            className='size-400 icon content-muted icon-regular-chevron-large-right'
+          />
+        </span>
       </div>
     </div>
   );

@@ -2,14 +2,31 @@ import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { Divider, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import type { TTextInputSize } from '@rbx/foundation-ui';
-import ComboboxTypeahead, { ComboboxTypeaheadOption } from './ComboboxTypeahead';
+import ComboboxTypeahead, {
+  ComboboxTypeaheadCheckSpacer,
+  ComboboxTypeaheadOption,
+} from './ComboboxTypeahead';
 
 export type GroupedComboboxOption = {
   value: string;
+  /** Full label. Shown in the closed field and matched by search. */
   label: string;
   disabled?: boolean;
   /** Disabled reason. Shown on hover and exposed to assistive tech on the option. */
   tooltip?: string;
+  /**
+   * Second line in the menu. When `label` ends with ` (${detail})`, the menu
+   * title is the label with that suffix removed.
+   */
+  detail?: string;
+};
+
+const menuTitle = (option: GroupedComboboxOption): string => {
+  if (!option.detail) {
+    return option.label;
+  }
+  const suffix = ` (${option.detail})`;
+  return option.label.endsWith(suffix) ? option.label.slice(0, -suffix.length) : option.label;
 };
 
 export type GroupedComboboxGroup = {
@@ -34,7 +51,6 @@ export type GroupedComboboxSelectProps = {
   size?: TTextInputSize;
   /** Show the section header above each group. Defaults to true. */
   showGroupLabels?: boolean;
-  renderListboxInPortal?: boolean;
 };
 
 const filterGroups = (
@@ -60,8 +76,12 @@ const filterGroups = (
 
 /**
  * A searchable single-select combobox whose options are rendered in labeled
- * sections, matching the explore-mode metric dropdown: a sticky caption header
- * per group and a divider between groups. Built on {@link ComboboxTypeahead}.
+ * sections: a sticky caption per group and a divider between groups. Built on
+ * {@link ComboboxTypeahead}. The caption is sticky against the top edge of the
+ * menu and paints across the full row, so a row from the previous group cannot
+ * show above it. It uses the menu surface and, once a value is selected, reserves
+ * the same leading check column as {@link ComboboxTypeaheadOption} so the caption
+ * lines up with the option labels.
  *
  * Callers pass already-translated group headers and option labels.
  */
@@ -78,7 +98,6 @@ const GroupedComboboxSelect: FC<GroupedComboboxSelectProps> = ({
   error,
   size = 'Large',
   showGroupLabels = true,
-  renderListboxInPortal = true,
 }) => {
   const selectedLabel = useMemo(() => {
     if (value === null) {
@@ -115,37 +134,44 @@ const GroupedComboboxSelect: FC<GroupedComboboxSelectProps> = ({
       hasError={hasError}
       error={error}
       size={size}
-      renderListboxInPortal={renderListboxInPortal}>
+      listboxInset='flushTop'>
       {({ searchText, close }) => {
         const filtered = filterGroups(groups, searchText);
         return filtered.map((group, idx) => (
           <React.Fragment key={group.id}>
-            {showGroupLabels && idx > 0 && <Divider variant='Standard' />}
-            <div className='padding-y-small'>
+            {showGroupLabels && idx > 0 && (
+              <Divider variant='Standard' className='[margin-block:var(--padding-small)]' />
+            )}
+            <div>
               {showGroupLabels && (
                 <div
                   role='none'
-                  className='padding-x-medium padding-y-small text-caption-medium content-default bg-surface-100 sticky top-[0px] [z-index:1]'>
-                  {group.label}
+                  className='sticky top-[0px] [z-index:1] width-full bg-surface-200 padding-x-small padding-top-small padding-bottom-xsmall'>
+                  <div className='flex items-center padding-y-xsmall text-caption-medium content-default'>
+                    <ComboboxTypeaheadCheckSpacer />
+                    <span>{group.label}</span>
+                  </div>
                 </div>
               )}
               {group.options.map((option) => {
                 const optionNode = (
                   <ComboboxTypeaheadOption
-                    label={option.label}
+                    label={menuTitle(option)}
+                    detail={option.detail}
                     isSelected={value === option.value}
                     disabled={option.disabled}
                     description={option.disabled ? option.tooltip : undefined}
                     onClick={() => handleSelect(option.value, close)}
                   />
                 );
+                const optionRow = <div className='padding-x-small'>{optionNode}</div>;
                 if (!option.disabled || !option.tooltip) {
-                  return <React.Fragment key={option.value}>{optionNode}</React.Fragment>;
+                  return <React.Fragment key={option.value}>{optionRow}</React.Fragment>;
                 }
                 return (
                   <Tooltip key={option.value} title={option.tooltip} position='top-start'>
                     <TooltipTrigger asChild>
-                      <span className='block'>{optionNode}</span>
+                      <span className='block'>{optionRow}</span>
                     </TooltipTrigger>
                   </Tooltip>
                 );

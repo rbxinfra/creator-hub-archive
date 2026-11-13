@@ -1,11 +1,14 @@
 // oxlint-disable jsx-a11y/prefer-tag-over-role -- intended for combobox popup menus
-import { Children, isValidElement, useCallback, useContext, useEffect, useMemo } from 'react';
 import {
-  clsx,
-  Menu as FoundationMenu,
-  MenuSeparator as FoundationMenuSeparator,
-} from '@rbx/foundation-ui';
-import type { TMenuSeparatorProps as TFoundationMenuSeparatorProps } from '@rbx/foundation-ui';
+  Children,
+  createContext,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+} from 'react';
+import { clsx } from '@rbx/foundation-ui';
 import {
   interactable,
   StateLayer,
@@ -19,6 +22,7 @@ import {
   MENU_ITEM_GAP_X_CLASS_BY_SIZE,
   MENU_ITEM_GAP_Y_CLASS_BY_SIZE,
   MENU_ITEM_RADIUS_CLASS_BY_SIZE,
+  SEPARATOR_OUTSET_CLASS_BY_SIZE,
   TEXT_CLASS_BY_SIZE,
 } from '../lib/foundation-base-shared';
 import type { TDropdownSize } from '../lib/foundation-base-shared';
@@ -33,6 +37,8 @@ const MENU_ITEM_DISPLAY_NAME = 'FoundationBasedCombobox.MenuItem';
 const MENU_LABEL_DISPLAY_NAME = 'FoundationBasedCombobox.MenuLabel';
 const MENU_SECTION_DISPLAY_NAME = 'FoundationBasedCombobox.MenuSection';
 const MENU_DISPLAY_NAME = 'FoundationBasedCombobox.Menu';
+
+const MenuSizeContext = createContext<TDropdownSize>('Medium');
 
 // ---------------------------------------------------------------------------
 // Menu
@@ -114,17 +120,14 @@ export const Menu = ({ children, className, size: sizeProp }: TMenuProps) => {
         onKeyDown={dropdownContext?.onContentKeyDown}
         className={clsx(
           // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-menu and shadow-transient-high come from @rbx/foundation-ui/style, not Foundation Tailwind
-          'foundation-web-menu bg-surface-100 stroke-standard stroke-default shadow-transient-high',
+          'foundation-web-menu bg-surface-200 stroke-standard stroke-default shadow-transient-high',
           MENU_RADIUS_CLASS_BY_SIZE[size],
           className,
           // Intentionally forcing overrides on these
           'outline-none max-width-full [box-sizing:border-box]',
           dropdownContext?.triggerWidth ? 'width-full' : undefined,
         )}>
-        {/* Foundation MenuSeparator reads this menu. `contents` keeps the listbox as the only box. */}
-        <FoundationMenu size={size} className='[display:contents]'>
-          {menuChildren}
-        </FoundationMenu>
+        <MenuSizeContext.Provider value={size}>{menuChildren}</MenuSizeContext.Provider>
       </div>
     </ComboboxContext.Provider>
   );
@@ -155,9 +158,23 @@ MenuSection.displayName = MENU_SECTION_DISPLAY_NAME;
 // MenuSeparator
 // ---------------------------------------------------------------------------
 
-export type TMenuSeparatorProps = TFoundationMenuSeparatorProps;
+export type TMenuSeparatorProps = {
+  className?: string;
+};
 
-export const MenuSeparator = FoundationMenuSeparator;
+export const MenuSeparator = ({ className }: TMenuSeparatorProps) => {
+  const size = useContext(MenuSizeContext);
+  return (
+    <hr
+      className={clsx(
+        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-menu-separator comes from @rbx/foundation-ui/style
+        'foundation-web-menu-separator border-0',
+        SEPARATOR_OUTSET_CLASS_BY_SIZE[size],
+        className,
+      )}
+    />
+  );
+};
 
 // ---------------------------------------------------------------------------
 // MenuLabel

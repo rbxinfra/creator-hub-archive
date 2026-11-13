@@ -1,11 +1,6 @@
 // oxlint-disable jsx-a11y/prefer-tag-over-role -- intended for dropdown
-import { Children, isValidElement, useCallback, useContext, useEffect } from 'react';
-import {
-  clsx,
-  Menu as FoundationMenu,
-  MenuSeparator as FoundationMenuSeparator,
-} from '@rbx/foundation-ui';
-import type { TMenuSeparatorProps as TFoundationMenuSeparatorProps } from '@rbx/foundation-ui';
+import { Children, createContext, isValidElement, useCallback, useContext, useEffect } from 'react';
+import { clsx } from '@rbx/foundation-ui';
 import {
   interactable,
   StateLayer,
@@ -20,6 +15,9 @@ import {
   MENU_ITEM_GAP_Y_CLASS_BY_SIZE,
   MENU_ITEM_RADIUS_CLASS_BY_SIZE,
   CHECK_ICON_SIZE_CLASS_BY_SIZE,
+  CHECK_SLOT_HEIGHT_CLASS_BY_SIZE,
+  CHECK_SLOT_WIDTH_CLASS_BY_SIZE,
+  SEPARATOR_OUTSET_CLASS_BY_SIZE,
   TEXT_CLASS_BY_SIZE,
 } from '../lib/foundation-base-shared';
 import type { TDropdownSize } from '../lib/foundation-base-shared';
@@ -28,6 +26,17 @@ const MENU_ITEM_DISPLAY_NAME = 'FoundationBasedMultiSelect.MenuItem';
 const MENU_LABEL_DISPLAY_NAME = 'FoundationBasedMultiSelect.MenuLabel';
 const MENU_SECTION_DISPLAY_NAME = 'FoundationBasedMultiSelect.MenuSection';
 const MENU_DISPLAY_NAME = 'FoundationBasedMultiSelect.Menu';
+
+const TITLE_LINE_HEIGHT_CLASS = 'height-[1lh]';
+
+const MenuSizeContext = createContext<TDropdownSize>('Medium');
+
+const getCheckSlotClassName = (size: TDropdownSize, hasDescription: boolean) =>
+  clsx(
+    'flex items-center justify-center shrink-0',
+    CHECK_SLOT_WIDTH_CLASS_BY_SIZE[size],
+    hasDescription ? TITLE_LINE_HEIGHT_CLASS : CHECK_SLOT_HEIGHT_CLASS_BY_SIZE[size],
+  );
 
 // ---------------------------------------------------------------------------
 // Menu
@@ -83,7 +92,7 @@ export const Menu = ({ children, className, size: sizeProp }: TMenuProps) => {
       onKeyDown={dropdownContext?.onContentKeyDown}
       className={clsx(
         // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-menu and shadow-transient-high come from @rbx/foundation-ui/style, not Foundation Tailwind
-        'foundation-web-menu bg-surface-100 stroke-standard stroke-default shadow-transient-high',
+        'foundation-web-menu bg-surface-200 stroke-standard stroke-default shadow-transient-high',
         MENU_RADIUS_CLASS_BY_SIZE[size],
         className,
         // Intentionally forcing overrides on these
@@ -98,10 +107,7 @@ export const Menu = ({ children, className, size: sizeProp }: TMenuProps) => {
           'var(--size-0) var(--size-1200) var(--size-1400) -1.5px var(--alpha-color-shadow-subtle)',
         ].join(', '),
       }}>
-      {/* Foundation MenuSeparator reads this menu. `contents` keeps the listbox as the only box. */}
-      <FoundationMenu size={size} className='[display:contents]'>
-        {menuChildren}
-      </FoundationMenu>
+      <MenuSizeContext.Provider value={size}>{menuChildren}</MenuSizeContext.Provider>
     </div>
   );
 };
@@ -131,9 +137,23 @@ MenuSection.displayName = MENU_SECTION_DISPLAY_NAME;
 // MenuSeparator
 // ---------------------------------------------------------------------------
 
-export type TMenuSeparatorProps = TFoundationMenuSeparatorProps;
+export type TMenuSeparatorProps = {
+  className?: string;
+};
 
-export const MenuSeparator = FoundationMenuSeparator;
+export const MenuSeparator = ({ className }: TMenuSeparatorProps) => {
+  const size = useContext(MenuSizeContext);
+  return (
+    <hr
+      className={clsx(
+        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-menu-separator comes from @rbx/foundation-ui/style
+        'foundation-web-menu-separator border-0',
+        SEPARATOR_OUTSET_CLASS_BY_SIZE[size],
+        className,
+      )}
+    />
+  );
+};
 
 // ---------------------------------------------------------------------------
 // MenuLabel
@@ -158,31 +178,43 @@ export const MenuLabel = ({
 }: TMenuLabelProps) => {
   const dropdownContext = useContext(DropdownContext);
   const size = dropdownContext?.size ?? 'Medium';
+  const showCheckColumn = (dropdownContext?.selectedValues?.length ?? 0) > 0;
 
   const labelClassName = clsx(
-    'flex items-center content-default text-truncate-split text-align-x-left width-full',
+    'flex content-default text-truncate-split text-align-x-left width-full',
+    description ? 'items-start' : 'items-center',
     TEXT_CLASS_BY_SIZE[size],
-    MENU_PADDING_X_CLASS_BY_SIZE[size],
+    showCheckColumn ? 'padding-left-none' : MENU_PADDING_X_CLASS_BY_SIZE[size],
+    showCheckColumn && (size === 'Large' ? 'padding-right-large' : 'padding-right-medium'),
     MENU_ITEM_PADDING_Y_CLASS_BY_SIZE[size],
-    MENU_ITEM_GAP_X_CLASS_BY_SIZE[size],
     disabled && disabledOpacity,
     className,
   );
 
   return (
     <div role='none' className={labelClassName}>
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- leading is a caller-supplied accessory */}
-      {leading}
+      {showCheckColumn && (
+        <span aria-hidden className={getCheckSlotClassName(size, Boolean(description))} />
+      )}
       <div
         className={clsx(
-          'grow-1 text-truncate-split flex flex-col',
-          MENU_ITEM_GAP_Y_CLASS_BY_SIZE[size],
+          'flex grow-1 min-width-0',
+          description ? 'items-start' : 'items-center',
+          MENU_ITEM_GAP_X_CLASS_BY_SIZE[size],
         )}>
-        <span className='text-no-wrap text-truncate-split content-emphasis'>{title}</span>
-        {description && <div className='content-muted'>{description}</div>}
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- leading is a caller-supplied accessory */}
+        {leading}
+        <div
+          className={clsx(
+            'grow-1 text-truncate-split flex flex-col',
+            MENU_ITEM_GAP_Y_CLASS_BY_SIZE[size],
+          )}>
+          <span className='text-no-wrap text-truncate-split content-emphasis'>{title}</span>
+          {description && <div className='content-muted'>{description}</div>}
+        </div>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- trailing is a caller-supplied accessory */}
+        {trailing}
       </div>
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- trailing is a caller-supplied accessory */}
-      {trailing}
     </div>
   );
 };
@@ -219,6 +251,7 @@ export const MenuItem = ({
   const registerOption = dropdownContext?.registerOption;
   const setActiveOptionId = dropdownContext?.setActiveOptionId;
   const isSelected = dropdownContext?.selectedValues?.includes(value);
+  const showCheckColumn = (dropdownContext?.selectedValues?.length ?? 0) > 0;
   const optionId = useId(':multiselect-option');
   const isActive = dropdownContext?.activeOptionId === optionId;
 
@@ -244,26 +277,17 @@ export const MenuItem = ({
   const itemClassName = clsx(
     interactable,
     // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-menu-item comes from @rbx/foundation-ui/style, not Foundation Tailwind
-    'foundation-web-menu-item flex items-center content-default text-truncate-split focus-visible:hover:outline-none cursor-pointer stroke-none bg-none text-align-x-left width-full',
+    'foundation-web-menu-item flex content-default text-truncate-split focus-visible:hover:outline-none cursor-pointer stroke-none bg-none text-align-x-left width-full',
+    description ? 'items-start' : 'items-center',
     isActive && 'bg-shift-200',
     TEXT_CLASS_BY_SIZE[size],
-    MENU_PADDING_X_CLASS_BY_SIZE[size],
+    showCheckColumn ? 'padding-left-none' : MENU_PADDING_X_CLASS_BY_SIZE[size],
+    showCheckColumn && (size === 'Large' ? 'padding-right-large' : 'padding-right-medium'),
     MENU_ITEM_PADDING_Y_CLASS_BY_SIZE[size],
-    MENU_ITEM_GAP_X_CLASS_BY_SIZE[size],
     MENU_ITEM_RADIUS_CLASS_BY_SIZE[size],
     disabled && disabledOpacity,
     disabled && 'pointer-events-none',
     className,
-  );
-
-  const checkIcon = isSelected && (
-    <span
-      role='presentation'
-      className={clsx(
-        'grow-0 shrink-0 basis-auto icon icon-filled-check',
-        CHECK_ICON_SIZE_CLASS_BY_SIZE[size],
-      )}
-    />
   );
 
   return (
@@ -282,19 +306,38 @@ export const MenuItem = ({
       onMouseEnter={disabled ? undefined : () => setActiveOptionId?.(optionId)}
       onClick={disabled ? undefined : handleSelect}>
       {!disabled && <StateLayer />}
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- leading is a caller-supplied accessory */}
-      {leading}
+      {showCheckColumn && (
+        <span
+          aria-hidden
+          data-testid='multiselect-item-check'
+          className={getCheckSlotClassName(size, Boolean(description))}>
+          {isSelected && (
+            <span
+              role='presentation'
+              className={clsx('icon icon-regular-check', CHECK_ICON_SIZE_CLASS_BY_SIZE[size])}
+            />
+          )}
+        </span>
+      )}
       <div
         className={clsx(
-          'grow-1 text-truncate-split flex flex-col',
-          MENU_ITEM_GAP_Y_CLASS_BY_SIZE[size],
+          'flex grow-1 min-width-0',
+          description ? 'items-start' : 'items-center',
+          MENU_ITEM_GAP_X_CLASS_BY_SIZE[size],
         )}>
-        <span className='text-no-wrap text-truncate-split content-emphasis'>{title}</span>
-        {description && <div className='content-muted'>{description}</div>}
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- leading is a caller-supplied accessory */}
+        {leading}
+        <div
+          className={clsx(
+            'grow-1 text-truncate-split flex flex-col',
+            MENU_ITEM_GAP_Y_CLASS_BY_SIZE[size],
+          )}>
+          <span className='text-no-wrap text-truncate-split content-emphasis'>{title}</span>
+          {description && <div className='content-muted'>{description}</div>}
+        </div>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- trailing is a caller-supplied accessory */}
+        {trailing}
       </div>
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- trailing is a caller-supplied accessory */}
-      {trailing}
-      {checkIcon}
     </div>
   );
 };

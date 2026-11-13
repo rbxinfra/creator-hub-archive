@@ -2,9 +2,11 @@ import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import type { Theme } from '@mui/material/styles';
+import { useFlag } from '@rbx/flags';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Step, StepLabel, Stepper } from '@rbx/ui';
+import { isCreatorAcceptLicenseOfferEnabled } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -149,6 +151,9 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
   }, [listingId, router.query]);
   const { translate } = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { ready: isLicenseTermsFlagReady, value: isV2LicenseTermsEnabled } = useFlag(
+    isCreatorAcceptLicenseOfferEnabled,
+  );
   const applyAsStepLabel = tPendingTranslation(
     'Select license owner',
     'Stepper label and apply-as dropdown/heading',
@@ -408,16 +413,20 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
               onCancel={onClickCancel}
             />
           )}
-          {activeStepKey === 'ReviewTerms' && (
-            <ReviewTermsStep
-              license={license}
-              reviewTermsState={reviewTermsState}
-              setReviewTermsState={setReviewTermsState}
-              onNext={onNext}
-              onPrev={onPrev}
-              onCancel={onClickCancel}
-            />
-          )}
+          {activeStepKey === 'ReviewTerms' &&
+            (isLicenseTermsFlagReady ? (
+              <ReviewTermsStep
+                license={license}
+                reviewTermsState={reviewTermsState}
+                setReviewTermsState={setReviewTermsState}
+                useV2LicenseTerms={isV2LicenseTermsEnabled}
+                onNext={onNext}
+                onPrev={onPrev}
+                onCancel={onClickCancel}
+              />
+            ) : (
+              <PageLoading />
+            ))}
           {activeStepKey === 'SubmitApplication' && (
             <SubmitApplicationStep
               onPrev={onPrev}

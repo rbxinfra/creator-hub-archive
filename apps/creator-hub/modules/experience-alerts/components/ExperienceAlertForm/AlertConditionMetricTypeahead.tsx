@@ -3,6 +3,7 @@ import React, { useCallback, useMemo } from 'react';
 import { Divider } from '@rbx/foundation-ui';
 import type { TLabelTooltipConfig } from '@rbx/foundation-ui';
 import ComboboxTypeahead, {
+  ComboboxTypeaheadCheckSpacer,
   ComboboxTypeaheadOption,
 } from '@modules/charts-generic/components/ComboboxTypeahead';
 import {
@@ -82,25 +83,32 @@ const AlertConditionMetricTypeahead: FC<AlertConditionMetricTypeaheadProps> = ({
       hasResults={groups.length > 0}
       hasError={hasError}
       error={error}
-      onBlur={onBlur}>
+      onBlur={onBlur}
+      listboxInset='flushTop'>
       {({ searchText, close }) => {
         const filtered = filterGroups(groups, searchText);
         return filtered.map((group, idx) => (
           <React.Fragment key={group.groupKey.key}>
-            {idx > 0 && <Divider variant='Standard' />}
-            <div className='padding-y-small'>
+            {idx > 0 && (
+              <Divider variant='Standard' className='[margin-block:var(--padding-small)]' />
+            )}
+            <div>
               <div
                 role='none'
-                className='padding-x-medium padding-y-small text-caption-medium content-default bg-surface-100 sticky top-[0px] [z-index:1]'>
-                {group.groupLabel}
+                className='sticky top-[0px] [z-index:1] width-full bg-surface-200 padding-x-small padding-top-small padding-bottom-xsmall'>
+                <div className='flex items-center padding-y-xsmall text-caption-medium content-default'>
+                  <ComboboxTypeaheadCheckSpacer />
+                  <span>{group.groupLabel}</span>
+                </div>
               </div>
               {group.metrics.map(({ metric, label: metricLabel }) => (
-                <ComboboxTypeaheadOption
-                  key={metric}
-                  label={metricLabel}
-                  isSelected={value === metric}
-                  onClick={() => handleSelect(metric, close)}
-                />
+                <div key={metric} className='padding-x-small'>
+                  <ComboboxTypeaheadOption
+                    label={metricLabel}
+                    isSelected={value === metric}
+                    onClick={() => handleSelect(metric, close)}
+                  />
+                </div>
               ))}
             </div>
           </React.Fragment>

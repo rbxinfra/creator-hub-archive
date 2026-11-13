@@ -14,12 +14,6 @@ export type MultiComboboxTypeaheadProps<TOption extends string> = {
   size?: TTextInputSize;
   className?: string;
   error?: string;
-  /**
-   * Render the listbox in a `document.body` portal so it escapes scrolling or
-   * clipping ancestors (e.g. a Sheet body). Hosts inside a modal Dialog/Sheet
-   * must ignore outside-dismiss for `isComboboxTypeaheadListboxTarget` targets.
-   */
-  renderListboxInPortal?: boolean;
 };
 
 const MultiComboboxTypeahead = <TOption extends string>({
@@ -33,7 +27,6 @@ const MultiComboboxTypeahead = <TOption extends string>({
   size,
   className,
   error,
-  renderListboxInPortal,
 }: MultiComboboxTypeaheadProps<TOption>) => {
   const optionsWithLabels = useMemo(
     () => options.map((option) => ({ option, label: getOptionLabel(option) })),
@@ -71,8 +64,7 @@ const MultiComboboxTypeahead = <TOption extends string>({
       disabled={isLoading}
       size={size}
       className={className}
-      error={error}
-      renderListboxInPortal={renderListboxInPortal}>
+      error={error}>
       {({ searchText }) => {
         const query = searchText.trim().toLowerCase();
         const visible = query

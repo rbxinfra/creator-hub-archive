@@ -14,6 +14,19 @@ import useChartConfiguratorMetricOptionState from '../../chartConfigurator/useCh
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import { groupMetricsByCategory } from './utils/chartConfiguratorMetricGrouping';
 
+/** Pulls a trailing "(…)" off a metric name so the menu can show it as a description. */
+const splitTrailingParenthetical = (label: string): { title: string; detail?: string } => {
+  const match = /^(.*\S)\s+\(([^()]*)\)\s*$/.exec(label);
+  if (!match) {
+    return { title: label };
+  }
+  const detail = match[2].trim();
+  if (!match[1] || !detail) {
+    return { title: label };
+  }
+  return { title: match[1], detail };
+};
+
 type ChartConfiguratorMetricSelectorProps = {
   options: TChartConfiguratorMetrics[];
   value: TChartConfiguratorMetrics | null;
@@ -58,9 +71,11 @@ const ChartConfiguratorMetricSelector: FC<ChartConfiguratorMetricSelectorProps> 
         options: group.metrics.map(({ metric, label: metricLabel }) => {
           const optionState = optionStateByMetric.get(metric);
           const isDisabled = optionState?.disabled === true;
+          const { detail } = splitTrailingParenthetical(metricLabel);
           return {
             value: metric,
             label: metricLabel,
+            detail,
             disabled: isDisabled,
             tooltip:
               isDisabled && optionState?.disabledReason === 'performanceIneligible'

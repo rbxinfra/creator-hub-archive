@@ -289,7 +289,6 @@ const ChartConfiguratorCustomEventControls: FC<ChartConfiguratorCustomEventContr
         hasError={hasEventTypeError}
         disabled={isEventTypeResolving}
         isRequired
-        renderListboxInPortal
         // Only fires when Explore mode auto-defaulted the source to Custom
         // Events on the user's behalf (see `useExploreModeLastSourcePersistence`
         // and `useChartConfiguratorAutoFocusEventName`). In every other code path

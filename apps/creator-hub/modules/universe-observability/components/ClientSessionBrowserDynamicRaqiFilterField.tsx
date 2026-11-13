@@ -103,8 +103,6 @@ const ClientSessionBrowserDynamicRaqiFilterField: FC<
       getOptionLabel={formatOptionLiteral}
       isLoading={isLoading}
       error={isError ? loadErrorLabel : undefined}
-      // The drawer body scrolls, so an inline listbox would be clipped.
-      renderListboxInPortal
     />
   );
 };

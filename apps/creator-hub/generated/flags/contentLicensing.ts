@@ -47,3 +47,8 @@ export const isIphEarningsTotalAcrossLicenseTypesEnabled = defineFlag({
     name: 'isIphEarningsTotalAcrossLicenseTypesEnabled',
     defaultValue: false,
   });
+export const isCreatorAcceptLicenseOfferEnabled = defineFlag({
+    namespace: 'content-licensing',
+    name: 'isCreatorAcceptLicenseOfferEnabled',
+    defaultValue: false,
+  });
