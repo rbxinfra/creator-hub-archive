@@ -388,14 +388,25 @@ export const ingestAllRaqiV2Series = ({
     : getAnalyticsMetricDisplayConfig(getUIMetricFromAtomicMetricLike(spec.metric));
   const padMissingTimeSeriesValuesWithZero = metricDisplayConfig?.fillMissingDatapoints !== false;
 
-  const allSeries = responseValues.map((series) =>
-    buildSeriesInfo(
-      series,
+  const breakdownOrder = new Map<string, number>(
+    spec.breakdown?.map((dimension, index) => [dimension, index]),
+  );
+  const getBreakdownRank = ({ dimension }: RAQIV2BreakdownValue): number =>
+    breakdownOrder.get(dimension ?? '') ?? breakdownOrder.size;
+
+  const allSeries = responseValues.map((series) => {
+    // Cached responses can be shared by charts with a different display order.
+    // Put requested axes first; stable sorting keeps additional ACE axes in their supplied order.
+    const breakdownValue = (series.breakdownValue ?? []).toSorted(
+      (left, right) => getBreakdownRank(left) - getBreakdownRank(right),
+    );
+    return buildSeriesInfo(
+      { ...series, breakdownValue },
       interpolatedTimestamps,
       translationDependencies,
       padMissingTimeSeriesValuesWithZero,
-    ),
-  );
+    );
+  });
   const sortedSeries = sortRAQIV2SeriesByBreakdowns(allSeries, spec);
   const config = metricDisplayConfig;
   if (
