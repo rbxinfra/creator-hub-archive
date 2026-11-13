@@ -300,13 +300,10 @@ const CreatorStoreConfiguration: FunctionComponent<
       }
     }
 
-    // oxlint-disable-next-line react/set-state-in-effect -- not fixing lint because below comment shows this is here for a reason
+    // These requests need only the asset, so they start without waiting on the configuration
+    // requirements. The form stays behind its loading state until those requirements resolve too.
+    // oxlint-disable-next-line react/set-state-in-effect -- existing initializing flag resets when the asset or fetchers change
     setIsPageInitializing(true);
-    // This fixes a flicker caused by isRichMediaEnabledForUser changing to true
-    // It requires assetConfigurationRequirements to complete loading
-    if (isAssetConfigurationRequirementsLoading) {
-      return;
-    }
     void fetchData().then(() => {
       setIsPageInitializing(false);
     });
@@ -317,7 +314,6 @@ const CreatorStoreConfiguration: FunctionComponent<
     onDataFetchFailed,
     setIsPageInitializing,
     fetchAreSocialLinksEnabledForUser,
-    isAssetConfigurationRequirementsLoading,
     previewsEnabledForUser,
     fetchPreviewIds,
   ]);

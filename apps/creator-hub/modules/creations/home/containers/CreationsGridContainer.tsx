@@ -5,11 +5,9 @@ import type { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { AddIcon, Button, Grid, LaunchIcon } from '@rbx/ui';
 import { usePageSettled } from '@rbx/unified-logger/react';
-import { IXPLayers } from '@modules/clients/ixpExperiments';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { Asset, assetTypeToItemType, Item } from '@modules/miscellaneous/common';
-import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import type { IdToActiveUsers } from '../../collaborativeTools/utils/loadActiveUsers';
@@ -56,10 +54,6 @@ const CreationsGridContainer: FunctionComponent<
   const [fromUtc] = useState(() => new Date());
   const presenceRef = useRef<IdToActiveUsers>({} as IdToActiveUsers);
   const { trackerClient } = useEventTrackerProvider();
-  const {
-    params: { enableAudiencesReplacement },
-    isFetched: areExperimentParametersReady,
-  } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
 
   const { isCompatible, open, dialog } = useStudio();
 
@@ -77,7 +71,6 @@ const CreationsGridContainer: FunctionComponent<
       fromUtc,
       isOwnerViewEnabled: true,
       enableAccessAnnotationUpdate: true,
-      enableAudiencesReplacement: enableAudiencesReplacement ?? false,
     };
   }, [
     assetType,
@@ -89,7 +82,6 @@ const CreationsGridContainer: FunctionComponent<
     sort,
     sortOrder,
     fromUtc,
-    enableAudiencesReplacement,
   ]);
 
   const scoutPagingParameters = useMemo<ScoutPagingParameters>(
@@ -129,10 +121,7 @@ const CreationsGridContainer: FunctionComponent<
   // The impacted banner scout is deliberately excluded: it can page through up to 8 searches, its
   // common "none" result is the slowest, and the banner it gates is rare and often hidden.
   usePageSettled(
-    isTelemetryReady &&
-      scoutEnabled &&
-      areExperimentParametersReady &&
-      loadResult?.parameters === pagingParameters
+    isTelemetryReady && scoutEnabled && loadResult?.parameters === pagingParameters
       ? loadResult.state
       : undefined,
   );

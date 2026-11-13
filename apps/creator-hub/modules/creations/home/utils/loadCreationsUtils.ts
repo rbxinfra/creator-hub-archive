@@ -93,9 +93,7 @@ async function loadCreationsForUniverses(
       creatorType: creationsParameters.creatorType,
       isActive: universe.privacyType?.toLowerCase() === 'public',
       isFriendsOnly: universe.isFriendsOnly ?? undefined,
-      audiences: creationsParameters.enableAudiencesReplacement
-        ? (universe.audiences ?? undefined)
-        : undefined,
+      audiences: universe.audiences ?? undefined,
       reachStatus: universe.reachStatus ?? undefined,
     })) ?? [];
 
@@ -105,15 +103,43 @@ async function loadCreationsForUniverses(
       universe.isArchived === creationsParameters.isArchived,
   );
 
+  const universeIds = filteredData.flatMap((item) => (item.universeId ? [item.universeId] : []));
+
+  // Each lookup below only needs these IDs, so start them together instead of one after another.
+  // Each block still awaits its own request in its try/catch; the no-op catches only keep a request
+  // that fails before its block is reached from surfacing as an unhandled rejection.
+  const guidelinesRequest = experienceGuidelinesServiceApiClient.multiGetAgeRecommendations(
+    universeIds,
+    true,
+  );
+  const impactedRequest = creationsParameters.isOwnerViewEnabled
+    ? areUniversesImpacted(universeIds)
+    : undefined;
+  const canCollaborateRequest = creationsParameters.isOwnerViewEnabled
+    ? undefined
+    : multiUniverseGetCanCollaborate(universeIds);
+  const coreContentRequest = loadCoreContent(universeIds);
+  [guidelinesRequest, impactedRequest, canCollaborateRequest, coreContentRequest].forEach(
+    (request) => {
+      request?.catch(() => {});
+    },
+  );
+  const placeSafetyRequest = Promise.allSettled(
+    filteredData.map(async (item) => {
+      const universeId = item.universeId ?? 0;
+      const placeId = item.assetId;
+      if (!placeId || typeof placeId !== 'number') {
+        return { universeId, flags: NO_FLAGS };
+      }
+      const flags = await getPlaceSafetyFlags(placeId);
+      return { universeId, flags };
+    }),
+  );
+
   // Add experience guidelines
   let guidelinesAddedData = filteredData;
   try {
-    const universeIds = filteredData
-      .map((item) => item.universeId ?? 0)
-      .filter((item) => item !== 0);
-    const guidelines =
-      (await experienceGuidelinesServiceApiClient.multiGetAgeRecommendations(universeIds, true))
-        .ageRecommendationDetailsByUniverse ?? [];
+    const guidelines = (await guidelinesRequest).ageRecommendationDetailsByUniverse ?? [];
     const guidelinesByUniverseId: Record<number, V1Beta1AgeRecommendation | undefined> = {};
     guidelines.reduce((acc, curr) => {
       if (
@@ -141,12 +167,8 @@ async function loadCreationsForUniverses(
   // Add age-restricted collaboration status
   let ageRestrictedCollaborationAddedData: CreationData[] = guidelinesAddedData;
   try {
-    const collaborationUniverseIds = guidelinesAddedData
-      .map((item) => item.universeId ?? 0)
-      .filter((id) => id !== 0);
-
-    if (creationsParameters.isOwnerViewEnabled) {
-      const impactedByUniverseId = await areUniversesImpacted(collaborationUniverseIds);
+    if (impactedRequest) {
+      const impactedByUniverseId = await impactedRequest;
       ageRestrictedCollaborationAddedData = guidelinesAddedData.map((universe) => {
         const result = universe.universeId ? impactedByUniverseId[universe.universeId] : undefined;
         return {
@@ -155,9 +177,8 @@ async function loadCreationsForUniverses(
           isAdminOfImpactedExperience: result?.IsAdmin ?? false,
         };
       });
-    } else {
-      const ageRestrictedByUniverseId =
-        await multiUniverseGetCanCollaborate(collaborationUniverseIds);
+    } else if (canCollaborateRequest) {
+      const ageRestrictedByUniverseId = await canCollaborateRequest;
       ageRestrictedCollaborationAddedData = guidelinesAddedData.map((universe) => ({
         ...universe,
         isAgeRestrictedCollaboration: universe.universeId
@@ -172,11 +193,7 @@ async function loadCreationsForUniverses(
   // Add core content
   let coreContentAddedData: CreationData[] = ageRestrictedCollaborationAddedData;
   try {
-    const coreContentResponse = await loadCoreContent(
-      ageRestrictedCollaborationAddedData
-        .map((item) => item.universeId ?? 0)
-        .filter((item) => item !== 0),
-    );
+    const coreContentResponse = await coreContentRequest;
     coreContentAddedData = ageRestrictedCollaborationAddedData.map((item) => ({
       ...item,
       coreContentEligibility: item.universeId
@@ -189,17 +206,7 @@ async function loadCreationsForUniverses(
 
   let sequestrationMergedData = coreContentAddedData;
   try {
-    const settlements = await Promise.allSettled(
-      coreContentAddedData.map(async (item) => {
-        const universeId = item.universeId ?? 0;
-        const placeId = item.assetId;
-        if (!placeId || typeof placeId !== 'number') {
-          return { universeId, flags: NO_FLAGS };
-        }
-        const flags = await getPlaceSafetyFlags(placeId);
-        return { universeId, flags };
-      }),
-    );
+    const settlements = await placeSafetyRequest;
 
     const safetyFlagsByUniverseId: Record<number, PlaceSafetyFlags> = {};
     settlements.forEach((result) => {

@@ -84,11 +84,7 @@ function useDevExO18SelectableExperiences() {
       if (creatorTargetId == null) {
         return [];
       }
-      const experiences = await loadAllMyExperiences(
-        creatorType,
-        creatorTargetId,
-        enableAudiencesReplacement,
-      );
+      const experiences = await loadAllMyExperiences(creatorType, creatorTargetId);
       return toSelectableOptions(experiences, fetchUniversePermissions);
     },
     enabled: creatorTargetId != null && isGroupsFetched && isIxpFetched,

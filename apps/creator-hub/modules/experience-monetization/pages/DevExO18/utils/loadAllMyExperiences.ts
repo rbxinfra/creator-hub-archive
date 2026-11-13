@@ -11,7 +11,6 @@ const EXPERIENCES_PAGE_SIZE = 50;
 async function loadAllMyExperiences(
   creatorType: SearchCreatorType,
   creatorTargetId: number,
-  enableAudiencesReplacement: boolean,
 ): Promise<CreationData[]> {
   const accumulated: CreationData[] = [];
   let cursor: string | undefined;
@@ -30,7 +29,6 @@ async function loadAllMyExperiences(
       fromUtc,
       isOwnerViewEnabled: true,
       enableAccessAnnotationUpdate: true,
-      enableAudiencesReplacement,
       count: EXPERIENCES_PAGE_SIZE,
       cursor,
     };
