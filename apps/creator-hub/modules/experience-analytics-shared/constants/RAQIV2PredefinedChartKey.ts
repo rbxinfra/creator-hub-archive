@@ -103,6 +103,15 @@ enum RAQIV2PredefinedChartKey {
   RFYDeepEngagementRate = 'RFYDeepEngagementRate',
   RFYDurationGreaterThan600 = 'RFYDurationGreaterThan600',
   RFYQualifiedPTR = 'RFYQualifiedPTR',
+
+  // Overview benchmark scorecards
+  OverviewL7AveragePlayTimePerDAU = 'OverviewL7AveragePlayTimePerDAU',
+  OverviewL7AverageForwardD1Retention = 'OverviewL7AverageForwardD1Retention',
+  OverviewL7AverageForwardD7Retention = 'OverviewL7AverageForwardD7Retention',
+  OverviewL7AveragePayingUsersCVR = 'OverviewL7AveragePayingUsersCVR',
+  OverviewL7AverageRevenuePerPayingUser = 'OverviewL7AverageRevenuePerPayingUser',
+  OverviewL7AverageRFYPlayThroughRate = 'OverviewL7AverageRFYPlayThroughRate',
+
   QualifiedPTRAndImpressionComparison = 'QualifiedPTRAndImpressionComparison',
 
   // Game Ops - Player Feedback

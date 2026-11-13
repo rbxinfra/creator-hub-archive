@@ -27,7 +27,7 @@ import type {
   TAnalyticsMetricTableColumnConfig,
 } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableColumnConfig';
 import type { TAnalyticsNonSerializableTableConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableConfig';
-import RAQIV2SummaryCardType from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
+import { RAQIV2SummaryCardType } from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
 import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import type { PaginationResponse } from '@modules/experience-analytics-shared/hooks/usePaginatedRequest';
 import {
@@ -409,8 +409,13 @@ export const buildItemMonetizationPageConfig = (
       showAnnotationsControl: true,
     } as const satisfies AnalyticsPageConfigAnnotationOptions,
     granularity: {
-      fixed: RAQIV2MetricGranularity.OneDay,
+      options: [RAQIV2MetricGranularity.OneHour, RAQIV2MetricGranularity.OneDay],
+      constraints: {
+        [RAQIV2MetricGranularity.OneHour]: [{ type: 'freshness', startWithinDays: 7 }],
+        [RAQIV2MetricGranularity.OneDay]: [{ type: 'duration' }],
+      },
     },
+    defaultGranularity: RAQIV2MetricGranularity.OneDay,
     filterDimensions: [],
     breakdownDimensions: [],
     body: !universeId

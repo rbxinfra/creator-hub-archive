@@ -19,7 +19,10 @@ import {
 } from '../../chartConfigurator/ChartConfiguratorChartTypes';
 import type { TChartConfiguratorMetrics } from '../../chartConfigurator/chartConfiguratorMetricsConfig';
 import type { ControlledChartConfiguratorGranularitySelection } from '../../chartConfigurator/controlledChartConfiguratorState';
-import { getBaseMetricFromL7 } from '../../chartConfigurator/l7MetricMapping';
+import {
+  getBaseMetricFromL7,
+  isPureL7SmoothingComputedMetric,
+} from '../../chartConfigurator/l7MetricMapping';
 import type {
   ComparisonCustomStartDateValue,
   ComparisonOffsetValue,
@@ -88,7 +91,7 @@ export type ChartConfiguratorPreviewTitleOptions = {
   readonly authoredTitle?: string;
   /** User-selected custom event name used when no authored title is available. */
   readonly customEventName?: string;
-  /** Whether the generated title should identify the metric as L7-smoothed. */
+  /** Apply the L7 title format to the base metric title, including an explicit titleKey. */
   readonly formatAsL7Smoothed?: boolean;
 };
 
@@ -236,7 +239,14 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
       label: resolveChartConfiguratorPreviewTitleLabel({
         authoredChartTitleLabel: titleOptions?.authoredTitle,
         computedMetricChart,
-        computedMetricChartTitleLabel,
+        computedMetricChartTitleLabel:
+          computedMetricChartTitleLabel ??
+          (chartOptions.titleKey &&
+          !titleOptions?.formatAsL7Smoothed &&
+          computedMetricChart &&
+          isPureL7SmoothingComputedMetric(computedMetricChart)
+            ? defaultMetricTitleLabel
+            : undefined),
         defaultMetricTitleLabel,
         fallbackChartTitleLabel: titleOptions?.customEventName,
         formatSmoothingTitleLabel: (metricName) =>
@@ -303,7 +313,8 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
             titleLabel={chartTitleLabel}
             titleKey={chartTitleLabel ? undefined : (chartOptions.titleKey ?? localizedName)}
             definitionTooltipKey={
-              title?.computedMetricChart
+              title?.computedMetricChart &&
+              !isPureL7SmoothingComputedMetric(title.computedMetricChart)
                 ? undefined
                 : (chartOptions.definitionTooltipKey ?? localizedDescription)
             }

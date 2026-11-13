@@ -49,7 +49,10 @@ import getSharedGranularityOptionsForMetrics from '@modules/experience-analytics
 import isDurationChartMetric, {
   isDurationChartType,
 } from '@modules/experience-analytics-shared/chartConfigurator/isDurationChartMetric';
-import { getMetricForL7Smoothing } from '@modules/experience-analytics-shared/chartConfigurator/l7MetricMapping';
+import {
+  getMetricForL7Smoothing,
+  isPureL7SmoothingComputedMetric,
+} from '@modules/experience-analytics-shared/chartConfigurator/l7MetricMapping';
 import { useActiveMetricForQuery } from '@modules/experience-analytics-shared/chartConfigurator/useActiveMetricForQuery';
 import ChartConfigurator from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfigurator';
 import type { SourceFilterDimensionsByMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorEquationBuilder';
@@ -86,6 +89,7 @@ import { getFilterBarDimensionForRAQIV2Dimension } from '@modules/experience-ana
 import {
   getChartConfigFromPredefinedChart,
   getExploreModeChartType,
+  getL7BaseChartConfigForMetric,
   getTitleKeyFromPredefinedChart,
   getTooltipKeyFromPredefinedChart,
   type TRAQIV2PredefinedChartKey,
@@ -1579,6 +1583,9 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
           setComparisonCustomStartDate(action.comparisonCustomStartDate);
           return;
         case 'set-smoothing-option':
+          if (action.smoothingOption !== smoothingOption) {
+            clearPreset();
+          }
           setSmoothingOption(action.smoothingOption);
           return;
         case 'set-table-columns': {
@@ -1605,6 +1612,8 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       setOverlayOption,
       setSmoothingOption,
       setTableColumns,
+      smoothingOption,
+      clearPreset,
     ],
   );
 
@@ -1928,20 +1937,40 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     [isL7SmoothingEnabled, selectedCustomEventNameForTitle],
   );
   const previewChartOptions = useMemo(() => {
-    const presetChartConfig = preset ? getChartConfigFromPredefinedChart(preset) : null;
+    const presetConfig = preset ? getChartConfigFromPredefinedChart(preset) : null;
+    const isL7Preset =
+      presetConfig?.computedMetric && isPureL7SmoothingComputedMetric(presetConfig.computedMetric);
+    const baseChartConfig = getL7BaseChartConfigForMetric(displayMetric);
+    const baseMetadataConfig =
+      baseChartConfig?.titleKeyByGranularity?.[chartContext.granularity] ||
+      baseChartConfig?.definitionTooltipKeyByGranularity?.[chartContext.granularity]
+        ? baseChartConfig
+        : null;
+    // Smoothing changes the title, not the underlying metric definition.
+    const metadataConfig = isL7Preset ? baseChartConfig : (presetConfig ?? baseMetadataConfig);
     return {
-      chartConfig: presetChartConfig,
-      titleKey: presetChartConfig ? getTitleKeyFromPredefinedChart(presetChartConfig) : undefined,
-      definitionTooltipKey: presetChartConfig
-        ? getTooltipKeyFromPredefinedChart(presetChartConfig)
-        : undefined,
+      chartConfig: presetConfig,
+      titleKey:
+        metadataConfig?.titleKeyByGranularity?.[chartContext.granularity] ??
+        (metadataConfig ? getTitleKeyFromPredefinedChart(metadataConfig) : undefined),
+      definitionTooltipKey:
+        metadataConfig?.definitionTooltipKeyByGranularity?.[chartContext.granularity] ??
+        (metadataConfig ? getTooltipKeyFromPredefinedChart(metadataConfig) : undefined),
       quotaConfig: overlayOption === 'quota' ? quotaConfigForDisplayMetric : undefined,
       onSelectChartRegion,
       onChartDataUpdated,
       chartHeight: 450,
       chartLocation: 'explore-mode' as const,
     };
-  }, [onChartDataUpdated, onSelectChartRegion, overlayOption, preset, quotaConfigForDisplayMetric]);
+  }, [
+    chartContext.granularity,
+    displayMetric,
+    onChartDataUpdated,
+    onSelectChartRegion,
+    overlayOption,
+    preset,
+    quotaConfigForDisplayMetric,
+  ]);
   const previewEmptyState = useMemo(
     () => ({
       titleLabel: isOperationsToggleOn

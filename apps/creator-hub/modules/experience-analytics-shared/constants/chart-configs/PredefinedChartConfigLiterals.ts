@@ -304,6 +304,7 @@ export const chartConfigForwardD1Retention = {
 
 export const chartConfigL7AverageForwardD1Retention = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageForwardD1Retention,
   titleKey: translationKey('Title.L7AverageForwardD1Retention', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -385,6 +386,7 @@ export const chartConfigForwardD7Retention = {
 
 export const chartConfigL7AverageForwardD7Retention = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageForwardD7Retention,
   titleKey: translationKey('Title.L7AverageForwardD7Retention', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -660,6 +662,7 @@ export const chartConfigEngagementAveragePlayTimePerDAU = {
 
 export const chartConfigL7AveragePlayTimePerDAU = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AveragePlayTimePerDAU,
   titleKey: translationKey('Title.L7AveragePlayTimePerDAU', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -680,21 +683,21 @@ export const chartConfigL7AveragePlayTimePerDAU = {
   chartType: ChartType.Spline,
   titleKeyByGranularity: {
     [RAQIV2MetricGranularity.OneWeek]: translationKey(
-      'Title.L7AveragePlayTimePerDAU.Weekly',
+      'Title.AveragePlayTimePerDAU.Weekly',
       TranslationNamespace.Analytics,
     ),
     [RAQIV2MetricGranularity.OneMonth]: translationKey(
-      'Title.L7AveragePlayTimePerDAU.Monthly',
+      'Title.AveragePlayTimePerDAU.Monthly',
       TranslationNamespace.Analytics,
     ),
   },
   definitionTooltipKeyByGranularity: {
     [RAQIV2MetricGranularity.OneWeek]: translationKey(
-      'Description.L7AveragePlayTimePerDAU.Weekly',
+      'Description.AveragePlayTimePerDAU.Weekly',
       TranslationNamespace.Analytics,
     ),
     [RAQIV2MetricGranularity.OneMonth]: translationKey(
-      'Description.L7AveragePlayTimePerDAU.Monthly',
+      'Description.AveragePlayTimePerDAU.Monthly',
       TranslationNamespace.Analytics,
     ),
   },
@@ -880,6 +883,7 @@ export const chartConfigAverageRevenuePerPayingUser = {
 
 export const chartConfigL7AverageRevenuePerPayingUser = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageRevenuePerPayingUser,
   titleKey: translationKey('Title.L7AverageRevenuePerPayingUser', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -898,16 +902,8 @@ export const chartConfigL7AverageRevenuePerPayingUser = {
   ),
   overrides: {},
   chartType: ChartType.Spline,
-  definitionTooltipKeyByGranularity: {
-    [RAQIV2MetricGranularity.OneWeek]: translationKey(
-      'Description.L7AverageRevenuePerPayingUser.Weekly',
-      TranslationNamespace.Analytics,
-    ),
-    [RAQIV2MetricGranularity.OneMonth]: translationKey(
-      'Description.L7AverageRevenuePerPayingUser.Monthly',
-      TranslationNamespace.Analytics,
-    ),
-  },
+  definitionTooltipKeyByGranularity:
+    chartConfigAverageRevenuePerPayingUser.definitionTooltipKeyByGranularity,
 } as const satisfies ChartConfig;
 
 export const chartConfigConversionRate = {
@@ -935,6 +931,7 @@ export const chartConfigConversionRate = {
 
 export const chartConfigL7AveragePayingUsersCVR = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AveragePayingUsersCVR,
   titleKey: translationKey('Title.L7AveragePayingUsersCVR', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -950,16 +947,7 @@ export const chartConfigL7AveragePayingUsersCVR = {
   computedMetric: buildL7SmoothingComputedMetric(RAQIV2Metric.PayingUsersCVR, undefined),
   overrides: {},
   chartType: ChartType.Spline,
-  definitionTooltipKeyByGranularity: {
-    [RAQIV2MetricGranularity.OneWeek]: translationKey(
-      'Description.L7AveragePayingUsersCVR.Weekly',
-      TranslationNamespace.Analytics,
-    ),
-    [RAQIV2MetricGranularity.OneMonth]: translationKey(
-      'Description.L7AveragePayingUsersCVR.Monthly',
-      TranslationNamespace.Analytics,
-    ),
-  },
+  definitionTooltipKeyByGranularity: chartConfigConversionRate.definitionTooltipKeyByGranularity,
 } as const satisfies ChartConfig;
 
 export const chartConfigAcquisitionNewUsersWithPlaysV2 = {
@@ -1875,6 +1863,7 @@ export const chartConfigL7AverageRFYQualifiedPTR = {
 
 export const chartConfigL7AverageRFYPTR = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageRFYPlayThroughRate,
   titleKey: translationKey(
     'Label.Metric.L7AverageRFYPlayThroughRate',
     TranslationNamespace.Analytics,

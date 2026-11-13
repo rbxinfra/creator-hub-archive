@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2BenchmarkDatasetKey, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
@@ -91,6 +91,12 @@ import {
   chartConfigRFYDeepEngagementRate,
   chartConfigRFYDurationGreaterThan600,
   chartConfigRFYQualifiedPTR,
+  chartConfigL7AverageForwardD1Retention,
+  chartConfigL7AverageForwardD7Retention,
+  chartConfigL7AveragePayingUsersCVR,
+  chartConfigL7AveragePlayTimePerDAU,
+  chartConfigL7AverageRevenuePerPayingUser,
+  chartConfigL7AverageRFYPTR,
   chartConfigPlayerFeedbackVotesCountByVoteType,
   chartConfigQualifiedPTRAndImpressionComparison,
   chartConfigDauMauStickiness,
@@ -272,6 +278,15 @@ const RAQIV2PredefinedChartConfig: Record<TRAQIV2PredefinedChartKey, ChartConfig
   [RAQIV2PredefinedChartKey.RFYDeepEngagementRate]: chartConfigRFYDeepEngagementRate,
   [RAQIV2PredefinedChartKey.RFYDurationGreaterThan600]: chartConfigRFYDurationGreaterThan600,
   [RAQIV2PredefinedChartKey.RFYQualifiedPTR]: chartConfigRFYQualifiedPTR,
+  [RAQIV2PredefinedChartKey.OverviewL7AveragePlayTimePerDAU]: chartConfigL7AveragePlayTimePerDAU,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageForwardD1Retention]:
+    chartConfigL7AverageForwardD1Retention,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageForwardD7Retention]:
+    chartConfigL7AverageForwardD7Retention,
+  [RAQIV2PredefinedChartKey.OverviewL7AveragePayingUsersCVR]: chartConfigL7AveragePayingUsersCVR,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageRevenuePerPayingUser]:
+    chartConfigL7AverageRevenuePerPayingUser,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageRFYPlayThroughRate]: chartConfigL7AverageRFYPTR,
   [RAQIV2PredefinedChartKey.PlayerFeedbackVotesCountByVoteType]:
     chartConfigPlayerFeedbackVotesCountByVoteType,
   [RAQIV2PredefinedChartKey.QualifiedPTRAndImpressionComparison]:
@@ -297,6 +312,25 @@ export type ChartConfigWithPredefinedKey = ChartConfig & { chartKey: TRAQIV2Pred
 export const getChartConfigFromPredefinedChart = (
   chartKey: TRAQIV2PredefinedChartKey,
 ): ChartConfig => RAQIV2PredefinedChartConfig[chartKey];
+
+const l7BaseChartConfigByMetric: Partial<Record<TRAQIV2NumericUIMetric, ChartConfig>> = {
+  [RAQIV2Metric.AveragePlayTimeMinutesPerDAU]: chartConfigEngagementAveragePlayTimePerDAU,
+  [RAQIV2Metric.ForwardD1Retention]: chartConfigForwardD1Retention,
+  [RAQIV2Metric.ForwardD7Retention]: chartConfigForwardD7Retention,
+  [RAQIV2Metric.PayingUsersCVR]: chartConfigConversionRate,
+  [RAQIV2Metric.AverageRevenuePerPayingUser]: chartConfigAverageRevenuePerPayingUser,
+  [RAQIV2Metric.RFYPlayThroughRate]: chartConfigRFYPlayThroughRate,
+};
+
+/** Returns the base chart metadata for metrics that have an L7 scorecard chart. */
+export const getL7BaseChartConfigForMetric = (
+  metric: string | null | undefined,
+): ChartConfig | null => {
+  if (!metric || !isNumericUIMetric(metric)) {
+    return null;
+  }
+  return l7BaseChartConfigByMetric[metric] ?? null;
+};
 
 /** We don't expose the entire config,
  * but we need to know which metrics are showing
