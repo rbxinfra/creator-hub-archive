@@ -2391,6 +2391,9 @@
 .max-height-\[500px\] {
   max-height: 500px;
 }
+.max-height-\[560px\] {
+  max-height: 560px;
+}
 .max-height-\[70vh\] {
   max-height: 70vh;
 }
@@ -3065,6 +3068,9 @@
 .width-\[180px\] {
   width: 180px;
 }
+.width-\[184px\] {
+  width: 184px;
+}
 .width-\[190px\] {
   width: 190px;
 }
@@ -3200,6 +3206,9 @@
 }
 .width-\[min\(480px\2c \.\.\.\)\] {
   width: min(480px, ...);
+}
+.width-\[min\(480px\2c calc\(100vw_-_32px\)\)\] {
+  width: min(480px, calc(100vw - 32px));
 }
 .width-\[min\(496px\2c 95vw\)\] {
   width: min(496px, 95vw);
@@ -7197,6 +7206,9 @@ html.studio-webview,
   .small\:text-heading-medium {
     font: var(--typography-heading-medium-font);
     letter-spacing: var(--typography-heading-medium-letter-spacing);
+  }
+  .small\:\[grid-template-columns\:repeat\(3\2c minmax\(0\2c 1fr\)\)\] {
+    grid-template-columns: repeat(3,minmax(0,1fr));
   }
   .small\:\[width\:50\%\] {
     width: 50%;
