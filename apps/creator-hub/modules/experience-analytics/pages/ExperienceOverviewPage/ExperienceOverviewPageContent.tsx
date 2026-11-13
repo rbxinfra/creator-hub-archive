@@ -4,7 +4,6 @@ import type { FC } from 'react';
 import React, { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
-import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import { OverviewVariant } from '@modules/creations-overview/hooks/useOverviewVariant';
 import UniverseCreatorAcknowledgmentBanners from '@modules/creator-transparency-acknowledgments/components/banner/UniverseCreatorAcknowledgmentBanners';
 import type { ExperienceAnalyticsPageControl } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/ExperienceAnalyticsPageControlBar';
@@ -80,8 +79,8 @@ const ExperienceOverviewPageContent: FC<ExperienceOverviewPageContentProps> = ({
       addHeroDivider={isCompactView}
       heroElement={heroElement}>
       {gameDetails?.id && <UniverseCreatorAcknowledgmentBanners universeId={gameDetails.id} />}
-      <AudienceReachGrowthOpportunitiesBanner />
       <OverviewPageBanners />
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- insightsContent is null or an element, never text */}
       {insightsContent}
     </NonConfigurationBasedSpecialExperienceAnalyticsPageLayout>
   );

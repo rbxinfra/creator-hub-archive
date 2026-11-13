@@ -10,7 +10,6 @@ import {
   AgeVerificationUpsellBanner,
   AgeVerificationUpsellPage,
 } from '@modules/age-verification-upsell/components/AgeVerificationUpsellBanner';
-import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import type { TGroup, TUser } from '@modules/authentication/types';
 import { Asset } from '@modules/miscellaneous/common';
 import LoadError from '@modules/miscellaneous/error/LoadError';
@@ -30,11 +29,10 @@ import {
   ALL_ASSET_TYPES_L1_KEY,
   AVATAR_ITEMS_ACTIVE_TAB,
   buildTaxonomyActiveTab,
-  isAllAssetTypesActiveTab,
+  getTaxonomyHostAsset,
   isAvatarItemsTab,
   isRecentsActiveTab,
   isTaxonomyActiveTab,
-  TAXONOMY_HOST_ASSET,
 } from '../../avatarItem/utils/taxonomyRoutingUtils';
 import CreatorContextResolutionContext from '../../common/contexts/CreatorContextResolutionContext';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
@@ -152,14 +150,10 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     isTaxonomyTab || isRecentsActiveTab(query.activeTab) || legacyAvatarItemsTab !== undefined;
 
   const menuState = useMemo(() => {
-    // A taxonomy activeTab carries no asset type, so it resolves through the Avatar Items host tab
-    // — except All Asset Types, which keeps its own folder-backed tab while staying in the taxonomy
-    // namespace so the category chips remain on screen.
-    const taxonomyAsset = isAllAssetTypesActiveTab(query.activeTab)
-      ? Asset.AllCatalogAsset
-      : TAXONOMY_HOST_ASSET;
     return creationsMenuManager.getMenuState(
-      isHostedTab ? taxonomyAsset : parseActiveTabQueryParam(query.activeTab),
+      isHostedTab
+        ? getTaxonomyHostAsset(query.activeTab)
+        : parseActiveTabQueryParam(query.activeTab),
       filteredTypes,
     );
   }, [query.activeTab, filteredTypes, isHostedTab]);
@@ -181,7 +175,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     refetch: refetchTaxonomyCategories,
   } = useTaxonomyCategories(legacyAvatarItemsTab !== undefined);
   useEffect(() => {
-    // Without the tree every legacy URL would map to the default category, so a failed load keeps
+    // Without the tree every legacy URL would map to the default tab, so a failed load keeps
     // the URL and offers a reload rather than losing what it pointed at.
     if (
       legacyAvatarItemsTab === undefined ||
@@ -224,7 +218,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
         return;
       }
       const nextAssetType = creationsMenuManager.getAssetType(state);
-      // Entering Avatar Items opens the default category rather than its first menu entry.
+      // Entering Avatar Items opens the default tab (All Asset Types) rather than its first menu entry.
       if (menuState.menuItem !== state.menuItem && isAvatarItemsTab(nextAssetType)) {
         setQueryParams({ activeTab: AVATAR_ITEMS_ACTIVE_TAB, filterIndex: 0 });
         return;
@@ -315,9 +309,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       }
     }
   }, [assetType, isTextDocumentEnabled, resetAllFilters]);
-
-  const shouldRenderGrowthBannerOnTab =
-    assetType === Asset.MyExperiences || assetType === Asset.SharedExperiences;
 
   const showDevelopmentItemsInventory = isDevelopmentItemAsset(assetType, isTextDocumentEnabled);
 
@@ -430,8 +421,8 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
         <Grid container direction='column' className={container}>
           <PlusGrantLapseBanner />
           <AgeVerificationUpsellBanner trackingPage={AgeVerificationUpsellPage.Creations} />
-          {/* Until the redirect lands, the host tab would show the default category's chips and
-              items, so wait rather than flash a selection the URL did not ask for. */}
+          {/* Until the redirect lands, the host tab would show chips and items for a selection the
+              URL did not ask for, so wait rather than flash them. */}
           {legacyAvatarItemsTab !== undefined && hasTaxonomyLoadFailed ? (
             <LoadError onReload={refetchTaxonomyCategories} />
           ) : legacyAvatarItemsTab !== undefined ? (
@@ -452,7 +443,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
                   group={currentGroup}
                 />
               )}
-              {shouldRenderGrowthBannerOnTab && <AudienceReachGrowthOpportunitiesBanner />}
               {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- assetsGridContainer always returns an element, never text */}
               {assetsGridContainer}
             </>

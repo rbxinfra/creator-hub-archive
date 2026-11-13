@@ -90,7 +90,14 @@ const TaxonomyL1Chips: FunctionComponent<TaxonomyL1ChipsProps> = ({ showcases })
     <fieldset
       className='flex wrap items-center gap-small stroke-none margin-none padding-none [min-inline-size:auto]'
       aria-label={categoriesLabel}>
-      {/* First, as in the item-type submenu. */}
+      {/* First, since it is the default tab. */}
+      <Chip
+        text={translate('Label.AllAssetTypes')}
+        size='Medium'
+        variant='Standard'
+        isChecked={isAllTab}
+        onCheckedChange={handleSelectAll}
+      />
       <Chip
         text={translate('Label.Avatars')}
         size='Medium'
@@ -117,13 +124,6 @@ const TaxonomyL1Chips: FunctionComponent<TaxonomyL1ChipsProps> = ({ showcases })
           onCheckedChange={handleSelectShowcases}
         />
       )}
-      <Chip
-        text={translate('Label.AllAssetTypes')}
-        size='Medium'
-        variant='Standard'
-        isChecked={isAllTab}
-        onCheckedChange={handleSelectAll}
-      />
     </fieldset>
   );
 };

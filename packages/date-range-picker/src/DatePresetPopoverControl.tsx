@@ -1,6 +1,14 @@
 import type { FC, ReactNode } from 'react';
 import React, { useCallback, useId, useState } from 'react';
-import { Divider, Popover, PopoverContent, PopoverTrigger } from '@rbx/foundation-ui';
+import {
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuTrailing,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@rbx/foundation-ui';
 
 const INTERACTABLE =
   'relative clip group/interactable focus-visible:outline-focus disabled:outline-none';
@@ -11,6 +19,26 @@ const FoundationStateLayer = () => (
     className='absolute inset-[0] transition-colors group-hover/interactable:bg-[var(--color-state-hover)] group-active/interactable:bg-[var(--color-state-press)] group-disabled/interactable:bg-none'
   />
 );
+
+type PresetMenuRowProps = {
+  preset: TDatePresetOption;
+  onSelectPreset: (onSelect: () => void) => void;
+};
+
+const PresetMenuRow: FC<PresetMenuRowProps> = ({ preset, onSelectPreset }) => {
+  const handleSelect = useCallback(() => {
+    onSelectPreset(preset.onSelect);
+  }, [onSelectPreset, preset.onSelect]);
+
+  return (
+    <MenuItem
+      value={preset.key}
+      title={preset.label}
+      isChecked={preset.selected}
+      onSelect={handleSelect}
+    />
+  );
+};
 
 const MENU_SHADOW = [
   'var(--size-0) var(--size-50) var(--size-100) -0.5px var(--alpha-color-shadow-subtle)',
@@ -114,6 +142,7 @@ const DatePresetPopoverControl: FC<DatePresetPopoverControlProps> = ({
     setShowPicker(false);
   }, []);
   const backToPresets = useCallback(() => setShowPicker(false), []);
+  const openCustomPicker = useCallback(() => setShowPicker(true), []);
 
   return (
     <div className={`flex flex-col gap-small ${className ?? ''}`}>
@@ -151,58 +180,32 @@ const DatePresetPopoverControl: FC<DatePresetPopoverControlProps> = ({
             </div>
           ) : (
             <div
-              className='bg-surface-100 stroke-standard stroke-default radius-large overflow-auto'
+              className='flex flex-col'
               style={{
-                boxShadow: MENU_SHADOW,
                 minWidth: 'var(--radix-popover-trigger-width)',
                 width: 'max-content',
                 maxHeight: 'var(--radix-popover-content-available-height)',
               }}>
-              <div className='padding-small'>
+              <Menu size='Medium' className='min-height-0 [overflow:auto]'>
                 {presets.map((preset) => (
-                  <button
+                  <PresetMenuRow
                     key={preset.key}
-                    type='button'
-                    onClick={() => handlePresetSelect(preset.onSelect)}
-                    className={`${INTERACTABLE} flex items-center width-full padding-x-medium padding-y-small radius-medium text-body-medium cursor-pointer stroke-none bg-none text-align-x-left gap-x-medium`}>
-                    <FoundationStateLayer />
-                    <span className='grow-1 text-no-wrap text-truncate-split content-emphasis'>
-                      {preset.label}
-                    </span>
-                    {preset.selected && (
-                      <span
-                        role='presentation'
-                        className='grow-0 shrink-0 basis-auto icon icon-filled-check size-[var(--icon-size-medium)]'
-                      />
-                    )}
-                  </button>
+                    preset={preset}
+                    onSelectPreset={handlePresetSelect}
+                  />
                 ))}
+                {customLabel !== undefined && <MenuSeparator />}
                 {customLabel !== undefined && (
-                  <>
-                    <Divider className='margin-y-xsmall' />
-                    <button
-                      type='button'
-                      onClick={() => setShowPicker(true)}
-                      data-testid={customRowTestId}
-                      className={`${INTERACTABLE} flex items-center width-full padding-x-medium padding-y-small radius-medium text-body-medium cursor-pointer stroke-none bg-none text-align-x-left gap-x-medium`}>
-                      <FoundationStateLayer />
-                      <span className='grow-1 text-no-wrap text-truncate-split content-emphasis'>
-                        {customLabel}
-                      </span>
-                      {customSelected && (
-                        <span
-                          role='presentation'
-                          className='grow-0 shrink-0 basis-auto icon icon-filled-check size-[var(--icon-size-medium)]'
-                        />
-                      )}
-                      <span
-                        aria-hidden='true'
-                        className='size-400 icon content-muted icon-regular-chevron-large-right'
-                      />
-                    </button>
-                  </>
+                  <MenuItem
+                    value='custom'
+                    title={customLabel}
+                    isChecked={customSelected}
+                    data-testid={customRowTestId}
+                    trailing={<MenuTrailing type='Icon' name='icon-regular-chevron-large-right' />}
+                    onSelect={openCustomPicker}
+                  />
                 )}
-              </div>
+              </Menu>
             </div>
           )}
         </PopoverContent>

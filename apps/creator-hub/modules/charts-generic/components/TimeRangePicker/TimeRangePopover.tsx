@@ -1,8 +1,8 @@
-/* oxlint-disable react/forbid-elements -- Foundation Button adds its own chrome. These rows match the preset menu trigger and cannot be Foundation Buttons. */
+/* oxlint-disable react/forbid-elements -- Foundation Button adds its own chrome. The trigger matches the Foundation Dropdown input and cannot be a Foundation Button. */
 import type { FC, ReactNode } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Divider } from '@rbx/foundation-ui';
+import { Menu, MenuItem, MenuSeparator, MenuTrailing } from '@rbx/foundation-ui';
 
 /*
  * Forked from `@rbx/date-range-picker`'s `DatePresetPopoverControl`. The server
@@ -38,6 +38,26 @@ const FoundationStateLayer = () => (
     className='absolute inset-[0] transition-colors group-hover/interactable:bg-[var(--color-state-hover)] group-active/interactable:bg-[var(--color-state-press)] group-disabled/interactable:bg-none'
   />
 );
+
+type PresetMenuRowProps = {
+  preset: TTimeRangePresetOption;
+  onSelectPreset: (onSelect: () => void) => void;
+};
+
+const PresetMenuRow: FC<PresetMenuRowProps> = ({ preset, onSelectPreset }) => {
+  const handleSelect = useCallback(() => {
+    onSelectPreset(preset.onSelect);
+  }, [onSelectPreset, preset.onSelect]);
+
+  return (
+    <MenuItem
+      value={preset.key}
+      title={preset.label}
+      isChecked={preset.selected}
+      onSelect={handleSelect}
+    />
+  );
+};
 
 const MENU_SHADOW = [
   'var(--size-0) var(--size-50) var(--size-100) -0.5px var(--alpha-color-shadow-subtle)',
@@ -211,6 +231,7 @@ const TimeRangePopover: FC<TimeRangePopoverProps> = ({
     },
     [handleOpenChange],
   );
+  const openCustomPicker = useCallback(() => setShowPicker(true), []);
 
   const pickerHelpers: TTimeRangePopoverPickerHelpers = {
     closePopover: closeMenu,
@@ -241,6 +262,7 @@ const TimeRangePopover: FC<TimeRangePopoverProps> = ({
         />
       </button>
 
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- the portal renders menu elements, never a text child */}
       {open &&
         createPortal(
           <div
@@ -259,9 +281,8 @@ const TimeRangePopover: FC<TimeRangePopoverProps> = ({
               </div>
             ) : (
               <div
-                className='bg-surface-100 stroke-standard stroke-default radius-large [overflow:auto]'
+                className='flex flex-col'
                 style={{
-                  boxShadow: MENU_SHADOW,
                   minWidth: contentPosition.width ? `${contentPosition.width}px` : undefined,
                   width: 'max-content',
                   maxHeight:
@@ -269,50 +290,27 @@ const TimeRangePopover: FC<TimeRangePopoverProps> = ({
                       ? contentPosition.maxHeight - VIEWPORT_EDGE_GAP_PX
                       : undefined,
                 }}>
-                <div className='padding-small'>
+                <Menu size='Medium' className='min-height-0 [overflow:auto]'>
                   {presets.map((preset) => (
-                    <button
+                    <PresetMenuRow
                       key={preset.key}
-                      type='button'
-                      onClick={() => handlePresetSelect(preset.onSelect)}
-                      className={`${INTERACTABLE} flex items-center width-full padding-x-medium padding-y-small radius-medium text-body-medium cursor-pointer stroke-none bg-none text-align-x-left gap-x-medium`}>
-                      <FoundationStateLayer />
-                      <span className='grow-1 text-no-wrap text-truncate-split content-emphasis'>
-                        {preset.label}
-                      </span>
-                      {preset.selected && (
-                        <span
-                          role='presentation'
-                          className='grow-0 shrink-0 basis-auto icon icon-filled-check size-[var(--icon-size-medium)]'
-                        />
-                      )}
-                    </button>
+                      preset={preset}
+                      onSelectPreset={handlePresetSelect}
+                    />
                   ))}
+                  {customLabel !== undefined && <MenuSeparator />}
                   {customLabel !== undefined && (
-                    <>
-                      <Divider className='margin-y-small' />
-                      <button
-                        type='button'
-                        onClick={() => setShowPicker(true)}
-                        className={`${INTERACTABLE} flex items-center width-full padding-x-medium padding-y-small radius-medium text-body-medium cursor-pointer stroke-none bg-none text-align-x-left gap-x-medium`}>
-                        <FoundationStateLayer />
-                        <span className='grow-1 text-no-wrap text-truncate-split content-emphasis'>
-                          {customLabel}
-                        </span>
-                        {customSelected && (
-                          <span
-                            role='presentation'
-                            className='grow-0 shrink-0 basis-auto icon icon-filled-check size-[var(--icon-size-medium)]'
-                          />
-                        )}
-                        <span
-                          aria-hidden='true'
-                          className='size-400 icon content-muted icon-regular-chevron-large-right'
-                        />
-                      </button>
-                    </>
+                    <MenuItem
+                      value='custom'
+                      title={customLabel}
+                      isChecked={customSelected}
+                      trailing={
+                        <MenuTrailing type='Icon' name='icon-regular-chevron-large-right' />
+                      }
+                      onSelect={openCustomPicker}
+                    />
                   )}
-                </div>
+                </Menu>
               </div>
             )}
           </div>,

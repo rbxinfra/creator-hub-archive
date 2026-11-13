@@ -50,15 +50,16 @@ const useTaxonomySelection = (enabled: boolean): TaxonomySelectionState => {
   const [{ activeTab, filterIndex }] = useQueryParams(['activeTab', 'filterIndex']);
   const { l1Options, categories, isLoading, isError, refetch } = useTaxonomyCategories(enabled);
 
-  // All Asset Types, Recents and Avatars sit in the taxonomy namespace but are not categories, so
-  // none of them has an active L1, and neither does a tab outside the namespace (Showcases).
+  // All Asset Types (the default tab), Recents and Avatars sit in the taxonomy namespace but are not
+  // categories, so none of them has an active L1, and neither does a tab outside the namespace
+  // (Showcases).
   const activeL1Key =
     !isTaxonomyActiveTab(activeTab) ||
     isAllAssetTypesActiveTab(activeTab) ||
     isRecentsActiveTab(activeTab) ||
     isAvatarLooksActiveTab(activeTab)
       ? undefined
-      : (parseTaxonomyActiveTab(activeTab) ?? l1Options[0]?.taxonomyKey);
+      : parseTaxonomyActiveTab(activeTab);
 
   const activeL1Node = useMemo(
     () => findL1Category(categories, activeL1Key),

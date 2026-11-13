@@ -5,7 +5,6 @@ import { captureException } from '@sentry/nextjs';
 import { useRobloxAuthentication } from '@rbx/auth';
 import KnowledgeFeed from '@rbx/knowledge-feed';
 import { useMediaQuery } from '@rbx/ui';
-import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import {
   getChangelogPosts,
   type CreatorUpdatesChangelogPost,
@@ -144,7 +143,6 @@ const Home: FunctionComponent = () => {
             <OnboardingContainer />
             <PlusGrantLapseBanner />
             <HomeUnifiedAlertBanner />
-            <AudienceReachGrowthOpportunitiesBanner />
             <BannerContainer />
             {isSingleColumn && (
               <Updates announcements={announcements} isSingleColumn enableUpdatesNewLayoutV1 />

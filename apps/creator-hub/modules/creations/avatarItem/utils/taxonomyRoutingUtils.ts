@@ -3,9 +3,9 @@ import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import MenuItems from '../../menu/constants/MenuConstants';
 
 /**
- * `activeTab` value for the taxonomy-based Avatar Items view. Used on its own for "the default
- * category", or with a `-{taxonomyKey}` suffix to select a specific L1 (a category `webStableId`,
- * or a synthetic key such as `classics`).
+ * `activeTab` value for the taxonomy-based Avatar Items view. Used on its own for the default tab
+ * (All Asset Types), or with a `-{taxonomyKey}` suffix to select a specific L1 (a category
+ * `webStableId`, or a synthetic key such as `classics`).
  *
  * Legacy deep links carry a plain asset type (e.g. `activeTab=TShirtAccessory`) instead; they are
  * redirected to the equivalent taxonomy tab (see {@link getLegacyAvatarItemsTab}).
@@ -21,7 +21,7 @@ const AVATAR_ITEMS_ACTIVE_TAB_PREFIX = `${AVATAR_ITEMS_ACTIVE_TAB}-`;
  */
 export const TAXONOMY_HOST_ASSET = Asset.HairAccessory;
 
-/** Builds the `activeTab` value for a taxonomy L1 selection, or for the default category. */
+/** Builds the `activeTab` value for a taxonomy L1 selection, or for the default tab. */
 export function buildTaxonomyActiveTab(taxonomyKey?: string): string {
   return taxonomyKey ? `${AVATAR_ITEMS_ACTIVE_TAB_PREFIX}${taxonomyKey}` : AVATAR_ITEMS_ACTIVE_TAB;
 }
@@ -36,7 +36,7 @@ export function isTaxonomyActiveTab(value: string | string[] | undefined | null)
 
 /**
  * Extracts the L1 `taxonomyKey` from an `activeTab` query value. Returns `undefined` when the value
- * is not a taxonomy tab, or when it selects the default category rather than a specific one; use
+ * is not a taxonomy tab, or when it selects the default tab rather than a specific one; use
  * {@link isTaxonomyActiveTab} to tell those apart.
  */
 export function parseTaxonomyActiveTab(
@@ -56,9 +56,26 @@ export function parseTaxonomyActiveTab(
  */
 export const ALL_ASSET_TYPES_L1_KEY = 'all';
 
-/** Whether the given `activeTab` selects the folder-backed All Asset Types tab. */
+/**
+ * Whether the given `activeTab` selects the folder-backed All Asset Types tab. A taxonomy tab with
+ * no category key (the bare {@link AVATAR_ITEMS_ACTIVE_TAB}, or an empty suffix) selects it too,
+ * since All Asset Types is the default tab.
+ */
 export function isAllAssetTypesActiveTab(value: string | string[] | undefined | null): boolean {
-  return parseTaxonomyActiveTab(value) === ALL_ASSET_TYPES_L1_KEY;
+  if (!isTaxonomyActiveTab(value)) {
+    return false;
+  }
+  const key = parseTaxonomyActiveTab(value);
+  return key === undefined || key === ALL_ASSET_TYPES_L1_KEY;
+}
+
+/**
+ * The asset tab a taxonomy `activeTab` resolves through. A taxonomy tab carries no asset type, so it
+ * resolves through the Avatar Items host tab — except All Asset Types, which keeps its own
+ * folder-backed tab while staying in the taxonomy namespace so the category chips remain on screen.
+ */
+export function getTaxonomyHostAsset(value: string | string[] | undefined | null): Asset {
+  return isAllAssetTypesActiveTab(value) ? Asset.AllCatalogAsset : TAXONOMY_HOST_ASSET;
 }
 
 /**

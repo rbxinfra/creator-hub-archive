@@ -93,7 +93,7 @@ export function getLegacyAvatarItemsTab(
  * Where a legacy item-type tab lands in the taxonomy view, so bookmarks keep showing the same
  * items. `filterIndex` addressed the tab's `AvatarMenuMap` options, and is resolved the way the
  * item-type view resolved it. Selections without a single-type equivalent, or whose category the
- * creator cannot see, land on the default category.
+ * creator cannot see, land on the default tab.
  */
 export function mapLegacyAvatarItemsTab(
   assetType: Asset,

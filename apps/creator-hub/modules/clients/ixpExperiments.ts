@@ -134,7 +134,6 @@ export type CreatorHubPublishingParameterResults = {
 
 export enum CreatorHubCreationsPermissionParameters {
   EnableAudienceReachOnOverview = 'enableAudienceReachOnOverviewPage',
-  EnableAudienceReachGrowthOpportunitiesBanner = 'enableAudienceReachGrowthOpportunitiesBanner',
   EnableAudienceControls = 'enableAudienceControls',
   EnableAtRiskAnnotationOnExperiences = 'enableAtRiskAnnotationOnExperiences',
   EnableAudiencesReplacement = 'enableAudiencesReplacement',
@@ -142,9 +141,6 @@ export enum CreatorHubCreationsPermissionParameters {
 
 export type CreatorHubCreationsPermissionParameterResults = {
   [CreatorHubCreationsPermissionParameters.EnableAudienceReachOnOverview]: boolean | null;
-  [CreatorHubCreationsPermissionParameters.EnableAudienceReachGrowthOpportunitiesBanner]:
-    | boolean
-    | null;
   [CreatorHubCreationsPermissionParameters.EnableAudienceControls]: boolean | null;
   [CreatorHubCreationsPermissionParameters.EnableAtRiskAnnotationOnExperiences]: boolean | null;
   [CreatorHubCreationsPermissionParameters.EnableAudiencesReplacement]: boolean | null;

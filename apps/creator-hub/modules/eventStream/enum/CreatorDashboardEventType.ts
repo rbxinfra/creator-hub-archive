@@ -127,8 +127,6 @@ enum CreatorDashboardEventType {
   StatusBadgeTooltipOpen = 'statusBadgeTooltipOpen',
   PublishEligibilityBannerImpression = 'publishEligibilityBannerImpression',
   PublishEligibilityBannerClick = 'publishEligibilityBannerClick',
-  AudienceReachGrowthOpportunitiesBannerImpression = 'audienceReachGrowthOpportunitiesBannerImpression',
-  AudienceReachGrowthOpportunitiesBannerClick = 'audienceReachGrowthOpportunitiesBannerClick',
   TalentHubV2ApplicationSubmit = 'talentHubV2ApplicationSubmit',
   TalentHubV2ProfileCreate = 'talentHubV2ProfileCreate',
   TalentHubV2ApplicantStatusChange = 'talentHubV2ApplicantStatusChange',
