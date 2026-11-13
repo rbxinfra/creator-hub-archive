@@ -12,9 +12,11 @@ import {
   LicenseVisibility,
 } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxGamesApiModelsResponseGameDetailResponse } from '@rbx/client-games/v1';
+import { useFlag } from '@rbx/flags';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Link, makeStyles } from '@rbx/ui';
+import { isCreatorAcceptLicenseOfferEnabled } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { EXPLORE_LISTING_DETAILS } from '@modules/licenses/urls';
@@ -49,6 +51,7 @@ import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/l
 import { getMaturityRatingLabel } from '../../utils/maturityRating';
 import { getRevShareTimingKeys } from '../../utils/revShareTiming';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
+import { isCreatorAcceptableOffer } from '../utils/isCreatorAcceptableOffer';
 import CreatorIntent from './CreatorIntent';
 
 const useStyles = makeStyles()((theme) => ({
@@ -71,6 +74,7 @@ interface CreatorAgreementDetailsProps {
   universe?: RobloxGamesApiModelsResponseGameDetailResponse;
   creator?: AgreementCreator;
   handleDisputeClick: () => void;
+  handleAcceptClick: () => void;
 }
 
 const CreationDetails: React.FC<{
@@ -191,6 +195,7 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
   universe,
   creator,
   handleDisputeClick,
+  handleAcceptClick,
 }) => {
   const { classes } = useStyles();
   const translation = useTranslation();
@@ -198,6 +203,9 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
   const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
   const { logEvent } = useLicenseManagerLogger();
+  const { ready: isAcceptOfferFlagReady, value: isAcceptOfferEnabled } = useFlag(
+    isCreatorAcceptLicenseOfferEnabled,
+  );
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(license.licenseType);
   const licenseTypeDetailText = getLicenseTypeDetailText(
     effectiveLicenseType,
@@ -313,10 +321,34 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
       year: 'numeric',
     }) ?? '';
 
-  const actionsYouCanTakeBody = isConditionalOfferAgreement
-    ? translateHTML('Description.ConditionalOfferCreatorActions', disputeLinkTags, {
-        date: formattedStatusExpireDate,
-      })
+  const showAcceptOfferGuidance =
+    isAcceptOfferFlagReady && isAcceptOfferEnabled && isCreatorAcceptableOffer(agreement);
+
+  const acceptLinkTags = [
+    {
+      opening: 'acceptLinkStart',
+      closing: 'acceptLinkEnd',
+      content(chunks: React.ReactNode) {
+        return (
+          <LinkButton className={classes.inlineLinkButton} onClick={handleAcceptClick}>
+            {chunks}
+          </LinkButton>
+        );
+      },
+    },
+  ];
+
+  const pendingOfferGuidance = showAcceptOfferGuidance
+    ? tPendingHtmlTranslation(
+        'You can {acceptLinkStart}accept this license offer{acceptLinkEnd} now to make it active immediately. If you believe that you are not using this IP in your creation, you can {linkStart}dispute this license offer{linkEnd} before {date}. If you do neither, this license agreement automatically becomes active on {date} and the relevant content will be subject to the accompanying guidelines and restrictions.',
+        'Pending offer guidance for creators who can accept the offer now or dispute it before {date}. {acceptLinkStart} and {acceptLinkEnd} wrap the accept link; {linkStart} and {linkEnd} wrap the dispute link.',
+        translationKey(
+          'Description.AcceptOrDisputeReceivedLicense',
+          TranslationNamespace.AgreementsManager,
+        ),
+        [...acceptLinkTags, ...disputeLinkTags],
+        { date: formattedStatusExpireDate },
+      )
     : tPendingHtmlTranslation(
         'If you believe that you are not using this IP in your creation, you can {linkStart}dispute this license offer{linkEnd} before {date}. If you do not dispute, this license agreement automatically becomes active on {date} and the relevant content will be subject to the accompanying guidelines and restrictions.',
         'Pending offer guidance for creators considering a dispute.',
@@ -327,6 +359,12 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
         disputeLinkTags,
         { date: formattedStatusExpireDate },
       );
+
+  const actionsYouCanTakeBody = isConditionalOfferAgreement
+    ? translateHTML('Description.ConditionalOfferCreatorActions', disputeLinkTags, {
+        date: formattedStatusExpireDate,
+      })
+    : pendingOfferGuidance;
 
   const licenseThumbnailId = listing.thumbnailAssetIds?.[0];
   const licenseDisplayName = license.name ?? '';
@@ -425,10 +463,18 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
               </OverviewCard>
             )}
           </div>
-
-          <AmDivider />
         </>
       )}
+
+      {showActionsYouCanTake && (
+        <Flex flexDirection='column' gap={16}>
+          <AmDivider />
+          <Typography variant='h5'>{translate('Heading.ActionsYouCanTake')}</Typography>
+          <Typography variant='body1'>{actionsYouCanTakeBody}</Typography>
+        </Flex>
+      )}
+
+      <AmDivider />
 
       <Typography variant='h5'>{translate('Heading.LicenseDetails')}</Typography>
 
@@ -499,16 +545,6 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
             />
           </KeyValuePairContainer>
         </>
-      )}
-
-      {showActionsYouCanTake && (
-        <Flex flexDirection='column' gap={16}>
-          <AmDivider />
-
-          <Typography variant='h5'>{translate('Heading.ActionsYouCanTake')}</Typography>
-
-          <Typography variant='body1'>{actionsYouCanTakeBody}</Typography>
-        </Flex>
       )}
 
       {showCreationDetailsBeforePitch && creationDetailsSection}

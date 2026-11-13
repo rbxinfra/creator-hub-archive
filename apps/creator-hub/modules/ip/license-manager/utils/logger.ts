@@ -74,6 +74,7 @@ export enum LicenseManagerClickEvent {
   CreatorAgreementDetailsPageViewContentStandardsClickEvent = 'creatorAgreementDetailsPageViewContentStandardsClickEvent',
   CreatorAgreementDetailsPageOpenAbuseReportingClickEvent = 'creatorAgreementDetailsPageOpenAbuseReportingClickEvent',
   CreatorAgreementDetailsPageDismissAlertClickEvent = 'creatorAgreementDetailsPageDismissAlertClickEvent',
+  CreatorAgreementAcceptOfferModalOpenClickEvent = 'creatorAgreementAcceptOfferModalOpenClickEvent',
   CreatorAgreementAcceptOfferDismissClickEvent = 'creatorAgreementAcceptOfferDismissClickEvent',
   CreatorAgreementAcceptOfferConfirmClickEvent = 'creatorAgreementAcceptOfferConfirmClickEvent',
   IphAgreementDetailsPageOpenAbuseReportingClickEvent = 'iphAgreementDetailsPageOpenAbuseReportingClickEvent',

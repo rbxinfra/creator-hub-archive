@@ -3,8 +3,10 @@ import { useEffect, useState, useCallback } from 'react';
 import type { DisputeReason } from '@rbx/client-content-licensing-api/v1';
 import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab } from '@rbx/ui';
+import { isCreatorAcceptLicenseOfferEnabled } from '@generated/flags/contentLicensing';
 import { getResponseFromError } from '@modules/clients/utils';
 import { isCreatorPitchAttachmentsRequired } from '@modules/licenses/utils/creatorPitchAttachmentTypes';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -27,6 +29,7 @@ import { normalizeCreatorType } from '../utils/creatorName';
 import { isNextDisputeFinal } from '../utils/disputeReason';
 import { licenseUsesUniverseAgreementTarget } from '../utils/licenseUsesUniverseAgreementTarget';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../utils/logger';
+import CreatorAcceptOfferModal from './components/CreatorAcceptOfferModal';
 import CreatorAgreementAlert from './components/CreatorAgreementAlert';
 import CreatorAgreementAnalyticsTab from './components/CreatorAgreementAnalyticsTab';
 import CreatorAgreementBreadcrumbs from './components/CreatorAgreementBreadcrumbs';
@@ -44,6 +47,7 @@ import { useCreatorCompleteIpRemovalMutation } from './hooks/useCreatorCompleteI
 import { useCreatorDisputeAgreementMutation } from './hooks/useCreatorDisputeAgreementMutation';
 import { useGetAccountOwnerCreator } from './hooks/useGetAccountOwnerCreator';
 import { useGetCreatorAgreementDetails } from './hooks/useGetCreatorAgreementDetails';
+import { isCreatorAcceptableOffer } from './utils/isCreatorAcceptableOffer';
 
 const getBreadcrumbForStatus = (statusEnum: AgreementStatus) => {
   const tabConfig = creatorAgreementTabsConfig.find((config) =>
@@ -72,6 +76,9 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   const { logEvent } = useLicenseManagerLogger();
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
+  const { ready: isAcceptOfferFlagReady, value: isAcceptOfferEnabled } = useFlag(
+    isCreatorAcceptLicenseOfferEnabled,
+  );
   const [queryParams, setQueryParams] = useQueryParams(['tab']);
   const rawTab = queryParams.tab;
   const tabParam = Array.isArray(rawTab) ? rawTab[0] : (rawTab ?? undefined);
@@ -81,6 +88,8 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
     CreatorConfirmationType.ChangeRequest,
   );
   const [isCreatorDisputeModalOpen, setIsCreatorDisputeModalOpen] = useState<boolean>(false);
+  const [isCreatorAcceptOfferModalOpen, setIsCreatorAcceptOfferModalOpen] =
+    useState<boolean>(false);
   const [isPitchImageRejectedEditImagesModalOpen, setIsPitchImageRejectedEditImagesModalOpen] =
     useState<boolean>(false);
 
@@ -182,6 +191,10 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
     setIsCreatorDisputeModalOpen(false);
   }, []);
 
+  const handleAcceptOfferClose = useCallback(() => {
+    setIsCreatorAcceptOfferModalOpen(false);
+  }, []);
+
   const handlePitchImageRejectedEditImagesOpen = useCallback(() => {
     setIsPitchImageRejectedEditImagesModalOpen(true);
   }, []);
@@ -191,6 +204,15 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   }, []);
 
   const agreementDetailsRequest = useGetCreatorAgreementDetails({ agreementId });
+  const agreementStatus = agreementDetailsRequest.data?.agreement.status;
+
+  const handleAcceptClick = useCallback(() => {
+    logEvent(LicenseManagerClickEvent.CreatorAgreementAcceptOfferModalOpenClickEvent, {
+      agreementId,
+      agreementStatus: agreementStatus ?? '',
+    });
+    setIsCreatorAcceptOfferModalOpen(true);
+  }, [agreementId, agreementStatus, logEvent]);
   const usesUniverseTarget = licenseUsesUniverseAgreementTarget(
     agreementDetailsRequest.data?.license.licenseType,
     agreementDetailsRequest.data?.agreement.agreementTargets?.[0]?.contentType,
@@ -265,6 +287,12 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   }
 
   const { agreement, license, listing } = agreementDetailsRequest.data;
+  const areOfferActionsEnabled = isAcceptOfferFlagReady && isAcceptOfferEnabled;
+  const canAcceptOffer = areOfferActionsEnabled && isCreatorAcceptableOffer(agreement);
+  const canDisputeOffer =
+    areOfferActionsEnabled &&
+    (agreement.status === AgreementStatus.Pending ||
+      agreement.status === AgreementStatus.ConditionalOffer);
   const creator = accountOwnerCreatorRequest.data ?? undefined;
   const universe =
     universeRequest.data != null && universeRequest.data !== NO_GAME_FOUND_FOR_ID
@@ -305,7 +333,14 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
           <Typography variant='h6'>{listing.name}</Typography>
           <CreatorAgreementStatusLabel agreement={agreement} />
         </Flex>
-        <CreatorAgreementActions agreement={agreement} />
+        <CreatorAgreementActions
+          agreement={agreement}
+          // The following props are required since accept/dispute modal can be opened from both Actions you can take + Creator agreement actions
+          canAcceptOffer={canAcceptOffer}
+          canDisputeOffer={canDisputeOffer}
+          onAcceptOffer={handleAcceptClick}
+          onDisputeOffer={handleDisputeClick}
+        />
       </Flex>
 
       <CreatorAgreementAlert
@@ -338,6 +373,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
           universe={universe}
           creator={displayedCreator}
           handleDisputeClick={handleDisputeClick}
+          handleAcceptClick={handleAcceptClick}
         />
       )}
 
@@ -371,6 +407,13 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
         isSubmitting={disputeMutation.isPending}
       />
 
+      <CreatorAcceptOfferModal
+        agreement={agreement}
+        creationName={universe?.name ?? ''}
+        isOpen={isCreatorAcceptOfferModalOpen}
+        closeModal={handleAcceptOfferClose}
+      />
+
       <CreatorConfirmCompleteActionModal
         agreementId={agreementId}
         isOpen={isCreatorConfirmCompleteActionModalOpen}
@@ -400,4 +443,5 @@ export default withTranslation(CreatorAgreementDetailsContainer, [
   TranslationNamespace.Licenses,
   TranslationNamespace.Error,
   TranslationNamespace.AgreementsManager,
+  TranslationNamespace.Controls,
 ]);
