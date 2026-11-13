@@ -16,6 +16,7 @@ import {
   useOnboardingAttemptTelemetry,
   useOnboardingTelemetry,
 } from '../hooks/useOnboardingTelemetry';
+import { useRecentWalletSubmission } from '../hooks/useRecentWalletSubmission';
 import {
   getAnnouncedOutcome,
   useWalletStatusAnnouncement,
@@ -141,9 +142,10 @@ const WalletOnboardingExperience = () => {
   const onboardingState = useOnboardingState(undefined, { staleTime: 0, enabled: !group });
   const { mutateAsync: initializeKycEmbedding } = useInitializeKycEmbedding();
   const [view, setView] = useState<View>(LandingView);
-  const status = onboardingState.data?.onboardingState
+  const serverStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
+  const { status, recordSubmission } = useRecentWalletSubmission(serverStatus);
   const draft = onboardingState.data?.onboardingDraft;
   const hasApplicationInProgress = draft !== undefined || status === 'accountOnboardingInitiated';
   const eligible = onboardingState.data?.eligibility?.eligible;
@@ -223,17 +225,6 @@ const WalletOnboardingExperience = () => {
     () => trackAttempt(logWalletLandingCtaClick, { action }),
     [action, trackAttempt],
   );
-  const handleOutcomeAction = useCallback(() => {
-    if (outcome === 'rejected') {
-      trackAttempt(logWalletSupportLinkClick, {
-        entryPoint: 'landing_rejected',
-        link: 'contact_support',
-      });
-    }
-    if (isAnnouncementShown && outcome !== null) {
-      track(logWalletStatusAnnouncementDismissed, { outcome });
-    }
-  }, [isAnnouncementShown, outcome, track, trackAttempt]);
 
   const showStep = useCallback(
     (step: OnboardingStep) => setView({ type: 'step', step }),
@@ -254,6 +245,23 @@ const WalletOnboardingExperience = () => {
   const refreshState = useCallback(() => {
     onboardingState.refetch().catch(() => undefined);
   }, [onboardingState]);
+  const handleOutcomeAction = useCallback(() => {
+    if (outcome === 'rejected') {
+      trackAttempt(logWalletSupportLinkClick, {
+        entryPoint: 'landing_rejected',
+        link: 'contact_support',
+      });
+    }
+    if (isAnnouncementShown && outcome !== null) {
+      track(logWalletStatusAnnouncementDismissed, { outcome });
+    }
+    // "Application submitted" links back to this route, so switch to the landing page, where the
+    // refreshed status shows the application in review.
+    if (view.type === 'outcome' && outcome === 'submitted') {
+      setView(LandingView);
+      refreshState();
+    }
+  }, [isAnnouncementShown, outcome, refreshState, setView, track, trackAttempt, view.type]);
   const openRfi = useCallback(() => {
     // Leaves the onboarding route for the existing RFI experience.
     router.push(RobloxWalletRfiRoute).catch(() => undefined);
@@ -298,9 +306,10 @@ const WalletOnboardingExperience = () => {
   );
   const handleKycSuccess = useCallback(() => {
     markSegmentOutcome('completed');
+    recordSubmission(serverStatus);
     setView({ type: 'outcome' });
     refreshState();
-  }, [markSegmentOutcome, refreshState, setView]);
+  }, [recordSubmission, serverStatus, markSegmentOutcome, refreshState, setView]);
   const handleStart = useCallback(() => {
     switch (action) {
       case 'start':

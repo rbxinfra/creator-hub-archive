@@ -6,6 +6,7 @@ import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { RobloxWalletRoute } from '../consts/robloxWalletRoutes';
 import { useInitializeKycRfiEmbedding, useOnboardingState } from '../hooks/useCreatorWalletsApi';
+import { useRecentWalletSubmission } from '../hooks/useRecentWalletSubmission';
 import { useWalletTelemetry } from '../hooks/useWalletTelemetry';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import { getOnboardingStatus } from '../types/creatorWalletsApi';
@@ -59,9 +60,10 @@ const WalletRfiExperience = () => {
   const onboardingState = useOnboardingState(undefined, { staleTime: 0 });
   const { mutateAsync: initializeKycRfiEmbedding } = useInitializeKycRfiEmbedding();
   const [result, setResult] = useState<'form' | 'complete' | 'noAction'>('form');
-  const status = onboardingState.data?.onboardingState
+  const serverStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
+  const { status, recordSubmission } = useRecentWalletSubmission(serverStatus);
   const isStateResolved = !onboardingState.isLoading && !onboardingState.isFetching;
   const initializeRfi = useCallback(
     (codeChallenge: string) => initializeKycRfiEmbedding({ codeChallenge }),
@@ -74,13 +76,14 @@ const WalletRfiExperience = () => {
     window.location.assign(RobloxWalletRoute);
   }, []);
   const finishReview = useCallback(() => {
-    window.location.assign('/dashboard/finance/overview');
+    window.location.assign(RobloxWalletRoute);
   }, []);
   const track = useWalletTelemetry();
   const showComplete = useCallback(() => {
     track(logWalletRfiSubmitted, {});
+    recordSubmission(serverStatus);
     setResult('complete');
-  }, [track]);
+  }, [recordSubmission, serverStatus, track]);
   const showNoAction = useCallback(() => setResult('noAction'), []);
 
   useEffect(() => {

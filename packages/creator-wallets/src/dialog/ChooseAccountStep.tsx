@@ -7,6 +7,7 @@ import {
 import { Icon, type TIconProps } from '@rbx/foundation-ui';
 import type { MoneyAttos } from '../core/types';
 import type { WalletTransferCopy } from './copy';
+import { InfoTooltip } from './InfoTooltip';
 import type { WalletTransferRecipientAccount, WalletTransferSourceWallet } from './transferTypes';
 
 interface ChooseAccountStepProps {
@@ -133,6 +134,7 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
   const balanceText = copy.availableBalance(
     balance ? copy.formatMoney(balance) : copy.unavailableAmount,
   );
+  const transferFee = selectedAccount?.beneficiary.transferFee;
 
   return (
     <div className='flex flex-col' style={{ gap: 16, paddingTop: 16, width: '100%' }}>
@@ -151,6 +153,9 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
           interactive
           icon={selectedAccount ? 'icon-regular-building-bank' : 'icon-filled-plus-small'}
           title={selectedAccount?.label ?? copy.addRecipientAction}
+          subtitle={
+            transferFee ? copy.transferFeeSummary(copy.formatMoney(transferFee)) : undefined
+          }
           onClick={onSelectRecipient}
           trailing={
             <Icon
@@ -161,6 +166,13 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
             />
           }
         />
+        <div className='flex items-center gap-xsmall'>
+          <span className='text-label-small content-default'>{copy.newAccountLimitNotice}</span>
+          <InfoTooltip
+            ariaLabel={copy.newAccountLimitDetailsLabel}
+            title={copy.newAccountLimitTooltip}
+          />
+        </div>
       </div>
     </div>
   );

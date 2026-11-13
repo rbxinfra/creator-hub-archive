@@ -2,10 +2,11 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useEffect,
   type FunctionComponent,
   type ReactNode,
 } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Icon } from '@rbx/foundation-ui';
 import type { Currency, MoneyAttos } from '../core/types';
 import type { WalletTransferCopy } from './copy';
@@ -26,6 +27,8 @@ interface AmountStepProps {
   balanceMinorUnits: bigint | null;
   isBalanceCapValid: boolean;
   feeMinorUnits: bigint;
+  minimumWithdrawal: MoneyAttos | null;
+  minimumMinorUnits: bigint | null;
   onAmountInputChange: (amountInput: string) => void;
   onContinue: (amountInput: string) => void;
 }
@@ -43,6 +46,8 @@ const VisuallyHiddenStyle = {
   width: 1,
 } as const;
 
+const ContentsStyle = { display: 'contents' } as const;
+
 const replaceBalanceAmountToken = (node: ReactNode, renderAmount: () => ReactNode): ReactNode => {
   if (typeof node === 'string') {
     const tokenIndex = node.indexOf(BalanceAmountToken);
@@ -51,12 +56,14 @@ const replaceBalanceAmountToken = (node: ReactNode, renderAmount: () => ReactNod
     }
     return (
       <>
-        {node.slice(0, tokenIndex)}
-        {renderAmount()}
-        {replaceBalanceAmountToken(
-          node.slice(tokenIndex + BalanceAmountToken.length),
-          renderAmount,
-        )}
+        <span style={ContentsStyle}>{node.slice(0, tokenIndex)}</span>
+        <span style={ContentsStyle}>{renderAmount()}</span>
+        <span style={ContentsStyle}>
+          {replaceBalanceAmountToken(
+            node.slice(tokenIndex + BalanceAmountToken.length),
+            renderAmount,
+          )}
+        </span>
       </>
     );
   }
@@ -121,21 +128,32 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
   balanceMinorUnits,
   isBalanceCapValid,
   feeMinorUnits,
+  minimumWithdrawal,
+  minimumMinorUnits,
   onAmountInputChange,
   onContinue,
 }) => {
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors },
     setValue,
-    watch,
+    trigger,
   } = useForm<AmountFormValues>({
     defaultValues: { amount: initialValue },
     mode: 'onChange',
   });
 
-  const currentInput = watch('amount');
+  // `onChange` mode skips the default value, so an amount kept from an earlier visit to this step
+  // would otherwise stay blocked without showing why.
+  useEffect(() => {
+    if (initialValue !== '') {
+      void trigger('amount');
+    }
+  }, [initialValue, trigger]);
+
+  const currentInput = useWatch({ control, name: 'amount' });
   const parsed = parseTransferAmount(currentInput, currency, currencyScale);
   const recipientMinorUnits =
     parsed && parsed.minorUnits > feeMinorUnits ? parsed.minorUnits - feeMinorUnits : null;
@@ -144,7 +162,13 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
       ? null
       : minorUnitsToMoneyAttos(recipientMinorUnits, currency, currencyScale);
   const formattedBalance = balance ? copy.formatMoney(balance) : copy.unavailableAmount;
+  const formattedMinimum = minimumWithdrawal ? copy.formatMoney(minimumWithdrawal) : null;
+  const amountBelowMinimumError =
+    formattedMinimum === null ? null : copy.amountBelowMinimumError(formattedMinimum);
   const amountExceedsBalance = errors.amount?.message === copy.amountExceedsBalanceError;
+  const amountBelowMinimum =
+    amountBelowMinimumError !== null && errors.amount?.message === amountBelowMinimumError;
+  const hasVisibleAmountError = amountExceedsBalance || amountBelowMinimum;
 
   const validateAmount = (value: string): string | true => {
     const valueParsed = parseTransferAmount(value, currency, currencyScale);
@@ -156,6 +180,13 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
     }
     if (balanceMinorUnits !== null && valueParsed.minorUnits > balanceMinorUnits) {
       return copy.amountExceedsBalanceError;
+    }
+    if (
+      amountBelowMinimumError !== null &&
+      minimumMinorUnits !== null &&
+      valueParsed.minorUnits < minimumMinorUnits
+    ) {
+      return amountBelowMinimumError;
     }
     if (valueParsed.minorUnits <= feeMinorUnits) {
       return copy.amountMustExceedFeeError;
@@ -179,7 +210,7 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
         <div
           className='bg-shift-200 radius-medium flex items-center justify-between'
           style={{
-            border: amountExceedsBalance
+            border: hasVisibleAmountError
               ? '1px solid var(--color-system-alert, #DF281F)'
               : undefined,
             boxSizing: 'border-box',
@@ -251,6 +282,11 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
               </button>
             ))}
           </span>
+          {amountBelowMinimum ? (
+            <span aria-hidden='true' className='block text-label-small content-system-alert'>
+              {amountBelowMinimumError}
+            </span>
+          ) : null}
         </div>
         {errors.amount ? (
           <span id='wallet-transfer-amount-error' role='alert' style={VisuallyHiddenStyle}>

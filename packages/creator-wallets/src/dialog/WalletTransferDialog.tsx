@@ -242,6 +242,8 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       ),
     [beneficiariesQuery.data?.beneficiaries, copy],
   );
+  // With nothing to pick from, the recipient list would only offer "Add recipient", so skip it.
+  const hasNoRecipients = beneficiariesQuery.isSuccess && accounts.length === 0;
   const selectedId =
     state.selectedBeneficiaryId ?? (accounts.length === 1 ? (accounts[0]?.id ?? null) : null);
   const selectedAccount = accounts.find(({ id }) => id === selectedId) ?? null;
@@ -251,6 +253,8 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     fee,
     feeMinorUnits,
     isBalanceCapValid,
+    minimumMinorUnits,
+    minimumWithdrawal,
     parsedAmount,
     recipientAmount,
   } = useTransferAmounts(selectedAccount, maxWithdrawAmount, state.amountInput, currencyScale);
@@ -383,7 +387,8 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       !recipientAmount ||
       feeMinorUnits === null ||
       !isBalanceCapValid ||
-      (balanceMinorUnits !== null && parsedAmount.minorUnits > balanceMinorUnits)
+      (balanceMinorUnits !== null && parsedAmount.minorUnits > balanceMinorUnits) ||
+      (minimumMinorUnits !== null && parsedAmount.minorUnits < minimumMinorUnits)
     ) {
       dispatch({ type: 'showError', error: copy.transferError });
       return;
@@ -433,7 +438,8 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     recipientAmount !== null &&
     feeMinorUnits !== null &&
     isBalanceCapValid &&
-    (balanceMinorUnits === null || parsedAmount.minorUnits <= balanceMinorUnits);
+    (balanceMinorUnits === null || parsedAmount.minorUnits <= balanceMinorUnits) &&
+    (minimumMinorUnits === null || parsedAmount.minorUnits >= minimumMinorUnits);
 
   return (
     <>
@@ -466,7 +472,9 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 sourceWallet={sourceWallet}
                 balance={maxWithdrawAmount}
                 selectedAccount={selectedAccount}
-                onSelectRecipient={() => dispatch({ type: 'showRecipients' })}
+                onSelectRecipient={() =>
+                  dispatch({ type: hasNoRecipients ? 'showBeneficiaryForm' : 'showRecipients' })
+                }
               />
             ) : null}
             {isLockedNoticeVisible ? (
@@ -499,6 +507,8 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 balanceMinorUnits={balanceMinorUnits}
                 isBalanceCapValid={isBalanceCapValid}
                 feeMinorUnits={feeMinorUnits}
+                minimumWithdrawal={minimumWithdrawal}
+                minimumMinorUnits={minimumMinorUnits}
                 onAmountInputChange={(amountInput) => dispatch({ type: 'setAmount', amountInput })}
                 onContinue={(amountInput) => {
                   dispatch({ type: 'setAmount', amountInput });

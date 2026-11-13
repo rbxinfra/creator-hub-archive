@@ -7,6 +7,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 
 const DefaultLocale = 'en-US';
+const NewAccountDailyWithdrawalLimitUsd = 500;
 
 export const useWalletTransferCopy = (): {
   copy: WalletTransferCopy;
@@ -189,6 +190,13 @@ export const useWalletTransferCopy = (): {
         'Error when the amount does not cover the transfer fee.',
         translationKey('Error.AmountBelowFee', TranslationNamespace.Wallet),
       ),
+      amountBelowMinimumError: (formattedMinimum) =>
+        tPendingTranslation(
+          'The minimum transfer amount is {minimumAmount}.',
+          'Error when a wallet transfer is below the minimum for the recipient account. minimumAmount is a formatted currency amount, e.g. $5.00.',
+          translationKey('Error.AmountBelowMinimum', TranslationNamespace.Wallet),
+          { minimumAmount: formattedMinimum },
+        ),
       unavailableAmount: tPendingTranslation(
         'Unavailable',
         'Fallback when a wallet amount is unavailable.',
@@ -203,6 +211,36 @@ export const useWalletTransferCopy = (): {
         'Transfer fee',
         'Label for the transfer fee.',
         translationKey('Label.TransferFee', TranslationNamespace.Wallet),
+      ),
+      transferFeeSummary: (formattedFee) =>
+        tPendingTranslation(
+          'Transfer fee: {feeAmount}',
+          'Subtitle under the selected recipient account showing its transfer fee. feeAmount is a formatted currency amount, e.g. $2.99.',
+          translationKey('Label.TransferFeeSummary', TranslationNamespace.Wallet),
+          { feeAmount: formattedFee },
+        ),
+      newAccountLimitNotice: tPendingTranslation(
+        'New bank accounts share a {limitAmount} daily withdrawal limit.',
+        'Notice under the recipient account when choosing transfer accounts. limitAmount is a formatted currency amount, e.g. $500.',
+        translationKey('Description.NewAccountDailyLimit', TranslationNamespace.Wallet),
+        {
+          limitAmount: new Intl.NumberFormat(locale ?? DefaultLocale, {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0,
+          }).format(NewAccountDailyWithdrawalLimitUsd),
+        },
+      ),
+      newAccountLimitTooltip: tPendingTranslation(
+        'A new account is one you added in the last 72 hours and haven’t withdrawn to yet.',
+        'Tooltip defining a new bank account for the daily withdrawal limit notice.',
+        translationKey('Description.NewAccountDefinition', TranslationNamespace.Wallet),
+      ),
+      newAccountLimitDetailsLabel: tPendingTranslation(
+        'About new account limits',
+        'Accessible label for the info icon next to the new account daily withdrawal limit notice.',
+        translationKey('Label.NewAccountLimitDetails', TranslationNamespace.Wallet),
       ),
       recipientGetsLabel: tPendingTranslation(
         'Recipient gets',

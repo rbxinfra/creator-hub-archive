@@ -6,7 +6,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getSupportFormUrl } from '@modules/miscellaneous/urls/www';
-import { RobloxWalletRfiRoute } from '../../consts/robloxWalletRoutes';
+import { RobloxWalletRfiRoute, RobloxWalletRoute } from '../../consts/robloxWalletRoutes';
 import WalletStatusScreen from '../WalletStatusScreen';
 
 export type OnboardingOutcome = 'submitted' | 'requestedForInformation' | 'walletOpen' | 'rejected';
@@ -50,7 +50,7 @@ const OnboardingOutcomeStep = ({ outcome, onAction }: OnboardingOutcomeStepProps
           'Button that leaves the Roblox Wallet application submitted screen.',
           translationKey('Action.WalletApplicationSubmittedOk', TranslationNamespace.Wallet),
         ),
-        actionHref: FinanceOverviewHref,
+        actionHref: RobloxWalletRoute,
         actionVariant: 'Standard',
       },
       requestedForInformation: {
