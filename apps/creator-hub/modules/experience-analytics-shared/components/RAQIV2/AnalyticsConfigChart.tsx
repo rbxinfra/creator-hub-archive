@@ -15,6 +15,7 @@ import {
   getOverlays,
   getDisplayOptions,
 } from '../../constants/RAQIV2PredefinedChartConfig';
+import useChartImpressionLogger from '../../hooks/useChartImpressionLogger';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import { isComputedMetric, type MetricLike } from '../../types/ComputedMetric';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
@@ -85,6 +86,13 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
     () => getMetricRelatedConfigFromPredefinedChart(chartConfig),
     [chartConfig],
   );
+  const { chartRef, onChartDataUpdated, onChartLoadStateUpdated } = useChartImpressionLogger({
+    universeId: chartContext.resource.id,
+    metric: metricConfigs[0].metric,
+    eventLogging: chartProps.eventLogging,
+    onChartDataUpdated: chartProps.onChartDataUpdated,
+    onChartLoadStateUpdated: chartProps.onChartLoadStateUpdated,
+  });
   const effectiveSummarySpec = useMemo(
     () =>
       summarySpec && breakdownSummaryFilterOverride
@@ -169,6 +177,8 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
       comparison: effectiveComparison,
       ...predefinedProps,
       ...chartProps,
+      onChartDataUpdated,
+      onChartLoadStateUpdated,
       overlays: effectiveOverlays,
       displayOptions: mergedDisplayOptions,
       titleKey: effectiveTitleKey,
@@ -201,6 +211,8 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
     predefinedDisplayOptions,
     predefinedProps,
     chartProps,
+    onChartDataUpdated,
+    onChartLoadStateUpdated,
     effectiveTitleKey,
     effectiveDefinitionTooltipKey,
     chartSpecs,
@@ -222,14 +234,14 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
 
   if (!dragDropContext?.isEnabled) {
     return (
-      <Grid item XSmall={12}>
+      <Grid item XSmall={12} ref={chartRef}>
         <RAQIV2GenericChart {...raqiV2ChartProps} />
       </Grid>
     );
   }
 
   return (
-    <Grid item XSmall={12}>
+    <Grid item XSmall={12} ref={chartRef}>
       <SortableAnalyticsChartContainer
         itemId={chartContainerId}
         dropIndicator={dragDropContext.getDropIndicator(chartContainerId)}

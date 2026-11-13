@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 
 const emptyFunction = () => {};
 
@@ -10,8 +10,9 @@ type ImpressionObserverResetTrigger = 'instance' | 'callback';
  * Following https://go/game_impressions_web_definition
  * Only log an impression event if:
  * - we haven't logged an impression event already
- * - the given elementRef is more than 50% visible (IntersectionObserver threshold = 0.5)
+ * - the observer reports isIntersecting for the given elementRef (notification threshold = 0.5)
  * - the IntersectionObserver does not reverse its visibility judgement within 0.25s (250ms to useDebounceFunction)
+ * The threshold controls notifications, not eligibility: a first notification below 50% can count.
  */
 const useImpressionObserver = (
   elementRef: RefObject<HTMLElement | null>,
@@ -44,7 +45,7 @@ const useImpressionObserver = (
     },
     [onSustainedImpression],
   );
-  const [debouncedHandleImpression] = useDebouncedFunction(
+  const [debouncedHandleImpression, cancelPendingImpression] = useDebouncedFunction(
     handleSustainedImpression,
     debounceDelay ?? 250,
   );
@@ -74,7 +75,10 @@ const useImpressionObserver = (
     observer.observe(elementRef.current);
     return () => {
       observer.disconnect();
+      // don't count an impression for an element we stopped observing (unmount, ref detached);
+      // if it is observed again, the new observer reports its visibility and restarts the timer
+      cancelPendingImpression();
     };
-  }, [elementRef, intersectionObserverThreshold, observerHandler]);
+  }, [cancelPendingImpression, elementRef, intersectionObserverThreshold, observerHandler]);
 };
 export default useImpressionObserver;

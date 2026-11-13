@@ -62,6 +62,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   displayOptions,
   renderWithoutPeripherals,
   chartBanner,
+  onChartLoadStateUpdated,
 }) => {
   const locale = useLocale();
   const { resource, granularity, timeSpec, metricSpec } = spec;
@@ -352,6 +353,12 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
       isClassificationReady: translationDependencies.ready,
     });
   }, [hasNoData, requestStatus, telemetryBundle, translationDependencies.ready]);
+  useEffect(() => {
+    onChartLoadStateUpdated?.({
+      chartState: { isDataLoading, isResponseFailed, isUserForbidden },
+      hasEmptyData: hasNoData,
+    });
+  }, [hasNoData, isDataLoading, isResponseFailed, isUserForbidden, onChartLoadStateUpdated]);
   const handleSuccessfulChartRender = useSuccessfulChartRenderCallback(telemetryBundle, {
     ...requestStatus,
     hasNoData,

@@ -28,11 +28,6 @@ export type GenericChartState = {
   isUserForbidden: boolean;
   error?: Error | null;
 };
-export type ChartEventLoggers = {
-  impressionLogger: () => void;
-  hoverImpressionLogger: () => void;
-};
-
 export type TExplicitTimeRangeSpec = {
   /**
    * The RAQIV2DateRangeType the resolved start/end window came from (relative

@@ -279,7 +279,11 @@ export default class UnifiedLogger {
       url: currentUrl,
       sessionId,
       referralUrl: this.referrer ?? document.referrer,
-      parameters: { browserLocale: navigator.language },
+      parameters: {
+        browserLocale: navigator.language,
+        // Per logger instance: the document load only for a logger that tracks from app start.
+        navigationType: this.lastPageLoadUrl === undefined ? 'initial' : 'client',
+      },
     });
 
     this.events.emit('pageload', event);

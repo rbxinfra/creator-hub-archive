@@ -31,6 +31,9 @@ type Props = React.PropsWithChildren<{
   path?: string;
   url?: string;
   isReady?: boolean;
+  // Resolves pageload's path when it fires, before the new route renders and updates `path`.
+  // Returning undefined omits path rather than attributing the view to the previous page.
+  getPageLoadPath?: () => string | undefined;
 }>;
 
 const UnifiedLoggerProviderContext = createContext<UnifiedLoggerProviderState | null>(null);
@@ -66,6 +69,7 @@ export const UnifiedLoggerProvider: FC<Props> = ({
   path,
   url,
   isReady = true,
+  getPageLoadPath,
 }) => {
   const tags = pageLoggerConfig?.tags ?? emptyTags;
   const rosId = pageLoggerConfig?.rosId;
@@ -75,6 +79,11 @@ export const UnifiedLoggerProvider: FC<Props> = ({
   );
   const initialPageContextRef = useRef(pageContext);
   const pageContextRef = useRef(pageContext);
+  const getPageLoadPathRef = useRef(getPageLoadPath);
+
+  useLayoutEffect(() => {
+    getPageLoadPathRef.current = getPageLoadPath;
+  }, [getPageLoadPath]);
 
   useLayoutEffect(() => {
     pageContextRef.current = pageContext;
@@ -95,8 +104,12 @@ export const UnifiedLoggerProvider: FC<Props> = ({
       const eventPageContext = isCoreWebVitalsEvent(event)
         ? initialPageContextRef.current
         : pageContextRef.current;
-      if (eventPageContext.path !== undefined) {
-        event.parameters = { ...event.parameters, path: eventPageContext.path };
+      const eventPath =
+        event.eventType === 'pageload' && getPageLoadPathRef.current
+          ? getPageLoadPathRef.current()
+          : eventPageContext.path;
+      if (eventPath !== undefined) {
+        event.parameters = { ...event.parameters, path: eventPath };
       }
       eventPageContext.tags.forEach((tag) => event.addTag(tag));
       if (eventPageContext.rosId !== undefined) {

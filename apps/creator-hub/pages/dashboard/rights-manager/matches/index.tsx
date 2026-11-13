@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
-import { useEffect, useMemo } from 'react';
 import type { NextLayoutPage } from 'next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Translate } from '@rbx/intl';
-import { UnifiedLogger } from '@rbx/unified-logger';
 import Authenticated from '@modules/authentication/Authenticated';
-import { eventStreamBaseUrl } from '@modules/eventStream/tracker';
 import IpAppNavigationLayout from '@modules/ip/IpAppNavigationLayout';
 import MatchesContainer from '@modules/ip/rights/components/matches/MatchesContainer';
 
@@ -34,19 +31,6 @@ const queryClient = new QueryClient({
 });
 
 const MatchesPage: NextLayoutPage = () => {
-  const unifiedLogger = useMemo(
-    () =>
-      new UnifiedLogger({
-        product: 'CreatorDashboard',
-        eventBaseUrl: eventStreamBaseUrl,
-      }),
-    [],
-  );
-
-  useEffect(() => {
-    unifiedLogger.trackPageLoad();
-  }, [unifiedLogger]);
-
   return (
     <Authenticated>
       <QueryClientProvider client={queryClient}>
