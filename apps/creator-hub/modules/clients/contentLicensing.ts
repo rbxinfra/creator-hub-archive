@@ -808,6 +808,16 @@ export class ContentLicensingApiClient {
   }
 
   /**
+   * Accepts a specific agreement offer from an IP holder, moving the agreement to Active.
+   */
+  async acceptAgreementOffer(accountId: string, agreementId: string): Promise<void> {
+    return this.agreementsApi.agreementsAcceptAgreementOffer({
+      accountId,
+      agreementId,
+    });
+  }
+
+  /**
    * Disputes a specific agreement offer from an IP holder.
    */
   async disputeAgreementOffer(

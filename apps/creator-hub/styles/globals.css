@@ -2397,6 +2397,9 @@
 .max-height-\[calc\(\(var\(--size-600\)\+var\(--gap-medium\)\)\*15-var\(--gap-medium\)\)\] {
   max-height: calc((var(--size-600) + var(--gap-medium)) * 15 - var(--gap-medium));
 }
+.max-height-\[calc\(var\(--size-100\)\*80\)\] {
+  max-height: calc(var(--size-100) * 80);
+}
 .max-height-\[calc\(var\(--size-400\)\*3\+var\(--gap-xsmall\)\*2\)\] {
   max-height: calc(var(--size-400) * 3 + var(--gap-xsmall) * 2);
 }
