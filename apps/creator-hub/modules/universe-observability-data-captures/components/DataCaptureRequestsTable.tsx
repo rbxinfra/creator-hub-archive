@@ -160,6 +160,11 @@ const DataCaptureRequestsTable: FC<DataCaptureRequestsTableProps> = ({ universeI
       serverFrameRate: translate(
         translationKey('Label.Metric.ServerFrameRate', TranslationNamespace.Analytics),
       ),
+      serverUptime: tPendingTranslation(
+        'Server up time',
+        'Label for the minimum and maximum server up time, in minutes.',
+        translationKey('Label.DataCapture.ServerUptime', TranslationNamespace.Analytics),
+      ),
       highMemorySignal: tPendingTranslation(
         'High memory signal',
         'Toggle for whether a server data capture targets the high memory signal.',

@@ -98,6 +98,23 @@ const isPercentageBound = (value: number | undefined): boolean =>
 export const isOptionalPercentageRange = (value: NumericRangeValue): boolean =>
   isPercentageBound(value.min) && isPercentageBound(value.max);
 
+const minutesToWholeSeconds = (minutes: number): number => Math.round(minutes * 60);
+
+/** The form collects a duration in minutes. The config stores whole seconds. */
+export const minutesToSecondsRange = (
+  value: NumericRangeValue,
+): { min?: number; max?: number } | undefined => {
+  const min = value.min === undefined ? undefined : minutesToWholeSeconds(value.min);
+  const max = value.max === undefined ? undefined : minutesToWholeSeconds(value.max);
+  if (min === undefined && max === undefined) {
+    return undefined;
+  }
+  return {
+    ...(min === undefined ? {} : { min }),
+    ...(max === undefined ? {} : { max }),
+  };
+};
+
 export const isDefineStepValid = (
   values: Pick<
     DataCaptureRequestFormValues,

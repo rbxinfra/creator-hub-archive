@@ -43,6 +43,7 @@ export const mockDataCaptureRepository = {
           queries: ['SCENE_QUERY_SCRIPT_MEMORY', 'SCENE_QUERY_UNPARENTED_INSTANCES'],
           targeting: {
             place_target: { place_id: '1818' },
+            uptime_seconds_range: { min: 600 },
             targeting_high_memory_signal: true,
             memory_usage_percentage_range: { min: 50, max: 90 },
             agg_fps: { max: 30 },

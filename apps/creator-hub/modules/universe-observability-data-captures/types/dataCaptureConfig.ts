@@ -90,6 +90,7 @@ export const ServerTargetingSchema = z
     targeting_high_memory_signal: z.boolean().optional(),
     memory_usage_percentage_range: PercentageRangeSchema.optional(),
     agg_fps: UInt32RangeSchema.optional(),
+    uptime_seconds_range: UInt32RangeSchema.optional(),
   })
   .strict();
 export type ServerTargeting = z.infer<typeof ServerTargetingSchema>;

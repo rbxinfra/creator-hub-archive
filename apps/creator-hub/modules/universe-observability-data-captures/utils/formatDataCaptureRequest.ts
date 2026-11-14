@@ -29,6 +29,7 @@ export type DataCaptureDisplayLabels = {
   memoryUsage: string;
   clientFrameRate: string;
   serverFrameRate: string;
+  serverUptime: string;
   highMemorySignal: string;
   minutes: string;
   megabytes: string;
@@ -162,6 +163,16 @@ export const formatDataCaptureTargetingLines = (
       formatWholeRange(
         isClient ? labels.clientFrameRate : labels.serverFrameRate,
         targeting.agg_fps,
+      ),
+    );
+  }
+  if ('uptime_seconds_range' in targeting && targeting.uptime_seconds_range) {
+    lines.push(
+      formatRange(
+        labels.serverUptime,
+        targeting.uptime_seconds_range,
+        formatMinutes,
+        labels.minutes,
       ),
     );
   }
