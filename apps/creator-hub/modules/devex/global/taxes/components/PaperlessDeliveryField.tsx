@@ -51,9 +51,27 @@ const PaperlessDeliveryRow: FunctionComponent = () => {
     ],
   );
 
+  const enabledLabel = tPendingTranslation(
+    'Enabled',
+    'Shows when a user has signed the electronic delivery agreement.',
+    translationKey('Agreement.ElectronicDelivery.Enabled', TranslationNamespace.TaxDocumentation),
+  );
+
   // Wait for the initial preference read so signed creators do not see a flash of the prompt.
-  if (isPreferencePending || hasConsented) {
+  if (isPreferencePending) {
     return null;
+  }
+
+  // Consent is withdrawn through Roblox Support, so the signed row is read-only.
+  if (hasConsented) {
+    return (
+      <div
+        className='flex items-center gap-medium stroke-standard stroke-default radius-medium padding-x-xlarge padding-y-large'
+        data-testid='taxes-page-paperless-delivery'>
+        <span className='fill text-title-medium content-emphasis'>{title}</span>
+        <span className='shrink-0 text-body-medium content-default'>{enabledLabel}</span>
+      </div>
+    );
   }
 
   return (
