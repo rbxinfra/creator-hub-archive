@@ -115,6 +115,12 @@ export function isSanctionsScreeningClear(
   return screening?.status === CreatorWalletSanctionsScreeningStatus.Clear;
 }
 
+const RescreenStatuses: ReadonlySet<CreatorWalletSanctionsScreeningStatus | undefined> = new Set([
+  CreatorWalletSanctionsScreeningStatus.Starting,
+  CreatorWalletSanctionsScreeningStatus.ActionRequired,
+  CreatorWalletSanctionsScreeningStatus.InReview,
+]);
+
 /**
  * Financial Platform re-screens a creator who already has a decision when their verified legal name does not match
  * it, and the creator must add information in Persona. The status keeps reporting the existing decision meanwhile.
@@ -128,12 +134,22 @@ export function isIdentityRfiRequired(
   );
 }
 
+/**
+ * A re-screen the creator can be sent to. One without `rescreenStatus` comes from a backend that cannot resume it, so
+ * Persona would never launch.
+ */
+export function isIdentityRfiAvailable(
+  screening: CreatorWalletSanctionsScreening | undefined,
+): boolean {
+  return isIdentityRfiRequired(screening) && RescreenStatuses.has(screening?.rescreenStatus);
+}
+
 /** The creator submitted the requested legal name information and Financial Platform is reviewing it. */
 export function isIdentityRfiInReview(
   screening: CreatorWalletSanctionsScreening | undefined,
 ): boolean {
   return (
-    isIdentityRfiRequired(screening) &&
+    isIdentityRfiAvailable(screening) &&
     screening?.rescreenStatus === CreatorWalletSanctionsScreeningStatus.InReview
   );
 }
@@ -142,7 +158,7 @@ export function isIdentityRfiInReview(
 export function isIdentityRfiActionRequired(
   screening: CreatorWalletSanctionsScreening | undefined,
 ): boolean {
-  return isIdentityRfiRequired(screening) && !isIdentityRfiInReview(screening);
+  return isIdentityRfiAvailable(screening) && !isIdentityRfiInReview(screening);
 }
 
 /** A draft that accepted older documents must accept the current ones before the KYC gate lets it through. */

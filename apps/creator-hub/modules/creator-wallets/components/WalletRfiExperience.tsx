@@ -17,6 +17,7 @@ import { useWalletTelemetry } from '../hooks/useWalletTelemetry';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import {
   getOnboardingStatus,
+  isIdentityRfiAvailable,
   isIdentityRfiInReview,
   isIdentityRfiRequired,
 } from '../types/creatorWalletsApi';
@@ -234,7 +235,9 @@ const WalletRfiExperience = () => {
     if (identityRfi.isError && identityRfi.screening === undefined) {
       return <LoadError onReload={identityRfi.retry} />;
     }
-    if (isIdentityRfiRequired(identityRfi.screening)) {
+    const hasBegunIdentityRfi =
+      identityRfi.phase !== 'idle' && isIdentityRfiRequired(identityRfi.screening);
+    if (isIdentityRfiAvailable(identityRfi.screening) || hasBegunIdentityRfi) {
       return <IdentityRfi flow={identityRfi} onDone={finishReview} />;
     }
     return <RfiNoAction onBack={goBack} />;

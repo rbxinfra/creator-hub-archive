@@ -53,7 +53,6 @@ import {
 } from '../utils/walletTelemetry';
 import { WithAirwallexDisclosure } from './AirwallexDisclosure';
 import AirwallexOnboardingEmbed from './AirwallexOnboardingEmbed';
-import IdentityRfiBanner from './IdentityRfiBanner';
 import OnboardingLandingPage, { type AgeGroup as LandingAgeGroup } from './OnboardingLandingPage';
 import AccountTypeStep from './steps/AccountTypeStep';
 import OnboardingOutcomeStep, { type OnboardingOutcome } from './steps/OnboardingOutcomeStep';
@@ -460,11 +459,6 @@ const WalletOnboardingExperience = () => {
       onStartNewApplication={startNewApplication}
       draftSavedAt={draft?.termsAcceptedTime}
       onPrimaryActionClick={handleLandingCtaClick}
-      statusBanner={
-        canRequestIdentityInformation(status) ? (
-          <IdentityRfiBanner className='width-full margin-bottom-large' />
-        ) : undefined
-      }
     />
   );
 };
