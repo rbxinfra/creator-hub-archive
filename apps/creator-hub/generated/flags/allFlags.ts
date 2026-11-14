@@ -1003,6 +1003,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorServicesInsightsFlags.isServerRegionEnabled,
+      metadata: {
+        namespace: 'creator-services-insights',
+        name: 'isServerRegionEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: devexFlags.shouldUseWatermarkFiatCalculation,
       metadata: {
         namespace: 'devex',

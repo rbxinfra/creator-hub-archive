@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { clsx } from '@rbx/foundation-ui';
 import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Avatar } from '@rbx/ui';
 import type { TWorkspace } from '../../../providers/WorkspaceProvider/constants';
@@ -20,16 +21,34 @@ const WorkspaceThumbnailContainer: FunctionComponent<
       ? ThumbnailTypes.groupIcon
       : ThumbnailTypes.avatarHeadshot;
   const alt = creator.creatorName ?? 'avatar';
-  const variant = creator.creatorType === CreatorType.Group ? 'rounded' : 'circular';
+  const isGroup = creator.creatorType === CreatorType.Group;
   const { data, isLoading, isError } = useGetWorkspaceThumbnail(thumbnailType, targetId);
   const imageUrl = !isLoading && !isError ? data : undefined;
 
+  if (isGroup) {
+    return (
+      <span className={clsx(className, 'inline-flex shrink-0 [overflow:hidden] radius-xsmall')}>
+        {imageUrl ? (
+          <img alt={alt} className='size-full [object-fit:cover]' src={imageUrl} />
+        ) : (
+          <Thumbnail2d
+            alt={alt}
+            containerClass='size-full'
+            imgClassName='size-full [object-fit:cover]'
+            targetId={targetId}
+            type={thumbnailType}
+          />
+        )}
+      </span>
+    );
+  }
+
   if (imageUrl) {
-    return <Avatar className={className} variant={variant} alt={alt} src={imageUrl} />;
+    return <Avatar className={className} variant='circular' alt={alt} src={imageUrl} />;
   }
 
   return (
-    <Avatar className={className} variant={variant} alt={alt}>
+    <Avatar className={className} variant='circular' alt={alt}>
       <Thumbnail2d targetId={targetId} type={thumbnailType} alt={alt} />
     </Avatar>
   );

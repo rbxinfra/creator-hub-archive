@@ -47,7 +47,7 @@ import { AmountStep } from './AmountStep';
 import { BeneficiaryChallengeDialog } from './BeneficiaryChallengeDialog';
 import { AccountRow, ChooseAccountStep } from './ChooseAccountStep';
 import type { WalletTransferCopy } from './copy';
-import { RecipientStep } from './RecipientStep';
+import { MaxRecipientAccounts, RecipientStep } from './RecipientStep';
 import { ReviewStep } from './ReviewStep';
 import type { WalletTransferStep } from './steps';
 import { createInitialTransferState, transferReducer } from './transferState';
@@ -258,6 +258,12 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     parsedAmount,
     recipientAmount,
   } = useTransferAmounts(selectedAccount, maxWithdrawAmount, state.amountInput, currencyScale);
+  const unmetMinimum =
+    balanceMinorUnits !== null &&
+    minimumMinorUnits !== null &&
+    balanceMinorUnits < minimumMinorUnits
+      ? minimumWithdrawal
+      : null;
 
   const close = useCallback(() => {
     if (!isBusy && archiveCandidate === null) {
@@ -312,6 +318,11 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       isSaving ||
       (!pendingBeneficiarySubmissionRef.current && !canSubmitBeneficiaryForm(beneficiaryStatus))
     ) {
+      return;
+    }
+    if (accounts.length >= MaxRecipientAccounts) {
+      pendingBeneficiarySubmissionRef.current = null;
+      dispatch({ type: 'showRecipients' });
       return;
     }
 
@@ -471,6 +482,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 copy={copy}
                 sourceWallet={sourceWallet}
                 balance={maxWithdrawAmount}
+                unmetMinimum={unmetMinimum}
                 selectedAccount={selectedAccount}
                 onSelectRecipient={() =>
                   dispatch({ type: hasNoRecipients ? 'showBeneficiaryForm' : 'showRecipients' })
@@ -566,7 +578,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 isBusy ||
                 ((state.step === 'chooseAccount' || state.step === 'selectRecipient') &&
                   !canContinue) ||
-                (state.step === 'chooseAccount' && isWithdrawalLocked) ||
+                (state.step === 'chooseAccount' && (isWithdrawalLocked || unmetMinimum !== null)) ||
                 (state.step === 'amount' && !isAmountValid) ||
                 (state.step === 'addBeneficiary' && !canSubmitBeneficiaryForm(beneficiaryStatus))
               }

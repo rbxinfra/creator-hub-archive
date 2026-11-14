@@ -12,6 +12,7 @@ const PAGE_MANAGED_KEYS = [
   'search',
   'placeVersion',
   'engineVersion',
+  'serverRegion',
   'serverType',
   'serverStatus',
   'frameRateMin',
@@ -49,6 +50,9 @@ function filterToParams(filter: GameServerFilters | undefined): Record<string, s
   if (filter.engineVersion.length > 0) {
     entries.push(['engineVersion', filter.engineVersion.join(',')]);
   }
+  if (filter.serverRegion.length > 0) {
+    entries.push(['serverRegion', filter.serverRegion.join(',')]);
+  }
 
   if (filter.serverType) {
     const enabled = ALL_SERVER_TYPES.filter((t) => filter.serverType[t]);
@@ -82,19 +86,28 @@ function filterToParams(filter: GameServerFilters | undefined): Record<string, s
 export function syncServerFilterStateToUrl(
   router: NextRouter,
   state: { search: string; filter: GameServerFilters | undefined },
+  includeServerRegion = true,
 ) {
   const params: Record<string, string> = {
     ...(state.search ? { search: state.search } : {}),
     ...filterToParams(state.filter),
   };
+  if (!includeServerRegion) {
+    delete params.serverRegion;
+  }
   replaceUrlParams(router, params, PAGE_MANAGED_KEYS);
 }
 
 export function urlParamsToServerFilter(
   query: Record<string, string | string[] | undefined>,
+  includeServerRegion = true,
 ): GameServerFilters | undefined {
+  const serverRegionRaw = getQueryString(query, 'serverRegion');
   const hasAny = PAGE_MANAGED_KEYS.some(
-    (key) => key !== 'search' && getQueryString(query, key) != null,
+    (key) =>
+      key !== 'search' &&
+      (includeServerRegion || key !== 'serverRegion') &&
+      getQueryString(query, key) != null,
   );
   if (!hasAny) {
     return undefined;
@@ -112,6 +125,7 @@ export function urlParamsToServerFilter(
   return {
     placeVersion: placeVersionRaw ? placeVersionRaw.split(',') : [],
     engineVersion: engineVersionRaw ? engineVersionRaw.split(',') : [],
+    serverRegion: includeServerRegion && serverRegionRaw ? serverRegionRaw.split(',') : [],
     serverType: {
       public: noneServerTypes ? false : serverTypeSet ? serverTypeSet.has('public') : true,
       reserved: noneServerTypes ? false : serverTypeSet ? serverTypeSet.has('reserved') : true,
@@ -129,12 +143,14 @@ export function urlParamsToServerFilter(
 export function syncTableStateToUrl(
   router: NextRouter,
   state: { sortBy: string; sortOrder: SortOrder; rowsPerPage: number },
+  includeServerRegion = true,
 ) {
   const params: Record<string, string> = {};
-  if (state.sortBy !== TABLE_DEFAULTS.sortBy) {
+  const ignoredRegionSort = !includeServerRegion && state.sortBy === 'server_region';
+  if (state.sortBy !== TABLE_DEFAULTS.sortBy && !ignoredRegionSort) {
     params.sortBy = state.sortBy;
   }
-  if (state.sortOrder !== TABLE_DEFAULTS.sortOrder) {
+  if (!ignoredRegionSort && state.sortOrder !== TABLE_DEFAULTS.sortOrder) {
     params.sortOrder = state.sortOrder;
   }
   if (state.rowsPerPage !== TABLE_DEFAULTS.rowsPerPage) {
@@ -143,13 +159,14 @@ export function syncTableStateToUrl(
   replaceUrlParams(router, params, TABLE_MANAGED_KEYS);
 }
 
-export function urlParamsToTableState(query: Record<string, string | string[] | undefined>): {
-  sortBy?: string;
-  sortOrder?: SortOrder;
-  rowsPerPage?: number;
-} {
-  const sortBy = getQueryString(query, 'sortBy');
-  const sortOrderRaw = getQueryString(query, 'sortOrder');
+export function urlParamsToTableState(
+  query: Record<string, string | string[] | undefined>,
+  includeServerRegion = true,
+): { sortBy?: string; sortOrder?: SortOrder; rowsPerPage?: number } {
+  const sortByParam = getQueryString(query, 'sortBy');
+  const ignoredRegionSort = !includeServerRegion && sortByParam === 'server_region';
+  const sortBy = ignoredRegionSort ? undefined : sortByParam;
+  const sortOrderRaw = ignoredRegionSort ? undefined : getQueryString(query, 'sortOrder');
   const rowsPerPageRaw = getQueryString(query, 'rowsPerPage');
 
   const sortOrder = sortOrderRaw === 'asc' || sortOrderRaw === 'desc' ? sortOrderRaw : undefined;

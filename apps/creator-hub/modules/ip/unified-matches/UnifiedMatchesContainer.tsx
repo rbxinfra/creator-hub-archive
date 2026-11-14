@@ -6,9 +6,10 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../components/AccountProvider';
-import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
+import { SearchSource } from '../rights/components/matches/SearchEnums';
 import { UnifiedMatchesSelectionProvider } from './selection/UnifiedMatchesSelectionProvider';
 import UnifiedGamesMatchesTab from './UnifiedGamesMatchesTab';
+import UnifiedMatchesItemSearchTab from './UnifiedMatchesItemSearchTab';
 import {
   getUnifiedMatchesTab,
   UNIFIED_MATCHES_TABS,
@@ -21,7 +22,7 @@ const UnifiedMatchesContainer = () => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const { features } = useCurrentAccountContext();
+  const { account, features } = useCurrentAccountContext();
   const [queryParams, setQueryParams] = useQueryParams(UNIFIED_MATCHES_QUERY_PARAM_KEYS);
   const selectedTab = getUnifiedMatchesTab(queryParams.tab);
   const handleTabChange = useCallback(
@@ -80,11 +81,26 @@ const UnifiedMatchesContainer = () => {
         </TabsList>
         <Divider />
         {UNIFIED_MATCHES_TABS.map(({ value }) => (
-          <TabsContent forceMount key={value} value={value}>
-            <UnifiedMatchesSelectionProvider>
-              {value !== UnifiedMatchesTab.Games && <UnifiedMatchesSelectionBar />}
+          <TabsContent
+            forceMount
+            key={value}
+            value={value}
+            className={value === selectedTab ? undefined : 'hidden'}>
+            <UnifiedMatchesSelectionProvider key={`${account?.id ?? 'no-account'}:${value}`}>
               {value === UnifiedMatchesTab.Games && value === selectedTab && (
                 <span className='[display:contents]'>{renderGamesMatches()}</span>
+              )}
+              {value === UnifiedMatchesTab.Avatar && (
+                <UnifiedMatchesItemSearchTab
+                  source={SearchSource.Avatar}
+                  isActive={value === selectedTab}
+                />
+              )}
+              {value === UnifiedMatchesTab.Development && (
+                <UnifiedMatchesItemSearchTab
+                  source={SearchSource.Development}
+                  isActive={value === selectedTab}
+                />
               )}
             </UnifiedMatchesSelectionProvider>
           </TabsContent>

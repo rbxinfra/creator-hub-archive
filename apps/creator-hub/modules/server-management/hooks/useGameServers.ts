@@ -38,6 +38,7 @@ const SERVER_TYPE_KEYS = ['vip', 'reserved', 'public', 'teamCreate', 'teamTest']
 type ApiGameServerFields = ApiGameServer & {
   status?: string;
   terminationTime?: Date | string | null;
+  serverRegion?: string | null;
 };
 
 function filterToQuery(filter: GameServerFilters) {
@@ -64,6 +65,7 @@ function filterToQuery(filter: GameServerFilters) {
 
   addIn('place_version', filter.placeVersion ?? []);
   addIn('engine_version', filter.engineVersion ?? []);
+  addIn('server_region', filter.serverRegion ?? []);
 
   if (filter.serverType) {
     const selectedTypes = SERVER_TYPE_KEYS.filter((key) => filter.serverType[key]).map(
@@ -149,6 +151,7 @@ function mapResponseServers(response: ListGameServersResponse): GameServer[] {
         status,
         isShutdown,
         terminateTime: server.terminationTime ? new Date(server.terminationTime) : null,
+        serverRegion: server.serverRegion ?? null,
       };
     });
 }

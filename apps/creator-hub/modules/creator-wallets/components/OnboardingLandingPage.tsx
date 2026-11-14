@@ -58,6 +58,8 @@ export interface OnboardingLandingPageProps {
   isGroupWallet?: boolean;
   /** Tells the creator their application was rejected and links them to support. */
   isRejected?: boolean;
+  /** Tells the creator their application is in review. */
+  isUnderReview?: boolean;
   /** Shows the in-progress banner, whose Continue resumes through `onStart`. */
   hasApplicationInProgress?: boolean;
   /**
@@ -146,7 +148,7 @@ const CallToActionPanel = ({
         </HeadingTag>
         {body !== undefined && <p className='text-body-large margin-none'>{body}</p>}
       </div>
-      <div className='flex flex-col gap-small width-[280px] max-width-full'>
+      <div className='color-mode-dark flex flex-col gap-small width-[280px] max-width-full'>
         {primaryActionHref === undefined ? (
           <Button
             variant={primaryActionVariant}
@@ -189,6 +191,7 @@ const OnboardingLandingPage = ({
   hasWallet = false,
   isGroupWallet = false,
   isRejected = false,
+  isUnderReview = false,
   hasApplicationInProgress = false,
   hasSavedDraft = false,
   onStartNewApplication,
@@ -244,6 +247,11 @@ const OnboardingLandingPage = ({
         "We weren’t able to verify your information. Please contact our support team and we'll help you sort it out.",
         'Banner on the Roblox Wallet landing page when the creator’s wallet application was rejected.',
         translationKey('Description.WalletApplicationRejected', TranslationNamespace.Wallet),
+      ),
+      underReviewBanner: tPendingTranslation(
+        "Your application is in review. We'll email you with updates, including if we need anything else from you.",
+        'Explains what happens after a Roblox Wallet application is submitted.',
+        translationKey('Description.WalletApplicationSubmitted', TranslationNamespace.Wallet),
       ),
       contactSupport: tPendingTranslation(
         'Contact support',
@@ -625,6 +633,15 @@ const OnboardingLandingPage = ({
             </FoundationLink>
           }>
           {copy.rejectedBanner}
+        </ContextBanner>
+      )}
+      {isUnderReview && (
+        <ContextBanner
+          variant='Emphasis'
+          isAffixed
+          className={styles.draftBanner}
+          leading={<Icon name='icon-regular-circle-i' size='Medium' />}>
+          {copy.underReviewBanner}
         </ContextBanner>
       )}
       {hasApplicationInProgress && (

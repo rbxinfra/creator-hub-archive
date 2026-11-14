@@ -1,0 +1,333 @@
+import { useCallback, useMemo, useState } from 'react';
+import type { IPContent, SearchContent, SearchQuery } from '@rbx/client-rights/v1';
+import { IPContentContentTypeEnum, IPContentStatusEnum } from '@rbx/client-rights/v1';
+import { useTranslation, withTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useCurrentAccountContext } from '../components/AccountProvider';
+import { SupportedRobloxAssetTypeEnum } from '../ipFamilies/constants';
+import { useIpFamiliesQuery, useListAllIpContentsByIpFamily } from '../ipFamilies/hooks/ipFamily';
+import { SearchSource, SearchType } from '../rights/components/matches/SearchEnums';
+import UnifiedMatchesImageSelectorDialog from './components/UnifiedMatchesImageSelectorDialog';
+import UnifiedMatchesSearchControls from './components/UnifiedMatchesSearchControls';
+import UnifiedMatchesSearchResultGrid from './components/UnifiedMatchesSearchResultGrid';
+import UnifiedMatchesSearchState from './components/UnifiedMatchesSearchState';
+import useUnifiedMatchesSearchQuery from './hooks/useUnifiedMatchesSearchQuery';
+import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
+import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
+import { getUnifiedMatchesSearchResultId } from './utils/mapUnifiedMatchesSearchResultToSelectionItem';
+import mapUnifiedMatchesSearchResultToSelectionItem from './utils/mapUnifiedMatchesSearchResultToSelectionItem';
+
+interface UnifiedMatchesItemSearchTabProps {
+  source: SearchSource.Avatar | SearchSource.Development;
+  isActive: boolean;
+}
+
+const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSearchTabProps) => {
+  const translation = useTranslation();
+  const { ready: translationReady, translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { account } = useCurrentAccountContext();
+  const { clearSelections, isSelected, toggleSelection } = useUnifiedMatchesSelection();
+  const [selectedIpFamilyId, setSelectedIpFamilyId] = useState<string>();
+  const [searchType, setSearchType] = useState(SearchType.Text);
+  const [currentPrimary, setCurrentPrimary] = useState<IPContent>();
+  const [currentSecondary, setCurrentSecondary] = useState<IPContent>();
+  const [currentImage, setCurrentImage] = useState<IPContent>();
+  const [category, setCategory] = useState('');
+  const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
+
+  const ipFamiliesQuery = useIpFamiliesQuery();
+  const ipFamilies = useMemo(
+    () => ipFamiliesQuery.data?.ipFamilies ?? [],
+    [ipFamiliesQuery.data?.ipFamilies],
+  );
+  const selectedIpFamilyName = ipFamilies.find(({ id }) => id === selectedIpFamilyId)?.name ?? '';
+  const ipContentsQuery = useListAllIpContentsByIpFamily(
+    { ipFamilyId: selectedIpFamilyId ?? '' },
+    { enabled: Boolean(selectedIpFamilyId), staleTime: Infinity },
+  );
+  const [primaryKeywords, secondaryKeywords, approvedImages, approvedIpContentCount] =
+    useMemo(() => {
+      const primary: IPContent[] = [];
+      const secondary: IPContent[] = [];
+      const images: IPContent[] = [];
+      const approvedContents =
+        ipContentsQuery.data?.ipContents.filter(
+          (content) => content.status === IPContentStatusEnum.Approved,
+        ) ?? [];
+      approvedContents.forEach((content) => {
+        if (content.contentType === IPContentContentTypeEnum.Text) {
+          if (content.isPrimary) {
+            primary.push(content);
+          } else {
+            secondary.push(content);
+          }
+          return;
+        }
+        if (
+          content.contentType === IPContentContentTypeEnum.Image ||
+          (content.contentType === IPContentContentTypeEnum.Asset &&
+            content.robloxAssetType === SupportedRobloxAssetTypeEnum.Image)
+        ) {
+          images.push(content);
+        }
+      });
+      return [primary, secondary, images, approvedContents.length] as const;
+    }, [ipContentsQuery.data?.ipContents]);
+
+  const ipContentIds = useMemo(
+    () =>
+      searchType === SearchType.Text
+        ? [currentPrimary?.id, currentSecondary?.id].filter((id): id is string => id !== undefined)
+        : [currentImage?.id].filter((id): id is string => id !== undefined),
+    [currentImage?.id, currentPrimary?.id, currentSecondary?.id, searchType],
+  );
+  const searchQuery = useMemo<SearchQuery>(() => ({ ipContentIds }), [ipContentIds]);
+  const searchSource = source === SearchSource.Avatar ? 'avatar' : 'creator';
+  const searchResponse = useUnifiedMatchesSearchQuery({
+    accountId: account?.id ?? '',
+    ipFamilyId: selectedIpFamilyId ?? '',
+    searchType,
+    query: searchQuery,
+    source: searchSource,
+    category,
+  });
+  const {
+    fetchNextPage,
+    isError: isSearchError,
+    isFetchNextPageError,
+    refetch: refetchSearch,
+  } = searchResponse;
+  const { isError: isIpFamiliesError, refetch: refetchIpFamilies } = ipFamiliesQuery;
+  const { isError: isIpContentsError, refetch: refetchIpContents } = ipContentsQuery;
+  const searchResults = useMemo<SearchContent[]>(
+    () => searchResponse.data?.pages.flatMap((page) => page.matches ?? []) ?? [],
+    [searchResponse.data?.pages],
+  );
+
+  const handleIpFamilyChange = useCallback(
+    (ipFamilyId: string) => {
+      setSelectedIpFamilyId(ipFamilyId);
+      setCurrentPrimary(undefined);
+      setCurrentSecondary(undefined);
+      setCurrentImage(undefined);
+      setSearchType(SearchType.Text);
+      setCategory('');
+      setIsImageSelectorOpen(false);
+      clearSelections();
+    },
+    [clearSelections],
+  );
+  const handlePrimaryChange = useCallback((keyword?: IPContent) => {
+    setCurrentPrimary(keyword);
+    setCurrentSecondary(undefined);
+    setCurrentImage(undefined);
+    setSearchType(SearchType.Text);
+    setCategory('');
+  }, []);
+  const handleSecondaryChange = useCallback((keyword?: IPContent) => {
+    setCurrentSecondary(keyword);
+    setCurrentImage(undefined);
+    setSearchType(SearchType.Text);
+    setCategory('');
+  }, []);
+  const handleImageSelect = useCallback((image: IPContent) => {
+    setCurrentImage(image);
+    setCurrentPrimary(undefined);
+    setCurrentSecondary(undefined);
+    setSearchType(SearchType.Image);
+    setCategory('');
+  }, []);
+  const handleToggle = useCallback(
+    (result: SearchContent) => {
+      if (result.contentId) {
+        toggleSelection(mapUnifiedMatchesSearchResultToSelectionItem(source, result));
+      }
+    },
+    [source, toggleSelection],
+  );
+  const isResultSelected = useCallback(
+    (result: SearchContent) => isSelected(getUnifiedMatchesSearchResultId(source, result)),
+    [isSelected, source],
+  );
+  const handleFetchNextPage = useCallback(() => {
+    fetchNextPage().catch(() => undefined);
+  }, [fetchNextPage]);
+  const handleRetry = useCallback(() => {
+    if (isIpFamiliesError) {
+      refetchIpFamilies().catch(() => undefined);
+    }
+    if (isIpContentsError) {
+      refetchIpContents().catch(() => undefined);
+    }
+    if (isSearchError) {
+      if (isFetchNextPageError) {
+        handleFetchNextPage();
+      } else {
+        refetchSearch().catch(() => undefined);
+      }
+    }
+  }, [
+    handleFetchNextPage,
+    isFetchNextPageError,
+    isIpContentsError,
+    isIpFamiliesError,
+    isSearchError,
+    refetchIpContents,
+    refetchIpFamilies,
+    refetchSearch,
+  ]);
+  const handleOpenImageSelector = useCallback(() => {
+    setIsImageSelectorOpen(true);
+  }, []);
+  const handleClearImage = useCallback(() => {
+    setCurrentImage(undefined);
+  }, []);
+
+  if (!translationReady || !account) {
+    return <UnifiedMatchesSearchState isLoading />;
+  }
+
+  const searchInputsRequiredTitle = translate('Heading.SearchNudge');
+  const searchInputsRequiredDescription = tPendingTranslation(
+    'Select an IP Family and at least one IP content to see results.',
+    'Instructions shown before searching Avatar or Development matches.',
+    translationKey('Description.SearchInputsRequired', TranslationNamespace.AgreementsManager),
+  );
+  const tryAnotherSearchDescription = translate('Description.NoResults');
+  const hasTopLevelSearchError =
+    ipFamiliesQuery.isError ||
+    ipContentsQuery.isError ||
+    (searchResponse.isError &&
+      (!searchResponse.isFetchNextPageError || searchResults.length === 0));
+
+  let resultContent;
+  if (
+    ipFamiliesQuery.isLoading ||
+    (selectedIpFamilyId && ipContentsQuery.isLoading) ||
+    (ipContentIds.length > 0 && searchResponse.isFetching && searchResults.length === 0)
+  ) {
+    resultContent = <UnifiedMatchesSearchState isLoading />;
+  } else if (hasTopLevelSearchError) {
+    resultContent = (
+      <UnifiedMatchesSearchState
+        title={translate('Heading.GenericError')}
+        description={translate('Response.TryAgainLater')}
+        onRetry={handleRetry}
+      />
+    );
+  } else if (ipFamilies.length === 0) {
+    resultContent = (
+      <UnifiedMatchesSearchState
+        title={translate('Heading.NoIpFamily')}
+        description={translate('Description.MatchesNoIPLibrary')}
+      />
+    );
+  } else if (!selectedIpFamilyId) {
+    resultContent = (
+      <UnifiedMatchesSearchState
+        title={searchInputsRequiredTitle}
+        description={searchInputsRequiredDescription}
+      />
+    );
+  } else if (approvedIpContentCount === 0) {
+    resultContent = (
+      <UnifiedMatchesSearchState
+        title={translate('Heading.NoApprovedIPContent')}
+        description={translate('Description.NoApprovedIPContent')}
+      />
+    );
+  } else if (primaryKeywords.length === 0 && approvedImages.length === 0) {
+    resultContent = (
+      <UnifiedMatchesSearchState
+        title={tPendingTranslation(
+          'No searchable IP content',
+          'Heading shown when an IP Family cannot be used to search for matches.',
+          translationKey('Heading.NoSearchableIpContent', TranslationNamespace.AgreementsManager),
+        )}
+        description={tPendingTranslation(
+          'This IP Family doesn’t have a Primary keyword or image available for search.',
+          'Explanation shown when an IP Family has no content that can start a match search.',
+          translationKey(
+            'Description.NoSearchableIpContent',
+            TranslationNamespace.AgreementsManager,
+          ),
+        )}
+      />
+    );
+  } else if (ipContentIds.length === 0) {
+    resultContent = (
+      <UnifiedMatchesSearchState
+        title={searchInputsRequiredTitle}
+        description={searchInputsRequiredDescription}
+      />
+    );
+  } else if (searchResults.length === 0) {
+    resultContent = (
+      <UnifiedMatchesSearchState
+        title={translate('Heading.NoResults')}
+        description={tryAnotherSearchDescription}
+      />
+    );
+  } else {
+    resultContent = (
+      <UnifiedMatchesSearchResultGrid
+        results={searchResults}
+        source={source}
+        hasNextPage={isActive && searchResponse.hasNextPage}
+        isFetchingNextPage={searchResponse.isFetchingNextPage}
+        isFetchNextPageError={searchResponse.isFetchNextPageError}
+        fetchNextPage={handleFetchNextPage}
+        isSelected={isResultSelected}
+        onToggle={handleToggle}
+      />
+    );
+  }
+
+  return (
+    <div className='flex flex-col gap-small'>
+      <UnifiedMatchesSearchControls
+        source={source}
+        searchType={searchType}
+        ipFamilies={ipFamilies}
+        selectedIpFamilyId={selectedIpFamilyId}
+        primaryKeywords={primaryKeywords}
+        secondaryKeywords={secondaryKeywords}
+        currentPrimary={currentPrimary}
+        currentSecondary={currentSecondary}
+        currentImage={currentImage}
+        hasApprovedImages={approvedImages.length > 0}
+        category={category}
+        onIpFamilyChange={handleIpFamilyChange}
+        onPrimaryChange={handlePrimaryChange}
+        onSecondaryChange={handleSecondaryChange}
+        onOpenImageSelector={handleOpenImageSelector}
+        onClearImage={handleClearImage}
+        onCategoryChange={setCategory}
+      />
+      <UnifiedMatchesSelectionBar hasTopMargin={false} />
+      <span className='[display:contents]'>{resultContent}</span>
+      {isImageSelectorOpen ? (
+        <UnifiedMatchesImageSelectorDialog
+          isOpen
+          images={approvedImages}
+          ipFamilyName={selectedIpFamilyName}
+          onOpenChange={setIsImageSelectorOpen}
+          onSelect={handleImageSelect}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+export default withTranslation(UnifiedMatchesItemSearchTab, [
+  TranslationNamespace.AgreementsManager,
+  TranslationNamespace.GameLocalizationTranslators,
+  TranslationNamespace.Creations,
+  TranslationNamespace.DeveloperItem,
+  TranslationNamespace.Error,
+  TranslationNamespace.RightsPortal,
+  TranslationNamespace.Navigation,
+]);

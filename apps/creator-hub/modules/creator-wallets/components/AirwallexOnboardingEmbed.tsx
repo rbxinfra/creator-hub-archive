@@ -8,6 +8,7 @@ import {
 import type { InitializeKycEmbeddingResponse } from '@rbx/creator-wallets/core';
 import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { useLocalization } from '@rbx/intl';
+import { useDisclosureFitHeight } from '../hooks/useDisclosureFitHeight';
 import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import type { TranslationDescriptor } from '../types/walletTranslation';
@@ -130,6 +131,12 @@ const AirwallexOnboardingEmbed = ({
     typeof window === 'undefined' ? MediumBreakpointWidth + 1 : window.innerWidth,
   );
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  // The site footer stacks to about 300px on phones, so there it starts below the fold and only the
+  // disclosure stays under the embed. Swiping on the disclosure still scrolls the page to the footer.
+  const fitHeight = useDisclosureFitHeight(
+    containerRef,
+    ready && state !== 'error' && windowWidth < NarrowBreakpointWidth,
+  );
 
   useEffect(() => {
     const updateWindowWidth = () => setWindowWidth(window.innerWidth);
@@ -413,7 +420,7 @@ const AirwallexOnboardingEmbed = ({
           className={`${mode === 'kyc' ? 'min-height-[380px]' : 'min-height-[300px]'} width-full`}
           style={{
             colorScheme: 'normal',
-            height: getContainerHeight(windowWidth),
+            height: fitHeight ?? getContainerHeight(windowWidth),
             ...(mode === 'kyc' && {
               opacity: isLoading ? 0 : 1,
               pointerEvents: isLoading ? 'none' : 'auto',

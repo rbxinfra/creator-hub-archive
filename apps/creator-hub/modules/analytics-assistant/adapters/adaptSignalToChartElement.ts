@@ -17,7 +17,7 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { ItemMonetizationProductTypes, RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { MonetizationProductTypes } from '@modules/clients/analytics';
-import { getChartConfiguratorDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
+import { getMetricSupportedDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 import { isChartConfiguratorMetric } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import getAnalyticsMetricDisplayConfig, {
   isNumericUIMetric,
@@ -65,7 +65,7 @@ const filterSupportedBreakdowns = (
   if (!isChartConfiguratorMetric(metric)) {
     return breakdowns;
   }
-  const supportedDimensions = getChartConfiguratorDimensions()[metric] || [];
+  const supportedDimensions = getMetricSupportedDimensions(metric);
   return breakdowns.filter((d) => supportedDimensions.includes(d));
 };
 
@@ -137,7 +137,7 @@ const filterSupportedFilters = (
   if (!isChartConfiguratorMetric(metric)) {
     return filters;
   }
-  const supportedDimensions = getChartConfiguratorDimensions()[metric] || [];
+  const supportedDimensions = getMetricSupportedDimensions(metric);
   return filters.filter((f) => supportedDimensions.includes(f.dimension));
 };
 

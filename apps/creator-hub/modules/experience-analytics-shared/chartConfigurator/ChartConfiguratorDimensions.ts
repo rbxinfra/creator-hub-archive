@@ -150,6 +150,15 @@ const RAQIV2MetricToSupportedDimensions: typeof RAQIV2MetricToSupportedDimension
     ),
   );
 
+/**
+ * Returns all dimensions supported by a metric, including dimensions hidden from
+ * Explore selectors. Non-Explore consumers, such as Assistant charts, should
+ * use this capability map when validating server-provided filters and breakdowns.
+ */
+export const getMetricSupportedDimensions = (
+  metric: TChartConfiguratorMetrics,
+): readonly TRAQIV2Dimension[] => RAQIV2MetricToSupportedDimensionsFromCodegenConfig[metric] ?? [];
+
 /** If there are any metrics' dimensions that need to change based on a feature flag, implement that here */
 const getChartConfiguratorDimensions = (): Record<
   TChartConfiguratorMetrics,

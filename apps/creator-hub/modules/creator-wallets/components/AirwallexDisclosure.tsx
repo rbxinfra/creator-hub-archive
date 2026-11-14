@@ -22,6 +22,8 @@ const renderStateLicensesLink = (onClick: () => void) => (chunks: ReactNode) => 
   </Link>
 );
 
+export const AirwallexDisclosureId = 'roblox-wallet-airwallex-disclosure';
+
 const AirwallexDisclosure = () => {
   const { tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
   const trackAttempt = useOnboardingAttemptTelemetry();
@@ -30,7 +32,9 @@ const AirwallexDisclosure = () => {
     [trackAttempt],
   );
   return (
-    <p className={`${styles.disclosure} text-body-medium content-default`}>
+    <p
+      id={AirwallexDisclosureId}
+      className={`${styles.disclosure} text-body-medium content-default`}>
       {tPendingHtmlTranslation(
         'Payment services for US customers provided by {linkStart}Airwallex US, LLC{linkEnd}, a licensed money transmitter in most states (NMLS #1928093).',
         'Disclosure shown below Roblox Wallet setup steps; the company name links to Airwallex state licenses.',

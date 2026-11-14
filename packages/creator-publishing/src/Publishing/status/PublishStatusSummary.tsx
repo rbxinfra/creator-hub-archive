@@ -248,8 +248,9 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           )}
           {isUnplayable && (
             <span className='[grid-column:2] text-body-medium content-default'>
-              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- unchanged Creator Hub markup */}
-              {translateWithNamespace(AudienceReachNamespace, 'Description.GameUnplayable')}{' '}
+              <span>
+                {translateWithNamespace(AudienceReachNamespace, 'Description.GameUnplayable')}{' '}
+              </span>
               <Link
                 href={reportAppealsUrl}
                 target='_blank'

@@ -16,6 +16,7 @@ export function validateFilter(filter: GameServerFilters | undefined): boolean {
 
   const placeVersionEmpty = filter.placeVersion.length === 0;
   const engineVersionEmpty = filter.engineVersion.length === 0;
+  const serverRegionEmpty = filter.serverRegion.length === 0;
 
   const allServerTypes = Object.values(filter.serverType).every((v) => v);
   const noServerTypes = Object.values(filter.serverType).every((v) => !v);
@@ -35,6 +36,7 @@ export function validateFilter(filter: GameServerFilters | undefined): boolean {
   return !(
     placeVersionEmpty &&
     engineVersionEmpty &&
+    serverRegionEmpty &&
     serverTypesInvalid &&
     serverStatusesInvalid &&
     frameRateUndefined &&
@@ -46,8 +48,8 @@ export function validateFilter(filter: GameServerFilters | undefined): boolean {
 /**
  * Returns true if the current filter state is compatible with a server restart
  * operation. Restarts only support place-version filtering; any other active
- * filter (engine version, server type subset, server status subset, or numeric
- * range) makes a restart non-viable.
+ * filter (engine version, server region, server type subset, server status
+ * subset, or numeric range) makes a restart non-viable.
  *
  * Server status must be active-only: restarts only target live servers, so any
  * other selection (including all statuses) would count servers that won't restart.
@@ -65,6 +67,10 @@ export function isFilterRestartViable(
   }
 
   if (filter.engineVersion && filter.engineVersion.length > 0) {
+    return false;
+  }
+
+  if (filter.serverRegion && filter.serverRegion.length > 0) {
     return false;
   }
 

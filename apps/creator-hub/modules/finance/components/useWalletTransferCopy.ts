@@ -141,6 +141,13 @@ export const useWalletTransferCopy = (): {
         'Message shown when no recipient accounts exist.',
         translationKey('Message.NoRecipients', TranslationNamespace.Wallet),
       ),
+      recipientAccountLimitReached: (maxCount) =>
+        tPendingTranslation(
+          'You can save up to {maxCount} recipient accounts. Remove one to add another.',
+          'Message under the recipient list when the saved recipient account limit is reached. maxCount is the localized maximum number of accounts, e.g. 5.',
+          translationKey('Message.RecipientLimitReached', TranslationNamespace.Wallet),
+          { maxCount: new Intl.NumberFormat(locale ?? DefaultLocale).format(maxCount) },
+        ),
       numberedRecipientAccount: (position) =>
         tPendingTranslation(
           'Recipient account {position}',
@@ -195,6 +202,13 @@ export const useWalletTransferCopy = (): {
           'The minimum transfer amount is {minimumAmount}.',
           'Error when a wallet transfer is below the minimum for the recipient account. minimumAmount is a formatted currency amount, e.g. $5.00.',
           translationKey('Error.AmountBelowMinimum', TranslationNamespace.Wallet),
+          { minimumAmount: formattedMinimum },
+        ),
+      balanceBelowMinimumError: (formattedMinimum) =>
+        tPendingTranslation(
+          'Your available balance is below the {minimumAmount} minimum transfer for this account.',
+          'Error on the choose account step when the wallet balance is below the minimum transfer for the selected recipient account. minimumAmount is a formatted currency amount, e.g. $5.00.',
+          translationKey('Error.BalanceBelowMinimum', TranslationNamespace.Wallet),
           { minimumAmount: formattedMinimum },
         ),
       unavailableAmount: tPendingTranslation(

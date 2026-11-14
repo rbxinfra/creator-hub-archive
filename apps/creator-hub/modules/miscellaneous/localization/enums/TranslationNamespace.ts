@@ -24,6 +24,7 @@ enum TranslationNamespace {
   ExperienceDetails = 'Feature.ExperienceDetails',
   ExperienceAlerts = 'CreatorDashboard.ExperienceAlerts',
   ImmersiveAdsAnalytics = 'CreatorDashboard.ImmersiveAdsAnalytics',
+  AdsUnifiedAttribution = 'CreatorDashboard.AdsUnifiedAttribution',
   Insights = 'CreatorDashboard.Insights',
   AvatarAnalytics = 'CreatorDashboard.AvatarAnalytics',
   StoreAnalytics = 'CreatorDashboard.StoreAnalytics',

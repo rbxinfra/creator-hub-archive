@@ -3,6 +3,8 @@ import { Icon, List, ListItem, ListItemRadioAccessory } from '@rbx/foundation-ui
 import type { WalletTransferCopy } from './copy';
 import type { WalletTransferRecipientAccount } from './transferTypes';
 
+export const MaxRecipientAccounts = 5;
+
 interface RecipientStepProps {
   copy: WalletTransferCopy;
   accounts: WalletTransferRecipientAccount[];
@@ -110,6 +112,9 @@ export const RecipientStep: FunctionComponent<RecipientStepProps> = ({
   onAdd,
   onArchive,
 }) => {
+  const isAtRecipientLimit = accounts.length >= MaxRecipientAccounts;
+  const isAddDisabled = isArchiving || isLoading || isError || isAtRecipientLimit;
+
   return (
     <div className='flex flex-col' style={{ paddingTop: 12, width: '100%' }}>
       <List style={{ margin: 0, padding: 0, width: '100%' }}>
@@ -157,11 +162,16 @@ export const RecipientStep: FunctionComponent<RecipientStepProps> = ({
           size='Medium'
           divider='None'
           title={copy.addRecipientAction}
-          className={isArchiving ? 'cursor-default' : undefined}
-          onSelect={isArchiving ? undefined : onAdd}
+          className={isAddDisabled ? 'cursor-default' : undefined}
+          onSelect={isAddDisabled ? undefined : onAdd}
           leading={<Icon name='icon-filled-plus-small' size='Medium' className='content-default' />}
         />
       </List>
+      {isAtRecipientLimit ? (
+        <span className='text-label-small content-default padding-top-small'>
+          {copy.recipientAccountLimitReached(MaxRecipientAccounts)}
+        </span>
+      ) : null}
     </div>
   );
 };

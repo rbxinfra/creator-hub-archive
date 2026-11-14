@@ -6,7 +6,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import getHomePageAnalyticsSectionProviders from '@modules/experience-analytics-shared/pages/getHomePageAnalyticsSectionProviders';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import useGetUserScreen from '@modules/react-query/creatorHome/useGetUserScreen';
-import CreatorProvider from '../providers/CreatorProvider';
+import { CreatorProvider } from '../providers/CreatorProvider';
 import { BannerProvider } from './banners/BannerProvider';
 import Home from './Home';
 
@@ -83,7 +83,7 @@ const HomeContainer: FunctionComponent<React.PropsWithChildren> = () => {
     <div className={background}>
       <div className={content}>
         {user !== null && groups !== null ? (
-          <CreatorProvider user={user} groups={groups}>
+          <CreatorProvider user={user}>
             <BannerProvider>{getHomePageAnalyticsSectionProviders(<Home />)}</BannerProvider>
           </CreatorProvider>
         ) : (

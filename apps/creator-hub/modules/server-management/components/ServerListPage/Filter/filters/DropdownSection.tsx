@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import { useMemo, type FunctionComponent } from 'react';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
@@ -27,6 +27,16 @@ const DropdownSection: FunctionComponent<DropdownSectionProps> = ({
   const { classes } = useFilterSidebarStyles();
 
   const { dropdownContainer, dropdownIcon } = classes;
+  const selectProps = useMemo(
+    () => ({
+      IconComponent: (props: React.HTMLAttributes<HTMLElement>) => (
+        <Icon name='icon-regular-chevron-large-down' className={dropdownIcon} {...props} />
+      ),
+      MenuProps: { disablePortal: true },
+      displayEmpty: true,
+    }),
+    [dropdownIcon],
+  );
 
   return (
     <div className={dropdownContainer}>
@@ -54,15 +64,7 @@ const DropdownSection: FunctionComponent<DropdownSectionProps> = ({
               )
             : undefined
         }
-        SelectProps={{
-          IconComponent: (props) => (
-            <Icon name='icon-regular-chevron-large-down' className={dropdownIcon} {...props} />
-          ),
-          MenuProps: {
-            disablePortal: true,
-          },
-          displayEmpty: true,
-        }}
+        SelectProps={selectProps}
       />
     </div>
   );

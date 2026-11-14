@@ -6,8 +6,10 @@ import type {
   PlaceFilter,
   RestartsLaunchRestartRequest,
 } from '@rbx/client-server-management-service/v1';
+import { useFlag } from '@rbx/flags';
 import { TextInput, Button, Snackbar, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
+import { isServerRegionEnabled as isServerRegionEnabledFlag } from '@generated/flags/creatorServicesInsights';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { DEFAULT_VALUES, POLLING_CONSTANTS, UI_CONSTANTS } from '../../constants';
@@ -35,6 +37,9 @@ const ServerListPage: FunctionComponent = () => {
   const { locale } = useLocalization();
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale ?? Locale.English), [locale]);
   const { unifiedLogger } = useUnifiedLoggerProvider();
+  const { ready: serverRegionFlagReady, value: isServerRegionEnabled } =
+    useFlag(isServerRegionEnabledFlag);
+  const showServerRegion = serverRegionFlagReady && isServerRegionEnabled;
 
   const { placesInfo } = useUniversePlaces();
   const { gameDetails } = useCurrentGame();
@@ -54,8 +59,13 @@ const ServerListPage: FunctionComponent = () => {
   const [isRestarting, setIsRestarting] = useState(false);
   const [restartJustCompleted, setRestartJustCompleted] = useState(false);
   const [showRestartSnackbar, setShowRestartSnackbar] = useState(false);
-  const [engineVersions, setEngineVersions] = useState<string[] | undefined>(undefined);
-  const [placeVersions, setPlaceVersions] = useState<string[] | undefined>(undefined);
+  const [filterOptions, setFilterOptions] = useState<{
+    universeId: number | undefined;
+    placeId: number;
+    engineVersions?: string[];
+    placeVersions?: string[];
+    serverRegions?: string[];
+  }>();
   const restartConfirmedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(true);
   const showToast = useToast();
@@ -74,6 +84,11 @@ const ServerListPage: FunctionComponent = () => {
   const { placeId: queryPlaceId } = router.query;
   const rawPlaceId = Array.isArray(queryPlaceId) ? queryPlaceId[0] : queryPlaceId;
   const placeId = rawPlaceId != null && rawPlaceId !== '' ? parseInt(rawPlaceId, 10) : null;
+  const currentFilterOptions =
+    filterOptions?.placeId === placeId && filterOptions.universeId === gameDetails?.id
+      ? filterOptions
+      : undefined;
+  const { engineVersions, placeVersions, serverRegions } = currentFilterOptions ?? {};
 
   const place = useMemo(() => {
     if (!placeId || !placesInfo || placesInfo.length === 0) {
@@ -103,15 +118,25 @@ const ServerListPage: FunctionComponent = () => {
 
   useEffect(() => {
     if (!placeId) {
-      return;
+      return undefined;
     }
+    let cancelled = false;
     void fetchFilterOptions(placeId).then((response) => {
-      const engineValues = response?.filters?.EngineVersion?.values;
-      setEngineVersions(engineValues ? engineValues.map(String) : undefined);
-      const placeValues = response?.filters?.PlaceVersion?.values;
-      setPlaceVersions(placeValues ? placeValues.map(String) : undefined);
+      if (cancelled) {
+        return;
+      }
+      setFilterOptions({
+        universeId: gameDetails?.id,
+        placeId,
+        engineVersions: response?.filters?.engineVersion?.values?.map(String),
+        placeVersions: response?.filters?.placeVersion?.values?.map(String),
+        serverRegions: response?.filters?.serverRegion?.values?.map(String),
+      });
     });
-  }, [placeId, fetchFilterOptions]);
+    return () => {
+      cancelled = true;
+    };
+  }, [placeId, gameDetails?.id, fetchFilterOptions]);
 
   const [preIdSearchFilter, setPreIdSearchFilter] = useState<GameServerFilters | null>(null);
   const [pageUrlReady, setPageUrlReady] = useState(false);
@@ -124,11 +149,13 @@ const ServerListPage: FunctionComponent = () => {
     [],
   );
 
-  if (!pageUrlReady && router.isReady) {
+  if (!pageUrlReady && router.isReady && serverRegionFlagReady) {
     const searchParam = Array.isArray(router.query.search)
       ? router.query.search[0]
       : router.query.search;
-    const urlFilter = urlParamsToServerFilter(router.query) ?? { ...defaultFilters };
+    const urlFilter = urlParamsToServerFilter(router.query, showServerRegion) ?? {
+      ...defaultFilters,
+    };
     const urlIdSearch = looksLikeIdSearch(searchParam ?? '');
 
     if (searchParam) {
@@ -143,6 +170,20 @@ const ServerListPage: FunctionComponent = () => {
     setPageUrlReady(true);
   }
 
+  if (serverRegionFlagReady && !showServerRegion && filter?.serverRegion.length) {
+    setFilter({ ...filter, serverRegion: [] });
+  }
+  if (serverRegionFlagReady && !showServerRegion && preIdSearchFilter?.serverRegion.length) {
+    setPreIdSearchFilter({ ...preIdSearchFilter, serverRegion: [] });
+  }
+
+  const effectiveFilter = useMemo(() => {
+    if (showServerRegion || filter == null) {
+      return filter;
+    }
+    return { ...filter, serverRegion: [] };
+  }, [filter, showServerRegion]);
+
   const debouncedSearch = useDebounce(
     search,
     POLLING_CONSTANTS.DEBOUNCE_DELAY_MS,
@@ -152,12 +193,12 @@ const ServerListPage: FunctionComponent = () => {
   const rawLooksLikeIdSearch = looksLikeIdSearch(search);
 
   const tableFilter = useMemo(() => {
-    const base = filter ?? defaultFilters;
+    const base = effectiveFilter ?? defaultFilters;
     if (rawLooksLikeIdSearch) {
       return idSearchTableFilter;
     }
     return base;
-  }, [filter, rawLooksLikeIdSearch, idSearchTableFilter]);
+  }, [effectiveFilter, rawLooksLikeIdSearch, idSearchTableFilter]);
 
   const debouncedTableFilter = useDebounce(
     tableFilter,
@@ -187,14 +228,24 @@ const ServerListPage: FunctionComponent = () => {
   );
 
   useEffect(() => {
-    if (!pageUrlReady) {
+    if (!pageUrlReady || !serverRegionFlagReady) {
       return;
     }
-    syncServerFilterStateToUrl(routerRef.current, { search, filter });
-  }, [search, filter, pageUrlReady]);
+    syncServerFilterStateToUrl(
+      routerRef.current,
+      { search, filter: effectiveFilter },
+      showServerRegion,
+    );
+  }, [search, effectiveFilter, pageUrlReady, serverRegionFlagReady, showServerRegion]);
 
   // restart scope must match the rows the table is actually showing
-  const restartFilter = debouncedTableFilter;
+  const restartFilter = useMemo(
+    () =>
+      !showServerRegion && debouncedTableFilter
+        ? { ...debouncedTableFilter, serverRegion: [] }
+        : debouncedTableFilter,
+    [debouncedTableFilter, showServerRegion],
+  );
 
   const handleConfirmRestart = useCallback(
     async (options: { bleedOffMinutes?: string; customPayload?: string }) => {
@@ -284,11 +335,13 @@ const ServerListPage: FunctionComponent = () => {
       <FilterSidebar
         onOpenChange={setFilterOpen}
         setFilters={setFilter}
-        existingFilters={filter}
+        existingFilters={effectiveFilter}
         open={filterOpen}
         placeName={placeDisplayName}
         validPlaceVersions={placeVersions}
         validEngineVersions={engineVersions}
+        validServerRegions={showServerRegion ? serverRegions : undefined}
+        showServerRegion={showServerRegion}
         showShutdownServers
       />
       <RestartServersModalV2
@@ -349,8 +402,13 @@ const ServerListPage: FunctionComponent = () => {
       </div>
       {/* keep one chip-row tall so the table doesn't jump when chips appear/clear */}
       <div className='min-height-[53px]' data-testid='filter-chip-row'>
-        {filter != null && (
-          <FilterChipRow filter={filter} setFilter={setFilter} showShutdownServers />
+        {effectiveFilter != null && (
+          <FilterChipRow
+            filter={effectiveFilter}
+            setFilter={setFilter}
+            showShutdownServers
+            showServerRegion={showServerRegion}
+          />
         )}
       </div>
       <ServerListTable
@@ -359,6 +417,7 @@ const ServerListPage: FunctionComponent = () => {
         placeId={placeId}
         onTotalServersChange={setServerCount}
         urlReady={pageUrlReady}
+        showServerRegion={showServerRegion}
         showShutdownServers
       />
       {showRestartSnackbar && (

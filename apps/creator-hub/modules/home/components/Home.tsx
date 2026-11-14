@@ -29,7 +29,6 @@ import BeginnerTools from './beginnerTools/BeginnerTools';
 const CommunityStories = dynamic(() => import('./communityStories/CommunityStories'), {
   ssr: false,
 });
-import ContextSwitcher from './ContextSwitcher';
 import Experiences from './experiences/Experiences';
 import useHomeLayoutStyles from './Home.styles';
 import { HomeUnifiedAlertBanner } from './HomeUnifiedAlertBanner';
@@ -64,7 +63,6 @@ const Home: FunctionComponent = () => {
   const { context } = useCreator();
   const { classes, cx } = useHomeLayoutStyles();
   const { isFetched: isFetchedUserAuthentication, user } = useRobloxAuthentication();
-  const isMd = useMediaQuery((theme) => theme.breakpoints.down('Large'));
   const isSingleColumn = useMediaQuery((theme) => theme.breakpoints.down('Large'));
   const [changelogPosts, setChangelogPosts] = useState<CreatorUpdatesChangelogPost[] | null>(null);
   const userId = user?.id;
@@ -135,66 +133,63 @@ const Home: FunctionComponent = () => {
   }, [isFetchedUserAuthentication, userId]);
 
   return (
-    <>
-      {!isMd ? null : <ContextSwitcher />}
-      <ExperienceProvider context={context} window={analyticsTimeWindowInDays}>
-        <div className={homeLayoutClassName}>
-          <div className={classes.mainColumn}>
-            <OnboardingContainer />
-            <PlusGrantLapseBanner />
-            <HomeUnifiedAlertBanner />
-            <BannerContainer />
-            {isSingleColumn && (
-              <Updates announcements={announcements} isSingleColumn enableUpdatesNewLayoutV1 />
-            )}
-            <Experiences />
-            <AvatarItemsWithAnalytics />
-            {licenseSwimlanePlacement === 'aboveLearn' && <Licenses />}
-            {knowledgeFeedRobloxSiteDomain && (
-              <div className={classes.knowledgeFeedWrapper}>
-                <KnowledgeFeed
-                  robloxSiteDomain={knowledgeFeedRobloxSiteDomain}
-                  surfaceType='CreatorHub'
-                  unifiedLoggerClient={unifiedLoggerClient}
-                  headerKey='Heading.Learn'
-                />
-              </div>
-            )}
-            {licenseSwimlanePlacement === 'belowLearn' && <Licenses />}
-            {showOpportunities && <Opportunities />}
-            <NextSteps />
-            <BeginnerTools />
-            <CommunityStories />
-          </div>
-          {!isSingleColumn && (
-            <div className={updatesContainerClassName}>
-              <Updates
-                announcements={announcements}
-                isSingleColumn={isSingleColumn}
-                enableUpdatesNewLayoutV1
-                isCollapsed={isUpdatesCollapsed}
-                onCollapse={() => {
-                  setIsUpdatesCollapsed(true);
-                  try {
-                    localStorage.setItem(UPDATES_COLLAPSED_KEY, String(Date.now()));
-                  } catch {
-                    /* noop */
-                  }
-                }}
-                onExpand={() => {
-                  setIsUpdatesCollapsed(false);
-                  try {
-                    localStorage.removeItem(UPDATES_COLLAPSED_KEY);
-                  } catch {
-                    /* noop */
-                  }
-                }}
+    <ExperienceProvider context={context} window={analyticsTimeWindowInDays}>
+      <div className={homeLayoutClassName}>
+        <div className={classes.mainColumn}>
+          <OnboardingContainer />
+          <PlusGrantLapseBanner />
+          <HomeUnifiedAlertBanner />
+          <BannerContainer />
+          {isSingleColumn && (
+            <Updates announcements={announcements} isSingleColumn enableUpdatesNewLayoutV1 />
+          )}
+          <Experiences />
+          <AvatarItemsWithAnalytics />
+          {licenseSwimlanePlacement === 'aboveLearn' && <Licenses />}
+          {knowledgeFeedRobloxSiteDomain && (
+            <div className={classes.knowledgeFeedWrapper}>
+              <KnowledgeFeed
+                robloxSiteDomain={knowledgeFeedRobloxSiteDomain}
+                surfaceType='CreatorHub'
+                unifiedLoggerClient={unifiedLoggerClient}
+                headerKey='Heading.Learn'
               />
             </div>
           )}
+          {licenseSwimlanePlacement === 'belowLearn' && <Licenses />}
+          {showOpportunities && <Opportunities />}
+          <NextSteps />
+          <BeginnerTools />
+          <CommunityStories />
         </div>
-      </ExperienceProvider>
-    </>
+        {!isSingleColumn && (
+          <div className={updatesContainerClassName}>
+            <Updates
+              announcements={announcements}
+              isSingleColumn={isSingleColumn}
+              enableUpdatesNewLayoutV1
+              isCollapsed={isUpdatesCollapsed}
+              onCollapse={() => {
+                setIsUpdatesCollapsed(true);
+                try {
+                  localStorage.setItem(UPDATES_COLLAPSED_KEY, String(Date.now()));
+                } catch {
+                  /* noop */
+                }
+              }}
+              onExpand={() => {
+                setIsUpdatesCollapsed(false);
+                try {
+                  localStorage.removeItem(UPDATES_COLLAPSED_KEY);
+                } catch {
+                  /* noop */
+                }
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </ExperienceProvider>
   );
 };
 

@@ -14,6 +14,8 @@ interface ChooseAccountStepProps {
   copy: WalletTransferCopy;
   sourceWallet: WalletTransferSourceWallet;
   balance?: MoneyAttos;
+  /** The selected recipient's minimum transfer, set only when the balance cannot cover it. */
+  unmetMinimum: MoneyAttos | null;
   selectedAccount: WalletTransferRecipientAccount | null;
   onSelectRecipient: () => void;
 }
@@ -125,6 +127,7 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
   copy,
   sourceWallet,
   balance,
+  unmetMinimum,
   selectedAccount,
   onSelectRecipient,
 }) => {
@@ -146,6 +149,11 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
           title={sourceLabel}
           subtitle={balanceText}
         />
+        {unmetMinimum ? (
+          <span role='alert' className='text-label-small content-system-alert'>
+            {copy.balanceBelowMinimumError(copy.formatMoney(unmetMinimum))}
+          </span>
+        ) : null}
       </div>
       <div className='flex flex-col' style={{ gap: 8 }}>
         <SectionLabel>{copy.toLabel}</SectionLabel>

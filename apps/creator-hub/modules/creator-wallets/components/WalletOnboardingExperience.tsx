@@ -437,6 +437,7 @@ const WalletOnboardingExperience = () => {
       primaryActionHref={action === 'wallet' ? FinanceOverviewRoute : undefined}
       hasWallet={action === 'wallet'}
       isRejected={action === 'rejected'}
+      isUnderReview={action === 'review'}
       hasApplicationInProgress={
         (action === 'start' || action === 'continue') && hasApplicationInProgress
       }

@@ -12,3 +12,8 @@ export const isServerLogStructuredStackTracesEnabled = defineFlag({
     name: 'isServerLogStructuredStackTracesEnabled',
     defaultValue: false,
   });
+export const isServerRegionEnabled = defineFlag({
+    namespace: 'creator-services-insights',
+    name: 'isServerRegionEnabled',
+    defaultValue: false,
+  });

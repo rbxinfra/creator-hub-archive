@@ -18,7 +18,7 @@ type TNoticeAlertProps = {
 const NoticeBody: FC<{ heading: string; description: string }> = ({ heading, description }) => (
   <div className='min-width-0'>
     <span className='text-label-medium'>{heading}</span>
-    {heading.endsWith('.') ? ' ' : '. '}
+    <span>{heading.endsWith('.') ? ' ' : '. '}</span>
     <span>{description}</span>
   </div>
 );

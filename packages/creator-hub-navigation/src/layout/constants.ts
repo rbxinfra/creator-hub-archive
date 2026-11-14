@@ -7,7 +7,11 @@ export const CONTENT_GRID_AREA = 'content';
 export const MAX_CONTENT_WIDTH = 1920;
 /** Only mark content whose header is capped to the same width, or the tray opens away from the bell. */
 export const MAIN_CONTENT_ELEMENT_ID = 'creator-hub-main-content';
-export const PRIMARY_RAIL_WIDTH = 216;
+/**
+ * Matches the Studio Start Page sidebar.
+ * StartPage PageMenu is MENU_CONTENT_WIDTH (200) plus padding-medium (12) on each side.
+ */
+export const PRIMARY_RAIL_WIDTH = 224;
 export const PRIMARY_RAIL_COLLAPSE_WIDTH = 72;
 /** Horizontal inset for primary + secondary rail content (matches Figma). */
 export const RAIL_HORIZONTAL_PADDING = 16;

@@ -2,7 +2,6 @@ import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 
 export enum EHomepageSection {
   AvatarItems = 'avatarItems',
-  ContextSwitcher = 'contextSwitcher',
   Experiences = 'experiences',
   Articles = 'articles',
   DeveloperSubscriptionsBanner = 'developerSubscriptionsBanner',

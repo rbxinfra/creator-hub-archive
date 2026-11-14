@@ -59,7 +59,12 @@ const TIME_COLUMN_CLASS = 'min-width-[140px] text-no-wrap';
 const STATUS_COLUMN_CLASS = 'min-width-[160px] padding-right-medium no-clip text-no-wrap';
 const ACTIONS_COLUMN_CLASS = 'width-[1%] text-no-wrap padding-x-small';
 const HEADER_DEFAULT_CLASS = 'text-label-medium padding-y-large padding-x-medium';
-const LOADING_SHIMMER_ROWS = 6;
+// Use a fixed number of placeholder rows to keep the loading layout compact.
+const LOADING_SHIMMER_ROW_COUNT = 6;
+const LOADING_SHIMMER_ROW_KEYS = Array.from(
+  { length: LOADING_SHIMMER_ROW_COUNT },
+  (_, index) => `shimmer-${index}`,
+);
 const OVERLAY_SHOW_DELAY_MS = 150;
 const OVERLAY_FADE_MS = 150;
 
@@ -74,6 +79,7 @@ type ServerColumnId =
   | 'status'
   | 'place_version'
   | 'engine_version'
+  | 'server_region'
   | 'occupancy'
   | 'frame_rate'
   | 'memory_usage_bytes'
@@ -124,6 +130,11 @@ const SERVER_COLUMNS: readonly ServerColumn[] = [
     className: `${HEADER_DEFAULT_CLASS} ${ENGINE_COLUMN_CLASS}`,
   },
   {
+    id: 'server_region',
+    translationKey: 'ServerListTable.Column.ServerRegion',
+    className: `${HEADER_DEFAULT_CLASS} ${COMPACT_COLUMN_CLASS}`,
+  },
+  {
     id: 'occupancy',
     translationKey: 'ServerListTable.Column.Occupancy',
     className: `${HEADER_DEFAULT_CLASS} ${COMPACT_COLUMN_CLASS}`,
@@ -169,6 +180,7 @@ export interface ServerListTableProps {
   onTotalServersChange?: (newCount: number) => void;
   urlReady?: boolean;
   showShutdownServers?: boolean;
+  showServerRegion?: boolean;
 }
 
 const ServerListTable: FunctionComponent<ServerListTableProps> = ({
@@ -178,10 +190,18 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
   onTotalServersChange,
   urlReady,
   showShutdownServers = false,
+  showServerRegion = true,
 }) => {
   const { locale } = useLocalization();
   const { translate } = useTranslation();
-  const { translate: translateKey } = useTranslationWrapper(useTranslation());
+  const { translate: translateKey, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const serverRegionColumnLabel = tPendingTranslation(
+    'Region',
+    'Table column header showing the region (metro) each game server is running in.',
+    translationKey('ServerListTable.Column.ServerRegion', TranslationNamespace.ServerManagement),
+    undefined,
+    { fallbackToEnglishWhenMissing: true },
+  );
   const router = useRouter();
   const queryClient = useQueryClient();
   const tableRegionRef = useRef<HTMLDivElement>(null);
@@ -195,8 +215,13 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
   const showToast = useToast();
   const [copyToastOpen, setCopyToastOpen] = useState(false);
   const headings = useMemo(
-    () => SERVER_COLUMNS.filter((column) => showShutdownServers || !column.shutdownOnly),
-    [showShutdownServers],
+    () =>
+      SERVER_COLUMNS.filter(
+        (column) =>
+          (showShutdownServers || !column.shutdownOnly) &&
+          (showServerRegion || column.id !== 'server_region'),
+      ),
+    [showShutdownServers, showServerRegion],
   );
 
   const {
@@ -227,8 +252,8 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
   const numberLocale = locale ?? Locale.English;
   const numberFormatter = useMemo(() => new Intl.NumberFormat(numberLocale), [numberLocale]);
 
-  if (!tableUrlReady && router.isReady) {
-    const parsed = urlParamsToTableState(router.query);
+  if (!tableUrlReady && router.isReady && urlReady) {
+    const parsed = urlParamsToTableState(router.query, showServerRegion);
     if (parsed.sortBy != null) {
       setSortBy(parsed.sortBy);
     }
@@ -241,12 +266,17 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
     setTableUrlReady(true);
   }
 
+  if (!showServerRegion && sortBy === 'server_region') {
+    setSortBy('create_time');
+    setSortOrder(SORT_DIRECTION.DESC);
+  }
+
   useEffect(() => {
-    if (!tableUrlReady) {
+    if (!tableUrlReady || !urlReady) {
       return;
     }
-    syncTableStateToUrl(routerRef.current, { sortBy, sortOrder, rowsPerPage });
-  }, [sortBy, sortOrder, rowsPerPage, tableUrlReady]);
+    syncTableStateToUrl(routerRef.current, { sortBy, sortOrder, rowsPerPage }, showServerRegion);
+  }, [sortBy, sortOrder, rowsPerPage, tableUrlReady, urlReady, showServerRegion]);
 
   const [displayedTotalServers, setDisplayedTotalServers] = useState(0);
   const [hasSettledList, setHasSettledList] = useState(false);
@@ -395,10 +425,12 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
       const version = filter?.placeVersion.length === 1 ? filter.placeVersion[0] : undefined;
       const finalFilter =
         filter?.placeVersion.length === 1 ? { ...filter, placeVersion: [] } : filter;
+      const requestFilter =
+        finalFilter && !showServerRegion ? { ...finalFilter, serverRegion: [] } : finalFilter;
 
       const serverRequestOptions: GameServerRequestOptions = {
         orderBy: orderRequest,
-        filter: finalFilter,
+        filter: requestFilter,
         search,
         pageSize,
         silent,
@@ -415,6 +447,7 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
       sortOrder,
       urlReady,
       tableUrlReady,
+      showServerRegion,
       headings,
     ],
   );
@@ -435,10 +468,13 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
     void pageServers(refetchCurrentPage);
   }, [pageServers, refetchCurrentPage]);
 
-  const copyToClipboard = useCallback((jobId: string) => {
-    void navigator.clipboard.writeText(jobId);
-    setCopyToastOpen(true);
-  }, []);
+  const copyToClipboard = useCallback(
+    (jobId: string) => {
+      void navigator.clipboard.writeText(jobId);
+      setCopyToastOpen(true);
+    },
+    [setCopyToastOpen],
+  );
 
   const renderServerCell = useCallback(
     (server: GameServer, columnId: ServerColumnId) => {
@@ -468,6 +504,8 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
               variant='Neutral'
             />
           );
+        case 'server_region':
+          return server.serverRegion ?? '--';
         case 'occupancy':
           return `${numberFormatter.format(server.occupancy.current)} / ${numberFormatter.format(
             server.occupancy.max,
@@ -707,20 +745,22 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
     if (heading.sortable === false) {
       return translate(heading.translationKey);
     }
+    const headerLabel =
+      heading.id === 'server_region' ? serverRegionColumnLabel : translate(heading.translationKey);
     return (
       <TableSortLabel
         active={sortBy === heading.id}
         direction={sortBy === heading.id ? sortOrder : SORT_DIRECTION.ASC}
         onClick={interactive ? () => handleRequestSort(heading.id) : undefined}>
-        {translate(heading.translationKey)}
+        {headerLabel}
       </TableSortLabel>
     );
   };
 
   const shimmerRows = (
     <>
-      {Array.from({ length: LOADING_SHIMMER_ROWS }, (_, index) => (
-        <TableRow key={`shimmer-${index}`}>
+      {LOADING_SHIMMER_ROW_KEYS.map((rowKey) => (
+        <TableRow key={rowKey}>
           {headings.map((heading) => (
             <TableCell className={heading.className} key={heading.id}>
               <Skeleton animate variant='rectangular' height={20} width='80%' />

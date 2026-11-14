@@ -38,6 +38,7 @@ export type TPendingTranslationFunction = (
   description: string,
   tKeyTodo: TranslationKey,
   args?: Parameters<TUseTranslationTranslateFunction>[1],
+  options?: { fallbackToEnglishWhenMissing?: boolean },
 ) => FormattedText;
 
 export type TPendingTranslationHelperFunction = (

@@ -1,23 +1,18 @@
 import React from 'react';
-import Link from 'next/link';
-import { useTranslation } from '@rbx/intl';
 import type { TTypographyProps } from '@rbx/ui';
 import { Grid, Typography, makeStyles } from '@rbx/ui';
 import { COMPACT_TRANSITION_DURATION } from '../../../layout/constants';
 import type { TWorkspace } from '../../../providers/WorkspaceProvider/constants';
-import useProductUrls from '../../../utils/useProductUrls';
 import WorkspaceThumbnailContainer from './WorkplaceThumbnailContainer';
 
 type TWorkplaceItemProps = {
   workspace: TWorkspace;
-  adornment?: React.JSX.Element;
   collapsed?: boolean;
-  showLink?: boolean;
-  size?: 'small' | 'large';
   variant?: TTypographyProps['variant'];
 };
 
-const AVATAR_SIZE = 24;
+// Same box as a primary-rail Medium icon (Rail.styles ICON_WIDTH).
+const AVATAR_SIZE = 20;
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -36,10 +31,6 @@ const useStyles = makeStyles()((theme) => ({
     maxHeight: AVATAR_SIZE,
     maxWidth: AVATAR_SIZE,
   },
-  largeAvatar: {
-    height: 32,
-    width: 32,
-  },
   label: {
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -57,25 +48,17 @@ const useStyles = makeStyles()((theme) => ({
 
 const WorkplaceItem: React.FunctionComponent<TWorkplaceItemProps> = ({
   workspace,
-  adornment,
-  showLink,
   variant = 'smallLabel2',
   collapsed = false,
-  size = 'small',
 }) => {
   const {
     cx,
-    classes: { root, label, hiddenLabel, largeAvatar, avatar },
+    classes: { root, label, hiddenLabel, avatar },
   } = useStyles();
-  const { translate } = useTranslation();
-  const { Roblox } = useProductUrls();
 
   return (
     <Grid classes={{ root }}>
-      <WorkspaceThumbnailContainer
-        creator={workspace}
-        className={size === 'large' ? largeAvatar : avatar}
-      />
+      <WorkspaceThumbnailContainer creator={workspace} className={avatar} />
       <Grid sx={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <Typography
           variant={variant}
@@ -88,17 +71,7 @@ const WorkplaceItem: React.FunctionComponent<TWorkplaceItemProps> = ({
           noWrap>
           {workspace.creatorName}
         </Typography>
-        {showLink && (
-          <Link
-            href={Roblox.getCommunitiesUrl(workspace.creatorId)}
-            style={{ textDecoration: 'none' }}>
-            <Typography color='secondary' variant='legalDisclaimer' noWrap>
-              {translate('Heading.ViewOnRoblox')}
-            </Typography>
-          </Link>
-        )}
       </Grid>
-      {adornment}
     </Grid>
   );
 };

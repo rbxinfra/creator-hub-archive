@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useState, useCallback, useMemo, useRef, useEffect, memo } from 'react';
 import {
+  Alert,
   Button,
   Divider,
   SheetActions,
@@ -9,10 +10,12 @@ import {
   SheetDescription,
   SheetRoot,
   SheetTitle,
-  SystemBanner,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ButtonGroup, Grid, Typography } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { GameServerFilters } from '../../../types/GameServerControls';
 import { isFilterRestartViable } from '../../../utils/FilterUtils';
 import {
@@ -21,6 +24,7 @@ import {
 } from '../../../utils/serverStatus';
 import DropdownSection from './filters/DropdownSection';
 import NumberRangeSection from './filters/NumberRangeSection';
+import ServerRegionSection from './filters/ServerRegionSection';
 import ServerStatusSection from './filters/ServerStatusSection';
 import ServerTypeSection from './filters/ServerTypeSection';
 import useFilterSidebarStyles from './FilterSidebar.styles';
@@ -39,6 +43,8 @@ export interface SidebarProps {
   existingFilters?: GameServerFilters;
   validPlaceVersions?: string[];
   validEngineVersions?: string[];
+  validServerRegions?: string[];
+  showServerRegion?: boolean;
   rangeBounds?: RangeBounds;
   showShutdownServers?: boolean;
 }
@@ -46,6 +52,7 @@ export interface SidebarProps {
 export const defaultFilters: GameServerFilters = {
   placeVersion: [],
   engineVersion: [],
+  serverRegion: [],
   serverType: {
     public: true,
     reserved: true,
@@ -62,6 +69,8 @@ export const defaultFilters: GameServerFilters = {
   occupancy: { min: undefined, max: undefined },
 };
 
+const EMPTY_OPTIONS: string[] = [];
+
 const defaultBounds: RangeBounds = {
   frameRate: { min: 0, max: 60 },
   memoryUsed: { min: 0, max: 8000 },
@@ -76,10 +85,20 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
   existingFilters,
   validPlaceVersions,
   validEngineVersions,
+  validServerRegions,
+  showServerRegion = true,
   rangeBounds = defaultBounds,
   showShutdownServers = false,
 }) => {
   const { translate } = useTranslation();
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const serverRegionFilterLabel = tPendingTranslation(
+    'Region',
+    'Filter sidebar label for the server region (metro) dropdown on the game server list.',
+    translationKey('ServerListTable.Filter.ServerRegion', TranslationNamespace.ServerManagement),
+    undefined,
+    { fallbackToEnglishWhenMissing: true },
+  );
   const { classes } = useFilterSidebarStyles();
 
   const { description, descriptionContainer, filterBody, filterActions } = classes;
@@ -104,6 +123,10 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
     }
   }
 
+  if (!showServerRegion && draftFilters.serverRegion.length) {
+    setDraftFilters({ ...draftFilters, serverRegion: [] });
+  }
+
   const setInvalidInput = useCallback(
     (index: number) => {
       return (error: boolean) => {
@@ -125,6 +148,7 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
     [],
   );
 
+  const setServerRegion = useMemo(() => setFilterField('serverRegion'), [setFilterField]);
   const setFrameRate = useMemo(() => setFilterField('frameRate'), [setFilterField]);
   const setMemoryUsed = useMemo(() => setFilterField('memoryUsed'), [setFilterField]);
   const setOccupancy = useMemo(() => setFilterField('occupancy'), [setFilterField]);
@@ -153,8 +177,8 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
       return;
     }
     pendingApplyRef.current = null;
-    setFilters(next);
-  }, [setFilters]);
+    setFilters(showServerRegion ? next : { ...next, serverRegion: [] });
+  }, [setFilters, showServerRegion]);
 
   const restoreFocusAfterClose = useCallback(() => {
     const el = focusRestoreRef.current;
@@ -244,6 +268,14 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
             setValue={setFilterField('engineVersion')}
             currentValue={draftFilters.engineVersion}
           />
+          {showServerRegion && (
+            <ServerRegionSection
+              label={serverRegionFilterLabel}
+              options={validServerRegions ?? EMPTY_OPTIONS}
+              onChange={setServerRegion}
+              value={draftFilters.serverRegion}
+            />
+          )}
           <ServerTypeSection
             setServerType={setFilterField('serverType')}
             currentType={draftFilters.serverType}
@@ -286,14 +318,13 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
         </SheetBody>
         <SheetActions>
           {!isFilterRestartViable(draftFilters, validPlaceVersions) && (
-            <SystemBanner
+            <Alert
               severity='Warning'
-              showIcon
-              title=''
-              description={translate('ServerListTable.Filter.RestartRestrction.Tooltip')}
-              variant='Standard'
-              className='margin-bottom-small'
-            />
+              variant='Feedback'
+              hasCloseAffordance={false}
+              className='margin-bottom-small'>
+              <span>{translate('ServerListTable.Filter.RestartRestrction.Tooltip')}</span>
+            </Alert>
           )}
           <ButtonGroup fullWidth className={filterActions}>
             <Button

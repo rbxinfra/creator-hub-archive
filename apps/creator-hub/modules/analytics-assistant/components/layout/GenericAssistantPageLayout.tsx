@@ -144,6 +144,7 @@ const GenericAssistantPageLayout: FC<GenericAssistantPageLayoutProps> = ({
   return (
     <AnalyticsContextLayerInnerProvider config={defaultAnalyticsPageSurfaceConfig}>
       <div className={root}>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- banner is typed as a JSX element or null */}
         {banner}
         <div className={contentArea}>{content}</div>
       </div>
@@ -158,4 +159,5 @@ export default withTranslation(GenericAssistantPageLayout, [
   TranslationNamespace.DocsAssistant,
   TranslationNamespace.Creations,
   TranslationNamespace.Insights,
+  TranslationNamespace.AdsUnifiedAttribution,
 ]);

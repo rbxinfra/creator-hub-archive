@@ -1,6 +1,9 @@
 import type { Dispatch, FunctionComponent, PropsWithChildren, SetStateAction } from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type {
   GameServerFilters,
   ServerType,
@@ -20,6 +23,7 @@ export interface FilterChipRowProps {
   filter: GameServerFilters;
   setFilter: Dispatch<SetStateAction<GameServerFilters | undefined>>;
   showShutdownServers?: boolean;
+  showServerRegion?: boolean;
 }
 
 type NumberRangeFilterKeys = {
@@ -106,12 +110,36 @@ const FilterGroup: FunctionComponent<FilterGroupProps> = ({ label, children }) =
   );
 };
 
+const RegionChip: FunctionComponent<{
+  region: string;
+  setFilter: FilterChipRowProps['setFilter'];
+}> = ({ region, setFilter }) => {
+  const removeRegion = useCallback(() => {
+    setFilter((prev) =>
+      prev
+        ? { ...prev, serverRegion: prev.serverRegion.filter((value) => value !== region) }
+        : undefined,
+    );
+  }, [region, setFilter]);
+
+  return <FilterChip label={region} onClick={removeRegion} />;
+};
+
 const FilterChipRow: FunctionComponent<FilterChipRowProps> = ({
   filter,
   setFilter,
   showShutdownServers = false,
+  showServerRegion = true,
 }) => {
   const { translate } = useTranslation();
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const serverRegionFilterLabel = tPendingTranslation(
+    'Region',
+    'Filter sidebar label for the server region (metro) dropdown on the game server list.',
+    translationKey('ServerListTable.Filter.ServerRegion', TranslationNamespace.ServerManagement),
+    undefined,
+    { fallbackToEnglishWhenMissing: true },
+  );
 
   const allServerTypes = Object.values(filter.serverType).every((v) => v);
   const noServerTypes = Object.values(filter.serverType).every((v) => !v);
@@ -202,6 +230,7 @@ const FilterChipRow: FunctionComponent<FilterChipRowProps> = ({
   const hasAnyChips =
     filter.placeVersion.length > 0 ||
     filter.engineVersion.length > 0 ||
+    filter.serverRegion.length > 0 ||
     typeChips.length > 0 ||
     statusChips.length > 0 ||
     hasNumberChips;
@@ -253,6 +282,13 @@ const FilterChipRow: FunctionComponent<FilterChipRowProps> = ({
                 )
               }
             />
+          ))}
+        </FilterGroup>
+      )}
+      {showServerRegion && filter.serverRegion.length > 0 && (
+        <FilterGroup label={serverRegionFilterLabel}>
+          {filter.serverRegion.map((region) => (
+            <RegionChip key={region} region={region} setFilter={setFilter} />
           ))}
         </FilterGroup>
       )}

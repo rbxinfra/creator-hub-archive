@@ -30,6 +30,7 @@ const TransactionDetailsSheet: FC<TransactionDetailsSheetProps> = ({
     <SheetContent
       largeScreenVariant='side'
       className={styles.dimmedSheet}
+      mobilePortraitClassName={styles.mobileSheet}
       largeScreenClassName={`${styles.sideSheet} !stroke-default`}
       closeLabel={closeLabel}>
       <SheetTitle>{title}</SheetTitle>
