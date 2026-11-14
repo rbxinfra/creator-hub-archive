@@ -11,6 +11,7 @@ import {
   creatorWalletsKeys,
   useInitializeKycEmbedding,
   useOnboardingState,
+  useSanctionsScreening,
 } from '../hooks/useCreatorWalletsApi';
 import {
   useOnboardingAttemptTelemetry,
@@ -26,13 +27,18 @@ import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import {
   AgeGroup,
   getOnboardingStatus,
+  isIdentityRfiActionRequired,
   isWalletAccountOpen,
   KycPrerequisite,
 } from '../types/creatorWalletsApi';
 import type { OnboardingStatus } from '../types/creatorWalletsApi';
 import type { TranslationDescriptor } from '../types/walletTranslation';
 import { getUnmetKycPrerequisites } from '../utils/creatorWalletsApiClient';
-import { getLandingAction, type LandingAction } from '../utils/onboardingLanding';
+import {
+  canRequestIdentityInformation,
+  getLandingAction,
+  type LandingAction,
+} from '../utils/onboardingLanding';
 import {
   getDestinationForUnmetPrerequisites,
   getResumeOnboardingStep,
@@ -47,6 +53,7 @@ import {
 } from '../utils/walletTelemetry';
 import { WithAirwallexDisclosure } from './AirwallexDisclosure';
 import AirwallexOnboardingEmbed from './AirwallexOnboardingEmbed';
+import IdentityRfiBanner from './IdentityRfiBanner';
 import OnboardingLandingPage, { type AgeGroup as LandingAgeGroup } from './OnboardingLandingPage';
 import AccountTypeStep from './steps/AccountTypeStep';
 import OnboardingOutcomeStep, { type OnboardingOutcome } from './steps/OnboardingOutcomeStep';
@@ -101,6 +108,7 @@ const LandingActionCopy: Record<LandingAction, TranslationDescriptor> = {
   continue: Copy.GetStarted,
   rejected: Copy.GetStarted,
   rfi: Copy.AddInfo,
+  identityRfi: Copy.AddInfo,
   review: Copy.UnderReview,
   ineligible: Copy.ComingSoon,
   wallet: Copy.GoToWallet,
@@ -150,8 +158,14 @@ const WalletOnboardingExperience = () => {
   const hasApplicationInProgress = draft !== undefined || status === 'accountOnboardingInitiated';
   const eligible = onboardingState.data?.eligibility?.eligible;
   const isIneligible = onboardingState.data?.eligibility?.ineligible !== undefined;
+  const sanctionsScreening = useSanctionsScreening({
+    enabled: canRequestIdentityInformation(status),
+  });
+  const hasIdentityRfi = isIdentityRfiActionRequired(sanctionsScreening.data?.sanctionsScreening);
   // A failed fetch must not fall through to a stale or default call to action.
-  const action = onboardingState.isError ? 'unknown' : getLandingAction(status, isIneligible);
+  const action = onboardingState.isError
+    ? 'unknown'
+    : getLandingAction(status, isIneligible, hasIdentityRfi);
   // The cached state restored from localStorage can predate an acknowledgement made elsewhere, and
   // an announcement stays up for the visit once shown, so only state fetched since mount decides it.
   // Restoring counts as a fetch but keeps the stored update time, so compare that to the mount time.
@@ -318,6 +332,7 @@ const WalletOnboardingExperience = () => {
         showStep(getResumeOnboardingStep({ status, draft }));
         break;
       case 'rfi':
+      case 'identityRfi':
         openRfi();
         break;
       case 'review':
@@ -435,7 +450,7 @@ const WalletOnboardingExperience = () => {
       primaryActionLoading={action === 'unknown' && onboardingState.isFetching}
       onReload={action === 'unknown' ? refreshState : undefined}
       primaryActionHref={action === 'wallet' ? FinanceOverviewRoute : undefined}
-      hasWallet={action === 'wallet'}
+      hasWallet={action === 'wallet' || (action === 'identityRfi' && isWalletAccountOpen(status))}
       isRejected={action === 'rejected'}
       isUnderReview={action === 'review'}
       hasApplicationInProgress={
@@ -445,6 +460,11 @@ const WalletOnboardingExperience = () => {
       onStartNewApplication={startNewApplication}
       draftSavedAt={draft?.termsAcceptedTime}
       onPrimaryActionClick={handleLandingCtaClick}
+      statusBanner={
+        canRequestIdentityInformation(status) ? (
+          <IdentityRfiBanner className='width-full margin-bottom-large' />
+        ) : undefined
+      }
     />
   );
 };

@@ -73,6 +73,7 @@ export type WalletContinueApplicationChoice = 'resume' | 'start_over' | 'dismiss
 export type WalletDraftBannerAction = 'continue' | 'delete' | 'confirm_delete' | 'keep_draft';
 export type WalletEmailVerificationOutcome = 'verified' | 'unverified' | 'failed';
 export type WalletKycEmbedMode = 'kyc' | 'rfi';
+export type WalletRfiType = 'airwallex' | 'persona';
 export type WalletBuyRobuxOutcome = 'success';
 export type WalletPersonaEntryPoint = 'basic_information' | 'identity_rfi';
 export type WalletPersonaTryAction = 'first_try' | 'retry';
@@ -591,16 +592,16 @@ export const logWalletKycEmbedNoActionRequired = defineWalletEvent(
   }),
 );
 
-export const logWalletRfiViewed = defineWalletEvent<NoParameters>(
+export const logWalletRfiViewed = defineWalletEvent(
   'impression',
   'rfi_viewed',
-  () => ({}),
+  ({ rfiType }: { rfiType: WalletRfiType }) => ({ stage: rfiType }),
 );
 
-export const logWalletRfiSubmitted = defineWalletEvent<NoParameters>(
+export const logWalletRfiSubmitted = defineWalletEvent(
   'impression',
   'rfi_submitted',
-  () => ({}),
+  ({ rfiType }: { rfiType: WalletRfiType }) => ({ stage: rfiType }),
 );
 
 // Persona sanctions screening. `step_index` carries the try number within the visit.

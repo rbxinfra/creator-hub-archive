@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
@@ -72,6 +72,8 @@ export interface OnboardingLandingPageProps {
   draftSavedAt?: Date;
   /** Called on every press of a call to action, before it acts. */
   onPrimaryActionClick?: () => void;
+  /** Shown above the hero, such as the identity information request status. */
+  statusBanner?: ReactElement;
 }
 
 type ComparisonRow = {
@@ -197,6 +199,7 @@ const OnboardingLandingPage = ({
   onStartNewApplication,
   draftSavedAt,
   onPrimaryActionClick,
+  statusBanner,
 }: OnboardingLandingPageProps) => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const trackAttempt = useOnboardingAttemptTelemetry();
@@ -651,6 +654,7 @@ const OnboardingLandingPage = ({
           dialogOverlayClassName={styles.dialogOverlay}
         />
       )}
+      {statusBanner}
       <CallToActionPanel
         className={styles.heroPanel}
         orbClassName={styles.heroOrb}

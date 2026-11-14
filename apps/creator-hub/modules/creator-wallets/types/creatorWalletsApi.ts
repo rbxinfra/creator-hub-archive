@@ -15,6 +15,7 @@ export type {
   CreatorWalletBalance,
   CreatorWalletId,
   CreatorWalletOnboardingState,
+  CreatorWalletSanctionsScreening,
   Eligible,
   EmailVerificationStatus,
   GetOnboardingRequirementsResponse,
@@ -65,6 +66,13 @@ export function isWalletAccountOpen(status: OnboardingStatus | null): boolean {
   return status === 'accountCreated' || status === 'verified';
 }
 
+/** Statuses of an application whose KYC has been submitted and not rejected. */
+export function isKycSubmitted(status: OnboardingStatus | null): boolean {
+  return (
+    status === 'underReview' || status === 'requestedForInformation' || isWalletAccountOpen(status)
+  );
+}
+
 export function getOnboardingStatus(state: CreatorWalletOnboardingState): OnboardingStatus | null {
   if (state.notStarted !== undefined) {
     return 'notStarted';
@@ -105,6 +113,36 @@ export function isSanctionsScreeningClear(
   screening: CreatorWalletSanctionsScreening | undefined,
 ): boolean {
   return screening?.status === CreatorWalletSanctionsScreeningStatus.Clear;
+}
+
+/**
+ * Financial Platform re-screens a creator who already has a decision when their verified legal name does not match
+ * it, and the creator must add information in Persona. The status keeps reporting the existing decision meanwhile.
+ */
+export function isIdentityRfiRequired(
+  screening: CreatorWalletSanctionsScreening | undefined,
+): boolean {
+  return (
+    screening?.isRescreen === true &&
+    screening.status !== CreatorWalletSanctionsScreeningStatus.Blocked
+  );
+}
+
+/** The creator submitted the requested legal name information and Financial Platform is reviewing it. */
+export function isIdentityRfiInReview(
+  screening: CreatorWalletSanctionsScreening | undefined,
+): boolean {
+  return (
+    isIdentityRfiRequired(screening) &&
+    screening?.rescreenStatus === CreatorWalletSanctionsScreeningStatus.InReview
+  );
+}
+
+/** The creator still has to add the requested legal name information. */
+export function isIdentityRfiActionRequired(
+  screening: CreatorWalletSanctionsScreening | undefined,
+): boolean {
+  return isIdentityRfiRequired(screening) && !isIdentityRfiInReview(screening);
 }
 
 /** A draft that accepted older documents must accept the current ones before the KYC gate lets it through. */

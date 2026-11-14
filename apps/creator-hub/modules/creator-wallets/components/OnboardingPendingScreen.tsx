@@ -6,28 +6,41 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 
 interface OnboardingPendingScreenProps {
   email?: string;
+  /** Replaces the application review heading. */
+  title?: string;
+  /** Replaces the application review details. */
+  body?: string;
   onDone: () => void;
 }
 
-const OnboardingPendingScreen = ({ email, onDone }: OnboardingPendingScreenProps) => {
+const OnboardingPendingScreen = ({
+  email,
+  title: titleOverride,
+  body: bodyOverride,
+  onDone,
+}: OnboardingPendingScreenProps) => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const title = tPendingTranslation(
-    'Your application is under review',
-    'Heading shown after a Roblox Wallet application is submitted.',
-    translationKey('Heading.SubmittedApplicationReview', TranslationNamespace.Wallet),
-  );
-  const body = email
-    ? tPendingTranslation(
-        'Thanks for applying! We’ll send an update to {email} as soon as your account is ready or if we need more information. This process usually takes a few minutes but may take longer.',
-        'Review status details with the wallet contact email.',
-        translationKey('Description.ApplicationReviewEmail', TranslationNamespace.Wallet),
-        { email },
-      )
-    : tPendingTranslation(
-        'Thanks for applying! We’ll send an update as soon as your account is ready or if we need more information. This process usually takes a few minutes but may take longer.',
-        'Review status details when no wallet contact email is available.',
-        translationKey('Description.ApplicationReviewNoEmail', TranslationNamespace.Wallet),
-      );
+  const title =
+    titleOverride ??
+    tPendingTranslation(
+      'Your application is under review',
+      'Heading shown after a Roblox Wallet application is submitted.',
+      translationKey('Heading.SubmittedApplicationReview', TranslationNamespace.Wallet),
+    );
+  const body =
+    bodyOverride ??
+    (email
+      ? tPendingTranslation(
+          'Thanks for applying! We’ll send an update to {email} as soon as your account is ready or if we need more information. This process usually takes a few minutes but may take longer.',
+          'Review status details with the wallet contact email.',
+          translationKey('Description.ApplicationReviewEmail', TranslationNamespace.Wallet),
+          { email },
+        )
+      : tPendingTranslation(
+          'Thanks for applying! We’ll send an update as soon as your account is ready or if we need more information. This process usually takes a few minutes but may take longer.',
+          'Review status details when no wallet contact email is available.',
+          translationKey('Description.ApplicationReviewNoEmail', TranslationNamespace.Wallet),
+        ));
   const okLabel = tPendingTranslation(
     'OK',
     'Button that leaves the Roblox Wallet application submitted screen.',

@@ -5,6 +5,7 @@ import {
   type CreatorWalletSanctionsScreening,
   type SanctionsScreeningSession,
 } from '@rbx/creator-wallets/core';
+import { isIdentityRfiRequired } from '../types/creatorWalletsApi';
 import { getPersonaFailureReason } from '../utils/personaTelemetry';
 import type { WalletPersonaEntryPoint } from '../utils/walletTelemetry';
 import {
@@ -99,16 +100,20 @@ export interface UseSanctionsScreeningFlowOptions {
    * same visit. Defaults to telemetry scoped to this hook.
    */
   telemetry?: PersonaScreeningTelemetry;
+  /** Skips loading the screening until it is needed. @default true */
+  enabled?: boolean;
 }
 
 /**
  * Drives the creator through Persona sanctions screening: start when needed, wait for the provider inquiry, fetch a
  * session, show Persona, then poll until the backend reports a result. The backend is the source of truth throughout;
- * Persona's callbacks only move the UI between phases.
+ * Persona's callbacks only move the UI between phases. A re-screen keeps the existing decision's status, so a submitted
+ * one awaits Financial Platform resolving it instead of a status change.
  */
 export function useSanctionsScreeningFlow({
   entryPoint = 'basic_information',
   telemetry: callerTelemetry,
+  enabled = true,
 }: UseSanctionsScreeningFlowOptions = {}): UseSanctionsScreeningFlowResult {
   const ownTelemetry = usePersonaScreeningTelemetry(entryPoint);
   const telemetry = callerTelemetry ?? ownTelemetry;
@@ -124,6 +129,7 @@ export function useSanctionsScreeningFlow({
   const isPollingPhaseRef = useRef(false);
 
   const query = useSanctionsScreening({
+    enabled,
     refetchOnWindowFocus: 'always',
     refetchInterval: (currentQuery) => {
       const status = currentQuery.state.data?.sanctionsScreening?.status;
@@ -145,7 +151,11 @@ export function useSanctionsScreeningFlow({
   let phase: SanctionsScreeningFlowPhase = storedPhase;
   if (storedPhase === 'starting' && isLaunching) {
     phase = 'launching';
-  } else if (storedPhase === 'submitted' && !AwaitingResultStatuses.has(screening?.status)) {
+  } else if (
+    storedPhase === 'submitted' &&
+    !AwaitingResultStatuses.has(screening?.status) &&
+    !isIdentityRfiRequired(screening)
+  ) {
     phase = 'idle';
   }
   const isLoadFailureShown =
@@ -252,8 +262,11 @@ export function useSanctionsScreeningFlow({
     }
   }, [launch, storedPhase, screening?.canLaunchProvider, telemetry]);
 
+  // The backend can keep reporting a submitted re-screen as launchable while it processes the submission, so it stays
+  // submitted until Financial Platform resolves it instead of offering the request again.
+  const isAwaitingRescreen = storedPhase === 'submitted' && isIdentityRfiRequired(screening);
   useEffect(() => {
-    if (storedPhase !== 'starting' && storedPhase !== 'submitted') {
+    if ((storedPhase !== 'starting' && storedPhase !== 'submitted') || isAwaitingRescreen) {
       return undefined;
     }
     const timeout = setTimeout(
@@ -268,7 +281,7 @@ export function useSanctionsScreeningFlow({
       storedPhase === 'starting' ? StartTimeoutMs : SubmittedPollTimeoutMs,
     );
     return () => clearTimeout(timeout);
-  }, [moveTo, storedPhase, telemetry]);
+  }, [isAwaitingRescreen, moveTo, storedPhase, telemetry]);
 
   const closeSession = useCallback(
     (nextPhase: StoredPhase) => {
