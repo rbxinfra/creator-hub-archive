@@ -8,6 +8,7 @@ import Programs from './Programs';
 import Testimonials, { type Testimonial } from './Testimonials';
 import TopHero from './TopHero';
 import WhyJoin from './WhyJoin';
+import layoutStyles from './Layout.module.css';
 
 // Preview copy supplied by Ceren on November 6; Brian is obtaining final approvals.
 const testimonials: readonly Testimonial[] = [
@@ -54,6 +55,18 @@ export default function BuildContainer() {
         <Programs />
         <Testimonials title='Testimonials' testimonials={testimonials} />
         <Faq />
+        <Flex
+          className={cx(layoutStyles.container, layoutStyles.maxWidthContainer, 'gap-small')}
+          flexDirection='column'>
+          <span className='text-caption-medium content-default'>
+            *Q3 2026 **Reflects the 12 months ended September 30, 2026
+          </span>
+          <span className='text-caption-medium content-default'>
+            Our creator ecosystem includes many hobbyists. Of the millions of creators monetizing on
+            Roblox, over 45,000 are part of our Devex program, with the median creator receiving
+            over $1,500 USD during the twelve months ended September 30, 2026.
+          </span>
+        </Flex>
       </Flex>
     </div>
   );

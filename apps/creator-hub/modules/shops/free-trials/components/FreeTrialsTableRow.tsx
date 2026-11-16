@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import NextLink from 'next/link';
-import { StatusBadge } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { Icon, Skeleton, StatusBadge } from '@rbx/foundation-ui';
+import { useLocalization, useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Avatar, TableCell, TableRow } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -12,13 +12,50 @@ import { FreeTrialsTableRowCheckbox } from './FreeTrialsTableCheckbox';
 
 // TODO: replace with the per-pass trials started count once the metric exists.
 const TRIALS_STARTED_PLACEHOLDER = '-';
+const REVENUE_UNAVAILABLE_PLACEHOLDER = '-';
 
 type Props = {
   universeId: number;
   pass: FreeTrialPass;
+  showTrialsStarted?: boolean;
+  showRevenue?: boolean;
+  isRevenueLoading?: boolean;
 };
 
-function FreeTrialsTableRow({ universeId, pass }: Props) {
+function RevenueCellContent({
+  revenue,
+  isLoading,
+}: {
+  revenue: number | undefined;
+  isLoading?: boolean;
+}) {
+  const { locale } = useLocalization();
+
+  if (isLoading) {
+    return <Skeleton variant='Text' width={64} height={16} />;
+  }
+
+  if (revenue === undefined) {
+    return <span className='text-body-medium'>{REVENUE_UNAVAILABLE_PLACEHOLDER}</span>;
+  }
+
+  return (
+    <span className='flex items-center justify-start gap-xsmall'>
+      <Icon name='icon-filled-robux' size='Small' aria-label='Robux' />
+      <span className='text-body-medium'>
+        {new Intl.NumberFormat(locale ?? undefined).format(revenue)}
+      </span>
+    </span>
+  );
+}
+
+function FreeTrialsTableRow({
+  universeId,
+  pass,
+  showTrialsStarted = false,
+  showRevenue = false,
+  isRevenueLoading,
+}: Props) {
   const { translate, translateWithNamespace } = useTranslation();
 
   const configureUrl = dashboard.getConfigurePassSalesUrl(universeId, pass.gamePassId);
@@ -63,9 +100,17 @@ function FreeTrialsTableRow({ universeId, pass }: Props) {
         />
       </TableCell>
 
-      <TableCell>
-        <span className='text-body-medium'>{TRIALS_STARTED_PLACEHOLDER}</span>
-      </TableCell>
+      {showTrialsStarted && (
+        <TableCell>
+          <span className='text-body-medium'>{TRIALS_STARTED_PLACEHOLDER}</span>
+        </TableCell>
+      )}
+
+      {showRevenue && (
+        <TableCell>
+          <RevenueCellContent revenue={pass.revenueLast30Days} isLoading={isRevenueLoading} />
+        </TableCell>
+      )}
     </TableRow>
   );
 }

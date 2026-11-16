@@ -64,9 +64,6 @@ export default function Metrics() {
           </Flex>
         ))}
       </div>
-      <span className='text-caption-medium content-default'>
-        *Q3 2026 **Reflects the 12 months ended September 30, 2026
-      </span>
     </Section>
   );
 }

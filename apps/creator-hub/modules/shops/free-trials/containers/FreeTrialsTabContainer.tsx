@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
@@ -12,13 +13,19 @@ import { useUniversePermissions } from '@modules/react-query/groups/resolvedPerm
 import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
+import { RECOMMENDED_FREE_TRIAL_PASS_IDS } from '../constants';
+import { useGamePassRevenue } from '../hooks/useGamePassRevenue';
+import type { FreeTrialPass } from '../types';
+
+const RECOMMENDED_ROWS_PER_PAGE = 5;
+// No options hides the rows per page selector
+const RECOMMENDED_ROWS_PER_PAGE_OPTIONS: number[] = [];
 
 type Props = {
   universeId: number;
 };
-
 function FreeTrialsTabContainer({ universeId }: Props) {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const router = useRouter();
 
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
@@ -29,6 +36,41 @@ function FreeTrialsTabContainer({ universeId }: Props) {
     isError: isGetAllPassesError,
     isLoading: isLoadingPasses,
   } = useListAllPassesForUniverse({ universeId, isForSale: true });
+
+  // Only show disabled passes for recommendations
+  const recommendedPasses = useMemo(
+    () =>
+      passes.filter(
+        (pass) =>
+          RECOMMENDED_FREE_TRIAL_PASS_IDS.has(pass.gamePassId) &&
+          pass.isForSale &&
+          !pass.isTrialEnabled,
+      ),
+    [passes],
+  );
+  const hasRecommendedPasses = recommendedPasses.length > 0;
+
+  const {
+    data: revenueByGamePassId,
+    isLoading: isRevenueLoading,
+    isError: isRevenueError,
+  } = useGamePassRevenue({ universeId, enabled: hasRecommendedPasses });
+
+  const hasRevenue = !isRevenueLoading && !isRevenueError;
+
+  const recommendedPassesWithRevenue: FreeTrialPass[] = useMemo(() => {
+    if (!hasRevenue) {
+      return recommendedPasses;
+    }
+
+    return recommendedPasses
+      .map((pass) => ({
+        ...pass,
+        // Passes missing from the response had no revenue in the window
+        revenueLast30Days: revenueByGamePassId.get(pass.gamePassId) ?? 0,
+      }))
+      .sort((a, b) => b.revenueLast30Days - a.revenueLast30Days);
+  }, [recommendedPasses, revenueByGamePassId, hasRevenue]);
 
   // Both are withheld until permissions resolve: the list query can fail fast for a universe
   // the creator cannot monetize, and the access-denied message is the more useful of the two.
@@ -74,7 +116,38 @@ function FreeTrialsTabContainer({ universeId }: Props) {
     <div className='flex flex-col gap-xlarge'>
       <FreeTrialTopBarChipToggle universeId={universeId} />
       <FreeTrialsAnalyticsSummary universeId={universeId} />
-      <FreeTrialsTable universeId={universeId} passes={passes} />
+      {hasRecommendedPasses && (
+        <FreeTrialsTable
+          universeId={universeId}
+          passes={recommendedPassesWithRevenue}
+          title={translateWithNamespace(
+            TranslationNamespace.ProductTrials,
+            'Heading.RecommendedFreeTrials',
+          )}
+          description={translateWithNamespace(
+            TranslationNamespace.ProductTrials,
+            'Description.RecommendedFreeTrialsEarlyTestResults',
+          )}
+          showRevenue
+          isRevenueLoading={isRevenueLoading}
+          initialRowsPerPage={RECOMMENDED_ROWS_PER_PAGE}
+          rowsPerPageOptions={RECOMMENDED_ROWS_PER_PAGE_OPTIONS}
+          showTableControls={recommendedPasses.length > RECOMMENDED_ROWS_PER_PAGE}
+          className='margin-top-small'
+        />
+      )}
+      <FreeTrialsTable
+        universeId={universeId}
+        passes={passes}
+        title={
+          hasRecommendedPasses
+            ? translateWithNamespace(TranslationNamespace.ProductTrials, 'Heading.Passes')
+            : undefined
+        }
+        showTrialsStarted
+        showTableControls
+        className={hasRecommendedPasses ? 'margin-top-small' : undefined}
+      />
     </div>
   );
 }

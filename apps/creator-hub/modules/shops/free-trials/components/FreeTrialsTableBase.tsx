@@ -9,15 +9,20 @@ import type { SortableFreeTrialColumn } from '../types';
 import { FreeTrialsTableHeaderCheckbox } from './FreeTrialsTableCheckbox';
 
 type Props = {
-  sortColumn: SortableFreeTrialColumn | undefined;
-  sortOrder: SortOrder;
-  onSort: (column: SortableFreeTrialColumn) => void;
+  /** Sorting is disabled when omitted */
+  onSort?: (column: SortableFreeTrialColumn) => void;
+  sortColumn?: SortableFreeTrialColumn;
+  sortOrder?: SortOrder;
+  showTrialsStarted?: boolean;
+  showRevenue?: boolean;
 };
 
 function FreeTrialsTableBase({
   sortColumn,
   sortOrder,
   onSort,
+  showTrialsStarted = false,
+  showRevenue = false,
   children,
 }: React.PropsWithChildren<Props>) {
   const { translate, translateWithNamespace } = useTranslation();
@@ -37,6 +42,7 @@ function FreeTrialsTableBase({
             label={translate('Heading.Name')}
             width='45%'
             sx={{ minWidth: '250px' }}
+            disabled={!onSort}
             activeColumn={sortColumn}
             sortOrder={sortOrder}
             onSort={onSort}
@@ -46,14 +52,26 @@ function FreeTrialsTableBase({
             column='isTrialEnabled'
             label={translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.FreeTrial')}
             sx={{ minWidth: '170px' }}
+            disabled={!onSort}
             activeColumn={sortColumn}
             sortOrder={sortOrder}
             onSort={onSort}
           />
 
-          <TableCell className='text-label-medium text-no-wrap' sx={{ minWidth: '150px' }}>
-            {translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.TrialsStarted')}
-          </TableCell>
+          {showTrialsStarted && (
+            <TableCell className='text-label-medium text-no-wrap' sx={{ minWidth: '150px' }}>
+              {translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.TrialsStarted')}
+            </TableCell>
+          )}
+
+          {showRevenue && (
+            <TableCell className='text-label-medium text-no-wrap' sx={{ minWidth: '160px' }}>
+              {translateWithNamespace(
+                TranslationNamespace.ProductTrials,
+                'Label.RevenueLast30Days',
+              )}
+            </TableCell>
+          )}
         </TableRow>
       </TableHead>
       <TableBody>{children}</TableBody>

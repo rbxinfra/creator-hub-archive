@@ -25,7 +25,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import { getSupportFormUrl, getUrl } from '@modules/miscellaneous/urls/www';
+import { getSupportFormUrl } from '@modules/miscellaneous/urls/www';
 import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
 import {
   logWalletBlockerViewed,
@@ -100,6 +100,9 @@ type FutureCard = {
   body: string;
 };
 
+export const WALLET_ANNOUNCEMENT_URL =
+  'https://devforum.roblox.com/t/introducing-roblox-wallet-and-card-get-paid-faster/4865505';
+
 const SectionHeadingClassName = `text-heading-medium content-emphasis text-align-x-center margin-none ${styles.sectionHeading}`;
 
 const CardGridClassName =
@@ -170,7 +173,7 @@ const CallToActionPanel = ({
           </Button>
         )}
         <Button asChild variant='Utility' size='Medium' className='width-full'>
-          <a href={getUrl()} target='_blank' rel='noreferrer'>
+          <a href={WALLET_ANNOUNCEMENT_URL} target='_blank' rel='noreferrer'>
             <span className='content-[var(--color-extended-white-100)]'>{announcementLabel}</span>
           </a>
         </Button>

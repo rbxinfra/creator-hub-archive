@@ -39,6 +39,13 @@ const getPassId = (pass: FreeTrialPass) => pass.gamePassId;
 type Props = {
   universeId: number;
   passes: FreeTrialPass[];
+  title?: string;
+  description?: string;
+  showTrialsStarted?: boolean;
+  showRevenue?: boolean;
+  isRevenueLoading?: boolean;
+  showTableControls?: boolean;
+  className?: string;
   initialRowsPerPage?: number;
   rowsPerPageOptions?: number[];
 };
@@ -53,6 +60,13 @@ function FreeTrialsTableControls(
 function FreeTrialsTable({
   universeId,
   passes,
+  title,
+  description,
+  showTrialsStarted = false,
+  showRevenue = false,
+  isRevenueLoading,
+  showTableControls = false,
+  className,
   initialRowsPerPage = DEFAULT_ROWS_PER_PAGE,
   rowsPerPageOptions = ROWS_PER_PAGE_OPTIONS,
 }: Props) {
@@ -147,14 +161,31 @@ function FreeTrialsTable({
   const rows = useMemo(
     () =>
       currentPage.map((pass) => (
-        <FreeTrialsTableRow key={pass.gamePassId} universeId={universeId} pass={pass} />
+        <FreeTrialsTableRow
+          key={pass.gamePassId}
+          universeId={universeId}
+          pass={pass}
+          showTrialsStarted={showTrialsStarted}
+          showRevenue={showRevenue}
+          isRevenueLoading={isRevenueLoading}
+        />
       )),
-    [currentPage, universeId],
+    [currentPage, universeId, showTrialsStarted, showRevenue, isRevenueLoading],
   );
+
+  const hasTitle = !!title;
+  const hasDescription = !!description;
 
   return (
     <TableSelectionProvider store={selectionStore}>
-      <section>
+      <section className={className}>
+        {(hasTitle || hasDescription) && (
+          <div className='flex flex-col gap-small margin-bottom-medium'>
+            {hasTitle && <h2 className='text-heading-small margin-none'>{title}</h2>}
+            {hasDescription && <span className='text-body-small'>{description}</span>}
+          </div>
+        )}
+
         <FreeTrialsActionBar
           className='margin-bottom-medium'
           searchQuery={searchQuery}
@@ -163,19 +194,26 @@ function FreeTrialsTable({
           isBulkActionPending={isBatchUpdateFreeTrialPending}
         />
 
-        <FreeTrialsTableBase sortColumn={sortColumn} sortOrder={sortOrder} onSort={onSort}>
+        <FreeTrialsTableBase
+          sortColumn={sortColumn}
+          sortOrder={sortOrder}
+          onSort={onSort}
+          showTrialsStarted={showTrialsStarted}
+          showRevenue={showRevenue}>
           {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
         </FreeTrialsTableBase>
 
-        <FreeTrialsTableControls
-          rowsPerPageOptions={rowsPerPageOptions}
-          count={searchedPasses.length}
-          page={page}
-          rowsPerPage={rowsPerPage}
-          onPageChange={onPageChange}
-          onRowsPerPageChange={onRowsPerPageChange}
-          className='padding-y-small'
-        />
+        {showTableControls && (
+          <FreeTrialsTableControls
+            rowsPerPageOptions={rowsPerPageOptions}
+            count={searchedPasses.length}
+            page={page}
+            rowsPerPage={rowsPerPage}
+            onPageChange={onPageChange}
+            onRowsPerPageChange={onRowsPerPageChange}
+            className='padding-y-small'
+          />
+        )}
       </section>
     </TableSelectionProvider>
   );

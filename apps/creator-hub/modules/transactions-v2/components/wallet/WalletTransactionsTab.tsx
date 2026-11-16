@@ -12,6 +12,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
 import { TransactionExportSchemaVersion } from '@modules/clients/transactionHistory';
+import AirwallexDisclosure from '@modules/creator-wallets/components/AirwallexDisclosure';
 import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
 import {
   logWalletTransactionsInteraction,
@@ -459,6 +460,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           onTransactionClick={selectTransaction}
         />
       )}
+      <AirwallexDisclosure />
       <TransactionFiltersDrawer
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
