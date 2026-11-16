@@ -37,3 +37,8 @@ export const enableTimedOptionsSunsetBanner = defineFlag({
     name: 'enableTimedOptionsSunsetBanner',
     defaultValue: false,
   });
+export const enableAvatarAnalyticsCreatedTimeSort = defineFlag({
+    namespace: 'avatar-marketplace',
+    name: 'enableAvatarAnalyticsCreatedTimeSort',
+    defaultValue: false,
+  });

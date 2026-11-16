@@ -13,6 +13,7 @@ import { FormatAvatarItemTypeRaw } from '@modules/avatar-analytics/components/Av
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
+import { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import { RAQIV2ChartResourceType, OwnerType } from '@modules/clients/analytics';
@@ -31,7 +32,7 @@ import type {
   TAnalyticsMetricTableColumnConfig,
 } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableColumnConfig';
 import type { TAnalyticsNonSerializableTableConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableConfig';
-import RAQIV2SummaryCardType from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
+import { RAQIV2SummaryCardType } from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
 import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import type { PaginationResponse } from '@modules/experience-analytics-shared/hooks/usePaginatedRequest';
 import type {
@@ -47,6 +48,10 @@ import type { TabbedChartConfig } from '@modules/experience-analytics-shared/typ
 import { Item } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getUrlForItemType } from '@modules/miscellaneous/urls';
+import type { ParsedAvatarItemKey } from './avatarItemKey';
+import { keyToString, parseAvatarItemIdBreakdownValue } from './avatarItemKey';
+import type { CreatedTimeSortClient } from './createdTimeSort';
+import { buildGetCreatedTimeSortedData } from './createdTimeSort';
 
 export type CatalogItemDetailsMap = Map<
   string,
@@ -61,51 +66,6 @@ export type OwnerOverrideParams = {
 export type AvatarItemDetailsClient = {
   getCachedItemDetails: (assetIds: number[], bundleIds: number[]) => Promise<CatalogItemDetailsMap>;
 };
-
-export interface ParsedAvatarItemKey {
-  itemId: number;
-  targetType: AvatarItemTargetType;
-}
-
-/**
- * Normalizes the target type from RAQI V2 breakdown values to our expected enum values.
- * The backend may return values like 'Asset' or 'Asset_2' which need to be normalized.
- */
-const normalizeTargetTypeFromBreakdown = (targetType: string): AvatarItemTargetType => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  if (targetType === AvatarItemTargetType.AssetItem || targetType === AvatarItemTargetType.Bundle) {
-    return targetType;
-  }
-  if (targetType.startsWith('Bundle')) {
-    return AvatarItemTargetType.Bundle;
-  }
-  return AvatarItemTargetType.AssetItem;
-};
-
-const parseAvatarItemIdBreakdownValue = (
-  data: RAQIV2BreakdownValue[],
-): ParsedAvatarItemKey | undefined => {
-  const avatarItemIdValue = data.find((d) => d.dimension === RAQIV2Dimension.AvatarItemId);
-  const avatarItemTargetTypeValue = data.find(
-    (d) => d.dimension === RAQIV2Dimension.AvatarItemTargetType,
-  );
-
-  if (!avatarItemIdValue?.value || !avatarItemTargetTypeValue?.value) {
-    return undefined;
-  }
-
-  const itemId = parseInt(avatarItemIdValue.value, 10);
-  if (Number.isNaN(itemId)) {
-    return undefined;
-  }
-
-  return {
-    itemId,
-    targetType: normalizeTargetTypeFromBreakdown(avatarItemTargetTypeValue.value),
-  };
-};
-
-export const keyToString = (key: ParsedAvatarItemKey): string => `${key.targetType}_${key.itemId}`;
 
 type RowWithBreakdown = { data: RAQIV2BreakdownValue[] };
 
@@ -435,14 +395,33 @@ const makeGetItemMetadataForSummaryCard =
     };
   };
 
+const getSortableCreatedTimeColumn = (sortClient: CreatedTimeSortClient) =>
+  ({
+    key: 'AvatarItemCreatedTimeColumn',
+    titleKey: translationKey('Label.CreatedTime', TranslationNamespace.AvatarAnalytics),
+    columnType: ColumnType.Timestamp,
+    getData: buildGetCreatedTimeSortedData(sortClient),
+    sort: { direction: TableSortOrder.desc, isFixedOrder: true, isServerSideSorting: true },
+  }) as const satisfies TAnalyticsCustomTableColumnConfig;
+
+type AvatarItemPageConfigOptions = {
+  showTaxonomyOnAvatarItemAnalyticsTab: boolean;
+  transactionPageUrl?: string;
+  ownerOverrideParams?: OwnerOverrideParams;
+  createdTimeSortClient?: CreatedTimeSortClient;
+};
+
 export const buildAvatarItemPageConfig = (
   owner: { ownerType: OwnerType; ownerId: number },
   dateDescriptionElement: React.ReactNode,
   translate: TranslationKeyToFormattedText,
   client: AvatarItemDetailsClient,
-  showTaxonomyOnAvatarItemAnalyticsTab: boolean,
-  transactionPageUrl?: string,
-  ownerOverrideParams?: OwnerOverrideParams,
+  {
+    showTaxonomyOnAvatarItemAnalyticsTab,
+    transactionPageUrl,
+    ownerOverrideParams,
+    createdTimeSortClient,
+  }: AvatarItemPageConfigOptions,
 ): CreatorAnalyticsEmbeddedSurfaceConfig => {
   const dateDescriptionConfig: ArbitraryComponentConfig = {
     type: AnalyticsComponentType.NonGeneric,
@@ -487,6 +466,10 @@ export const buildAvatarItemPageConfig = (
       columnType: ColumnType.Date,
       getData: buildGetCreatedTimeData(client),
     }) as const satisfies TAnalyticsCustomTableColumnConfig;
+
+  const createdTimeColumn = createdTimeSortClient
+    ? getSortableCreatedTimeColumn(createdTimeSortClient)
+    : getCreatedTimeColumn();
 
   const salesColumn = {
     key: `AvatarItem${RAQIV2Metric.ItemTotalTransactionCount}`,
@@ -635,11 +618,11 @@ export const buildAvatarItemPageConfig = (
           getNameColumn(),
           getCategoryColumn(),
           getTaxonomyColumn(),
-          getCreatedTimeColumn(),
+          createdTimeColumn,
           salesColumn,
           revenueColumn,
         ]
-      : [getNameColumn(), getCategoryColumn(), getCreatedTimeColumn(), salesColumn, revenueColumn],
+      : [getNameColumn(), getCategoryColumn(), createdTimeColumn, salesColumn, revenueColumn],
   } as const satisfies TAnalyticsNonSerializableTableConfig;
 
   const bodyItems: RAQIV2UIComponent[] = [

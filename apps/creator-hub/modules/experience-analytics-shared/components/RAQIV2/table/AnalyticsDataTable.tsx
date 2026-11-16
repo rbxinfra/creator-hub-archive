@@ -29,6 +29,8 @@ import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2Translatio
 import useStableArray from '../../../hooks/useStableArray';
 import { useLoadAnnouncementIds } from '../../../utils/announcementUtils';
 import computeRAQIV2MetricColumnConfigOverride from '../../../utils/computeRAQIV2MetricColumnConfigOverride';
+import computeRAQIV2SpecOverride from '../../../utils/computeRAQIV2SpecOverride';
+import makeRAQIV2Request from '../../../utils/makeRAQIV2Request';
 import { getMetricLabelFromMetricLike } from '../../../utils/metricLikeSemantics';
 import { useLoadUniverseIds } from '../../../utils/universeUtils';
 import getDimensionColumnDisplayConfig from '../../getDimensionColumnDisplayConfig';
@@ -479,7 +481,20 @@ const AnalyticsDataTable = <TColumnKey extends string>({
         return response;
       }
 
-      const customResponse = await dataSpec.getData(request);
+      const { tableContext } = dataSpec;
+      const customResponse = tableContext
+        ? await dataSpec.getData(request, {
+            filter: tableContext.filter ?? [],
+            fetchMetric: (metric, overrides) =>
+              makeRAQIV2Request(
+                computeRAQIV2SpecOverride(
+                  { ...tableContext, resource: dataSpec.resource, metric },
+                  overrides,
+                ),
+                client,
+              ),
+          })
+        : await dataSpec.getData(request);
       if (request.rows.length === 0) {
         loadUniverseForRowResponses(customResponse.values);
         loadAnnouncementForRowResponses(customResponse.values);

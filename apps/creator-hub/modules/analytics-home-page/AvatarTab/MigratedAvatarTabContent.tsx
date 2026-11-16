@@ -1,17 +1,25 @@
 import type { FunctionComponent } from 'react';
 import { useMemo, useState } from 'react';
+import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RobloxCatalogApiMultigetItemDetailsRequestItem } from '@rbx/client-catalog/v1';
-import { RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum } from '@rbx/client-catalog/v1';
+import {
+  RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum,
+  V1SearchItemsGetCreatorTypeEnum,
+  V1SearchItemsGetSortTypeEnum,
+} from '@rbx/client-catalog/v1';
 import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { CircularProgress, Grid, Typography } from '@rbx/ui';
-import { showTaxonomyOnAvatarItemAnalyticsTab } from '@generated/flags/avatarMarketplace';
+import {
+  enableAvatarAnalyticsCreatedTimeSort,
+  showTaxonomyOnAvatarItemAnalyticsTab,
+} from '@generated/flags/avatarMarketplace';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import useLocale from '@modules/charts-generic/context/useLocale';
-import { AvatarItemTargetType } from '@modules/clients/analytics';
+import { AvatarItemTargetType, OwnerType } from '@modules/clients/analytics';
 import catalogClient from '@modules/clients/catalog';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
 import { useAnalyticsOwnerOverride } from '@modules/experience-analytics-shared/context/AnalyticsOwnerOverrideProvider';
@@ -21,12 +29,20 @@ import useOwner from '@modules/experience-analytics-shared/context/useOwner';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type {
-  AvatarItemDetailsClient,
-  ParsedAvatarItemKey,
-  CatalogItemDetailsMap,
-} from './buildAvatarItemPageConfig';
-import { buildAvatarItemPageConfig, keyToString } from './buildAvatarItemPageConfig';
+import type { ParsedAvatarItemKey } from './avatarItemKey';
+import { keyToString } from './avatarItemKey';
+import type { AvatarItemDetailsClient, CatalogItemDetailsMap } from './buildAvatarItemPageConfig';
+import { buildAvatarItemPageConfig } from './buildAvatarItemPageConfig';
+import type { CreatedTimeSortClient, SearchRecentItemsPage } from './createdTimeSort';
+import {
+  fetchRecentItemWindow,
+  getCreatedTimesForItems,
+  RecentItemSearchPageSize,
+} from './createdTimeSort';
+
+// The recent item window doesn't depend on the date range, so date and filter changes reuse it.
+// `ensureQueryData` returns cached data however stale it is, so gcTime is what bounds the reuse.
+const RecentItemWindowCacheTime = 5 * 60_000;
 
 // Catalog API returns BundleType per the canonical bundles_service.proto
 // (Body=1, AvatarAnimations=2, Shoes=3, DynamicHead=4). DAA emits, and
@@ -69,6 +85,30 @@ const getCatalogItemDetailsMap = async (
   return catalogItemDetailsMap;
 };
 
+const fetchCachedItemDetails = (
+  queryClient: QueryClient,
+  assetIds: number[],
+  bundleIds: number[],
+): Promise<CatalogItemDetailsMap> => {
+  const normalizedAssetIds = Array.from(new Set(assetIds)).sort((a, b) => a - b);
+  const normalizedBundleIds = Array.from(new Set(bundleIds)).sort((a, b) => a - b);
+  const request: RobloxCatalogApiMultigetItemDetailsRequestItem[] = [
+    ...assetIds.map((id) => ({
+      itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_1,
+      id,
+    })),
+    ...bundleIds.map((id) => ({
+      itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_2,
+      id,
+    })),
+  ];
+  return queryClient.ensureQueryData({
+    queryKey: ['catalog', 'getItemDetails', normalizedAssetIds, normalizedBundleIds],
+    queryFn: () => getCatalogItemDetailsMap(request),
+    staleTime: 60_000,
+  });
+};
+
 const MigratedAvatarTabContent: FunctionComponent = () => {
   const locale = useLocale();
   const { startDate, endDate } = useAnalyticsCurrentDateRangeBundle();
@@ -78,6 +118,9 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
   const queryClient = useQueryClient();
   const { ready: isTaxonomyFlagReady, value: showTaxonomyColumn } = useFlag(
     showTaxonomyOnAvatarItemAnalyticsTab,
+  );
+  const { ready: isCreatedTimeSortFlagReady, value: isCreatedTimeSortEnabled } = useFlag(
+    enableAvatarAnalyticsCreatedTimeSort,
   );
 
   const [avatarItemNamesMap, setAvatarItemNamesMap] = useState<Map<string, string>>(new Map());
@@ -103,23 +146,7 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
       assetIds: number[],
       bundleIds: number[],
     ): Promise<CatalogItemDetailsMap> => {
-      const normalizedAssetIds = Array.from(new Set(assetIds)).sort((a, b) => a - b);
-      const normalizedBundleIds = Array.from(new Set(bundleIds)).sort((a, b) => a - b);
-      const request: RobloxCatalogApiMultigetItemDetailsRequestItem[] = [
-        ...assetIds.map((id) => ({
-          itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_1,
-          id,
-        })),
-        ...bundleIds.map((id) => ({
-          itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_2,
-          id,
-        })),
-      ];
-      const res = await queryClient.ensureQueryData({
-        queryKey: ['catalog', 'getItemDetails', normalizedAssetIds, normalizedBundleIds],
-        queryFn: () => getCatalogItemDetailsMap(request),
-        staleTime: 60_000,
-      });
+      const res = await fetchCachedItemDetails(queryClient, assetIds, bundleIds);
 
       const newMap = new Map<string, string>();
       res.forEach((value, key) => {
@@ -136,8 +163,50 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
     return { getCachedItemDetails };
   }, [queryClient, setAvatarItemNamesMap]);
 
+  const createdTimeSortClient: CreatedTimeSortClient | undefined = useMemo(() => {
+    if (!isCreatedTimeSortEnabled || !owner.isFetched) {
+      return undefined;
+    }
+    const { ownerType, ownerId } = owner;
+    const searchPage: SearchRecentItemsPage = (filter, cursor) =>
+      catalogClient.searchItemIds({
+        ...filter,
+        creatorType:
+          ownerType === OwnerType.Group
+            ? V1SearchItemsGetCreatorTypeEnum.NUMBER_2
+            : V1SearchItemsGetCreatorTypeEnum.NUMBER_1,
+        creatorTargetId: ownerId,
+        sortType: V1SearchItemsGetSortTypeEnum.NUMBER_3,
+        includeNotForSale: true,
+        limit: RecentItemSearchPageSize,
+        cursor,
+      });
+
+    return {
+      getRecentItems: (filter) =>
+        queryClient.ensureQueryData({
+          queryKey: [
+            'catalog',
+            'searchItemIds',
+            ownerType,
+            ownerId,
+            filter.category,
+            filter.subcategory ?? null,
+          ],
+          queryFn: () => fetchRecentItemWindow(searchPage, filter),
+          gcTime: RecentItemWindowCacheTime,
+        }),
+      // Skips getCachedItemDetails, which would replace the chart names map with each batch.
+      getCreatedTimes: (items) =>
+        getCreatedTimesForItems(
+          (assetIds, bundleIds) => fetchCachedItemDetails(queryClient, assetIds, bundleIds),
+          items,
+        ),
+    };
+  }, [isCreatedTimeSortEnabled, owner, queryClient]);
+
   const pageConfig = useMemo(() => {
-    if (!isTaxonomyFlagReady || !owner?.isFetched) {
+    if (!isTaxonomyFlagReady || !isCreatedTimeSortFlagReady || !owner?.isFetched) {
       return undefined;
     }
     return buildAvatarItemPageConfig(
@@ -145,9 +214,11 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
       dateDescriptionElement,
       translate,
       avatarItemDetailsClient,
-      showTaxonomyColumn,
-      undefined,
-      ownerOverride,
+      {
+        showTaxonomyOnAvatarItemAnalyticsTab: showTaxonomyColumn,
+        ownerOverrideParams: ownerOverride,
+        createdTimeSortClient,
+      },
     );
   }, [
     owner,
@@ -155,8 +226,10 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
     translate,
     avatarItemDetailsClient,
     isTaxonomyFlagReady,
+    isCreatedTimeSortFlagReady,
     showTaxonomyColumn,
     ownerOverride,
+    createdTimeSortClient,
   ]);
 
   if (pageConfig === undefined) {

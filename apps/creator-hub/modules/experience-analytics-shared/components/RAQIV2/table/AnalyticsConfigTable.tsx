@@ -77,7 +77,18 @@ const AnalyticsConfigTable: FC<RAQIV2PredefinedTableProps> = ({
     const metricSpecs: MetricTableColumnSpec<string>[] = [];
     const fullSpecs = dataColumns.map((column) => {
       if (isCustomTableColumnConfig(column)) {
-        return { ...column, columnKey: column.key, resource: tableContext.resource };
+        return {
+          ...column,
+          columnKey: column.key,
+          resource: tableContext.resource,
+          ...(column.sort?.isServerSideSorting && {
+            tableContext: {
+              timeSpec: tableContext.timeSpec,
+              filter: tableContext.filter,
+              granularity: tableContext.granularity,
+            },
+          }),
+        };
       }
       const { key, metric, overrides, ...rest } = column;
       const metricSpec = {

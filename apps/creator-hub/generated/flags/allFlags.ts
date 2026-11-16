@@ -113,6 +113,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.enableAvatarAnalyticsCreatedTimeSort,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'enableAvatarAnalyticsCreatedTimeSort',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: collaborativeToolsFlags.enableEnvironments,
       metadata: {
         namespace: 'collaborative-tools',
