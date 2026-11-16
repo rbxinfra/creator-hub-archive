@@ -20,14 +20,6 @@ export type BreakdownColorLookup = (
 const noopLookup: BreakdownColorLookup = () => {};
 const noopSubscribe = (): (() => void) => () => {};
 const getEmptySnapshot = () => EMPTY_BREAKDOWN_COLOR_SNAPSHOT;
-type BreakdownColorExternalStore = {
-  subscribe: (listener: () => void) => () => void;
-  getSnapshot: () => BreakdownColorSnapshot;
-};
-const emptyBreakdownColorExternalStore: BreakdownColorExternalStore = {
-  subscribe: noopSubscribe,
-  getSnapshot: getEmptySnapshot,
-};
 
 /**
  * Returns true when every dimension in `breakdownValues` is a member of
@@ -56,6 +48,9 @@ const seriesMatchesDimensions = (
  * Series without breakdown values (e.g., total series) get `undefined` from the
  * lookup, letting the chart component apply its own default styling.
  *
+ * The lookup only resolves breakdown values passed in `seriesBreakdownValues`.
+ * Any other value returns `undefined`, even if another chart assigned it a color.
+ *
  * After rendering, records the series ordering so the context can detect
  * adjacency conflicts and rebalance colors when the palette wraps.
  *
@@ -72,20 +67,6 @@ const useBreakdownColors = (
   const dimensionSetKey = useMemo(
     () => getDimensionSetKey(breakdownDimensions),
     [breakdownDimensions],
-  );
-  const externalStore = useMemo<BreakdownColorExternalStore>(() => {
-    if (!store || !dimensionSetKey) {
-      return emptyBreakdownColorExternalStore;
-    }
-    return {
-      subscribe: (listener) => store.subscribe(dimensionSetKey, listener),
-      getSnapshot: () => store.getSnapshot(dimensionSetKey),
-    };
-  }, [dimensionSetKey, store]);
-  const snapshot = useSyncExternalStore(
-    externalStore.subscribe,
-    externalStore.getSnapshot,
-    externalStore.getSnapshot,
   );
   const dimensionSet = useMemo(
     () => new Set<string>(breakdownDimensions ?? []),
@@ -105,6 +86,38 @@ const useBreakdownColors = (
     });
     return collectedKeys;
   }, [dimensionSet, seriesBreakdownValues]);
+
+  const hasBatchKeys = batchKeys.length > 0;
+  const subscribe = useMemo(() => {
+    if (!store || !dimensionSetKey || !hasBatchKeys) {
+      return noopSubscribe;
+    }
+    return (listener: () => void) => store.subscribe(dimensionSetKey, listener);
+  }, [dimensionSetKey, hasBatchKeys, store]);
+
+  // Cache only the colors this chart uses. Registering another chart's keys
+  // leaves both this snapshot and the lookup unchanged. As a result, the lookup
+  // only resolves keys present in `seriesBreakdownValues`.
+  const getSnapshot = useMemo(() => {
+    if (!store || !dimensionSetKey || !hasBatchKeys) {
+      return getEmptySnapshot;
+    }
+    let selectedSnapshot: BreakdownColorSnapshot = EMPTY_BREAKDOWN_COLOR_SNAPSHOT;
+    return () => {
+      const allColors = store.getSnapshot(dimensionSetKey);
+      if (batchKeys.every((key) => selectedSnapshot.get(key) === allColors.get(key))) {
+        return selectedSnapshot;
+      }
+      selectedSnapshot = new Map(
+        batchKeys.flatMap((key) => {
+          const colorIndex = allColors.get(key);
+          return colorIndex === undefined ? [] : [[key, colorIndex] as const];
+        }),
+      );
+      return selectedSnapshot;
+    };
+  }, [batchKeys, dimensionSetKey, hasBatchKeys, store]);
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   // Unassigned keys return undefined so the chart keeps its default Blue
   // (the total-series color) until the layout effect commits the

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useState } from 'react';
 import type {
   RobloxItemConfigurationApiGetItemResponse,
@@ -47,10 +48,10 @@ const infoAdornment = (title: string) => (
   </Tooltip>
 );
 
-const priceValue = (amount: number | string) => (
+const priceValue = (amount: number | string): ReactElement => (
   <div className='flex items-center gap-xsmall text-label-large'>
     <Icon name='icon-filled-robux' size='Large' />
-    {amount}
+    <span>{amount}</span>
   </div>
 );
 
@@ -112,9 +113,9 @@ function Pricing(props: PricingProps) {
     return `${minPrice} - ${maxPrice}`;
   };
 
-  const learnMoreDescription = (message: string) => (
+  const learnMoreDescription = (message: string): ReactElement => (
     <div className='text-body-medium content-muted'>
-      {message}{' '}
+      <span>{message}</span>{' '}
       <Link
         href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/dashboard/creations/pricing`}
         target='_blank'>
@@ -160,12 +161,12 @@ function Pricing(props: PricingProps) {
     </>
   );
 
-  const regionalPricingRow = () => (
+  const regionalPricingRow = (): ReactElement => (
     <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[32px]'>
       <div className='padding-right-[20px] flex flex-col gap-xsmall'>
         <div className='text-label-large'>{translate('Label.RegionalPricing')}</div>
         <div className='text-body-medium content-muted'>
-          {translate('Message.RegionalPricePreviewDescription')}{' '}
+          <span>{translate('Message.RegionalPricePreviewDescription')}</span>{' '}
           <Link as='button' variant='Inline' onClick={() => setIsRegionalPricingPanelOpen(true)}>
             {translate('Action.ViewDetails')}
           </Link>
@@ -183,7 +184,7 @@ function Pricing(props: PricingProps) {
     </div>
   );
 
-  const get2DPricingUI = () => {
+  const get2DPricingUI = (): ReactElement => {
     return (
       <div>
         <div className='text-heading-medium'>{translate('Label.Pricing')}</div>

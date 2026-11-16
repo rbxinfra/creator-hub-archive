@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   RobloxItemConfigurationApiGetItemResponse,
@@ -49,7 +50,7 @@ const formatPublishingFees = (fees: number | undefined) => {
   return fees ? fees.toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ',') : '-';
 };
 
-const renderDetailRow = (label: React.ReactNode, value: React.ReactNode) => (
+const renderDetailRow = (label: React.ReactNode, value: React.ReactNode): ReactElement => (
   <>
     <div className='grid items-center padding-[16px] [grid-template-columns:1fr_1fr]'>
       <span className='text-body-medium'>{label}</span>
@@ -674,7 +675,7 @@ function PublishPanel(props: PublishPanelProps) {
               )}
             </DialogTitle>
             <span className='text-body-medium'>
-              {translate('Message.PublishErrorMsgPrefix')} {translate(publishErrorMessage)}
+              {`${translate('Message.PublishErrorMsgPrefix')} ${translate(publishErrorMessage)}`}
             </span>
           </DialogBody>
           <DialogFooter>
