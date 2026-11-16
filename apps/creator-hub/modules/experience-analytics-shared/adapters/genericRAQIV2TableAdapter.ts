@@ -72,19 +72,6 @@ function formattedTextLabelFromApiTimestampBreakdown(isoTimestampFromApi: string
   return isoTimestampFromApi as FormattedText;
 }
 
-const isCustomQueryResponse = (
-  response: RAQIV2QueryResponses | CellDataType[] | null,
-): response is CellDataType[] => {
-  // RAQIV2QueryResponses is a nested object not a simple array
-  return Array.isArray(response);
-};
-
-const isRAQIV2QueryResponse = (
-  response: RAQIV2QueryResponses | CellDataType[] | null,
-): response is RAQIV2QueryResponses => {
-  return response !== null && !isCustomQueryResponse(response);
-};
-
 export const breakdownValuesToRowID = (breakdownValues: RAQIV2BreakdownValue[]): RAQIV2TableRowID =>
   brandString<RAQIV2TableRowID>(breakdownValuesKey(breakdownValues));
 
@@ -169,7 +156,7 @@ export const getColumnBreakdowns = (
   granularity?: RAQIV2MetricGranularity,
 ): Map<RAQIV2TableRowID, RAQIV2BreakdownValue[]> => {
   const result = new Map<RAQIV2TableRowID, RAQIV2BreakdownValue[]>();
-  if (!isRAQIV2QueryResponse(columnData)) {
+  if (!columnData) {
     return result;
   }
 
@@ -513,37 +500,17 @@ export const buildMetricCellValue = (
  */
 export type DimensionOrTimestampColumnKey = TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION;
 
-const buildRowsFromColumnarData = ({
-  metricData,
-  customData,
-  specs,
-  dimensionColumnKeys,
-  translationDependencies,
-  allRowBreakdowns,
-  rowOrder,
-  startIndex,
-  endIndex,
-}: {
-  metricData: Map<RAQIV2TableColumnKey, CellDataType[]>;
-  customData: Map<RAQIV2TableColumnKey, CellDataType[]>;
-  specs: Map<RAQIV2TableColumnKey, TableColumnSpec<RAQIV2TableColumnKey>>;
-  dimensionColumnKeys: readonly DimensionOrTimestampColumnKey[];
-  translationDependencies: RAQIV2TranslationDependencies;
-  allRowBreakdowns: Map<RAQIV2TableRowID, RAQIV2BreakdownValue[]>;
-  rowOrder: RAQIV2TableRowID[];
-  startIndex: number;
-  endIndex: number;
-}): Map<RAQIV2TableColumnKey, CellDataType>[] => {
-  const allColumnarData: Map<RAQIV2TableColumnKey, CellDataType[]> = mergeMapsWithoutOverwriting(
-    customData,
-    metricData,
-  );
-
+const buildRows = (
+  rowOrder: RAQIV2TableRowID[],
+  allRowBreakdowns: Map<RAQIV2TableRowID, RAQIV2BreakdownValue[]>,
+  ingestedTableData: Map<RAQIV2TableColumnKey, NumericOrNonNumericColumnData>,
+  translationDependencies: RAQIV2TranslationDependencies,
+  dimensionColumnKeys: readonly DimensionOrTimestampColumnKey[],
+  specs: Map<RAQIV2TableColumnKey, MetricTableColumnSpec<RAQIV2TableColumnKey>>,
+): Map<RAQIV2TableColumnKey, CellDataType>[] => {
   const rows: Map<RAQIV2TableColumnKey, CellDataType>[] = [];
-  const pageRowOrder = rowOrder.slice(startIndex, endIndex);
 
-  pageRowOrder.forEach((hash, relativeIndex) => {
-    const absoluteIndex = startIndex + relativeIndex;
+  rowOrder.forEach((hash) => {
     const breakdown = allRowBreakdowns.get(hash);
     if (!breakdown) {
       return;
@@ -591,17 +558,13 @@ const buildRowsFromColumnarData = ({
       }
     });
 
-    allColumnarData.forEach((columnData, columnKey) => {
+    ingestedTableData.forEach((columnData, columnKey) => {
       const spec = specs.get(columnKey);
-      if (!spec) {
-        return;
-      }
-
-      const isCustomColumn = customData.has(columnKey);
-      const dataIndex = isCustomColumn ? relativeIndex : absoluteIndex;
-      const cellValue = columnData[dataIndex];
-      if (cellValue !== undefined) {
-        rowData.set(columnKey, cellValue);
+      if (spec) {
+        rowData.set(
+          columnKey,
+          buildMetricCellValue(hash, columnData, spec, translationDependencies),
+        );
       }
     });
 
@@ -609,51 +572,6 @@ const buildRowsFromColumnarData = ({
   });
 
   return rows;
-};
-
-const buildRows = (
-  rowOrder: RAQIV2TableRowID[],
-  allRowBreakdowns: Map<RAQIV2TableRowID, RAQIV2BreakdownValue[]>,
-  ingestedTableData: Map<RAQIV2TableColumnKey, NumericOrNonNumericColumnData | CellDataType[]>,
-  translationDependencies: RAQIV2TranslationDependencies,
-  dimensionColumnKeys: readonly DimensionOrTimestampColumnKey[],
-  specs: Map<RAQIV2TableColumnKey, TableColumnSpec<RAQIV2TableColumnKey>>,
-): Map<RAQIV2TableColumnKey, CellDataType>[] => {
-  const metricData = new Map<RAQIV2TableColumnKey, CellDataType[]>();
-  const customData = new Map<RAQIV2TableColumnKey, CellDataType[]>();
-
-  ingestedTableData.forEach((columnData, columnKey) => {
-    const spec = specs.get(columnKey);
-    if (!spec) {
-      return;
-    }
-
-    if (isRAQIV2TableColumnSpec(spec)) {
-      if (!Array.isArray(columnData)) {
-        const cellValues: CellDataType[] = [];
-        rowOrder.forEach((hash) => {
-          const cellValue = buildMetricCellValue(hash, columnData, spec, translationDependencies);
-          cellValues.push(cellValue);
-        });
-        metricData.set(columnKey, cellValues);
-      }
-    } else if (Array.isArray(columnData)) {
-      customData.set(columnKey, columnData);
-    }
-  });
-
-  // Use the unified row builder
-  return buildRowsFromColumnarData({
-    metricData,
-    customData,
-    specs,
-    dimensionColumnKeys,
-    translationDependencies,
-    allRowBreakdowns,
-    rowOrder,
-    startIndex: 0,
-    endIndex: rowOrder.length,
-  });
 };
 
 const genericRAQIV2TableAdapter = ({
