@@ -65,8 +65,8 @@ export interface TransactionLocation {
 }
 
 export type WalletPayout =
-  | { status: 'paid'; transactionId: string; paidAt?: string }
-  | { status: 'processing'; transactionId?: undefined; paidAt?: undefined };
+  | { status: 'paid'; transactionId: string; displayId?: string; paidAt?: string }
+  | { status: 'processing'; transactionId?: undefined; displayId?: undefined; paidAt?: undefined };
 
 export interface FiatAmountBreakdown {
   grossMagnitude: string;
@@ -83,7 +83,14 @@ export interface FiatPurchaseBreakdown {
 }
 
 export interface FiatTransaction {
+  /** The row's lookup ID for detail requests; shown only as a fallback when `displayId` is missing. */
   id: string;
+  /**
+   * The Transaction ID shown to creators. Search and detail rows share one hashed ID across a
+   * movement (including while pending and after settlement). On Recent rows it is Banking's
+   * movement ID, which the Overview table does not display.
+   */
+  displayId?: string;
   issuedAt: string;
   source: TransactionSource;
   movementType: FiatMovementType;

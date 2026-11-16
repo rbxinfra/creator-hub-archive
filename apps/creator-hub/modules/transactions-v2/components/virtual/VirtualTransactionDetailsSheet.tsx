@@ -118,7 +118,7 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
             variant='Standard'
             size='Medium'
             className='width-full'
-            onClick={() => onViewWalletTransaction(payout.transactionId)}>
+            onClick={() => onViewWalletTransaction(payout.displayId ?? payout.transactionId)}>
             {tPendingTranslation(
               'View',
               'Action to view a related wallet transaction',
@@ -130,7 +130,10 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
       <div>
         <TransactionDetailRow label={walletTransactionIdLabel}>
           {payout.status === 'paid' ? (
-            <CopyableTransactionId label={walletTransactionIdLabel} value={payout.transactionId} />
+            <CopyableTransactionId
+              label={walletTransactionIdLabel}
+              value={payout.displayId ?? payout.transactionId}
+            />
           ) : (
             <>
               <span>

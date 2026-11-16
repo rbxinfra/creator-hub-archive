@@ -351,6 +351,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
     'Wallet transaction identifier label',
     translationKey('Label.TransactionId', TranslationNamespace.Wallet),
   );
+  const displayedId = transaction.displayId ?? transaction.id;
   const canExpandEarnings =
     onEarningsSummaryOpenChange !== undefined &&
     transaction.movementType === FiatMovementType.WalletPayout &&
@@ -369,7 +370,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
         'Details for transaction {transactionId}',
         'Accessible wallet transaction detail description',
         translationKey('Aria.TransactionDetails', TranslationNamespace.Wallet),
-        { transactionId: transaction.id },
+        { transactionId: displayedId },
       )}
       closeLabel={tPendingTranslation(
         'Close transaction details',
@@ -450,7 +451,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
             </TransactionDetailRow>
           )}
           <TransactionDetailRow labelTone='default' label={idLabel}>
-            <CopyableTransactionId label={idLabel} value={transaction.id} />
+            <CopyableTransactionId label={idLabel} value={displayedId} />
           </TransactionDetailRow>
         </div>
       </TransactionDetailsSection>

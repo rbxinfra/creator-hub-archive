@@ -207,6 +207,19 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   const payoutSearch = useInfiniteListVirtualTransactionsByFiat(payoutParams, {
     enabled: enabled && isWalletPayoutView,
   });
+  const payoutWalletDetailParams = useMemo(
+    () => ({
+      holderType,
+      holderId,
+      transactionId: walletTransactionId ?? '',
+    }),
+    [holderId, holderType, walletTransactionId],
+  );
+  const payoutWalletDetail = useFiatTransactionDetail(payoutWalletDetailParams, {
+    enabled: enabled && isWalletPayoutView,
+  });
+  const payoutWalletDisplayId =
+    mapFiatTransactionDetail(payoutWalletDetail.data)?.displayId ?? walletTransactionId;
   const totalsParams = useMemo(
     () => ({
       holderType,
@@ -300,15 +313,21 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     [isWalletPayoutView, matchesNothing, page, payoutSearch.data?.pages, search.data?.transactions],
   );
   const selectedDetail = useMemo(() => {
-    const paidAt = mapFiatTransactionDetail(linkedWalletDetail.data)?.paidAt;
-    if (mappedSelectedDetail?.walletPayout?.status !== 'paid' || !paidAt) {
+    const mappedLinkedWallet = mapFiatTransactionDetail(linkedWalletDetail.data);
+    const paidAt = mappedLinkedWallet?.paidAt;
+    const displayId = mappedLinkedWallet?.displayId;
+    if (
+      mappedSelectedDetail?.walletPayout?.status !== 'paid' ||
+      (paidAt === undefined && displayId === undefined)
+    ) {
       return mappedSelectedDetail;
     }
     return {
       ...mappedSelectedDetail,
       walletPayout: {
         ...mappedSelectedDetail.walletPayout,
-        paidAt,
+        ...(displayId === undefined ? {} : { displayId }),
+        ...(paidAt === undefined ? {} : { paidAt }),
       },
     };
   }, [linkedWalletDetail.data, mappedSelectedDetail]);
@@ -436,7 +455,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           'Wallet transaction ID: {id}',
           'Applied filter chip for a wallet payout drill-down; {id} is the wallet transaction identifier',
           translationKey('Filter.AppliedWalletTransactionId', TranslationNamespace.Wallet),
-          { id: walletTransactionId },
+          { id: payoutWalletDisplayId ?? walletTransactionId },
         ),
         onRemove: () => {
           logInteraction('filter_apply');
@@ -552,6 +571,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     filters,
     logInteraction,
     onClearWalletTransactionId,
+    payoutWalletDisplayId,
     tPendingTranslation,
     walletTransactionId,
   ]);

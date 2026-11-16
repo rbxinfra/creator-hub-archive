@@ -264,10 +264,12 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
   }
 
   const itemType = transaction.itemType ?? undefined;
+  const displayId = transaction.displayTransactionId?.trim();
   const productName = transaction.productName?.trim();
   const purchaseBreakdown = mapPurchaseBreakdown(movementType, transaction.salesTax, amount);
   return {
     id: transactionId,
+    ...(displayId ? { displayId } : {}),
     issuedAt: issuedAt.toISOString(),
     source,
     movementType,
