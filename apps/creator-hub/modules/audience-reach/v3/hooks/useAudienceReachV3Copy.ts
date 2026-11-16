@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useLocalization, useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import KidsAndSelectDocsLink from '../components/KidsAndSelectDocsLink';
 import type {
@@ -42,7 +44,8 @@ const useAudienceReachV3Copy = ({
   isAges18Plus = false,
   requirements,
 }: TAudienceReachV3Props): TAudienceReachV3Copy => {
-  const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
+  const { translateWithNamespace, translateWithNamespaceHTML, tPendingTranslation } =
+    useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
   // Captured once so the refund-eligible copy doesn't flip between renders.
   const [renderedAt] = useState(() => Date.now());
@@ -184,9 +187,13 @@ const useAudienceReachV3Copy = ({
         count: formatNumber(requirements.highlyEngagedPlayers.count),
       });
 
+  const hepTrigger = formatNumber(requirements.highlyEngagedPlayers.thresholdTrigger);
+  const hepReset = formatNumber(requirements.highlyEngagedPlayers.thresholdReset);
+
   const hepMaintainDescription = translateWithNamespace(
     TranslationNamespace.AudienceReach,
-    'Description.V3.HepReviewComplete',
+    'Description.V3.HepReviewCompleteCount',
+    { count: hepReset },
   );
 
   let highlyEngagedPlayersCopy: TAudienceReachRequirementCopy;
@@ -209,17 +216,23 @@ const useAudienceReachV3Copy = ({
         description: isRefundEligible
           ? translateWithNamespace(
               TranslationNamespace.AudienceReach,
-              'Description.V3.HepExpeditedRefundAvailable',
+              'Description.V3.HepExpeditedRefundCount',
+              { count: hepReset },
             )
           : refundEligibleAt !== undefined
             ? translateWithNamespace(
                 TranslationNamespace.AudienceReach,
-                'Description.V3.ExpeditedReview',
-                { date: formatDate(refundEligibleAt) },
+                'Description.V3.ExpeditedReviewCount',
+                { date: formatDate(refundEligibleAt), count: hepReset },
               )
-            : translateWithNamespace(
-                TranslationNamespace.AudienceReach,
-                'Description.V3.ExpeditedReview',
+            : tPendingTranslation(
+                'An expedited review has been requested. Keep at least {count} highly engaged players to stay eligible.',
+                'Audience reach checklist description when an expedited review has been requested but no refund-eligible date is available. {count} is the at-risk floor from core-content (thresholdReset).',
+                translationKey(
+                  'Description.V3.ExpeditedReviewNoDateCount',
+                  TranslationNamespace.AudienceReach,
+                ),
+                { count: hepReset },
               ),
         footer: hepFooter,
         status: 'Complete',
@@ -230,7 +243,11 @@ const useAudienceReachV3Copy = ({
     case 'Complete':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.HepComplete'),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.HepCompleteCount',
+          { count: hepTrigger },
+        ),
         description: hepMaintainDescription,
         footer: hepFooter,
         status: 'Complete',
@@ -242,7 +259,11 @@ const useAudienceReachV3Copy = ({
     case 'Exempt':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.HepExempt'),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.HepExemptCount',
+          { count: hepTrigger },
+        ),
         footer: translateWithNamespace(
           TranslationNamespace.AudienceReach,
           'Description.V3.HepExempt',
@@ -254,10 +275,15 @@ const useAudienceReachV3Copy = ({
     case 'AtRisk':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.HepAtRisk'),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.HepAtRiskCount',
+          { count: hepReset },
+        ),
         description: translateWithNamespace(
           TranslationNamespace.AudienceReach,
-          'Description.V3.HepBelowMinimum',
+          'Description.V3.HepBelowMinimumCount',
+          { count: hepReset },
         ),
         footer: hepFooter,
         status: 'Warning',
@@ -291,7 +317,8 @@ const useAudienceReachV3Copy = ({
                   )
                 : translateWithNamespace(
                     TranslationNamespace.AudienceReach,
-                    'Heading.V3.HepIncomplete',
+                    'Heading.V3.HepIncompleteCount',
+                    { count: hepTrigger },
                   ),
             description:
               requirements.highlyEngagedPlayers.incompleteOffer === 'Allowlist'

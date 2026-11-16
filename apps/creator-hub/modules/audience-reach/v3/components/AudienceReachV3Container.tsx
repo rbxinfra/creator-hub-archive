@@ -226,6 +226,8 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
           isRated16Plus: highlyEngagedPlayers.isRated16Plus,
           minimumAge: highlyEngagedPlayers.minimumAge,
           count: highlyEngagedPlayers.count,
+          thresholdTrigger: highlyEngagedPlayers.thresholdTrigger,
+          thresholdReset: highlyEngagedPlayers.thresholdReset,
           updatedAt: highlyEngagedPlayers.updatedAt,
           refundEligibleAt: highlyEngagedPlayers.refundEligibleAt,
           onSelect: select(highlyEngagedPlayers.destination),
@@ -316,6 +318,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
         isAccountAllAgesTier={audienceReach.creatorReach.creatorTier === CreatorTierEnum.Everyone}
         isRated={!audienceReach.contentMaturity.isUnrated && !isContentMayVary}
         expeditedPublishingFee={audienceReach.expeditedPublishingFee}
+        thresholdTrigger={audienceReach.highlyEngagedPlayers.thresholdTrigger}
         open={isExpeditedDialogOpen}
         onOpenChange={setIsExpeditedDialogOpen}
         openSuccessSnackbar={setSnackbarMessage}

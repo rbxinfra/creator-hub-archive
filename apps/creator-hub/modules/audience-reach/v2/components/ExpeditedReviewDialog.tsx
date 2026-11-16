@@ -4,7 +4,7 @@ import {
   type GetUniverseAudienceReachResponseRefundablePublishingFee,
 } from '@rbx/client-core-content-api/v1';
 import { TransactionVariantEnum } from '@rbx/client-core-content-transaction-api/v1';
-import { useTranslation } from '@rbx/intl';
+import { useLocalization, useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ExpeditedIneligibleDialog from '../../v1/components/ExpeditedIneligibleDialog';
 import TransactionDepositDialog from './TransactionDepositDialog';
@@ -21,6 +21,7 @@ interface ExpeditedReviewDialogProps {
   isAccountAllAgesTier: boolean;
   isRated: boolean;
   expeditedPublishingFee: TExpeditedPublishingFee;
+  thresholdTrigger: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   openSuccessSnackbar?: (message: string) => void;
@@ -36,12 +37,14 @@ const ExpeditedReviewDialog: FC<ExpeditedReviewDialogProps> = ({
   isAccountAllAgesTier,
   isRated,
   expeditedPublishingFee,
+  thresholdTrigger,
   open,
   onOpenChange,
   openSuccessSnackbar,
   groupId,
 }) => {
   const { translateWithNamespace } = useTranslation();
+  const { locale } = useLocalization();
   const expeditedReviewFee = expeditedPublishingFee.amount ?? null;
   const expeditedReviewFeeRefundPeriodDays = expeditedPublishingFee.refundPeriodDays;
 
@@ -74,8 +77,8 @@ const ExpeditedReviewDialog: FC<ExpeditedReviewDialogProps> = ({
             <p className='text-body-medium margin-none'>
               {translateWithNamespace(
                 TranslationNamespace.AudienceReach,
-                'Description.ExpeditedReviewModal1',
-                { number: String(expeditedReviewFeeRefundPeriodDays ?? 0) },
+                'Description.ExpeditedReviewModal1Count',
+                { count: thresholdTrigger.toLocaleString(locale ?? 'en-us') },
               )}
             </p>
             <p className='text-body-medium margin-none'>

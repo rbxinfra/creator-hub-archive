@@ -16,7 +16,6 @@ import { useAudienceReachData } from '@modules/audience-reach/v1/hooks/useAudien
 import { useContentRatingDetails } from '@modules/audience-reach/v1/hooks/useContentRatingDetails';
 import { useCoreContentTransactionStatus } from '@modules/audience-reach/v1/hooks/useCoreContentTransactionStatus';
 import { ThresholdBarColor } from '@modules/audience-reach/v1/types/audienceReach';
-import useLocale from '@modules/charts-generic/context/useLocale';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import useExperienceOwner from '@modules/commerce/hooks/useExperienceOwner';
 import { Audience } from '@modules/creations/common/audiences';
@@ -30,6 +29,7 @@ import useConfigurationRequestAllowed from '@modules/providers/game/hooks/useCon
 import { useCreatorEligibility } from '@modules/publishing-permissions/hooks/useCreatorEligibility';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
+import AudienceReachAtRiskBanner from './AudienceReachAtRiskBanner';
 
 const ALL_REQUIREMENTS: CreatorEligibilityEnum[] = [
   CreatorEligibilityEnum.IdVerified,
@@ -77,7 +77,6 @@ const AudienceReachBanner: FC = () => {
     useAudienceReachData(universeId);
   const { data: creatorEligibility } = useCreatorEligibility();
   const { isExperienceOwner, isFetched: isOwnerFetched } = useExperienceOwner();
-  const locale = useLocale();
   const { data: expeditedTransactionStatus, isLoading: isTransactionsLoading } =
     useCoreContentTransactionStatus(universeId, TransactionVariantEnum.Expedited);
   const expeditedIsPaid = expeditedTransactionStatus?.hasDeposit ?? false;
@@ -355,19 +354,11 @@ const AudienceReachBanner: FC = () => {
     !expeditedIsPaid
   ) {
     return (
-      // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
-      <FeedbackBanner
-        title={translate('Heading.ReachAtRisk')}
-        description={translate('Description.ReachAtRisk', {
-          date: eligibilityDeadline.toLocaleDateString(locale ?? undefined, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          }),
-        })}
+      <AudienceReachAtRiskBanner
+        count={audienceReach.thresholdReset}
+        date={eligibilityDeadline}
         actions={engagementButton}
-        severity='Warning'
-        {...sharedBannerProps}
+        sharedBannerProps={sharedBannerProps}
       />
     );
   }

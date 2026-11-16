@@ -261,6 +261,8 @@ const mapHighlyEngagedPlayers = (
       ? { isRated16Plus: true, minimumAge: reach.contentMaturity.minimumAge }
       : {}),
     count: players.engagedPlayersCount ?? 0,
+    thresholdTrigger: players.thresholdTrigger,
+    thresholdReset: players.thresholdReset,
     updatedAt: parseAudienceReachUtcDate(players.updatedAt),
     refundEligibleAt: state === 'ExpeditedReview' ? refundEligibleAt : undefined,
     destination,
