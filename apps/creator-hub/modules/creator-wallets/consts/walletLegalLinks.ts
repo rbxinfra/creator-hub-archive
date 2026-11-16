@@ -11,3 +11,5 @@ export const AirwallexPrivacyPolicyUrl =
   'https://www.airwallex.com/global/terms/privacy-policy#scope-of-policy';
 
 export const AirwallexStateLicensesUrl = 'https://www.airwallex.com/en-us/state-licenses';
+
+export const AirwallexLicenseComplaintInfoUrl = 'https://www.airwallex.com/us/state-licenses';

@@ -222,7 +222,7 @@ const OnboardingLandingPage = ({
         translationKey('Label.WalletLandingLoading', TranslationNamespace.Wallet),
       ),
       heroTitlePrefix: tPendingTranslation(
-        'Get your earnings with',
+        'Get your earnings faster with',
         'First line of the Roblox Wallet onboarding landing heading.',
         translationKey('Heading.WalletLandingPrefix', TranslationNamespace.Wallet),
       ),
@@ -341,7 +341,7 @@ const OnboardingLandingPage = ({
             translationKey('Value.DevExMinimumWithdrawal', TranslationNamespace.Wallet),
           ),
           wallet: tPendingTranslation(
-            'Low minimum',
+            '$5',
             'Roblox Wallet minimum withdrawal in the wallet comparison.',
             translationKey('Value.WalletMinimumWithdrawal', TranslationNamespace.Wallet),
           ),
@@ -375,7 +375,7 @@ const OnboardingLandingPage = ({
           key: 'dailyPayout',
           icon: 'icon-regular-clock',
           title: tPendingTranslation(
-            'Get paid everyday',
+            'Get paid every day',
             'Title of the daily Roblox Wallet payout feature.',
             translationKey('Feature.DailyPayout.Title', TranslationNamespace.Wallet),
           ),
@@ -468,7 +468,7 @@ const OnboardingLandingPage = ({
             translationKey('Faq.ExistingRobux.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            'It stays in your account as Robux. You can keep exchanging it through DevEx under today’s rules, including the 30,000 Earned Robux minimum, until DevEx ends. Because you stop earning Robux once you open a Wallet, that balance won’t grow. The exception to this is sales already pending when you open your Wallet - these will be paid out in Robux. Only new sales after having a Wallet are paid out in USD.',
+            'It stays in your account as Robux. You can keep exchanging it through DevEx under today’s rules, with the 30,000 Earned Robux minimum, until DevEx ends. Because you stop earning Robux once you open a Wallet, that balance won’t grow. The exception to this is sales already pending when you open your Wallet - these will be paid out in Robux. Only new sales after having a Wallet are paid out in USD.',
             'Answer explaining what happens to Robux earned before opening a Roblox Wallet.',
             translationKey('Faq.ExistingRobux.DevExBalanceAnswer', TranslationNamespace.Wallet),
           ),

@@ -4,14 +4,17 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import { AirwallexStateLicensesUrl } from '../consts/walletLegalLinks';
+import {
+  AirwallexLicenseComplaintInfoUrl,
+  AirwallexStateLicensesUrl,
+} from '../consts/walletLegalLinks';
 import { useOnboardingAttemptTelemetry } from '../hooks/useOnboardingTelemetry';
 import { logWalletLegalLinkClick } from '../utils/walletTelemetry';
 import styles from './AirwallexDisclosure.module.css';
 
-const renderStateLicensesLink = (onClick: () => void) => (chunks: ReactNode) => (
+const renderAirwallexLink = (href: string, onClick: () => void) => (chunks: ReactNode) => (
   <Link
-    href={AirwallexStateLicensesUrl}
+    href={href}
     target='_blank'
     rel='noreferrer'
     variant='Inline'
@@ -36,17 +39,22 @@ const AirwallexDisclosure = () => {
       id={AirwallexDisclosureId}
       className={`${styles.disclosure} text-body-medium content-default`}>
       {tPendingHtmlTranslation(
-        'Payment services for US customers provided by {linkStart}Airwallex US, LLC{linkEnd}, a licensed money transmitter in most states (NMLS #1928093).',
-        'Disclosure shown below Roblox Wallet setup steps; the company name links to Airwallex state licenses.',
+        'Payment services for US customers provided by {linkStart}Airwallex US, LLC{linkEnd}, a licensed money transmitter in most states (NMLS #1928093). {licensesLinkStart}License and complaint filing information{licensesLinkEnd} is available on the Airwallex website.',
+        'Disclosure shown below Roblox Wallet pages; the company name and the license and complaint filing text link to Airwallex state licenses.',
         translationKey(
-          'Description.AirwallexPaymentServicesDisclosure',
+          'Description.AirwallexPaymentServicesComplaintDisclosure',
           TranslationNamespace.Wallet,
         ),
         [
           {
             opening: 'linkStart',
             closing: 'linkEnd',
-            content: renderStateLicensesLink(handleLinkClick),
+            content: renderAirwallexLink(AirwallexStateLicensesUrl, handleLinkClick),
+          },
+          {
+            opening: 'licensesLinkStart',
+            closing: 'licensesLinkEnd',
+            content: renderAirwallexLink(AirwallexLicenseComplaintInfoUrl, handleLinkClick),
           },
         ],
       )}
