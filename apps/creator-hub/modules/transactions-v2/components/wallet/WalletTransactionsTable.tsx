@@ -39,6 +39,7 @@ import {
   getSourceThumbnailTarget,
   getTransactionThumbnailUrl,
 } from '../../utils/transactionThumbnails';
+import SourceName from '../shared/SourceName';
 import SourceThumbnail from '../shared/SourceThumbnail';
 import {
   PaginationRangeSkeleton,
@@ -245,9 +246,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                           { name: sourceLabel(transaction.source) },
                         )}
                       />
-                      <span className='text-title-medium content-default text-truncate-end'>
-                        {sourceLabel(transaction.source)}
-                      </span>
+                      <SourceName source={transaction.source} />
                     </span>
                   </TableCell>
                   <TableCell className={BodyCellClass}>

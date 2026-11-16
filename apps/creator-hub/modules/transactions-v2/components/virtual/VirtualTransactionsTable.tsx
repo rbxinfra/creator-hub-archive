@@ -5,7 +5,6 @@ import { VirtualTransactionStatus } from '@rbx/client-transaction-history-api/v1
 import {
   Icon,
   IconButton,
-  Link,
   Menu,
   MenuItem,
   MenuSection,
@@ -41,6 +40,8 @@ import {
   isProductThumbnailTarget,
 } from '../../utils/transactionThumbnails';
 import ProductThumbnail from '../shared/ProductThumbnail';
+import RowLink from '../shared/RowLink';
+import SourceName from '../shared/SourceName';
 import SourceThumbnail from '../shared/SourceThumbnail';
 import {
   PaginationRangeSkeleton,
@@ -71,19 +72,11 @@ const ProductName: FC<{ transaction: VirtualTransaction }> = ({ transaction }) =
     );
   }
   return (
-    <Link
+    <RowLink
       href={productUrl}
-      target='_blank'
-      rel='noopener noreferrer'
-      variant='Inline'
-      color='Standard'
-      underline='always'
-      isExternal={false}
-      onKeyDown={(event) => event.stopPropagation()}
-      onClick={(event) => event.stopPropagation()}
-      className='text-body-small text-truncate-end self-stretch text-align-x-left [text-underline-offset:auto] [text-underline-position:from-font]'>
+      className='text-body-small text-truncate-end self-stretch text-align-x-left'>
       {transaction.product.displayName}
-    </Link>
+    </RowLink>
   );
 };
 
@@ -259,9 +252,7 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
                           { name: sourceLabel(transaction.source) },
                         )}
                       />
-                      <span className='text-title-medium content-default text-truncate-end'>
-                        {sourceLabel(transaction.source)}
-                      </span>
+                      <SourceName source={transaction.source} />
                     </span>
                   </TableCell>
                   <TableCell className={BodyCellClass}>
