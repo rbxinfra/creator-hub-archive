@@ -82,6 +82,7 @@ const acquisitionTimeRangeOptions: CreatorAnalyticsUntabbedPageConfig['timeRange
 const acquisitionSurfaceAnnotationOptions: CreatorAnalyticsUntabbedPageConfig['surfaceAnnotationOptions'] =
   {
     supportedAnnotationTypes: [
+      AnnotationType.AdsActivity,
       AnnotationType.PlaceIcon,
       AnnotationType.PlaceThumbnail,
       AnnotationType.PlaceVideo,
@@ -148,6 +149,7 @@ const getAcquisitionPageConfig = (): CreatorAnalyticsUntabbedPageConfig => ({
 
 const homeRecommendationsSurfaceAnnotationOptions = {
   supportedAnnotationTypes: [
+    AnnotationType.AdsActivity,
     AnnotationType.PlaceIcon,
     AnnotationType.PlaceThumbnail,
     AnnotationType.PlaceVideo,

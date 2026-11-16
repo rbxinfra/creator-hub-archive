@@ -19,6 +19,7 @@ import {
   AnnotationEngineReleasePlatform,
 } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import AdsActivityAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/AdsActivityAnnotationTooltipContent';
 import ConfigVersionAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/ConfigVersionAnnotationTooltipContent';
 import LiveEventAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/LiveEventAnnotationTooltipContent';
 import MiniImageCarousel from '../components/TimeSeriesAnnotationLabels/MiniImageCarousel';
@@ -81,6 +82,10 @@ const useTimeSeriesWebbloxAnnotations = ({
       };
 
       switch (annotation.type) {
+        case AnnotationType.AdsActivity:
+          validAnnotation.icon = 'icon-regular-megaphone';
+          validAnnotation.tooltip = <AdsActivityAnnotationTooltipContent annotation={annotation} />;
+          break;
         case AnnotationType.PlaceIcon:
           validAnnotation.icon = 'icon-regular-image';
           validAnnotation.tooltip = <PlaceIconAnnotationTooltipContent annotation={annotation} />;

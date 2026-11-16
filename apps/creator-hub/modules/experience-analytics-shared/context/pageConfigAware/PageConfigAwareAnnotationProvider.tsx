@@ -15,11 +15,18 @@
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useEffect, useRef } from 'react';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { useFlag } from '@rbx/flags';
+import { adsActivityAnnotationsEnabled } from '@generated/flags/advertiserPublisherExperience';
+import { useAuthentication } from '@modules/authentication/providers';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
-import type { AnnotationType } from '@modules/clients/analytics';
-import { isAnnotationAlertType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
+import {
+  AnnotationType,
+  isAnnotationAlertType,
+  RAQIV2ChartResourceType,
+} from '@modules/clients/analytics';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import type { AnnotationOptions } from '../../constants/annotationConfig';
 import {
   getAnnotationOptionsFromAnnotationTypes,
@@ -88,11 +95,29 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
   }, [configuredResourceTypes]);
 
   const resource = useBestSupportedChartResourceOfTypes(resourceTypes);
+  const { user } = useAuthentication();
+  const currentGroup = useCurrentGroup();
+  const adsScope = user?.id
+    ? `${user.id}:${currentGroup?.id ?? 'personal'}:${resource.id}`
+    : undefined;
 
   // Determine if this is a universe resource type (for choosing the right context provider)
   const isUniverseResourceType = resource.type === ChartResourceType.Universe;
 
-  const { supportedAnnotationTypes, defaultAnnotationTypes } = config.surfaceAnnotationOptions;
+  const { ready: adsActivityFlagReady, value: adsActivityFlagValue } = useFlag(
+    adsActivityAnnotationsEnabled,
+  );
+  const adsActivityEnabled = adsActivityFlagReady && adsActivityFlagValue;
+  const { supportedAnnotationTypes, defaultAnnotationTypes } = useMemo(() => {
+    const isEnabled = (type: AnnotationType) =>
+      type !== AnnotationType.AdsActivity || adsActivityEnabled;
+    return {
+      supportedAnnotationTypes:
+        config.surfaceAnnotationOptions.supportedAnnotationTypes.filter(isEnabled),
+      defaultAnnotationTypes:
+        config.surfaceAnnotationOptions.defaultAnnotationTypes.filter(isEnabled),
+    };
+  }, [config.surfaceAnnotationOptions, adsActivityEnabled]);
 
   // Check if the URL params should trigger default application:
   // - No annotation params
@@ -171,6 +196,7 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     endUtc: endDate,
     rootPlaceId: gameDetails?.rootPlaceId,
     placeId,
+    adsScope: requestAnnotationTypes.includes(AnnotationType.AdsActivity) ? adsScope : undefined,
   });
 
   const onAnnotationOptionsChange = useCallback(

@@ -62,8 +62,15 @@ const ExploreModeAnnotationsControl: FC<ExploreModeAnnotationsControlProps> = ({
     selectedAnnotationOptions: providerSelectedAnnotationOptions,
     onAnnotationOptionsChange: providerOnAnnotationOptionsChange,
   } = useCurrentAnnotationsBundleProvider(resourceType);
-  const selectedAnnotationOptions =
+  const rawSelectedAnnotationOptions =
     controlledSelectedAnnotationOptions ?? providerSelectedAnnotationOptions;
+  const selectedAnnotationOptions = useMemo(() => {
+    // Explore can receive a saved URL selection independently of the gated provider.
+    // Keep it out of the control and subsequent writes until Ads is supported.
+    return supportedAnnotationTypes.includes(AnnotationType.AdsActivity)
+      ? rawSelectedAnnotationOptions
+      : rawSelectedAnnotationOptions.filter((option) => option !== AnnotationType.AdsActivity);
+  }, [rawSelectedAnnotationOptions, supportedAnnotationTypes]);
   // `controlledOnAnnotationOptionsChange` (always provided in production,
   // per ExploreModeSidebarPage) accepts an extra `options` param the
   // uncontrolled provider fallback doesn't, so dispatch explicitly.
@@ -126,12 +133,13 @@ const ExploreModeAnnotationsControl: FC<ExploreModeAnnotationsControlProps> = ({
   //   NOT in the selection. Stops the chart from rendering any incidents
   //   and stops the backend fetch.
   const isConfiguredAlertIncidentInSelection =
-    selectedAnnotationOptions.includes(ALERTS_OPTION_VALUE);
+    rawSelectedAnnotationOptions.includes(ALERTS_OPTION_VALUE);
   useEffect(() => {
     if (hasSelectedAlerts === isConfiguredAlertIncidentInSelection) {
       return;
     }
-    const withoutAlerts = stripAlertsOption(selectedAnnotationOptions);
+    // Automatic alert corrections must preserve saved selections while the Ads flag loads.
+    const withoutAlerts = stripAlertsOption(rawSelectedAnnotationOptions);
     const next = hasSelectedAlerts ? [...withoutAlerts, ALERTS_OPTION_VALUE] : withoutAlerts;
     // Self-correction, not a user action — write via `router.replace`
     // (`skipHistory`) so it doesn't create a history entry the browser
@@ -140,7 +148,7 @@ const ExploreModeAnnotationsControl: FC<ExploreModeAnnotationsControlProps> = ({
   }, [
     hasSelectedAlerts,
     isConfiguredAlertIncidentInSelection,
-    selectedAnnotationOptions,
+    rawSelectedAnnotationOptions,
     onAnnotationOptionsChange,
   ]);
 

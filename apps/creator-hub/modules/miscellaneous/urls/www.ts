@@ -24,6 +24,13 @@ export const getCreatorUrl = (creatorType: Creator, creatorId: number) => {
   return getUserUrl(creatorId);
 };
 export const AdsManagerUrl = baseAdsManagerPath;
+export const getAdsCampaignDetailsUrl = (campaignId: string, universeId?: number) => {
+  const params = new URLSearchParams({ campaignId });
+  if (universeId !== undefined && universeId > 0) {
+    params.set('universeId', String(universeId));
+  }
+  return `${baseAdsManagerPath}/manage?${params.toString()}`;
+};
 export const getSponsorExperienceUrl = (universeId: number) =>
   `${baseAdsManagerPath}?universeId=${universeId}`;
 export const getSponsorExperienceCreateUrl = (universeId: number) =>

@@ -25,6 +25,7 @@ import {
   AnnotationEnablementType,
   AnnotationEngineReleasePlatform,
 } from '@modules/clients/analytics';
+import { parseAdsActivityAnnotation } from '@modules/clients/analytics/annotations/adsActivityAnnotations';
 import type { getAnnotationsRequest } from '@modules/clients/analytics/annotations/annotations';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
@@ -49,6 +50,23 @@ const toAnnotationEnablementType = (
   extendedServicesEnablement.enablementType === EnablementType.Standard
     ? AnnotationEnablementType.Standard
     : AnnotationEnablementType.Extended;
+
+export const hydrateAdsActivityAnnotations = (annotations: unknown[]): TimeSeriesAnnotation[] =>
+  annotations.flatMap((annotation) => {
+    const parsed = parseAdsActivityAnnotation(annotation);
+    if (!parsed.success) {
+      return [];
+    }
+    const { id, createdUtcTime, metadata } = parsed.data;
+    return [
+      {
+        id: toAnnotationId(id),
+        type: AnnotationType.AdsActivity,
+        startUtc: new Date(createdUtcTime),
+        ...metadata.adsActivity,
+      },
+    ];
+  });
 
 export type UniverseAnnotationsClientProviderState = AnnotationsClientProviderState;
 
@@ -441,6 +459,8 @@ export const UniverseAnnotationsClientProvider: FC<React.PropsWithChildren> = ({
             return acc;
           }, []);
         }
+        case AnnotationType.AdsActivity:
+          return hydrateAdsActivityAnnotations(annotations);
         // -- ADD HYDRATION FOR NEW ANNOTATION TYPES ABOVE THIS LINE --
         default: {
           const exhaustiveCheck: never = uiAnnotationType;

@@ -14,6 +14,7 @@ import type {
   AnnotationEngineReleasePlatform,
   RAQIV2QueryFilter,
 } from '@modules/clients/analytics';
+import type { AdsActivityEventType } from '@modules/clients/analytics/annotations/adsActivityAnnotations';
 import type { NonEmptyArray } from '../../types/NonEmptyArray';
 
 export type TAnnotationId = string & { _annotation: TAnnotationId };
@@ -136,6 +137,13 @@ type ExtendedServicesEnablementAnnotationContent = {
   enablementType: AnnotationEnablementType;
 };
 
+type AdsActivityAnnotationContent = {
+  type: AnnotationType.AdsActivity;
+  activityId: string;
+  campaignId: string;
+  eventType: AdsActivityEventType;
+};
+
 type CreatorRegexChangeAnnotationContent = {
   type: AnnotationType.CreatorRegexChange;
   regexOperation: AnnotationCreatorRegexOperation;
@@ -187,6 +195,7 @@ export type TimeSeriesAnnotation = {
     | ConfigVersionAnnotationContent
     | AnnouncementAnnotationContent
     | ExtendedServicesEnablementAnnotationContent
+    | AdsActivityAnnotationContent
     | CreatorRegexChangeAnnotationContent
     | ConfiguredAlertIncidentAnnotationContent
   );

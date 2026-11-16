@@ -95,6 +95,12 @@ export const AnnotationCategoryLabelKey: Record<AnnotationSelectableCategory, Tr
 };
 
 const AnnotationConfigInternal = {
+  [AnnotationType.AdsActivity]: {
+    labelKey: translationKey('Label.Annotation.AdsActivity', TranslationNamespace.Analytics),
+    category: null,
+    perMetricConfigs: {},
+    showForUnconfiguredMetrics: true,
+  },
   [AnnotationType.PlaceIcon]: {
     labelKey: translationKey('Label.Annotation.PlaceIcon', TranslationNamespace.Analytics),
     category: null,
@@ -329,7 +335,9 @@ export const AnnotationConfig: PageAnnotationConfig = AnnotationConfigInternal;
 
 // Derive types automatically from the config - no manual maintenance needed
 type ExtractTypesWithCategory = {
-  [K in AnnotationType]: (typeof AnnotationConfigInternal)[K]['category'] extends AnnotationSelectableCategory
+  [
+    K in AnnotationType
+  ]: (typeof AnnotationConfigInternal)[K]['category'] extends AnnotationSelectableCategory
     ? K
     : never;
 }[AnnotationType];

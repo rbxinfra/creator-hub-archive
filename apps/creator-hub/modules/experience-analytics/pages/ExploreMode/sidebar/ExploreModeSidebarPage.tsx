@@ -270,6 +270,7 @@ const useStyles = makeStyles()(() => ({
 
 const getExploreSurfaceAnnotationOptions = (): AnalyticsPageConfigAnnotationOptions => ({
   supportedAnnotationTypes: [
+    AnnotationType.AdsActivity,
     AnnotationType.PlaceIcon,
     AnnotationType.PlaceThumbnail,
     AnnotationType.PlaceVideo,

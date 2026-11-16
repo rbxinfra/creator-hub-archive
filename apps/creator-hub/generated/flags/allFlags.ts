@@ -1,4 +1,5 @@
 import type { TFlagItem } from '@rbx/flags/overrides';
+import * as advertiserPublisherExperienceFlags from './advertiserPublisherExperience';
 import * as antiCheatFlags from './antiCheat';
 import * as avatarMarketplaceFlags from './avatarMarketplace';
 import * as collaborativeToolsFlags from './collaborativeTools';
@@ -32,6 +33,16 @@ import * as presetChatFlags from './presetChat';
 import * as talentHubFlags from './talentHub';
 
 export const generatedFlags = [
+    {
+      flag: advertiserPublisherExperienceFlags.adsActivityAnnotationsEnabled,
+      metadata: {
+        namespace: 'advertiser-publisher-experience',
+        name: 'adsActivityAnnotationsEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
     {
       flag: antiCheatFlags.enhancedAntiCheatAccess,
       metadata: {

@@ -1,5 +1,4 @@
 import { AlertsApi } from '@rbx/client-analytics-alert-control-plane/v1';
-import type { Annotation } from '@rbx/client-analytics-annotations-api/v1';
 import { AnalyticsAnnotationsAPIApi } from '@rbx/client-analytics-annotations-api/v1';
 import {
   AssetsApi,
@@ -11,7 +10,9 @@ import {
 import { createClientConfiguration } from '../../utils/createClientConfiguration';
 import { parseSdkIncidentDetail } from '../analyticsAlertControlPlane';
 import { ChartResourceType } from '../analyticsRAQIShared';
+import { getAdsActivityAnnotationsPage } from './adsActivityAnnotations';
 import type {
+  Annotation,
   AnnotationsClient,
   CustomAlertAnnotationItem,
   GetCustomAlertAnnotationRequest,
@@ -23,7 +24,6 @@ import { AnnotationType, UIAnnotationTypeToApiAnnotation } from './annotations';
 const UNINITIALIZED_UNIVERSE_ID = -1;
 const ANNOTATIONS_PER_PAGE = 500;
 const MAX_THUMBNAILS_PER_REQUEST = 100;
-// eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
 const THUMBNAILS_SIZE = V1AssetsGetSizeEnum._150x150;
 
 const analyticsAnnotationsApi = new AnalyticsAnnotationsAPIApi(
@@ -109,6 +109,10 @@ export const getAnnotations = async ({
       allowPlaceId: false,
       allowFunnelName: false,
     },
+    [AnnotationType.AdsActivity]: {
+      allowPlaceId: false,
+      allowFunnelName: false,
+    },
     [AnnotationType.CreatorRegexChange]: {
       allowPlaceId: false,
       allowFunnelName: false,
@@ -120,6 +124,22 @@ export const getAnnotations = async ({
   // We paginate through all pages and return a single list to the caller.
   let cursor = '';
   do {
+    if (annotationType === AnnotationType.AdsActivity) {
+      // Ads metadata needs a separate parsing path until annotation data hydration is supported.
+      // Migrate this path when the shared annotation hydration support is available.
+      const response = await getAdsActivityAnnotationsPage(analyticsAnnotationsApi, {
+        universeId,
+        inclusiveStartUtcTime: startUtc.toISOString(),
+        inclusiveEndUtcTime: endUtc.toISOString(),
+        cursor,
+        reverse: false,
+        resultsPerPage: ANNOTATIONS_PER_PAGE,
+      });
+      annotations.push(...response.annotations);
+      cursor = response.nextCursor;
+      continue;
+    }
+
     const request = {
       annotationType: UIAnnotationTypeToApiAnnotation[annotationType],
       universeId,

@@ -1,4 +1,4 @@
-import type { Annotation } from '@rbx/client-analytics-annotations-api/v1';
+import type { Annotation as SdkAnnotation } from '@rbx/client-analytics-annotations-api/v1';
 import { AnnotationType as SwaggerAnnotationType } from '@rbx/client-analytics-annotations-api/v1';
 import type {
   AnalyticsAlertCondition,
@@ -7,6 +7,8 @@ import type {
   AnalyticsAlertQueryFilter,
 } from '../analyticsAlertControlPlane';
 import type { ChartResource } from '../analyticsRAQIShared';
+
+export type Annotation = SdkAnnotation;
 
 export enum AnnotationType {
   PlaceIcon = 'PlaceIcon',
@@ -27,6 +29,7 @@ export enum AnnotationType {
   ExtendedServicesEnablement = 'ExtendedServicesEnablement',
   ConfiguredAlertIncident = 'ConfiguredAlertIncident',
   CreatorRegexChange = 'CreatorRegexChange',
+  AdsActivity = 'AdsActivity',
 }
 
 export type AnnotationAlertType =
@@ -54,10 +57,7 @@ export type TGenericAnnotationType = Exclude<
 
 // NOTE(@bxu - 10/3/2023): Define a mirror of AnnotationType because the gRPC transcoded Swagger document returns
 // numbers instead.
-export const UIAnnotationTypeToApiAnnotation: Record<
-  TGenericAnnotationType,
-  SwaggerAnnotationType
-> = {
+export const UIAnnotationTypeToApiAnnotation = {
   [AnnotationType.PlaceIcon]: SwaggerAnnotationType.NUMBER_1,
   [AnnotationType.PlaceThumbnail]: SwaggerAnnotationType.NUMBER_4,
   [AnnotationType.PlaceVersion]: SwaggerAnnotationType.NUMBER_5,
@@ -70,7 +70,8 @@ export const UIAnnotationTypeToApiAnnotation: Record<
   [AnnotationType.ConfigVersion]: SwaggerAnnotationType.NUMBER_12,
   [AnnotationType.ExtendedServicesEnablement]: SwaggerAnnotationType.NUMBER_15,
   [AnnotationType.CreatorRegexChange]: SwaggerAnnotationType.NUMBER_16,
-};
+  [AnnotationType.AdsActivity]: SwaggerAnnotationType.NUMBER_17,
+} satisfies Record<TGenericAnnotationType, SwaggerAnnotationType>;
 
 export enum AnnotationBenchmarkType {
   Similarity = 'SIMILARITY',
@@ -181,5 +182,3 @@ export type AnnotationsClient = {
     request: GetCustomAlertAnnotationRequest,
   ): Promise<CustomAlertAnnotationItem[]>;
 };
-
-export type { Annotation };

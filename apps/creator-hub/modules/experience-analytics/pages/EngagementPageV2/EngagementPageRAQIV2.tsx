@@ -72,6 +72,7 @@ const EngagementPageRAQIV2 = () => {
       } as const satisfies AnalyticsPageConfigDateOptions,
       surfaceAnnotationOptions: {
         supportedAnnotationTypes: [
+          AnnotationType.AdsActivity,
           AnnotationType.PlaceIcon,
           AnnotationType.PlaceThumbnail,
           AnnotationType.PlaceVideo,
