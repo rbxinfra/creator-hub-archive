@@ -653,16 +653,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorAnalyticsFlags.isPeriodSummaryBridgeEnabled,
-      metadata: {
-        namespace: 'creator-analytics',
-        name: 'isPeriodSummaryBridgeEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'universe',
-      },
-    },
-    {
       flag: creatorAnalyticsFlags.isExperimentSegmentationEnabled,
       metadata: {
         namespace: 'creator-analytics',

@@ -52,7 +52,6 @@ import useAnalyticsBenchmarksHook from '../../hooks/useAnalyticsBenchmarks';
 import { useAnalyticsQuota } from '../../hooks/useAnalyticsQuota';
 import useBreakdownColors from '../../hooks/useBreakdownColors';
 import useChartLoadTelemetry from '../../hooks/useChartLoadTelemetry';
-import useChartPeriodSummaryEnabled from '../../hooks/useChartPeriodSummaryEnabled';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import useMetricAwareYAxisFormatterEnabled from '../../hooks/useMetricAwareYAxisFormatterEnabled';
@@ -78,6 +77,7 @@ import {
   getRAQIV2BenchmarkMetricFromMetricLike,
 } from '../../utils/metricLikeSemantics';
 import resolveComparisonConfig from '../../utils/resolveComparisonConfig';
+import shouldFetchChartPeriodSummary from '../../utils/shouldFetchChartPeriodSummary';
 import shouldFetchTotalSeries from '../../utils/shouldFetchTotalSeries';
 import useLoadThumbnailAssetIdsForData from '../../utils/thumbnailsUtils';
 import getDimensionRenderer from '../getDimensionRenderer';
@@ -182,8 +182,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
       ),
     };
   }, [spec, summarySpec]);
-  const { isReady: isPeriodSummaryReady, isEnabled: fetchPeriodSummary } =
-    useChartPeriodSummaryEnabled(spec, summarySpecOrDefault);
+  const fetchPeriodSummary = shouldFetchChartPeriodSummary(spec, summarySpecOrDefault);
 
   // Metric-driven quota lines normally retain comparison series for
   // percentage-usage summaries. The explicit quota-with-breakdown mode keeps
@@ -262,7 +261,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     requestIdentity,
     requestVersion,
     resolvedOptions,
-  } = useRAQIV2Request(queryRequest, RAQIV2RequestOptions, ignoreCache, isPeriodSummaryReady);
+  } = useRAQIV2Request(queryRequest, RAQIV2RequestOptions, ignoreCache);
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

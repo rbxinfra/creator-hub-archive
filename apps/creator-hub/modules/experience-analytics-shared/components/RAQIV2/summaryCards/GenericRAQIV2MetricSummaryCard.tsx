@@ -15,7 +15,6 @@ import { NumberContext, NumberIcon } from '@modules/charts-generic/charts/number
 import { noDataSymbol } from '@modules/charts-generic/components/MetricValue/MetricValue';
 import { useAnalyticsCurrentSingleDateBundle } from '@modules/charts-generic/context/AnalyticsQuerySingleDateBundleContext';
 import useLocale from '@modules/charts-generic/context/useLocale';
-import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
 import type { AnalyticsQueryGatewayPeriodSummary } from '@modules/clients/analytics/analyticsQueryGateway';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -23,13 +22,13 @@ import { getPeriodSummaryBaseMetricForL7 } from '../../../chartConfigurator/l7Me
 import { RAQIV2SummaryCardStyle } from '../../../constants/RAQIV2PredefinedSummaryCardConfig';
 import { RAQIV2SummaryCardType } from '../../../constants/RAQIV2SummaryCardType';
 import type { RAQIV2CompoundSingleMetricSummaryType } from '../../../enums/RAQIV2SummaryType';
-import usePeriodSummaryBridgeEnabled from '../../../hooks/usePeriodSummaryBridgeEnabled';
 import useRAQIV2Summary from '../../../hooks/useRAQIV2Summary';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
 import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../../../types/ComputedMetric';
 import type RAQIV2ChartSpec from '../../../types/RAQIV2ChartSpec';
 import type { GenericRAQIV2SummaryLabel } from '../../../types/RAQIV2SummaryCardShared';
 import { generateAnalyticsNumberFormattingSpec } from '../../../utils/analyticsNumberFormattingSpec';
+import isPeriodSummaryResource from '../../../utils/isPeriodSummaryResource';
 import { getMetricLabelFromMetricLike } from '../../../utils/metricLikeSemantics';
 
 export type GenericRAQIV2SummaryCardProps = {
@@ -48,7 +47,7 @@ export type GenericRAQIV2SummaryCardProps = {
    */
   showComparisonChip?: boolean;
   /**
-   * Uses an already-resolved backend period summary instead of the bridge response.
+   * Uses an already-resolved backend period summary instead of the companion `None` response.
    * This lets callers that own the request lifecycle render the same card state.
    */
   periodSummaryOverride?: AnalyticsQueryGatewayPeriodSummary;
@@ -72,10 +71,6 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
   const { date } = useAnalyticsCurrentSingleDateBundle();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const isUnavailable = unavailableValue !== undefined;
-  const { isReady: isPeriodSummaryBridgeReady, isEnabled: isPeriodSummaryBridgeEnabled } =
-    usePeriodSummaryBridgeEnabled(
-      spec.resource.type === ChartResourceType.Universe ? spec.resource.id : undefined,
-    );
   // Both backend methods are period averages, so only Average cards can use
   // them; fetching on a Total card would issue a companion request the card
   // then discards.
@@ -83,6 +78,7 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
     ? getPeriodSummaryBaseMetricForL7(spec.metric)
     : getUIMetricFromAtomicMetricLike(spec.metric);
   const supportsPeriodSummary =
+    isPeriodSummaryResource(spec.resource) &&
     summaryType.type === ChartSummaryType.Average &&
     summaryMetric !== undefined &&
     RAQIV2MetricToSupportsPeriodSummary[summaryMetric];
@@ -92,11 +88,8 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
       summaryType,
       ignoreCache,
       showComparisonChip ?? false,
-      isPeriodSummaryBridgeEnabled && supportsPeriodSummary,
-      // Wait for contextual flag readiness before the initial request: once the
-      // flag resolves, `fetchPeriodSummary` changes the request options, and
-      // issuing the base request before that would replay it.
-      !isUnavailable && isPeriodSummaryBridgeReady,
+      supportsPeriodSummary,
+      !isUnavailable,
     );
   const chartState = useMemo(() => {
     if (isUnavailable) {
@@ -173,7 +166,7 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
     () =>
       // Explicit caller/configured labels stay authoritative. The adapter's
       // client-side label (e.g. "Hourly average over selected period") keeps
-      // precedence over the method-derived label so enabling the bridge does
+      // precedence over the method-derived label so a backend period summary does
       // not change label wording for cards that already have one.
       labelText ??
       translatedLabelKey ??

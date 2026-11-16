@@ -22,7 +22,6 @@ import useExperienceAnalyticsCurrentXAxisGranularity from '../../context/useExpe
 import getEmptyArray from '../../emptyArray';
 import useBreakdownColors from '../../hooks/useBreakdownColors';
 import useChartLoadTelemetry from '../../hooks/useChartLoadTelemetry';
-import useChartPeriodSummaryEnabled from '../../hooks/useChartPeriodSummaryEnabled';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import useMetricAwareYAxisFormatterEnabled from '../../hooks/useMetricAwareYAxisFormatterEnabled';
@@ -38,6 +37,7 @@ import { hasMetricFanoutBreakdown } from '../../utils/isMetricFanoutDimension';
 import type { MakeRAQIV2RequestOptions } from '../../utils/makeRAQIV2Request';
 import { getMetricLabelFromMetricLike } from '../../utils/metricLikeSemantics';
 import resolveComparisonConfig from '../../utils/resolveComparisonConfig';
+import shouldFetchChartPeriodSummary from '../../utils/shouldFetchChartPeriodSummary';
 import getDimensionRenderer from '../getDimensionRenderer';
 import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
 import RAQIV2SingleChartCard from './RAQIV2SingleChartCard';
@@ -99,8 +99,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     () => summarySpec ?? getDefaultSummarySpec(spec),
     [spec, summarySpec],
   );
-  const { isReady: isPeriodSummaryReady, isEnabled: fetchPeriodSummary } =
-    useChartPeriodSummaryEnabled(spec, summarySpecOrDefault);
+  const fetchPeriodSummary = shouldFetchChartPeriodSummary(spec, summarySpecOrDefault);
   const resolvedComparison = useMemo(() => resolveComparisonConfig(comparison), [comparison]);
   const showComparisonChip =
     resolvedComparison.chip && summaryRendersComparisonChip(summarySpecOrDefault);
@@ -138,7 +137,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     requestIdentity,
     requestVersion,
     resolvedOptions,
-  } = useRAQIV2Request(spec, RAQIV2RequestOptions, ignoreCache, isPeriodSummaryReady);
+  } = useRAQIV2Request(spec, RAQIV2RequestOptions, ignoreCache);
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

@@ -152,11 +152,6 @@ export const isMetricVariantChartStateEnabled = defineFlag({
     name: 'isMetricVariantChartStateEnabled',
     defaultValue: false,
   });
-export const isPeriodSummaryBridgeEnabled = defineFlag({
-    namespace: 'creator-analytics',
-    name: 'isPeriodSummaryBridgeEnabled',
-    defaultValue: false,
-  });
 export const isExperimentSegmentationEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isExperimentSegmentationEnabled',
