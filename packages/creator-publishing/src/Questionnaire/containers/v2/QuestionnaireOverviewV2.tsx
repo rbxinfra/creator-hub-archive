@@ -7,8 +7,12 @@ import { V2Beta1ModerationStatus } from '@rbx/client-experience-guidelines-servi
 import { Alert, Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation, useLocalization } from '@rbx/intl';
 import { MetadataStatus } from '../../clients/experienceQuestionnaire';
+import ContextBanner from '../../components/ContextBanner';
+import EmptyState from '../../components/shared/EmptyState';
+import FailureView from '../../components/shared/FailureView';
 import Link from '../../components/shared/Link';
 import PageLoading from '../../components/shared/PageLoading';
+import { CONTENT_UNRATED } from '../../constants/links';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
 import useProposedPreview from '../../hooks/useProposedPreview';
 import useUniversePublishEligibility from '../../hooks/useUniversePublishEligibility';
@@ -30,6 +34,7 @@ import Timeline from './Timeline';
 
 const CONTENT_RATINGS_DOCS_URL =
   'https://create.roblox.com/docs/production/publishing/content-ratings';
+const reloadPage = () => window.location.reload();
 
 /** A real link (Ctrl/middle-click work) for an `Alert` action that opens in a new tab. */
 const newTabLink = (href: string, label: string) => (
@@ -127,13 +132,17 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     },
     [router],
   );
-  const { data: detailedGuidelines, isLoading: isDetailedGuidelinesLoading } =
-    useDetailedGuidelinesV2(universeId);
+  const {
+    data: detailedGuidelines,
+    isLoading: isDetailedGuidelinesLoading,
+    isLoadingError: isDetailedGuidelinesLoadingError,
+  } = useDetailedGuidelinesV2(universeId);
   const { data: metadataStatusData, isLoading: isMetadataStatusLoading } =
     useMetadataStatus(universeId);
   const {
     data: publishStatusListData,
     isLoading: isPublishStatusLoading,
+    isLoadingError: isPublishStatusLoadingError,
     isSuccess: isPublishStatusSuccess,
   } = useQuestionnairePublishStatusList(universeId);
   const { data: publishEligibility } = useUniversePublishEligibility(universeId);
@@ -159,6 +168,16 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     hasProposedSubmission &&
     (isProposedPreviewPending || (!proposedPreview && !isProposedPreviewError));
   const isMetadataIncomplete = metadataStatusData?.status === MetadataStatus.Incomplete;
+  const hasSubmittedQuestionnaire = (publishStatusListData?.statuses?.length ?? 0) > 0;
+  const hasQuestionnaire = hasSubmittedQuestionnaire || hasProposedSubmission;
+  const contentMaturity =
+    detailedGuidelines?.ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation
+      ?.contentMaturity;
+  const hasRobloxMaturityRating =
+    Boolean(contentMaturity && contentMaturity !== CONTENT_UNRATED) ||
+    (detailedGuidelines?.restrictedCountries?.length ?? 0) > 0;
+  const shouldShowEmptyState =
+    !showSubmissionSuccessAlert && !hasQuestionnaire && !hasRobloxMaturityRating;
 
   // Identifies one preview request (the two questionnaire IDs plus the locale). The preview
   // mutation keeps serving the previous proposal's data until the next request resolves, so
@@ -243,6 +262,10 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     isProposedPreviewLoading
   ) {
     return <PageLoading />;
+  }
+
+  if (isPublishStatusLoadingError || isDetailedGuidelinesLoadingError) {
+    return <FailureView message={translate('Message.FailedToLoadPage')} onReload={reloadPage} />;
   }
 
   return (
@@ -362,7 +385,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
           </div>
         </div>
 
-        {enableProposedIarcQuestionnaire && (
+        {enableProposedIarcQuestionnaire && !shouldShowEmptyState && (
           <div className='flex gap-medium self-start padding-top-medium'>
             {hasProposedPreview && (
               <Button
@@ -416,7 +439,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         )}
       </div>
 
-      {!enableProposedIarcQuestionnaire && (
+      {!enableProposedIarcQuestionnaire && !shouldShowEmptyState && (
         <div className='flex gap-small items-center'>
           <Button
             onClick={onStartQuestionnaire}
@@ -449,7 +472,24 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         />
       )}
 
-      {hasActivity || !enableProposedIarcQuestionnaire ? (
+      {shouldShowEmptyState ? (
+        <div className='flex flex-col gap-medium'>
+          {!isOverEighteenQuestionnaire && (
+            <ContextBanner description={translate('Description.U18NoRatings')} />
+          )}
+          <EmptyState
+            title={translate('Heading.NoRatings')}
+            description={translate('Description.NoRatings')}>
+            <Button
+              onClick={onStartQuestionnaire}
+              size='Medium'
+              variant='Emphasis'
+              isDisabled={isMetadataIncomplete}>
+              {translate('Action.StartQuestionnaire')}
+            </Button>
+          </EmptyState>
+        </div>
+      ) : hasActivity || !enableProposedIarcQuestionnaire ? (
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
