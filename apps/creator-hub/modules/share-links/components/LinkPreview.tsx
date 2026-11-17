@@ -67,7 +67,6 @@ const useLinkPreviewStyles = makeStyles()((theme) => ({
 export const LinkPreviewPresenter: FunctionComponent<LinkPreviewPresenterProps> = ({
   targetId,
   thumbnailType = ThumbnailTypes.universeThumbnail,
-  // eslint-disable-next-line no-underscore-dangle -- This is a valid enum
   thumbnailSize = UniverseThumbnailSize._576x324,
   isSquareThumbnail = false,
   description,

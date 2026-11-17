@@ -19,7 +19,6 @@ import gamesClient from '@modules/clients/games';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useExperienceUrlInput, useExperiencePrivacyCheck } from '../../utils/experienceUrl';
 
-// eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
 const ASSET_THUMBNAIL_SIZE = AssetThumbnailSize._50x50;
 
 export interface ExperienceUrlTextFieldProps extends Omit<TTextFieldProps, 'onChange'> {

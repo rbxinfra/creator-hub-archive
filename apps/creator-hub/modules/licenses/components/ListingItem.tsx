@@ -47,7 +47,6 @@ export const ListingItemBase: FunctionComponent<ListingItemBaseProps> = ({
             alt={listingName}
             returnPolicy={ReturnPolicy.PlaceHolder}
             includeBackground={false}
-            // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
             size={AssetThumbnailSize._768x432}
             containerClass={thumbnail}
             imgClassName={thumbnailImage}

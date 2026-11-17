@@ -75,7 +75,6 @@ const ReportExperienceTile: FunctionComponent<ReportExperienceTileProps> = ({
               targetId={rootPlaceId}
               // Use assetThumbnail for consistency with ContentGrid
               type={ThumbnailTypes.assetThumbnail}
-              // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
               size={AssetThumbnailSize._512x512}
               alt={experienceName}
               returnPolicy={ReturnPolicy.PlaceHolder}

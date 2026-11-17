@@ -74,13 +74,11 @@ const typeToThumbnailInfo: { [key in ContentType]: ThumbnailInfo } = {
   [ContentType.Universe]: {
     altText: 'Label.CreationThumbnail',
     type: ThumbnailTypes.universeThumbnail,
-    // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
     size: UniverseThumbnailSize._256x144,
   },
   [ContentType.License]: {
     altText: 'Label.ListingThumbnail',
     type: ThumbnailTypes.assetThumbnail,
-    // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
     size: AssetThumbnailSize._256x144,
   },
 };

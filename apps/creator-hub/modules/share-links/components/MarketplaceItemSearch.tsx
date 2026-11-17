@@ -29,7 +29,6 @@ const ItemThumbnail: FunctionComponent<{ item: TMarketplaceItem }> = ({ item }) 
         includeBackground
         type={isBundle ? ThumbnailTypes.bundleThumbnail : ThumbnailTypes.assetThumbnail}
         targetId={Number(item.targetId)}
-        // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
         size={isBundle ? BundleThumbnailSize._150x150 : AssetThumbnailSize._150x150}
         returnPolicy={ReturnPolicy.PlaceHolder}
         alt={item.name ?? ''}

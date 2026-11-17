@@ -112,7 +112,6 @@ export const useGetHomepageThumbnailsQuery = (universeId?: number, cursor?: stri
           thumbnailClient.getAssets(
             chunk,
             V1AssetsGetReturnPolicyEnum.PlaceHolder,
-            // eslint-disable-next-line no-underscore-dangle -- we need to access the value of the enum
             V1AssetsGetSizeEnum._768x432,
             V1AssetsGetFormatEnum.Webp,
             false,

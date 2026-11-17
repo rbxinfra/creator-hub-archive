@@ -65,7 +65,6 @@ const ExperienceCardContainer: FunctionComponent<
         <Thumbnail2d
           containerClass={thumbnail}
           type={ThumbnailTypes.universeThumbnail}
-          // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
           size={UniverseThumbnailSize._256x144}
           targetId={item.universeId ?? 0}
           returnPolicy={ReturnPolicy.PlaceHolder}

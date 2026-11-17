@@ -18,7 +18,6 @@ export type DisplayableRevenueTarget = RevenueTargetResponse & {
   revenueTargetType: SupportedRevenueTargetType;
 };
 
-// eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
 const REVENUE_TARGET_THUMBNAIL_SIZE = AssetThumbnailSize._150x150;
 
 export const isDisplayableRevenueTarget = (

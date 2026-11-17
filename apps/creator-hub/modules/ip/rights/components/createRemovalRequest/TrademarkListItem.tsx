@@ -39,7 +39,6 @@ const TrademarkListItem = (props: TrademarkListItemProps) => {
             alt={name}
             returnPolicy={ReturnPolicy.PlaceHolder}
             containerClass='block'
-            // eslint-disable-next-line no-underscore-dangle -- external enum
             size={AssetThumbnailSize._150x150}
           />
         </div>

@@ -54,7 +54,6 @@ const ThumbnailViewIpFamilyDetailsModal: React.FC<Props> = ({ open, onClose, ass
           includeBackground={false}
           containerClass={classes.thumbnailContainer}
           imgClassName={classes.thumbnailImg}
-          // eslint-disable-next-line no-underscore-dangle -- external enum
           size={AssetThumbnailSize._250x250}
         />
       </DialogContent>

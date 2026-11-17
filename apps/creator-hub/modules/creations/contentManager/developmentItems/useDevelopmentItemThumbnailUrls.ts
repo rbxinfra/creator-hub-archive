@@ -78,7 +78,6 @@ export const fetchDevelopmentItemThumbnails = async (
         thumbnailClient.getAssets(
           batch,
           V1AssetsGetReturnPolicyEnum.PlaceHolder,
-          // eslint-disable-next-line no-underscore-dangle -- generated thumbnail sizes use API names
           V1AssetsGetSizeEnum._150x150,
           V1AssetsGetFormatEnum.Webp,
           false,

@@ -142,7 +142,6 @@ const IpContentDisplayValue = ({ item }: IPContentDisplayValueProps) => {
               includeBackground={false}
               containerClass={classes.thumbnailContainer}
               imgClassName={classes.thumbnailImg}
-              // eslint-disable-next-line no-underscore-dangle -- external enum
               size={AssetThumbnailSize._110x110}
             />
           </Button>

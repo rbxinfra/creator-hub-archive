@@ -28,7 +28,6 @@ const MarketplaceLinkPreview: FunctionComponent<TMarketplaceLinkPreviewProps> = 
     <LinkPreviewPresenter
       targetId={Number(targetId)}
       thumbnailType={isBundle ? ThumbnailTypes.bundleThumbnail : ThumbnailTypes.assetThumbnail}
-      // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
       thumbnailSize={isBundle ? BundleThumbnailSize._420x420 : AssetThumbnailSize._420x420}
       isSquareThumbnail
       name={name}

@@ -35,7 +35,6 @@ const useGetThumbnailUrlsMap = (assetIds: number[]) => {
       const { data } = await thumbnailClient.getAssets(
         assetIds,
         V1AssetsGetReturnPolicyEnum.PlaceHolder,
-        // eslint-disable-next-line no-underscore-dangle -- we need to access the value of the enum
         V1AssetsGetSizeEnum._768x432,
         V1AssetsGetFormatEnum.Webp,
         false,

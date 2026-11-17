@@ -117,7 +117,6 @@ const MatchDetailsTabContent: FunctionComponent<MatchDetailsTabContentProps> = (
                 skeletonVariant='rectangular'
                 alt={translate('Label.CreationThumbnail')}
                 type={ThumbnailTypes.universeThumbnail}
-                // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
                 size={UniverseThumbnailSize._576x324}
               />
             )}

@@ -143,7 +143,6 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
               'transition-transform group-hover/collectible-tile:[transform:scale(1.05)]',
           )}
           type={isBundle ? ThumbnailTypes.bundleThumbnail : ThumbnailTypes.assetThumbnail}
-          // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
           size={isBundle ? BundleThumbnailSize._420x420 : AssetThumbnailSize._420x420}
           skeletonVariant='square'
           returnPolicy={ReturnPolicy.PlaceHolder}

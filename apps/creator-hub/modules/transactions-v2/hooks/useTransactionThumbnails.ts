@@ -80,7 +80,6 @@ const fetchThumbnailBatch = async (
     const { data } = await getThumbnailsClient().getBatchThumbnails(
       [...targetIds],
       ThumbnailRequestTypes[type],
-      // eslint-disable-next-line no-underscore-dangle -- enum member is generated from the API size
       AssetThumbnailSize._150x150,
       ThumbnailFormat.webp,
       false,

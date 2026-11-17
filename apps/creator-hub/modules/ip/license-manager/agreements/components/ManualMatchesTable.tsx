@@ -424,7 +424,6 @@ const MatchRow: React.FC<MatchRowProps> = ({ requestedMatch }) => {
           <Thumbnail2d
             alt={gameName || ''}
             targetId={experienceId}
-            // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
             size={AssetThumbnailSize._50x50}
             skeletonVariant='square'
             containerClass={classes.thumbnailContainer}

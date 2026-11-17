@@ -75,7 +75,6 @@ const OrganizationLeftRail: React.FC = () => {
         <Thumbnail2d
           containerClass={avatar}
           type={ThumbnailTypes.groupIcon}
-          // eslint-disable-next-line no-underscore-dangle -- imported for package
           size={GroupIconSize._150x150}
           targetId={group?.id ?? 0}
           alt={group?.name ?? ''}

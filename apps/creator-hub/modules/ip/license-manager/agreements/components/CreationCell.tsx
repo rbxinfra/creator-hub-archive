@@ -37,7 +37,6 @@ const CreationCell: FunctionComponent<CreationCellProps> = ({
         containerClass={thumbnailContainer}
         imgClassName={thumbnailImage}
         alt={translate('Label.ExperienceThumbnail')}
-        // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
         size={UniverseThumbnailSize._256x144}
       />
 

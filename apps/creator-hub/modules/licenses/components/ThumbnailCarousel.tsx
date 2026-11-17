@@ -124,7 +124,6 @@ const ThumbnailCarousel: React.FC<ThumbnailCarouselProps> = ({ assetIds, name })
               alt={name ?? translate('Label.ListingThumbnail')}
               returnPolicy={ReturnPolicy.PlaceHolder}
               includeBackground={false}
-              // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
               size={AssetThumbnailSize._1320x440}
               containerClass={thumbnailContainer}
               imgClassName={primaryThumbnail}

@@ -172,7 +172,6 @@ const SortableImageItem = ({
             alt={thumbnailAlt}
             returnPolicy={ReturnPolicy.PlaceHolder}
             includeBackground={false}
-            // eslint-disable-next-line no-underscore-dangle -- external enum
             size={AssetThumbnailSize._768x432}
             containerClass={classes.thumbnailContainer}
             imgClassName={classes.thumbnail}

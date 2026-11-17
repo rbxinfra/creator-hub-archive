@@ -41,7 +41,6 @@ const AssetListItem = (props: AssetListItemProps) => {
           alt={asset.name}
           returnPolicy={ReturnPolicy.PlaceHolder}
           containerClass='block'
-          // eslint-disable-next-line no-underscore-dangle -- external enum
           size={AssetThumbnailSize._150x150}
         />
       </a>
