@@ -98,14 +98,12 @@ const VersionHistoryRow: FunctionComponent<React.PropsWithChildren<VersionHistor
   }, [error, version]);
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       setIsDisplayNameLoading(true);
-      switch (version.creatorType) {
-        case CreatorType.Group:
-          await getAndSetGroupDisplayName();
-          break;
-        default:
-          await getAndSetUserDisplayName();
+      if (version.creatorType === CreatorType.Group) {
+        await getAndSetGroupDisplayName();
+      } else {
+        await getAndSetUserDisplayName();
       }
       setIsDisplayNameLoading(false);
     })();
@@ -129,9 +127,10 @@ const VersionHistoryRow: FunctionComponent<React.PropsWithChildren<VersionHistor
       </Typography>
     );
 
-  let restoreComponent;
-  if (!version.isEqualToCurrentPublishedVersion) {
-    restoreComponent = (
+  const restoreComponent =
+    version.assetVersionNumber === currentVersion ? (
+      <Typography color='success'>{translate('Label.Current').toUpperCase()}</Typography>
+    ) : (
       <Button
         size='small'
         variant='outlined'
@@ -142,27 +141,6 @@ const VersionHistoryRow: FunctionComponent<React.PropsWithChildren<VersionHistor
         <RestoreIcon className={icon} /> {translate('Label.Restore')}
       </Button>
     );
-  } else if (
-    version.isEqualToCurrentPublishedVersion &&
-    version.assetVersionNumber === currentVersion
-  ) {
-    restoreComponent = (
-      <Typography color='success'>{translate('Label.Current').toUpperCase()}</Typography>
-    );
-  } else {
-    restoreComponent = currentVersion ? (
-      <Typography color='secondary'>
-        {translate('Description.RestoredVersionNumber', {
-          versionNumber: currentVersion.toString(),
-        }).toUpperCase()}
-      </Typography>
-    ) : (
-      // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-      // responsible for triaging issue.
-      // eslint-disable-next-line react/jsx-no-useless-fragment -- intentional empty fragment to render nothing in this branch
-      <React.Fragment />
-    );
-  }
 
   const smallScreen = (
     <TableRow data-testid={`version-history-${version.assetVersionNumber}`}>

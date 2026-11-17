@@ -188,7 +188,11 @@ const DeveloperItemVersionHistoryContainer: FunctionComponent = () => {
             </TableHead>
             <TableBody>
               {currentVersionHistory?.map((version) => (
-                <VersionHistoryRow key={version.assetVersionNumber} version={version} />
+                <VersionHistoryRow
+                  key={version.assetVersionNumber}
+                  version={version}
+                  currentVersion={count}
+                />
               ))}
             </TableBody>
             <TableFooter>

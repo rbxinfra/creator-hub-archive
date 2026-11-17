@@ -1,21 +1,28 @@
-import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useState, useContext } from 'react';
-import type {
-  RobloxWebWebAPIModelsApiPageResponseRobloxApiDevelopAssetVersion,
-  V1AssetsAssetIdPublishedVersionsGetLimitEnum,
-} from '@rbx/client-develop/v1';
+import { useRouter } from 'next/router';
+import type { RobloxWebWebAPIModelsApiPageResponseRobloxApiDevelopAssetVersion } from '@rbx/client-develop/v1';
+import { V1AssetsAssetIdSavedVersionsGetLimitEnum } from '@rbx/client-develop/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import developClient from '@modules/clients/develop';
 import packagesClient from '@modules/clients/packagesApi';
 import { Asset } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import VersionHistoryContext from '../hooks/VersionHistoryContext';
+import versionHistoryContext from '../hooks/VersionHistoryContext';
 
 type VersionHistoryResponse = RobloxWebWebAPIModelsApiPageResponseRobloxApiDevelopAssetVersion;
 type PagingParameters = {
   currentLimit: number;
   currentCursor?: string;
 };
+
+const savedVersionsLimits: readonly number[] = Object.values(
+  V1AssetsAssetIdSavedVersionsGetLimitEnum,
+);
+const isSavedVersionsLimit = (
+  limit: number | undefined,
+): limit is V1AssetsAssetIdSavedVersionsGetLimitEnum =>
+  limit !== undefined && savedVersionsLimits.includes(limit);
+
 const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) => {
   const [currentPage, setCurrentPage] = useState(0);
   const [versionHistoryResponse, setVersionHistoryResponse] =
@@ -26,7 +33,7 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
   const [isLoadingCurrentVersionHistory, setIsLoadingCurrentVersionHistory] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const [versionHistoryCount, setVersionHistoryCount] = useState(0);
-  // The /publish-versions endpoint always has previousPageCursors set to undefined.
+  // The /saved-versions endpoint doesn't support backward paging.
   // Have to track the cursors ourselves in order for pagination to work.
   const [previousPageCursors, setPreviousPageCursors] = useState<string[]>([]);
   const [pagingParameters, setPagingParameters] = useState<PagingParameters>({
@@ -41,14 +48,14 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
     if (isRouterReady) {
       const { id } = routerQuery;
       if (id) {
-        const parsedId = parseInt(id as string, 10);
+        const parsedId = parseInt(String(id), 10);
         return parsedId > 0 ? parsedId : null;
       }
     }
     return null;
   }, [isRouterReady, routerQuery]);
 
-  const { data: currentVersionHistory, nextPageCursor } = versionHistoryResponse || {};
+  const { data: currentVersionHistory, nextPageCursor } = versionHistoryResponse ?? {};
   const previousPageCursor: string | undefined =
     previousPageCursors[previousPageCursors.length - 1];
   const pageCount = versionHistoryCount === 0 ? 0 : Math.floor(currentLimit / versionHistoryCount);
@@ -59,10 +66,10 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
       if (currentAssetId) {
         setIsLoadingCurrentVersionHistory(true);
         try {
-          const response = await developClient.getAssetPublishedVersions(
+          const response = await developClient.getAssetSavedVersions(
             currentAssetId,
             undefined,
-            limit as V1AssetsAssetIdPublishedVersionsGetLimitEnum,
+            isSavedVersionsLimit(limit) ? limit : undefined,
             cursor,
           );
 
@@ -70,10 +77,10 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
             const descriptions: { [key: number]: string | null } = {};
             if (response.data) {
               const idsAndVersionsArr = [];
-              for (let i = 0; i < response.data.length; i += 1) {
+              for (const version of response.data) {
                 idsAndVersionsArr.push({
                   assetId: currentAssetId,
-                  assetVersionNumber: response.data[i].assetVersionNumber,
+                  assetVersionNumber: version.assetVersionNumber,
                 });
               }
               const descriptionsResponse = await packagesClient.getPackageVersionNote({
@@ -83,8 +90,7 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
                 setVersionDescriptions({});
                 return;
               }
-              for (let i = 0; i < descriptionsResponse.data.length; i += 1) {
-                const item = descriptionsResponse.data[i];
+              for (const item of descriptionsResponse.data) {
                 if (
                   item?.assetVersionNumber &&
                   item?.versionDescription?.trim() !== '' &&
@@ -101,7 +107,7 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
           setVersionHistoryResponse(response);
           if (cursor === undefined && response.data) {
             setVersionHistoryCount(
-              Math.max(...response.data.map((version) => version.assetVersionNumber || 0)),
+              Math.max(...response.data.map((version) => version.assetVersionNumber ?? 0)),
             );
           }
         } catch {
@@ -187,7 +193,8 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
   }, [fetchVersionHistory, pagingParameters]);
 
   useEffect(() => {
-    refreshCurrentVersionHistory();
+    // oxlint-disable-next-line react/set-state-in-effect -- loading state is set when the version history request starts
+    void refreshCurrentVersionHistory();
   }, [refreshCurrentVersionHistory]);
   const VersionHistoryValue = useMemo(() => {
     return {
@@ -224,14 +231,14 @@ const VersionHistoryProviderComponent = ({ children }: React.PropsWithChildren) 
   ]);
 
   return (
-    <VersionHistoryContext.Provider value={VersionHistoryValue}>
+    <versionHistoryContext.Provider value={VersionHistoryValue}>
       {children}
-    </VersionHistoryContext.Provider>
+    </versionHistoryContext.Provider>
   );
 };
 
 export function useVersionHistory() {
-  return useContext(VersionHistoryContext);
+  return useContext(versionHistoryContext);
 }
 
 export const VersionHistoryProvider = withTranslation(VersionHistoryProviderComponent, [
