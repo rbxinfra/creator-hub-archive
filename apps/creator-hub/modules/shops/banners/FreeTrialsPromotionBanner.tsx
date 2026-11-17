@@ -7,6 +7,7 @@ import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLo
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard, docs } from '@modules/miscellaneous/urls/creatorHub';
 import PromotionBanner from '@modules/monetization-shared/promotion-banner/PromotionBanner';
+import { useShopFreeTrialsNewBadge } from '../hooks/useShopFreeTrialsNewBadge';
 import { useFreeTrialsPromotionBanner } from './useFreeTrialsPromotionBanner';
 
 // Temporary for now until we finalize
@@ -24,8 +25,10 @@ function FreeTrialsPromotionBanner({
   const { translateWithNamespace } = useTranslation();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { isOpen, close } = useFreeTrialsPromotionBanner(universeId);
+  const { dismiss: dismissFreeTrialsNewBadge } = useShopFreeTrialsNewBadge(universeId);
 
   const handleTurnOnFreeTrials = useCallback(() => {
+    dismissFreeTrialsNewBadge();
     unifiedLogger.logClickEvent({
       eventName: 'analytics/banner/FreeTrialsPromotionBannerClick',
       parameters: {
@@ -33,7 +36,7 @@ function FreeTrialsPromotionBanner({
         action: 'primary',
       },
     });
-  }, [unifiedLogger, universeId]);
+  }, [dismissFreeTrialsNewBadge, unifiedLogger, universeId]);
 
   const handleLearnMore = useCallback(() => {
     unifiedLogger.logClickEvent({

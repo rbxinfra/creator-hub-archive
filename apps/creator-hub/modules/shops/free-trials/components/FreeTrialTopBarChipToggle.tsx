@@ -3,12 +3,14 @@ import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { FREE_TRIAL_TOP_BAR_CHIP_NOTIFICATION_NAME } from '../../constants';
 import { usePersonalizedShop } from '../../hooks/usePersonalizedShop';
+import { useShopFreeTrialsNewBadge } from '../../hooks/useShopFreeTrialsNewBadge';
 import { useUpdateNotificationSettings } from '../../queries/useUpdateNotificationSettings';
 import { openFreeTrialButtonDetailsDialog } from '../dialogs/FreeTrialButtonDetailsDialog';
 
 export default function FreeTrialTopBarChipToggle({ universeId }: { universeId: number }) {
   const { data: shop } = usePersonalizedShop(universeId);
   const { mutate } = useUpdateNotificationSettings(universeId);
+  const { dismiss: dismissFreeTrialsNewBadge } = useShopFreeTrialsNewBadge(universeId);
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
 
   if (!shop) {
@@ -48,14 +50,15 @@ export default function FreeTrialTopBarChipToggle({ universeId }: { universeId: 
         size='Medium'
         placement='End'
         isChecked={topBarChipSetting.isEnabled}
-        onCheckedChange={(isChecked) =>
+        onCheckedChange={(isChecked) => {
+          dismissFreeTrialsNewBadge();
           mutate({
             shopId: shop.shopId,
             notificationSettings: [
               { name: FREE_TRIAL_TOP_BAR_CHIP_NOTIFICATION_NAME, isEnabled: isChecked },
             ],
-          })
-        }
+          });
+        }}
       />
     </div>
   );
