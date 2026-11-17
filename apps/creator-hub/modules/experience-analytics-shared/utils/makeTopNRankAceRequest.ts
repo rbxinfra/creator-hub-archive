@@ -109,7 +109,10 @@ const OTHER_OUTPUT_NODE_ID = 'output_other';
  * honor it.
  */
 type LegacyTopNOnlyFeatures = {
-  fillsMissingDatapoints: boolean | undefined;
+  // DEPRECATED(DSA-6561): each key keeps a request on the legacy FE TopN path.
+  // Remove a key once ACE covers it, and delete the legacy path when none remain.
+  hasQueryLimit: boolean;
+  hasLabelOrderedBreakdown: boolean;
   hasMetricFanoutBreakdown: boolean;
   hasMetricFanoutFilters: boolean;
   hasOtherSeriesFilters: boolean;
@@ -128,7 +131,7 @@ type RankDagRequestSpec = Pick<
 >;
 
 type MakeTopNRankAceRequestParams = {
-  clients: ACERequestClients;
+  clients: RankACERequestClients;
   request: RankDagRequestSpec;
   metric: TRAQIV2APIMetric;
   /** Non-TopN breakdown dimensions already resolved to API dimensions. */
@@ -137,8 +140,21 @@ type MakeTopNRankAceRequestParams = {
   topNBreakdownConfigs: readonly TUIPseudoDimensionTopNBreakdownConfig[];
   fetchTotalSeries?: boolean;
   comparison?: ComparisonRangeSpec;
+  /**
+   * Rank over the full primary timeSpec instead of the config's trailing window,
+   * matching legacy discovery for gap-filled charts. With a comparison, a primary
+   * span that isn't a positive whole number of days returns null (legacy path),
+   * since ACE's day-count rank window can't represent it exactly.
+   */
+  useFullPrimaryRankWindow?: boolean;
   legacyOnlyFeatures: LegacyTopNOnlyFeatures;
 };
+
+type RankACERequestClients = ACERequestClients & { onPartialFailure?: () => void };
+
+// A total is optional enrichment. Preserve healthy required outputs when only
+// its query/output nodes fail, matching the legacy best-effort total request.
+const OPTIONAL_TOTAL_NODE_IDS = [RankQueryNodeId.Total, TOTAL_OUTPUT_NODE_ID];
 
 // Maps field by field rather than spreading: the RAQI filter and the gateway's
 // generated filter are independently generated types, and a spread would
@@ -177,7 +193,8 @@ const buildRankSelectionBreakdownSpecs = (
 ): RankBreakdownSpec[] =>
   buildRankBreakdownSpecs(apiBreakdown, topNConfigs).map((spec) =>
     spec.dimensionBreakdown.rank
-      ? { ...spec, dimensionBreakdown: { ...spec.dimensionBreakdown, excludeOtherSeries: true } }
+      ? // oxlint-disable-next-line typescript/no-deprecated -- omission still includes Other for ranked breakdowns during the ACE migration
+        { ...spec, dimensionBreakdown: { ...spec.dimensionBreakdown, excludeOtherSeries: true } }
       : spec,
   );
 
@@ -216,6 +233,11 @@ const getPrimaryWindowOrderTimeRangeDays = (timeSpec: RankDagRequestSpec['timeSp
     (timeSpec.endTime.getTime() - timeSpec.startTime.getTime()) / DAY_MS,
   );
   return Math.max(1, durationDays);
+};
+
+const isWholeDayPrimaryWindow = (timeSpec: RankDagRequestSpec['timeSpec']): boolean => {
+  const durationMs = timeSpec.endTime.getTime() - timeSpec.startTime.getTime();
+  return durationMs > 0 && durationMs % DAY_MS === 0;
 };
 
 /**
@@ -466,7 +488,7 @@ const executeStandardRankAceRequest = async ({
   fetchTotalSeries,
   comparison,
 }: {
-  clients: ACERequestClients;
+  clients: RankACERequestClients;
   request: RankDagRequestSpec;
   metric: TRAQIV2APIMetric;
   apiBreakdown: readonly RAQIV2Dimension[];
@@ -474,6 +496,10 @@ const executeStandardRankAceRequest = async ({
   fetchTotalSeries?: boolean;
   comparison?: ComparisonRangeSpec;
 }): Promise<RAQIV2QueryResponses> => {
+  const optionalTotalOptions = {
+    optionalNodeIds: OPTIONAL_TOTAL_NODE_IDS,
+    onOptionalNodeFailure: clients.onPartialFailure,
+  };
   if (comparison === undefined) {
     return makeACERequest(
       clients,
@@ -486,6 +512,7 @@ const executeStandardRankAceRequest = async ({
       }),
       {
         executionErrorSource: 'rank',
+        ...optionalTotalOptions,
       },
     );
   }
@@ -518,6 +545,7 @@ const executeStandardRankAceRequest = async ({
       adaptResult: adaptStandardRankDagResponseToRAQIV2Result(
         getOtherRemainderDimensions(topNConfigs),
       ),
+      ...optionalTotalOptions,
     },
   );
 
@@ -561,14 +589,24 @@ const makeTopNRankAceRequest = async ({
   topNBreakdownConfigs,
   fetchTotalSeries,
   comparison,
+  useFullPrimaryRankWindow,
   legacyOnlyFeatures,
 }: MakeTopNRankAceRequestParams): Promise<RAQIV2QueryResponses | null> => {
   const aceTopNConfigs = topNBreakdownConfigs.map((config) =>
-    topNPseudoDimensionToAceConfigForRequest(config, request.timeSpec, comparison),
+    topNPseudoDimensionToAceConfigForRequest(
+      useFullPrimaryRankWindow ? { ...config, limitTimeRange: 'query' } : config,
+      request.timeSpec,
+      comparison,
+    ),
   );
   const canUseAceRankBreakdownSpec =
     aceTopNConfigs.length > 0 &&
-    (comparison === undefined || canUsePrimaryWindowRankComparison(aceTopNConfigs)) &&
+    (comparison === undefined ||
+      (canUsePrimaryWindowRankComparison(aceTopNConfigs) &&
+        // DEPRECATED(DSA-6561): the day-count rank window cannot preserve a
+        // shorter or fractional-day full primary span inside a combined
+        // comparison query, so those requests keep exact legacy selection.
+        (!useFullPrimaryRankWindow || isWholeDayPrimaryWindow(request.timeSpec)))) &&
     !Object.values(legacyOnlyFeatures).some(Boolean);
 
   if (!canUseAceRankBreakdownSpec) {

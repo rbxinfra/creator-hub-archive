@@ -4,11 +4,13 @@ import {
   RAQIQueryError,
   type PollableOperation,
 } from '@rbx/analytics-query-gateway-helpers';
+import { NodeType as AceNodeType } from '@rbx/client-analytics-query-gateway/v1';
 import type {
   AnalyticsQueryGatewayClientWrapper,
   AnalyticsQueryGatewayExecuteDagRequest,
   AnalyticsQueryGatewayExecuteDagResult,
 } from '@modules/clients/analytics/analyticsQueryGateway';
+import reportAnalyticsRequestError from '../hooks/reportAnalyticsRequestError';
 import AceDagExecutionError, { type AceDagExecutionErrorSource } from './AceDagExecutionError';
 import type { RAQIV2QueryResponses } from './combineRAQIV2QueryResponses';
 import adaptExecuteDagResponseToRAQIV2Result from './computedMetrics/adaptExecuteDagResponseToRAQIV2Result';
@@ -38,6 +40,14 @@ export type MakeACERequestOptions = {
   executionErrorSource?: AceDagExecutionErrorSource;
   /** Projects a successful DAG response into the RAQI-shaped response. */
   adaptResult?: DagResultAdapter<RAQIV2QueryResponses>;
+  /**
+   * Query/output node ids whose failure drops their output instead of failing
+   * the request, as long as every other output node produced values. The
+   * dropped error is still reported to Sentry as an optional-node failure.
+   */
+  optionalNodeIds?: readonly string[];
+  /** Called when optional nodes fail and the request continues without them. */
+  onOptionalNodeFailure?: () => void;
 };
 
 const toPollingOperation = (
@@ -57,6 +67,44 @@ const toPollingOperation = (
   return {
     ...response,
     done,
+  };
+};
+
+/**
+ * Returns the response without its optional outputs when only optional nodes
+ * failed and every required output node produced values, otherwise `null`.
+ * Required outputs are the DAG's output nodes outside `optionalNodeIds`.
+ */
+const dropFailedOptionalNodes = (
+  dagRequest: AnalyticsQueryGatewayExecuteDagRequest,
+  response: AnalyticsQueryGatewayExecuteDagResult,
+  optionalNodeIds: ReadonlySet<string>,
+): AnalyticsQueryGatewayExecuteDagResult | null => {
+  const errors = response.result?.errors;
+  const outputs = response.result?.outputs;
+  const requiredOutputIds = (dagRequest.graph?.nodes ?? [])
+    .filter((node) => node.type === AceNodeType.Output)
+    .map((node) => node.id)
+    .filter((id): id is string => id != null && !optionalNodeIds.has(id));
+  if (
+    !errors?.length ||
+    requiredOutputIds.length === 0 ||
+    !errors.every((error) => error.nodeId != null && optionalNodeIds.has(error.nodeId)) ||
+    !requiredOutputIds.every((id) =>
+      outputs?.some((output) => output.nodeId === id && output.timeSeries?.values != null),
+    )
+  ) {
+    return null;
+  }
+  return {
+    ...response,
+    result: {
+      ...response.result,
+      errors: [],
+      outputs: outputs?.filter(
+        (output) => output.nodeId == null || !optionalNodeIds.has(output.nodeId),
+      ),
+    },
   };
 };
 
@@ -89,10 +137,30 @@ const makeACERequest = async (
   {
     executionErrorSource = 'generic',
     adaptResult = adaptExecuteDagResponseToRAQIV2Result,
+    optionalNodeIds = [],
+    onOptionalNodeFailure,
   }: MakeACERequestOptions = {},
 ): Promise<RAQIV2QueryResponses> => {
+  const optionalNodeIdSet = new Set(optionalNodeIds);
   try {
     return await executeDagRequest(clients, dagRequest, (response) => {
+      const optionalNodeResponse =
+        optionalNodeIdSet.size > 0
+          ? dropFailedOptionalNodes(dagRequest, response, optionalNodeIdSet)
+          : null;
+      if (optionalNodeResponse) {
+        // Keep the healthy required outputs, but still report the dropped
+        // error so optional-node failures stay visible (and separable) in Sentry.
+        const optionalNodeError = getAceDagExecutionError(response);
+        if (optionalNodeError) {
+          reportAnalyticsRequestError(
+            new AceDagExecutionError(optionalNodeError, executionErrorSource),
+            { isOptionalNodeFailure: true },
+          );
+        }
+        onOptionalNodeFailure?.();
+        return adaptResult(optionalNodeResponse);
+      }
       // Surface DAG execution failures as a typed ACE error before the
       // happy-path adapter runs. Pre-DSA-5741 this surface synthesized a
       // string error in `toPollingOperation`, which `poll()` raised as

@@ -7,7 +7,18 @@ import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
 import { RAQIV2ValidationError } from '../utils/validateRAQIV2Request';
 import { isAnalyticsFetchError } from './analyticsQueryPolicy';
 
-const reportAnalyticsRequestError = (error: unknown): void => {
+type ReportAnalyticsRequestErrorOptions = {
+  /**
+   * The error came from an optional ACE DAG node that the request dropped
+   * while still returning its required outputs (a partial failure).
+   */
+  isOptionalNodeFailure?: boolean;
+};
+
+const reportAnalyticsRequestError = (
+  error: unknown,
+  { isOptionalNodeFailure = false }: ReportAnalyticsRequestErrorOptions = {},
+): void => {
   if (isAnalyticsAbortError(error)) {
     return;
   }
@@ -65,7 +76,8 @@ const reportAnalyticsRequestError = (error: unknown): void => {
     // ACE-specific copy; Sentry gets structured fields for triage. Tags
     // stay bounded-cardinality (safe to aggregate); identifiers go on
     // `extra`. `errorType` and `aceLimitKind` are bounded fields that
-    // keep the ACE failure kinds distinguishable in Sentry.
+    // keep the ACE failure kinds distinguishable in Sentry, and
+    // `aceFailureScope` separates dropped optional nodes from failed requests.
     captureException(error, {
       tags: {
         module: 'analytics',
@@ -73,6 +85,7 @@ const reportAnalyticsRequestError = (error: unknown): void => {
         aceErrorCode: error.code ?? 'none',
         aceErrorSeverity: error.severity ?? 'none',
         aceLimitKind: error.context?.complexity?.kind ?? 'none',
+        aceFailureScope: isOptionalNodeFailure ? 'optional-node' : 'request',
       },
       extra: {
         operationId: error.operationId,

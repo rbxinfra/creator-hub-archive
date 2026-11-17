@@ -788,6 +788,8 @@ const combineResponesFromFanoutBreakdown = (
   );
 };
 
+// DEPRECATED(DSA-6561): legacy FE TopN path; delete once ACE covers every
+// `LegacyTopNOnlyFeatures` trigger in `makeTopNRankAceRequest`.
 const combineResponseFromTopNBreakdown = (
   mainResponse: RAQIV2QueryResultWithComparison,
   otherResponse: RAQIV2QueryResultWithComparison,
@@ -1046,18 +1048,18 @@ const fillMissingDataPoints = (
   }
 };
 
+type FillComparisonSpec = {
+  granularity: RAQIV2MetricGranularity;
+  relativeOffset?: TComparisonOffset;
+  customStartDate?: Date;
+};
+
 const fillMissingDataPointsForResponse = (
   snappedRequestBase: RAQIV2CombinedUIQueryRequestWithoutMetric,
   metricMetadata: RAQIV2MetricMetadataResult | null,
   mainResponse: RAQIV2QueryResultWithComparison,
   totalResponse: RAQIV2QueryResultWithComparison | undefined | null,
-  fetchComparison:
-    | {
-        granularity: RAQIV2MetricGranularity;
-        relativeOffset?: TComparisonOffset;
-        customStartDate?: Date;
-      }
-    | undefined,
+  fetchComparison: FillComparisonSpec | undefined,
   granularity: RAQIV2MetricGranularity,
   allAPIMetrics: TRAQIV2APIMetric[],
 ): RAQIV2QueryResponses => {
@@ -1124,6 +1126,29 @@ const fillMissingDataPointsForResponse = (
   };
 };
 
+// Fills an ACE DAG response, which arrives already split into main, comparison,
+// and total series rather than as per-request results.
+const fillMissingDataPointsForQueryResponses = (
+  snappedRequestBase: RAQIV2CombinedUIQueryRequestWithoutMetric,
+  metricMetadata: RAQIV2MetricMetadataResult | null,
+  responses: RAQIV2QueryResponses,
+  fetchComparison: FillComparisonSpec | undefined,
+  granularity: RAQIV2MetricGranularity,
+  allAPIMetrics: TRAQIV2APIMetric[],
+): RAQIV2QueryResponses =>
+  fillMissingDataPointsForResponse(
+    snappedRequestBase,
+    metricMetadata,
+    { result: responses.response, comparisonResult: responses.comparisonResponse },
+    {
+      result: responses.totalSeriesResponse ?? null,
+      comparisonResult: responses.totalSeriesComparisonResponse,
+    },
+    fetchComparison,
+    granularity,
+    allAPIMetrics,
+  );
+
 const makeMainAndTotalRequestsForMetricFanout = async (
   snappedRequestBase: RAQIV2CombinedUIQueryRequestWithoutMetric,
   apiMetrics: ApiMetricWithBreakdown[],
@@ -1150,6 +1175,8 @@ const makeMainAndTotalRequestsForMetricFanout = async (
   return { mainResponse, totalResponse };
 };
 
+// DEPRECATED(DSA-6561): legacy FE TopN path; delete once ACE covers every
+// `LegacyTopNOnlyFeatures` trigger in `makeTopNRankAceRequest`.
 const processUngroupedOtherResultWithComparison = (
   otherResponse: RAQIV2QueryResultWithComparison | null,
   otherTopNApiFilters: RAQIV2APIQueryFilter[],
@@ -1169,6 +1196,8 @@ const processUngroupedOtherResultWithComparison = (
   };
 };
 
+// DEPRECATED(DSA-6561): legacy FE TopN path; delete once ACE covers every
+// `LegacyTopNOnlyFeatures` trigger in `makeTopNRankAceRequest`.
 const makeMainRequestAndOtherRequest = async (
   snappedRequestBase: RAQIV2CombinedUIQueryRequestWithoutMetric,
   apiMetric: TRAQIV2APIMetric,
@@ -1412,6 +1441,8 @@ const getBreakdownValueFilterForDimension = (
   return filter;
 };
 
+// DEPRECATED(DSA-6561): legacy FE TopN path; delete once ACE covers every
+// `LegacyTopNOnlyFeatures` trigger in `makeTopNRankAceRequest`.
 const processTopNBreakdowns = async (
   topNPseudoBreakdown: TopNPseudoBreakdownDimensionInfo[],
   clients: CombinedAPIClientWrapper,
@@ -2011,8 +2042,14 @@ const makeRAQIV2Request = async (
         topNBreakdownConfigs: topNPseudoBreakdown.map(({ config }) => config),
         fetchTotalSeries: resolvedOptions.fetchTotalSeries,
         comparison: fetchComparison,
+        // Legacy discovery uses the full primary timeSpec, even when the
+        // display config supplies a shorter trailing window.
+        useFullPrimaryRankWindow: shouldFillMissingDatapoints,
         legacyOnlyFeatures: {
-          fillsMissingDatapoints: shouldFillMissingDatapoints,
+          hasQueryLimit: limit != null,
+          hasLabelOrderedBreakdown: topNPseudoBreakdown.some(
+            ({ config }) => !config.orderConfig?.metric,
+          ),
           hasMetricFanoutBreakdown: metricFanoutPseudoBreakdown.length > 0,
           hasMetricFanoutFilters: metricFanoutPseudoFilters.length > 0,
           hasOtherSeriesFilters: otherSeriesFilters.length > 0,
@@ -2020,6 +2057,16 @@ const makeRAQIV2Request = async (
         },
       });
       if (aceRankResponse !== null) {
+        if (shouldFillMissingDatapoints) {
+          return fillMissingDataPointsForQueryResponses(
+            snappedRequestBase,
+            await metricMetadataPromise,
+            aceRankResponse,
+            fetchComparison,
+            granularity,
+            allAPIMetrics,
+          );
+        }
         return aceRankResponse;
       }
 
@@ -2082,14 +2129,10 @@ const makeRAQIV2Request = async (
         ]);
 
         if (shouldFillMissingDatapoints) {
-          return fillMissingDataPointsForResponse(
+          return fillMissingDataPointsForQueryResponses(
             snappedRequestBase,
             metricMetadata,
-            {
-              result: aceResponse.response,
-              comparisonResult: aceResponse.comparisonResponse,
-            },
-            undefined,
+            aceResponse,
             fetchComparison,
             granularity,
             allAPIMetrics,
