@@ -65,6 +65,11 @@ export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
           label: typeLabel(VirtualTransactionType.GroupPayout),
         },
         {
+          field: 'virtualTransactionTypes',
+          value: VirtualTransactionType.CreatorRewards,
+          label: typeLabel(VirtualTransactionType.CreatorRewards),
+        },
+        {
           field: 'flag',
           value: 'virtualRefunds',
           label: tPendingTranslation(

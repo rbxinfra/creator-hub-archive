@@ -23,8 +23,6 @@ export type DevelopmentItemsSheetFilters = {
 };
 
 export type DevelopmentItemsFilterSheetProps = {
-  /** When set and above zero, the trigger is emphasized and shows the count. */
-  activeFilterCount?: number;
   applyLabel: string;
   archiveFilter?: {
     activeLabel: string;
@@ -34,6 +32,8 @@ export type DevelopmentItemsFilterSheetProps = {
   closeLabel: string;
   defaultFilters: DevelopmentItemsSheetFilters;
   filters: DevelopmentItemsSheetFilters;
+  /** Emphasizes the trigger. */
+  hasActiveFilters?: boolean;
   /** Defaults to the legacy archived view, which lists one archivable asset type at a time. */
   isArchivedViewAvailable?: (assetTypes: readonly CreatorInventoryAssetType[]) => boolean;
   onFiltersChange: (filters: DevelopmentItemsSheetFilters) => void;
@@ -47,12 +47,12 @@ export type DevelopmentItemsFilterSheetProps = {
 };
 
 const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheetProps> = ({
-  activeFilterCount = 0,
   applyLabel,
   archiveFilter,
   closeLabel,
   defaultFilters,
   filters,
+  hasActiveFilters = false,
   isArchivedViewAvailable = isLegacyArchivedViewAvailable,
   onFiltersChange,
   onOpen,
@@ -73,27 +73,17 @@ const DevelopmentItemsFilterSheet: FunctionComponent<DevelopmentItemsFilterSheet
     },
     [onOpen],
   );
-  const hasActiveFilters = activeFilterCount > 0;
-  const activeFilterCountLabel = `(${activeFilterCount})`;
-
   return (
     <FilterSheetRoot onOpenChange={handleOpenChange}>
       <SheetTrigger>
         <Button
           as='button'
-          aria-label={hasActiveFilters ? `${triggerLabel} ${activeFilterCountLabel}` : triggerLabel}
+          aria-label={triggerLabel}
           icon='icon-regular-three-bars-horizontal-narrowing'
           size='Medium'
           variant={hasActiveFilters ? 'SoftEmphasis' : 'Standard'}>
-          {hasActiveFilters ? (
-            <>
-              {/* Narrow toolbars hide this label and keep the icon and count. */}
-              <span data-filter-trigger-label>{triggerLabel} </span>
-              <span>{activeFilterCountLabel}</span>
-            </>
-          ) : (
-            triggerLabel
-          )}
+          {/* Narrow toolbars hide this label and keep the icon. */}
+          <span data-filter-trigger-label>{triggerLabel}</span>
         </Button>
       </SheetTrigger>
       <FilterSheet

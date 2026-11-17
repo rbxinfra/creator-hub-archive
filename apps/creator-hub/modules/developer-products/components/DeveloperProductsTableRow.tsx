@@ -1,0 +1,257 @@
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import NextLink from 'next/link';
+import {
+  clsx,
+  Icon,
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSection,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  StatusBadge,
+} from '@rbx/foundation-ui';
+import { Locale, useLocalization, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
+import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
+import { Avatar, TableCell, TableRow } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
+import { Tooltip } from '@modules/monetization-shared/tooltip';
+import { useIsHovered } from '@modules/monetization-shared/useIsHovered';
+import type { DeveloperProductConfig } from '../types';
+import { openDeveloperProductArchiveDialog } from './DeveloperProductArchiveDialog';
+import { DeveloperProductsTableRowCheckbox } from './DeveloperProductsTableCheckbox';
+
+type Props = DeveloperProductConfig & {
+  universeId: number;
+  /** `undefined` = archive feature off; `false` = current view; `true` = archived view. */
+  showArchived?: boolean;
+};
+
+const getConfigureDeveloperProductLink = dashboard.getConfigureDeveloperProductUrl;
+
+function ProductIdCell({
+  productId,
+  cellRef,
+}: {
+  productId: number;
+  cellRef: React.RefObject<HTMLTableCellElement | null>;
+}) {
+  const { translate } = useTranslation();
+
+  const copyButtonRef = useRef<HTMLButtonElement>(null);
+  const isCopyButtonHovered = useIsHovered(copyButtonRef);
+  const isProductIdHovered = useIsHovered(cellRef);
+  const [isProductIdCopied, setIsProductIdCopied] = useState(false);
+
+  const handleCopyProductId = useCallback(() => {
+    void navigator.clipboard.writeText(productId.toString());
+    setIsProductIdCopied(true);
+  }, [productId]);
+
+  useEffect(() => {
+    if (!isProductIdHovered) {
+      // oxlint-disable-next-line react/set-state-in-effect -- resetting copy state on hover-out; setState is intentional here
+      setIsProductIdCopied(false);
+    }
+  }, [isProductIdHovered]);
+
+  return (
+    <div className='flex items-center justify-start gap-xsmall'>
+      <span className='content-default'>{productId}</span>
+      <Tooltip
+        title={isProductIdCopied ? translate('Message.Copied') : translate('Action.CopyProductID')}
+        open={isCopyButtonHovered}>
+        <IconButton
+          ref={copyButtonRef}
+          as='button'
+          icon='icon-regular-two-stacked-squares'
+          size='Small'
+          variant='Utility'
+          className={clsx(
+            `transition-all duration-100 ease-[ease-in]`,
+            isProductIdHovered ? 'visible opacity-[1]' : 'invisible opacity-[0]',
+          )}
+          onClick={handleCopyProductId}
+          ariaLabel={translate('Action.CopyProductID')}
+        />
+      </Tooltip>
+    </div>
+  );
+}
+
+function ArchiveMenuItem({
+  universeId,
+  productId,
+  showArchived,
+  onActionSelected,
+}: {
+  universeId: number;
+  productId: number;
+  showArchived: boolean;
+  onActionSelected: () => void;
+}) {
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperProducts);
+
+  const handleSelect = useCallback(() => {
+    openDeveloperProductArchiveDialog({
+      universeId,
+      itemId: productId,
+      isArchived: showArchived,
+    });
+    onActionSelected();
+  }, [universeId, productId, showArchived, onActionSelected]);
+
+  return showArchived ? (
+    <MenuItem value='unarchive' title={translate('Action.Unarchive')} onSelect={handleSelect} />
+  ) : (
+    <MenuItem value='archive' title={translate('Action.Archive')} onSelect={handleSelect} />
+  );
+}
+
+function MoreItemOptionsMenu({
+  configureUrl,
+  universeId,
+  showArchived,
+  ...product
+}: Props & { configureUrl: string }) {
+  const { translate } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleCopyProductId = useCallback(() => {
+    void navigator.clipboard.writeText(product.productId.toString());
+    setIsOpen(false);
+  }, [product.productId]);
+
+  const handleCloseMenu = useCallback(() => setIsOpen(false), []);
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <IconButton
+          as='button'
+          icon='icon-filled-three-dots-vertical'
+          size='Small'
+          variant='Utility'
+          isCircular
+          ariaLabel={translate('Action.MoreOptions')}
+        />
+      </PopoverTrigger>
+      <PopoverContent side='bottom' align='end' ariaLabel={translate('Action.MoreOptions')}>
+        <Menu size='Medium'>
+          <MenuSection>
+            <MenuItem asChild value='settings' title={translate('Action.EditSettings')}>
+              <NextLink href={configureUrl} target='_blank' className='no-underline' />
+            </MenuItem>
+            <MenuItem
+              value='copy-product-id'
+              title={translate('Action.CopyProductID')}
+              onSelect={handleCopyProductId}
+            />
+            {showArchived !== undefined && (
+              <ArchiveMenuItem
+                universeId={universeId}
+                productId={product.productId}
+                showArchived={showArchived}
+                onActionSelected={handleCloseMenu}
+              />
+            )}
+          </MenuSection>
+        </Menu>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function DeveloperProductsTableRow({ universeId, showArchived, ...product }: Props) {
+  const { translate } = useTranslation();
+  const { locale } = useLocalization();
+
+  const productIdCellRef = useRef<HTMLTableCellElement>(null);
+
+  const configureDeveloperProductLink = getConfigureDeveloperProductLink(
+    universeId,
+    product.productId,
+  );
+
+  return (
+    <TableRow hover>
+      <TableCell padding='checkbox' align='center' className='padding-xlarge'>
+        <DeveloperProductsTableRowCheckbox
+          aria-label={translate('Action.SelectProduct', { productName: product.name })}
+          {...product}
+        />
+      </TableCell>
+
+      <TableCell className='max-width-0'>
+        <NextLink
+          href={configureDeveloperProductLink}
+          className='flex items-center min-width-0 gap-small content-inherit no-underline hover:underline'>
+          <Avatar variant='rounded' className='radius-circle' alt={product.name}>
+            <Thumbnail2d
+              targetId={product.iconImageAssetId}
+              type={ThumbnailTypes.assetThumbnail}
+              returnPolicy={ReturnPolicy.PlaceHolder}
+              alt=''
+            />
+          </Avatar>
+          <span className='text-body-medium text-no-wrap text-truncate-end'>{product.name}</span>
+        </NextLink>
+      </TableCell>
+
+      <TableCell ref={productIdCellRef}>
+        <ProductIdCell productId={product.productId} cellRef={productIdCellRef} />
+      </TableCell>
+
+      {!showArchived && (
+        <TableCell>
+          {product.isForSale ? (
+            <span className='flex items-center justify-start gap-xsmall'>
+              <Icon name='icon-filled-robux' size='Small' aria-label='Robux' />
+              <span>{product.defaultPriceInRobux}</span>
+            </span>
+          ) : (
+            <span className='content-muted'>{translate('Label.Offsale')}</span>
+          )}
+        </TableCell>
+      )}
+
+      {!showArchived && (
+        <TableCell>
+          {/* For now, assume immutability will disallow other features */}
+          {product.isForSale && !product.isImmutable && (
+            <StatusBadge
+              label={
+                product.isManagedPricingEnabled
+                  ? translate('Label.Enabled')
+                  : translate('Label.Disabled')
+              }
+              variant={product.isManagedPricingEnabled ? 'Standard' : 'Warning'}
+            />
+          )}
+        </TableCell>
+      )}
+
+      {showArchived && (
+        <TableCell>
+          <span className='content-default'>
+            {formatDate(product.updatedTimestamp, locale ?? Locale.English)}
+          </span>
+        </TableCell>
+      )}
+
+      <TableCell padding='checkbox' align='center'>
+        <MoreItemOptionsMenu
+          configureUrl={configureDeveloperProductLink}
+          universeId={universeId}
+          showArchived={showArchived}
+          {...product}
+        />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+export default memo(DeveloperProductsTableRow);

@@ -1,0 +1,52 @@
+import type { DeveloperProductConfigV2 } from '@rbx/client-developer-products-api/v1';
+import type { DeveloperProductConfig } from '../types';
+
+function isSelectableForRegionalPricing(product: DeveloperProductConfigV2): boolean {
+  return (
+    product.isForSale &&
+    product.priceInformation?.defaultPriceInRobux !== null &&
+    !product.priceInformation?.enabledFeatures?.includes('PriceOptimization') &&
+    !product.isImmutable
+  );
+}
+
+function isSelectableForManagedPricing(product: DeveloperProductConfigV2): boolean {
+  return (
+    product.isForSale &&
+    product.priceInformation?.defaultPriceInRobux !== null &&
+    !product.priceInformation?.enabledFeatures?.includes('PriceOptimization') &&
+    !product.isImmutable
+  );
+}
+
+export function hasManagedPricingEnabled(product: DeveloperProductConfigV2): boolean {
+  return product.isManagedPricingEnabled;
+}
+
+export function parseDeveloperProductConfig(
+  developerProduct: DeveloperProductConfigV2,
+): Readonly<DeveloperProductConfig> {
+  return {
+    productId: developerProduct.productId,
+    name: developerProduct.name,
+    description: developerProduct.description,
+    iconImageAssetId: developerProduct.iconImageAssetId ?? 0,
+    isForSale: developerProduct.isForSale,
+    defaultPriceInRobux: developerProduct.priceInformation?.defaultPriceInRobux ?? null,
+    isInActivePriceOptimizationExperiment:
+      developerProduct.priceInformation?.enabledFeatures?.includes('PriceOptimization') ?? false,
+    isImmutable: developerProduct.isImmutable,
+    updatedTimestamp: developerProduct.updatedTimestamp,
+    isManagedPricingEnabled: developerProduct.isManagedPricingEnabled,
+
+    // Derived properties
+    isSelectableForRegionalPricing: isSelectableForRegionalPricing(developerProduct),
+    isSelectableForManagedPricing: isSelectableForManagedPricing(developerProduct),
+  } as const satisfies DeveloperProductConfig;
+}
+
+export function parseDeveloperProductConfigs(
+  developerProducts?: DeveloperProductConfigV2[],
+): Readonly<DeveloperProductConfig>[] {
+  return developerProducts?.map((dp) => parseDeveloperProductConfig(dp)) ?? [];
+}

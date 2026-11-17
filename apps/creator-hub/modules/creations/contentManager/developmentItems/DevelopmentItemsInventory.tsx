@@ -882,7 +882,6 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   );
   const filterSheetControl = (
     <DevelopmentItemsFilterSheet
-      activeFilterCount={isMultiAssetSearchEnabled ? filters.activeFilterChips.length : undefined}
       applyLabel={translate('Action.Apply')}
       archiveFilter={{
         activeLabel: translate('Label.Active'),
@@ -892,6 +891,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       closeLabel={translate('Action.Close')}
       defaultFilters={filters.defaultFilters}
       filters={filters.filters}
+      hasActiveFilters={isMultiAssetSearchEnabled && filters.activeFilterChips.length > 0}
       isArchivedViewAvailable={filters.isArchivedViewAvailable}
       onFiltersChange={filters.applyFilters}
       onOpen={filters.logFiltersOpen}
