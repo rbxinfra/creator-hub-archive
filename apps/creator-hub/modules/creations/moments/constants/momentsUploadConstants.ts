@@ -7,8 +7,8 @@ export const MOMENTS_VIDEO_ACCEPTED_EXTENSIONS = ['mp4', 'mov'] as const;
 /** Accepted MIME types for Moments video uploads (also validated on drag-and-drop). */
 export const MOMENTS_VIDEO_ACCEPTED_MIME_TYPES = ['video/mp4', 'video/quicktime'];
 
-/** Maximum video duration in seconds (5 minutes). */
-export const MOMENTS_MAX_VIDEO_DURATION_SECONDS = 300;
+/** Maximum video duration in seconds (3 minutes). */
+export const MOMENTS_MAX_VIDEO_DURATION_SECONDS = 180;
 
 /** Small tolerance for duration checks to account for floating-point metadata. */
 export const MOMENTS_MAX_VIDEO_DURATION_TOLERANCE_SECONDS = 0.1;
