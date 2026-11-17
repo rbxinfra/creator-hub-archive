@@ -230,7 +230,7 @@ export async function MakeCreateAvatarCreationTokenRequest(
       // `||` (not `??`) defaults to 1 when the user submits 0 or clears the
       // field as well — the server rejects MinimumPriceRobux <= 0, treating 0
       // as "free" rather than "unspecified".
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional: also coalesce 0 to 1
+      // intentional: also coalesce 0 to 1
       minimumPriceRobux: minimumPrice || 1,
       priceOffsetRobux: priceOffset,
     },
@@ -297,7 +297,7 @@ export function MakeUpdateAvatarCreationTokenRequest(
     itemType: getOcItemType(itemType),
     dynamicPrice: {
       // See comment on create path: `||` defaults to 1 even for an explicit 0.
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional: also coalesce 0 to 1
+      // intentional: also coalesce 0 to 1
       minimumPriceRobux: data.saleInformation.minimumPrice || 1,
       priceOffsetRobux: data.saleInformation.priceOffset,
     },

@@ -1,9 +1,9 @@
-import type { Token } from 'prism-react-renderer';
-import { Highlight } from 'prism-react-renderer';
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
+import type { Token } from 'prism-react-renderer';
+import { Highlight } from 'prism-react-renderer';
 import { ExpandLessIcon, ExpandMoreIcon, Grid, IconButton, useTheme } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import useHighlightingCodeBlockStyles from './HighlightingCodeBlock.styles';
 import useRobloxPrismTheme from './useRobloxPrismTheme';
 

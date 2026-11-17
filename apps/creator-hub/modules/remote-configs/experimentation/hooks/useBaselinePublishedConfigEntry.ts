@@ -3,7 +3,7 @@ import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/
 import { SortKey, SortOrder } from '../../api/universeConfigsClientEnums';
 import type { ValidConfigExperimentVariant } from '../../api/validExperimentationTypes';
 import type { ValidConfigEntry, ValidConfigEntryDetail } from '../../api/validTypes';
-import useLatestConfigurations from '../../hooks/useLatestConfigurations';
+import { useLatestConfigurations } from '../../hooks/useLatestConfigurations';
 import { configEntryToKey } from '../../utils/configEntryAccessors';
 
 const isConfigEntryValueEntry = (

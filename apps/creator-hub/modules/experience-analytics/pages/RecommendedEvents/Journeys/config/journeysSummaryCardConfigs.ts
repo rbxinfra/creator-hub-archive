@@ -6,7 +6,7 @@ import {
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
-import RAQIV2SummaryCardType from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
+import { RAQIV2SummaryCardType } from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
 import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 

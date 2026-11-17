@@ -34,7 +34,7 @@ const PlayerFeedbackDetailsTableContainer: FC<{ signals: PlayerFeedbackReportUIS
       return (
         <div style={{ width: '100%' }} key={key}>
           <PlayerFeedbackDetailsTable
-            sections={signal.feedbackExamples?.playerFeedbackExampleSection || []}
+            sections={signal.feedbackExamples?.playerFeedbackExampleSection ?? []}
           />
         </div>
       );

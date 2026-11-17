@@ -350,7 +350,7 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
     chartComponent
   ) : (
     <RAQIV2SingleChartCard
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Empty titleLabel should fall back to the translated title.
+      // Empty titleLabel should fall back to the translated title.
       titleLabel={titleLabel || translate(titleKey)}
       titleTooltipLabel={definitionTooltipKey ? translate(definitionTooltipKey) : undefined}
       chartSummarySpecs={chartSummarySpecs}

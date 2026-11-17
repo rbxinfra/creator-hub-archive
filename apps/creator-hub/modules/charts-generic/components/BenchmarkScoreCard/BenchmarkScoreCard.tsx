@@ -2,7 +2,7 @@ import type { ForwardRefRenderFunction } from 'react';
 import React, { useMemo, forwardRef } from 'react';
 import { Card, CardActionArea, CardHeader, Skeleton, Typography } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import GenericCardContentWrapper from '../../cards/GenericCardContentWrapper';
 import type { GenericChartState } from '../../charts/types/ChartTypes';
 import type { TCardStyleConfig } from '../../types/CardStyleConfig';

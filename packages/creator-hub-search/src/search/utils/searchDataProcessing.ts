@@ -19,9 +19,9 @@ export const processCreatorSearchResponse = (
   }
   return response.results.map((result) => ({
     searchSessionId: response.searchSessionId ?? '',
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty highlightedTitle falls back to title
+    // an empty highlightedTitle falls back to title
     title: result.highlightedTitle || result.title || '',
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty highlighted summary falls back to displayedSummary
+    // an empty highlighted summary falls back to displayedSummary
     description: result.highlightedDisplayedSummary || result.displayedSummary || '',
     url: result.url ?? '',
     category: getTranslatedCategoryDisplayText(result, translate) ?? '',
@@ -86,7 +86,7 @@ const convertToSearchListItems = (results: TSearchResult[]): TSearchListItem[] =
 
     const entityName = isCreatorHub ? result.experienceName : undefined;
     const hubBreadcrumb = isCreatorHub
-      ? // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty breadcrumb maps to undefined
+      ? // an empty breadcrumb maps to undefined
         (titleBreadcrumb ?? (result.breadcrumb || undefined))
       : undefined;
     const authorName = isCreatorHub ? result.creatorName : undefined;

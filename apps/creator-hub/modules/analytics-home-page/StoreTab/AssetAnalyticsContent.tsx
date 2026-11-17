@@ -27,7 +27,7 @@ import getPredefinedComponentMetrics from '@modules/experience-analytics-shared/
 import { Asset } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { tabbedChartConfigStoreAssetMonetization } from './assetAnalyticsChartConfigs';

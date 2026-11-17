@@ -276,7 +276,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
         UserBansTableColumnKey.PublicReason,
         {
           type: ColumnType.Text,
-          // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- empty-string displayReason should also fall back to EM_DASH (per dmoon@ review on PR #13823)
+          // empty-string displayReason should also fall back to EM_DASH (per dmoon@ review on PR #13823)
           value: userRestriction.gameJoinRestriction?.displayReason || EM_DASH,
         },
       ],
@@ -284,7 +284,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
         UserBansTableColumnKey.PrivateReason,
         {
           type: ColumnType.Text,
-          // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- empty-string privateReason should also fall back to EM_DASH (per dmoon@ review on PR #13823)
+          // empty-string privateReason should also fall back to EM_DASH (per dmoon@ review on PR #13823)
           value: userRestriction.gameJoinRestriction?.privateReason || EM_DASH,
         },
       ],

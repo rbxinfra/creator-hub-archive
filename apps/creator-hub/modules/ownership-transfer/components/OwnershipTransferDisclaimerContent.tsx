@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Checkbox, FormControlLabel, Grid, makeStyles, Typography } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { getTransferDisclaimerContent } from '../constants/contentConstants';
 import { useOwnershipTransferDialogInternalState } from '../providers/OwnershipTransferDialogInternalStateProvider';
 import type { TModalStageComponentProps } from '../types';

@@ -40,7 +40,7 @@ function parseProductWithRevenue(mv: RAQIV2MetricValue): ParsedProductWithRevenu
   const parsedProduct = parseProductKeyBreakdownValue(mv.breakdownValue ?? []);
   // There should always be exactly one data point since we queried with no granularity, so it should all be aggregated into one value
   const revenueLast30DaysRaw = mv.dataPoints?.[0]?.value ?? null;
-  // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- use null if zero
+  // use null if zero
   const revenueLast30Days = revenueLast30DaysRaw || null;
   if (!parsedProduct || !revenueLast30Days || Number.isNaN(revenueLast30Days)) {
     return null;

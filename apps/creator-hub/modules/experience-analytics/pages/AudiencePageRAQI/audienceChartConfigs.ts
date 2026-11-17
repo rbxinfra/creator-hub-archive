@@ -5,8 +5,8 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import RAQIV2PredefinedChartKey from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartKey';
 import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
-import RAQIV2SummaryCardType from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
-import RAQIV2SummaryType from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
+import { RAQIV2SummaryCardType } from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
+import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 export const summaryCardConfigMAUSummary = {

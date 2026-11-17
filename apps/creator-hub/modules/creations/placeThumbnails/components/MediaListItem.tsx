@@ -1,6 +1,6 @@
-import { Draggable } from '@hello-pangea/dnd';
 import type { Dispatch, FunctionComponent, SetStateAction, MouseEvent } from 'react';
 import React, { useCallback, useMemo } from 'react';
+import { Draggable } from '@hello-pangea/dnd';
 import { ThumbnailTypes } from '@rbx/thumbnails';
 import {
   ListItemAvatar,
@@ -91,9 +91,7 @@ const MediaListItem: FunctionComponent<React.PropsWithChildren<ThumbnailStatePro
           {...provided.draggableProps}>
           <Grid container justifyContent='space-between'>
             <Grid item>
-              <ListItemAvatar className={avatar}>
-                {videoThumbnail !== null ? videoThumbnail : thumbnailImage}
-              </ListItemAvatar>
+              <ListItemAvatar className={avatar}>{videoThumbnail ?? thumbnailImage}</ListItemAvatar>
             </Grid>
             <Grid item>
               <IconButton

@@ -3,7 +3,7 @@ import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsC
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
-import RAQIV2SummaryType from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
+import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 export const chartConfigAverageViewTimePerUser = {

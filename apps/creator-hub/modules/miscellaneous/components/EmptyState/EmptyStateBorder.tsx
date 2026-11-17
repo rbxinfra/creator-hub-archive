@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import React from 'react';
-import Flex from '../Flex';
+import { Flex } from '../Flex';
 import useEmptyStateBorderStyles from './EmptyStateBorder.styles';
 
 // NOTE(shumingxu, 03/28/2024): Simple component to wrap EmptyState with border

@@ -13,7 +13,7 @@ export const waitForStudioCheck = () =>
 
 export const getBrowserTrackerId = (): string => {
   const cookieValue =
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- empty-string cookie should fall through to the secondary tracker cookie; || is intentional
+    // empty-string cookie should fall through to the secondary tracker cookie; || is intentional
     getCookieValueByKey('RBXEventTrackerV2') || getCookieValueByKey('RBXEventTracker');
   if (cookieValue) {
     const match = cookieValue.match(/browserid=([^&]*)/i);

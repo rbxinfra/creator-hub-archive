@@ -108,7 +108,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
   const sellerStatus = sellerStatusResponse && sellerStatusResponse.sellerStatus;
   const createdDateTime = sellerStatusResponse && sellerStatusResponse.createdDateTime;
   const isBannerVisible =
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional: isSetupCompleted is boolean (false, not null), || is correct here
+    // intentional: isSetupCompleted is boolean (false, not null), || is correct here
     isSetupCompleted ||
     (!isSetupCompleted &&
       (sellerStatus === SellerStatus.Pending || sellerStatus === SellerStatus.Restricted));

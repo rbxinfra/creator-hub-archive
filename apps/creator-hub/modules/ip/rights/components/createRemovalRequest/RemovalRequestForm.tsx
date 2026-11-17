@@ -9,7 +9,7 @@ import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { FormMode } from '@modules/miscellaneous/common';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import usePagination from '../../hooks/usePagination';
+import { usePagination } from '../../hooks/usePagination';
 import type { TakedownRequest } from '../../types/types';
 import { MAX_CHARACTER_COUNT } from '../createClaims/AddCreationsForm/constants';
 import ApplyFooter from '../registration/ApplyFooter';

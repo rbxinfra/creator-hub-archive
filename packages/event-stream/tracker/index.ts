@@ -41,7 +41,6 @@ class Tracker {
     url.searchParams.append('evt', eventType);
     url.searchParams.append('ctx', context);
     url.searchParams.append('lt', lt);
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing
     url.searchParams.append('url', currentUrl || window.location.href);
 
     // optional
@@ -120,7 +119,6 @@ class Tracker {
     url.searchParams.append('evt', eventType);
     url.searchParams.append('ctx', context);
     url.searchParams.append('lt', lt);
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing
     url.searchParams.append('url', currentUrl || window.location.href);
 
     // optional

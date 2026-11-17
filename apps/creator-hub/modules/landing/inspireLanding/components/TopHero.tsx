@@ -1,5 +1,5 @@
 import { clsx as cx } from '@rbx/foundation-ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { heroBackgroundImage } from '../constants/assetConstants';
 import { INSPIRE_HERO } from '../constants/inspireConstants';
 import layoutStyles from './Layout.module.css';

@@ -1,5 +1,5 @@
 import { Typography } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 
 type UserProps = {
   userId: number;

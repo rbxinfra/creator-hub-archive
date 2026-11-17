@@ -86,14 +86,8 @@ export default abstract class TranslationResourceProviderBase implements Transla
       translationResource = await translationResourceRequest;
 
       // * Populate the resource cache
-      if (this.translationResourceCache[locale] == null) {
-        this.translationResourceCache[locale] = {};
-      }
-
-      // * NOTE(@zwang, 08/05/24): this can't be null/undefined because of the check above, latest
-      // * TypeScript version will be able to infer this automatically
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      this.translationResourceCache[locale]![namespace] = translationResource;
+      this.translationResourceCache[locale] ??= {};
+      this.translationResourceCache[locale][namespace] = translationResource;
     } catch {
       console.warn(`Failed to retrieve translation resources of ${namespace} for ${locale}`);
     } finally {

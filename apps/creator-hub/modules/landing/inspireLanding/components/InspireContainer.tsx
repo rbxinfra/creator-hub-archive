@@ -1,6 +1,6 @@
 import { clsx as cx } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import InspireCafe from './InspireCafe';
 import InspireChallenge from './InspireChallenge';

@@ -355,7 +355,7 @@ const GenericRAQIV2StackedColumnChartV2: FC<GenericRAQIV2ChartProps & { stacking
     chartComponent
   ) : (
     <RAQIV2SingleChartCard
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Empty titleLabel should fall back to the translated title.
+      // Empty titleLabel should fall back to the translated title.
       titleLabel={titleLabel || (titleKey ? translationDependencies.translate(titleKey) : '')}
       titleTooltipLabel={
         definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { TextInput } from '@rbx/foundation-ui';
 import type { TTextInputSize } from '@rbx/foundation-ui';
 import { usePrevious } from '@rbx/react-utilities';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 
 export type FoundationDebouncedTextInputProps = {
   value: string;

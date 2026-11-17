@@ -176,7 +176,7 @@ const GenericTreemapChart: FC<GenericTreemapChartProps> = ({
   return (
     <SingleChartCardContainer
       downloadAction={downloadAction}
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty titleLabel should also fall back to the translated titleKey
+      // an empty titleLabel should also fall back to the translated titleKey
       titleLabel={titleLabel || translate(titleKey)}
       titleTooltipLabel={definitionTooltipKey ? translate(definitionTooltipKey) : undefined}
       chartSummarySpecs={chartSummarySpecs}

@@ -41,28 +41,28 @@ const MoreInformation: FunctionComponent<React.PropsWithChildren<MoreInformation
   if (translationContext !== undefined) {
     fields.push({
       label: translate('Label.Context'),
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message
+      // intentional boolean OR: falsy (incl. empty string) falls back to the default message
       value: translationContext || translate('Message.DefaultContext'),
     });
   }
   if (translationExample !== undefined) {
     fields.push({
       label: translate('Label.Example'),
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message
+      // intentional boolean OR: falsy (incl. empty string) falls back to the default message
       value: translationExample || translate('Message.DefaultExample'),
     });
   }
   if (translationKey !== undefined) {
     fields.push({
       label: translate('Label.Key'),
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message
+      // intentional boolean OR: falsy (incl. empty string) falls back to the default message
       value: translationKey || translate('Message.DefaultKey'),
     });
   }
   if (translationLocation !== undefined) {
     fields.push({
       label: translate('Label.Location'),
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message
+      // intentional boolean OR: falsy (incl. empty string) falls back to the default message
       value: translationLocation || translate('Message.DefaultLocation'),
     });
   }

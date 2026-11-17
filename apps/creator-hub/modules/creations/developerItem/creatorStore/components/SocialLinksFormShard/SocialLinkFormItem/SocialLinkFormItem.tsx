@@ -4,7 +4,7 @@ import type { FieldPath } from 'react-hook-form';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Grid, MenuItem, Select, TextField } from '@rbx/ui';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import { FrontendFlagName } from '@modules/toolboxService/toolboxFeatureManagement';
 import { useToolboxServiceApiProvider } from '@modules/toolboxService/ToolboxServiceApiProvider';
 import type { SocialLinkTypeToTranslatedText } from '../../../hooks/useSocialLinks';

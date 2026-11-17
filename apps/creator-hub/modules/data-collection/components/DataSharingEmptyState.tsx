@@ -4,7 +4,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Link, Typography, makeStyles } from '@rbx/ui';
 import type { TEmptyState } from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import DataSharingTabKey from '../enums/DataSharingTabKey';

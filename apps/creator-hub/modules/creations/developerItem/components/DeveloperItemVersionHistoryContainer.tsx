@@ -85,7 +85,7 @@ const DeveloperItemVersionHistoryContainer: FunctionComponent = () => {
     );
   }
 
-  const showDescriptionsColumn = Object.keys(versionDescriptions || {}).length > 0;
+  const showDescriptionsColumn = Object.keys(versionDescriptions ?? {}).length > 0;
   const lastUpdatedColumn = showDescriptionsColumn ? (
     <TableCell style={{ width: lastUpdatedWidth }}>
       <Typography variant='tableHead'>{translate('Heading.LastUpdated')}</Typography>

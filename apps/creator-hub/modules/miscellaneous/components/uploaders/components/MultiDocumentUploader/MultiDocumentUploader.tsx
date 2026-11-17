@@ -79,7 +79,7 @@ function setFileRejectionToMap(
   reason: FileRejectStatus,
   file: File,
 ): Map<FileRejectStatus, File[]> {
-  const rejectedFiles = rejects.get(reason) || [];
+  const rejectedFiles = rejects.get(reason) ?? [];
   rejectedFiles.push(file);
   rejects.set(reason, rejectedFiles);
   return rejects;

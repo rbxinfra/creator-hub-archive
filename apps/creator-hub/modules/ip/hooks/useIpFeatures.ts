@@ -6,7 +6,7 @@ import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import useCurrentAccount from '../rights/hooks/useCurrentAccount';
+import { useCurrentAccount } from '../rights/hooks/useCurrentAccount';
 import type { IpSettings } from '../types';
 
 const featureManagerIP = new NavigationFeatureManager<IpSettings>();

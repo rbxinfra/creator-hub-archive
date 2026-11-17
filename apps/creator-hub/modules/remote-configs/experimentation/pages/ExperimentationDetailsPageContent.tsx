@@ -17,7 +17,7 @@ import { AnalyticsContextLayerInnerProvider } from '@modules/experience-analytic
 import { useAnalyticsBannerConfiguration } from '@modules/experience-analytics-shared/hooks/useStatusConfiguration';
 import { defaultAnalyticsPageSurfaceConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { EmptyGrid, Link } from '@modules/miscellaneous/components';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getUserUrl } from '@modules/miscellaneous/urls/www';

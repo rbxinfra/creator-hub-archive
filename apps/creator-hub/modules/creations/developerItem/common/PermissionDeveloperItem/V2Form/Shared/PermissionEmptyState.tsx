@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Button, Link, Typography } from '@rbx/ui';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { ASSET_ACCESS_PRIVACY } from '../../../../../../miscellaneous/common/constants/linkConstants';
 import usePermissionEmptyStateStyles from './PermissionEmptyState.styles';
 import { PermissionTab } from './types';

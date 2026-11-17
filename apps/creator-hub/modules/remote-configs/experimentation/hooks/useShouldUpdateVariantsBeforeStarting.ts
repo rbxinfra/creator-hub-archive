@@ -12,8 +12,9 @@ import type {
   ValidConfigExperimentVariant,
   ValidExperiment,
 } from '../../api/validExperimentationTypes';
-import useLatestConfigurations, {
+import {
   getCachedFilteredAndSortedEntries,
+  useLatestConfigurations,
 } from '../../hooks/useLatestConfigurations';
 import { configEntryToBestEntryValue, configEntryToKey } from '../../utils/configEntryAccessors';
 import type { ShouldUpdateVariantsBeforeStarting } from '../types/ShouldUpdateVairantsBeforeStarting';

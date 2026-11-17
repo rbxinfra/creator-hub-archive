@@ -1,4 +1,4 @@
-/* oxlint-disable typescript/no-unsafe-type-assertion, typescript/prefer-nullish-coalescing -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+/* oxlint-disable typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type {
   V1Beta1ExperienceDescriptor as ExperienceDescriptor,
   V1Beta1AgeRecommendationDetails as GuidelinesAgeRecommendationDetails,

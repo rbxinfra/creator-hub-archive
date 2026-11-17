@@ -6,7 +6,7 @@ import errorIllustrationLight from '@rbx/foundation-images/pictograms/alert_ligh
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Button } from '@rbx/ui';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
-import Flex from '../../components/Flex';
+import { Flex } from '../../components/Flex';
 import ThemedImage from '../../components/ThemedImage';
 import { useUnifiedLoggerProvider } from '../../hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '../../localization';

@@ -3,7 +3,6 @@
 /* oxlint-disable typescript-eslint/no-unsafe-type-assertion -- pre-existing pattern in this file; widening assertions are intentional for the foundation-ui table column wiring. */
 /* oxlint-disable typescript-eslint/no-unsafe-enum-comparison -- pre-existing pattern in this file; entity-type / column-key comparisons are validated upstream. */
 /* oxlint-disable typescript-eslint/no-unsafe-assignment -- pre-existing pattern in this file. */
-/* oxlint-disable typescript-eslint/prefer-nullish-coalescing -- pre-existing pattern in this file. */
 /* oxlint-disable typescript-eslint/restrict-template-expressions -- pre-existing pattern in this file. */
 import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';

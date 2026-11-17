@@ -33,7 +33,7 @@ const LegacyMoreInformation: FunctionComponent<React.PropsWithChildren<MoreInfor
           {translate('Label.Context')}:
         </Typography>
         <Typography className={text} display='inline' variant='largeLabel2'>
-          {/*oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message*/}
+          {/* intentional boolean OR: falsy (incl. empty string) falls back to the default message */}
           {translationContext || translate('Message.DefaultContext')}
         </Typography>
       </Grid>
@@ -42,7 +42,7 @@ const LegacyMoreInformation: FunctionComponent<React.PropsWithChildren<MoreInfor
           {translate('Label.Example')}:
         </Typography>
         <Typography display='inline' className={text} variant='largeLabel2'>
-          {/*oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message*/}
+          {/* intentional boolean OR: falsy (incl. empty string) falls back to the default message */}
           {translationExample || translate('Message.DefaultExample')}
         </Typography>
       </Grid>
@@ -51,7 +51,7 @@ const LegacyMoreInformation: FunctionComponent<React.PropsWithChildren<MoreInfor
           {translate('Label.Key')}:
         </Typography>
         <Typography display='inline' className={text} variant='largeLabel2'>
-          {/*oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message*/}
+          {/* intentional boolean OR: falsy (incl. empty string) falls back to the default message */}
           {translationKey || translate('Message.DefaultKey')}
         </Typography>
       </Grid>
@@ -60,7 +60,7 @@ const LegacyMoreInformation: FunctionComponent<React.PropsWithChildren<MoreInfor
           {translate('Label.Location')}:
         </Typography>
         <Typography display='inline' className={text} variant='largeLabel2'>
-          {/*oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional boolean OR: falsy (incl. empty string) falls back to the default message*/}
+          {/* intentional boolean OR: falsy (incl. empty string) falls back to the default message */}
           {translationLocation || translate('Message.DefaultLocation')}
         </Typography>
       </Grid>

@@ -705,10 +705,10 @@ export class AssetsUploadApiClient {
       const url = uploadUrls[index];
       // API may return contentStart/contentLength as strings at runtime despite typed as number;
       // Number() + || avoids slice failures during multipart upload (e.g. video).
-      /* oxlint-disable typescript/no-unnecessary-type-conversion, typescript/prefer-nullish-coalescing */
+      /* oxlint-disable typescript/no-unnecessary-type-conversion */
       const start = Number(url?.contentStart || 0);
       const length = Number(url?.contentLength || 0);
-      /* oxlint-enable typescript/no-unnecessary-type-conversion, typescript/prefer-nullish-coalescing */
+      /* oxlint-enable typescript/no-unnecessary-type-conversion */
 
       etags[index] = await retryWithBackoff(
         async () => {

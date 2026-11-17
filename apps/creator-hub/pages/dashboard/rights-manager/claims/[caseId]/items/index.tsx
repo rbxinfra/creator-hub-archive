@@ -5,7 +5,7 @@ import { CircularProgress, Grid } from '@rbx/ui';
 import Authenticated from '@modules/authentication/Authenticated';
 import IpAppNavigationLayout from '@modules/ip/IpAppNavigationLayout';
 import ViewClaimItemContainer from '@modules/ip/rights/components/claimItem/ViewClaimItemContainer';
-import useCurrentAccount from '@modules/ip/rights/hooks/useCurrentAccount';
+import { useCurrentAccount } from '@modules/ip/rights/hooks/useCurrentAccount';
 import { PageNotFound } from '@modules/miscellaneous/error';
 
 const getClaimItemPageLayout = (page: ReactNode) => (

@@ -10,7 +10,7 @@ import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { InsightTypeV2 } from '@modules/experience-analytics-shared/types/insights';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { AssistantSummaryInsightSpec } from '../../../types/AssistantSummaryInsightSpec';
 

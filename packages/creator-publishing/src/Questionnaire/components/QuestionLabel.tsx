@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/prefer-nullish-coalescing -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { type ReactNode, useCallback, useState } from 'react';
 import { Link } from '@rbx/foundation-ui';

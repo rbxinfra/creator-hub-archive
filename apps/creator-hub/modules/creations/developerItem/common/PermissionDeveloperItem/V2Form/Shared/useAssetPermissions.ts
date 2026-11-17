@@ -284,7 +284,7 @@ const useAssetPermissions = (
               storedAccessLevel: PermissionAccessLevel.NONE,
               subjectId: friend.userId,
               subjectName: friend.names.combinedName || '',
-              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty name must fall through, which ?? would keep
+              // an empty name must fall through, which ?? would keep
               subjectUsername: friend.names.username || friend.names.combinedName || '',
               subjectType: SubjectType.User,
             });
@@ -342,9 +342,9 @@ const useAssetPermissions = (
               storedAccessLevel: currentAccess,
               subjectId: subject.id,
               // For the name and username, we fallback to the other field if one is missing
-              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty name must fall through, which ?? would keep
+              // an empty name must fall through, which ?? would keep
               subjectName: subject.displayName || subject.name || '',
-              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty name must fall through, which ?? would keep
+              // an empty name must fall through, which ?? would keep
               subjectUsername: subject.name || subject.displayName || '',
               subjectType: SubjectType.User,
             });

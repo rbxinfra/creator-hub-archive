@@ -73,7 +73,7 @@ const AnalyticsConfigChartPlaceholder: FC<AnalyticsConfigChartPlaceholderProps> 
   return (
     <Grid item XSmall={12} data-testid={`analytics-config-chart-${state}-placeholder`}>
       <SingleChartCardContainer
-        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Match the real chart's empty-title fallback.
+        // Match the real chart's empty-title fallback.
         titleLabel={titleLabel || translate(effectiveTitleKey)}
         titleTooltipLabel={
           effectiveDefinitionTooltipKey ? translate(effectiveDefinitionTooltipKey) : undefined

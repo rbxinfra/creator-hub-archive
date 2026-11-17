@@ -5,7 +5,7 @@ import { PageLoading } from '@modules/miscellaneous/components';
 import { PageNotFound } from '@modules/miscellaneous/error';
 import RightsApiErrorView from '../rights/components/error/RightsApiErrorView';
 import type { AccountFeatures } from '../rights/hooks/useCurrentAccount';
-import useCurrentAccount from '../rights/hooks/useCurrentAccount';
+import { useCurrentAccount } from '../rights/hooks/useCurrentAccount';
 
 interface AccountContextProps {
   account?: Account;

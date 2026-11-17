@@ -18,7 +18,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CONTENT_STANDARDS_HREF } from '@modules/licenses/urls';
 import downloadPdf from '@modules/licenses/utils/downloadPdf';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 const useStyles = makeStyles()((theme) => ({

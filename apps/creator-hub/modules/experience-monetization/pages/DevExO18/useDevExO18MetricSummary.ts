@@ -4,7 +4,7 @@ import { SummaryValueType } from '@modules/charts-generic/charts/ChartSummaryIte
 import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import { noDataSymbol } from '@modules/charts-generic/components/MetricValue/MetricValue';
-import adaptAllRaqiV2SeriesWithComparisonAndSummary from '@modules/experience-analytics-shared/adapters/genericRAQIV2ChartAdapterWithComparison';
+import { adaptAllRaqiV2SeriesWithComparisonAndSummary } from '@modules/experience-analytics-shared/adapters/genericRAQIV2ChartAdapterWithComparison';
 import type { RAQIV2CompoundSummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';

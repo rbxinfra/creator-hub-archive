@@ -45,7 +45,7 @@ function getMetaContent(property: string): string | undefined {
   const el =
     document.querySelector<HTMLMetaElement>(`meta[property="${property}"]`) ??
     document.querySelector<HTMLMetaElement>(`meta[name="${property}"]`);
-  // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty content attribute counts as absent
+  // an empty content attribute counts as absent
   return el?.content || undefined;
 }
 
@@ -60,7 +60,7 @@ function getHubMetaContent(hubKey: string): string | undefined {
  * @param fallbackKey Full property/name of the fallback tag (e.g. 'og:title').
  */
 function getWithHubPriority(hubKey: string, fallbackKey: string): string | undefined {
-  // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty hub:* value falls back to the standard tag
+  // an empty hub:* value falls back to the standard tag
   return getHubMetaContent(hubKey) || getMetaContent(fallbackKey) || undefined;
 }
 
@@ -80,14 +80,14 @@ function collectMetadata(): CollectedMetadata {
   // Title fallback: hub:title > <title> > og:title
   // document.title is preferred over og:title because many pages set a
   // specific <title> while their og:title remains generic.
-  // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- each empty title source falls through to the next
+  // each empty title source falls through to the next
   const title = getHubMetaContent('title') || document.title || getMetaContent('og:title') || '';
 
   const result: CollectedMetadata = { title };
 
   // Shared fields: hub:* canonical, og:* / standard fallback
   const description =
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty description falls back to the standard tag
+    // an empty description falls back to the standard tag
     getWithHubPriority('description', 'og:description') || getMetaContent('description');
   if (description) {
     result.description = description;

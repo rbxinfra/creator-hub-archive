@@ -1,4 +1,4 @@
-/* oxlint-disable rbx/no-hardcoded-translation-string, rbx/no-unwrapped-react-text, react/iframe-missing-sandbox, typescript/prefer-nullish-coalescing, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+/* oxlint-disable rbx/no-hardcoded-translation-string, rbx/no-unwrapped-react-text, react/iframe-missing-sandbox, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { useState, useEffect } from 'react';
 import {

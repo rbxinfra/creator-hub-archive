@@ -479,9 +479,9 @@ const toValidatedGenericSignalChart = (
     granularity: mapToRaqiV2MetricGranularity(query.granularity),
     breakdown,
     filter,
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty string also means no start time
+    // an empty string also means no start time
     startTime: query.startTime || undefined,
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty string also means no end time
+    // an empty string also means no end time
     endTime: query.endTime || undefined,
     universeId,
     limit: query.limit,

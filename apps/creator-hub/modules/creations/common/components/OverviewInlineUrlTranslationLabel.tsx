@@ -63,7 +63,7 @@ const OverviewInlineUrlTranslationLabel: FunctionComponent<
                 href={anchorTargetUrl}
                 target='_blank'>
                 {/* <Typography color='primary'> */}
-                {anchorTargetName !== undefined ? anchorTargetName : chunks}
+                {anchorTargetName ?? chunks}
                 {/* </Typography> */}
               </Link>
             );

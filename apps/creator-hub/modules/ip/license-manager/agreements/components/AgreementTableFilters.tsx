@@ -1,7 +1,7 @@
 import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Chip } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { AgreementFilterKeys } from '../utils/constants';
 
 export const iphAgreementFiltersConfig = [

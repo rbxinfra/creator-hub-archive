@@ -40,7 +40,6 @@ export function LearnMoreMessage({ message, type, variant }: TLearnMoreMessagePr
   }, [type]);
 
   return (
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intended fallback
     <Typography variant={variant || 'subtitle2'}>
       {translateHTML(message, [
         {

@@ -62,14 +62,14 @@ export default class NavigationFeatureManager<T = TCombinedSettings> implements 
       if (currentFeature.getQuery) {
         feature = {
           ...currentFeature,
-          // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Preserve the existing fallback for falsy numeric IDs.
+          // Preserve the existing fallback for falsy numeric IDs.
           getQuery: () => (currentFeature.getQuery ? currentFeature.getQuery(groupId || 0) : {}),
         };
       } else if (currentFeature.getExternalPath) {
         feature = {
           ...currentFeature,
           getExternalPath: () =>
-            // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Preserve the existing fallback for falsy numeric IDs.
+            // Preserve the existing fallback for falsy numeric IDs.
             currentFeature.getExternalPath ? currentFeature.getExternalPath(groupId || 0) : '',
         };
       }
@@ -98,7 +98,7 @@ export default class NavigationFeatureManager<T = TCombinedSettings> implements 
     const matchQuery = Object.keys(featureQuery).every((key) =>
       Boolean(query && query[key] === featureQuery[key]),
     );
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- A false primary match must still try the alternate paths.
+    // A false primary match must still try the alternate paths.
     return Boolean((matchPath || matchAltPaths) && matchQuery);
   };
 

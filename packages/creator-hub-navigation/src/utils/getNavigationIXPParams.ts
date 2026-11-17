@@ -174,12 +174,11 @@ async function getNavigationConfigsUncached(
     return navigationConfigsSchema.parse({
       enableNavigationReorder: ixpParamsValue[NavigationIXPParameters.updateIA2026Q4] === true,
       disableProducts: ixpParamsValue.disableProducts ?? ixpParamsByUserValue.disableProducts,
-      /* eslint-disable typescript/prefer-nullish-coalescing -- A true value from either IXP layer should enable the feature. */
+      /* A true value from either IXP layer should enable the feature. */
       enableLuobu: ixpParamsValue.enableLuobu || ixpParamsByUserValue.enableLuobu,
       enableNotificationsM2:
         ixpParamsValue.enableNotificationsM2 || ixpParamsByUserValue.enableNotificationsM2,
       enableAssistant: ixpParamsValue.enableAssistant || ixpParamsByUserValue.enableAssistant,
-      /* eslint-enable typescript/prefer-nullish-coalescing */
       creatorEventsVariant:
         ixpParamsValue.creatorEventsVariant ?? ixpParamsByUserValue.creatorEventsVariant,
       layoutVariant: ixpParamsValue.layoutVariant ?? ixpParamsByUserValue.layoutVariant,

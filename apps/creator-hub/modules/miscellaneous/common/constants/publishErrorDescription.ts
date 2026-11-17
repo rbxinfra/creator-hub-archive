@@ -1,4 +1,4 @@
-import PublishError from '../enums/PublishError';
+import { PublishError } from '../enums/PublishError';
 
 // Error message mapping for Roblox.Publish.Api.PublishError enum when calling this api.
 const publishErrorDescription: { [key in PublishError]: string } = {

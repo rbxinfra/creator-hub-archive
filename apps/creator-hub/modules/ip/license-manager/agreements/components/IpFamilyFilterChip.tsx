@@ -54,7 +54,7 @@ const IpFamilyFilterChip = ({ selectedIpFamilyId, onFilterChange }: Props) => {
     handleClose();
   };
 
-  const ipFamilies = data?.ipFamilies || [];
+  const ipFamilies = data?.ipFamilies ?? [];
 
   let chipLabel: React.ReactNode = '';
 

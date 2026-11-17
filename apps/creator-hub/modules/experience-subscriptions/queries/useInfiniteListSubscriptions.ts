@@ -76,7 +76,7 @@ export function useInfiniteListSubscriptions<TData = InfiniteListSubscriptionsDa
             isRegionalPricingEnabled: developerSubscription.isRegionalPricingEnabled ?? null,
           };
           return subscription;
-        }) || [];
+        }) ?? [];
 
       return {
         subscriptions,

@@ -68,7 +68,7 @@ const LocalizationContainer: FunctionComponent<React.PropsWithChildren> = () => 
         });
       const isATStringsOrImagesEnabledForAnyLanguage = autoTranslationStringResponse.data?.some(
         (language) =>
-          // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- boolean OR: false must fall through to the image check
+          // boolean OR: false must fall through to the image check
           language.isAutomaticTranslationEnabled ||
           (enableImageTranslationEnrollment && language.isImageTranslationEnabled),
       );

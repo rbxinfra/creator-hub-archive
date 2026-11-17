@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
-import useDebouncedFunction from './useDebouncedFunction';
+import { useDebouncedFunction } from './useDebouncedFunction';
 /**
  * NOTE (jcountryman, 05/23/24): The useConversionTracker is used to measure how visual cues lead to user action.
  * More details are available at https://roblox.atlassian.net/wiki/spaces/CREATORSUCCESS/pages/2604600958/Conversion+Tracking+impression+and+click+events

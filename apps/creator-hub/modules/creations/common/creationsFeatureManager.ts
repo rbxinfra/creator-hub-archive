@@ -33,7 +33,6 @@ import {
   analyticsUserAcquisitionNavigationItem,
   analyticsAlertsNavigationItem,
 } from '@modules/charts-generic/constants/analyticsNavigationItems';
-/* oxlint-disable typescript/prefer-nullish-coalescing -- this file inherits master's `||` defaults for `boolean | undefined` setting chains; flipping every site to `??` would change semantics. Justified per file-level rather than annotating each site. */
 import type { UniversePermissions } from '@modules/clients/universePermissions';
 import type { AnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { Item } from '@modules/miscellaneous/common';

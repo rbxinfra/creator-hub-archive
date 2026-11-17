@@ -49,7 +49,7 @@ export class DateTimeFormatter {
   getCustomDateTime(date?: Date, options?: Intl.DateTimeFormatOptions) {
     // date may be a utc value or date string in which case we need to format it
     // as new Date object
-    let newDate = date || new Date();
+    let newDate = date ?? new Date();
     if (typeof date === 'string' || typeof date === 'number') {
       newDate = new Date(date);
     }

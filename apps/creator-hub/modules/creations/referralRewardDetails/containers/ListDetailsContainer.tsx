@@ -18,7 +18,7 @@ const ListDetailsContent: React.FC = () => {
     getAllRewardMetadataClient()
       .getAllRewardMetadataGetAllRewardMetadata({ universeId: gameDetails.id })
       .then((response) => {
-        setRewards(response.rewards || []);
+        setRewards(response.rewards ?? []);
       })
       .catch((error) => {
         console.error('Failed to get all reward metadata', error);

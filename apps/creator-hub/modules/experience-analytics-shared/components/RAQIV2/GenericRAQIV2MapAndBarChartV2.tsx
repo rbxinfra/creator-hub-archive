@@ -501,7 +501,7 @@ const GenericRAQIV2MapAndBarChartV2: FC<
     chartComponents
   ) : (
     <RAQIV2SingleChartCard
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Empty titleLabel should fall back to the translated title.
+      // Empty titleLabel should fall back to the translated title.
       titleLabel={titleLabel || (titleKey ? translate(titleKey) : '')}
       titleTooltipLabel={definitionTooltipKey ? translate(definitionTooltipKey) : undefined}
       // If the user explicitly passes in no summarySpec, we don't want to show any summaries.

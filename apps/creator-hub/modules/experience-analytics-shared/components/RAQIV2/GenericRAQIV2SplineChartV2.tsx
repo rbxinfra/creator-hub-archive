@@ -766,7 +766,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     chartComponent
   ) : (
     <RAQIV2SingleChartCard
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Empty titleLabel should fall back to the translated title.
+      // Empty titleLabel should fall back to the translated title.
       titleLabel={titleLabel || (titleKey ? translationDependencies.translate(titleKey) : '')}
       titleTooltipLabel={
         definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined

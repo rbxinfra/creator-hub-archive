@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { clsx as cx } from '@rbx/foundation-ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import layoutStyles from './Layout.module.css';
 
 type SectionProps = {

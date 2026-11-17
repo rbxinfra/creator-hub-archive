@@ -6,7 +6,7 @@ import type { RAQIV2CompoundSingleMetricSummaryType } from '../enums/RAQIV2Summa
 import type { GenericRAQIV2SummaryLabel, ItemMetadata } from '../types/RAQIV2SummaryCardShared';
 import type { SpecOverride } from '../utils/computeRAQIV2SpecOverride';
 import type { TRAQIV2NumericUIMetric } from './AnalyticsMetricDisplayConfig';
-import RAQIV2SummaryCardType from './RAQIV2SummaryCardType';
+import { RAQIV2SummaryCardType } from './RAQIV2SummaryCardType';
 
 const genericRAQIV2SummaryCardStyle: TCardStyleConfig = {
   loadingBodyHeight: 99,

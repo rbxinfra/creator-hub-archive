@@ -45,7 +45,7 @@ export class TrackerClient {
       return;
     }
     const parameters: Record<string, string> = {};
-    const additionalProperties = request.additionalProperties || {};
+    const additionalProperties = request.additionalProperties ?? {};
     Object.keys(additionalProperties).forEach((key) => {
       const value = additionalProperties[key];
       // skip undefined/null values

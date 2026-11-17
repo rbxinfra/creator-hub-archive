@@ -43,7 +43,7 @@ const RegistrationFormView = ({
   const formMethods = useForm<RightsAccountFormType>({
     mode: FormMode.OnChange,
     reValidateMode: FormMode.OnChange,
-    defaultValues: defaults || {
+    defaultValues: defaults ?? {
       documents: [],
       country: { name: '' },
       address2: '',

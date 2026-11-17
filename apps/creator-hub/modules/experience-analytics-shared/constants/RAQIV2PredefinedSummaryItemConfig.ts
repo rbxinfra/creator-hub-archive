@@ -8,7 +8,7 @@ import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { RAQIV2CompoundSummaryType } from '../enums/RAQIV2SummaryType';
-import RAQIV2SummaryType from '../enums/RAQIV2SummaryType';
+import { RAQIV2SummaryType } from '../enums/RAQIV2SummaryType';
 import type { SpecOverride } from '../utils/computeRAQIV2SpecOverride';
 import type { TRAQIV2NumericUIMetric } from './AnalyticsMetricDisplayConfig';
 
