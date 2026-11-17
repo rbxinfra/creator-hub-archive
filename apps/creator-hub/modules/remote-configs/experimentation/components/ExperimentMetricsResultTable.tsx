@@ -69,6 +69,7 @@ import {
 import { formatSampleSize, isPayingUsersSampleSize, totalSampleSize } from '../utils/sampleSize';
 import type { SegmentVariantResult } from '../utils/segmentedResults';
 import { getSegmentedResults } from '../utils/segmentedResults';
+import { sortBySegmentOrder } from '../utils/sortBySegmentOrder';
 import ConfidenceIntervalDialog, {
   type ConfidenceIntervalDialogContentProps,
 } from './ConfidenceIntervalDialog';
@@ -1004,14 +1005,16 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       );
 
       // If segments are cut off, keep the ones with the largest absolute lift (the most
-      // interesting), then sort alphabetically, as when nothing is cut off.
-      const segmentRows = (
+      // interesting), then put them in the dimension's configured order, as when nothing is cut
+      // off.
+      const segmentRows = sortBySegmentOrder(
         allSegmentRows.length > MaxSegmentRowCount
           ? allSegmentRows
               .sort((a, b) => b.absoluteLift - a.absoluteLift)
               .slice(0, MaxSegmentRowCount)
-          : allSegmentRows
-      ).sort((a, b) => a.label.localeCompare(b.label));
+          : allSegmentRows,
+        segmentDimension,
+      );
 
       if (segmentRows.length === 0) {
         return;

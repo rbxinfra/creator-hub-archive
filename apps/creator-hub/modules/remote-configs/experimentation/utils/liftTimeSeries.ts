@@ -51,15 +51,117 @@ export const getLiftSignificance = (status: AnalyticsDataStatus): LiftSignifican
   }
 };
 
-const valuesByTime = (value: RAQIV2MetricValue | undefined) =>
+/**
+ * How a segment point's status reads. The segment table decides significance with
+ * `getRaqiSignificance`, which only counts an explicit `Valid`: a missing or `Invalid` status
+ * leaves the point undecided, and the table shows it as not significant. Read it the same way
+ * here, instead of through `normalizeDataStatus`, which would make the line solid and
+ * "significant" where the table says otherwise. Any other status is kept as it is.
+ */
+const segmentPointStatus = (status: AnalyticsDataStatus | undefined | null): AnalyticsDataStatus =>
+  status === undefined || status === null || status === AnalyticsDataStatus.Invalid
+    ? AnalyticsDataStatus.NotStatisticallySignificant
+    : status;
+
+const valuesByTime = (value: RAQIV2MetricValue | undefined, isSegment = false) =>
   new Map(
     (value?.dataPoints ?? []).flatMap(({ time, value: pointValue, status }) => {
       const timestamp = time === undefined ? NaN : Date.parse(time);
       return Number.isFinite(timestamp) && pointValue != null && Number.isFinite(pointValue)
-        ? [[timestamp, { value: pointValue, status: normalizeDataStatus(status) }] as const]
+        ? [
+            [
+              timestamp,
+              {
+                value: pointValue,
+                status: isSegment ? segmentPointStatus(status) : normalizeDataStatus(status),
+              },
+            ] as const,
+          ]
         : [];
     }),
   );
+
+type LiftRows = Map<string, RAQIV2MetricValue>;
+
+const liftRowKey = (variantLabel: string, resultType: string, segmentValue?: string) =>
+  segmentValue === undefined
+    ? `${variantLabel}|${resultType}`
+    : `${variantLabel}|${segmentValue}|${resultType}`;
+
+/** One treatment's lift points, from its `Mean` row and the `CILower` and `CIUpper` rows. */
+const liftPointsFromRows = (
+  rows: LiftRows,
+  variantLabel: string,
+  segmentValue?: string,
+): LiftPoint[] => {
+  const isSegment = segmentValue !== undefined;
+  const means = valuesByTime(
+    rows.get(liftRowKey(variantLabel, RAQIV2MetricResultType.Mean, segmentValue)),
+    isSegment,
+  );
+  if (!means.size) {
+    return [];
+  }
+  const lowers = valuesByTime(
+    rows.get(liftRowKey(variantLabel, RAQIV2MetricResultType.CILower, segmentValue)),
+  );
+  const uppers = valuesByTime(
+    rows.get(liftRowKey(variantLabel, RAQIV2MetricResultType.CIUpper, segmentValue)),
+  );
+  return [...means.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([time, { value, status }]) => ({
+      time,
+      lift: value,
+      ciLower: lowers.get(time)?.value ?? null,
+      ciUpper: uppers.get(time)?.value ?? null,
+      // The bounds carry the mean's status, so the mean's is the point's.
+      status,
+    }));
+};
+
+/**
+ * Indexes a lift response's rows by variant, result type and, for a segmented response, segment
+ * value. A row of a custom metric other than `experimentMetricKey` is left out. With a
+ * `segmentDimension`, a row without a value for it is left out too, which is what a response
+ * whose segment breakdown wasn't applied looks like. Without one, a row is read as the overall
+ * result.
+ */
+const indexLiftRows = (
+  values: ReadonlyArray<RAQIV2MetricValue> | undefined,
+  experimentMetricKey: string | undefined,
+  segmentDimension?: RAQIV2Dimension,
+): { rows: LiftRows; segmentValues: string[] } => {
+  const rows: LiftRows = new Map();
+  const segmentValues: string[] = [];
+  for (const value of values ?? []) {
+    const dimensions = new Map(value.breakdownValue?.map((b) => [b.dimension, b.value]));
+    if (
+      experimentMetricKey !== undefined &&
+      dimensions.get(RAQIV2Dimension.ExperimentMetricKey) !== experimentMetricKey
+    ) {
+      continue;
+    }
+    const variant = dimensions.get(RAQIV2Dimension.ExperimentVariant);
+    const resultType = dimensions.get(RAQIV2Dimension.MetricResultType);
+    if (variant === undefined || resultType === undefined) {
+      continue;
+    }
+    if (segmentDimension === undefined) {
+      rows.set(liftRowKey(variant, resultType), value);
+      continue;
+    }
+    const segmentValue = dimensions.get(segmentDimension);
+    if (!segmentValue) {
+      continue;
+    }
+    if (!segmentValues.includes(segmentValue)) {
+      segmentValues.push(segmentValue);
+    }
+    rows.set(liftRowKey(variant, resultType, segmentValue), value);
+  }
+  return { rows, segmentValues };
+};
 
 /**
  * Turns a `OneDay` lift metric response, broken down by `ExperimentVariant` and `MetricResultType`,
@@ -74,41 +176,38 @@ export const getLiftTimeSeries = (
   experimentMetricKey: string | undefined,
   variantLabels: readonly string[],
 ): VariantLiftSeries[] => {
-  const rows = new Map<string, RAQIV2MetricValue>();
-  for (const value of values ?? []) {
-    const dimensions = new Map(value.breakdownValue?.map((b) => [b.dimension, b.value]));
-    if (
-      experimentMetricKey !== undefined &&
-      dimensions.get(RAQIV2Dimension.ExperimentMetricKey) !== experimentMetricKey
-    ) {
-      continue;
-    }
-    const variant = dimensions.get(RAQIV2Dimension.ExperimentVariant);
-    const resultType = dimensions.get(RAQIV2Dimension.MetricResultType);
-    if (variant !== undefined && resultType !== undefined) {
-      rows.set(`${variant}|${resultType}`, value);
-    }
-  }
-
+  const { rows } = indexLiftRows(values, experimentMetricKey);
   return variantLabels.flatMap((variantLabel) => {
-    const means = valuesByTime(rows.get(`${variantLabel}|${RAQIV2MetricResultType.Mean}`));
-    if (!means.size) {
-      return [];
-    }
-    const lowers = valuesByTime(rows.get(`${variantLabel}|${RAQIV2MetricResultType.CILower}`));
-    const uppers = valuesByTime(rows.get(`${variantLabel}|${RAQIV2MetricResultType.CIUpper}`));
-    const points = [...means.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([time, { value, status }]) => ({
-        time,
-        lift: value,
-        ciLower: lowers.get(time)?.value ?? null,
-        ciUpper: uppers.get(time)?.value ?? null,
-        // The bounds carry the mean's status, so the mean's is the point's.
-        status,
-      }));
-    return [{ variantLabel, points }];
+    const points = liftPointsFromRows(rows, variantLabel);
+    return points.length ? [{ variantLabel, points }] : [];
   });
+};
+
+/** A treatment's lift over time within one segment of a segmentation breakdown. */
+export type SegmentLiftSeries = VariantLiftSeries & {
+  /** The segment's value of the segmentation dimension, such as `Male`. */
+  segmentValue: string;
+};
+
+/**
+ * Like {@link getLiftTimeSeries}, for a response that is also broken down by `segmentDimension`:
+ * each treatment's lift over time within each segment, treatments in `variantLabels` order, and
+ * each treatment's segments in the order the response lists them. A treatment and segment without
+ * rows are left out.
+ */
+export const getSegmentedLiftTimeSeries = (
+  values: ReadonlyArray<RAQIV2MetricValue> | undefined,
+  experimentMetricKey: string | undefined,
+  variantLabels: readonly string[],
+  segmentDimension: RAQIV2Dimension,
+): SegmentLiftSeries[] => {
+  const { rows, segmentValues } = indexLiftRows(values, experimentMetricKey, segmentDimension);
+  return variantLabels.flatMap((variantLabel) =>
+    segmentValues.flatMap((segmentValue) => {
+      const points = liftPointsFromRows(rows, variantLabel, segmentValue);
+      return points.length ? [{ variantLabel, segmentValue, points }] : [];
+    }),
+  );
 };
 
 /** A treatment's lift as a line, dashed where it isn't statistically significant. */

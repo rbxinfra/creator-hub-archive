@@ -913,6 +913,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
               orderedVariants={orderedVariants}
               timeSpec={chartTimeSpec}
               isSRMDetected={isSRMDetected}
+              segmentDimension={activeSegmentationDimension}
             />
           </Grid>
         ) : (

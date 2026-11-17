@@ -143,11 +143,8 @@ const useApiRequest = <ResponseType>(
           setError(e);
         }
 
-        const responseError = getResponseFromError(e);
-        if (responseError) {
-          const errorCode = responseError.status ?? 500;
-          setUserForbidden(errorCode === forbiddenStatusCode);
-        }
+        // A failure without a response is not a 403, so don't keep an earlier attempt's denial.
+        setUserForbidden(getResponseFromError(e)?.status === forbiddenStatusCode);
         reportAnalyticsRequestError(e);
       }
     };

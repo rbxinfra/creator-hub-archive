@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import { Typography } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -9,22 +9,23 @@ import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import genericRAQIV2SeriesSummaryAdapter from '@modules/experience-analytics-shared/adapters/genericRAQIV2SeriesSummaryAdapter';
 import AnalyticsMetricsOverview from '@modules/experience-analytics-shared/components/AnalyticsMetricsOverview/AnalyticsMetricsOverview';
 import type { TWatchlistTileStyleConfig } from '@modules/experience-analytics-shared/constants/tileConstants';
-import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
-import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
+import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
+import type { RAQIV2RequestResult } from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2ChartSpec from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import { generateAnalyticsNumberFormattingSpec } from '@modules/experience-analytics-shared/utils/analyticsNumberFormattingSpec';
 import computeRAQIV2SpecOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
 import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
-import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { WatchlistExperienceTileMetricKeys } from './WatchlistExperienceTileMetrics';
 import {
   WatchlistExperienceTileMetricKeyConfig,
+  WatchlistExperienceTileMetricKeys,
   WatchlistExperienceTileMetricsOrder,
   WatchlistExperienceTileMetricTranslationKeys,
 } from './WatchlistExperienceTileMetrics';
+
+const requestOptions = { fetchTotalSeries: true };
 
 type WatchlistExperienceTileMetricsContentSpec = {
   universeId: number;
@@ -36,15 +37,14 @@ const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetrics
   styleConfig,
 }) => {
   const translationDependencies = useRAQIV2TranslationDependencies();
-  const { client } = useRAQIV2Client(false);
+  const [requestTime] = useState(() => new Date());
   const { startDate, endDate } = useMemo(() => {
-    const now = new Date();
     return calculateDatesFromRangeType({
       rangeType: RAQIV2DateRangeType.Last7Days,
-      maxEndDate: now,
-      minStartDate: now,
+      maxEndDate: requestTime,
+      minStartDate: requestTime,
     });
-  }, []);
+  }, [requestTime]);
 
   const specByKey = useMemo(() => {
     return new Map(
@@ -72,59 +72,106 @@ const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetrics
     );
   }, [endDate, startDate, universeId]);
 
-  const makeRequests = useCallback(
-    (ids: WatchlistExperienceTileMetricKeys[]) => {
-      const requests = ids.map((key) => {
-        const spec = specByKey.get(key);
-        if (!spec) {
-          throw new Error(`Watchlist spec not found for key: ${key}`);
-        }
-
-        return makeRAQIV2Request(spec, client, {
-          fetchTotalSeries: true,
-        });
-      });
-
-      return Promise.all(requests).then((responses) => {
-        return new Map(responses.map((response, index) => [ids[index], response]));
-      });
-    },
-    [client, specByKey],
+  const getSpec = (key: WatchlistExperienceTileMetricKeys): RAQIV2ChartSpec => {
+    const spec = specByKey.get(key);
+    if (!spec) {
+      throw new Error(`Watchlist spec not found for key: ${key}`);
+    }
+    return spec;
+  };
+  // Keep hook calls fixed while each metric owns its request and refresh.
+  const dau = useRAQIV2Request(getSpec(WatchlistExperienceTileMetricKeys.dau), requestOptions);
+  const newUsers = useRAQIV2Request(
+    getSpec(WatchlistExperienceTileMetricKeys.newUsers),
+    requestOptions,
   );
-  const { data, isUserForbidden } = useMappedApiRequest(
-    WatchlistExperienceTileMetricsOrder,
-    makeRequests,
+  const playtime = useRAQIV2Request(
+    getSpec(WatchlistExperienceTileMetricKeys.averagePlaytimePerDau),
+    requestOptions,
   );
+  const retention = useRAQIV2Request(
+    getSpec(WatchlistExperienceTileMetricKeys.d1Retention),
+    requestOptions,
+  );
+  const revenue = useRAQIV2Request(
+    getSpec(WatchlistExperienceTileMetricKeys.dailyRevenue),
+    requestOptions,
+  );
+  const results: Record<WatchlistExperienceTileMetricKeys, RAQIV2RequestResult> = {
+    [WatchlistExperienceTileMetricKeys.dau]: dau,
+    [WatchlistExperienceTileMetricKeys.newUsers]: newUsers,
+    [WatchlistExperienceTileMetricKeys.averagePlaytimePerDau]: playtime,
+    [WatchlistExperienceTileMetricKeys.d1Retention]: retention,
+    [WatchlistExperienceTileMetricKeys.dailyRevenue]: revenue,
+  };
+  const resultList = WatchlistExperienceTileMetricsOrder.map((key) => results[key]);
 
-  const metricValues = useMemo(() => {
-    return Array.from(specByKey.entries()).map(([key, spec]) => {
-      const responses = data.get(key);
-      const summaries = filterNumericChartSummaryItemSpecs(
-        genericRAQIV2SeriesSummaryAdapter({
-          responses: responses ?? {
-            response: null,
-          },
-          spec,
-          translationDependencies,
-        }),
-      );
+  // A query-path refetch without data clears its 403 until it settles, so keep each 403 for its
+  // request while it refetches. Any other outcome or a replacement request clears it, as on the
+  // legacy path. Latch only settled 403s: a legacy replacement still reports its predecessor's.
+  const [forbiddenRequestIdentities, setForbiddenRequestIdentities] = useState<
+    (RAQIV2RequestResult['requestIdentity'] | null)[]
+  >(() => WatchlistExperienceTileMetricsOrder.map(() => null));
+  const nextForbiddenRequestIdentities = resultList.map((result, index) =>
+    (result.isUserForbidden && !result.isDataLoading) ||
+    (result.isDataLoading && forbiddenRequestIdentities[index] === result.requestIdentity)
+      ? result.requestIdentity
+      : null,
+  );
+  if (
+    nextForbiddenRequestIdentities.some(
+      (identity, index) => identity !== forbiddenRequestIdentities[index],
+    )
+  ) {
+    setForbiddenRequestIdentities(nextForbiddenRequestIdentities);
+  }
+  const isUserForbidden = nextForbiddenRequestIdentities.some((identity) => identity !== null);
+  const isDataLoading = resultList.some((result) => result.isDataLoading);
+  const [settledRequestIdentities, setSettledRequestIdentities] = useState<
+    RAQIV2RequestResult['requestIdentity'][]
+  >([]);
+  const hasSettledRequests =
+    settledRequestIdentities.length === resultList.length &&
+    resultList.every((result, index) => result.requestIdentity === settledRequestIdentities[index]);
 
-      return {
-        metricKey: key,
-        metricTitle: translationDependencies.translate(
-          WatchlistExperienceTileMetricTranslationKeys[key],
-        ),
-        value: {
-          value: summaries.length ? summaries[0].value : null,
-          comparisonChipSpec: summaries.length ? summaries[0].comparisonChipSpec : undefined,
-          analyticsFormattingSpec: generateAnalyticsNumberFormattingSpec({
-            metric: spec.metric,
-            context: NumberContext.CardSummary,
-          }),
+  // Hide every value until each request's first outcome settles, so one 403 can hide the whole
+  // tile before any other metric appears. Same-key refetches (e.g. a reconnect refetch of a failed
+  // metric) keep their identity and don't re-arm this gate; a replacement request does.
+  if (!isDataLoading && !isUserForbidden && !hasSettledRequests) {
+    setSettledRequestIdentities(resultList.map((result) => result.requestIdentity));
+  }
+  const isInitialLoading = isDataLoading && !hasSettledRequests;
+
+  const metricValues = Array.from(specByKey.entries()).map(([key, spec]) => {
+    const result = results[key];
+    const responses =
+      isInitialLoading || result.isDataLoading || result.isResponseFailed ? null : result.data;
+    const summaries = filterNumericChartSummaryItemSpecs(
+      genericRAQIV2SeriesSummaryAdapter({
+        responses: responses ?? {
+          response: null,
         },
-      };
-    });
-  }, [data, specByKey, translationDependencies]);
+        spec,
+        translationDependencies,
+      }),
+    );
+
+    return {
+      metricKey: key,
+      metricTitle: translationDependencies.translate(
+        WatchlistExperienceTileMetricTranslationKeys[key],
+      ),
+      value: {
+        value: responses && summaries.length ? summaries[0].value : null,
+        comparisonChipSpec:
+          responses && summaries.length ? summaries[0].comparisonChipSpec : undefined,
+        analyticsFormattingSpec: generateAnalyticsNumberFormattingSpec({
+          metric: spec.metric,
+          context: NumberContext.CardSummary,
+        }),
+      },
+    };
+  });
 
   if (isUserForbidden) {
     return (
