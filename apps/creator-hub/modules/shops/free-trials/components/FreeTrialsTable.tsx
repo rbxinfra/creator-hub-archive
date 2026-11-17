@@ -1,11 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import { useTranslation } from '@rbx/intl';
-import {
-  openRequestErrorDialog,
-  openPartialFailuresDialog,
-} from '@modules/monetization-shared/error-dialogs';
-import { pluralize } from '@modules/monetization-shared/pluralize';
-import { toast } from '@modules/monetization-shared/snackbar/actions';
 import {
   TableSelectionProvider,
   useTableSelectionStoreInstance,
@@ -21,9 +14,7 @@ import TableFilterEmptyState from '@modules/monetization-shared/table-v1/TableFi
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
-import { useBatchUpdateGamePasses } from '@modules/passes/queries/useBatchUpdateGamePasses';
-import { useShopFreeTrialsNewBadge } from '../../hooks/useShopFreeTrialsNewBadge';
-import { withDisableFreeTrialsWarningDialog } from '../dialogs/DisableFreeTrialsWarningDialog';
+import { useToggleFreeTrials } from '../hooks/useToggleFreeTrials';
 import type { FreeTrialPass } from '../types';
 import { sortFreeTrialPasses } from '../utils/sortFreeTrialPasses';
 import FreeTrialsActionBar from './FreeTrialsActionBar';
@@ -40,14 +31,7 @@ type Props = {
   universeId: number;
   passes: FreeTrialPass[];
   title?: string;
-  description?: string;
-  showTrialsStarted?: boolean;
-  showRevenue?: boolean;
-  isRevenueLoading?: boolean;
-  showTableControls?: boolean;
   className?: string;
-  initialRowsPerPage?: number;
-  rowsPerPageOptions?: number[];
 };
 
 function FreeTrialsTableControls(
@@ -57,22 +41,7 @@ function FreeTrialsTableControls(
   return <TableControls numSelected={numSelected} {...props} />;
 }
 
-function FreeTrialsTable({
-  universeId,
-  passes,
-  title,
-  description,
-  showTrialsStarted = false,
-  showRevenue = false,
-  isRevenueLoading,
-  showTableControls = false,
-  className,
-  initialRowsPerPage = DEFAULT_ROWS_PER_PAGE,
-  rowsPerPageOptions = ROWS_PER_PAGE_OPTIONS,
-}: Props) {
-  const { translate } = useTranslation();
-  const { dismiss: dismissFreeTrialsNewBadge } = useShopFreeTrialsNewBadge(universeId);
-
+function FreeTrialsTable({ universeId, passes, title, className }: Props) {
   const {
     searchQuery,
     setSearchQuery,
@@ -83,7 +52,7 @@ function FreeTrialsTable({
     passes.length > 0 && searchedPasses.length === 0 && searchQuery.trim().length > 0;
 
   const { page, rowsPerPage, onPageChange, onRowsPerPageChange } = useTablePagination({
-    initialRowsPerPage,
+    initialRowsPerPage: DEFAULT_ROWS_PER_PAGE,
     count: searchedPasses.length,
   });
 
@@ -93,20 +62,9 @@ function FreeTrialsTable({
 
   const { currentPage } = useCurrentPage(sortedItems, { page, rowsPerPage });
 
-  const { mutate: batchUpdateFreeTrial, isPending: isBatchUpdateFreeTrialPending } =
-    useBatchUpdateGamePasses(
-      { universeId },
-      {
-        onPartialFailure: (errors, { passIds }) => {
-          if (passIds.length > 1) {
-            openPartialFailuresDialog({ count: errors.length });
-          } else {
-            openRequestErrorDialog();
-          }
-        },
-        onError: () => openRequestErrorDialog(),
-      },
-    );
+  const { toggleFreeTrials, isPending: isToggleFreeTrialsPending } = useToggleFreeTrials({
+    universeId,
+  });
 
   const selectionStore = useTableSelectionStoreInstance(
     { identifier: getPassId },
@@ -114,48 +72,18 @@ function FreeTrialsTable({
       currentPage,
       items: searchedPasses,
       mode: 'all',
-      disabled: isBatchUpdateFreeTrialPending,
+      disabled: isToggleFreeTrialsPending,
     },
   );
 
   const handleBulkToggleFreeTrial: BulkActionHandler = useCallback(
-    (action) => {
-      dismissFreeTrialsNewBadge();
-      const passIds = selectionStore.getSelectedViewableItems().map(getPassId);
-      const updateFreeTrials = () =>
-        batchUpdateFreeTrial(
-          { passIds, enabled: action === 'enabling', property: 'isTrialEnabled' },
-          {
-            onSuccess: ({ errors }) => {
-              selectionStore.reset();
-
-              const successCount = passIds.length - (errors?.length ?? 0);
-              if (successCount > 0) {
-                const message = pluralize(
-                  successCount,
-                  translate('Message.SuccessfullyUpdatedSingleGamePass'),
-                  translate('Message.SuccessfullyUpdatedMultipleGamePasses', {
-                    count: successCount.toString(),
-                  }),
-                );
-                toast({ title: message });
-              }
-            },
-          },
-        );
-
-      if (action === 'disabling') {
-        void withDisableFreeTrialsWarningDialog({
-          universeId,
-          count: passIds.length,
-          onConfirm: updateFreeTrials,
-        });
-        return;
-      }
-
-      updateFreeTrials();
-    },
-    [batchUpdateFreeTrial, selectionStore, translate, dismissFreeTrialsNewBadge, universeId],
+    (action) =>
+      toggleFreeTrials(
+        action,
+        selectionStore.getSelectedViewableItems().map(getPassId),
+        selectionStore.reset,
+      ),
+    [selectionStore, toggleFreeTrials],
   );
 
   const rows = useMemo(
@@ -165,24 +93,18 @@ function FreeTrialsTable({
           key={pass.gamePassId}
           universeId={universeId}
           pass={pass}
-          showTrialsStarted={showTrialsStarted}
-          showRevenue={showRevenue}
-          isRevenueLoading={isRevenueLoading}
+          showTrialsStarted
         />
       )),
-    [currentPage, universeId, showTrialsStarted, showRevenue, isRevenueLoading],
+    [currentPage, universeId],
   );
-
-  const hasTitle = !!title;
-  const hasDescription = !!description;
 
   return (
     <TableSelectionProvider store={selectionStore}>
       <section className={className}>
-        {(hasTitle || hasDescription) && (
-          <div className='flex flex-col gap-small margin-bottom-medium'>
-            {hasTitle && <h2 className='text-heading-small margin-none'>{title}</h2>}
-            {hasDescription && <span className='text-body-small'>{description}</span>}
+        {!!title && (
+          <div className='margin-bottom-medium'>
+            <h2 className='text-heading-small margin-none'>{title}</h2>
           </div>
         )}
 
@@ -191,29 +113,26 @@ function FreeTrialsTable({
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onBulkAction={handleBulkToggleFreeTrial}
-          isBulkActionPending={isBatchUpdateFreeTrialPending}
+          isBulkActionPending={isToggleFreeTrialsPending}
         />
 
         <FreeTrialsTableBase
           sortColumn={sortColumn}
           sortOrder={sortOrder}
           onSort={onSort}
-          showTrialsStarted={showTrialsStarted}
-          showRevenue={showRevenue}>
+          showTrialsStarted>
           {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
         </FreeTrialsTableBase>
 
-        {showTableControls && (
-          <FreeTrialsTableControls
-            rowsPerPageOptions={rowsPerPageOptions}
-            count={searchedPasses.length}
-            page={page}
-            rowsPerPage={rowsPerPage}
-            onPageChange={onPageChange}
-            onRowsPerPageChange={onRowsPerPageChange}
-            className='padding-y-small'
-          />
-        )}
+        <FreeTrialsTableControls
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          count={searchedPasses.length}
+          page={page}
+          rowsPerPage={rowsPerPage}
+          onPageChange={onPageChange}
+          onRowsPerPageChange={onRowsPerPageChange}
+          className='padding-y-small'
+        />
       </section>
     </TableSelectionProvider>
   );

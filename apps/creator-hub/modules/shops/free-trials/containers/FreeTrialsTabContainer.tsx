@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
@@ -14,18 +13,14 @@ import { useUniversePermissions } from '@modules/react-query/groups/resolvedPerm
 import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
+import RecommendedFreeTrialsTable from '../components/RecommendedFreeTrialsTable';
 import { useFreeTrialAlerts } from '../hooks/useFreeTrialAlerts';
-import { useGamePassRevenue } from '../hooks/useGamePassRevenue';
 import { useRecommendedGamePasses } from '../hooks/useRecommendedGamePasses';
-import type { FreeTrialPass } from '../types';
-
-const RECOMMENDED_ROWS_PER_PAGE = 5;
-// No options hides the rows per page selector
-const RECOMMENDED_ROWS_PER_PAGE_OPTIONS: number[] = [];
 
 type Props = {
   universeId: number;
 };
+
 function FreeTrialsTabContainer({ universeId }: Props) {
   const { translate, translateWithNamespace } = useTranslation();
   const router = useRouter();
@@ -44,28 +39,6 @@ function FreeTrialsTabContainer({ universeId }: Props) {
     useRecommendedGamePasses({ universeId, passes });
 
   const hasRecommendedPasses = recommendedPasses.length > 0;
-
-  const {
-    data: revenueByGamePassId,
-    isLoading: isRevenueLoading,
-    isError: isRevenueError,
-  } = useGamePassRevenue({ universeId, enabled: hasRecommendedPasses });
-
-  const hasRevenue = !isRevenueLoading && !isRevenueError;
-
-  const recommendedPassesWithRevenue: FreeTrialPass[] = useMemo(() => {
-    if (!hasRevenue) {
-      return recommendedPasses;
-    }
-
-    return recommendedPasses
-      .map((pass) => ({
-        ...pass,
-        // Passes missing from the response had no revenue in the window
-        revenueLast30Days: revenueByGamePassId.get(pass.gamePassId) ?? 0,
-      }))
-      .sort((a, b) => b.revenueLast30Days - a.revenueLast30Days);
-  }, [recommendedPasses, revenueByGamePassId, hasRevenue]);
 
   // Both are withheld until permissions resolve: the list query can fail fast for a universe
   // the creator cannot monetize, and the access-denied message is the more useful of the two.
@@ -116,22 +89,9 @@ function FreeTrialsTabContainer({ universeId }: Props) {
       <FreeTrialsAnalyticsSummary universeId={universeId} />
 
       {hasRecommendedPasses && (
-        <FreeTrialsTable
+        <RecommendedFreeTrialsTable
           universeId={universeId}
-          passes={recommendedPassesWithRevenue}
-          title={translateWithNamespace(
-            TranslationNamespace.ProductTrials,
-            'Heading.RecommendedFreeTrials',
-          )}
-          description={translateWithNamespace(
-            TranslationNamespace.ProductTrials,
-            'Description.RecommendedFreeTrialsEarlyTestResults',
-          )}
-          showRevenue
-          isRevenueLoading={isRevenueLoading}
-          initialRowsPerPage={RECOMMENDED_ROWS_PER_PAGE}
-          rowsPerPageOptions={RECOMMENDED_ROWS_PER_PAGE_OPTIONS}
-          showTableControls={recommendedPasses.length > RECOMMENDED_ROWS_PER_PAGE}
+          passes={recommendedPasses}
           className='margin-top-small'
         />
       )}
@@ -144,8 +104,6 @@ function FreeTrialsTabContainer({ universeId }: Props) {
             ? translateWithNamespace(TranslationNamespace.ProductTrials, 'Heading.Passes')
             : undefined
         }
-        showTrialsStarted
-        showTableControls
         className={hasRecommendedPasses ? 'margin-top-small' : undefined}
       />
     </div>
