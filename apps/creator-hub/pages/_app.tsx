@@ -15,7 +15,7 @@ import { useReportWebVitals } from 'next/web-vitals';
 import { ErrorBoundary } from '@sentry/nextjs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { initializeAuthStore } from '@rbx/auth';
-import { registerMrRouterDevConsole } from '@rbx/clients-core/mr-router';
+import { registerMrRouterDevConsole, subscribeMrRouterEnvName } from '@rbx/clients-core/mr-router';
 import { CookieConsentProvider } from '@rbx/cookie-banner';
 import { useMaintenanceObserver } from '@rbx/creator-hub-error';
 import { NavigationConfigsProvider } from '@rbx/creator-hub-navigation';
@@ -100,6 +100,13 @@ configureCreatorPublishingClients({ unifiedLogger: unifiedLoggerClient });
 
 // Initialize before any flag consumers mount, sharing the client with the override widget.
 initializeFeatureFlags();
+
+// A MrRouter environment change is a session boundary, like an account switch: requests already
+// route to the new environment, so reload rather than keep caches, provider state, and flags from
+// the previous one. The listener also fires for changes made in another tab.
+if (typeof window !== 'undefined') {
+  subscribeMrRouterEnvName(() => window.location.reload());
+}
 
 // Register the MrRouter dev console (`window.MrRouter.setEnvName()` / `getEnvName()`) once at host
 // startup in non-production. The shared package preserves MrRouter routing but does not register the
