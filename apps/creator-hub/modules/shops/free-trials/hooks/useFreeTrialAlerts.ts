@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useTranslation } from '@rbx/intl';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import type { FeedbackAlertGroupItem } from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
@@ -12,7 +12,7 @@ const SESSION_OWNERSHIP_LEARN_MORE_HREF = docs.getPersonalizedShopsMonetizationU
  * Determines which alerts to show on the Free trials tab.
  */
 export function useFreeTrialAlerts({ universeId }: { universeId: number }) {
-  const { translateWithNamespace } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
 
   const { data: isGamePassSessionUnchecked = false } = useGetShopFeaturesByUniverse(universeId, {
     select: (data) => data.isGamePassSessionUnchecked ?? false,
@@ -23,28 +23,21 @@ export function useFreeTrialAlerts({ universeId }: { universeId: number }) {
 
     if (isGamePassSessionUnchecked) {
       items.push({
-        title: translateWithNamespace(
-          TranslationNamespace.ProductTrials,
-          'Heading.GamePassSessionUncheckedWarning',
-        ),
-        description: translateWithNamespace(
-          TranslationNamespace.ProductTrials,
-          'Description.GamePassSessionUncheckedWarning',
-        ),
+        title: translate('Heading.GamePassSessionUncheckedWarning'),
+        description: translate('Description.GamePassSessionUncheckedWarning'),
         actionProps: {
           as: 'a',
           href: SESSION_OWNERSHIP_LEARN_MORE_HREF,
           target: '_blank',
-          children: translateWithNamespace(
-            TranslationNamespace.PersonalizedShop,
-            'Action.LearnMore',
+          children: translate(
+            'Action.ViewFreeTrialButtonDetails', // Temporary reuse for launch - will have dedicated translation later
           ),
         },
       });
     }
 
     return items;
-  }, [isGamePassSessionUnchecked, translateWithNamespace]);
+  }, [isGamePassSessionUnchecked, translate]);
 
   return { warnings };
 }
