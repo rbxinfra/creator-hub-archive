@@ -72,6 +72,22 @@
   opacity: 1;
 }
 
+.root
+  :global(
+    .taxbit-section[aria-labelledby='taxbit-group-label-account-holder-address']
+      > .taxbit-section-header
+  ) {
+  border-bottom: 0;
+  margin-bottom: var(--size-400);
+  padding-bottom: 0;
+}
+
+.root :global(#taxbit-group-label-account-holder-address) {
+  font: var(--typography-heading-small-font);
+  letter-spacing: var(--typography-heading-small-letter-spacing);
+  margin-bottom: 0;
+}
+
 .root :global(.taxbit-section-header-sub-title),
 .root :global(.taxbit-form-text),
 .root :global(.taxbit-sub-label),

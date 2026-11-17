@@ -24,6 +24,13 @@ import {
   type TPublishingOperationStatus,
   type TPublishingStepViewedProperties,
 } from './publishingEvents';
+import {
+  abandonPublishingWorkflow,
+  completePublishingWorkflow,
+  exitPublishingWorkflow,
+  startPublishingWorkflow,
+  stepPublishingWorkflow,
+} from './publishingWorkflow';
 
 type TQueuedEvent = (logger: PublishingTelemetryLogger, context: TPublishingEventContext) => void;
 
@@ -40,6 +47,8 @@ type TPublishingTelemetry = {
   ) => void;
   logFlowExited: VoidFunction;
   logFlowCompleted: VoidFunction;
+  /** Abandons the publishing workflow, if it's running. It has no legacy event. */
+  abandonWorkflow: VoidFunction;
 };
 
 const PublishingTelemetryContext = createContext<TPublishingTelemetry | undefined>(undefined);
@@ -83,9 +92,15 @@ export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetry
   const value = useMemo<TPublishingTelemetry>(
     () => ({
       logFlowStarted: () =>
-        logOrQueue((client, context) => logPublishingFlowStarted(client, context)),
+        logOrQueue((client, context) => {
+          logPublishingFlowStarted(client, context);
+          startPublishingWorkflow(client, context);
+        }),
       logStepViewed: (properties) =>
-        logOrQueue((client, context) => logPublishingStepViewed(client, context, properties)),
+        logOrQueue((client, context) => {
+          logPublishingStepViewed(client, context, properties);
+          stepPublishingWorkflow(client, properties);
+        }),
       logActionClicked: (action) =>
         logOrQueue((client, context) => logPublishingActionClicked(client, context, action)),
       logOperationStarted: (operation) =>
@@ -102,9 +117,16 @@ export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetry
           ),
         ),
       logFlowExited: () =>
-        logOrQueue((client, context) => logPublishingFlowExited(client, context)),
+        logOrQueue((client, context) => {
+          logPublishingFlowExited(client, context);
+          exitPublishingWorkflow(client);
+        }),
       logFlowCompleted: () =>
-        logOrQueue((client, context) => logPublishingFlowCompleted(client, context)),
+        logOrQueue((client, context) => {
+          logPublishingFlowCompleted(client, context);
+          completePublishingWorkflow(client);
+        }),
+      abandonWorkflow: () => logOrQueue((client) => abandonPublishingWorkflow(client)),
     }),
     [logOrQueue],
   );

@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -10,10 +11,14 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import IpLoadError from '../../../components/error/IpLoadError';
 import { hasBadgeColumn } from '../../contentBadges/contentBadges';
 import { useContentBadgeCopy } from '../../contentBadges/hooks/useContentBadgeCopy';
@@ -42,6 +47,8 @@ import {
   IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX,
 } from './IpAgreementsTable.style';
 import IphAgreementRow from './IphAgreementRow';
+
+export const IPH_AGREEMENTS_TABLE_ROWS_PER_PAGE = 100;
 
 const filterToEmptyTableKeys: { [key in AgreementFilterKeys]: EmptyStateKeys } = {
   [AgreementFilterKeys.Requests]: {
@@ -102,7 +109,9 @@ const useStyles = makeStyles()({
  */
 
 const IphAgreementsTable = () => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { translate: translateKey } = useTranslationWrapper(translation);
   const { classes } = useStyles();
   const { filtersWithCounts, effectiveSelectedFilter, setUserSelectedFilter, countsQuery } =
     useAgreementFilters();
@@ -118,6 +127,13 @@ const IphAgreementsTable = () => {
       ? getAgreementEnumsForFilter(effectiveSelectedFilter)
       : undefined,
   });
+  const [page, setPage] = useState(0);
+  // Any filter change, including one from the URL, starts back on the first page.
+  const [pageFilter, setPageFilter] = useState(effectiveSelectedFilter);
+  if (pageFilter !== effectiveSelectedFilter) {
+    setPageFilter(effectiveSelectedFilter);
+    setPage(0);
+  }
 
   const setFilter = (filter: string | undefined) => {
     logEvent(LicenseManagerClickEvent.IphAgreementsTableSelectFilterClickEvent, {
@@ -134,6 +150,18 @@ const IphAgreementsTable = () => {
 
   const ipListings = ipListingsReq.data?.listings ?? [];
   const agreements = iphAgreementsRequest.data?.agreements ?? [];
+  const lastPage = Math.max(
+    0,
+    Math.ceil(agreements.length / IPH_AGREEMENTS_TABLE_ROWS_PER_PAGE) - 1,
+  );
+  const currentPage = Math.min(page, lastPage);
+  const pageAgreements = agreements.slice(
+    currentPage * IPH_AGREEMENTS_TABLE_ROWS_PER_PAGE,
+    (currentPage + 1) * IPH_AGREEMENTS_TABLE_ROWS_PER_PAGE,
+  );
+  const handlePageChange = (_event: unknown, newPage: number) => {
+    setPage(newPage);
+  };
   // Badge-only agreements sit on hidden listings that the listings call leaves out, and failed
   // counts read as 0.
   const hasAgreements =
@@ -257,7 +285,7 @@ const IphAgreementsTable = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {agreements.map((agreement) => (
+            {pageAgreements.map((agreement) => (
               <IphAgreementRow
                 key={agreement.id}
                 agreement={agreement}
@@ -278,6 +306,22 @@ const IphAgreementsTable = () => {
         filtersWithCounts={filtersWithCounts}
       />
       {renderTableContent()}
+      {!isTableContentLoading && agreements.length > IPH_AGREEMENTS_TABLE_ROWS_PER_PAGE && (
+        <TablePagination
+          component='div'
+          count={agreements.length}
+          page={currentPage}
+          rowsPerPage={IPH_AGREEMENTS_TABLE_ROWS_PER_PAGE}
+          rowsPerPageOptions={[]}
+          onPageChange={handlePageChange}
+          labelDisplayedRows={({ from, to, count }) =>
+            translateKey(translationKey('Label.PageRange', TranslationNamespace.Table), {
+              pageRange: `${from}-${to}`,
+              totalPageCount: `${count}`,
+            })
+          }
+        />
+      )}
     </>
   );
 };

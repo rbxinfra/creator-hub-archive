@@ -235,14 +235,7 @@ export const logDevelopmentItemsFilter = ({
   changedFilters,
   ...context
 }: DevelopmentItemsBrowseContext & {
-  action:
-    | 'apply'
-    | 'clear_archived'
-    | 'clear_asset_type'
-    | 'clear_source'
-    | 'open'
-    | 'quick_filter'
-    | 'reset';
+  action: 'apply' | 'clear_archived' | 'clear_source' | 'open' | 'quick_filter' | 'reset';
   changedFilters?: readonly DevelopmentItemsFilterName[];
 }) => {
   logClickEvent(CreatorDashboardEventType.CreatorInventoryFilter, {

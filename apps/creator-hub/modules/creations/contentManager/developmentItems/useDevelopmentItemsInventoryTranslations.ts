@@ -47,16 +47,6 @@ const useDevelopmentItemsInventoryTranslations = () => {
       ),
     [tPendingTranslation],
   );
-  const assetTypesWithMore = useCallback(
-    (assetTypes: string, count: number) =>
-      tPendingTranslation(
-        '{assetTypes}, +{count} more',
-        'Active filter chip listing the first selected Development Items asset types, then how many more are selected.',
-        translationKey('Label.DevelopmentItems.AssetTypesWithMore', TranslationNamespace.Creations),
-        { assetTypes, count: count.toString() },
-      ),
-    [tPendingTranslation],
-  );
   const searchSuggestion = useCallback(
     (query: string, assetType: string) =>
       tPendingTranslation(
@@ -86,7 +76,6 @@ const useDevelopmentItemsInventoryTranslations = () => {
     ),
     assetId: translate('Label.AssetID'),
     assetIdWithValue,
-    assetTypesWithMore,
     assetType: tPendingTranslation(
       'Asset type',
       'Accessible label for the Development Items asset type filter.',

@@ -21,12 +21,10 @@ import {
 import useDevelopmentItemsInventoryTranslations from './useDevelopmentItemsInventoryTranslations';
 
 const NO_ASSET_TYPES: DevelopmentItemsAssetTypesSelection = [];
-const VISIBLE_ASSET_TYPE_CHIP_COUNT = 3;
 
 type DevelopmentItemsFilterAction =
   | 'apply'
   | 'clear_archived'
-  | 'clear_asset_type'
   | 'clear_source'
   | 'quick_filter'
   | 'reset';
@@ -46,7 +44,6 @@ type UseDevelopmentItemsFiltersParams = {
   assetTypes: DevelopmentItemsAssetTypesSelection;
   browseContext: DevelopmentItemsBrowseContext;
   clearSearchInput: () => void;
-  getAssetTypeLabel: (assetType: CreatorInventoryAssetType) => string;
   isArchived: boolean;
   isMultiAssetSearchEnabled: boolean;
   /** The legacy experience keeps Archived in the Creations filters instead of the URL. */
@@ -65,7 +62,6 @@ const useDevelopmentItemsFilters = ({
   assetTypes,
   browseContext,
   clearSearchInput,
-  getAssetTypeLabel,
   isArchived,
   isMultiAssetSearchEnabled,
   setLegacyIsArchived,
@@ -74,7 +70,7 @@ const useDevelopmentItemsFilters = ({
   updateQuery,
 }: UseDevelopmentItemsFiltersParams) => {
   const { translate } = useTranslation();
-  const { assetTypesWithMore, inventorySourceFilter } = useDevelopmentItemsInventoryTranslations();
+  const { inventorySourceFilter } = useDevelopmentItemsInventoryTranslations();
   const isArchivedViewAvailable = useCallback(
     (nextAssetTypes: DevelopmentItemsAssetTypesSelection) =>
       isDevelopmentItemsArchivedViewAvailable(nextAssetTypes, isMultiAssetSearchEnabled),
@@ -205,36 +201,12 @@ const useDevelopmentItemsFilters = ({
   const clearSourceFilter = useCallback(() => {
     updateFilters({ ...filters, source: defaultSource }, 'clear_source');
   }, [defaultSource, filters, updateFilters]);
-  const clearAssetTypeFilter = useCallback(() => {
-    updateFilters(
-      {
-        ...filters,
-        assetTypes: NO_ASSET_TYPES,
-        showArchived: filters.showArchived && isArchivedViewAvailable(NO_ASSET_TYPES),
-      },
-      'clear_asset_type',
-    );
-  }, [filters, isArchivedViewAvailable, updateFilters]);
   const clearArchivedFilter = useCallback(() => {
     updateFilters({ ...filters, showArchived: false }, 'clear_archived');
   }, [filters, updateFilters]);
+  // The asset type dropdown works like a tab, so it gets no chip and doesn't count as a filter.
   const activeFilterChips = useMemo<DevelopmentItemsActiveFilterChip[]>(() => {
     const chips: DevelopmentItemsActiveFilterChip[] = [];
-    if (isMultiAssetSearchEnabled && assetTypes.length > 0) {
-      const visibleAssetTypes = assetTypes
-        .slice(0, VISIBLE_ASSET_TYPE_CHIP_COUNT)
-        .map(getAssetTypeLabel)
-        .join(', ');
-      const remainingAssetTypeCount = assetTypes.length - VISIBLE_ASSET_TYPE_CHIP_COUNT;
-      chips.push({
-        id: 'inventory-asset-type',
-        label:
-          remainingAssetTypeCount > 0
-            ? assetTypesWithMore(visibleAssetTypes, remainingAssetTypeCount)
-            : visibleAssetTypes,
-        onClear: clearAssetTypeFilter,
-      });
-    }
     if (!isArchived && source !== defaultSource) {
       chips.push({
         id: 'inventory-source',
@@ -253,13 +225,9 @@ const useDevelopmentItemsFilters = ({
     }
     return chips;
   }, [
-    assetTypes,
-    assetTypesWithMore,
     clearArchivedFilter,
-    clearAssetTypeFilter,
     clearSourceFilter,
     defaultSource,
-    getAssetTypeLabel,
     inventorySourceFilter,
     isArchived,
     isMultiAssetSearchEnabled,

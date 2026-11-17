@@ -750,7 +750,6 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     assetTypes,
     browseContext,
     clearSearchInput,
-    getAssetTypeLabel,
     isArchived,
     isMultiAssetSearchEnabled,
     setLegacyIsArchived,

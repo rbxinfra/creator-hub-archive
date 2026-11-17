@@ -492,10 +492,12 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   useEffect(() => {
     if (platform !== PublishingPlatform.CreatorHub) {
-      return undefined;
+      // Studio exits only from its close button, which ends the workflow first. Any other unmount
+      // abandons it now, rather than when the next mount starts another.
+      return telemetry.abandonWorkflow;
     }
     return exitFlow;
-  }, [exitFlow, platform]);
+  }, [exitFlow, platform, telemetry]);
 
   const iconCreatorHubUrl = getCreatorHubPlaceIconUrl(universeId, experience.rootPlaceId);
   const thumbnailCreatorHubUrl = getCreatorHubPlaceThumbnailsUrl(
