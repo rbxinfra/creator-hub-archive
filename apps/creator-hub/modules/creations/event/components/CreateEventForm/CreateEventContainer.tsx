@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useMemo, Fragment } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { uuidService } from '@rbx/core';
 import { withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';

@@ -102,7 +102,7 @@ const incompleteDataOnSelectedInterval = (tPendingTranslation: TPendingTranslati
   ),
 });
 
-const requestFailed = (tPendingTranslation: TPendingTranslationFunction) => ({
+export const requestFailed = (tPendingTranslation: TPendingTranslationFunction) => ({
   status: ChartAbnormalStatus.Error as const,
   description: tPendingTranslation(
     'Request failed',

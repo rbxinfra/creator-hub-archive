@@ -19,8 +19,10 @@ import { QueueType } from '@modules/clients/creatorQueue';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   MAX_CONSUMER_GROUPS,
+  MAX_MAX_REDELIVERIES,
   MAX_RETENTION_SECONDS,
   MIN_CONSUMER_GROUPS,
+  MIN_MAX_REDELIVERIES,
   MIN_RETENTION_SECONDS,
   MIN_VISIBILITY_TIMEOUT_SECONDS,
 } from '../constants/queueConfigLimits';
@@ -52,6 +54,9 @@ const QueueConfigForm: FunctionComponent<QueueConfigFormProps> = ({
   const isEditing = mode === 'edit';
   // Queues created outside Creator Hub can keep a longer retention than the form allows for new queues.
   const maxRetentionSeconds = Math.max(MAX_RETENTION_SECONDS, initialValues.retentionSeconds ?? 0);
+  // Queues created before the redelivery limit existed have none, and the API can't remove a limit
+  // once set, so the field may only stay empty for those queues.
+  const hasRedeliveryLimit = initialValues.maxRedeliveries != null;
   const numberFormat = useMemo(() => new Intl.NumberFormat(locale ?? undefined), [locale]);
   const consumptionModelLabelId = useId();
 
@@ -71,6 +76,12 @@ const QueueConfigForm: FunctionComponent<QueueConfigFormProps> = ({
     'seconds',
     'seconds',
     translationKey('Label.QueueServiceSecondsUnit', TranslationNamespace.CloudServices),
+  );
+
+  const noRedeliveryLimitLabel = tPendingTranslation(
+    'No limit',
+    'No limit',
+    translationKey('Label.QueueServiceNoRedeliveryLimit', TranslationNamespace.CloudServices),
   );
 
   const invalidNameMessage = tPendingTranslation(
@@ -463,6 +474,65 @@ const QueueConfigForm: FunctionComponent<QueueConfigFormProps> = ({
                 'Description.QueueServiceVisibilityTimeout',
                 TranslationNamespace.CloudServices,
               ),
+            )}
+          />
+        )}
+      />
+
+      <Controller
+        control={control}
+        name='maxRedeliveries'
+        rules={{
+          validate: (value) =>
+            (value == null
+              ? !hasRedeliveryLimit
+              : Number.isInteger(value) &&
+                value >= MIN_MAX_REDELIVERIES &&
+                value <= MAX_MAX_REDELIVERIES) ||
+            tPendingTranslation(
+              'Enter a whole number from {min} to {max}.',
+              'Enter a whole number from {min} to {max}.',
+              translationKey(
+                'Error.QueueServiceMaxRedeliveriesRange',
+                TranslationNamespace.CloudServices,
+              ),
+              {
+                min: numberFormat.format(MIN_MAX_REDELIVERIES),
+                max: numberFormat.format(MAX_MAX_REDELIVERIES),
+              },
+            ),
+        }}
+        render={({ field }) => (
+          <NumberInput
+            label={tPendingTranslation(
+              'Max redeliveries',
+              'Max redeliveries',
+              translationKey(
+                'Label.QueueServiceMaxRedeliveries',
+                TranslationNamespace.CloudServices,
+              ),
+            )}
+            placeholder={hasRedeliveryLimit ? undefined : noRedeliveryLimitLabel}
+            value={field.value}
+            onValueChange={field.onChange}
+            onBlur={field.onBlur}
+            min={MIN_MAX_REDELIVERIES}
+            max={MAX_MAX_REDELIVERIES}
+            step={1}
+            isRequired={hasRedeliveryLimit}
+            hasError={errors.maxRedeliveries != null}
+            error={errors.maxRedeliveries?.message}
+            helperText={tPendingTranslation(
+              "How many times a message is delivered again after its first delivery before it's dropped, from {min} to {max}.",
+              "How many times a message is delivered again after its first delivery before it's dropped, from {min} to {max}.",
+              translationKey(
+                'Description.QueueServiceMaxRedeliveries',
+                TranslationNamespace.CloudServices,
+              ),
+              {
+                min: numberFormat.format(MIN_MAX_REDELIVERIES),
+                max: numberFormat.format(MAX_MAX_REDELIVERIES),
+              },
             )}
           />
         )}

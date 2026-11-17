@@ -12,11 +12,12 @@ import {
   isNumericUIMetric,
   type TRAQIV2NumericUIMetric,
 } from '../constants/AnalyticsMetricDisplayConfig';
-import type {
-  AtomicMetricLike,
-  ComputedMetric,
-  ComputedMetricSource,
-  MetricLike,
+import {
+  isComputedMetric,
+  type AtomicMetricLike,
+  type ComputedMetric,
+  type ComputedMetricSource,
+  type MetricLike,
 } from '../types/ComputedMetric';
 import { hasPseudoDimensionValues } from '../utils/extractPseudoDimensionsFromFilters';
 
@@ -167,6 +168,15 @@ export const isIdentityFormulaComputedMetric = (metric: ComputedMetric): boolean
  */
 export const isPureL7SmoothingComputedMetric = (metric: ComputedMetric): boolean =>
   Boolean(metric.l7Smoothing) && isIdentityFormulaComputedMetric(metric);
+
+/**
+ * A computed metric with a user-authored expression, i.e. anything but a
+ * single-source passthrough (see {@link isIdentityFormulaComputedMetric}).
+ * Its result can be missing where its sources are not (e.g. `100 / A` with
+ * `A = 0`), so charts break the line there instead of bridging or zero-filling.
+ */
+export const isFormulaComputedMetric = (metric: MetricLike): boolean =>
+  isComputedMetric(metric) && !isIdentityFormulaComputedMetric(metric);
 
 /**
  * Returns the base metric whose period summary can stand in for the Average

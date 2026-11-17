@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const useIconImageUploaderStyles = makeStyles()((theme) => ({
+const useIconImageUploaderStyles = makeStyles()(() => ({
   iconHeader: {
     marginTop: 10,
     marginBottom: 10,

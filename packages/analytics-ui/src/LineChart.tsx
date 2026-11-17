@@ -218,6 +218,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         showMarker,
         opacity,
         showInLegend,
+        connectNulls,
         range: seriesRange,
       },
     ] of givenSeries.entries()) {
@@ -236,6 +237,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         color,
         showMarker,
         opacity,
+        connectNulls,
       );
       const { color: seriesColor, colorIndex } = assignSeriesColor(lineStyleOptions.color);
       const lastDataPoint = dataPoints.at(-1);

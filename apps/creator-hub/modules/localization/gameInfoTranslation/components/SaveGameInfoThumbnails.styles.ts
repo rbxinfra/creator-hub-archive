@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const useThumbnailImageUploaderStyles = makeStyles()((theme) => ({
+const useThumbnailImageUploaderStyles = makeStyles()(() => ({
   saveButton: {
     marginTop: 30,
   },

@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography, IconButton, EditOutlinedIcon } from '@rbx/ui';
 import { FormInput, FormLabel } from '@modules/miscellaneous/components';

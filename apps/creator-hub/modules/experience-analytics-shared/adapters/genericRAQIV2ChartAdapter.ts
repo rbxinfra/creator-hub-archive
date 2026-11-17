@@ -28,6 +28,7 @@ import type { AnalyticsDataStatus } from '@modules/clients/analytics';
 import { RAQIV2ReservedDimensionValues } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { isFormulaComputedMetric } from '../chartConfigurator/l7MetricMapping';
 import getDimensionRenderer from '../components/getDimensionRenderer';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import NumbericDataPointTransformerConfig from '../constants/NumericDataPointTransformerConfig';
@@ -310,11 +311,11 @@ const buildHighchartsSeriesWithInterpolation = (
   const formattedData = sortedTimestamps.map((timestamp): TimeSeriesDataPointWithStatus => {
     const given = dataPointsMap.get(timestamp);
     // Only pad undefined to 0 when fillMissingDatapoints is true, other values including nulls get returned directly
-    let value: number | null | undefined;
+    let value: number | null;
     if (given === undefined) {
       value = padMissingWithZero ? 0 : null;
     } else {
-      value = given.value;
+      value = given.value ?? null;
     }
     const status = normalizeDataStatus(given?.status);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- branded type constructor
@@ -386,7 +387,19 @@ export const ingestAllRaqiV2Series = ({
   const metricDisplayConfig = isComputedMetric(spec.metric)
     ? null
     : getAnalyticsMetricDisplayConfig(getUIMetricFromAtomicMetricLike(spec.metric));
-  const padMissingTimeSeriesValuesWithZero = metricDisplayConfig?.fillMissingDatapoints !== false;
+  // A formula's missing bucket is a missing result (e.g. `A / B` with `B = 0`),
+  // not a zero-activity day, and a zero-activity day can still have a nonzero
+  // rolling average. The plain toggle-ON seed (`formula: 'A'`, no smoothing) is
+  // just its source, so it keeps the source's fill policy.
+  const fillPolicyMetric = !isComputedMetric(spec.metric)
+    ? spec.metric
+    : isFormulaComputedMetric(spec.metric) || spec.metric.l7Smoothing
+      ? null
+      : spec.metric.sources[0].metric;
+  const padMissingTimeSeriesValuesWithZero =
+    fillPolicyMetric !== null &&
+    getAnalyticsMetricDisplayConfig(getUIMetricFromAtomicMetricLike(fillPolicyMetric))
+      .fillMissingDatapoints !== false;
 
   const breakdownOrder = new Map<string, number>(
     spec.breakdown?.map((dimension, index) => [dimension, index]),

@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment } from 'react';
+import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { DialogContent, DialogTitle, Grid, Typography, WarningIcon } from '@rbx/ui';
 import type { OneTimePayoutBaseV2 as OneTimePayoutBase } from '../interface/OneTimePayoutFormType';

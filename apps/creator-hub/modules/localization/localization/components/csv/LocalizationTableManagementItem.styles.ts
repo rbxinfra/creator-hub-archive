@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const LocalizationTableManagementItemStyles = makeStyles()((theme) => ({
+const LocalizationTableManagementItemStyles = makeStyles()(() => ({
   divider: {
     marginTop: 25,
     marginBottom: 20,

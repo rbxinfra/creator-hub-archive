@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Typography, Grid, TextField } from '@rbx/ui';
 import ComparisonType from '../enums/ComparisonType';

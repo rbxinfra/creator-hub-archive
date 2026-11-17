@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import clone from 'just-clone';
-import { MapChart, BarChart, ChartStyleMode } from '@rbx/analytics-ui';
+import { MapChart, BarChart, ChartAbnormalStatus, ChartStyleMode } from '@rbx/analytics-ui';
 import { numberFormatter } from '@rbx/core';
 import { Grid } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
@@ -19,7 +19,6 @@ import type {
 } from '@modules/charts-generic/charts/types/HorizontalBarChartTypes';
 import { wholePercentageFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
 import useLocale from '@modules/charts-generic/context/useLocale';
-import topoJSON from '../../../../public/assets/analytics/world-highres.topo.json';
 import {
   buildBreakdownColumnNames,
   buildChartUnitOptions,
@@ -32,12 +31,15 @@ import useChartLoadTelemetry from '../../hooks/useChartLoadTelemetry';
 import useRAQIV2Request from '../../hooks/useRAQIV2Request';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import useSuccessfulChartRenderCallback from '../../hooks/useSuccessfulChartRenderCallback';
+import useWorldMapTopology from '../../hooks/useWorldMapTopology';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
 import formatAnalyticsNumber from '../../utils/analyticsNumberFormatter';
 import type { MakeRAQIV2RequestOptions } from '../../utils/makeRAQIV2Request';
 import { getMetricLabelFromMetricLike } from '../../utils/metricLikeSemantics';
 import getDimensionRenderer from '../getDimensionRenderer';
-import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
+import genericChartStateToChartAbnormalState, {
+  requestFailed,
+} from './genericChartStateToChartAbnormalState';
 import RAQIV2SingleChartCard, { downloadOnlyChartActionLayout } from './RAQIV2SingleChartCard';
 import useMetricOwnershipWatermarkSlots from './useMetricOwnershipWatermarkSlots';
 
@@ -98,7 +100,6 @@ const adaptBarSeriesToMapSeriesForWebbloxChart = (
       name,
       dataPoints,
     },
-    topoJSON,
     colorAxisSplit: legendSplits.map((split) => split / 100),
   };
 };
@@ -129,6 +130,7 @@ const GenericRAQIV2MapAndBarChartV2: FC<
   const { breakdown, timeSpec, metric } = spec;
   const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(spec);
   const labelDataAsPercent = displayOptions?.labelDataAsPercent ?? false;
+  const topology = useWorldMapTopology();
   const locale = useLocale();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate, tPendingTranslation } = translationDependencies;
@@ -165,6 +167,14 @@ const GenericRAQIV2MapAndBarChartV2: FC<
     timeInterval: spec.granularity,
     requiredRenderTargetCount: RequiredRenderTargetCount,
   });
+
+  useEffect(() => {
+    telemetryBundle.handleChartDependencyStatus(
+      topology.error
+        ? { dependency: 'mapTopology', status: 'failed', error: topology.error }
+        : { dependency: 'mapTopology', status: topology.data ? 'ready' : 'pending' },
+    );
+  }, [telemetryBundle, topology.data, topology.error]);
 
   const requestStatus = useMemo(
     () => ({
@@ -234,12 +244,15 @@ const GenericRAQIV2MapAndBarChartV2: FC<
         series: adaptedBarSeries,
         orderedCategories,
       },
-      mapDataForWebbloxChart: adaptBarSeriesToMapSeriesForWebbloxChart(
-        genericSeries,
-        name,
-        mapLegendSplits,
-        labelDataAsPercent,
-      ),
+      mapDataForWebbloxChart: {
+        ...adaptBarSeriesToMapSeriesForWebbloxChart(
+          genericSeries,
+          name,
+          mapLegendSplits,
+          labelDataAsPercent,
+        ),
+        topoJSON: topology.data,
+      },
     };
   }, [
     adaptedBarSeries,
@@ -248,6 +261,7 @@ const GenericRAQIV2MapAndBarChartV2: FC<
     orderedCategories,
     metricLabel,
     labelDataAsPercent,
+    topology.data,
   ]);
 
   const exporter = useMemo(() => {
@@ -444,11 +458,19 @@ const GenericRAQIV2MapAndBarChartV2: FC<
 
   const chartSummarySpecs = useChartSummarySpecs(summary);
 
+  const topologyPlaceholder = useMemo(
+    () =>
+      topology.error
+        ? requestFailed(tPendingTranslation)
+        : { status: ChartAbnormalStatus.Loading, loadingLabel: metricLabel },
+    [metricLabel, tPendingTranslation, topology.error],
+  );
   const chartComponents = (
     <Grid container direction='row' columnSpacing='20px'>
       <Grid item Large={7} XSmall={12}>
         <MapChart
           data={mapDataForWebbloxChart}
+          topologyPlaceholder={topologyPlaceholder}
           chartStyleMode={chartStyleMode}
           height={chartHeight}
           tooltipFormatter={mapChartTooltipFormatter}

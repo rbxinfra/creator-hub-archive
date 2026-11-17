@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Dialog, Typography, Grid, DialogTemplate, Divider } from '@rbx/ui';
 import useConfigureAttributesFormStyles from './FormComponents/ConfigureAttributesForm.styles';

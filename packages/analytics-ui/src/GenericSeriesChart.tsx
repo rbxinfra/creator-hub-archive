@@ -79,6 +79,16 @@ const getRequiredModuleGroups = (
 const areModuleGroupsLoaded = (chartModule: HighchartsChartModule | undefined): boolean =>
   getRequiredModuleGroups(chartModule).every((group) => loadedModuleGroups.has(group));
 
+/**
+ * Starts loading a chart type's modules before its chart mounts, so they download alongside the
+ * chart's other data. A failure is left for the chart to retry and report once it mounts.
+ */
+export const preloadHighchartsModules = (chartModule: HighchartsChartModule): void => {
+  getRequiredModuleGroups(chartModule).forEach((group) => {
+    void loadHighchartsModuleGroup(group).catch(() => undefined);
+  });
+};
+
 // Kick off module loading once during module init (client-only, not in tests)
 // Note: Jest's jsdom has window defined, so we also check NODE_ENV to avoid
 // dynamic import issues with Jest (requires --experimental-vm-modules otherwise)

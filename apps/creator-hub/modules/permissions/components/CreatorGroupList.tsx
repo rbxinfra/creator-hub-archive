@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Grid, Chip, makeStyles, Alert, CircularProgress } from '@rbx/ui';
 import useCreators from '../hooks/useCreators';
 import { useTranslationContext } from '../providers/TranslationProvider';

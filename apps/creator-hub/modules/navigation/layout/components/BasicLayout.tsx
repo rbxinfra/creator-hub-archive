@@ -5,17 +5,14 @@ import { useRouter } from 'next/router';
 import { CookieConsentBanner } from '@rbx/cookie-banner';
 import {
   AssistantTab,
-  NavigationConfigsProvider,
+  NavigationConfigsOverride,
   TopNavigation,
   PublicFooter,
   PrivateFooter,
   AuthenticationStatusContainer,
 } from '@rbx/creator-hub-navigation';
-import { useFlag } from '@rbx/flags';
 import { Grid, CircularProgress, NoSSR } from '@rbx/ui';
-import { enableGroupModerationPage } from '@generated/flags/groups';
 import NotificationTray from '../../topNavigation/components/NotificationTray';
-import getNavigationEnvironment from '../../utils/getNavigationEnvironment';
 import useFooterBehavior from '../hooks/useFooterBehavior';
 import useBasicLayoutStyles from './BasicLayout.styles';
 import useLayoutStyles from './Layout.styles';
@@ -33,8 +30,6 @@ export interface BasicLayoutProps {
   showNotificationTray?: boolean;
 }
 
-const SIGNAL_R_CROSS_TAB = { enabled: true, isFetched: true };
-
 const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> = ({
   isReady = true,
   product,
@@ -45,7 +40,6 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
 }) => {
   const router = useRouter();
   const footerBehavior = useFooterBehavior();
-  const { value: isGroupModerationPageEnabled } = useFlag(enableGroupModerationPage);
   const currentProduct = product ?? (router.basePath === '' ? 'CreatorHub' : 'CreatorDashboard');
 
   const {
@@ -57,12 +51,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
   } = useBasicLayoutStyles();
 
   return (
-    <NavigationConfigsProvider
-      currentProduct={currentProduct}
-      environment={getNavigationEnvironment()}
-      target={process.env.buildTarget}
-      signalRCrossTab={SIGNAL_R_CROSS_TAB}
-      enableGroupModeration={isGroupModerationPageEnabled ?? false}>
+    <NavigationConfigsOverride currentProduct={currentProduct} drawerVariant='fullScreen'>
       <NoSSR>
         <Grid className={root} container flexDirection='column' wrap='nowrap'>
           {showHeader && (
@@ -98,7 +87,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
         </Grid>
         <CookieConsentBanner />
       </NoSSR>
-    </NavigationConfigsProvider>
+    </NavigationConfigsOverride>
   );
 };
 

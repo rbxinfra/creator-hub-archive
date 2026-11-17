@@ -2,13 +2,10 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import React from 'react';
 import { HubMeta } from '@rbx/creator-hub-history';
 import type { TProductKey } from '@rbx/creator-hub-navigation';
-import { NavigationConfigsProvider } from '@rbx/creator-hub-navigation';
-import { useFlag } from '@rbx/flags';
+import { NavigationConfigsOverride } from '@rbx/creator-hub-navigation';
 import { Translate, useTranslation } from '@rbx/intl';
 import type { TranslateProps } from '@rbx/intl';
 import { NoSSR } from '@rbx/ui';
-import { enableGroupModerationPage } from '@generated/flags/groups';
-import getNavigationEnvironment from '@modules/navigation/utils/getNavigationEnvironment';
 import type { TCreatorHubLayoutInnerProps } from './CreatorHubLayoutInner';
 import CreatorHubLayoutInner from './CreatorHubLayoutInner';
 
@@ -32,8 +29,6 @@ type CreatorHubLayoutProps = TCreatorHubLayoutInnerProps &
     analyticsAssistantChatUniverseId?: number;
   };
 
-const SIGNAL_R_CROSS_TAB = { enabled: true, isFetched: true };
-
 const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
   product,
   children,
@@ -48,7 +43,6 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
   ...appNavigationProps
 }) => {
   const { noBreadCrumbs, leftNavigationContents } = appNavigationProps;
-  const { value: isGroupModerationPageEnabled } = useFlag(enableGroupModerationPage);
   const { translate } = useTranslation();
 
   const translatedTitle =
@@ -62,14 +56,9 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
   return (
     <NoSSR>
       {noBreadCrumbs && translatedTitle && <HubMeta title={translatedTitle} />}
-      <NavigationConfigsProvider
+      <NavigationConfigsOverride
         currentProduct={product ?? 'CreatorDashboard'}
-        environment={getNavigationEnvironment()}
-        robloxEnvironment={process.env.targetEnvironment}
-        target={process.env.buildTarget}
         drawerVariant='belowAppBar'
-        signalRCrossTab={SIGNAL_R_CROSS_TAB}
-        enableGroupModeration={isGroupModerationPageEnabled ?? false}
         analyticsAssistantChatHref={analyticsAssistantChatHref}
         analyticsAssistantChatUniverseId={analyticsAssistantChatUniverseId}>
         <CreatorHubLayoutInner
@@ -82,7 +71,7 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
           omitPageTitle={omitPageTitle}>
           {children}
         </CreatorHubLayoutInner>
-      </NavigationConfigsProvider>
+      </NavigationConfigsOverride>
     </NoSSR>
   );
 };

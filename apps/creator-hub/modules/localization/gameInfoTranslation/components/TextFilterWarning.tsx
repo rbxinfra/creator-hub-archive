@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Divider, Grid, Typography } from '@rbx/ui';
 import useEntryManagementMetadata from '../../translation/hooks/useEntryManagementMetadata';

@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Button,

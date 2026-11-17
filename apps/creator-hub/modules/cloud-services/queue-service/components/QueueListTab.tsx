@@ -44,7 +44,13 @@ type SortDirection = 'ascending' | 'descending';
 
 const EMPTY_VALUE = '—';
 
-const COMPACT_CARD_FIELDS = ['model', 'groups', 'retention', 'visibilityTimeout'] as const;
+const COMPACT_CARD_FIELDS = [
+  'model',
+  'groups',
+  'retention',
+  'visibilityTimeout',
+  'maxRedeliveries',
+] as const;
 
 const QueueListTab: FunctionComponent<QueueListTabProps> = ({
   universeId,
@@ -151,6 +157,11 @@ const QueueListTab: FunctionComponent<QueueListTabProps> = ({
         TranslationNamespace.CloudServices,
       ),
     ),
+    maxRedeliveries: tPendingTranslation(
+      'Max redeliveries',
+      'Max redeliveries',
+      translationKey('Label.QueueServiceMaxRedeliveries', TranslationNamespace.CloudServices),
+    ),
     actions: tPendingTranslation(
       'Actions',
       'Actions',
@@ -162,6 +173,12 @@ const QueueListTab: FunctionComponent<QueueListTabProps> = ({
     'Standard',
     'Standard',
     translationKey('Label.QueueServiceStandardQueue', TranslationNamespace.CloudServices),
+  );
+
+  const noRedeliveryLimitLabel = tPendingTranslation(
+    'No limit',
+    'No limit',
+    translationKey('Label.QueueServiceNoRedeliveryLimit', TranslationNamespace.CloudServices),
   );
 
   const clearSuccessMessage = () => onSuccessMessageChange(undefined);
@@ -177,6 +194,13 @@ const QueueListTab: FunctionComponent<QueueListTabProps> = ({
       groups: <span>{numberFormat.format(values.consumerGroups.length)}</span>,
       retention: formatSeconds(values.retentionSeconds),
       visibilityTimeout: formatSeconds(values.visibilityTimeoutSeconds),
+      maxRedeliveries: (
+        <span>
+          {values.maxRedeliveries == null
+            ? noRedeliveryLimitLabel
+            : numberFormat.format(values.maxRedeliveries)}
+        </span>
+      ),
       actions: (
         <QueueActionsMenu
           queueName={queue.name}
@@ -307,6 +331,7 @@ const QueueListTab: FunctionComponent<QueueListTabProps> = ({
               <TableHeaderCell align='end'>{columnLabels.groups}</TableHeaderCell>
               <TableHeaderCell align='end'>{columnLabels.retention}</TableHeaderCell>
               <TableHeaderCell align='end'>{columnLabels.visibilityTimeout}</TableHeaderCell>
+              <TableHeaderCell align='end'>{columnLabels.maxRedeliveries}</TableHeaderCell>
               <TableHeaderCell align='end'>{columnLabels.actions}</TableHeaderCell>
             </TableRow>
           </TableHeader>
@@ -322,6 +347,7 @@ const QueueListTab: FunctionComponent<QueueListTabProps> = ({
                   <TableCell align='end'>{cells.groups}</TableCell>
                   <TableCell align='end'>{cells.retention}</TableCell>
                   <TableCell align='end'>{cells.visibilityTimeout}</TableCell>
+                  <TableCell align='end'>{cells.maxRedeliveries}</TableCell>
                   <TableCell align='end'>{cells.actions}</TableCell>
                 </TableRow>
               );

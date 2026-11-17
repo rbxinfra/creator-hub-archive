@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { useTranslation, useLocalization, withTranslation, Locale } from '@rbx/intl';
 import { TextField, SearchIcon, RobuxIcon, Typography, Grid } from '@rbx/ui';
 import type { User } from '@modules/clients/users';

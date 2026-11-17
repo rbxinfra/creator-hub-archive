@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const useTextFilterWarningStyles = makeStyles()((theme) => ({
+const useTextFilterWarningStyles = makeStyles()(() => ({
   divider: {
     marginTop: 30,
   },

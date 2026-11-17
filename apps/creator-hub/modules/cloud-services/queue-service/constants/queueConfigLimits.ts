@@ -5,6 +5,10 @@ export const MIN_RETENTION_SECONDS = 1;
 export const DEFAULT_VISIBILITY_TIMEOUT_SECONDS = 30;
 export const MIN_VISIBILITY_TIMEOUT_SECONDS = 1;
 
+export const DEFAULT_MAX_REDELIVERIES = 5;
+export const MIN_MAX_REDELIVERIES = 0;
+export const MAX_MAX_REDELIVERIES = 10;
+
 export const MAX_CONSUMER_GROUPS = 5;
 export const MIN_CONSUMER_GROUPS = 1;
 export const DEFAULT_CONSUMER_GROUP = 'default';

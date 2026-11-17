@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import type { TModalStageComponentProps } from '../types';
 import OwnershipTransferOwnerSelection from './OwnershipTransferOwnerSelection';
 import OwnershipTransferVerification from './OwnershipTransferVerification';

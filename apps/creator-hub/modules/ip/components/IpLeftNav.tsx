@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment } from 'react';
+import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
 import Features from '@modules/navigation/leftNavigation/components/Features';

@@ -6,6 +6,7 @@ import type {
 import { QueueType } from '@modules/clients/creatorQueue';
 import {
   DEFAULT_CONSUMER_GROUP,
+  DEFAULT_MAX_REDELIVERIES,
   DEFAULT_RETENTION_SECONDS,
   DEFAULT_VISIBILITY_TIMEOUT_SECONDS,
   MAX_QUEUE_RESOURCE_NAME_LENGTH,
@@ -17,6 +18,8 @@ export type QueueConfigFormValues = {
   queueType: QueueType;
   retentionSeconds: number | null;
   visibilityTimeoutSeconds: number | null;
+  /** `null` when the queue has no redelivery limit, which only queues created before the limit existed have. */
+  maxRedeliveries: number | null;
   consumerGroups: string[];
 };
 
@@ -33,6 +36,7 @@ export const getDefaultQueueConfigFormValues = (): QueueConfigFormValues => ({
   queueType: QueueType.Standard,
   retentionSeconds: DEFAULT_RETENTION_SECONDS,
   visibilityTimeoutSeconds: DEFAULT_VISIBILITY_TIMEOUT_SECONDS,
+  maxRedeliveries: DEFAULT_MAX_REDELIVERIES,
   consumerGroups: [DEFAULT_CONSUMER_GROUP],
 });
 
@@ -48,6 +52,7 @@ export const queueDetailsToFormValues = (queue: QueueDetails): QueueConfigFormVa
   retentionSeconds: queue.retentionSeconds ?? null,
   visibilityTimeoutSeconds:
     queue.visibilityTimeoutMs == null ? null : millisecondsToSeconds(queue.visibilityTimeoutMs),
+  maxRedeliveries: queue.maxRedeliveries ?? null,
   consumerGroups: [...queue.consumerGroups],
 });
 
@@ -59,9 +64,13 @@ export const toCreateQueueRequest = (values: QueueConfigFormValues): CreateQueue
   visibilityTimeoutMs: secondsToMilliseconds(
     values.visibilityTimeoutSeconds ?? DEFAULT_VISIBILITY_TIMEOUT_SECONDS,
   ),
+  maxRedeliveries: values.maxRedeliveries ?? DEFAULT_MAX_REDELIVERIES,
 });
 
-/** Returns only the fields that changed, or `null` when retention and visibility timeout are unchanged. */
+/**
+ * Returns only the fields that changed, or `null` when retention, visibility timeout, and max
+ * redeliveries are unchanged.
+ */
 export const toUpdateQueueRequest = (
   initial: QueueConfigFormValues,
   values: QueueConfigFormValues,
@@ -75,6 +84,9 @@ export const toUpdateQueueRequest = (
     values.visibilityTimeoutSeconds !== initial.visibilityTimeoutSeconds
   ) {
     request.visibilityTimeoutMs = secondsToMilliseconds(values.visibilityTimeoutSeconds);
+  }
+  if (values.maxRedeliveries != null && values.maxRedeliveries !== initial.maxRedeliveries) {
+    request.maxRedeliveries = values.maxRedeliveries;
   }
   return Object.keys(request).length > 0 ? request : null;
 };

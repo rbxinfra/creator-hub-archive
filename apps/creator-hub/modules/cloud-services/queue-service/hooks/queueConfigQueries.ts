@@ -77,11 +77,11 @@ const isClientErrorStatus = (status: number | undefined) =>
   status != null && status >= FIRST_CLIENT_ERROR_STATUS && status < FIRST_SERVER_ERROR_STATUS;
 
 /**
- * Applies consumer group changes, then retention and visibility timeout, in one save. A failed save
- * refetches the queue only when the server may have kept some of it: a group change went through,
- * or the update failed with a server or network error. A 502 from the update means the settings
- * were stored but the retention didn't reach the queue's topic. A save that changed nothing keeps
- * the user's unsaved edits.
+ * Applies consumer group changes, then retention, visibility timeout, and max redeliveries, in one
+ * save. A failed save refetches the queue only when the server may have kept some of it: a group
+ * change went through, or the update failed with a server or network error. A 502 from the update
+ * means the settings were stored but the retention didn't reach the queue's topic. A save that
+ * changed nothing keeps the user's unsaved edits.
  */
 export const useSaveQueue = (universeId: number, name: string) => {
   const queryClient = useQueryClient();

@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react';
+import type { FC, ReactElement } from 'react';
 import React from 'react';
 import { Icon, ProgressCircle } from '@rbx/foundation-ui';
 import ChartAbnormalStatus from './ChartAbnormalStatus';
@@ -7,11 +7,13 @@ export type ChartPlaceholderProps = {
   status: ChartAbnormalStatus;
   description?: string;
   secondaryDescription?: string;
+  /** The loading spinner's accessible name when it has no visible `description`. */
+  loadingLabel?: string;
 };
 
 const StatusIconClassName = 'content-default';
 
-const statusIcon = (status: ChartAbnormalStatus): ReactNode => {
+const statusIcon = (status: ChartAbnormalStatus): ReactElement | null => {
   switch (status) {
     case ChartAbnormalStatus.NoData:
       return (
@@ -32,6 +34,7 @@ const ChartPlaceholder: FC<ChartPlaceholderProps> = ({
   status,
   description,
   secondaryDescription,
+  loadingLabel,
 }) => {
   const isLoading = status === ChartAbnormalStatus.Loading;
 
@@ -43,7 +46,11 @@ const ChartPlaceholder: FC<ChartPlaceholderProps> = ({
           selectable while the rest of the overlay remains pass-through. */}
       <div className='flex flex-col items-center gap-small pointer-events-auto'>
         {isLoading ? (
-          <ProgressCircle ariaLabel={description ?? ''} size='Medium' variant='Indeterminate' />
+          <ProgressCircle
+            ariaLabel={description ?? loadingLabel ?? ''}
+            size='Medium'
+            variant='Indeterminate'
+          />
         ) : null}
         {statusIcon(status)}
         <span className='block text-title-large content-emphasis'>{description}</span>

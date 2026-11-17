@@ -1,8 +1,8 @@
-import React, { useMemo, memo } from 'react';
+import React, { useEffect, useMemo, memo } from 'react';
 import type { Options, SeriesMapOptions, TopoJSON } from 'highcharts';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type { MapSeriesPointFormatter } from './formatters/tooltipFormatters';
-import GenericSeriesChart from './GenericSeriesChart';
+import GenericSeriesChart, { preloadHighchartsModules } from './GenericSeriesChart';
 import { useMapChartChartOptions } from './highchart-options/chartOptions';
 import useMapChartColorAxisOptions from './highchart-options/colorAxisOptions';
 import type { MapChartLegendLabelFormatter } from './highchart-options/legendCreditAndTitleOptions';
@@ -10,6 +10,8 @@ import { useMapChartLegendTitleAndCreditOptions } from './highchart-options/lege
 import useMapNavigationOptions from './highchart-options/mapNavigationOptions';
 import { useMapChartPlotOptions } from './highchart-options/plotOptions';
 import { useMapChartTooltipOptions } from './highchart-options/tooltipOptions';
+import type { ChartPlaceholderProps } from './peripherals/ChartPlaceholder';
+import ChartPlaceholder from './peripherals/ChartPlaceholder';
 import type { ChartDependencyStatus } from './types/BaseChart';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
 import type { SingleMapSeries } from './types/MapChart';
@@ -22,13 +24,20 @@ type MapChartProps<HCKey extends string, Value extends number> = {
   data: {
     // Unlike other chart types, we allow only a single series for MapChart (at least for now)
     singleSeries: SingleMapSeries<HCKey, Value>;
-    topoJSON: TopoJSON;
+    /** Until this loads, the chart reserves its height and shows `topologyPlaceholder`. */
+    topoJSON?: TopoJSON;
     colorAxisSplit: Value[];
   };
 
   tooltipFormatter: MapSeriesPointFormatter;
 
   legendLabelFormatter: MapChartLegendLabelFormatter;
+
+  /**
+   * Shown while `data.topoJSON` is missing, for example its loading or error state. The card's
+   * own abnormal state takes its place when there is one.
+   */
+  topologyPlaceholder?: ChartPlaceholderProps;
 
   chartStyleMode?: ChartStyleMode;
   /**
@@ -48,10 +57,19 @@ const MapChart = <HCKey extends string, Value extends number>({
   onChartRender,
   onChartDependencyStatus,
   legendLabelFormatter,
+  topologyPlaceholder,
   height,
   chartStyleMode = ChartStyleMode.Normal,
 }: MapChartProps<HCKey, Value>) => {
   const isChartInAbnormalState = useChartIsInAbnormalState();
+  const hasTopology = data.topoJSON !== undefined;
+
+  // Load the map module while the topology loads instead of after it.
+  useEffect(() => {
+    if (!hasTopology) {
+      preloadHighchartsModules('map');
+    }
+  }, [hasTopology]);
 
   const series: Array<SeriesMapOptions> = useMemo(() => {
     if (isChartInAbnormalState) {
@@ -108,6 +126,19 @@ const MapChart = <HCKey extends string, Value extends number>({
     series,
     tooltipOptions,
   ]);
+
+  if (!hasTopology) {
+    return (
+      <div
+        className='relative'
+        style={{ height: chartOptions.height ?? undefined }}
+        data-testid='map-chart-topology-placeholder'>
+        {topologyPlaceholder && !isChartInAbnormalState ? (
+          <ChartPlaceholder {...topologyPlaceholder} />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <GenericSeriesChart

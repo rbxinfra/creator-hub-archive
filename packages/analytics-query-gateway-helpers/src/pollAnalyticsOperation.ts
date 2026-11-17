@@ -100,10 +100,10 @@ const extractValidationDetails = (error: QueryError): RAQIQueryValidationDetails
 const BACKOFF_GROWTH_EXPONENT = 2;
 
 /**
- * The polling envelope around a payload `T` that doesn't natively arrive
- * as an `Operation`.
+ * The `Operation` fields the polling loop reads. Gateway `Operation`s satisfy
+ * this as-is; other responses add these fields before polling.
  */
-export type TRAQIOperation<T> = Operation & T;
+export type PollableOperation = Pick<Operation, 'done' | 'error' | 'path'>;
 
 export type RAQIClientOptions = {
   maxAttempts: number;
@@ -169,9 +169,9 @@ const sleep = (ms: number, signal?: AbortSignal) =>
  * idempotent. If the operation resolves synchronously (`done: true` on
  * the first response) the inner sleep loop is skipped entirely.
  */
-export async function pollAnalyticsOperation<TResult, TOperationResult = unknown>(
-  makeRequest: () => Promise<TRAQIOperation<TOperationResult>>,
-  operationToResult: (operation: TRAQIOperation<TOperationResult>) => TResult | undefined,
+export async function pollAnalyticsOperation<TOperation extends PollableOperation, TResult>(
+  makeRequest: () => Promise<TOperation>,
+  operationToResult: (operation: TOperation) => TResult | undefined,
   options: RAQIClientOptions = ANALYTICS_POLLING_DEFAULTS,
   signal?: AbortSignal,
 ): Promise<TResult> {

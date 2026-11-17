@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Switch, Typography, InputLabel } from '@rbx/ui';
 import useApiEnableFormStyles from './ApiKeyEnableForm.styles';

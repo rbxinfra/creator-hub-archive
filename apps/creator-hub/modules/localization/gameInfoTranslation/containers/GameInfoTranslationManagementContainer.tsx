@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
   Alert,

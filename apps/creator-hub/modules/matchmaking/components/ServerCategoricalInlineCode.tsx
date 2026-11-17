@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { InlineCode } from '@rbx/ui';
 import ComparisonType from '../enums/ComparisonType';
 import type { AttributesInfo } from '../types/AttributesInfo';

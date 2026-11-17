@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const useAnalyticsTabContentStyles = makeStyles()((theme) => ({
+const useAnalyticsTabContentStyles = makeStyles()(() => ({
   description: {
     marginTop: '12px',
     marginBottom: '48px',

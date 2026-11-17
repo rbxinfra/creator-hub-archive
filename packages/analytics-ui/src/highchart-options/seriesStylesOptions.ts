@@ -16,6 +16,7 @@ export const getLineStyleOptionsByDataType = (
   color?: ChartColor,
   showMarker?: boolean,
   opacity?: number,
+  connectNulls = true,
 ): LineStyleOptions => {
   const specifiedColor = color ? getChartColorHexString(color, theme) : undefined;
 
@@ -25,7 +26,7 @@ export const getLineStyleOptionsByDataType = (
       return {
         color: specifiedColor,
         dashStyle: 'Solid',
-        connectNulls: true,
+        connectNulls,
         marker: { enabled: showMarker },
         opacity,
       };
@@ -33,7 +34,7 @@ export const getLineStyleOptionsByDataType = (
       return {
         color: specifiedColor,
         marker: { enabled: true, symbol: 'circle' },
-        connectNulls: true,
+        connectNulls,
         lineWidth: 0,
         states: {
           hover: {
@@ -48,7 +49,7 @@ export const getLineStyleOptionsByDataType = (
         dashStyle: 'Solid',
         lineWidth: 1,
         marker: { enabled: false, symbol: 'circle' },
-        connectNulls: true,
+        connectNulls,
         opacity,
       };
     case SeriesDataTypes.Comparison:
@@ -56,14 +57,14 @@ export const getLineStyleOptionsByDataType = (
         color: specifiedColor ?? getChartThemedColors(theme).comparisonLineColor,
         dashStyle: 'ShortDot',
         marker: { enabled: false, symbol: 'circle' },
-        connectNulls: true,
+        connectNulls,
         opacity,
       };
     case SeriesDataTypes.Noise:
       return {
         color: specifiedColor,
         dashStyle: 'Dash',
-        connectNulls: true,
+        connectNulls,
         marker: { enabled: showMarker },
         opacity,
       };
@@ -72,7 +73,7 @@ export const getLineStyleOptionsByDataType = (
       return {
         color: specifiedColor,
         dashStyle: 'Dash',
-        connectNulls: true,
+        connectNulls,
         opacity,
       };
     case SeriesDataTypes.Quota:
@@ -80,7 +81,7 @@ export const getLineStyleOptionsByDataType = (
         color: specifiedColor ?? getChartThemedColors(theme).benchmarkLineColor,
         dashStyle: 'Dash',
         marker: { enabled: false, symbol: 'circle' },
-        connectNulls: true,
+        connectNulls,
         opacity,
       };
     default: {

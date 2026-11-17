@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment } from 'react';
+import React from 'react';
 import { Typography, Skeleton } from '@rbx/ui';
 
 export interface ItemCardTitleProps {

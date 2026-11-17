@@ -12,6 +12,7 @@ import type {
 } from '@modules/charts-generic/charts/types/TimeSeriesTypes';
 import type { AnalyticsDataStatus } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isFormulaComputedMetric } from '../chartConfigurator/l7MetricMapping';
 import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
 import type { ComparisonOverlay } from '../types/RAQIV2ChartSpec';
 import type { RAQIV2TranslationDependencies } from '../types/RAQIV2DimensionRenderer';
@@ -94,6 +95,7 @@ const decorateSeries = (
   allSeries: TimeSeriesInfoWithDataStatusZones[],
   translationDependencies: RAQIV2TranslationDependencies,
   hideDataStatusInChart: boolean,
+  connectNulls: boolean,
 ) => {
   const withComparison = allSeries.some((series) => series.isComparisonSeries);
   return allSeries.map((current) => {
@@ -106,6 +108,7 @@ const decorateSeries = (
       type: getDataTypeFromSeries(current),
       zones: hideDataStatusInChart ? [] : convertZonesWithDataStatusToChartTypes(zones),
       breakdownValues,
+      connectNulls,
     };
   });
 };
@@ -158,7 +161,16 @@ const genericRAQIV2TimeSeriesSplineChartAdapter = ({
   const chart = {
     unit: buildChartUnitOptions(spec, translationDependencies),
     timestamps,
-    series: decorateSeries(allSeries, translationDependencies, hideDataStatusInChart),
+    // User-authored formulas break where ACE omitted a result (e.g. `100 / A`
+    // with `A = 0`), so the missing result is visible. Ordinary metrics and
+    // passthroughs stay connected: plain L7 values are backend averages, which
+    // exist even on zero-activity days.
+    series: decorateSeries(
+      allSeries,
+      translationDependencies,
+      hideDataStatusInChart,
+      !isFormulaComputedMetric(spec.metric),
+    ),
   };
   return {
     chart,

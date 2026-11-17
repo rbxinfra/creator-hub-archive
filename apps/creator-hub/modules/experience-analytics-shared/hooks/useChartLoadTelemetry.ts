@@ -1,4 +1,5 @@
 import { useCallback, useInsertionEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import type { ChartDependencyStatus as AnalyticsUiChartDependencyStatus } from '@rbx/analytics-ui';
 import { uuidService } from '@rbx/core';
 import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { TRawImpressionEvent, UnifiedLogger } from '@rbx/unified-logger';
@@ -44,11 +45,25 @@ type ChartLoadOutcome =
   | 'dependencyFailed'
   | 'dependencyTimeout';
 
-export type ChartLoadDependency = 'translations' | 'highchartsModules' | 'chartRender';
-
 export type ChartDependencyStatus =
-  | { dependency: 'highchartsModules'; status: 'pending' | 'ready' }
-  | { dependency: 'highchartsModules'; status: 'failed'; error: Error };
+  | AnalyticsUiChartDependencyStatus
+  | { dependency: 'mapTopology'; status: 'pending' | 'ready' }
+  | { dependency: 'mapTopology'; status: 'failed'; error: Error };
+
+export type ChartLoadDependency =
+  | 'translations'
+  | ChartDependencyStatus['dependency']
+  | 'chartRender';
+
+/**
+ * The order to report pending dependencies in, most blocking first. MapChart doesn't mount until
+ * the topology loads, so a pending topology blocks the map even while the bar chart's Highcharts
+ * modules are pending too.
+ */
+const PendingDependencyOrder = [
+  'mapTopology',
+  'highchartsModules',
+] as const satisfies readonly ChartDependencyStatus['dependency'][];
 
 export type ChartRenderStatus = Pick<
   ChartLoadRequestStatus,
@@ -218,13 +233,22 @@ const useChartLoadTelemetry = ({
   const currentAttempt = useRef<ChartLoadAttempt | undefined>(undefined);
   const lastSeenRequestIdentity = useRef<object | string | undefined>(undefined);
   const lastSeenRequestVersion = useRef<number | undefined>(undefined);
-  const highchartsModulesStatus = useRef<'unknown' | 'pending' | 'ready' | 'failed'>('unknown');
-  const highchartsModuleFailure = useRef<
-    Extract<ChartDependencyStatus, { status: 'failed' }> | undefined
-  >(undefined);
-  const pendingDependencyFailure = useRef<
-    Extract<ChartDependencyStatus, { status: 'failed' }> | undefined
-  >(undefined);
+  const dependencyStatuses = useRef(
+    new Map<ChartDependencyStatus['dependency'], ChartDependencyStatus['status']>(),
+  );
+  const dependencyFailures = useRef(
+    new Map<
+      ChartDependencyStatus['dependency'],
+      Extract<ChartDependencyStatus, { status: 'failed' }>
+    >(),
+  );
+  const getPendingDependency = useCallback(
+    (): ChartLoadDependency =>
+      PendingDependencyOrder.find(
+        (dependency) => dependencyStatuses.current.get(dependency) === 'pending',
+      ) ?? 'chartRender',
+    [],
+  );
   const dependencyTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const timedDependency = useRef<ChartLoadDependency | undefined>(undefined);
   const universeId = resource.type === ChartResourceType.Universe ? resource.id : undefined;
@@ -287,7 +311,6 @@ const useChartLoadTelemetry = ({
       hasSuccessfulRequestResult.current = false;
       hasHighchartsRendered.current = false;
       renderedTargets.current.clear();
-      pendingDependencyFailure.current = highchartsModuleFailure.current;
       currentAttempt.current = {
         ...attemptMetadataRef.current,
         attemptId: uuidService.generateRandomUuid(),
@@ -374,13 +397,9 @@ const useChartLoadTelemetry = ({
   const handleChartDependencyStatus = useCallback(
     (status: ChartDependencyStatus) => {
       if (status.status === 'failed') {
-        if (terminalEventSent.current) {
-          return;
-        }
-        highchartsModulesStatus.current = 'failed';
-        highchartsModuleFailure.current = status;
-        pendingDependencyFailure.current = status;
-        if (!hasSuccessfulRequestResult.current) {
+        dependencyStatuses.current.set(status.dependency, 'failed');
+        dependencyFailures.current.set(status.dependency, status);
+        if (terminalEventSent.current || !hasSuccessfulRequestResult.current) {
           return;
         }
         emitTerminalEvent('dependencyFailed', {
@@ -390,16 +409,16 @@ const useChartLoadTelemetry = ({
         return;
       }
 
-      highchartsModulesStatus.current = status.status;
+      dependencyStatuses.current.set(status.dependency, status.status);
       if (status.status === 'ready') {
-        highchartsModuleFailure.current = undefined;
+        dependencyFailures.current.delete(status.dependency);
       }
       if (!hasSuccessfulRequestResult.current || hasHighchartsRendered.current) {
         return;
       }
-      startDependencyTimeout(status.status === 'pending' ? 'highchartsModules' : 'chartRender');
+      startDependencyTimeout(getPendingDependency());
     },
-    [emitTerminalEvent, startDependencyTimeout],
+    [emitTerminalEvent, getPendingDependency, startDependencyTimeout],
   );
 
   const handleRAQIV2RequestResult = useCallback(
@@ -484,7 +503,8 @@ const useChartLoadTelemetry = ({
         emitTerminalEvent('noData');
       } else if (hasNoData === false) {
         hasSuccessfulRequestResult.current = true;
-        const dependencyFailure = pendingDependencyFailure.current;
+        // A dependency that recovered is no longer in the map, so it can't fail this attempt.
+        const dependencyFailure = dependencyFailures.current.values().next().value;
         if (dependencyFailure !== undefined) {
           emitTerminalEvent('dependencyFailed', {
             blockedOn: dependencyFailure.dependency,
@@ -493,13 +513,17 @@ const useChartLoadTelemetry = ({
         } else if (hasHighchartsRendered.current) {
           emitTerminalEvent('success');
         } else {
-          startDependencyTimeout(
-            highchartsModulesStatus.current === 'pending' ? 'highchartsModules' : 'chartRender',
-          );
+          startDependencyTimeout(getPendingDependency());
         }
       }
     },
-    [beginAttempt, clearDependencyTimeout, emitTerminalEvent, startDependencyTimeout],
+    [
+      beginAttempt,
+      clearDependencyTimeout,
+      emitTerminalEvent,
+      getPendingDependency,
+      startDependencyTimeout,
+    ],
   );
 
   const completeChartRender = useCallback(

@@ -1,22 +1,20 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_CREATOR_HUB_SEARCH_VERSION } from '@rbx/creator-hub-search';
 import { useMediaQuery } from '@rbx/ui';
-import { UnifiedLogger } from '@rbx/unified-logger';
-import type { TrackerClientRequest } from '../event/eventConstants';
 import { RailProvider } from '../layout/providers/RailProvider';
 import { ProductKey } from '../types';
 import type { TBuildTarget, TProductKey, TRobloxEnvironment, TTargetEnvironment } from '../types';
 import { fetchShowCreatorStoreLink } from '../utils/fetchShowCreatorStoreLink';
-import { getBEDEV2ServiceBasePathV2, getEventBasePath } from '../utils/getBasePaths';
+import { getBEDEV2ServiceBasePathV2 } from '../utils/getBasePaths';
 import type { TNavigationIXPResults } from '../utils/getNavigationIXPParams';
 import { getNavigationIXPParams } from '../utils/getNavigationIXPParams';
 import getRobloxEnvironment from '../utils/getRobloxEnvironment';
-import logEventToUnifiedLogger from '../utils/logEventToUnifiedLogger';
 import type { CreatorWalletsNavigationCapability } from './NavigationConfigsContext';
 import NavigationConfigsContext from './NavigationConfigsContext';
 import useIsomorphicLayoutEffect from './useIsomorphicLayoutEffect';
 import useNavigationDrawerState from './useNavigationDrawerState';
+import useNavigationSendEvent from './useNavigationSendEvent';
 
 export type NavigationConfigsProviderProps = {
   environment: TTargetEnvironment;
@@ -132,21 +130,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
     }
   }, []);
 
-  const unifiedLoggerClient = useMemo(() => {
-    const eventBaseUrl = getEventBasePath(target, environment);
-    return new UnifiedLogger({
-      eventBaseUrl,
-      product: 'CreatorHubShell',
-      sessionProductGroup: 'CreatorHub',
-    });
-  }, [environment, target]);
-
-  const sendEvent = useCallback(
-    (clientRequest: TrackerClientRequest) => {
-      logEventToUnifiedLogger(unifiedLoggerClient, currentProduct, clientRequest);
-    },
-    [currentProduct, unifiedLoggerClient],
-  );
+  const sendEvent = useNavigationSendEvent(currentProduct, target, environment);
 
   const drawerState = useNavigationDrawerState();
 

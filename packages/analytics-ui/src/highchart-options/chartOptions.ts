@@ -236,7 +236,7 @@ export const useMapChartChartOptions = ({
   height: givenHeight,
 }: {
   chartStyleMode: ChartStyleMode;
-  topoJSONData: Highcharts.TopoJSON;
+  topoJSONData?: Highcharts.TopoJSON;
   onChartLoad?: Highcharts.ChartLoadCallbackFunction;
   onChartRender?: Highcharts.ChartRenderCallbackFunction;
   height?: number;

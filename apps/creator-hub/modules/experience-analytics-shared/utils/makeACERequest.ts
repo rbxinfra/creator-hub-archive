@@ -2,7 +2,7 @@ import {
   pollAnalyticsOperation,
   type RAQIClientOptions,
   RAQIQueryError,
-  type TRAQIOperation,
+  type PollableOperation,
 } from '@rbx/analytics-query-gateway-helpers';
 import type {
   AnalyticsQueryGatewayClientWrapper,
@@ -42,7 +42,7 @@ export type MakeACERequestOptions = {
 
 const toPollingOperation = (
   response: AnalyticsQueryGatewayExecuteDagResult,
-): TRAQIOperation<AnalyticsQueryGatewayExecuteDagResult> => {
+): AnalyticsQueryGatewayExecuteDagResult & PollableOperation => {
   const hasExecutionError = (response.result?.errors?.length ?? 0) > 0;
   const hasOutputs = Boolean(response.result?.outputs?.length);
   // Mark the operation done when polling should stop. We deliberately do NOT

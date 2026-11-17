@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment } from 'react';
+import React from 'react';
 import { Restriction } from '@rbx/client-marketplace-publishing-requirements-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@rbx/ui';

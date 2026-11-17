@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const useMultiCheckboxStyles = makeStyles()((theme) => ({
+const useMultiCheckboxStyles = makeStyles()(() => ({
   spacing: {
     justifyContent: 'space-between',
   },

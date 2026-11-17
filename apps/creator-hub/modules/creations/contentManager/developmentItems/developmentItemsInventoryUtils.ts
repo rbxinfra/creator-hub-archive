@@ -1,7 +1,4 @@
-import {
-  AssetType as CreatorInventoryApiAssetType,
-  State as CreatorInventoryApiState,
-} from '@rbx/client-creator-inventory-api/v1';
+import { AssetType as CreatorInventoryApiAssetType } from '@rbx/client-creator-inventory-api/v1';
 import type {
   AssetType as CreatorInventoryApiAssetTypeValue,
   SearchCreatorInventoryItemsFilter,
@@ -248,11 +245,12 @@ const sourceDetailsToSourceType: Record<string, DevelopmentItemsInventorySource>
   sharedDetails: CreatorInventorySourceType.Shared,
 };
 
-const apiAssetStateToInventoryState: Partial<
-  Record<CreatorInventoryApiState, DevelopmentItemsInventoryItem['state']>
-> = {
-  [CreatorInventoryApiState.Active]: 'Active',
-  [CreatorInventoryApiState.Archived]: 'Archived',
+// creator-inventory-api is moving from proto wire names (STATE_ACTIVE) to friendly names (Active).
+const apiAssetStateToInventoryState: Record<string, DevelopmentItemsInventoryItem['state']> = {
+  Active: 'Active',
+  Archived: 'Archived',
+  STATE_ACTIVE: 'Active',
+  STATE_ARCHIVED: 'Archived',
 };
 
 /**
