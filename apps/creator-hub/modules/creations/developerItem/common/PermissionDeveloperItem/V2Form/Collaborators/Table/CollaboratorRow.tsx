@@ -12,6 +12,10 @@ const getCollaboratorPath = (collaborator: SharedSubjectDetails) => {
       return `${wwwPath}/users/${collaborator.subjectId}/profile`;
     case 'Group':
       return `${wwwPath}/groups/${collaborator.subjectId}`;
+    case 'All':
+    case 'GroupRoleset':
+    case 'Invalid':
+    case 'Universe':
     default:
       return '';
   }

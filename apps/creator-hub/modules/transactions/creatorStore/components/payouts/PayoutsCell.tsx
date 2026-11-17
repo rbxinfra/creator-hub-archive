@@ -56,6 +56,13 @@ const PayoutsCell: FunctionComponent<React.PropsWithChildren<PayoutsCellProps>> 
           <IconItem targetId={robloxUserId} text={robloxUsername} type={IconItemType.Creator} />
         );
 
+      case ColumnType.AssetDescription:
+      case ColumnType.NetAmount:
+      case ColumnType.PriceSold:
+      case ColumnType.Purchaser:
+      case ColumnType.Seller:
+      case ColumnType.Status:
+      case ColumnType.TransactionType:
       default:
         console.error(`No ColumnType was found for ${columnType}`);
         return null;

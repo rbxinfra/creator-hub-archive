@@ -1,6 +1,9 @@
 import { IconImageStatus } from '@modules/clients/gameInternationalization';
 
 const getIconReviewStatusTranslationKey = (state?: IconImageStatus) => {
+  if (state === undefined) {
+    throw new Error('Invalid image status type');
+  }
   switch (state) {
     case IconImageStatus.Approved:
       return '';

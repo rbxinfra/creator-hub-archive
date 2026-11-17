@@ -1,6 +1,9 @@
 import { ThumbnailImageStatus } from '@modules/clients/gameInternationalization';
 
 const getThumbnailReviewStatusTranslationKey = (state?: ThumbnailImageStatus) => {
+  if (state === undefined) {
+    throw new Error('Invalid image status type');
+  }
   switch (state) {
     case ThumbnailImageStatus.Approved:
       return 'Label.Approved';

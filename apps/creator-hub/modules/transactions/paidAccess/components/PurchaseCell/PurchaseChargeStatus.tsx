@@ -24,6 +24,8 @@ function PurchaseChargeStatus({ status }: PurchaseChargeStatusProps) {
       statusText = translate('Label.Paid');
       severity = 'success';
       break;
+    case PurchaseStatus.Invalid:
+    case PurchaseStatus.PurchaseFailure:
     default:
       statusText = translate('Label.Unknown');
       severity = 'default';

@@ -61,6 +61,9 @@ const OnboardingStatusAlert: FunctionComponent<
       headerText = translate('Label.OnboardingInReview');
       infoText = translate('Message.OnboardingInReview');
       break;
+    case SellerStatus.Invalid:
+    case SellerStatus.NotStarted:
+    case undefined:
     default:
       severity = 'info';
       headerText = translate('');

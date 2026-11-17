@@ -86,13 +86,15 @@ interface MatchesQueryOptions {
 
 /** Translate from the UI DAU range to backend buckets. */
 const convertDauRangeToDau7DayBuckets = (dauRange?: DauRange): DauBucket[] | undefined => {
+  if (dauRange === undefined) {
+    return undefined;
+  }
   switch (dauRange) {
     case DauRange.High:
       return [DauBucket.Large];
     case DauRange.Low:
       return [DauBucket.Small, DauBucket.Large];
     case DauRange.All:
-    case undefined:
       return undefined;
     default:
       return undefined;
@@ -103,13 +105,15 @@ const convertDauRangeToDau7DayBuckets = (dauRange?: DauRange): DauBucket[] | und
 const convertLifetimeVisitsRangeToLifetimeVisitBucket = (
   lifetimeVisitsRange?: LifetimeVisitsRange,
 ): LifetimeVisitBucket[] | undefined => {
+  if (lifetimeVisitsRange === undefined) {
+    return undefined;
+  }
   switch (lifetimeVisitsRange) {
     case LifetimeVisitsRange.High:
       return [LifetimeVisitBucket.Large];
     case LifetimeVisitsRange.Low:
       return [LifetimeVisitBucket.Medium, LifetimeVisitBucket.Large];
     case LifetimeVisitsRange.All:
-    case undefined:
       return undefined;
     default:
       return undefined;
@@ -120,6 +124,9 @@ const convertLifetimeVisitsRangeToLifetimeVisitBucket = (
 export const convertMinimumCreatorEarningsBucketToBuckets = (
   creatorEarningsBucket?: CreatorEarningsBucket,
 ): CreatorEarningsBucket[] | undefined => {
+  if (creatorEarningsBucket === undefined) {
+    return undefined;
+  }
   switch (creatorEarningsBucket) {
     case CreatorEarningsBucket.Small:
       return [
@@ -139,7 +146,7 @@ export const convertMinimumCreatorEarningsBucketToBuckets = (
     case CreatorEarningsBucket.Invalid:
     case CreatorEarningsBucket.VeryLarge:
     case CreatorEarningsBucket.NotApplicable:
-    case undefined:
+    case CreatorEarningsBucket.BelowMinimum:
     default:
       return undefined;
   }
@@ -148,13 +155,15 @@ export const convertMinimumCreatorEarningsBucketToBuckets = (
 const convertOfferStatusFilter = (
   offerStatusFilter?: MatchCandidateOfferStatusFilter,
 ): AgreementCandidateIndexOfferStatusFilter | undefined => {
+  if (offerStatusFilter === undefined) {
+    return undefined;
+  }
   switch (offerStatusFilter) {
     case MatchCandidateOfferStatusFilter.NoOfferSent:
       return IndexedOfferStatusFilter.NoOfferSent;
     case MatchCandidateOfferStatusFilter.HasAgreement:
       return IndexedOfferStatusFilter.HasAgreement;
     case MatchCandidateOfferStatusFilter.All:
-    case undefined:
       return undefined;
     default:
       return undefined;

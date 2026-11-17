@@ -37,6 +37,8 @@ const ModeratedThumbnail: FunctionComponent<React.PropsWithChildren<ModeratedThu
     case BundleModerationStatus.NUMBER_2:
       thumbnailUrl = notApprovedPlaceholderIconPath;
       break;
+    case BundleModerationStatus.NUMBER_3:
+    case BundleModerationStatus.NUMBER_4:
     default:
       thumbnailUrl = unknownPlaceholderIconPath;
   }

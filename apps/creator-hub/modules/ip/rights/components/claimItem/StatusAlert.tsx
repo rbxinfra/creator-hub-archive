@@ -73,6 +73,8 @@ const StatusAlert: FunctionComponent<StatusAlertProps> = ({
         />
       );
     case ClaimItemStatusEnum.Failure:
+    case ClaimItemStatusEnum.Distrokid:
+    case undefined:
     default:
       return (
         <Badge

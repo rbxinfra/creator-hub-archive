@@ -83,6 +83,7 @@ const ClaimsByMeTable = ({ claimItems }: { claimItems: ClaimItem[] }) => {
             return 0;
           }
           return multiplier * (a.updatedAt.getTime() - b.updatedAt.getTime());
+        case OrderBy.None:
         default:
           return 0;
       }

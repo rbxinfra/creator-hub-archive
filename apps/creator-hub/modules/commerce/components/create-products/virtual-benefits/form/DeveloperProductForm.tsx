@@ -26,9 +26,17 @@ const DeveloperProductForm = ({ selectedCommerceProductId }: DeveloperProductFor
   const { watch, setValue } = useFormContext<VirtualBenefitFormType>();
 
   const getErrorMessage = useCallback(() => {
+    if (errorState === null) {
+      return '';
+    }
     switch (errorState) {
       case ErrorStates.ImageUploadFailed:
         return translate('Error.ImageUploadFailed');
+      case ErrorStates.NotFound:
+      case ErrorStates.Unauthorized:
+      case ErrorStates.HasBeenOnSale:
+      case ErrorStates.UnknownError:
+      case ErrorStates.Moderated:
       default:
         return '';
     }

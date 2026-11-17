@@ -32,6 +32,7 @@ const PurchaseChargeStatus: FunctionComponent<
       statusText = translate('Label.Paid');
       severity = 'success';
       break;
+    case MarketplacePurchaseChargeStatus.Invalid:
     default:
       statusText = translate('Label.Unknown');
       severity = 'default';

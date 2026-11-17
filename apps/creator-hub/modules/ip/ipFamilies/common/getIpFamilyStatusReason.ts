@@ -13,6 +13,7 @@ const getIpFamilyStatusReason = (
       return translate('Message.UnverifiedOwnership');
     case IPFamilyStatusReasonEnum.RequirementsUnmet:
       return translate('Message.RequirementsUnmet');
+    case IPFamilyStatusReasonEnum.None:
     default:
       return '';
   }

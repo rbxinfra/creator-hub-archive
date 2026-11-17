@@ -174,6 +174,7 @@ const useConfigNumberValidator = () => {
               }
               break;
 
+            case State.DONE:
             default:
               state = State.ERROR;
               break;

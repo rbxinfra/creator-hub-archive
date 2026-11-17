@@ -32,6 +32,7 @@ const PayoutStatus: FunctionComponent<React.PropsWithChildren<PayoutStatusProps>
       statusText = translate('Label.Failed');
       severity = 'error';
       break;
+    case PayoutStatusTypes.Invalid:
     default:
       statusText = translate('Label.Unknown');
       severity = 'default';

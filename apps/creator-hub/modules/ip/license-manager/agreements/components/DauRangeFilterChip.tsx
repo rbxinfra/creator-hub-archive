@@ -36,6 +36,7 @@ const DauRangeChipLabel = ({ selectedRange }: DauRangeChipLabelProps) => {
       return translate('Label.DauRangeSelected', { range: translate('Label.DauLow') });
     case DauRange.High:
       return translate('Label.DauRangeSelected', { range: translate('Label.DauHigh') });
+    case DauRange.All:
     default:
       return translate('Label.DauRangeSelected', { range: translate('Label.All') });
   }

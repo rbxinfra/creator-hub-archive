@@ -31,6 +31,9 @@ const ItemCardModerationStatus: FunctionComponent<
       </Typography>
     );
   }
+  if (bundleModerationStatus === undefined) {
+    return null;
+  }
   switch (bundleModerationStatus) {
     case BundleModerationStatus.NUMBER_1: {
       return (
@@ -58,6 +61,8 @@ const ItemCardModerationStatus: FunctionComponent<
         </Typography>
       );
     }
+    case BundleModerationStatus.NUMBER_0:
+    case BundleModerationStatus.NUMBER_3:
     default: {
       return null;
     }

@@ -40,6 +40,7 @@ const LifetimeVisitsRangeChipLabel = ({ selectedRange }: LifetimeVisitsRangeChip
       return translate('Label.LifetimeVisitsRangeSelected', {
         range: translate('Label.LifetimeVisitsHigh'),
       });
+    case LifetimeVisitsRange.All:
     default:
       return translate('Label.LifetimeVisitsRangeSelected', { range: translate('Label.All') });
   }

@@ -64,6 +64,7 @@ export function parseManagedPricingEvent(event: RawManagedPricingEvent): Managed
         updatedProductCount: event.updatedProductCount,
         revenueLiftMicros: null,
       } satisfies CancelledManagedPricingEvent;
+    case 'Failed':
     default:
       return {
         id: event.id,

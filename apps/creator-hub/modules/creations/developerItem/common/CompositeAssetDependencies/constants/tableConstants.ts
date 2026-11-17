@@ -10,6 +10,7 @@ export enum OptionalDependencyAttribute {
 }
 
 export const assetTypeToTranslationKey = (assetType: AssetPermissionsType) => {
+  // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- only these asset types have labels; every other type returns null
   switch (assetType) {
     case AssetPermissionsType.Animation:
       return 'Label.Animation';

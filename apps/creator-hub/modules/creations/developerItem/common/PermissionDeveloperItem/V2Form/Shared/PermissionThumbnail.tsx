@@ -24,6 +24,9 @@ const PermissionThumbnail: FunctionComponent<React.PropsWithChildren<PermissionT
       case SubjectType.Group:
         return ThumbnailTypes.groupIcon;
       case SubjectType.Universe:
+      case SubjectType.All:
+      case SubjectType.GroupRoleset:
+      case SubjectType.Invalid:
       default:
         return ThumbnailTypes.gameIcon;
     }

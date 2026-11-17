@@ -96,6 +96,8 @@ const StatusRow: FunctionComponent<StatusRowProps> = ({
           label={translate('Label.Error')}
         />
       );
+    case ClaimItemStatusEnum.Distrokid:
+    case undefined:
     default:
       return (
         <Badge

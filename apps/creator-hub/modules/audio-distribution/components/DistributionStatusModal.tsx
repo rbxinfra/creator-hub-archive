@@ -43,6 +43,8 @@ const DistributionStatusModal: FunctionComponent<
       headerText = translate('Label.OnboardingFailed');
       infoText = translate('Message.OnboardingFailed');
       break;
+    case EDistributionStatus.NotStarted:
+    case undefined:
     default:
       severity = 'info';
       headerText = translate('');

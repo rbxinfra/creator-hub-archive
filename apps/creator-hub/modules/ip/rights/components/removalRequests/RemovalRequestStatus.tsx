@@ -60,6 +60,14 @@ const ClaimItemStatus: FunctionComponent<React.PropsWithChildren<ClaimItemStatus
     case ClaimItemStatusEnum.Takedown:
       return <Badge variant='Success' label={translate('Label.Approved')} />;
     // Default to an error
+    case ClaimItemStatusEnum.Accept:
+    case ClaimItemStatusEnum.Dispute:
+    case ClaimItemStatusEnum.Distrokid:
+    case ClaimItemStatusEnum.Drop:
+    case ClaimItemStatusEnum.DropAfterDispute:
+    case ClaimItemStatusEnum.Escalate:
+    case ClaimItemStatusEnum.Pending:
+    case undefined:
     default:
       return (
         <Badge

@@ -60,6 +60,8 @@ function getTranslationKeys(
       };
 
     case OperationStatus.Failed:
+    case OperationStatus.InProgress:
+    case null:
     default:
       return {
         headingTranslationKey: 'Heading.CopyFailed',

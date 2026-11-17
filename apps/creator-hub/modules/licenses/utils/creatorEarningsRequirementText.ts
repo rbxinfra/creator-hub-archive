@@ -18,6 +18,9 @@ export function getCreatorEarningsBucketText(
   translate: (key: string) => string,
   tPendingTranslation: TPendingTranslationFunction,
 ) {
+  if (bucket === undefined) {
+    return translate('Label.NotApplicable');
+  }
   switch (bucket) {
     case CreatorEarningsBucket.NotApplicable:
       return tPendingTranslation(
@@ -54,7 +57,7 @@ export function getCreatorEarningsBucketText(
       );
 
     case CreatorEarningsBucket.Invalid:
-    case undefined:
+    case CreatorEarningsBucket.BelowMinimum:
     default:
       return translate('Label.NotApplicable');
   }
