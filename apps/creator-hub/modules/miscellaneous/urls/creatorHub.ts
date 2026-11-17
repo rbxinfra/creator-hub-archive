@@ -317,6 +317,18 @@ export const dashboard = {
     `/dashboard/creations/experiences/${universeId}/observability/data-captures/${encodeURIComponent(dataCaptureKey)}/edit`,
   getPlayerSupportUrl: (universeId: number, playerSupportId?: string) =>
     `/dashboard/creations/experiences/${universeId}/player-support${playerSupportId ? `/${playerSupportId}` : ''}`,
+  getComputeFunctionsUrl: (universeId: number, assetId?: number) =>
+    `/dashboard/creations/experiences/${universeId}/compute-functions${
+      assetId != null ? `?assetId=${assetId}` : ''
+    }`,
+  getCreateComputeFunctionUrl: (universeId: number) =>
+    `/dashboard/creations/experiences/${universeId}/compute-functions/create-compute-function`,
+  getComputeFunctionInvocationsUrl: (universeId: number, assetId: number) =>
+    `/dashboard/creations/experiences/${universeId}/compute-functions/${assetId}/invocations`,
+  getComputeFunctionInvocationLogsUrl: (universeId: number, assetId: number, jobId: string) =>
+    `/dashboard/creations/experiences/${universeId}/compute-functions/${assetId}/invocations/${encodeURIComponent(
+      jobId,
+    )}`,
 };
 
 export const docs = {

@@ -28,6 +28,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { TransferCreatorType, TransferResourceType } from '@modules/clients/ownershipTransferApi';
+import useComputeFunctionsFlag from '@modules/compute-functions/hooks/useComputeFunctionsFlag';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { usePinnedDashboardsQuery } from '@modules/experience-analytics/custom-dashboards/hooks/usePinnedDashboardsQuery';
 import useCurrentGroupPermissions from '@modules/group/hooks/useCurrentGroup';
@@ -231,6 +232,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     showVideoServiceDashboardFlag,
   );
   const { params: gameAppealsParams } = useIXPParameters(IXPLayers.CreatorHubGameAppeals);
+  const { isEnabled: isComputeFunctionsEnabled } = useComputeFunctionsFlag(gameDetails?.id);
   // games-api gives restricted games an ID of 0, so game appeals read permissions for the route's ID.
   const { universeId: routeUniverseId } = useUniverseId();
   const { data: gameAppealsPermissions } = useUniversePermissions(
@@ -305,6 +307,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             isObservabilityDataCapturesEnabled:
               isObservabilityDataCapturesReady && isObservabilityDataCapturesEnabledValue,
             enablePlayerSupport: enablePlayerSupport ?? false,
+            isComputeFunctionsEnabled,
             isStudioCompatible: isCompatible,
             canConfigure: canConfigure ?? false,
             permissions: permissions ?? null,
@@ -427,6 +430,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     isObservabilityDataCapturesReady,
     isObservabilityDataCapturesEnabledValue,
     enablePlayerSupport,
+    isComputeFunctionsEnabled,
     isCompatible,
     permissions,
     groupPermissions?.canManageExperienceEvents,

@@ -37,7 +37,14 @@ export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
       {
         key: 'configureMore',
         nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
-        children: ['experiments', 'secrets', 'webhooks', 'leaderboard', 'extendedServicesUnlock'],
+        children: [
+          'experiments',
+          'secrets',
+          'computeFunctions',
+          'webhooks',
+          'leaderboard',
+          'extendedServicesUnlock',
+        ],
       },
     ],
   },

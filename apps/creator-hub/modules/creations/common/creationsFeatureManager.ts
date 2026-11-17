@@ -69,6 +69,7 @@ export type CreationsFeatureSettings = CreationsCustomSettings & {
   isEnhancedAntiCheatEnabled: boolean;
   isGameAppealsEnabled: boolean;
   canEditGame: boolean;
+  isComputeFunctionsEnabled: boolean;
 } & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'
@@ -234,6 +235,22 @@ const observabilityServerManagementFeature: Feature<CreationsFeatureSettings> = 
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
     (settings?.isClientSessionsEnabled ?? false),
+};
+
+const computeFunctionsFeature: Feature<CreationsFeatureSettings> = {
+  key: 'computeFunctions',
+  nameKey: 'Heading.ComputeFunctions',
+  displayName: 'Compute Functions',
+  path: '/compute-functions',
+  altMatchPaths: [
+    '/compute-functions/create-compute-function',
+    /\/compute-functions\/[^/]+\/invocations(\/[^/]+)?$/,
+  ],
+  sectionTitleKey: 'Heading.Access',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    (settings?.isComputeFunctionsEnabled ?? false),
 };
 
 const clientSessionsFeature: Feature<CreationsFeatureSettings> = {
@@ -792,6 +809,7 @@ const configureCategoryFeature: Feature<CreationsFeatureSettings> = {
     environmentsFeature,
     matchmakingFeature,
     serverManagementFeature,
+    computeFunctionsFeature,
     assetPermissionsFeature,
     remoteConfigsFeature,
     experimentsFeature,

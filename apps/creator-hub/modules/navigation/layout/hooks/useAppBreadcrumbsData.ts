@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
+import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import type {
   getDisplayNameParams,
   getLinkPathParams,
@@ -8,7 +9,7 @@ import type {
 import useNavigationItemGroupState from './useNavigationItemGroupState';
 
 export default function useAppBreadcrumbsData() {
-  const { pathname } = useRouter();
+  const { pathname, query } = useRouter();
   const { translate } = useTranslation();
   const {
     itemNameMapping,
@@ -28,6 +29,10 @@ export default function useAppBreadcrumbsData() {
     experimentId,
     environmentId,
   } = useNavigationItemGroupState();
+  // Compute function pages key their routes by the function's asset id.
+  const computeFunctionAssetId = pathname.includes('/compute-functions/[assetId]')
+    ? readQueryValue(query.assetId)
+    : undefined;
 
   const displayNameParam: getDisplayNameParams = useMemo(() => {
     return {
@@ -52,6 +57,7 @@ export default function useAppBreadcrumbsData() {
       environmentId: environmentId ?? undefined,
       experimentId: experimentId ?? undefined,
       lookId: lookId ?? undefined,
+      computeFunctionAssetId,
       pathname,
     } satisfies getLinkPathParams;
   }, [
@@ -68,6 +74,7 @@ export default function useAppBreadcrumbsData() {
     environmentId,
     experimentId,
     lookId,
+    computeFunctionAssetId,
     pathname,
   ]);
 

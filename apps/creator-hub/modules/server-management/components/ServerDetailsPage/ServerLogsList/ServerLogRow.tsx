@@ -11,7 +11,8 @@ import type { GameServerLog } from '../../../types/GameServerLog';
 export interface ServerLogRowProps {
   log: GameServerLog;
   showStructuredStackTraces: boolean;
-  openStudio: (params: StudioDialogParams) => void;
+  /** Omit to show stack frames as plain text instead of links that open the script in Studio. */
+  openStudio?: (params: StudioDialogParams) => void;
 }
 
 const OPEN_IN_STUDIO_EVENT = 'clickServerLogStackFrame.openInStudio';
@@ -113,7 +114,7 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
   const handleOpenFrame = useCallback(
     (frame: StructuredStackFrame) => {
       const params = toEditPlaceRevisionParams(log, frame);
-      if (!params) {
+      if (!params || !openStudio) {
         return;
       }
       unifiedLogger.logClickEvent({ eventName: OPEN_IN_STUDIO_EVENT });
@@ -380,7 +381,8 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
                       <div className='flex flex-col gap-xsmall padding-right-xlarge'>
                         {structuredFrames.map((frame, index) => {
                           const label = formatStackFrameLabel(frame);
-                          const canOpen = toEditPlaceRevisionParams(log, frame) !== null;
+                          const canOpen =
+                            !!openStudio && toEditPlaceRevisionParams(log, frame) !== null;
                           const frameKey = `${frame.scriptPath ?? ''}:${frame.scriptUniqueId ?? ''}:${frame.line ?? ''}:${index}`;
                           const frameText = (
                             <span

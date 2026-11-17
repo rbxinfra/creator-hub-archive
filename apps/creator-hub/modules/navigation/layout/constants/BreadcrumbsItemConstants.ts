@@ -62,6 +62,7 @@ export type getLinkPathParams = {
   experienceSubscriptionId?: string;
   lookId?: string;
   alertId?: string;
+  computeFunctionAssetId?: string;
   pathname?: string;
 };
 
@@ -943,6 +944,53 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     // The detail page registers the translated session name through useBreadcrumbRegistration.
     displayName: () => '',
     breadcrumbType: BreadcrumbItemType.ClientSession,
+    withId: true,
+  },
+  'compute-functions': {
+    // English fallbacks for when the Navigation keys are not loaded, matching other sidebar entries.
+    displayName: ({ translate }) =>
+      createNameWithTranslate({ key: 'Heading.ComputeFunctions' }, translate) ||
+      'Compute Functions',
+    breadcrumbType: BreadcrumbItemType.ComputeFunctions,
+    getLinkPath: (getLinkPathParams) => {
+      return dashboard.getComputeFunctionsUrl(Number(getLinkPathParams.baseId));
+    },
+  },
+  'create-compute-function': {
+    displayName: ({ translate }) =>
+      createNameWithTranslate({ key: 'Heading.CreateComputeFunction' }, translate) ||
+      'Create Compute Function',
+    breadcrumbType: BreadcrumbItemType.CreateComputeFunction,
+  },
+  '[assetId]': {
+    // The invocation pages register the compute function name through useBreadcrumbRegistration.
+    displayName: () => '',
+    breadcrumbType: BreadcrumbItemType.ComputeFunction,
+    withId: true,
+    getLinkPath: (getLinkPathParams) => {
+      const assetId = Number(getLinkPathParams.computeFunctionAssetId);
+      return dashboard.getComputeFunctionsUrl(
+        Number(getLinkPathParams.baseId),
+        Number.isInteger(assetId) ? assetId : undefined,
+      );
+    },
+  },
+  invocations: {
+    displayName: ({ translate }) =>
+      createNameWithTranslate({ key: 'Heading.ComputeFunctionInvocations' }, translate) ||
+      'Invocations',
+    breadcrumbType: BreadcrumbItemType.ComputeFunctionInvocations,
+    getLinkPath: (getLinkPathParams) => {
+      return dashboard.getComputeFunctionInvocationsUrl(
+        Number(getLinkPathParams.baseId),
+        Number(getLinkPathParams.computeFunctionAssetId),
+      );
+    },
+  },
+  '[jobId]': {
+    // The invocation logs page registers the run's job id through useBreadcrumbRegistration.
+    displayName: () => '',
+    breadcrumbType: BreadcrumbItemType.ComputeFunctionInvocation,
     withId: true,
   },
   'data-captures': {

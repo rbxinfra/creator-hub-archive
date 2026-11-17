@@ -10,6 +10,7 @@ import * as contentPublishingFlags from './contentPublishing';
 import * as contentSuitabilityFlags from './contentSuitability';
 import * as creatorAnalyticsFlags from './creatorAnalytics';
 import * as creatorBusinessFlags from './creatorBusiness';
+import * as creatorComputeFlags from './creatorCompute';
 import * as creatorCreationsFlags from './creatorCreations';
 import * as creatorGameopsFlags from './creatorGameops';
 import * as creatorPlatformFlags from './creatorPlatform';
@@ -791,6 +792,16 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
+      },
+    },
+    {
+      flag: creatorComputeFlags.enableComputeFunctions,
+      metadata: {
+        namespace: 'creator-compute',
+        name: 'enableComputeFunctions',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
       },
     },
     {

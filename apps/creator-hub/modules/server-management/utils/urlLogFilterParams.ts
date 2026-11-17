@@ -3,7 +3,7 @@ import type {
   ServerLogDateRangePreset,
   ServerLogDateRangeSelection,
 } from '../components/ServerDetailsPage/ServerLogsList/ServerLogsDateRangeControl';
-import type { LogSeverityFilterOption } from '../components/ServerDetailsPage/ServerLogsList/ServerLogsList';
+import type { LogSeverityFilterOption } from '../types/GameServerLogControls';
 import { getQueryString, replaceUrlParams } from './urlParamsShared';
 
 const LOG_MANAGED_KEYS = ['logSearch', 'logSeverity', 'logRange', 'logStart', 'logEnd'] as const;
