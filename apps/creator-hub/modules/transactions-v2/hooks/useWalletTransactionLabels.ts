@@ -35,10 +35,10 @@ const useWalletTransactionLabels = () => {
         'Wallet reversal transaction type',
         translationKey('Type.Reversal', TranslationNamespace.Wallet),
       ),
-      [FiatMovementType.Adjustment]: tPendingTranslation(
-        'Adjustment',
-        'Wallet adjustment transaction type',
-        translationKey('Type.Adjustment', TranslationNamespace.Wallet),
+      [FiatMovementType.Miscellaneous]: tPendingTranslation(
+        'Miscellaneous',
+        'Wallet transaction type for a balance adjustment that is not tied to a specific activity',
+        translationKey('Type.Miscellaneous', TranslationNamespace.Wallet),
       ),
       [FiatMovementType.Withdrawal]: tPendingTranslation(
         'Withdrawal',
