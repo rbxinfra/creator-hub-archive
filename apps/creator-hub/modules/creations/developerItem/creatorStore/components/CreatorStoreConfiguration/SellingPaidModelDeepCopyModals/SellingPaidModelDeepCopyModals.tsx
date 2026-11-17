@@ -25,6 +25,7 @@ interface ModalState {
   newAssetId: number | null;
   newModelName: string | null;
   errorDetails: ErrorCode[] | null;
+  isAlreadyInProgress: boolean;
 }
 
 type ModalAction =
@@ -33,6 +34,7 @@ type ModalAction =
   | { type: 'DEPENDENCIES_COPY' } // User clicked "Copy" on dependencies
   | { type: 'COPY_NAME_CANCEL' } // User clicked "Cancel" on copy name
   | { type: 'COPY_START'; payload: { newModelName: string } } // Async copy begins
+  | { type: 'COPY_ALREADY_IN_PROGRESS' } // Backend is already copying this asset version, so we track that copy instead
   | {
       type: 'COPY_END';
       payload: {
@@ -48,6 +50,7 @@ const initialState: ModalState = {
   newAssetId: null,
   newModelName: null,
   errorDetails: null,
+  isAlreadyInProgress: false,
 };
 
 function modalReducer(state: ModalState, action: ModalAction): ModalState {
@@ -68,7 +71,10 @@ function modalReducer(state: ModalState, action: ModalAction): ModalState {
         ...state,
         step: 'copying',
         newModelName: action.payload.newModelName,
+        isAlreadyInProgress: false,
       };
+    case 'COPY_ALREADY_IN_PROGRESS':
+      return { ...state, isAlreadyInProgress: true };
     case 'COPY_END':
       return {
         ...state,
@@ -122,6 +128,7 @@ const SellingPaidModelDeepCopyModals: FunctionComponent<
         const response = await deepCopyAndWait({
           sourceAssetId: assetId,
           destinationAssetName: modelName,
+          onAlreadyInProgress: () => dispatch({ type: 'COPY_ALREADY_IN_PROGRESS' }),
         });
 
         dispatch({
@@ -164,7 +171,10 @@ const SellingPaidModelDeepCopyModals: FunctionComponent<
         onCancel={handleCopyModalCancel}
         onStartCopy={handleStartDeepCopy}
       />
-      <SellingPaidModelCopyingModal open={state.step === 'copying'} />
+      <SellingPaidModelCopyingModal
+        open={state.step === 'copying'}
+        isAlreadyInProgress={state.isAlreadyInProgress}
+      />
       <SellingPaidModelCopyResultModal
         open={state.step === 'result'}
         result={state.status}

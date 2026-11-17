@@ -6,11 +6,12 @@ import useSellingPaidModelCopyingModalStyles from './SellingPaidModelCopyingModa
 
 export type SellingPaidModelCopyingModalProps = {
   open: boolean;
+  isAlreadyInProgress?: boolean;
 };
 
 const SellingPaidModelCopyingModal: FunctionComponent<
   React.PropsWithChildren<SellingPaidModelCopyingModalProps>
-> = ({ open }) => {
+> = ({ open, isAlreadyInProgress = false }) => {
   const { translate } = useTranslation();
   const { classes } = useSellingPaidModelCopyingModalStyles();
 
@@ -27,7 +28,9 @@ const SellingPaidModelCopyingModal: FunctionComponent<
       <DialogContent classes={{ root: classes.content }}>
         <Grid container direction='column'>
           <Typography variant='body1' classes={{ root: classes.paragraph }}>
-            {translate('Description.DeepCopyInProgress')}
+            {isAlreadyInProgress
+              ? translate('Description.DeepCopyAlreadyInProgress')
+              : translate('Description.DeepCopyInProgress')}
           </Typography>
           <Typography variant='body1' component='div' classes={{ root: classes.paragraph }}>
             {translate('Description.KeepDialogOpenWithInventory')}
