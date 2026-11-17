@@ -20,6 +20,9 @@ export const shopsKeys = {
 
   byUniverse: (universeId: number) => [...shopsKeys.all, 'byUniverse', universeId] as const, // shop list for a universe
 
+  features: () => [...shopsKeys.all, 'features'] as const, // shop features across scopes
+  featuresByUniverse: (universeId: number) => [...shopsKeys.features(), universeId] as const, // shop features for a universe
+
   items: () => [...shopsKeys.all, 'items'] as const, // all shop items in a universe
   itemsByShop: (shopId: number) => [...shopsKeys.items(), shopId] as const, // all shop item queries for one shop
   itemsByShopList: (shopId: number, params?: { pageSize?: number }) =>

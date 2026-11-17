@@ -2,6 +2,7 @@ import type {
   BatchUpdateShopItemsRequest,
   CreateShopConfigByScopeResponse,
   EntryPoint,
+  GetFeaturesByScopeResponse,
   GetShopFeatureEligibilityResponse,
   ListShopItemsResponse,
   ListShopsByScopeResponse,
@@ -16,6 +17,7 @@ export type {
   BatchUpdateShopItemsRequest,
   CreateShopConfigByScopeResponse,
   EntryPoint as ShopsEntryPoint,
+  GetFeaturesByScopeResponse,
   GetShopFeatureEligibilityResponse,
   ListShopItemsResponse,
   ListShopsByScopeResponse,
@@ -32,6 +34,17 @@ class ShopsApiClient {
 
   async getShopFeatureEligibility(initOverrides?: RequestInit) {
     return this.shopsCreatorApi.v1EligibilityGet(initOverrides);
+  }
+
+  async getShopFeaturesByScope(
+    scopeType: ScopeType,
+    scopeId: string | number,
+    initOverrides?: RequestInit,
+  ) {
+    return this.shopsCreatorApi.v1FeaturesGet(
+      { scopeType, scopeScopeId: String(scopeId) },
+      initOverrides,
+    );
   }
 
   async listShopsByScope(

@@ -26,6 +26,7 @@ import {
   GET_AGREEMENTS_BY_LICENSE_QUERY_KEY,
 } from '../../queryKeys';
 import { convertToContentStandardAnswer } from '../../utils/guidelinesAndRestrictions';
+import { withServerErrorRetry } from '../../utils/serverErrorRetry';
 
 const DEFAULT_PAGE_SIZE = 100;
 
@@ -40,10 +41,12 @@ export const useIpListingsQuery = () => {
         throw new Error('Missing account ID');
       }
 
-      return contentLicensingClient.listIpListingsByAccount(
-        accountId,
-        DEFAULT_PAGE_SIZE,
-        undefined, // pageToken
+      return withServerErrorRetry(() =>
+        contentLicensingClient.listIpListingsByAccount(
+          accountId,
+          DEFAULT_PAGE_SIZE,
+          undefined, // pageToken
+        ),
       );
     },
     enabled: !!accountId,

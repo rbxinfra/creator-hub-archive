@@ -4,8 +4,12 @@ import contentLicensingClient from '@modules/clients/contentLicensing';
 import { listAll } from '@modules/clients/utils';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { GET_IPH_AGREEMENTS_BY_STATUS_QUERY_KEY } from '../../queryKeys';
+import { withServerErrorRetry } from '../../utils/serverErrorRetry';
 
 const DEFAULT_PAGE_SIZE = 100;
+
+/** Lets quick tab switches reuse loaded rows; agreement mutations invalidate this query. */
+const IPH_AGREEMENTS_STALE_TIME_MS = 30 * 1000;
 
 interface GetIphAgreementsByStatusParams {
   agreementStatus?: string[];
@@ -32,11 +36,13 @@ export const useGetIphAgreementsByStatus = ({
           agreementStatus.map((status) =>
             listAll({
               api: (pageToken) =>
-                contentLicensingClient.listAgreementsByAccount(
-                  accountId,
-                  status,
-                  DEFAULT_PAGE_SIZE,
-                  pageToken,
+                withServerErrorRetry(() =>
+                  contentLicensingClient.listAgreementsByAccount(
+                    accountId,
+                    status,
+                    DEFAULT_PAGE_SIZE,
+                    pageToken,
+                  ),
                 ),
               getItems: (response) => response?.agreements ?? [],
               getPageToken: (response) => response.nextPageToken ?? undefined,
@@ -54,11 +60,13 @@ export const useGetIphAgreementsByStatus = ({
         // No status filter provided, fetch all agreements
         agreements = await listAll({
           api: (pageToken) =>
-            contentLicensingClient.listAgreementsByAccount(
-              accountId,
-              undefined,
-              DEFAULT_PAGE_SIZE,
-              pageToken,
+            withServerErrorRetry(() =>
+              contentLicensingClient.listAgreementsByAccount(
+                accountId,
+                undefined,
+                DEFAULT_PAGE_SIZE,
+                pageToken,
+              ),
             ),
           getItems: (response) => response?.agreements ?? [],
           getPageToken: (response) => response.nextPageToken ?? undefined,
@@ -71,5 +79,6 @@ export const useGetIphAgreementsByStatus = ({
       };
     },
     enabled: !!accountId,
+    staleTime: IPH_AGREEMENTS_STALE_TIME_MS,
   });
 };

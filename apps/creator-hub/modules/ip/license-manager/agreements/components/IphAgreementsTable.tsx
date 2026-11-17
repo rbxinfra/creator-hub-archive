@@ -168,8 +168,12 @@ const IphAgreementsTable = () => {
     );
   }
 
-  if (ipListingsReq.isError || iphAgreementsRequest.isError) {
-    return <IpLoadError error={ipListingsReq.error ?? iphAgreementsRequest.error} />;
+  if (ipListingsReq.isLoadingError || iphAgreementsRequest.isLoadingError) {
+    return (
+      <IpLoadError
+        error={ipListingsReq.isLoadingError ? ipListingsReq.error : iphAgreementsRequest.error}
+      />
+    );
   }
 
   if (showCreateLicenseEmptyState) {

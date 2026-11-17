@@ -7,14 +7,16 @@ import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeni
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
+import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllPassesForUniverse';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
-import { RECOMMENDED_FREE_TRIAL_PASS_IDS } from '../constants';
+import { useFreeTrialAlerts } from '../hooks/useFreeTrialAlerts';
 import { useGamePassRevenue } from '../hooks/useGamePassRevenue';
+import { useRecommendedGamePasses } from '../hooks/useRecommendedGamePasses';
 import type { FreeTrialPass } from '../types';
 
 const RECOMMENDED_ROWS_PER_PAGE = 5;
@@ -29,6 +31,7 @@ function FreeTrialsTabContainer({ universeId }: Props) {
   const router = useRouter();
 
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
+  const { warnings } = useFreeTrialAlerts({ universeId });
 
   // NOTE: only on-sale passes are included in this view.
   const {
@@ -37,17 +40,9 @@ function FreeTrialsTabContainer({ universeId }: Props) {
     isLoading: isLoadingPasses,
   } = useListAllPassesForUniverse({ universeId, isForSale: true });
 
-  // Only show disabled passes for recommendations
-  const recommendedPasses = useMemo(
-    () =>
-      passes.filter(
-        (pass) =>
-          RECOMMENDED_FREE_TRIAL_PASS_IDS.has(pass.gamePassId) &&
-          pass.isForSale &&
-          !pass.isTrialEnabled,
-      ),
-    [passes],
-  );
+  const { data: recommendedPasses, isLoading: isLoadingRecommendedPasses } =
+    useRecommendedGamePasses({ universeId, passes });
+
   const hasRecommendedPasses = recommendedPasses.length > 0;
 
   const {
@@ -91,7 +86,8 @@ function FreeTrialsTabContainer({ universeId }: Props) {
     }
   }
 
-  if (isLoadingPermissions || isLoadingPasses) {
+  // Wait on recommendations so the recommended table doesn't push the passes table down
+  if (isLoadingPermissions || isLoadingPasses || isLoadingRecommendedPasses) {
     return <ProgressCircleLoader />;
   }
 
@@ -114,8 +110,11 @@ function FreeTrialsTabContainer({ universeId }: Props) {
 
   return (
     <div className='flex flex-col gap-xlarge'>
+      <FeedbackAlertGroup severity='Warning' items={warnings} />
+
       <FreeTrialTopBarChipToggle universeId={universeId} />
       <FreeTrialsAnalyticsSummary universeId={universeId} />
+
       {hasRecommendedPasses && (
         <FreeTrialsTable
           universeId={universeId}
@@ -136,6 +135,7 @@ function FreeTrialsTabContainer({ universeId }: Props) {
           className='margin-top-small'
         />
       )}
+
       <FreeTrialsTable
         universeId={universeId}
         passes={passes}
