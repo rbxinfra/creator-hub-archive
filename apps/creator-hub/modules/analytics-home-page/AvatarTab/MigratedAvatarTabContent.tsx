@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RobloxCatalogApiMultigetItemDetailsRequestItem } from '@rbx/client-catalog/v1';
@@ -23,6 +23,7 @@ import { AvatarItemTargetType, OwnerType } from '@modules/clients/analytics';
 import catalogClient from '@modules/clients/catalog';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
 import { useAnalyticsOwnerOverride } from '@modules/experience-analytics-shared/context/AnalyticsOwnerOverrideProvider';
+import type { AvatarItemRef } from '@modules/experience-analytics-shared/context/AvatarItemNamesMapProvider';
 import { AvatarItemNamesMapProvider } from '@modules/experience-analytics-shared/context/AvatarItemNamesMapProvider';
 import { CreatorResourceProvider } from '@modules/experience-analytics-shared/context/resourceContexts/CreatorResourceProvider';
 import useOwner from '@modules/experience-analytics-shared/context/useOwner';
@@ -30,7 +31,7 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ParsedAvatarItemKey } from './avatarItemKey';
-import { keyToString } from './avatarItemKey';
+import { keyToString, normalizeTargetTypeFromBreakdown } from './avatarItemKey';
 import type { AvatarItemDetailsClient, CatalogItemDetailsMap } from './buildAvatarItemPageConfig';
 import { buildAvatarItemPageConfig } from './buildAvatarItemPageConfig';
 import type { CreatedTimeSortClient, SearchRecentItemsPage } from './createdTimeSort';
@@ -109,6 +110,17 @@ const fetchCachedItemDetails = (
   });
 };
 
+const getNamesByItemId = (itemDetails: CatalogItemDetailsMap): Map<string, string> => {
+  const names = new Map<string, string>();
+  itemDetails.forEach((value, key) => {
+    const itemId = key.split('_')[1];
+    if (itemId) {
+      names.set(itemId, value.name);
+    }
+  });
+  return names;
+};
+
 const MigratedAvatarTabContent: FunctionComponent = () => {
   const locale = useLocale();
   const { startDate, endDate } = useAnalyticsCurrentDateRangeBundle();
@@ -147,21 +159,28 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
       bundleIds: number[],
     ): Promise<CatalogItemDetailsMap> => {
       const res = await fetchCachedItemDetails(queryClient, assetIds, bundleIds);
-
-      const newMap = new Map<string, string>();
-      res.forEach((value, key) => {
-        const itemId = key.split('_')[1];
-        if (itemId) {
-          newMap.set(itemId, value.name);
-        }
-      });
-      setAvatarItemNamesMap(newMap);
-
+      setAvatarItemNamesMap(getNamesByItemId(res));
       return res;
     };
 
     return { getCachedItemDetails };
   }, [queryClient, setAvatarItemNamesMap]);
+
+  const fetchAvatarItemNames = useCallback(
+    async (items: AvatarItemRef[]): Promise<Map<string, string>> => {
+      const assetIds: number[] = [];
+      const bundleIds: number[] = [];
+      items.forEach(({ itemId, targetType }) => {
+        const ids =
+          normalizeTargetTypeFromBreakdown(targetType) === AvatarItemTargetType.Bundle
+            ? bundleIds
+            : assetIds;
+        ids.push(Number(itemId));
+      });
+      return getNamesByItemId(await fetchCachedItemDetails(queryClient, assetIds, bundleIds));
+    },
+    [queryClient],
+  );
 
   const createdTimeSortClient: CreatedTimeSortClient | undefined = useMemo(() => {
     if (!isCreatedTimeSortEnabled || !owner.isFetched) {
@@ -242,7 +261,9 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
 
   return (
     <CreatorResourceProvider>
-      <AvatarItemNamesMapProvider initialMap={avatarItemNamesMap}>
+      <AvatarItemNamesMapProvider
+        initialMap={avatarItemNamesMap}
+        fetchItemNames={fetchAvatarItemNames}>
         <Grid container direction='column'>
           <CreatorAnalyticsLayout config={pageConfig} />
         </Grid>

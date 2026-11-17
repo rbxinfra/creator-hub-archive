@@ -69,6 +69,7 @@ import {
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
 import type { RAQIV2UIQueryRequest } from '../../types/RAQIV2UIQueryRequest';
 import useLoadAnnouncementIdsForData from '../../utils/announcementUtils';
+import useLoadAvatarItemNamesForData from '../../utils/avatarItemUtils';
 import getFetchComparison from '../../utils/getFetchComparison';
 import { hasMetricFanoutBreakdown } from '../../utils/isMetricFanoutDimension';
 import type { MakeRAQIV2RequestOptions } from '../../utils/makeRAQIV2Request';
@@ -298,6 +299,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   ]);
   useLoadThumbnailAssetIdsForData(raqiData);
   useLoadAnnouncementIdsForData(raqiData);
+  useLoadAvatarItemNamesForData(raqiData);
 
   // A null spec skips the benchmark request while keeping the hook call unconditional.
   const {

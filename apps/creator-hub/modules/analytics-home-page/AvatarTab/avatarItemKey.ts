@@ -11,7 +11,7 @@ export interface ParsedAvatarItemKey {
  * Normalizes the target type from RAQI V2 breakdown values to our expected enum values.
  * The backend may return values like 'Asset' or 'Asset_2' which need to be normalized.
  */
-const normalizeTargetTypeFromBreakdown = (targetType: string): AvatarItemTargetType => {
+export const normalizeTargetTypeFromBreakdown = (targetType: string): AvatarItemTargetType => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
   if (targetType === AvatarItemTargetType.AssetItem || targetType === AvatarItemTargetType.Bundle) {
     return targetType;
