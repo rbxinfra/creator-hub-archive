@@ -337,7 +337,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                           size='Small'
                           className='margin-right-[5px]'
                         />
-                        {translate('Message.ResaleWarningLosesRestock')}
+                        <span>{translate('Message.ResaleWarningLosesRestock')}</span>
                       </div>
                     )}
                   </div>

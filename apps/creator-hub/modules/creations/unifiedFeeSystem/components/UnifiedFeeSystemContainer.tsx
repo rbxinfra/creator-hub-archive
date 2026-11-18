@@ -485,7 +485,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       }),
     );
     setSelectedPlaces(rootPlaceIds.filter((id): id is string => id !== null));
-    // oxlint-disable-next-line react/preserve-manual-memoization -- preserve callback identity for the collectible-data initialization effect
   }, []);
 
   // Reads all collectible item details from the itemconfiguration GetItem response.
@@ -641,7 +640,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     );
   }, [isCollectible, isOnSale, scheduledSaleChanged, scheduledStartDate]);
 
-  const itemAttributes = useMemo(() => {
+  const itemAttributes: React.ReactElement = useMemo(() => {
     const displayInfoChanged =
       name !== itemDetails?.item?.name || description !== itemDetails?.item?.description;
 
@@ -879,7 +878,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
         />
       </div>
     );
-    // oxlint-disable-next-line react/preserve-manual-memoization -- preserve this large form subtree across unrelated parent renders
   }, [
     name,
     itemDetails,

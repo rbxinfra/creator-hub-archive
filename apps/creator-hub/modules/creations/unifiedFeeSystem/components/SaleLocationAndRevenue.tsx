@@ -150,12 +150,10 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
         ))}
       </Autocomplete>
       <div className='text-body-medium content-muted margin-top-[5px]'>
-        {translate('Label.ExperienceCount', {
+        {`${translate('Label.ExperienceCount', {
           experienceCount: `${selectedPlaces.length}`,
           totalExperiences: `${numAllowedPlaces}`,
-        })}
-        {'. '}
-        {translate('Label.ExperienceSelectorHelperText')}
+        })}. ${translate('Label.ExperienceSelectorHelperText')}`}
       </div>
       {placeIdError !== '' && (
         <div className='inline-flex items-center content-system-warning text-body-medium margin-top-[5px]'>
@@ -164,7 +162,7 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
             size='Small'
             className='margin-right-[5px]'
           />
-          {translate(placeIdError)}
+          <span>{translate(placeIdError)}</span>
         </div>
       )}
     </div>

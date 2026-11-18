@@ -199,7 +199,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
       <div className='flex flex-col gap-xsmall padding-right-[20px]'>
         <div className='text-label-large'>{translate('Label.LicenseAgreements')}</div>
         <div className='text-body-medium content-muted'>
-          {translate('Description.LicenseAgreements')}{' '}
+          <span>{translate('Description.LicenseAgreements')}</span>{' '}
           <Link
             href={`${getProductionCreatorHubUrl(process.env.buildTarget)}${LICENSE_LEARN_MORE_PATH}`}
             target='_blank'>
@@ -251,7 +251,6 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
                           alt={getAgreementName(agreement)}
                           returnPolicy={ReturnPolicy.PlaceHolder}
                           includeBackground={false}
-                          // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
                           size={AssetThumbnailSize._150x150}
                           // [position:static] lets the Thumbnail2d span fill the sized parent above;
                           // [object-fit:cover] has no Foundation token (core utility emits no CSS).

@@ -70,7 +70,7 @@ function RestockConfirmDialog({
                 {restockingFee !== undefined ? (
                   <>
                     <Icon name='icon-filled-robux' size='Small' className='text-align-y-bottom' />{' '}
-                    {restockingFee.toLocaleString()}
+                    <span>{restockingFee.toLocaleString()}</span>
                   </>
                 ) : (
                   translate('Label.Calculating')
