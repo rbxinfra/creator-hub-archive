@@ -71,6 +71,24 @@ const fetchPricingCalculatorOptions = async () => {
   };
 };
 
+const PricingResultRow = ({
+  label,
+  value,
+  isHidden = false,
+}: {
+  label: string;
+  value: number | undefined;
+  isHidden?: boolean;
+}) => (
+  <div
+    className={`flex items-center gap-small ${isHidden ? 'invisible' : ''}`}
+    aria-hidden={isHidden ? true : undefined}>
+    <span className='text-body-large'>{label}</span>
+    <Icon name='icon-filled-robux' size='Small' aria-hidden />
+    <span className='text-body-large content-emphasis'>{value?.toLocaleString() ?? '-'}</span>
+  </div>
+);
+
 const QUERY_PARAM_KEYS = ['category', 'isPbr', 'isEmissive', 'isLimited', 'isIec'] as const;
 
 const parseBoolParam = (v: string | string[] | undefined): boolean => v === 'true' || v === '1';
@@ -81,6 +99,8 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
 
   const [loadingStatus, setLoadingStatus] = useState<LoadingStatus>(LoadingStatus.LOADING);
   const [priceFloor, setPriceFloor] = useState<number | undefined>(undefined);
+  const [paidItemPublishingFee, setPaidItemPublishingFee] = useState<number | undefined>(undefined);
+  const [freeItemPublishingFee, setFreeItemPublishingFee] = useState<number | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
 
   const [categoryNodes, setCategoryNodes] = useState<CategoryNode[]>([]);
@@ -176,9 +196,14 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
   }, [isIec, isLimited, queryParams.isIec, queryParams.isLimited, setQueryParamValues]);
 
   useEffect(() => {
+    let isCancelled = false;
+
     const fetchPriceFloor = async () => {
       if (categoryId === undefined) {
         setPriceFloor(undefined);
+        setPaidItemPublishingFee(undefined);
+        setFreeItemPublishingFee(undefined);
+        setErrorMessage(undefined);
         return;
       }
 
@@ -204,15 +229,29 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
           categoryIdForPriceFloor,
           isEmissive,
         );
-        setPriceFloor(response.priceFloor ?? 0);
+        if (isCancelled) {
+          return;
+        }
+        setPriceFloor(response.priceFloor ?? undefined);
+        setPaidItemPublishingFee(response.paidItemPublishingFee?.publishingFeeInRobux ?? undefined);
+        setFreeItemPublishingFee(response.freeItemPublishingFee?.publishingFeeInRobux ?? undefined);
         setErrorMessage(undefined);
       } catch {
+        if (isCancelled) {
+          return;
+        }
         setPriceFloor(undefined);
+        setPaidItemPublishingFee(undefined);
+        setFreeItemPublishingFee(undefined);
         setErrorMessage(translate('Message.FailedToGetPriceFloor'));
       }
     };
 
     void fetchPriceFloor();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [
     translate,
     isIec,
@@ -255,18 +294,30 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
         </h1>
         <HubMeta title={buildTitle(translate('Heading.PricingCalculatorTitle'))} />
       </div>
-      {errorMessage ? (
-        <p className='text-body-large content-system-alert margin-none' role='alert'>
-          {errorMessage}
-        </p>
-      ) : (
-        <div className='flex items-center gap-small margin-top-small'>
-          <Icon name='icon-filled-robux' size='XXLarge' aria-hidden />
-          <span className='text-display-medium content-emphasis'>
-            {(priceFloor ?? 0).toLocaleString()}
-          </span>
+      <div className='relative margin-top-small'>
+        {/* Rows stay rendered while hidden so the inputs below don't shift. */}
+        <div
+          className={`flex flex-col gap-small ${errorMessage ? 'invisible' : ''}`}
+          aria-hidden={errorMessage ? true : undefined}>
+          <PricingResultRow label={translate('Label.CurrentPriceFloor')} value={priceFloor} />
+          <PricingResultRow
+            label={translate('Label.PublishingAdvanceWithSeparator')}
+            value={paidItemPublishingFee}
+          />
+          <PricingResultRow
+            label={translate('Label.FreeItemPerUnitPublishingFee')}
+            value={freeItemPublishingFee}
+            isHidden={freeItemPublishingFee === undefined}
+          />
         </div>
-      )}
+        {errorMessage && (
+          <p
+            className='absolute inset-[0] text-body-large content-system-alert margin-none'
+            role='alert'>
+            {errorMessage}
+          </p>
+        )}
+      </div>
       <Divider />
       <div className='flex flex-col gap-xxlarge'>
         <div className='flex wrap items-end gap-medium'>

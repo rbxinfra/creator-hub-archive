@@ -58,7 +58,7 @@ const AbuseReportSubmittersChart: React.FC<{
     };
   }, [translate]);
 
-  const insufficientDataIcon = useMemo(() => {
+  const insufficientDataIcon: React.ReactElement = useMemo(() => {
     return (
       <svg width='115' height='115' fill='none' xmlns='http://www.w3.org/2000/svg'>
         <path

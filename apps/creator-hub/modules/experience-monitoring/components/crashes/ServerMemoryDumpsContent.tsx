@@ -92,9 +92,14 @@ const ServerMemoryDumpsContent: FC = () => {
           color='inherit'
           className='margin-right-[5px] text-align-y-[text-bottom]'
         />
-        {translationDependencies.translate(
-          translationKey('Warning.ServerMemoryDumpApproximations', TranslationNamespace.Analytics),
-        )}
+        <span>
+          {translationDependencies.translate(
+            translationKey(
+              'Warning.ServerMemoryDumpApproximations',
+              TranslationNamespace.Analytics,
+            ),
+          )}
+        </span>
       </span>,
       <span key='memoryDumpSmallNodesGroupedWarning'>
         <WarningIcon
@@ -102,13 +107,15 @@ const ServerMemoryDumpsContent: FC = () => {
           color='inherit'
           className='margin-right-[5px] text-align-y-[text-bottom]'
         />
-        {translationDependencies.translate(
-          translationKey(
-            'Warning.ServerMemoryDumpSmallNodesGrouped',
-            TranslationNamespace.Analytics,
-          ),
-          { percentage: String(MIN_DISPLAY_PERCENTAGE) },
-        )}
+        <span>
+          {translationDependencies.translate(
+            translationKey(
+              'Warning.ServerMemoryDumpSmallNodesGrouped',
+              TranslationNamespace.Analytics,
+            ),
+            { percentage: String(MIN_DISPLAY_PERCENTAGE) },
+          )}
+        </span>
       </span>,
     ],
     [translationDependencies],
