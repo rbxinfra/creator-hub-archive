@@ -94,19 +94,50 @@ const MediumFooterHeight = 204;
 const NarrowFooterHeight = 300;
 const HeaderHeight = 96;
 const MarginsHeight = 16;
+// Below about 370px the KYC widget's ID verification dialog can't show the whole QR code with its
+// expiry text. Matches the container's `min-height-[380px]`.
+const KycMinHeight = 380;
 // The hosted KYC page can report `ready` before it has painted its themed first frame, so
 // revealing it immediately flashes the default light page in dark mode.
 const KycRevealDelayMs = 250;
 const KycRevealTransition = 'opacity 150ms ease-in';
 
-const getContainerHeight = (windowWidth: number) => {
+const getAboveContentHeight = (windowWidth: number) => {
   let footerHeight = WideFooterHeight;
   if (windowWidth < NarrowBreakpointWidth) {
     footerHeight = NarrowFooterHeight;
   } else if (windowWidth < MediumBreakpointWidth) {
     footerHeight = MediumFooterHeight;
   }
-  return `calc(100vh - ${HeaderHeight + MarginsHeight + footerHeight}px)`;
+  return HeaderHeight + MarginsHeight + footerHeight;
+};
+
+const getContainerHeight = (windowWidth: number) =>
+  `calc(100vh - ${getAboveContentHeight(windowWidth)}px)`;
+
+/**
+ * Once the screen is too short to fit the KYC minimum above the footer (or, on phones, above the
+ * disclosure), the embed grows by that shortfall, up to the fold. This leaves taller screens as they
+ * were and keeps the height continuous across resizes, while short screens, such as the Roblox app's
+ * webview on a landscape tablet, give the ID verification dialog all the room under the header.
+ */
+const getKycContainerHeight = (
+  footerFitHeight: number,
+  aboveFold: number,
+  cssFallback: string | number,
+) => {
+  if (footerFitHeight >= KycMinHeight) {
+    return cssFallback;
+  }
+  const grownHeight = Math.max(
+    footerFitHeight,
+    Math.min(aboveFold, 2 * KycMinHeight - footerFitHeight),
+  );
+  // Browsers with dynamic toolbars size 100vh taller than innerHeight, so the threshold above can
+  // trip while the 100vh fallback is still the taller of the two; growing must never shrink it.
+  return typeof cssFallback === 'number'
+    ? Math.max(cssFallback, grownHeight)
+    : `max(${cssFallback}, ${grownHeight}px)`;
 };
 
 const AirwallexOnboardingEmbed = ({
@@ -133,10 +164,24 @@ const AirwallexOnboardingEmbed = ({
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   // The site footer stacks to about 300px on phones, so there it starts below the fold and only the
   // disclosure stays under the embed. Swiping on the disclosure still scrolls the page to the footer.
-  const fitHeight = useDisclosureFitHeight(
+  const isNarrow = windowWidth < NarrowBreakpointWidth;
+  const fitHeights = useDisclosureFitHeight(
     containerRef,
-    ready && state !== 'error' && windowWidth < NarrowBreakpointWidth,
+    ready && state !== 'error' && (isNarrow || mode === 'kyc'),
   );
+  let containerHeight: string | number = getContainerHeight(windowWidth);
+  if (fitHeights && isNarrow) {
+    containerHeight = fitHeights.aboveDisclosure;
+  }
+  if (fitHeights && mode === 'kyc') {
+    containerHeight = getKycContainerHeight(
+      isNarrow
+        ? fitHeights.aboveDisclosure
+        : window.innerHeight - getAboveContentHeight(windowWidth),
+      fitHeights.aboveFold,
+      containerHeight,
+    );
+  }
 
   useEffect(() => {
     const updateWindowWidth = () => setWindowWidth(window.innerWidth);
@@ -410,8 +455,7 @@ const AirwallexOnboardingEmbed = ({
         `light-dark()` would resolve to the light surface.
         While loading, KYC is hidden with opacity rather than visibility: browsers throttle
         rendering of visibility-hidden cross-origin iframes, so they paint late on reveal.
-        The KYC widget's ID verification dialog scrolls inside the iframe, and below 380px its
-        scroll area can't show the whole QR code with its expiry text.
+        The KYC widget's ID verification dialog scrolls inside the iframe.
       */}
       <div className='bg-surface-0 margin-x-[-32px] width-[calc(100%+64px)]'>
         <div
@@ -420,7 +464,7 @@ const AirwallexOnboardingEmbed = ({
           className={`${mode === 'kyc' ? 'min-height-[380px]' : 'min-height-[300px]'} width-full`}
           style={{
             colorScheme: 'normal',
-            height: fitHeight ?? getContainerHeight(windowWidth),
+            height: containerHeight,
             ...(mode === 'kyc' && {
               opacity: isLoading ? 0 : 1,
               pointerEvents: isLoading ? 'none' : 'auto',

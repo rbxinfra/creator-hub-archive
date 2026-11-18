@@ -2,14 +2,21 @@ import { type RefObject, useEffect, useState } from 'react';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { AirwallexDisclosureId } from '../components/AirwallexDisclosure';
 
+export interface DisclosureFitHeights {
+  /** Fills the visible page down to the Airwallex disclosure, so the site footer starts below the fold. */
+  aboveDisclosure: number;
+  /** Fills the visible page down to the fold, so the disclosure starts below it too. */
+  aboveFold: number;
+}
+
 /**
- * Height that lets `ref` fill the visible page down to the Airwallex disclosure, so the site footer
- * starts below the fold. `undefined` while disabled, before the first measurement, or when the page
- * has no layout scroll container or disclosure. Re-measures only when the window, scroll container or
- * disclosure resizes, so content added above `ref` inside the scroll container needs observing too.
+ * Heights that let `ref` fill the visible page down to the Airwallex disclosure or to the fold.
+ * `undefined` while disabled, before the first measurement, or when the page has no layout scroll
+ * container or disclosure. Re-measures only when the window, scroll container or disclosure resizes,
+ * so content added above `ref` inside the scroll container needs observing too.
  */
 export function useDisclosureFitHeight(ref: RefObject<HTMLElement | null>, enabled: boolean) {
-  const [height, setHeight] = useState<number>();
+  const [heights, setHeights] = useState<DisclosureFitHeights>();
 
   useEffect(() => {
     const element = ref.current;
@@ -27,7 +34,11 @@ export function useDisclosureFitHeight(ref: RefObject<HTMLElement | null>, enabl
         window.innerHeight - (scrollerRect.top + window.scrollY),
       );
       const offset = element.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop;
-      setHeight(Math.round(visibleHeight - offset - disclosure.getBoundingClientRect().height));
+      const aboveFold = Math.round(visibleHeight - offset);
+      setHeights({
+        aboveDisclosure: aboveFold - Math.round(disclosure.getBoundingClientRect().height),
+        aboveFold,
+      });
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -40,5 +51,5 @@ export function useDisclosureFitHeight(ref: RefObject<HTMLElement | null>, enabl
     };
   }, [enabled, ref]);
 
-  return enabled ? height : undefined;
+  return enabled ? heights : undefined;
 }
