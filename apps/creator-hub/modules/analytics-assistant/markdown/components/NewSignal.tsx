@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { BoltIcon, Tooltip, makeStyles } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -11,7 +11,7 @@ const PlainMarkdown: React.FC<{ content?: string }> = ({ content }) => {
     if (!content) {
       return null;
     }
-    const rendered = plainProcessor.processSync(content).result;
+    const rendered: ReactElement = plainProcessor.processSync(content).result;
     return <>{rendered}</>;
   }, [content]);
 };

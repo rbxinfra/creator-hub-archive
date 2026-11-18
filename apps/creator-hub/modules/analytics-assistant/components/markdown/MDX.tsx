@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import customComponents, { CustomComponentNames } from '../../markdown/constants/customComponents';
 import { createMarkdownProcessor } from '../../markdown/getMarkdownProcessor';
@@ -20,7 +21,7 @@ const MDX: React.FC<MDXProps> = ({ content }) => {
     if (!content) {
       return null;
     }
-    const rendered = processor.processSync(content).result;
+    const rendered: ReactElement = processor.processSync(content).result;
     return <>{rendered}</>;
   }, [content]);
 };

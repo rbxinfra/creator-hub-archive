@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { useGetSignalCharts } from '../../hooks/useGetSignalCharts';
@@ -15,7 +15,7 @@ const SummaryReportCanvas: FC<{ signals: SummaryReportUISignal[] }> = ({ signals
   const charts = useGetSignalCharts(signals, universeId);
 
   return useMemo(() => {
-    return charts.length > 0 ? <>{charts}</> : null;
+    return charts.length > 0 ? <>{charts.map((chart: ReactElement) => chart)}</> : null;
   }, [charts]);
 };
 

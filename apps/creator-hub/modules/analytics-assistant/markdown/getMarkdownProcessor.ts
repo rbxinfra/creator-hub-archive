@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import production from 'react/jsx-runtime';
 import rehypeRaw from 'rehype-raw';
 import rehypeReact from 'rehype-react';
@@ -16,8 +17,8 @@ export type CustomComponentsConfig = {
 };
 
 type MarkdownProcessor = {
-  process: (content: string) => Promise<{ result: React.ReactNode }>;
-  processSync: (content: string) => { result: React.ReactNode };
+  process: (content: string) => Promise<{ result: ReactElement }>;
+  processSync: (content: string) => { result: ReactElement };
 };
 
 // Helper function to convert self-closing custom component tags to paired tags.
@@ -25,7 +26,7 @@ type MarkdownProcessor = {
 const convertSelfClosingTags = (markdown: string, aliases: string[]): string => {
   const componentPattern = aliases.join('|');
   const selfClosingPattern = new RegExp(`<(${componentPattern})([^>]*?)\\/>`, 'gi');
-  return markdown.replace(selfClosingPattern, '<$1$2></$1>');
+  return markdown.replaceAll(selfClosingPattern, '<$1$2></$1>');
 };
 
 const getUnclosedFence = (markdown: string): string | null => {
@@ -83,7 +84,7 @@ const createUnifiedMarkdownProcessor = (
   sanitizeSchema: SanitizeSchema,
   components: Record<string, React.ComponentType>,
 ): MarkdownProcessor => {
-  /* oxlint-disable typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-type-assertion -- unified's plugin generics do not compose cleanly through rehype-react, so confine the typed boundary to this construction helper. */
+  /* oxlint-disable typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-type-assertion -- unified's plugin generics do not compose cleanly through rehype-react, so confine the typed boundary to this construction helper. */
   const processor = unified()
     .use(remarkParse)
     .use(remarkGFM)
@@ -91,7 +92,7 @@ const createUnifiedMarkdownProcessor = (
     .use(rehypeRaw, aliases.length > 0 ? { passThrough: aliases } : undefined)
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeReact, { ...production, components }) as unknown as MarkdownProcessor;
-  /* oxlint-enable typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-type-assertion */
+  /* oxlint-enable typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-type-assertion */
 
   return processor;
 };

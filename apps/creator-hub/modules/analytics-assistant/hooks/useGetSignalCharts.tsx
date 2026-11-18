@@ -18,7 +18,7 @@ import type { SummaryReportUISignal } from '../types/AssistantUISignal';
 export function useGetSignalCharts(
   signals: SummaryReportUISignal[],
   universeId: number,
-): React.ReactNode[] {
+): React.ReactElement[] {
   const chartElements = useMemo(() => {
     return dedupeSignalChartElements(
       signals.flatMap((signal) => adaptSignalToChartElement(signal, universeId)),

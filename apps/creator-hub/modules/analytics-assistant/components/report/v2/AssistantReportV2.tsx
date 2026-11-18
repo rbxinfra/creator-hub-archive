@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import React, { useMemo, useCallback } from 'react';
 import type {
   AssistantSummaryInsightSpec,
@@ -6,7 +6,7 @@ import type {
 } from '../../../types/AssistantSummaryInsightSpec';
 import { ReportSectionType } from '../../../types/AssistantSummaryInsightSpec';
 import type { TAssistantSummaryInsight } from '../../../types/AssistantSummaryInsightType';
-import MDX from '../../markdown/MDX';
+import Mdx from '../../markdown/MDX';
 import AnalyticsProductRecommendations from '../../recommendations/AnalyticsProductRecommendations';
 import sectionTypeToComponent from './sections/sectionTypeToComponent';
 
@@ -17,10 +17,13 @@ type AssistantReportV2Props = {
 const AssistantReportV2: FC<AssistantReportV2Props> = ({ assistantSummarySpec }) => {
   const { insightId, type, report, hideCanvas } = assistantSummarySpec;
 
-  const renderSection = useCallback(
-    (section: GenericAssistantReportSection<TAssistantSummaryInsight>, index: number) => {
+  const renderSection: (
+    section: GenericAssistantReportSection<TAssistantSummaryInsight>,
+    index: number,
+  ) => ReactElement = useCallback(
+    (section, index) => {
       const sectionKey = `section-${index}-${section.type}`;
-      const content = <MDX content={section.content} />;
+      const content = <Mdx content={section.content} />;
       const recommendationType =
         section.type === ReportSectionType.Link ? section.linkData.recommendationType : undefined;
       const recommendations =
@@ -46,9 +49,11 @@ const AssistantReportV2: FC<AssistantReportV2Props> = ({ assistantSummarySpec })
     [insightId, type, hideCanvas],
   );
 
-  const sections = useMemo(() => {
+  const sections: ReactElement | null = useMemo(() => {
     const sectionsToRender = report?.sections || [];
-    return sectionsToRender.length > 0 ? sectionsToRender.map(renderSection) : null;
+    return sectionsToRender.length > 0 ? (
+      <>{sectionsToRender.map((section, index) => renderSection(section, index))}</>
+    ) : null;
   }, [report, renderSection]);
 
   return <>{sections}</>;

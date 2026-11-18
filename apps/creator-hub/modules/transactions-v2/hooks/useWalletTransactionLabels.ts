@@ -110,12 +110,35 @@ const useWalletTransactionLabels = () => {
     [tPendingTranslation],
   );
 
+  const withdrawalReturnedLabel = useMemo(
+    () =>
+      tPendingTranslation(
+        'Withdrawal - Returned',
+        'Wallet transaction type for money a bank sent back after a withdrawal had already been paid',
+        translationKey('Type.WithdrawalReturned', TranslationNamespace.Wallet),
+      ),
+    [tPendingTranslation],
+  );
+
   const transactionTypeLabel = useCallback(
-    ({ movementType, itemType }: Pick<FiatTransaction, 'movementType' | 'itemType'>): string =>
-      itemType === FiatTransactionItemType.Fee && movementType === FiatMovementType.Withdrawal
-        ? withdrawalFeeLabel
-        : movementLabels[movementType],
-    [movementLabels, withdrawalFeeLabel],
+    ({
+      movementType,
+      itemType,
+      amount,
+    }: Pick<FiatTransaction, 'movementType' | 'itemType' | 'amount'>): string => {
+      if (movementType !== FiatMovementType.Withdrawal) {
+        return movementLabels[movementType];
+      }
+      if (itemType === FiatTransactionItemType.Fee) {
+        return withdrawalFeeLabel;
+      }
+      // A correction can also take money back out, which is not a return.
+      if (itemType === FiatTransactionItemType.Correction && amount.direction === 'credit') {
+        return withdrawalReturnedLabel;
+      }
+      return movementLabels[movementType];
+    },
+    [movementLabels, withdrawalFeeLabel, withdrawalReturnedLabel],
   );
 
   const statusLabel = useCallback(

@@ -66,10 +66,12 @@ const settleQuery = (request: Promise<unknown>): undefined => {
   return undefined;
 };
 const combineLinkedDetails = (results: UseQueryResult<FiatTransactionDetail>[]) => ({
-  transactions: results.flatMap((result) => {
-    const mapped = mapFiatTransactionDetail(result.data);
-    return mapped ? [mapped] : [];
-  }),
+  transactions: results
+    .flatMap((result) => {
+      const mapped = mapFiatTransactionDetail(result.data);
+      return mapped ? [mapped] : [];
+    })
+    .sort((left, right) => Date.parse(right.issuedAt) - Date.parse(left.issuedAt)),
   isLoading: results.some((result) => result.isLoading),
   isError: results.some((result) => result.isError),
   refetchFailed: () =>

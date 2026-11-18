@@ -1,7 +1,16 @@
 import { type FC, useId, useMemo } from 'react';
 import { FiatMovementType, FiatTransactionItemType } from '@rbx/client-transaction-history-api/v1';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
-import { Alert, Button, Icon, IconButton, VisuallyHidden } from '@rbx/foundation-ui';
+import {
+  Alert,
+  Button,
+  Icon,
+  IconButton,
+  List,
+  ListItem,
+  ListItemChevronTrailingAccessory,
+  VisuallyHidden,
+} from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -110,44 +119,31 @@ const PayoutPreviewRow: FC<{ transaction: VirtualTransaction; locale: Locale }> 
 const isWithdrawalFee = ({ movementType, itemType }: FiatTransaction): boolean =>
   itemType === FiatTransactionItemType.Fee && movementType === FiatMovementType.Withdrawal;
 
+const isWithdrawalMovement = ({ movementType, itemType }: FiatTransaction): boolean =>
+  movementType === FiatMovementType.Withdrawal &&
+  (itemType === undefined || itemType === FiatTransactionItemType.Movement);
+
 const LinkedPreviewRow: FC<{
   title: string;
   subtitle: string;
   amount: string;
-  feeTooltip?: string;
-  viewLabel: string;
-  viewAriaLabel: string;
+  isLast: boolean;
   onView?: () => void;
-}> = ({ title, subtitle, amount, feeTooltip, viewLabel, viewAriaLabel, onView }) => (
-  <div className='flex flex-col gap-small'>
-    <div className={TransactionListRowClassName}>
-      <div className='flex min-width-0 flex-col'>
-        <span className='text-title-medium content-emphasis'>{title}</span>
-        <span className='text-body-small content-default'>{subtitle}</span>
-      </div>
-      <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
-        <span>{amount}</span>
-        {feeTooltip && (
-          <InfoTooltip
-            position='bottom-end'
-            hasBeak
-            title={feeTooltip}
-            iconAriaLabel={feeTooltip}
-          />
-        )}
+}> = ({ title, subtitle, amount, isLast, onView }) => (
+  <ListItem
+    isContained
+    size='Small'
+    divider={isLast ? 'None' : 'Full'}
+    title={title}
+    metadata={subtitle}
+    trailing={
+      <span className='flex items-center gap-xsmall text-body-medium content-default'>
+        <span className='text-no-wrap'>{amount}</span>
+        {onView && <ListItemChevronTrailingAccessory />}
       </span>
-    </div>
-    {onView && (
-      <Button
-        variant='Standard'
-        size='Medium'
-        className='width-full'
-        aria-label={viewAriaLabel}
-        onClick={onView}>
-        {viewLabel}
-      </Button>
-    )}
-  </div>
+    }
+    onSelect={onView}
+  />
 );
 
 const InlineError: FC<{ message: string; retryLabel: string; onRetry: () => void }> = ({
@@ -302,7 +298,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
     translationKey('Description.WithdrawalFeeNotRefundable', TranslationNamespace.Wallet),
   );
   const linkedTitle = (linked: FiatTransaction): string =>
-    linked.movementType === FiatMovementType.Withdrawal && !isWithdrawalFee(linked)
+    isWithdrawalMovement(linked)
       ? tPendingTranslation(
           'Withdrawal to {name}',
           'Title of a related wallet withdrawal in a fee details sheet; {name} is the bank account it was sent to',
@@ -476,28 +472,20 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               <TransactionListSkeletonRows count={transaction.linkedTransactionIds?.length ?? 1} />
             </>
           ) : (
-            <div className='flex flex-col gap-large'>
-              {linkedTransactions.map((linked) => (
-                <LinkedPreviewRow
-                  key={linked.id}
-                  title={linkedTitle(linked)}
-                  subtitle={linkedSubtitle(linked)}
-                  amount={formatFixedPointCurrency(linked.amount, activeLocale)}
-                  feeTooltip={isWithdrawalFee(linked) ? feeNotRefundable : undefined}
-                  viewLabel={tPendingTranslation(
-                    'View details',
-                    'Button that opens the details of a related wallet transaction',
-                    translationKey('Action.ViewLinkedTransaction', TranslationNamespace.Wallet),
-                  )}
-                  viewAriaLabel={tPendingTranslation(
-                    'View details for {title}',
-                    'Accessible label for the button that opens a related wallet transaction; {title} is its title, such as Withdrawal - Fee',
-                    translationKey('Aria.ViewLinkedTransaction', TranslationNamespace.Wallet),
-                    { title: linkedTitle(linked) },
-                  )}
-                  onView={onViewLinked ? () => onViewLinked(linked) : undefined}
-                />
-              ))}
+            <div className='flex flex-col gap-small'>
+              {/* Offsets the contained ListItem padding so rows line up with the section heading. */}
+              <List className='margin-x-[calc(var(--padding-medium)*-1)]'>
+                {linkedTransactions.map((linked, index) => (
+                  <LinkedPreviewRow
+                    key={linked.id}
+                    title={linkedTitle(linked)}
+                    subtitle={linkedSubtitle(linked)}
+                    amount={formatFixedPointCurrency(linked.amount, activeLocale)}
+                    isLast={index === linkedTransactions.length - 1}
+                    onView={onViewLinked ? () => onViewLinked(linked) : undefined}
+                  />
+                ))}
+              </List>
               {linkedError && (
                 <InlineError
                   message={tPendingTranslation(

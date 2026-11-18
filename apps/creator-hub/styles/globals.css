@@ -1269,6 +1269,10 @@
   margin-left: calc(-1 * var(--padding-small));
   margin-right: calc(-1 * var(--padding-small));
 }
+.margin-x-\[calc\(var\(--padding-medium\)\*-1\)\] {
+  margin-left: calc(var(--padding-medium) * -1);
+  margin-right: calc(var(--padding-medium) * -1);
+}
 .margin-x-\[var\(--size-200\)\] {
   margin-left: var(--size-200);
   margin-right: var(--size-200);
