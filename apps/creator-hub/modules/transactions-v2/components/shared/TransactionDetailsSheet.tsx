@@ -7,6 +7,7 @@ import {
   SheetTitle,
   VisuallyHidden,
 } from '@rbx/foundation-ui';
+import useMobileSheetClassName from './useMobileSheetClassName';
 import styles from './TransactionSheet.module.css';
 
 export interface TransactionDetailsSheetProps {
@@ -25,23 +26,26 @@ const TransactionDetailsSheet: FC<TransactionDetailsSheetProps> = ({
   closeLabel,
   children,
   onOpenChange,
-}) => (
-  <SheetRoot open={open} onOpenChange={onOpenChange}>
-    <SheetContent
-      largeScreenVariant='side'
-      className={styles.dimmedSheet}
-      mobilePortraitClassName={styles.mobileSheet}
-      largeScreenClassName={`${styles.sideSheet} !stroke-default`}
-      closeLabel={closeLabel}>
-      <SheetTitle>{title}</SheetTitle>
-      <SheetDescription>
-        <VisuallyHidden>{description}</VisuallyHidden>
-      </SheetDescription>
-      <SheetBody className='flex min-height-0 flex-col gap-medium padding-y-large'>
-        {children}
-      </SheetBody>
-    </SheetContent>
-  </SheetRoot>
-);
+}) => {
+  const mobileSheetClassName = useMobileSheetClassName();
+  return (
+    <SheetRoot open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        largeScreenVariant='side'
+        className={styles.dimmedSheet}
+        mobilePortraitClassName={mobileSheetClassName}
+        largeScreenClassName={`${styles.sideSheet} !stroke-default`}
+        closeLabel={closeLabel}>
+        <SheetTitle>{title}</SheetTitle>
+        <SheetDescription>
+          <VisuallyHidden>{description}</VisuallyHidden>
+        </SheetDescription>
+        <SheetBody className='flex min-height-0 flex-col gap-medium padding-y-large'>
+          {children}
+        </SheetBody>
+      </SheetContent>
+    </SheetRoot>
+  );
+};
 
 export default TransactionDetailsSheet;

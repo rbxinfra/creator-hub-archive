@@ -29,6 +29,7 @@ import {
   type WalletFilterState,
 } from '../../types';
 import ChipsInput from './ChipsInput';
+import useMobileSheetClassName from './useMobileSheetClassName';
 import styles from './TransactionSheet.module.css';
 
 export interface TransactionFilterOption {
@@ -285,6 +286,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
   onReset,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const mobileSheetClassName = useMobileSheetClassName();
   const {
     control,
     formState: { isDirty },
@@ -424,7 +426,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
       <SheetContent
         largeScreenVariant='side'
         className={styles.dimmedSheet}
-        mobilePortraitClassName={styles.mobileSheet}
+        mobilePortraitClassName={mobileSheetClassName}
         largeScreenClassName={`${styles.sideSheet} !margin-left-auto radius-large`}
         closeLabel={tPendingTranslation(
           'Close filters',

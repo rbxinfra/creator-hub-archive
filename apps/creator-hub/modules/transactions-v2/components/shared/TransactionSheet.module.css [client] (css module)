@@ -2,4 +2,5 @@ __turbopack_context__.v({
   "dimmedSheet": "ctjRqG_dimmedSheet",
   "mobileSheet": "ctjRqG_mobileSheet",
   "sideSheet": "ctjRqG_sideSheet",
+  "toolbarAllowanceSheet": "ctjRqG_toolbarAllowanceSheet",
 });

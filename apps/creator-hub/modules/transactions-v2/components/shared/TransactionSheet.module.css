@@ -22,13 +22,25 @@
 
 /*
  * Foundation caps the mobile portrait bottom sheet at 90vh and anchors it to
- * the bottom of the visible viewport. On iOS Chrome 90vh is taller than the
- * area between the address bar and toolbar, so the sheet header slides under
- * the address bar.
+ * the bottom of the viewport. Measure the visible viewport where dvh is
+ * supported.
  */
 .mobileSheet {
   max-height: 90vh !important;
   max-height: 90dvh !important;
+}
+
+/*
+ * Some iOS browsers count the area under their status bar and top toolbar in
+ * vh and dvh (see useMobileSheetClassName), so a 90dvh sheet slides under the
+ * address bar. Leave room for the tallest status bar plus toolbar instead.
+ * Must come after .mobileSheet so it wins when both apply. Keep the values
+ * literal: a var() keeps the dvh line at parse time in browsers without dvh,
+ * where it then resolves to max-height: none instead of the vh fallback.
+ */
+.toolbarAllowanceSheet {
+  max-height: calc(100vh - 136px) !important;
+  max-height: calc(100dvh - 136px) !important;
 }
 
 /*
