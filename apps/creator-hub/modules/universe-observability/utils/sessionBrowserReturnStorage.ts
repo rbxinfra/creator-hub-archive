@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import {
+  ClientSessionBrowserSortSchema,
+  type ClientSessionBrowserSort,
+} from '../types/ClientSessionBrowserSort';
 
 /**
  * Holds where the session browser was while a creator looks at one of its sessions, its filters'
- * query string and its table's page, so the browser can put both back when they return through a
- * link that drops them, such as the "Client sessions" breadcrumb. `useSessionBrowserReturn`
+ * query string and its table's page and sort, so the browser can put them back when they return
+ * through a link that drops them, such as the "Client sessions" breadcrumb. `useSessionBrowserReturn`
  * explains the full flow.
  *
  * sessionStorage rather than localStorage: the filters belong to the triage happening in one tab.
@@ -14,9 +18,21 @@ const SessionBrowserReturnSchema = z.object({
   search: z.string(),
   /** Zero-based page of the session table. */
   page: z.number().int().nonnegative(),
+  /**
+   * The order that page was counted in. Entries saved before the table could sort have none, and a
+   * sort that no longer parses is dropped on its own rather than costing the creator their page.
+   */
+  sort: z.preprocess(
+    (value) => ClientSessionBrowserSortSchema.safeParse(value).data ?? null,
+    ClientSessionBrowserSortSchema.nullable(),
+  ),
 });
 
-export type SessionBrowserReturnState = z.infer<typeof SessionBrowserReturnSchema>;
+export type SessionBrowserReturnState = {
+  readonly search: string;
+  readonly page: number;
+  readonly sort: ClientSessionBrowserSort | null;
+};
 
 const getStorageKey = (universeId: number) =>
   `creator-hub:client-session-browser-return:${universeId}`;

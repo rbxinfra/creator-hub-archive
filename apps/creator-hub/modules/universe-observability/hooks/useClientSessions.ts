@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type {
   PlaySession,
   PlaySessionQueryPlaySessionsRequest,
+  PlaySessionQueryResponse,
 } from '@rbx/client-universe-session-metadata-service/v1';
 import { playSessionApi } from '../clients/universeSessionMetadataApi';
 import { ClientSessionSchema, type ClientSession } from '../types/ClientSession';
@@ -30,10 +31,27 @@ const parseClientSession = (session: PlaySession): ClientSession[] => {
   return [parseResult.data];
 };
 
+export type ClientSessionsResult = {
+  readonly sessions: ClientSession[];
+  /**
+   * How many sessions match the filters, which can exceed the returned `sessions`. The API counts
+   * exactly up to {@link CLIENT_SESSIONS_TOTAL_COUNT_CAP}; that value means at least that many.
+   * Falls back to the returned session count when the API omits it.
+   */
+  readonly totalCount: number;
+};
+
+export const CLIENT_SESSIONS_TOTAL_COUNT_CAP = 10_000;
+
 // Module-level so React Query reruns it only when the response changes, not on every render;
 // tables paginating these rows rely on the array keeping its identity between renders.
-const selectClientSessions = (sessions: PlaySession[]): ClientSession[] =>
-  sessions.flatMap(parseClientSession);
+const selectClientSessions = ({
+  playSessions,
+  totalCount,
+}: PlaySessionQueryResponse): ClientSessionsResult => {
+  const sessions = (playSessions ?? []).flatMap(parseClientSession);
+  return { sessions, totalCount: totalCount ?? sessions.length };
+};
 
 // The play-session-query endpoint has no cursor and caps its result set (currently 500 rows),
 // so this hook fetches the full capped list once and the table paginates over it client-side.
@@ -54,7 +72,7 @@ const useClientSessions = ({ universeId, ...filterOptions }: UseClientSessionsPa
         { signal },
       );
 
-      return response.playSessions ?? [];
+      return response;
     },
     enabled: universeId != null && universeId > 0,
     select: selectClientSessions,

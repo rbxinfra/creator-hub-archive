@@ -16,7 +16,9 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
     updateSessionFilters,
     isUrlReady,
     returnPage,
+    returnSort,
     recordPage,
+    recordSort,
   } = useSessionBrowserFilters(universeId);
   const queryOptions = useMemo(() => {
     const bounds = getDateRangeBounds(dateRange);
@@ -58,6 +60,8 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
         queryOptions={queryOptions}
         initialPage={returnPage}
         onPageChange={recordPage}
+        initialSort={returnSort}
+        onSortChange={recordSort}
       />
     </div>
   );

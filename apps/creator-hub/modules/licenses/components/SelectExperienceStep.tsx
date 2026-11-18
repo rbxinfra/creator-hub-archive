@@ -22,12 +22,13 @@ import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContai
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import { useGetUsersGroupRolesV2 } from '../hooks/useGetGroupsDetails';
+import useGetOwnedGroups from '../hooks/useGetOwnedGroups';
 import { useLogCreatorLicenseRequestFailureOnce } from '../hooks/useLogCreatorLicenseRequestFailure';
-import { GROUP_OWNER_ROLESET_RANK } from '../utils/constants';
 import {
   CreatorLicenseRequestFailureOperation,
   CreatorLicenseRequestFailureStep,
 } from '../utils/creatorLicenseRequestFailure';
+import { toLicenseOwnerGroup } from '../utils/toLicenseOwnerGroup';
 import CreatorSelect from './CreatorSelect';
 import ExperienceSelector from './ExperienceSelector';
 
@@ -53,12 +54,31 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
   const {
     data: groupMemberships,
     isPending: isGroupsPending,
-    isError: isGroupsError,
     error: groupsError,
     refetch: refetchGroups,
   } = useGetUsersGroupRolesV2({
     userId: authenticatedUser?.id,
   });
+  const memberGroups = useMemo(
+    () => groupMemberships?.data?.map(toLicenseOwnerGroup) ?? [],
+    [groupMemberships],
+  );
+  const groupIds = useMemo(() => memberGroups.map((group) => group.id), [memberGroups]);
+  const {
+    data: ownedGroupIds,
+    isLoading: isOwnershipLoading,
+    error: ownershipError,
+    refetch: refetchOwnership,
+  } = useGetOwnedGroups({
+    userId: authenticatedUser?.id,
+    groupIds,
+    enabled: !isGroupsPending && !groupsError,
+  });
+  const ownedGroups = useMemo(() => {
+    const ownedIds = new Set(ownedGroupIds ?? []);
+    return memberGroups.filter((group) => ownedIds.has(group.id));
+  }, [memberGroups, ownedGroupIds]);
+  const groupLookupError = groupsError ?? ownershipError;
   const couldNotLoadGroupsTitle = tPendingTranslation(
     "Couldn't load your groups",
     'Title shown when the creator license request flow cannot load the groups the signed-in user belongs to.',
@@ -75,9 +95,11 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
     translationKey('Description.SelectExperience', TranslationNamespace.Licenses),
   );
 
-  useLogCreatorLicenseRequestFailureOnce(isGroupsError ? groupsError : null, {
+  useLogCreatorLicenseRequestFailureOnce(groupLookupError, {
     step: CreatorLicenseRequestFailureStep.SelectExperience,
-    operation: CreatorLicenseRequestFailureOperation.LoadGroupRoles,
+    operation: groupsError
+      ? CreatorLicenseRequestFailureOperation.LoadGroupRoles
+      : CreatorLicenseRequestFailureOperation.LoadGroupOwnership,
     licenseId: license.id,
     creatorId: authenticatedUser?.id,
     creatorType: authenticatedUser?.id != null ? CreatorType.User : undefined,
@@ -95,19 +117,6 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
         creatorType: CreatorType.User,
       },
   );
-
-  const ownedGroups = useMemo(() => {
-    const filteredGroups =
-      groupMemberships?.data?.filter(
-        (groupData) => groupData.role?.rank === GROUP_OWNER_ROLESET_RANK,
-      ) ?? [];
-    return filteredGroups.map((groupData) => ({
-      id: groupData.group?.id ?? 0,
-      name: groupData.group?.name ?? '',
-      roleSetName: groupData.role?.name ?? '',
-      createdAt: new Date(0), // Adding this field to satisfy the Group type
-    }));
-  }, [groupMemberships]);
 
   const errorMessage =
     hasAttemptedNext && selectedExperienceId === null
@@ -133,19 +142,23 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
     [setSelectedCreator, setSelectedExperienceId],
   );
 
-  if (isGroupsError) {
+  if (groupLookupError) {
     return (
       <FailureView
         title={couldNotLoadGroupsTitle}
         message={couldNotLoadGroupsMessage}
         onReload={() => {
-          void refetchGroups();
+          if (groupsError) {
+            void refetchGroups();
+          } else {
+            void refetchOwnership();
+          }
         }}
       />
     );
   }
 
-  if (isGroupsPending || !currentCreator.creatorId) {
+  if (isGroupsPending || isOwnershipLoading || !currentCreator.creatorId) {
     return <PageLoading />;
   }
 

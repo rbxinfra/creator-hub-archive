@@ -1,9 +1,13 @@
 /* oxlint-disable typescript/no-deprecated -- Client Sessions explicitly opts into evaluating the experimental AdaptiveDataTable. */
 
 import type { FC } from 'react';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
-import type { AdaptiveDataTableNavigation, AdaptiveDataTableValueCell } from '@rbx/analytics-ui';
+import type {
+  AdaptiveDataTableNavigation,
+  AdaptiveDataTableSort,
+  AdaptiveDataTableValueCell,
+} from '@rbx/analytics-ui';
 import { AdaptiveDataTable } from '@rbx/analytics-ui';
 import { StatusBadge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -11,6 +15,7 @@ import { useLocalStorage } from '@rbx/react-utilities';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import ChartFooter from '@modules/charts-generic/charts/ChartFooter';
 import type { TFormattingSpec } from '@modules/charts-generic/charts/numberFormatters';
 import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
 import useCommonAdaptiveDataTableLabels from '@modules/charts-generic/constants/useCommonAdaptiveDataTableLabels';
@@ -18,9 +23,13 @@ import useLocalPaginatedAdapter from '@modules/charts-generic/tables/hooks/useLo
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import useClientSessions from '../hooks/useClientSessions';
+import useClientSessions, { CLIENT_SESSIONS_TOTAL_COUNT_CAP } from '../hooks/useClientSessions';
 import useClientSessionStatusLabels from '../hooks/useClientSessionStatusLabels';
 import type { ClientSession } from '../types/ClientSession';
+import type {
+  ClientSessionBrowserSort,
+  ClientSessionBrowserSortColumnId,
+} from '../types/ClientSessionBrowserSort';
 import type { SessionFilterOptions } from '../types/Filters';
 import {
   CLIENT_SESSION_DURATION_FORMATTING_SPEC,
@@ -37,6 +46,10 @@ import { getClientSessionStatusBadge } from '../utils/clientSessionStatusBadgeVa
 const DEFAULT_PAGE_SIZE = 10;
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 const PAGE_SIZE_STORAGE_KEY = 'creator-hub:client-session-browser-page-size';
+const COUNT_FORMATTING_SPEC: TFormattingSpec = {
+  abbreviate: false,
+  numberFormatOptions: { maximumFractionDigits: 0 },
+};
 
 type ClientSessionBrowserRow = {
   readonly status: AdaptiveDataTableValueCell<string>;
@@ -56,12 +69,53 @@ type ClientSessionBrowserTableProps = {
   readonly initialPage?: number;
   /** Reports the page the table is on, or while its sessions load, the page it will open on. */
   readonly onPageChange?: (page: number) => void;
+  /**
+   * The sort to open on, which a page restored through `initialPage` was counted in. Read once when
+   * the table mounts, so it has to be final by then.
+   */
+  readonly initialSort?: ClientSessionBrowserSort | null;
+  /** Reports the sort the table is in, or null while it keeps the API's order. */
+  readonly onSortChange?: (sort: ClientSessionBrowserSort | null) => void;
+};
+
+const SORT_VALUE_GETTERS: Record<
+  ClientSessionBrowserSortColumnId,
+  (session: ClientSession) => number | null
+> = {
+  sessionStart: (session) => session.startedTime.getTime(),
+  sessionDuration: (session) => session.durationMilliseconds,
+  minFps: (session) => session.minFps,
+  maxMemoryUsage: (session) => session.clientUsedMemoryMegabytes,
+};
+
+const isSortableColumnId = (columnId: string): columnId is ClientSessionBrowserSortColumnId =>
+  Object.hasOwn(SORT_VALUE_GETTERS, columnId);
+
+// Sessions without a value stay last in either direction, so sorting never leads with "No data".
+const sortSessions = (
+  sessions: readonly ClientSession[],
+  sort: ClientSessionBrowserSort | null,
+): ClientSession[] => {
+  if (sort === null) {
+    return [...sessions];
+  }
+  const getValue = SORT_VALUE_GETTERS[sort.columnId];
+  const directionMultiplier = sort.direction === 'ascending' ? 1 : -1;
+  return [...sessions].sort((left, right) => {
+    const leftValue = getValue(left);
+    const rightValue = getValue(right);
+    if (leftValue === null || rightValue === null) {
+      return (leftValue === null ? 1 : 0) - (rightValue === null ? 1 : 0);
+    }
+    return (leftValue - rightValue) * directionMultiplier;
+  });
 };
 
 const getRowId = (row: ClientSessionBrowserRow): string => row.sessionId.value;
 
 const numberCell = (
   header: string,
+  sortAriaLabel: string,
   value: number | null,
   displayString: string,
 ): AdaptiveDataTableValueCell<number> => ({
@@ -70,7 +124,7 @@ const numberCell = (
   value: value ?? Number.NaN,
   displayString: () => displayString,
   align: 'end',
-  sortable: false,
+  sortAriaLabel,
 });
 
 const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
@@ -78,6 +132,8 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   queryOptions,
   initialPage,
   onPageChange,
+  initialSort,
+  onSortChange,
 }) => {
   const router = useRouter();
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
@@ -142,13 +198,58 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
     }),
     [tPendingTranslation],
   );
+  const sortAriaLabels = useMemo<Record<ClientSessionBrowserSortColumnId, string>>(
+    () => ({
+      sessionStart: tPendingTranslation(
+        'Sort by session start',
+        'Accessible label for sorting the client session browser table by when each session started.',
+        translationKey(
+          'Action.SortClientSessionsBySessionStart',
+          TranslationNamespace.ServerManagement,
+        ),
+      ),
+      sessionDuration: tPendingTranslation(
+        'Sort by session duration',
+        'Accessible label for sorting the client session browser table by how long each session lasted.',
+        translationKey(
+          'Action.SortClientSessionsBySessionDuration',
+          TranslationNamespace.ServerManagement,
+        ),
+      ),
+      minFps: tPendingTranslation(
+        'Sort by min FPS',
+        'Accessible label for sorting the client session browser table by the lowest frames per second of each session.',
+        translationKey('Action.SortClientSessionsByMinFps', TranslationNamespace.ServerManagement),
+      ),
+      maxMemoryUsage: tPendingTranslation(
+        'Sort by max memory usage',
+        'Accessible label for sorting the client session browser table by the peak memory usage of each session.',
+        translationKey(
+          'Action.SortClientSessionsByMaxMemoryUsage',
+          TranslationNamespace.ServerManagement,
+        ),
+      ),
+    }),
+    [tPendingTranslation],
+  );
   const noDataLabel = translate(translationKey('Label.NoData', TranslationNamespace.Analytics));
   const tableLabels = useCommonAdaptiveDataTableLabels({
     error: translate(translationKey('Message.RequestFailure', TranslationNamespace.Analytics)),
     emptyState: translate(translationKey('Message.NoDataReturn', TranslationNamespace.Analytics)),
   });
 
-  const sessions = useMemo<ClientSession[]>(() => [...(data ?? [])], [data]);
+  // No sort keeps the API's order, most recently started first.
+  const [sort, setSort] = useState<ClientSessionBrowserSort | null>(initialSort ?? null);
+  const handleSortChange = useCallback((nextSort: AdaptiveDataTableSort | null) => {
+    setSort(
+      nextSort && isSortableColumnId(nextSort.columnId)
+        ? { columnId: nextSort.columnId, direction: nextSort.direction }
+        : null,
+    );
+  }, []);
+  const sessions = useMemo(() => sortSessions(data?.sessions ?? [], sort), [data, sort]);
+  // A new sort reorders every page, so it starts again from the first one like new filters do.
+  const paginationResetKey = useMemo(() => ({ queryOptions, sort }), [queryOptions, sort]);
   const [storedPageSize, setStoredPageSize] = useLocalStorage<number>(
     PAGE_SIZE_STORAGE_KEY,
     DEFAULT_PAGE_SIZE,
@@ -170,7 +271,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
     pageSize: controlledPageSize,
     onPageSizeChange: setStoredPageSize,
     initialPage,
-    resetKey: queryOptions,
+    resetKey: paginationResetKey,
   });
   // Until the sessions arrive the adapter shows the first page of an empty list, but the table is
   // still headed for `initialPage`, which is the page to save if the creator leaves in the meantime.
@@ -178,6 +279,10 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   useEffect(() => {
     onPageChange?.(currentPage);
   }, [currentPage, onPageChange]);
+  // A saved page only means something in the order it was saved in, so the sort is kept with it.
+  useEffect(() => {
+    onSortChange?.(sort);
+  }, [sort, onSortChange]);
 
   const rows = useMemo<ClientSessionBrowserRow[]>(() => {
     const formatNumber = (value: number | null, formattingSpec: TFormattingSpec): string =>
@@ -233,20 +338,23 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
               </TooltipTrigger>
             </Tooltip>
           ),
-          sortable: false,
+          sortAriaLabel: sortAriaLabels.sessionStart,
         },
         sessionDuration: numberCell(
           columnLabels.sessionDuration,
+          sortAriaLabels.sessionDuration,
           durationMinutes,
           formatNumber(durationMinutes, CLIENT_SESSION_DURATION_FORMATTING_SPEC),
         ),
         minFps: numberCell(
           columnLabels.minFps,
+          sortAriaLabels.minFps,
           session.minFps,
           formatNumber(session.minFps, CLIENT_SESSION_MIN_FPS_FORMATTING_SPEC),
         ),
         maxMemoryUsage: numberCell(
           columnLabels.maxMemoryUsage,
+          sortAriaLabels.maxMemoryUsage,
           session.clientUsedMemoryMegabytes,
           formatNumber(
             session.clientUsedMemoryMegabytes,
@@ -265,7 +373,14 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
         },
       };
     });
-  }, [columnLabels, noDataLabel, paginatedData, raqiTranslationDependencies, statusLabels]);
+  }, [
+    columnLabels,
+    noDataLabel,
+    paginatedData,
+    raqiTranslationDependencies,
+    sortAriaLabels,
+    statusLabels,
+  ]);
 
   const getSessionDetailsPath = useCallback(
     (row: ClientSessionBrowserRow) =>
@@ -303,17 +418,49 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
     [hasNext, hasPrevious, onNextPage, onPreviousPage, page, pageSize, setPageSize, total],
   );
 
+  const footerWarnings = useMemo(() => {
+    if (
+      data === undefined ||
+      data.sessions.length === 0 ||
+      data.totalCount <= data.sessions.length
+    ) {
+      return [];
+    }
+    const formatCount = (count: number) =>
+      formatNumberWithSpec(count, COUNT_FORMATTING_SPEC, raqiTranslationDependencies);
+    const totalCount =
+      data.totalCount >= CLIENT_SESSIONS_TOTAL_COUNT_CAP
+        ? `${formatCount(CLIENT_SESSIONS_TOTAL_COUNT_CAP)}+`
+        : formatCount(data.totalCount);
+    return [
+      tPendingTranslation(
+        'Table shows {shownCount} out of {totalCount} available sessions.',
+        'Note below the client session browser table when more sessions match the filters than the table can list; {shownCount} is how many sessions the table lists and {totalCount} is how many match.',
+        translationKey(
+          'Message.ClientSessionBrowserTruncatedSessions',
+          TranslationNamespace.ServerManagement,
+        ),
+        { shownCount: formatCount(data.sessions.length), totalCount },
+      ),
+    ];
+  }, [data, raqiTranslationDependencies, tPendingTranslation]);
+
   return (
-    <AdaptiveDataTable
-      getRowHref={getRowHref}
-      getRowId={getRowId}
-      isError={isError}
-      isLoading={isPending}
-      labels={tableLabels}
-      navigation={navigation}
-      onRowClick={handleRowClick}
-      rows={rows}
-    />
+    <>
+      <AdaptiveDataTable
+        getRowHref={getRowHref}
+        getRowId={getRowId}
+        isError={isError}
+        isLoading={isPending}
+        labels={tableLabels}
+        navigation={navigation}
+        onRowClick={handleRowClick}
+        onSortChange={handleSortChange}
+        rows={rows}
+        sort={sort}
+      />
+      <ChartFooter warnings={footerWarnings} />
+    </>
   );
 };
 

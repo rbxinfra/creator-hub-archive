@@ -29,7 +29,9 @@ const useSessionBrowserFilters = (universeId: number) => {
   const {
     isRestoring: isRestoringFilters,
     returnPage,
+    returnSort,
     recordPage,
+    recordSort,
   } = useSessionBrowserReturn({ universeId, dateRange, sessionFilters });
 
   const updateDateRange = useCallback(
@@ -55,7 +57,9 @@ const useSessionBrowserFilters = (universeId: number) => {
     // defaults. Reporting the URL as not ready keeps the page from querying them in the meantime.
     isUrlReady: router.isReady && !isRestoringFilters,
     returnPage,
+    returnSort,
     recordPage,
+    recordSort,
   };
 };
 

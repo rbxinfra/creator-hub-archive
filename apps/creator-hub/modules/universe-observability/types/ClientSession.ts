@@ -42,6 +42,14 @@ export const ClientSessionSchema = z.object({
   placeId: z.string(),
   placeName: z.string().default(''),
   placeVersion: z.int().nonnegative(),
+  // Not reported for every session; a blank value is the same as none.
+  clientRobloxVersion: z.preprocess((value) => {
+    if (typeof value !== 'string') {
+      return null;
+    }
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+  }, z.string().nullable()),
   startedTime: z.date(),
   // duration might not be available for active sessions
   durationMilliseconds: z.preprocess((val) => val ?? null, z.number().nonnegative().nullable()),

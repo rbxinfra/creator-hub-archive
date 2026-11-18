@@ -11,14 +11,17 @@
  * first page.
  *
  * Rather than change the shared navigation module, the session browser restores itself. When a
- * creator heads from the browser into one of its sessions, the browser saves the query string and
- * the page it was showing. When the browser next opens without any filters in its URL, it puts the
- * saved filters back, and when it opens on the filters the page was saved with, it puts the page
- * back. The breadcrumb and left nav links stay exactly as they are.
+ * creator heads from the browser into one of its sessions, the browser saves the query string, the
+ * page and the sort it was showing. When the browser next opens without any filters in its URL, it
+ * puts the saved filters back, and when it opens on the filters the page was saved with, it puts
+ * the page and the sort back. The sort travels with the page because a page number only points at
+ * the same sessions in the order it was counted in. The breadcrumb and left nav links stay exactly
+ * as they are.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import type { ClientSessionBrowserSort } from '../types/ClientSessionBrowserSort';
 import type { DateRangeSelection, SessionFilters } from '../types/Filters';
 import {
   clearSessionBrowserReturn,
@@ -34,9 +37,14 @@ import {
 
 /**
  * The zero-based table page the browser was left on, with the query string of the filters it was
- * showing. A page only means something for the filters it was saved with.
+ * showing and the sort the page was counted in. A page only means something for the filters and
+ * the sort it was saved with.
  */
-type SavedPage = { readonly page: number; readonly search: string };
+type SavedPage = {
+  readonly page: number;
+  readonly search: string;
+  readonly sort: ClientSessionBrowserSort | null;
+};
 
 /**
  * - `undecided`: the router hasn't read the URL yet, so it isn't known whether the creator arrived
@@ -74,6 +82,7 @@ const readSavedReturn = (universeId: number, hasFilterParams: boolean): SessionB
   const savedPage = {
     page: saved.page,
     search: sessionBrowserFiltersToSearch(dateRange, sessionFilters),
+    sort: saved.sort,
   };
   return !hasFilterParams && savedPage.search !== ''
     ? { status: 'restoring', dateRange, sessionFilters, savedPage }
@@ -97,8 +106,15 @@ type UseSessionBrowserReturnResult = {
    * shows the filters it was left on, and otherwise the first.
    */
   readonly returnPage: number;
+  /**
+   * Sort to open on: the one the creator left for a session, while the browser shows the filters it
+   * was left on, and otherwise none. It goes with `returnPage`, which was counted in that order.
+   */
+  readonly returnSort: ClientSessionBrowserSort | null;
   /** Keeps track of the table's page, to save if the creator heads into a session. */
   readonly recordPage: (page: number) => void;
+  /** Keeps track of the table's sort, to save if the creator heads into a session. */
+  readonly recordSort: (sort: ClientSessionBrowserSort | null) => void;
 };
 
 /**
@@ -154,6 +170,10 @@ const useSessionBrowserReturn = ({
   const recordPage = useCallback((page: number) => {
     pageRef.current = page;
   }, []);
+  const sortRef = useRef<ClientSessionBrowserSort | null>(null);
+  const recordSort = useCallback((sort: ClientSessionBrowserSort | null) => {
+    sortRef.current = sort;
+  }, []);
 
   // Saved only when the creator heads into one of this experience's sessions. That's the trip the
   // breadcrumb and left nav bring them back from. Leaving for any other page saves nothing, so the
@@ -170,10 +190,14 @@ const useSessionBrowserReturn = ({
       }
       // A browser on its defaults has nothing to come back to, so nothing is kept for it. Clearing
       // rather than skipping also drops an entry saved for a trip that never happened.
-      if (search === '' && pageRef.current === 0) {
+      if (search === '' && pageRef.current === 0 && sortRef.current === null) {
         clearSessionBrowserReturn(universeId);
       } else {
-        saveSessionBrowserReturn(universeId, { search, page: pageRef.current });
+        saveSessionBrowserReturn(universeId, {
+          search,
+          page: pageRef.current,
+          sort: sortRef.current,
+        });
       }
     };
     router.events.on('routeChangeStart', handleRouteChangeStart);
@@ -182,13 +206,17 @@ const useSessionBrowserReturn = ({
     };
   }, [router.events, search, universeId]);
 
+  const restorablePage =
+    sessionBrowserReturn.status === 'settled' && sessionBrowserReturn.savedPage?.search === search
+      ? sessionBrowserReturn.savedPage
+      : null;
+
   return {
     isRestoring: sessionBrowserReturn.status !== 'settled',
-    returnPage:
-      sessionBrowserReturn.status === 'settled' && sessionBrowserReturn.savedPage?.search === search
-        ? sessionBrowserReturn.savedPage.page
-        : 0,
+    returnPage: restorablePage?.page ?? 0,
+    returnSort: restorablePage?.sort ?? null,
     recordPage,
+    recordSort,
   };
 };
 
