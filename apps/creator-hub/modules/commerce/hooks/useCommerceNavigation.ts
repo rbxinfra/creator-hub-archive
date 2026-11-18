@@ -1,5 +1,5 @@
-import Router from 'next/router';
 import { useMemo } from 'react';
+import Router from 'next/router';
 import useUniverseId from './useUniverseId';
 
 export enum CommercePathname {
@@ -21,25 +21,25 @@ const useCommerceNavigation = () => {
       navigateToCommerce: (tab?: CommerceTab) => {
         const query = tab ? { id: universeId, tab } : { id: universeId };
 
-        Router.push({
+        void Router.push({
           pathname: CommercePathname.Commerce,
           query,
         });
       },
       navigateToCommerceProductsTab: () => {
-        Router.push({
+        void Router.push({
           pathname: CommercePathname.Commerce,
           query: { id: universeId, tab: CommerceTab.CommerceProducts },
         });
       },
       navigateToCommerceCreateProducts: () => {
-        Router.push({
+        void Router.push({
           pathname: CommercePathname.CreateProducts,
           query: { id: universeId },
         });
       },
       navigateToCommerceDraftProducts: () => {
-        Router.push({
+        void Router.push({
           pathname: CommercePathname.DraftProducts,
           query: { id: universeId },
         });

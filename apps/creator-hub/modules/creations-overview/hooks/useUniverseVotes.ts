@@ -40,7 +40,7 @@ const useUniverseVotes = (universeId: number) => {
       }
     };
 
-    loadVotes();
+    void loadVotes();
   }, [universeId]);
 
   return { isLoading, isError, votes };

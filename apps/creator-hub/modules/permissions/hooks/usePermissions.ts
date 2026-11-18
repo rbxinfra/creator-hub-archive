@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
 import OrganizationMetadata from '../entities/organization.json';
 import UniverseMetadata from '../entities/universe.json';
@@ -50,7 +50,7 @@ export default function usePermissions(
     setIsSaving(true);
     try {
       await updateAllPermissions(creator, entity, organization ?? undefined, updatedPermissions);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: getQueryKey(creator, entity, organization ?? undefined),
       });
       await refetch();

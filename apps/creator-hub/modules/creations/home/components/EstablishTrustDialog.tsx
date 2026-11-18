@@ -49,7 +49,7 @@ const EstablishTrustDialog: FunctionComponent<EstablishTrustDialogProps> = ({
       const shouldShowParentalConsentOptions = await getShowParentalConsentOptionsFeatureAccess();
       setShowParentalConsentOptions(shouldShowParentalConsentOptions);
     }
-    load();
+    void load();
   }, []);
 
   useEffect(() => {

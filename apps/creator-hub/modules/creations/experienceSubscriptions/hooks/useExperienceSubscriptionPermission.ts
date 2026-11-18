@@ -6,7 +6,7 @@ export default function useExperienceSubscriptionPermission(universeId: number) 
   const [hasSubscriptionPermission, setSubscriptionPermission] = useState(false);
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       try {
         const { canUserEditExperienceSubscription } =
           await experienceSubscriptionsClient.canUserAccessSubscriptions(universeId);

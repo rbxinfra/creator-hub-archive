@@ -8,7 +8,7 @@ const ReferralRewardSubmissionContainer = () => {
   const router = useRouter();
   const { gameDetails } = useCurrentGame();
   const handleSuccess = () => {
-    router.push(`/dashboard/creations/experiences/${gameDetails?.id}/referral-reward-details`);
+    void router.push(`/dashboard/creations/experiences/${gameDetails?.id}/referral-reward-details`);
   };
 
   return <ReferralRewardSubmissionForm onSuccess={handleSuccess} />;

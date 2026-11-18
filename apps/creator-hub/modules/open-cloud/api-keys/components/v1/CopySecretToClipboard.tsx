@@ -24,7 +24,7 @@ const CopySecretToKeyboard = ({
   const { showSnackbar } = useSnackbar();
 
   const copySecretToClipboard = () => {
-    navigator.clipboard.writeText(apiKeySecret);
+    void navigator.clipboard.writeText(apiKeySecret);
     showSnackbar('success', '', translate('Message.CopyKeyToClipboardSuccess'));
   };
 

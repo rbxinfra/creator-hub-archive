@@ -46,7 +46,7 @@ function ItemCardExperienceSubscriptionsId({ id, isLoading }: Props) {
 
   const copyToClipboard = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    navigator.clipboard.writeText(id);
+    void navigator.clipboard.writeText(id);
     showSnackbar(translate('Message.CopiedSubscriptionID'));
   };
 

@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import React from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Divider, useTheme } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -79,7 +79,7 @@ const EligibilityView = ({ stepper, setStep, hideTitle = false }: EligibilityVie
             setStep(1);
           }}
           onBack={() => {
-            router.push(RIGHTS_MANAGEMENT_HREF);
+            void router.push(RIGHTS_MANAGEMENT_HREF);
           }}
         />
       </Grid>

@@ -1,6 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
 import type { FC } from 'react';
 import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { AssetType } from '@rbx/client-assets-upload-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Alert, AutoFixNormalIcon, Button, Tooltip, useSnackbar } from '@rbx/ui';
@@ -39,7 +39,7 @@ const GenerateImageButton: FC<GenerateImageButtonProps> = ({
 
   const onSuccess = useCallback(() => {
     onUploadStatusChange(false);
-    queryClient.invalidateQueries({ queryKey: getPlaceMediaQueryKey(placeId) });
+    void queryClient.invalidateQueries({ queryKey: getPlaceMediaQueryKey(placeId) });
   }, [onUploadStatusChange, placeId, queryClient]);
   const onError = useCallback(
     (msg: string) => {

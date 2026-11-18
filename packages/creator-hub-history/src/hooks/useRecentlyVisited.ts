@@ -44,7 +44,7 @@ const useRecentlyVisited = (limit?: number) => {
       }
     };
 
-    fetchItems();
+    void fetchItems();
 
     // Prevent state updates after unmount
     return () => {

@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import { Button, Card, CardContent, CheckCircleOutlineIcon, Grid, Typography } from '@rbx/ui';
 import { creatorHub } from '@modules/miscellaneous/urls';
@@ -14,7 +14,7 @@ const OnboardingCard: FunctionComponent<React.PropsWithChildren> = () => {
   const { classes: styles } = useOnboardingCardStyles();
 
   const onClickOnboard = useCallback(() => {
-    router.push(dashboard.getSellerOnboardingUrl());
+    void router.push(dashboard.getSellerOnboardingUrl());
   }, [router]);
 
   return (

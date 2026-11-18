@@ -1,5 +1,5 @@
-import Router from 'next/router';
 import React, { useCallback } from 'react';
+import Router from 'next/router';
 import { CircularProgress, makeStyles } from '@rbx/ui';
 import { useWorkspaces } from '../../providers/WorkspaceProvider';
 import useProductUrls from '../../utils/useProductUrls';
@@ -36,7 +36,7 @@ const WorkplaceSelectorContainer: React.FunctionComponent<TWorkplaceSelectorCont
       window.location.assign(createGroups);
       return;
     }
-    Router.push(createGroups);
+    void Router.push(createGroups);
   }, [createGroups]);
 
   if (workspaces === null || isLoading) {

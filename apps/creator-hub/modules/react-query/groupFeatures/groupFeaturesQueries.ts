@@ -35,10 +35,10 @@ export function useSetGroupFeatures() {
       return groupsClient.setGroupFeatures(Number(groupId), { features });
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['groupFeatures', variables.groupId],
       });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['groupFeaturesStatus', variables.groupId],
       });
     },

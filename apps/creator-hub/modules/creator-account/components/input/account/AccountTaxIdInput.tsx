@@ -19,13 +19,13 @@ const AccountTaxIdInput = () => {
 
   // Trigger validation when validation state or tax ID type changes
   useEffect(() => {
-    trigger('accountInfo.taxId.id');
+    void trigger('accountInfo.taxId.id');
   }, [validationState, taxIdType, trigger]);
 
   // Trigger validation when tax ID value changes to ensure latest state is used
   useEffect(() => {
     if (taxIdValue !== undefined) {
-      trigger('accountInfo.taxId.id');
+      void trigger('accountInfo.taxId.id');
     }
   }, [taxIdValue, trigger]);
 

@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import { useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { Typography, Chip } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsAssistantNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -37,7 +37,7 @@ const PlayerFeedbackSummaryInsightCard = ({
   }, [id, universeId]);
 
   const handleClick = useCallback(() => {
-    router.push(exploreLink);
+    void router.push(exploreLink);
   }, [router, exploreLink]);
 
   const betaChip = useMemo(

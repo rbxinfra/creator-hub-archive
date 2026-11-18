@@ -81,7 +81,9 @@ const TrayHeader: FunctionComponent<TTrayHeader> = ({
             notificationChannel: CREATOR_HUB_NOTIFICATION_CHANNEL,
           },
         };
-      notificationClient?.creatorStreamNotificationsMarkAllCreatorStreamNotificationsRead(args);
+      void notificationClient?.creatorStreamNotificationsMarkAllCreatorStreamNotificationsRead(
+        args,
+      );
     } catch (e) {
       // NOTE (@mbae, 03/22/24): We currently don't have a dedicated error state for mark all as read.
       // For now, we prevent the error from breaking the UI further since mark all as read

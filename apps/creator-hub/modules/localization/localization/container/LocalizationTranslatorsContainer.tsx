@@ -59,7 +59,7 @@ const LocalizationTranslatorsContainer: FunctionComponent<React.PropsWithChildre
         `/dashboard/creations/experiences/${gameDetails.id}/localization/translation?activeTab=strings`,
         process.env.baseUrl,
       ).href;
-      navigator.clipboard.writeText(url);
+      void navigator.clipboard.writeText(url);
       const shareLinkTrackerClientRequest: TrackerClientRequest = {
         eventType: CreatorDashboardEventType.ShareLinkTranslators,
         context: CreatorDashboardContext.Click,

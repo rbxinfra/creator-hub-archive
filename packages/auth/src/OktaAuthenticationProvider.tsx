@@ -1,7 +1,7 @@
-import type { SigninWithRedirectOptions, UserClaims } from '@okta/okta-auth-js';
-import type OktaAuth from '@okta/okta-auth-js';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState, useMemo, createContext, useContext } from 'react';
+import type { SigninWithRedirectOptions, UserClaims } from '@okta/okta-auth-js';
+import type OktaAuth from '@okta/okta-auth-js';
 import type { TOktaAuthenticationContext, TOktaAuthenticationStatus } from './types';
 
 const OktaAuthenticationContext = createContext<TOktaAuthenticationContext>({
@@ -84,7 +84,7 @@ export const OktaAuthenticationProvider: FunctionComponent<
       }
       setIsFetched(true);
     };
-    authenticate();
+    void authenticate();
     // NOTE(jcountryman,11/28/23): Authentication should always only happen once
     // on mount. The passed arguments in the provider should not be mutable.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -21,7 +21,7 @@ export default function useBatchArchiveMatches(onSuccess?: () => void, onError?:
         data.removeConsequences,
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [listMatchesKey] });
+      void queryClient.invalidateQueries({ queryKey: [listMatchesKey] });
       onSuccess?.();
     },
     onError: () => {

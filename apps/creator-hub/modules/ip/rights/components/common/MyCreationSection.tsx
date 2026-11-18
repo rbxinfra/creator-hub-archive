@@ -87,7 +87,7 @@ const MyCreationSection = ({ largeColumnSize = 12 }: MyCreationSectionProps) => 
                 label={translate('Label.SourceOfYourCreation')}
                 onChange={(e) => {
                   field.onChange(e);
-                  trigger('myCreationLink');
+                  void trigger('myCreationLink');
                 }}
                 helperText={errors.creationSource && translate('Error.SourceCreationRequired')}>
                 <MenuItem value={ClaimItemSourceEnum.OnRoblox}>

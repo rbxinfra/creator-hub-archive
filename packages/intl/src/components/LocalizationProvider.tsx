@@ -50,7 +50,7 @@ const LocalizationProvider: FunctionComponent<
       }
     }
 
-    loadRuntimeLocale();
+    void loadRuntimeLocale();
   }, [provider]);
 
   return (

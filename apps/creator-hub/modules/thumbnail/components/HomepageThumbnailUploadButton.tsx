@@ -1,6 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
 import type { FC } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@rbx/intl';
 import type { TButtonProps } from '@rbx/ui';
 import { Button, CollectionsIcon, Tooltip, useDialog, Typography } from '@rbx/ui';
@@ -46,7 +46,7 @@ const HomepageThumbnailUploadButton: FC<ThumbnailUploadButtonProps> = ({
 
   const onSuccess = useCallback(
     (thumbnailIds: string[]) => {
-      queryClient
+      void queryClient
         .invalidateQueries(
           { queryKey: getHomepageThumbnailsQueryKey(universeId) },
           { throwOnError: true },

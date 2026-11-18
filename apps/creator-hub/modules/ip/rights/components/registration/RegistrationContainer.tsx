@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useState } from 'react';
+import { useRouter } from 'next/router';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Step, StepLabel, Stepper } from '@rbx/ui';
@@ -28,9 +28,9 @@ const RegistrationContainer: FunctionComponent<React.PropsWithChildren> = () => 
   // allow unverified shadow accounts to apply for account
   if (account && account.id && account.status !== AccountStatusEnum.Unverified) {
     if (features?.enableClaimsAndDisputes) {
-      router.push(CLAIMS_HREF);
+      void router.push(CLAIMS_HREF);
     } else {
-      router.push(REMOVAL_REQUESTS_HREF);
+      void router.push(REMOVAL_REQUESTS_HREF);
     }
     return null;
   }

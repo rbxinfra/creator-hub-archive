@@ -21,7 +21,7 @@ const CopyBaseMenuItem: ForwardRefRenderFunction<HTMLLIElement, TCopyBaseMenuIte
   const copyText = useCallback(
     (event: React.MouseEvent) => {
       event.preventDefault();
-      navigator.clipboard.writeText(textToCopy ?? '').then(() => {
+      void navigator.clipboard.writeText(textToCopy ?? '').then(() => {
         showBottomMsg(translate('Message.CopySuccess', { item: itemName }));
       });
       onCloseMenu();

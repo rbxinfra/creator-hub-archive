@@ -136,7 +136,7 @@ export function useSubmitApplication() {
       return applicationsClient.createApplication(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
+      void queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
     },
   });
 }
@@ -176,7 +176,7 @@ export function useToggleApplicantFavorite() {
       );
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
+      void queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
     },
   });
 }

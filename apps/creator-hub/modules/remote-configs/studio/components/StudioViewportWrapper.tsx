@@ -28,7 +28,7 @@ const useDarkOrLightThemeEffect = (currentStudioTheme: StudioTheme) => {
   }, [currentStudioTheme]);
 
   useEffect(() => {
-    updateThemeMode(studioThemeToOption[currentStudioTheme]);
+    void updateThemeMode(studioThemeToOption[currentStudioTheme]);
   }, [currentStudioTheme, updateThemeMode]);
 };
 

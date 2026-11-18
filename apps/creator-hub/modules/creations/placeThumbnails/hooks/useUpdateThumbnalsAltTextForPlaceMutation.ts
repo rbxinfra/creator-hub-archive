@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import assetsUploadApiClient, { FieldMask } from '@modules/clients/assetsupload';
 import { getPlaceMediaQueryKey } from './useGetPlaceMediaQuery';
 import usePollOperationForAssetUploadMutation from './usePollOperationForAssetUploadMutation';
@@ -61,7 +61,7 @@ const useUpdateAltTextForPlaceMutation = (
       return updateOperation.response;
     },
     onSuccess: (_, { placeId }) => {
-      queryClient.invalidateQueries({ queryKey: getPlaceMediaQueryKey(placeId) });
+      void queryClient.invalidateQueries({ queryKey: getPlaceMediaQueryKey(placeId) });
       if (onSuccess) {
         onSuccess();
       }

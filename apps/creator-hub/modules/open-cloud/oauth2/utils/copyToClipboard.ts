@@ -3,5 +3,5 @@
  * @param stringToCopy the string to copy to clipboard
  */
 export default function copyToClipboard(stringToCopy: string): void {
-  navigator.clipboard.writeText(stringToCopy);
+  void navigator.clipboard.writeText(stringToCopy);
 }

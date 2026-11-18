@@ -73,7 +73,7 @@ export function createCustomSettings<T>(
         }
       }
 
-      getCustomSettings();
+      void getCustomSettings();
     }, []);
 
     const providerValue = useMemo(
@@ -146,7 +146,7 @@ export function createCustomSettingsWithArgs<T, R extends unknown[]>(
         }
       }
 
-      getCustomSettings();
+      void getCustomSettings();
     }, [...customSettingsArgs]);
     /* eslint-enable react-hooks/exhaustive-deps -- see "Note on the dependency array" */
 
