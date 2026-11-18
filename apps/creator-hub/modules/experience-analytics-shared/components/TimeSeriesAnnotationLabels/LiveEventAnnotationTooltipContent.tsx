@@ -98,7 +98,7 @@ const LiveEventAnnotationTooltipContent: FC<LiveEventAnnotationTooltipContentPro
             {eventName}
           </Typography>
         </Link>
-        {eventDateDescription}
+        <span>{eventDateDescription}</span>
       </div>
     </Flex>
   );

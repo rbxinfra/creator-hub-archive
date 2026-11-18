@@ -1,6 +1,6 @@
 'use memo';
 
-import type { FC, ComponentPropsWithoutRef } from 'react';
+import type { FC, ComponentPropsWithoutRef, ReactElement } from 'react';
 import React, { useMemo, useCallback, useRef } from 'react';
 import { startOfToday } from '@rbx/core';
 import { useLocalStorage } from '@rbx/react-utilities';
@@ -151,7 +151,19 @@ const GenericAnalyticsNUXBanner: FC<GenericAnalyticsNUXBannerProps> = ({
   }, [unifiedLogger, loggingParameters]);
   useImpressionObserver(cardRef, sendImpressionEvent);
 
-  const { icon, titleContent, descriptionContent, primaryButton, closeButton } = useMemo(() => {
+  const {
+    icon,
+    titleContent,
+    descriptionContent,
+    primaryButton,
+    closeButton,
+  }: {
+    icon: ReactElement | null;
+    titleContent: ReactElement;
+    descriptionContent: ReactElement;
+    primaryButton: ReactElement;
+    closeButton: ReactElement;
+  } = useMemo(() => {
     return {
       icon: isCompactView ? null : (
         <IconButton

@@ -31,23 +31,19 @@ export default function useChartResourceProvider(
   return useContext(getChartResourceContext(resourceType));
 }
 
-const useGetChartResourceOrNull = (resourceType: ChartResourceType) => {
-  const context = getChartResourceContext(resourceType);
-  const provider = useContext(context);
-  if (!provider) {
-    return null;
-  }
-  return provider.getChartResource;
-};
-
 const useGetChartResource = (resourceTypes: ChartResourceType[]) => {
-  // TODO(gperkins@20240927): This can crash when the array of resourceTypes changes
-  //  for a given component, since the set of calls to `useContext` will change
-  //  and thus the component's react hook slots will be mangled. (DSA-3281)
-  // useUniverseResource & useCreatorResource are OK since their resourceTypes are fixed
-  //  but useBestSupportedChartResourceOfTypes is at risk.
+  // Read every chart-resource context unconditionally and in a fixed order, so the hook
+  // count does not depend on resourceTypes, which can change between renders.
+  const universeResourceProvider = useContext(UniverseResourceContext);
+  const creatorResourceProvider = useContext(CreatorResourceContext);
+  const providersByResourceType: Record<ChartResourceType, ChartResourceContextType | null> = {
+    [ChartResourceType.Group]: creatorResourceProvider,
+    [ChartResourceType.Universe]: universeResourceProvider,
+    [ChartResourceType.User]: creatorResourceProvider,
+  };
+
   const getChartResource = resourceTypes
-    .map(useGetChartResourceOrNull)
+    .map((resourceType) => providersByResourceType[resourceType]?.getChartResource)
     .find((chartResource) => !!chartResource);
 
   if (!getChartResource) {

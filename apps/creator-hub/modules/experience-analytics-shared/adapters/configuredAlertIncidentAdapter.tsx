@@ -41,8 +41,10 @@ const buildTooltipRenderer =
   (alertName: string): ((translateHTML: TranslationKeyAndTagsToFormattedReactNode) => ReactNode) =>
   (translateHTML) => (
     <>
-      {translateHTML(translationKey('Label.AlertFired', TranslationNamespace.Analytics))}{' '}
-      {alertName}
+      <span>
+        {translateHTML(translationKey('Label.AlertFired', TranslationNamespace.Analytics))}
+      </span>{' '}
+      <span>{alertName}</span>
     </>
   );
 

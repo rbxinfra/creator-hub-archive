@@ -35,7 +35,7 @@ const AnalyticsTabs: FC<AnalyticsTabsProps> = ({ tabs }) => {
           <Tab
             label={
               <span>
-                {tab.label}
+                <span>{tab.label}</span>
                 {tab.onboardingTipsConfig && (
                   <OnboardingTipsCarousel
                     featureKey={tab.onboardingTipsConfig.featureKey}
