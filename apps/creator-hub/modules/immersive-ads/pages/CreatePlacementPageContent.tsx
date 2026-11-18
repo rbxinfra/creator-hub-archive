@@ -32,7 +32,9 @@ import {
 } from '../contexts/UniverseAdsSettingsContext';
 import {
   CREATE_PLACEMENT_TYPE_QUERY_PARAM,
+  getEditPlacementId,
   getStudioReferrer,
+  isTestModeRewardStatus,
   IN_GAME_TEMPLATE_QUERY_VALUE,
   PlacementType,
   SHOW_MANAGE_TOOLTIP_QUERY_PARAM,
@@ -52,16 +54,87 @@ const isValidFrequencyCap = (value: string) => {
   return Number.isInteger(frequencyCap) && frequencyCap > 0;
 };
 
+/**
+ * Saves edits to an existing placement's reward items: replaces the list when it changed, then
+ * moves test mode to the item the form designated, returning the previous test item to draft.
+ */
+const savePlacementRewardEdits = async ({
+  placementId,
+  universeId,
+  originalRewards,
+  rewardItems,
+}: {
+  placementId: number;
+  universeId: number;
+  originalRewards: RewardItem[];
+  rewardItems: RewardItem[];
+}) => {
+  const currentProductIds = rewardItems.map((r) => r.productId);
+  const originalProductIds = originalRewards.map((r) => r.productId);
+  const haveRewardItemsChanged =
+    currentProductIds.length !== originalProductIds.length ||
+    currentProductIds.some((id) => !originalProductIds.includes(id));
+  if (haveRewardItemsChanged) {
+    await developerAdsStatsClient.setPlacementRewards({
+      adPlacementId: placementId,
+      setPlacementRewardsRequest: {
+        universeId,
+        productIds: currentProductIds,
+      },
+    });
+  }
+
+  // Find the item we designated as test mode in the UI
+  const designatedTestItem = rewardItems.find((r) => isTestModeRewardStatus(r.status));
+  if (designatedTestItem) {
+    // Only promote if it wasn't already TEST on the server
+    const originalStatus = originalRewards.find(
+      (o) => o.productId === designatedTestItem.productId,
+    )?.status;
+    if (!isTestModeRewardStatus(originalStatus)) {
+      await developerAdsStatsClient.updatePlacementReward({
+        adPlacementId: placementId,
+        productId: designatedTestItem.productId,
+        updatePlacementRewardRequest: {
+          universeId,
+          status: PlacementRewardStatus.PLACEMENT_REWARD_STATUS_ACTIVE,
+          accessMode: RewardAccessMode.PLACEMENT_REWARD_ACCESS_MODE_TEST,
+        },
+      });
+    }
+  }
+
+  // If the original test item is still in the list but no longer designated as test, demote it
+  const originalTestItem = originalRewards.find((o) => isTestModeRewardStatus(o.status));
+  if (
+    originalTestItem &&
+    rewardItems.some((r) => r.productId === originalTestItem.productId) &&
+    designatedTestItem?.productId !== originalTestItem.productId
+  ) {
+    await developerAdsStatsClient.updatePlacementReward({
+      adPlacementId: placementId,
+      productId: originalTestItem.productId,
+      updatePlacementRewardRequest: {
+        universeId,
+        // Leave the TEST access mode intact so the displaced reward returns to draft rather
+        // than published; re-enabling it then goes through the test -> publish flow again.
+        status: PlacementRewardStatus.PLACEMENT_REWARD_STATUS_INACTIVE,
+      },
+    });
+  }
+};
+
 interface CreatePlacementFormProps {
   initialSettings: UniverseAdsSettingsState;
-  pwrPlacement?: Placement;
+  /** The placement being edited: the universe's Play with Reward placement, or a template one. */
+  existingPlacement?: Placement;
   placementDefaults?: PlacementTypeDefaults;
   isTemplate: boolean;
 }
 
 const CreatePlacementForm = ({
   initialSettings,
-  pwrPlacement,
+  existingPlacement,
   placementDefaults,
   isTemplate,
 }: CreatePlacementFormProps) => {
@@ -70,25 +143,25 @@ const CreatePlacementForm = ({
   const { id: universeId } = useUniverseResource();
   const showSnackbarMessage = useSnackbarAlert();
 
-  const isEditMode = pwrPlacement != null;
-  const initialFrequencyCapLimit = pwrPlacement
-    ? (pwrPlacement.frequencyCapSettings?.frequencyCapLimit ?? Number(DEFAULT_IMPRESSIONS))
+  const isEditMode = existingPlacement != null;
+  const initialFrequencyCapLimit = existingPlacement
+    ? (existingPlacement.frequencyCapSettings?.frequencyCapLimit ?? Number(DEFAULT_IMPRESSIONS))
     : (placementDefaults?.frequencyCapLimit ?? Number(DEFAULT_IMPRESSIONS));
-  const initialExcludeLikelyPayers = pwrPlacement
-    ? (pwrPlacement.excludeLikelyPayers ?? false)
+  const initialExcludeLikelyPayers = existingPlacement
+    ? (existingPlacement.excludeLikelyPayers ?? false)
     : (placementDefaults?.excludeLikelyPayers ?? initialSettings.isExcludeLikelyPayersEnabled);
 
   const originalRewards = useMemo<RewardItem[]>(
     () =>
-      pwrPlacement
-        ? pwrPlacement.rewards.map((r) => ({
+      existingPlacement
+        ? existingPlacement.rewards.map((r) => ({
             productId: r.productId,
             name: r.name,
             imageAssetId: r.imageAssetId,
             status: r.status,
           }))
         : [],
-    [pwrPlacement],
+    [existingPlacement],
   );
 
   const [activeStep, setActiveStep] = useState(PLACEMENT_SETUP_STEP);
@@ -97,10 +170,11 @@ const CreatePlacementForm = ({
   const [isExcludeLikelyPayers, setIsExcludeLikelyPayers] = useState(initialExcludeLikelyPayers);
   const [isCreating, setIsCreating] = useState(false);
   const [isTestModeInfoDialogOpen, setIsTestModeInfoDialogOpen] = useState(false);
-  const [placementName, setPlacementName] = useState('');
+  const [placementName, setPlacementName] = useState(existingPlacement?.name ?? '');
   const [createdTemplatePlacement, setCreatedTemplatePlacement] = useState<
     CreatedTemplatePlacement | undefined
   >(undefined);
+  const studioReferrer = useMemo(() => getStudioReferrer(router.query), [router.query]);
   const isPlacementNameValid =
     placementName.trim() !== '' && !hasPlacementNameSpecialCharacters(placementName);
   // A template's cap is only saved when its type defaults enable frequency capping.
@@ -125,14 +199,12 @@ const CreatePlacementForm = ({
       });
 
       // Enforce single test-mode invariant: only one item can be TEST at a time
-      const testModeIndex = resolved.findIndex(
-        (r) => r.status === PlacementRewardStatusEnum.REWARD_STATUS_TEST,
-      );
+      const testModeIndex = resolved.findIndex((r) => isTestModeRewardStatus(r.status));
 
       // If there are multiple test-mode items (e.g. re-added original), keep only the first
       if (testModeIndex >= 0) {
         for (let i = testModeIndex + 1; i < resolved.length; i++) {
-          if (resolved[i].status === PlacementRewardStatusEnum.REWARD_STATUS_TEST) {
+          if (isTestModeRewardStatus(resolved[i].status)) {
             resolved[i] = { ...resolved[i], status: PlacementRewardStatusEnum.REWARD_STATUS_DRAFT };
           }
         }
@@ -278,6 +350,101 @@ const CreatePlacementForm = ({
     universeId,
   ]);
 
+  const handleSaveTemplate = useCallback(async () => {
+    if (
+      existingPlacement == null ||
+      rewardItems.length === 0 ||
+      !isPlacementNameValid ||
+      !isFrequencyCapValid
+    ) {
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const name = placementName.trim();
+      const frequencyCapLimit = Number(impressions);
+      const hasNameChanged = name !== existingPlacement.name;
+      const hasExcludeLikelyPayersChanged = isExcludeLikelyPayers !== initialExcludeLikelyPayers;
+      const hasFrequencyCapChanged =
+        showFrequencyCapping && frequencyCapLimit !== initialFrequencyCapLimit;
+
+      if (hasNameChanged || hasExcludeLikelyPayersChanged || hasFrequencyCapChanged) {
+        const response = await developerAdsStatsClient.updatePlacement({
+          adPlacementId: existingPlacement.id,
+          updatePlacementRequest: {
+            universeId,
+            ...(hasNameChanged && { name }),
+            ...(hasExcludeLikelyPayersChanged && { excludeLikelyPayers: isExcludeLikelyPayers }),
+            ...(hasFrequencyCapChanged && {
+              isFrequencyCapEnabled: true,
+              frequencyCapSettings: {
+                frequencyCapLimit,
+                frequencyCapWindowMinutes:
+                  existingPlacement.frequencyCapSettings?.frequencyCapWindowMinutes ??
+                  FREQUENCY_CAP_WINDOW_MINUTES,
+              },
+            }),
+          },
+        });
+        if (!response.isUpdated) {
+          throw new Error('UpdatePlacement did not update the placement');
+        }
+      }
+
+      await savePlacementRewardEdits({
+        placementId: existingPlacement.id,
+        universeId,
+        originalRewards,
+        rewardItems,
+      });
+
+      // Opened from Studio: hand the creator back to it, as after creating.
+      if (studioReferrer) {
+        setCreatedTemplatePlacement({ id: existingPlacement.id, name, rewardItems });
+        return;
+      }
+      showSnackbarMessage(
+        'success',
+        translate(
+          translationKey('PlacementUpdatedSuccess', TranslationNamespace.ImmersiveAdsAnalytics),
+        ),
+      );
+      void router.replace(
+        `${creatorHub.dashboard.getMonetizationImmersiveAdsUrl(universeId)}?tab=PlacementSettings`,
+      );
+    } catch {
+      showSnackbarMessage(
+        'error',
+        translate(
+          translationKey(
+            'Description.PlacementUpdateError',
+            TranslationNamespace.ImmersiveAdsAnalytics,
+          ),
+        ),
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  }, [
+    existingPlacement,
+    impressions,
+    initialExcludeLikelyPayers,
+    initialFrequencyCapLimit,
+    isExcludeLikelyPayers,
+    isFrequencyCapValid,
+    isPlacementNameValid,
+    originalRewards,
+    placementName,
+    rewardItems,
+    router,
+    showFrequencyCapping,
+    showSnackbarMessage,
+    studioReferrer,
+    translate,
+    universeId,
+  ]);
+
   const handleCloseFinishInStudioDialog = useCallback(() => {
     setCreatedTemplatePlacement(undefined);
     void router.replace(
@@ -292,14 +459,14 @@ const CreatePlacementForm = ({
 
     setIsCreating(true);
     try {
-      const designatedTestItem = rewardItems.find(
-        (r) => r.status === PlacementRewardStatusEnum.REWARD_STATUS_TEST,
-      );
+      const designatedTestItem = rewardItems.find((r) => isTestModeRewardStatus(r.status));
       const isCreatingTestModeReward =
         !isEditMode ||
         (designatedTestItem != null &&
-          originalRewards.find((reward) => reward.productId === designatedTestItem.productId)
-            ?.status !== PlacementRewardStatusEnum.REWARD_STATUS_TEST);
+          !isTestModeRewardStatus(
+            originalRewards.find((reward) => reward.productId === designatedTestItem.productId)
+              ?.status,
+          ));
 
       if (isEditMode) {
         const frequencyCapLimit = Number(impressions);
@@ -309,7 +476,7 @@ const CreatePlacementForm = ({
 
         if (hasPlacementSettingsChanged) {
           await developerAdsStatsClient.updatePlacement({
-            adPlacementId: pwrPlacement.id,
+            adPlacementId: existingPlacement.id,
             updatePlacementRequest: {
               excludeLikelyPayers: isExcludeLikelyPayers,
               isFrequencyCapEnabled: true,
@@ -322,60 +489,12 @@ const CreatePlacementForm = ({
           });
         }
 
-        const currentProductIds = rewardItems.map((r) => r.productId);
-        const originalProductIds = originalRewards.map((r) => r.productId);
-        const haveRewardItemsChanged =
-          currentProductIds.length !== originalProductIds.length ||
-          currentProductIds.some((id) => !originalProductIds.includes(id));
-        if (haveRewardItemsChanged) {
-          await developerAdsStatsClient.setPlacementRewards({
-            adPlacementId: pwrPlacement.id,
-            setPlacementRewardsRequest: {
-              universeId,
-              productIds: currentProductIds,
-            },
-          });
-        }
-
-        // Find the item we designated as test mode in the UI
-        if (designatedTestItem) {
-          // Only promote if it wasn't already TEST on the server
-          const originalStatus = originalRewards.find(
-            (o) => o.productId === designatedTestItem.productId,
-          )?.status;
-          if (originalStatus !== PlacementRewardStatusEnum.REWARD_STATUS_TEST) {
-            await developerAdsStatsClient.updatePlacementReward({
-              adPlacementId: pwrPlacement.id,
-              productId: designatedTestItem.productId,
-              updatePlacementRewardRequest: {
-                universeId,
-                status: PlacementRewardStatus.PLACEMENT_REWARD_STATUS_ACTIVE,
-                accessMode: RewardAccessMode.PLACEMENT_REWARD_ACCESS_MODE_TEST,
-              },
-            });
-          }
-        }
-
-        // If the original test item is still in the list but no longer designated as test, demote it
-        const originalTestItem = originalRewards.find(
-          (o) => o.status === PlacementRewardStatusEnum.REWARD_STATUS_TEST,
-        );
-        if (
-          originalTestItem &&
-          rewardItems.some((r) => r.productId === originalTestItem.productId) &&
-          designatedTestItem?.productId !== originalTestItem.productId
-        ) {
-          await developerAdsStatsClient.updatePlacementReward({
-            adPlacementId: pwrPlacement.id,
-            productId: originalTestItem.productId,
-            updatePlacementRewardRequest: {
-              universeId,
-              // Leave the TEST access mode intact so the displaced reward returns to draft rather
-              // than published; re-enabling it then goes through the test -> publish flow again.
-              status: PlacementRewardStatus.PLACEMENT_REWARD_STATUS_INACTIVE,
-            },
-          });
-        }
+        await savePlacementRewardEdits({
+          placementId: existingPlacement.id,
+          universeId,
+          originalRewards,
+          rewardItems,
+        });
       } else {
         const createResponse = await developerAdsStatsClient.createPlacement({
           createPlacementRequest: {
@@ -446,36 +565,55 @@ const CreatePlacementForm = ({
     navigateToPlacementSettings,
     originalRewards,
     placementDefaults,
-    pwrPlacement,
+    existingPlacement,
     rewardItems,
     showSnackbarMessage,
     translate,
     universeId,
   ]);
 
-  const handleCreateForType = isTemplate ? handleCreateTemplate : handleCreate;
+  const isTemplateEdit = isTemplate && isEditMode;
+  const getSubmitHandler = () => {
+    if (!isTemplate) {
+      return handleCreate;
+    }
+    return isEditMode ? handleSaveTemplate : handleCreateTemplate;
+  };
+  const handleSubmit = getSubmitHandler();
+
+  const getPageTitle = () => {
+    if (!isTemplate) {
+      return translate(
+        translationKey(
+          'Title.PlayWithRewardCreationPage',
+          TranslationNamespace.ImmersiveAdsAnalytics,
+        ),
+      );
+    }
+    return isEditMode
+      ? tPendingTranslation(
+          'Edit Studio plugin placement',
+          'Page title for editing the name, reward items and settings of an existing Studio plugin rewarded video placement',
+          translationKey(
+            'Title.EditStudioPluginPlacement',
+            TranslationNamespace.ImmersiveAdsAnalytics,
+          ),
+        )
+      : tPendingTranslation(
+          'Create an in-game placement',
+          'Page title for creating an In-game template rewarded placement',
+          translationKey(
+            'Title.InGameTemplateCreationPage',
+            TranslationNamespace.ImmersiveAdsAnalytics,
+          ),
+        );
+  };
 
   return (
     <div className='flex flex-col gap-large'>
       {/* Page title */}
       <div className='flex flex-col gap-small'>
-        <h1 className='text-heading-large margin-none'>
-          {isTemplate
-            ? tPendingTranslation(
-                'Create an in-game placement',
-                'Page title for creating an In-game template rewarded placement',
-                translationKey(
-                  'Title.InGameTemplateCreationPage',
-                  TranslationNamespace.ImmersiveAdsAnalytics,
-                ),
-              )
-            : translate(
-                translationKey(
-                  'Title.PlayWithRewardCreationPage',
-                  TranslationNamespace.ImmersiveAdsAnalytics,
-                ),
-              )}
-        </h1>
+        <h1 className='text-heading-large margin-none'>{getPageTitle()}</h1>
         <Typography variant='body1' color='secondary'>
           {translate(
             translationKey('Subtitle.CreatePlacement', TranslationNamespace.ImmersiveAdsAnalytics),
@@ -526,7 +664,7 @@ const CreatePlacementForm = ({
             <Button
               variant='Emphasis'
               size='Medium'
-              onClick={activeStep === PLACEMENT_SETUP_STEP ? handleNext : handleCreateForType}
+              onClick={activeStep === PLACEMENT_SETUP_STEP ? handleNext : handleSubmit}
               isLoading={activeStep === PROCESS_RECEIPT_STEP && isCreating}
               isDisabled={
                 activeStep === PLACEMENT_SETUP_STEP
@@ -540,7 +678,10 @@ const CreatePlacementForm = ({
                     translationKey('Label.Continue', TranslationNamespace.ImmersiveAdsAnalytics),
                   )
                 : translate(
-                    translationKey('Label.Create', TranslationNamespace.ImmersiveAdsAnalytics),
+                    translationKey(
+                      isTemplateEdit ? 'Label.Save' : 'Label.Create',
+                      TranslationNamespace.ImmersiveAdsAnalytics,
+                    ),
                   )}
             </Button>
             <Button
@@ -563,7 +704,8 @@ const CreatePlacementForm = ({
       {createdTemplatePlacement && (
         <FinishInStudioDialog
           placement={createdTemplatePlacement}
-          studioReferrer={getStudioReferrer(router.query)}
+          studioReferrer={studioReferrer}
+          isEdit={isTemplateEdit}
           onClose={handleCloseFinishInStudioDialog}
         />
       )}
@@ -571,11 +713,19 @@ const CreatePlacementForm = ({
   );
 };
 
-const CreatePlacementContent = ({ isTemplate }: { isTemplate: boolean }) => {
+const CreatePlacementContent = ({
+  isTemplate,
+  editPlacementId,
+}: {
+  isTemplate: boolean;
+  /** Set to edit this template placement instead of creating one; `null` for an invalid ID. */
+  editPlacementId?: number | null;
+}) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const { state: universeAdsSettings } = useUniverseAdsSettings();
   const { id: universeId } = useUniverseResource();
   const [pwrPlacement, setPwrPlacement] = useState<Placement | undefined>(undefined);
+  const [templatePlacement, setTemplatePlacement] = useState<Placement | undefined>(undefined);
   const [placementDefaults, setPlacementDefaults] = useState<PlacementTypeDefaults | undefined>(
     undefined,
   );
@@ -596,6 +746,9 @@ const CreatePlacementContent = ({ isTemplate }: { isTemplate: boolean }) => {
         }
         const placements = normalizePlacements(apiPlacements);
         setPwrPlacement(placements.find((p) => p.type === PlacementType.PlayWithReward));
+        setTemplatePlacement(
+          placements.find((p) => p.type === PlacementType.AdPlacement && p.id === editPlacementId),
+        );
       } catch {
         // Surface the failure instead of silently falling back to create mode and losing settings.
         if (!cancelled) {
@@ -611,7 +764,7 @@ const CreatePlacementContent = ({ isTemplate }: { isTemplate: boolean }) => {
     return () => {
       cancelled = true;
     };
-  }, [universeId]);
+  }, [editPlacementId, universeId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -646,7 +799,8 @@ const CreatePlacementContent = ({ isTemplate }: { isTemplate: boolean }) => {
     return <CircularProgress />;
   }
 
-  if (hasError) {
+  // A placement that isn't this universe's template placement can't be edited here.
+  if (hasError || (editPlacementId !== undefined && templatePlacement == null)) {
     return (
       <Alert severity='error'>
         <Typography>
@@ -664,14 +818,19 @@ const CreatePlacementContent = ({ isTemplate }: { isTemplate: boolean }) => {
   return (
     <CreatePlacementForm
       initialSettings={universeAdsSettings}
-      pwrPlacement={isTemplate ? undefined : pwrPlacement}
+      existingPlacement={isTemplate ? templatePlacement : pwrPlacement}
       placementDefaults={placementDefaults}
       isTemplate={isTemplate}
     />
   );
 };
 
-const CreatePlacementGuard = () => {
+interface CreatePlacementPageContentProps {
+  /** Edits the Studio plugin placement in the route's `placementId` instead of creating one. */
+  isTemplateEdit?: boolean;
+}
+
+const CreatePlacementGuard = ({ isTemplateEdit = false }: CreatePlacementPageContentProps) => {
   const router = useRouter();
   const { eligibilityState } = useEligibility();
   const { isFetched, showPwRSettings } = eligibilityState;
@@ -679,6 +838,7 @@ const CreatePlacementGuard = () => {
     isInGameTemplatePlacementEnabled,
   );
   const isTemplate =
+    isTemplateEdit ||
     router.query[CREATE_PLACEMENT_TYPE_QUERY_PARAM] === IN_GAME_TEMPLATE_QUERY_VALUE;
 
   if (!router.isReady || !isFetched || (isTemplate && !isTemplateFlagReady)) {
@@ -689,16 +849,24 @@ const CreatePlacementGuard = () => {
     return <PageNotFound />;
   }
 
-  return <CreatePlacementContent key={String(isTemplate)} isTemplate={isTemplate} />;
+  const editPlacementId = isTemplateEdit ? getEditPlacementId(router.query) : undefined;
+
+  return (
+    <CreatePlacementContent
+      key={`${String(isTemplate)}-${String(editPlacementId)}`}
+      isTemplate={isTemplate}
+      editPlacementId={editPlacementId}
+    />
+  );
 };
 
-const CreatePlacementPageContent = () => {
+const CreatePlacementPageContent = ({ isTemplateEdit }: CreatePlacementPageContentProps) => {
   const { id: universeId } = useUniverseResource();
 
   return (
     <EligibilityProvider universeId={universeId}>
       <UniverseAdsSettingsProvider universeId={universeId}>
-        <CreatePlacementGuard />
+        <CreatePlacementGuard isTemplateEdit={isTemplateEdit} />
       </UniverseAdsSettingsProvider>
     </EligibilityProvider>
   );

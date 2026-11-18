@@ -45,7 +45,7 @@ const ActiveAlertCurrentValueCell: FC<{ alert: AnalyticsAlertDetail }> = ({ aler
     return <span>{LOADING_PLACEHOLDER}</span>;
   }
 
-  return <>{translate(translationKey('Label.NoData', TranslationNamespace.Analytics))}</>;
+  return <span>{translate(translationKey('Label.NoData', TranslationNamespace.Analytics))}</span>;
 };
 
 export default React.memo(ActiveAlertCurrentValueCell);

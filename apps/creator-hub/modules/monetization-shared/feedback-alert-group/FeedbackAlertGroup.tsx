@@ -1,7 +1,10 @@
-import { memo, useId } from 'react';
+import { memo, useId, useRef } from 'react';
 import NextLink from 'next/link';
 import { Alert, Button, Link, type TAlertSeverity, type TButtonProps } from '@rbx/foundation-ui';
 import { useTranslation, type UseTranslationResult } from '@rbx/intl';
+import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpressionObserver';
+
+const noop = () => {};
 
 type ItemTitleProps =
   | { titleKey: string; title?: never }
@@ -15,7 +18,15 @@ type ItemActionProps =
   | { action?: React.ReactNode; actionProps?: never; onDismiss?: () => void }
   | { actionProps?: TButtonProps; action?: never; onDismiss?: () => void };
 
-export type FeedbackAlertGroupItem = ItemTitleProps & ItemDescriptionProps & ItemActionProps;
+type ItemImpressionProps = {
+  /** Called once per mount after the item has been sustainably visible. */
+  onImpression?: () => void;
+};
+
+export type FeedbackAlertGroupItem = ItemTitleProps &
+  ItemDescriptionProps &
+  ItemActionProps &
+  ItemImpressionProps;
 
 export type FeedbackAlertGroupProps = {
   /** Title of the alert group when multiple items are present. */
@@ -93,6 +104,9 @@ function FeedbackAlertGroupItemAlert({
   const { translate } = useTranslation();
   const { titleNode, descriptionNode, actionNode } = getAlertItemNodes(item, translate);
 
+  const alertRef = useRef<HTMLDivElement>(null);
+  useImpressionObserver(alertRef, item.onImpression ?? noop);
+
   const dismissProps =
     item.onDismiss === undefined
       ? ({ hasCloseAffordance: false } as const)
@@ -104,6 +118,7 @@ function FeedbackAlertGroupItemAlert({
 
   return (
     <Alert
+      ref={alertRef}
       variant='Feedback'
       severity={severity}
       className={

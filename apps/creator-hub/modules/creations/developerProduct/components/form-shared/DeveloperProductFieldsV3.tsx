@@ -104,13 +104,13 @@ type PriceTextInputProps = {
   control: Control<ConfigureDeveloperProductFormV2Values>;
   disabled?: boolean;
   className?: string;
-  error?: string;
+  helperText?: string;
 };
 
 const ROBUX_ICON = <Icon name='icon-regular-robux' size='Small' />;
 
 export const PriceTextInput = memo(
-  ({ id, error, control, universeId, disabled, className, register }: PriceTextInputProps) => {
+  ({ id, helperText, control, universeId, disabled, className, register }: PriceTextInputProps) => {
     const { translate } = useTranslation();
 
     const { errors } = useFormState({ control, name: 'price' });
@@ -121,8 +121,7 @@ export const PriceTextInput = memo(
 
     const isForSale = useWatch({ control, name: 'isForSale' });
 
-    const errorText =
-      error ?? (errors.price?.message ? translate(errors.price.message) : undefined);
+    const errorText = errors.price?.message ? translate(errors.price.message) : undefined;
 
     const field = register('price', configureDeveloperProductSchema.price);
 
@@ -145,6 +144,7 @@ export const PriceTextInput = memo(
           ) : null
         }
         error={errorText}
+        helperText={helperText}
       />
     );
   },

@@ -42,7 +42,7 @@ const ManagePageHeaderStack: FC<ManagePageHeaderStackProps> = ({
           className='text-heading-large content-emphasis margin-none text-truncate-end'
         />
         <p className='text-body-medium content-default margin-none'>
-          {t.pageSubtitle}{' '}
+          <span>{t.pageSubtitle}</span>{' '}
           <Link href={learnMoreHref} target='_blank' rel='noreferrer' size='Medium'>
             {t.learnMoreLabel}
           </Link>

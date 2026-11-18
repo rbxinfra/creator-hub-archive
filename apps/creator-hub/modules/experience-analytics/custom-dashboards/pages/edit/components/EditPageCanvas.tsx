@@ -524,7 +524,7 @@ const SummaryAddTrailer: FC<SummaryAddTrailerProps> = ({
       {addPlaceholderAllowed ? (
         <SummaryCardAddPlaceholder label={addPlaceholderLabel} onClick={onAddPlaceholder} />
       ) : null}
-      {Array.from({ length: skeletonCount }, (_, idx) => (
+      {Array.from({ length: skeletonCount }, (_, index) => index).map((idx) => (
         <SummaryCardSkeleton key={`summary-skeleton-${idx}`} />
       ))}
     </>
@@ -617,7 +617,7 @@ const ChartAddPlaceholderCard: FC<ChartAddPlaceholderCardProps> = ({
             {addChartHeadline}
           </span>
           <span id={descriptionId} className='text-body-medium content-muted'>
-            {addChartDescription}{' '}
+            <span>{addChartDescription}</span>{' '}
             <Link
               href={CUSTOM_DASHBOARDS_LEARN_MORE_HREF}
               target='_blank'
@@ -1184,7 +1184,7 @@ const ChartDragPreviewOverlay: FC<{
                 <div key={tile.tileId} className={styles.chartPreviewSpacer} />
               ),
             )}
-            {Array.from({ length: placeholders }, (_, placeholderIndex) => (
+            {Array.from({ length: placeholders }, (_, index) => index).map((placeholderIndex) => (
               <div
                 key={`chart-drag-preview-spacer-${placeholderIndex}`}
                 className={styles.chartPreviewSpacer}

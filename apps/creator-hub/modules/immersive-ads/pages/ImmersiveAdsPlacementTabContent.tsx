@@ -46,6 +46,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import developerAdsStatsClient from '@modules/clients/developerAdsStats';
 import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { creatorHub } from '@modules/miscellaneous/urls';
 import ExperienceDetailsPageDocsLink from '../components/ExperienceDetailsPageDocsLink';
 import PlacementModal from '../components/PlacementModal';
 import { DisablePlayWithRewardPlacementDialog } from '../components/PlayWithRewardConfirmationDialog';
@@ -375,6 +376,15 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     );
     setIsCreateMenuOpen(false);
   }, [createPlacementUrl, router]);
+
+  const handleEditTemplatePlacement = useCallback(
+    (placementId: number) => {
+      void router.push(
+        creatorHub.dashboard.getMonetizationImmersiveAdsEditPlacementUrl(universeId, placementId),
+      );
+    },
+    [router, universeId],
+  );
 
   const handleCreateInGameCustom = useCallback(() => {
     handleCreateClick();
@@ -709,7 +719,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     key: placement.id,
     name: (
       <div className={placementNameContainer}>
-        {placement.name}
+        <span>{placement.name}</span>
         {placement.defaultPlacement && (
           <Tooltip placement='right' title={translate('Tooltip.DefaultPlacement')}>
             <LockIcon color='disabled' className={lockIcon} />
@@ -781,31 +791,23 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
       </span>
     ),
     lastUpdate: formatLastUpdate(placement.updatedTimestampMs),
-    actions: (
-      <div className='flex width-full items-center justify-end gap-xsmall'>
-        <FoundationButton
-          variant='Standard'
-          size='Medium'
-          onClick={() => handleOpenRewardItemsDrawer(placement.id)}>
-          {translateKey(
-            translationKey('Action.Manage', TranslationNamespace.ImmersiveAdsAnalytics),
-          )}
-        </FoundationButton>
-        {/* Template rows have no row menu yet. This hidden copy of the menu button keeps
-            Manage lined up with the Play with Reward row, whose menu button takes up space
-            even while it's hidden until hover. */}
-        <span aria-hidden className='invisible'>
-          <FoundationIconButton
-            as='button'
-            variant='Utility'
-            size='Medium'
-            icon='icon-regular-three-dots-vertical'
-            ariaLabel=''
-            tabIndex={-1}
-          />
-        </span>
-      </div>
-    ),
+    actions: isInGameTemplateOn ? (
+      <RewardTableRowMenu
+        ariaLabel={translateKey(
+          translationKey('Label.PlacementActions', TranslationNamespace.ImmersiveAdsAnalytics),
+        )}
+        className='invisible group-hover:visible group-focus-within:visible'
+        items={[
+          {
+            key: 'edit',
+            label: translateKey(
+              translationKey('Action.EditPlacement', TranslationNamespace.ImmersiveAdsAnalytics),
+            ),
+            onSelect: () => handleEditTemplatePlacement(placement.id),
+          },
+        ]}
+      />
+    ) : undefined,
   }));
 
   const rewardItemsDrawerPlacement =
@@ -947,7 +949,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
                   <TableRow key={placement.id} className={tableRow} hover>
                     <TableCell className={placementNameTableCell}>
                       <div className={placementNameContainer}>
-                        {placement.name}
+                        <span>{placement.name}</span>
                         {placement.defaultPlacement && (
                           <Tooltip placement='right' title={translate('Tooltip.DefaultPlacement')}>
                             <LockIcon color='disabled' className={lockIcon} />
@@ -957,7 +959,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
                     </TableCell>
                     <TableCell className={placementIdTableCell}>
                       <div className={placementIdContainer}>
-                        {placement.id}
+                        <span>{placement.id}</span>
                         {!placement.defaultPlacement && (
                           <IconButton
                             aria-label='Edit placement'

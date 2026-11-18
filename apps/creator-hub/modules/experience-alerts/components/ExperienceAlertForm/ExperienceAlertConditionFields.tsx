@@ -217,7 +217,7 @@ const ExperienceAlertConditionFields: FC<ExperienceAlertConditionFieldsProps> = 
   return (
     <div className='flex flex-col gap-medium'>
       <span className='text-label-medium content-emphasis'>
-        {translate(translationKey('Label.Condition', TranslationNamespace.ExperienceAlerts))} *
+        {`${translate(translationKey('Label.Condition', TranslationNamespace.ExperienceAlerts))} *`}
       </span>
       <div className={`grid gap-medium ${gridColumnsClass} medium:items-start`}>
         <Controller

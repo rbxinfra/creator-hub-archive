@@ -1,6 +1,6 @@
 'use memo';
 
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 import { useMemo } from 'react';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { AnalyticsAlertDetail } from '@modules/experience-alerts/constants/types';
@@ -22,7 +22,7 @@ const OverviewAlertCurrentValueText: FC<{ alert: AnalyticsAlertDetail }> = ({ al
   const { translate } = translationDependencies;
   const { data, isDataLoading, isResponseFailed } = useAnalyticsAlertCurrentValueQuery(alert);
 
-  const inlineValue: ReactNode = useMemo(() => {
+  const inlineValue: string = useMemo(() => {
     if (isDataLoading) {
       return LOADING_PLACEHOLDER;
     }
@@ -46,7 +46,7 @@ const OverviewAlertCurrentValueText: FC<{ alert: AnalyticsAlertDetail }> = ({ al
     translationDependencies,
   ]);
 
-  return <>{inlineValue}</>;
+  return <span>{inlineValue}</span>;
 };
 
 export default OverviewAlertCurrentValueText;

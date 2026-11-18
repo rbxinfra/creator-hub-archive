@@ -40,7 +40,7 @@ const DashboardsTable: FC<DashboardsTableProps> = ({ mode }) => {
         <DashboardsTableHeader />
         <TableBody className={styles.tableBody}>
           {mode.kind === 'loading' &&
-            Array.from({ length: mode.skeletonRowCount }, (_, idx) => (
+            Array.from({ length: mode.skeletonRowCount }, (_, index) => index).map((idx) => (
               <DashboardsTableSkeletonRow key={`dashboards-skeleton-${idx}`} />
             ))}
           {mode.kind === 'populated' &&

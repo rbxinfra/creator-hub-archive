@@ -29,12 +29,15 @@ interface FinishInStudioDialogProps {
   placement: CreatedTemplatePlacement;
   /** Set when Studio linked out to Creator Hub, so Open in Studio returns to that instance. */
   studioReferrer?: StudioReferrer;
+  /** The placement was edited rather than created. */
+  isEdit?: boolean;
   onClose: () => void;
 }
 
 const FinishInStudioDialog = ({
   placement,
   studioReferrer,
+  isEdit = false,
   onClose,
 }: FinishInStudioDialogProps) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -84,11 +87,17 @@ const FinishInStudioDialog = ({
                   )}
                 </DialogTitle>
                 <span className='text-body-medium content-muted'>
-                  {tPendingTranslation(
-                    'Your placement ID has been created. Complete the setup in Studio by choosing ad placement templates and testing the reward items.',
-                    'Body of the dialog shown after creating an In-game template placement',
-                    translationKey('Description.FinishInStudio', namespace),
-                  )}
+                  {isEdit
+                    ? tPendingTranslation(
+                        'Your placement has been updated. Return to Studio to finish setting up its ad placement templates and test the reward items.',
+                        'Body of the dialog shown after editing a Studio plugin placement that was opened from Roblox Studio',
+                        translationKey('Description.FinishInStudioAfterEdit', namespace),
+                      )
+                    : tPendingTranslation(
+                        'Your placement ID has been created. Complete the setup in Studio by choosing ad placement templates and testing the reward items.',
+                        'Body of the dialog shown after creating an In-game template placement',
+                        translationKey('Description.FinishInStudio', namespace),
+                      )}
                 </span>
               </div>
               <TextInput
@@ -140,6 +149,7 @@ const FinishInStudioDialog = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- the launcher's dialog is an element or null, never text */}
       {dialog}
     </>
   );

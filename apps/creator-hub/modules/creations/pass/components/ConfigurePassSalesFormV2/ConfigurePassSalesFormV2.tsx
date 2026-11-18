@@ -7,9 +7,10 @@ import { withManagedPricingSubmitGuard } from '@modules/managed-pricing/dialogs/
 import type { ManagedPricingOnboardingStatus } from '@modules/managed-pricing/types';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
+import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import { useUpdateGamePass } from '@modules/passes/queries/useUpdateGamePass';
-import DisallowPriceChangeInExperimentBanner from '@modules/price-optimization/components/DisallowPriceChangeInExperimentBanner';
+import { usePriceOptimizationAlerts } from '@modules/price-optimization/hooks/usePriceOptimizationAlerts';
 import { withSalesLimitReachedDialog } from '../../dialogs/SalesLimitReachedDialog';
 import { ArchivedGamePassReadOnlyBanner } from '../form-shared/ArchivedGamePassReadOnlyBanner';
 import { GamePassArchiveButton } from '../form-shared/GamePassArchiveButton';
@@ -49,6 +50,10 @@ const ConfigureSalesForm = ({
   isConfigureTrialsAvailable,
 }: Props) => {
   const { translate } = useTranslation();
+  const { warnings: priceOptimizationWarnings } = usePriceOptimizationAlerts({
+    universeId,
+    isInActivePriceOptimizationExperiment,
+  });
 
   const {
     register,
@@ -209,7 +214,7 @@ const ConfigureSalesForm = ({
       onSubmit={handleSubmit(initiateSaveChanges)}>
       {isArchived && <ArchivedGamePassReadOnlyBanner />}
 
-      <DisallowPriceChangeInExperimentBanner enabled={isInActivePriceOptimizationExperiment} />
+      <FeedbackAlertGroup severity='Warning' items={priceOptimizationWarnings} />
 
       <div className='flex flex-col gap-large max-width-[678px]'>
         <div className='flex justify-between items-center'>
@@ -243,7 +248,7 @@ const ConfigureSalesForm = ({
         <PriceTextInput
           id='price'
           control={control}
-          error={
+          helperText={
             isInActivePriceOptimizationExperiment
               ? translate('Message.DisallowPriceChangeInExperimentHelper')
               : undefined

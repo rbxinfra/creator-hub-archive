@@ -14,10 +14,11 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { logProductArchiveClick } from '@modules/monetization-shared/archive-dialog/logging';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
+import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
 import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { Link } from '@modules/monetization-shared/link';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
-import DisallowPriceChangeInExperimentBanner from '@modules/price-optimization/components/DisallowPriceChangeInExperimentBanner';
+import { usePriceOptimizationAlerts } from '@modules/price-optimization/hooks/usePriceOptimizationAlerts';
 import type { ConfigureDeveloperProductFormV2Values, DeveloperProduct } from '../../types';
 import { canToggleArchived } from '../../utils/developerProductUtils';
 import {
@@ -51,6 +52,10 @@ function ConfigureDeveloperProductFormV3({
 }: Props) {
   const { push } = useRouter();
   const { translate, translateWithNamespace } = useTranslation();
+  const { warnings: priceOptimizationWarnings } = usePriceOptimizationAlerts({
+    universeId,
+    isInActivePriceOptimizationExperiment: developerProduct.isInActivePriceOptimizationExperiment,
+  });
 
   const {
     register,
@@ -228,9 +233,7 @@ function ConfigureDeveloperProductFormV3({
           </Alert>
         )}
 
-        <DisallowPriceChangeInExperimentBanner
-          enabled={developerProduct.isInActivePriceOptimizationExperiment}
-        />
+        <FeedbackAlertGroup severity='Warning' items={priceOptimizationWarnings} />
       </div>
 
       <ProductImageUploader
@@ -292,7 +295,7 @@ function ConfigureDeveloperProductFormV3({
             register={register}
             universeId={universeId}
             disabled={!isPricingConfigChangeAllowed || !currentIsForSale}
-            error={
+            helperText={
               developerProduct.isInActivePriceOptimizationExperiment
                 ? translate('Message.DisallowPriceChangeInExperimentHelper')
                 : undefined

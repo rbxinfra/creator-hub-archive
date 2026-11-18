@@ -1,6 +1,6 @@
 'use memo';
 
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
@@ -46,7 +46,7 @@ const ExperienceOverviewPageContent: FC<ExperienceOverviewPageContentProps> = ({
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   const { gameDetails } = useCurrentGame();
 
-  const insightsContent = useMemo(() => {
+  const insightsContent: ReactElement | null = useMemo(() => {
     switch (variant) {
       case OverviewVariant.HeaderOnly:
         return null;
@@ -80,7 +80,6 @@ const ExperienceOverviewPageContent: FC<ExperienceOverviewPageContentProps> = ({
       heroElement={heroElement}>
       {gameDetails?.id && <UniverseCreatorAcknowledgmentBanners universeId={gameDetails.id} />}
       <OverviewPageBanners />
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- insightsContent is null or an element, never text */}
       {insightsContent}
     </NonConfigurationBasedSpecialExperienceAnalyticsPageLayout>
   );

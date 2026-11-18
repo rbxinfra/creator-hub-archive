@@ -31,7 +31,7 @@ const OverviewAlertRow: FC<OverviewAlertRowProps> = ({ icon, text, action, timeA
     <li className='flex items-start text-body-medium content-emphasis' data-testid={testId}>
       <span className='shrink-0 [margin-top:2px] padding-right-small'>{icon}</span>
       <div className='[flex:1] min-width-0 [overflow-wrap:break-word] padding-right-medium'>
-        {text}
+        <span>{text}</span>
         {action ? (
           <>
             {' '}

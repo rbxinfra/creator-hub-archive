@@ -1,4 +1,12 @@
-import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type FC,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFlag } from '@rbx/flags';
 import { Button } from '@rbx/foundation-ui';
@@ -885,7 +893,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
     (!isNewDashboard &&
       (documentQuery.isPending || (documentQuery.isFetching && documentQuery.data === undefined)));
 
-  const renderBody = (): ReactNode => {
+  const renderBody = (): ReactElement | null => {
     if (isDocumentLoading) {
       return (
         <output

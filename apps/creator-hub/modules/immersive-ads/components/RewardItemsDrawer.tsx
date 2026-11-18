@@ -25,7 +25,11 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useUpdatePlacementReward } from '../hooks/useUpdatePlacementReward';
-import { PlacementRewardStatusEnum, type PlacementReward } from '../types/placementTypes';
+import {
+  isTestModeRewardStatus,
+  PlacementRewardStatusEnum,
+  type PlacementReward,
+} from '../types/placementTypes';
 import { PlacementRewardStatus, RewardAccessMode } from '../types/rewardTypes';
 import StatusBadge from './StatusBadge';
 
@@ -44,11 +48,6 @@ interface RewardItemsDrawerProps {
 const isToggleable = (status: PlacementRewardStatusEnum): boolean =>
   status === PlacementRewardStatusEnum.REWARD_STATUS_ACTIVE ||
   status === PlacementRewardStatusEnum.REWARD_STATUS_INACTIVE;
-
-// A reward in test access mode, including one flagged for an unapproved image.
-const isTestModeStatus = (status: PlacementRewardStatusEnum): boolean =>
-  status === PlacementRewardStatusEnum.REWARD_STATUS_TEST ||
-  status === PlacementRewardStatusEnum.REWARD_STATUS_TEST_INVALID_IMAGE;
 
 function RewardItemsDrawer({
   open,
@@ -131,7 +130,7 @@ function RewardItemsDrawer({
     async (reward: PlacementReward) => {
       try {
         const otherTestRewards = rewards.filter(
-          (r) => r.productId !== reward.productId && isTestModeStatus(r.status),
+          (r) => r.productId !== reward.productId && isTestModeRewardStatus(r.status),
         );
         for (const r of otherTestRewards) {
           await updateReward({
@@ -276,7 +275,9 @@ function RewardItemsDrawer({
 
   const renderRowActions = (reward: PlacementReward) => (
     <div className='flex width-full items-center justify-end gap-xsmall'>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- returns an element or null, never text */}
       {renderPrimaryAction(reward)}
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- returns an element or null, never text */}
       {renderOverflowMenu(reward)}
     </div>
   );
@@ -290,7 +291,7 @@ function RewardItemsDrawer({
         <SheetTitle className='!padding-bottom-none'>{title}</SheetTitle>
         <SheetBody>
           <p className='text-body-medium content-default margin-bottom-medium'>
-            {translate('Description.RewardItemsDrawer')}{' '}
+            <span>{translate('Description.RewardItemsDrawer')} </span>
             <Link href='https://create.roblox.com/docs' size='Medium' color='Emphasis'>
               {translate('Label.LearnMore')}
             </Link>
@@ -330,7 +331,7 @@ function RewardItemsDrawer({
                     placement='Start'
                     isChecked={
                       reward.status === PlacementRewardStatusEnum.REWARD_STATUS_ACTIVE ||
-                      isTestModeStatus(reward.status)
+                      isTestModeRewardStatus(reward.status)
                     }
                     onCheckedChange={(checked) => handleToggleEnable(reward, checked)}
                     isDisabled={isLoading || !isToggleable(reward.status)}

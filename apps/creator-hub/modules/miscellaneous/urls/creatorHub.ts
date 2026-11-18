@@ -199,6 +199,8 @@ export const dashboard = {
     `/dashboard/creations/experiences/${universeId}/monetization/immersive-ads`,
   getMonetizationImmersiveAdsCreatePlacementUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/monetization/immersive-ads/create-placement`,
+  getMonetizationImmersiveAdsEditPlacementUrl: (universeId: number, placementId: number) =>
+    `/dashboard/creations/experiences/${universeId}/monetization/immersive-ads/placements/${placementId}/edit`,
   getMonetizationCreatorRewardsUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/monetization/creator-rewards`,
   getMonetizationBountyPayoutsUrl: (universeId: number) =>

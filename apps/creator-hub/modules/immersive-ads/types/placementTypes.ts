@@ -43,6 +43,22 @@ export const getStudioReferrer = (query: ParsedUrlQuery): StudioReferrer | undef
   return { placeId: Number(placeId), referrerId };
 };
 
+/** The edit placement route's dynamic segment, linked to from Creator Hub and Studio. */
+export const EDIT_PLACEMENT_ID_QUERY_PARAM = 'placementId';
+
+const PLACEMENT_ID_PATTERN = /^[1-9]\d*$/;
+
+/** `undefined` when the link has no placement ID, `null` when it has one that isn't valid. */
+export const getEditPlacementId = (query: ParsedUrlQuery): number | null | undefined => {
+  const placementId = query[EDIT_PLACEMENT_ID_QUERY_PARAM];
+  if (placementId === undefined) {
+    return undefined;
+  }
+  return typeof placementId === 'string' && PLACEMENT_ID_PATTERN.test(placementId)
+    ? Number(placementId)
+    : null;
+};
+
 export const MAX_PLACEMENT_NAME_LENGTH = 40;
 export const placementNameSpecialCharacters = ['&', '<', '>', '"', "'"];
 const placementNameSpecialCharactersRegex = new RegExp(
@@ -57,6 +73,11 @@ export interface PlacementReward {
   imageAssetId?: number;
   status: PlacementRewardStatusEnum;
 }
+
+/** A reward in test access mode, including one flagged for an unapproved image. */
+export const isTestModeRewardStatus = (status?: PlacementRewardStatusEnum): boolean =>
+  status === PlacementRewardStatusEnum.REWARD_STATUS_TEST ||
+  status === PlacementRewardStatusEnum.REWARD_STATUS_TEST_INVALID_IMAGE;
 
 export interface PlacementFrequencyCapSettings {
   frequencyCapLimit?: number;

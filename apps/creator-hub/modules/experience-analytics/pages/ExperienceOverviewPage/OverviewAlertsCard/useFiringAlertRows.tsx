@@ -113,9 +113,9 @@ const useFiringAlertRows = (maxItems: number): FiringAlertRowsResult => {
         icon: renderSeverityIcon(alert.severity),
         text: (
           <>
-            {textBefore}
+            <span>{textBefore}</span>
             <OverviewAlertCurrentValueText alert={alert} />
-            {textAfter}
+            <span>{textAfter}</span>
           </>
         ),
         action: {
