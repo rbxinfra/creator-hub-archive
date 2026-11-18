@@ -118,6 +118,7 @@ export enum AnnotationKey {
   ErrorReportClean20260810 = 'ErrorReportClean20260810',
   OOMBotTrafficExcluded20260824 = 'OOMBotTrafficExcluded20260824',
   DiscoveryTelemetryMigration20261012 = 'DiscoveryTelemetryMigration20261012',
+  WebPlatformAdded20261118 = 'WebPlatformAdded20261118',
 }
 
 export const annotationConfig: Record<
@@ -203,6 +204,14 @@ export const annotationConfig: Record<
     links: [
       'https://devforum.roblox.com/t/improved-discovery-measurement-in-creator-analytics/4930122',
     ],
+  },
+  [AnnotationKey.WebPlatformAdded20261118]: {
+    // "Web is now reported as a separate platform."
+    translationKey: translationKey(
+      'Label.Annotation.MetricChange.WebPlatformAdded',
+      TranslationNamespace.Analytics,
+    ),
+    links: [],
   },
 };
 
