@@ -13,7 +13,6 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { newTransactionsFlag } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import IdentityRfiBanner from '@modules/creator-wallets/components/IdentityRfiBanner';
 import {
   FinanceOverviewRoute,
   RobloxWalletRoute,
@@ -22,7 +21,6 @@ import { isWalletSetupTaxSubmitted } from '@modules/creator-wallets/consts/walle
 import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import {
   getOnboardingStatus,
-  isKycSubmitted,
   isWalletAccountOpen,
 } from '@modules/creator-wallets/types/creatorWalletsApi';
 import { canViewWalletOverview } from '@modules/creator-wallets/utils/onboardingLanding';
@@ -77,7 +75,6 @@ const FinanceOverviewPage: FunctionComponent = () => {
   }, [shouldRedirect, router]);
 
   const isSelfOpenWallet = !walletTarget && isWalletAccountOpen(onboardingStatus);
-  const isSelfKycSubmitted = !walletTarget && isKycSubmitted(onboardingStatus);
   const setupStatus = useWalletSetupStatus({ enabled: isSelfOpenWallet });
   const setupFlow = useWalletSetupFlow(setupStatus);
   const isSetupFinished = setupStatus.isSecurityOn && setupStatus.isTaxSubmitted;
@@ -162,7 +159,6 @@ const FinanceOverviewPage: FunctionComponent = () => {
 
   return (
     <>
-      {isSelfKycSubmitted ? <IdentityRfiBanner className='margin-bottom-large' /> : null}
       {view}
       {isSelfOpenWallet ? (
         <WalletSetupDialogs

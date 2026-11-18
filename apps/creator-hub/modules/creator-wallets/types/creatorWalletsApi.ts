@@ -66,13 +66,6 @@ export function isWalletAccountOpen(status: OnboardingStatus | null): boolean {
   return status === 'accountCreated' || status === 'verified';
 }
 
-/** Statuses of an application whose KYC has been submitted and not rejected. */
-export function isKycSubmitted(status: OnboardingStatus | null): boolean {
-  return (
-    status === 'underReview' || status === 'requestedForInformation' || isWalletAccountOpen(status)
-  );
-}
-
 export function getOnboardingStatus(state: CreatorWalletOnboardingState): OnboardingStatus | null {
   if (state.notStarted !== undefined) {
     return 'notStarted';

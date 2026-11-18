@@ -13,6 +13,7 @@ import {
   useOnboardingState,
   useSanctionsScreening,
 } from '../hooks/useCreatorWalletsApi';
+import { useIdentityRfiAnnouncement } from '../hooks/useIdentityRfiAnnouncement';
 import {
   useOnboardingAttemptTelemetry,
   useOnboardingTelemetry,
@@ -157,9 +158,8 @@ const WalletOnboardingExperience = () => {
   const hasApplicationInProgress = draft !== undefined || status === 'accountOnboardingInitiated';
   const eligible = onboardingState.data?.eligibility?.eligible;
   const isIneligible = onboardingState.data?.eligibility?.ineligible !== undefined;
-  const sanctionsScreening = useSanctionsScreening({
-    enabled: canRequestIdentityInformation(status),
-  });
+  const canHaveIdentityRfi = canRequestIdentityInformation(status);
+  const sanctionsScreening = useSanctionsScreening({ enabled: canHaveIdentityRfi });
   const hasIdentityRfi = isIdentityRfiActionRequired(sanctionsScreening.data?.sanctionsScreening);
   // A failed fetch must not fall through to a stale or default call to action.
   const action = onboardingState.isError
@@ -169,13 +169,67 @@ const WalletOnboardingExperience = () => {
   // an announcement stays up for the visit once shown, so only state fetched since mount decides it.
   // Restoring counts as a fetch but keeps the stored update time, so compare that to the mount time.
   const [mountedAt] = useState(Date.now);
+  const isStateFresh =
+    !group && !onboardingState.isError && onboardingState.dataUpdatedAt >= mountedAt;
+  // A screening cached before the current status, such as one from the identity step, can predate
+  // the request, so only one fetched since the status last changed decides it. A failed refetch
+  // keeps the data it already fetched.
+  const [screeningBasis, setScreeningBasis] = useState({ status, since: 0 });
+  if (screeningBasis.status !== status) {
+    setScreeningBasis({ status, since: onboardingState.dataUpdatedAt });
+  }
+  const isScreeningFresh =
+    sanctionsScreening.data !== undefined &&
+    sanctionsScreening.dataUpdatedAt >= Math.max(mountedAt, screeningBasis.since);
+  const refetchedForStatusRef = useRef<number | null>(null);
+  const { isFetching: isScreeningFetching, refetch: refetchScreening } = sanctionsScreening;
+  useEffect(() => {
+    if (
+      canHaveIdentityRfi &&
+      sanctionsScreening.data !== undefined &&
+      !isScreeningFresh &&
+      !isScreeningFetching &&
+      refetchedForStatusRef.current !== screeningBasis.since
+    ) {
+      refetchedForStatusRef.current = screeningBasis.since;
+      refetchScreening().catch(() => undefined);
+    }
+  }, [
+    canHaveIdentityRfi,
+    isScreeningFetching,
+    isScreeningFresh,
+    refetchScreening,
+    sanctionsScreening.data,
+    screeningBasis.since,
+  ]);
+  const isScreeningLoading =
+    canHaveIdentityRfi &&
+    !isScreeningFresh &&
+    (sanctionsScreening.isPending || sanctionsScreening.isFetching);
+  // `null` while the request is unknown: the state or screening is still loading or failed to load.
+  const identityRfiState = !isStateFresh
+    ? null
+    : !canHaveIdentityRfi
+      ? false
+      : isScreeningFresh
+        ? hasIdentityRfi
+        : null;
+  const isIdentityRfiAnnounced = useIdentityRfiAnnouncement(identityRfiState);
+  // An open legal name request comes before any other status, so the status waits until one is ruled out.
   const announcement = useWalletStatusAnnouncement(
-    group || onboardingState.isError || onboardingState.dataUpdatedAt < mountedAt
-      ? null
-      : getAnnouncedOutcome(status),
+    identityRfiState === false ? getAnnouncedOutcome(status) : null,
     onboardingState.data?.acknowledgedStatus,
   );
-  const outcome = view.type === 'outcome' ? getOutcome(status) : announcement;
+  const outcome = isIdentityRfiAnnounced
+    ? 'requestedForInformation'
+    : view.type === 'outcome'
+      ? getOutcome(status)
+      : announcement;
+  const shownAnnouncement = isIdentityRfiAnnounced
+    ? 'identityRfi'
+    : outcome !== null && outcome === announcement
+      ? outcome
+      : null;
   // The personal view and status can outlive a switch to a group, so a group always gets the plain title.
   useWalletPageTitle(
     group
@@ -193,7 +247,7 @@ const WalletOnboardingExperience = () => {
     action,
     eligibility: onboardingState.data?.eligibility,
     view,
-    outcome,
+    outcome: isIdentityRfiAnnounced ? 'identityRfi' : outcome,
   });
   const track = useWalletTelemetry();
   const trackAttempt = useOnboardingAttemptTelemetry();
@@ -201,10 +255,9 @@ const WalletOnboardingExperience = () => {
   const isInitialLoad = onboardingState.isPending && onboardingState.errorUpdateCount === 0;
   const isPersonalContentShown =
     !group && ready && !isInitialLoad && onboardingState.dataUpdatedAt >= mountedAt;
-  const isAnnouncementShown = outcome !== null && outcome === announcement;
   const hasLoggedIneligibleRef = useRef(false);
   const hasLoggedGroupRef = useRef(false);
-  const loggedAnnouncementRef = useRef<OnboardingOutcome | null>(null);
+  const loggedAnnouncementRef = useRef<string | null>(null);
   useEffect(() => {
     if (
       isPersonalContentShown &&
@@ -226,14 +279,13 @@ const WalletOnboardingExperience = () => {
   useEffect(() => {
     if (
       isPersonalContentShown &&
-      isAnnouncementShown &&
-      outcome !== null &&
-      outcome !== loggedAnnouncementRef.current
+      shownAnnouncement !== null &&
+      shownAnnouncement !== loggedAnnouncementRef.current
     ) {
-      loggedAnnouncementRef.current = outcome;
-      track(logWalletStatusAnnouncementViewed, { outcome });
+      loggedAnnouncementRef.current = shownAnnouncement;
+      track(logWalletStatusAnnouncementViewed, { outcome: shownAnnouncement });
     }
-  }, [isAnnouncementShown, isPersonalContentShown, outcome, track]);
+  }, [isPersonalContentShown, shownAnnouncement, track]);
   const handleLandingCtaClick = useCallback(
     () => trackAttempt(logWalletLandingCtaClick, { action }),
     [action, trackAttempt],
@@ -265,8 +317,8 @@ const WalletOnboardingExperience = () => {
         link: 'contact_support',
       });
     }
-    if (isAnnouncementShown && outcome !== null) {
-      track(logWalletStatusAnnouncementDismissed, { outcome });
+    if (shownAnnouncement !== null) {
+      track(logWalletStatusAnnouncementDismissed, { outcome: shownAnnouncement });
     }
     // "Application submitted" links back to this route, so switch to the landing page, where the
     // refreshed status shows the application in review.
@@ -274,7 +326,7 @@ const WalletOnboardingExperience = () => {
       setView(LandingView);
       refreshState();
     }
-  }, [isAnnouncementShown, outcome, refreshState, setView, track, trackAttempt, view.type]);
+  }, [outcome, refreshState, setView, shownAnnouncement, track, trackAttempt, view.type]);
   const openRfi = useCallback(() => {
     // Leaves the onboarding route for the existing RFI experience.
     router.push(RobloxWalletRfiRoute).catch(() => undefined);
@@ -356,10 +408,17 @@ const WalletOnboardingExperience = () => {
   }, [action, beginAttempt, showStep]);
 
   useEffect(() => {
-    if (!group && isWalletAccountOpen(status) && view.type === 'step' && announcement === null) {
+    if (
+      !group &&
+      isWalletAccountOpen(status) &&
+      view.type === 'step' &&
+      announcement === null &&
+      !isIdentityRfiAnnounced &&
+      !isScreeningLoading
+    ) {
       router.replace(FinanceOverviewRoute).catch(() => undefined);
     }
-  }, [announcement, group, router, status, view.type]);
+  }, [announcement, group, isScreeningLoading, isIdentityRfiAnnounced, router, status, view.type]);
 
   // Groups can't open a wallet yet, and the onboarding state below is the user's own wallet.
   if (group) {
