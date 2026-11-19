@@ -582,6 +582,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
           <OwnershipContainer
             universeId={universeId}
             experienceCreator={experienceCreator}
+            isOwnerOrGroupOwner={isOwnerOrGroupOwner}
             headingClassName='text-heading-small content-emphasis'
             handleClassName='text-body-medium content-emphasis [font-weight:200]'
           />

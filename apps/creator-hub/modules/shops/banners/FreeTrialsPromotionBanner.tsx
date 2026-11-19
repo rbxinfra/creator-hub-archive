@@ -10,8 +10,7 @@ import PromotionBanner from '@modules/monetization-shared/promotion-banner/Promo
 import { useShopFreeTrialsNewBadge } from '../hooks/useShopFreeTrialsNewBadge';
 import { useFreeTrialsPromotionBanner } from './useFreeTrialsPromotionBanner';
 
-// Temporary for now until we finalize
-const LEARN_MORE_HREF = docs.getPersonalizedShopsMonetizationUrl();
+const LEARN_MORE_HREF = `${docs.getPassesMonetizationUrl()}#enable-free-trials`;
 
 const TRIAL_PICTOGRAM_SCALE = 0.88;
 

@@ -52,7 +52,7 @@ const AvatarCreationsGridComponent: FunctionComponent<AvatarCreationsGridCompone
     [setCurrToken],
   );
 
-  const selectTokenDropdown = useMemo(() => {
+  const selectTokenDropdown: React.ReactElement = useMemo(() => {
     return (
       <div data-testid='tokenSelector'>
         <Dropdown

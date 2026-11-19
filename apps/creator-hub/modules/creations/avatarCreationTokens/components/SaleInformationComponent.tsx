@@ -137,7 +137,7 @@ const SaleInformationComponent: FC<React.PropsWithChildren<TSaleInformationCompo
               })}
             </div>
             <div className='text-body-medium content-muted'>
-              {translate('Message.ItemMinimumPrice')}{' '}
+              <span>{translate('Message.ItemMinimumPrice')}</span>{' '}
               <Link
                 href={priceFloorLink}
                 target='_blank'

@@ -24,6 +24,11 @@ import type { ChartDependencyStatus } from './types/BaseChart';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
 import type { ChartIconName } from './types/ChartIcon';
 
+// GenericSeriesChart copies options before handing them to Highcharts.
+const emptyBarSeries: SeriesBarOptions[] = [];
+const emptyBarSeriesResult = { series: emptyBarSeries, longestDataLabelLength: 0 };
+const emptyCategories: string[] = [];
+
 type BarChartProps<Category extends string, Value extends number> = {
   data: {
     series: Array<SingleBarSeries<Category, Value>>;
@@ -79,9 +84,10 @@ const BarChart = <Category extends string, Value extends number>({
     formatSeriesValueForPoint: tooltipFormatters.formatSeriesValueForPoint,
   });
   const seriesPointOptions = useBarSeriesPointOptions();
+  const categories = data.orderedCategories.length === 0 ? emptyCategories : data.orderedCategories;
   const orderedCategories = useMemo(
-    () => new Map(data.orderedCategories.map((category, index) => [category, index])),
-    [data.orderedCategories],
+    () => new Map(categories.map((category, index) => [category, index])),
+    [categories],
   );
 
   const {
@@ -89,10 +95,7 @@ const BarChart = <Category extends string, Value extends number>({
     longestDataLabelLength,
   }: { series: Array<SeriesBarOptions>; longestDataLabelLength: number } = useMemo(() => {
     if (isChartInAbnormalState) {
-      return {
-        series: [],
-        longestDataLabelLength: 0,
-      };
+      return emptyBarSeriesResult;
     }
 
     // Data labels dom is rendered outside of chart, to accommodate the space they occupy,
@@ -142,7 +145,9 @@ const BarChart = <Category extends string, Value extends number>({
   ]);
 
   const plotOptions = useBarChartPlotOptions({
-    formatDataLabel: dataLabelsFormatter,
+    // No labels are drawn while the chart has no series. Install the current formatter
+    // when the chart leaves its abnormal state rather than updating an empty chart for it.
+    formatDataLabel: isChartInAbnormalState ? undefined : dataLabelsFormatter,
     dataLabelLeadingIcon,
   });
   const chartOptions = useBarChartChartOptions({
@@ -153,7 +158,7 @@ const BarChart = <Category extends string, Value extends number>({
     longestDataLabelLength,
   });
 
-  const xAxisOptions = useBarChartXAxisOptions(data.orderedCategories);
+  const xAxisOptions = useBarChartXAxisOptions(categories);
 
   const yAxisOptions = useBarChartYAxisOptions();
 

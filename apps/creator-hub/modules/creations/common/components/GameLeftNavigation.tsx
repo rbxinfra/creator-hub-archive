@@ -45,7 +45,10 @@ import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreator
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useGetGroupInfo } from '@modules/react-query/groupMembers';
-import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
+import {
+  useOwnsAnyGroupQuery,
+  useUniversePermissions,
+} from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { useGetLatestTransfer } from '@modules/react-query/ownershipTransfer/ownershipTransferQueries';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
 import GameStatus from '../../game/components/GameStatus';
@@ -162,7 +165,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   const { dialog, isCompatible } = useStudio();
   const { gameDetails, canConfigure, isLoadingGame } = useCurrentGame();
   const { data: permissions } = useUniversePermissions(gameDetails?.id);
-  const { user } = useAuthentication();
+  const { status: authenticationStatus, user } = useAuthentication();
   const currentGroup = useCurrentGroup();
   const { permissions: groupPermissions } = useCurrentGroupPermissions();
   const {
@@ -180,9 +183,18 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   } = useAnalyticsExperiencePermissions(gameDetails?.id ?? uninitializedUniverseId);
   const shouldCheckTransferTarget =
     canConfigure === false && !analyticsUserPermissions.userCanViewAnalyticsForUniverse;
+  // Overview only shows for a transfer to a group the viewer owns, and the transfer API rejects
+  // viewers who are neither the owner nor a participant, so skip the lookup for viewers who own
+  // no group. A failed group lookup falls back to checking the transfer.
+  const signedInUserId = authenticationStatus === 'success' ? user?.id : undefined;
+  const ownsAnyGroupQuery = useOwnsAnyGroupQuery(
+    shouldCheckTransferTarget ? signedInUserId : undefined,
+  );
+  // null: the group lookup failed.
+  const mayOwnTransferTarget = ownsAnyGroupQuery.data === null || ownsAnyGroupQuery.data === true;
   const { data: latestTransfer } = useGetLatestTransfer(
     TransferResourceType.Universe,
-    shouldCheckTransferTarget ? gameDetails?.id : undefined,
+    shouldCheckTransferTarget && mayOwnTransferTarget ? gameDetails?.id : undefined,
   );
   const isPendingTransferToGroup =
     latestTransfer?.targetCreator.creatorType === TransferCreatorType.Group &&

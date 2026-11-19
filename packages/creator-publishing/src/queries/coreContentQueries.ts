@@ -97,10 +97,11 @@ export const pollAudienceReachUntilRated = async (
 ) => {
   const wasRated = previousReach?.contentMaturity.isUnrated === false;
   const previousMaturity = JSON.stringify(previousReach?.contentMaturity);
+  // A submission always yields a rating, so an unrated reach never reflects it. `previousReach`
+  // can be a locally marked reach whose submission the service hasn't rated yet.
   const reflectsSubmission = (reach: TUniverseAudienceReach) =>
-    wasRated
-      ? JSON.stringify(reach.contentMaturity) !== previousMaturity
-      : !reach.contentMaturity.isUnrated;
+    !reach.contentMaturity.isUnrated &&
+    (!wasRated || JSON.stringify(reach.contentMaturity) !== previousMaturity);
 
   let latestReach: TUniverseAudienceReach | null = null;
   for (let attempt = 0; attempt < RATED_REACH_POLL_ATTEMPTS; attempt += 1) {
@@ -123,7 +124,9 @@ export const pollAudienceReachUntilRated = async (
       queryClient.setQueryData(getUniverseAudienceReachQueryKey(universeId), reach);
       return;
     }
-    latestReach = reach;
+    if (!reach.contentMaturity.isUnrated) {
+      latestReach = reach;
+    }
   }
   // A re-rating can keep its maturity, so the service's reach is current. A first rating that is
   // still unrated keeps the submitted rating until the next refetch.

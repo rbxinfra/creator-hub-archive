@@ -208,6 +208,7 @@ export interface GroupsClient {
   getGroupRolesSetsInfo(groupId: number): Promise<RobloxGroupsApiGroupAllRolesResponse>;
   getUsersGroupRoles(
     userId: number,
+    options?: { includeLocked?: boolean },
   ): Promise<RobloxWebWebAPIModelsApiArrayResponseRobloxGroupsApiGroupMembershipDetailResponse>;
   getGroupUsersWithRoles(
     params: V2GroupsGroupIdUsersGetRequest,
@@ -308,9 +309,11 @@ const groupsClient: GroupsClient = {
       groupId,
     });
   },
-  getUsersGroupRoles(userId: number) {
+  getUsersGroupRoles(userId: number, { includeLocked }: { includeLocked?: boolean } = {}) {
     return membershipApi.v1UsersUserIdGroupsRolesGet({
       userId,
+      // Locked groups are left out unless asked for, and only for the signed-in user's own list.
+      ...(includeLocked ? { includeLocked } : {}),
     });
   },
   getGroupUsersWithRoles(params: V2GroupsGroupIdUsersGetRequest) {

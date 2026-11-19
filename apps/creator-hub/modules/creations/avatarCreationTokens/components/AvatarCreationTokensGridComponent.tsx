@@ -153,7 +153,7 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
     );
   }, [translate, translateHTML]);
 
-  const emptyState = useMemo(() => {
+  const emptyState: React.ReactElement = useMemo(() => {
     return (
       <EmptyState
         title={translate('Message.NoTokens')}
@@ -191,7 +191,7 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
     [enabledItemTypesMetadata, selectableItemTypes, translate],
   );
 
-  const categoryChips = useMemo(() => {
+  const categoryChips: React.ReactElement | null = useMemo(() => {
     if (!isTokenCategoriesEnabled) {
       return null;
     }
@@ -215,7 +215,7 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
     );
   }, [activeCategory, enabledCategories, isTokenCategoriesEnabled, onCategoryChange, translate]);
 
-  const selectItemTypeDropdown = useMemo(() => {
+  const selectItemTypeDropdown: React.ReactElement | null = useMemo(() => {
     if (isTokenCategoriesEnabled && selectableItemTypes.length <= 1) {
       return null;
     }

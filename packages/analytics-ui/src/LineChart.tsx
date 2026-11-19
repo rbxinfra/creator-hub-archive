@@ -74,6 +74,14 @@ const formatNoRange: RangePointFormatterFn<unknown, unknown> = () => ({ rangeVal
 
 const ProjectedPointMarkerLineWidth = 2;
 
+// Loading/error renders can rebuild data or formatter props without changing the empty chart.
+// Highcharts only receives copies of these options, so these shared arrays are never mutated.
+const emptyLineSeries: Array<
+  SeriesSplineOptions | SeriesAreasplinerangeOptions | SeriesXrangeOptions
+> = [];
+const emptyLineSeriesResult = { series: emptyLineSeries };
+const emptyLegendSeries: SeriesSplineOptions[] = [];
+
 // A line shows its `displayOnHover` band while it is hovered (see `LineRange.displayOnHover`).
 const linkedRangeHoverEvents: Pick<SeriesSplineOptions, 'events'> = {
   events: {
@@ -178,7 +186,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     minYAxisOverride?: number;
   } = useMemo(() => {
     if (isChartInAbnormalState) {
-      return { series: [] };
+      return emptyLineSeriesResult;
     }
 
     let minDataPoint = Infinity;
@@ -405,7 +413,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   const plotLineLegendSeries = useMemo(
     (): SeriesSplineOptions[] =>
       isChartInAbnormalState
-        ? []
+        ? emptyLegendSeries
         : (yAxisConfigs ?? [])
             .flatMap(({ plotLines }) => plotLines ?? [])
             .flatMap((plotLine, idx) =>

@@ -2,6 +2,10 @@ import { useCallback, useInsertionEffect, useRef } from 'react';
 import { isSuccessfulChartRender } from './useChartLoadTelemetry';
 import type { ChartLoadTelemetryBundle, ChartRenderStatus } from './useChartLoadTelemetry';
 
+// Request identity/version changes while pending cannot complete a render. Keep the handler
+// stable until readiness changes; the request effect still tracks every pending attempt.
+const ignorePendingChartRender = () => {};
+
 type SuccessfulChartRenderStatus = Required<
   Pick<ChartRenderStatus, 'hasNoData' | 'isClassificationReady'>
 > &
@@ -21,18 +25,18 @@ const useSuccessfulChartRenderCallback = (
     statusRef.current = status;
   }, [status]);
 
-  // Render again when an attempt changes or becomes ready, even if cached series are unchanged.
-  return useCallback(() => {
+  // Render again when a ready attempt changes, even if cached series are unchanged.
+  const onSuccessfulChartRender = useCallback(() => {
     const currentStatus = statusRef.current;
     if (
-      !isRenderReady ||
       currentStatus.requestIdentity !== requestIdentity ||
       currentStatus.requestVersion !== requestVersion
     ) {
       return;
     }
     telemetryBundle.completeChartRender(currentStatus, target);
-  }, [isRenderReady, requestIdentity, requestVersion, target, telemetryBundle]);
+  }, [requestIdentity, requestVersion, target, telemetryBundle]);
+  return isRenderReady ? onSuccessfulChartRender : ignorePendingChartRender;
 };
 
 export default useSuccessfulChartRenderCallback;

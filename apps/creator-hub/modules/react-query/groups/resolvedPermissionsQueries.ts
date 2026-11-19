@@ -18,6 +18,9 @@ export const groupPermissionsQueryKey = (groupId: number | undefined, userId: nu
 const groupOwnershipQueryKey = (groupId: number | undefined, userId: number | undefined) =>
   ['groups', groupId, userId, 'owner'] as const;
 
+const ownsAnyGroupQueryKey = (userId: number | undefined) =>
+  ['groups', 'users', userId, 'owns-any-group'] as const;
+
 const groupRolesPermissionsQueryKey = (groupId: number | undefined, userId: number | undefined) =>
   ['groups', groupId, userId, 'roles', 'resolved-permissions'] as const;
 
@@ -101,6 +104,32 @@ export function useGroupOwnershipQuery(groupId: number | undefined, userId: numb
   return useQuery({
     queryKey: groupOwnershipQueryKey(groupId, userId),
     queryFn: groupId && userId ? () => groupsClient.getGroupInfo(groupId) : skipToken,
+  });
+}
+
+/**
+ * Whether userId owns at least one group, or null when the lookup failed. Compares the group's
+ * owner rather than the role rank, since a group owner's role isn't guaranteed to be the 255 rank.
+ */
+export function useOwnsAnyGroupQuery(userId: number | undefined) {
+  return useQuery({
+    queryKey: ownsAnyGroupQueryKey(userId),
+    queryFn: userId
+      ? async (): Promise<boolean | null> => {
+          try {
+            // Include locked groups: a transfer to a group that has since been locked can still be
+            // read and declined by its owner.
+            const { data } = await groupsClient.getUsersGroupRoles(userId, { includeLocked: true });
+            return (data ?? []).some(({ group }) => group?.owner?.userId === userId);
+          } catch {
+            // Callers fall back to their old behavior when this is unknown. Caching the failure
+            // keeps a later caller (the left nav after the Overview page) from retrying it and
+            // re-sending the request that depends on it.
+            return null;
+          }
+        }
+      : skipToken,
+    staleTime: PERMISSIONS_STALE_TIME_MS,
   });
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SubmitHandler } from 'react-hook-form';
 import { useForm, FormProvider, useFormContext, Controller } from 'react-hook-form';
 import { Button, clsx, TextInput, Toggle } from '@rbx/foundation-ui';
@@ -11,6 +11,7 @@ import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-grou
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import { useUpdateGamePass } from '@modules/passes/queries/useUpdateGamePass';
 import { usePriceOptimizationAlerts } from '@modules/price-optimization/hooks/usePriceOptimizationAlerts';
+import { useFreeTrialAlerts } from '@modules/shops/free-trials/hooks/useFreeTrialAlerts';
 import { withSalesLimitReachedDialog } from '../../dialogs/SalesLimitReachedDialog';
 import { ArchivedGamePassReadOnlyBanner } from '../form-shared/ArchivedGamePassReadOnlyBanner';
 import { GamePassArchiveButton } from '../form-shared/GamePassArchiveButton';
@@ -32,6 +33,7 @@ type Props = {
   isArchiveEnabled: boolean;
   isTrialEnabled?: boolean;
   isConfigureTrialsAvailable?: boolean;
+  isGamePassSessionUnchecked?: boolean;
 };
 
 const getPassesUrl = dashboard.getMonetizationPassesUrl;
@@ -48,12 +50,23 @@ const ConfigureSalesForm = ({
   isArchived,
   isArchiveEnabled,
   isConfigureTrialsAvailable,
+  isGamePassSessionUnchecked,
 }: Props) => {
   const { translate } = useTranslation();
   const { warnings: priceOptimizationWarnings } = usePriceOptimizationAlerts({
     universeId,
     isInActivePriceOptimizationExperiment,
   });
+  const { warnings: freeTrialWarnings } = useFreeTrialAlerts({
+    universeId,
+    location: 'configurePassSales',
+    isGamePassSessionUnchecked: !!isConfigureTrialsAvailable && !!isGamePassSessionUnchecked,
+  });
+
+  const warnings = useMemo(
+    () => [...priceOptimizationWarnings, ...freeTrialWarnings],
+    [priceOptimizationWarnings, freeTrialWarnings],
+  );
 
   const {
     register,
@@ -214,7 +227,7 @@ const ConfigureSalesForm = ({
       onSubmit={handleSubmit(initiateSaveChanges)}>
       {isArchived && <ArchivedGamePassReadOnlyBanner />}
 
-      <FeedbackAlertGroup severity='Warning' items={priceOptimizationWarnings} />
+      <FeedbackAlertGroup severity='Warning' items={warnings} />
 
       <div className='flex flex-col gap-large max-width-[678px]'>
         <div className='flex justify-between items-center'>

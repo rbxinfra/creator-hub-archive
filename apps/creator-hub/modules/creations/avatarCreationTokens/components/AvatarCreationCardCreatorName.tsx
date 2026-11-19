@@ -30,7 +30,7 @@ const AvatarCreationCardCreatorName: FunctionComponent<
             content(chunks) {
               return (
                 <>
-                  &nbsp;
+                  <span>&nbsp;</span>
                   <Link href={getProfileUrl} target='_blank' underline='hover'>
                     {chunks}
                   </Link>

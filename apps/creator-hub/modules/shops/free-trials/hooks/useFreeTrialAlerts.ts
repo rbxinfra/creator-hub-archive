@@ -4,23 +4,24 @@ import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLo
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import type { FeedbackAlertGroupItem } from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
-import { useGetShopFeaturesByUniverse } from '../../queries/useGetShopFeaturesByUniverse';
 
 const SESSION_OWNERSHIP_VIEW_DETAILS_HREF = `${docs.getPassesMonetizationUrl()}#update-your-code-for-free-trials`;
 
 export const FREE_TRIAL_ALERT_IMPRESSION_EVENT = 'analytics/alert/FreeTrialAlertImpression';
 export const FREE_TRIAL_ALERT_CLICK_EVENT = 'analytics/alert/FreeTrialAlertClick';
 
+type Props = {
+  universeId: number;
+  location: string;
+  isGamePassSessionUnchecked: boolean;
+};
+
 /**
- * Determines which alerts to show on the Free trials tab.
+ * Determines which free trial alerts to show, given shop features fetched by the caller.
  */
-export function useFreeTrialAlerts({ universeId }: { universeId: number }) {
+export function useFreeTrialAlerts({ universeId, location, isGamePassSessionUnchecked }: Props) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
   const { unifiedLogger } = useUnifiedLoggerProvider();
-
-  const { data: isGamePassSessionUnchecked = false } = useGetShopFeaturesByUniverse(universeId, {
-    select: (data) => data.isGamePassSessionUnchecked ?? false,
-  });
 
   const warnings = useMemo(() => {
     const items: FeedbackAlertGroupItem[] = [];
@@ -29,6 +30,7 @@ export function useFreeTrialAlerts({ universeId }: { universeId: number }) {
       const parameters = {
         universe_id: universeId.toString(),
         alert: 'gamePassSessionUnchecked',
+        location,
       };
 
       items.push({
@@ -56,7 +58,7 @@ export function useFreeTrialAlerts({ universeId }: { universeId: number }) {
     }
 
     return items;
-  }, [isGamePassSessionUnchecked, translate, unifiedLogger, universeId]);
+  }, [isGamePassSessionUnchecked, location, translate, unifiedLogger, universeId]);
 
   return { warnings };
 }

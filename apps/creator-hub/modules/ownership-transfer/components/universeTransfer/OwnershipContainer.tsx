@@ -21,6 +21,8 @@ import InitiateTransferButton from './InitiateTransferButton';
 export type OwnershipContainerProps = {
   universeId: number;
   experienceCreator?: User | TGroup;
+  /** Only the owner (or the owning group's owner) can transfer or view the transfer state. */
+  isOwnerOrGroupOwner: boolean;
   handleClassName?: string;
   /** Applied to the "Owner" heading text. */
   headingClassName?: string;
@@ -31,6 +33,7 @@ type TransferActionStatus = 'Ineligible' | 'CanInitiate' | 'CanCancel' | 'Expire
 const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipContainerProps>> = ({
   universeId,
   experienceCreator,
+  isOwnerOrGroupOwner,
   handleClassName,
   headingClassName,
 }) => {
@@ -49,6 +52,9 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
   const gameId = gameDetails?.id;
 
   const getTransfer = useCallback(async () => {
+    if (!isOwnerOrGroupOwner) {
+      return;
+    }
     try {
       const getTransferResponse = await ownershipTransferClient.getLatestTransfer({
         resourceType: ResourceType.Universe,
@@ -70,7 +76,7 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
         setLatestTransferDetails(undefined);
       }
     }
-  }, [gameId]);
+  }, [gameId, isOwnerOrGroupOwner]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- syncing local state with fetched data

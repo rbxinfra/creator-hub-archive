@@ -10,6 +10,7 @@ import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-grou
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllPassesForUniverse';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
+import { useGetShopFeaturesByUniverse } from '../../queries/useGetShopFeaturesByUniverse';
 import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
@@ -26,7 +27,14 @@ function FreeTrialsTabContainer({ universeId }: Props) {
   const router = useRouter();
 
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
-  const { warnings } = useFreeTrialAlerts({ universeId });
+  const { data: isGamePassSessionUnchecked = false } = useGetShopFeaturesByUniverse(universeId, {
+    select: (data) => data.isGamePassSessionUnchecked ?? false,
+  });
+  const { warnings } = useFreeTrialAlerts({
+    universeId,
+    location: 'freeTrialsTab',
+    isGamePassSessionUnchecked,
+  });
 
   // NOTE: only on-sale passes are included in this view.
   const {

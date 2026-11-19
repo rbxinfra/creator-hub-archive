@@ -25,8 +25,7 @@ const ErrorToast: FC<React.PropsWithChildren<TErrorToastProps>> = ({
         <br />
         <br />
         <Typography variant='body2'>
-          {ErrorMessagePrefixKey ? `${translate(ErrorMessagePrefixKey)} ` : ''}
-          {translate(ErrorMessageKey)}
+          {`${ErrorMessagePrefixKey ? `${translate(ErrorMessagePrefixKey)} ` : ''}${translate(ErrorMessageKey)}`}
         </Typography>
       </DialogContent>
       <DialogActions>

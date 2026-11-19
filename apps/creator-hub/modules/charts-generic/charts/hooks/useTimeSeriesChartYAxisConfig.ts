@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { numberFormatter } from '@rbx/core';
 import type { Locale } from '@rbx/intl';
 import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
@@ -42,52 +42,51 @@ const useTimeSeriesChartYAxisConfig = ({
     return `${numberFormatter(num, 'percent')}`;
   }, []);
 
-  const yAxisFormattingSpec = useMemo(
-    () => (unitSpec.formattingSpec ? buildAxisFormattingSpec(unitSpec.formattingSpec) : undefined),
-    [unitSpec.formattingSpec],
-  );
-
-  const chartUnitFormatter = useCallback(
-    ({ value }: { value: string | number }) => {
-      if (!translationDependencies || !yAxisFormattingSpec) {
-        return '';
-      }
+  // Adapters rebuild equivalent formatting specs (for example while translations or lookup
+  // maps are loading). Keep the previous spec while its content is unchanged so a rebuild
+  // does not give the axis a new formatter, and an inactive formatter never invalidates the
+  // default axis.
+  const activeFormattingSpec =
+    enableMetricAwareYAxisFormatter && translationDependencies
+      ? unitSpec.formattingSpec
+      : undefined;
+  const activeFormattingSpecKey = activeFormattingSpec && JSON.stringify(activeFormattingSpec);
+  const [stableFormattingSpec, setStableFormattingSpec] = useState({
+    key: activeFormattingSpecKey,
+    spec: activeFormattingSpec,
+  });
+  if (stableFormattingSpec.key !== activeFormattingSpecKey) {
+    setStableFormattingSpec({ key: activeFormattingSpecKey, spec: activeFormattingSpec });
+  }
+  const stableSpec = stableFormattingSpec.spec;
+  const locale = translationDependencies?.locale;
+  const translate = translationDependencies?.translate;
+  const chartUnitFormatter = useMemo(() => {
+    if (!stableSpec || locale === undefined || !translate) {
+      return undefined;
+    }
+    const yAxisFormattingSpec = buildAxisFormattingSpec(stableSpec);
+    return ({ value }: { value: string | number }) => {
       const num = typeof value === 'string' ? parseFloat(value) : value;
-      if (!Number.isFinite(num)) {
-        return '';
-      }
-      return formatChartUnit(num, yAxisFormattingSpec, translationDependencies);
-    },
-    [yAxisFormattingSpec, translationDependencies],
-  );
-
-  return useMemo(() => {
-    const config = {
-      yAxisTitle: showUnitDisplayOnYAxisTitle ? unitSpec.display : undefined,
-      decimalPrecision: unitSpec.formattingSpec?.numberFormatOptions.maximumFractionDigits,
+      return Number.isFinite(num)
+        ? formatChartUnit(num, yAxisFormattingSpec, { locale, translate })
+        : '';
     };
-    const isPercentUnit = unitSpec.formattingSpec?.numberFormatOptions.style === 'percent';
-    if (isPercentUnit) {
-      return { ...config, yAxisFormatter: percentFormatter };
-    }
-    // Only override the formatter when the feature flag is on AND we have a
-    // metric formatting spec to tune. Otherwise (flag off, legacy metrics, or
-    // missing translation deps) fall through to Highcharts' default formatter.
-    if (enableMetricAwareYAxisFormatter && translationDependencies && yAxisFormattingSpec) {
-      return { ...config, yAxisFormatter: chartUnitFormatter };
-    }
-    return config;
-  }, [
-    chartUnitFormatter,
-    enableMetricAwareYAxisFormatter,
-    percentFormatter,
-    showUnitDisplayOnYAxisTitle,
-    translationDependencies,
-    unitSpec.display,
-    unitSpec.formattingSpec?.numberFormatOptions.maximumFractionDigits,
-    unitSpec.formattingSpec?.numberFormatOptions.style,
-    yAxisFormattingSpec,
-  ]);
+  }, [locale, stableSpec, translate]);
+
+  const yAxisTitle = showUnitDisplayOnYAxisTitle ? unitSpec.display : undefined;
+  const decimalPrecision = unitSpec.formattingSpec?.numberFormatOptions.maximumFractionDigits;
+  const isPercentUnit = unitSpec.formattingSpec?.numberFormatOptions.style === 'percent';
+  const yAxisFormatter = isPercentUnit ? percentFormatter : chartUnitFormatter;
+
+  return useMemo(
+    () => ({
+      yAxisTitle,
+      decimalPrecision,
+      ...(yAxisFormatter && { yAxisFormatter }),
+    }),
+    [decimalPrecision, yAxisFormatter, yAxisTitle],
+  );
 };
 
 export default useTimeSeriesChartYAxisConfig;

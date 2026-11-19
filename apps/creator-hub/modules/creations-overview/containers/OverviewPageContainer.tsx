@@ -22,6 +22,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import InProgressTransferPage from '@modules/ownership-transfer/components/universeTransfer/InProgressTransferPage';
 import ReceiveTransferBanner from '@modules/ownership-transfer/components/universeTransfer/ReceiveTransferBanner';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { useOwnsAnyGroupQuery } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import OverviewHeader from '../components/OverviewHeader';
 import useOverviewVariant from '../hooks/useOverviewVariant';
 
@@ -38,7 +39,32 @@ const OverviewPageContainer: FC = () => {
     isLoading: isVariantLoading,
     isError: isVariantError,
   } = useOverviewVariant(gameDetails?.id ?? uninitializedUniverseId);
-  const { user } = useAuthentication();
+  const { status: authenticationStatus, user } = useAuthentication();
+  const userId = authenticationStatus === 'success' ? user?.id : undefined;
+  // This page only acts on a transfer to a group the viewer owns, and the transfer API
+  // rejects viewers who are neither the owner nor a participant, so skip the lookup for
+  // viewers who own no group. A failed group lookup falls back to checking the transfer.
+  const {
+    data: ownsAnyGroup,
+    isFetching: isFetchingOwnsAnyGroup,
+    isFetchedAfterMount: isOwnsAnyGroupFetchedAfterMount,
+    refetch: refetchOwnsAnyGroup,
+  } = useOwnsAnyGroupQuery(userId);
+  // null: the group lookup failed.
+  const mayOwnTransferTarget = userId != null && (ownsAnyGroup === null || ownsAnyGroup === true);
+  // A cached "owns no group" can be out of date (the viewer may have just joined a group), so
+  // only skip the lookup once the memberships were checked again on this visit.
+  const ownsNoGroup = ownsAnyGroup === false && isOwnsAnyGroupFetchedAfterMount;
+  useEffect(() => {
+    // Runs once per visit: the refetch settles with isFetchedAfterMount, success or failure.
+    if (ownsAnyGroup === false && !isOwnsAnyGroupFetchedAfterMount && !isFetchingOwnsAnyGroup) {
+      void refetchOwnsAnyGroup();
+    }
+  }, [ownsAnyGroup, isOwnsAnyGroupFetchedAfterMount, isFetchingOwnsAnyGroup, refetchOwnsAnyGroup]);
+  const isTransferCheckReady =
+    userId == null
+      ? authenticationStatus !== 'initial' && authenticationStatus !== 'loading'
+      : mayOwnTransferTarget || ownsNoGroup;
 
   const router = useRouter();
 
@@ -67,7 +93,10 @@ const OverviewPageContainer: FC = () => {
   }
 
   const loadTransfer = useCallback(async () => {
-    if (universeId) {
+    if (universeId && !isTransferCheckReady) {
+      return;
+    }
+    if (universeId && mayOwnTransferTarget) {
       try {
         const getTransferResponse = await ownershipTransferClient.getLatestTransfer({
           resourceType: ResourceType.Universe,
@@ -107,10 +136,13 @@ const OverviewPageContainer: FC = () => {
       } catch {
         // Any error means no valid pending hold
       }
+    } else {
+      // The viewer can no longer own the target, so drop any transfer shown earlier.
+      setTransferDetails(undefined);
     }
     setIsLoadingTransfer(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE (andrewwan, 11/01/2024): Router should not be part of the dependency list
-  }, [universeId, user]);
+  }, [universeId, user, isTransferCheckReady, mayOwnTransferTarget]);
 
   useEffect(() => {
     void loadTransfer();

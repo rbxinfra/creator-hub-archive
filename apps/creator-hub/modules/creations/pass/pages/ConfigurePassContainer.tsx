@@ -9,6 +9,7 @@ import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { usePersonalizedShop } from '@modules/shops/hooks/usePersonalizedShop';
 import { useGetShopFeatureEligibility } from '@modules/shops/queries/useGetShopFeatureEligibility';
+import { useGetShopFeaturesByUniverse } from '@modules/shops/queries/useGetShopFeaturesByUniverse';
 import ConfigurePassForm from '../components/ConfigurePassForm/ConfigurePassForm';
 import ConfigurePassSalesFormV2 from '../components/ConfigurePassSalesFormV2/ConfigurePassSalesFormV2';
 import { useCurrentPass } from '../contexts/PassContext';
@@ -44,6 +45,12 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
       select: (data) => data.isGamePassTrialsEnabled ?? false,
     });
 
+  const { data: isGamePassSessionUnchecked = false, isLoading: isLoadingShopFeatures } =
+    useGetShopFeaturesByUniverse(universeId, {
+      select: (data) => data.isGamePassSessionUnchecked ?? false,
+      enabled: pageType === EConfigurePassPageType.Sales,
+    });
+
   const { isProductArchiveEnabled, ready: isArchiveFlagReady } =
     useMonetizationFlags('isProductArchiveEnabled');
 
@@ -53,6 +60,7 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
     isLoadingManagedPricingStatus ||
     isLoadingShop ||
     isLoadingShopFeatureEligibility ||
+    isLoadingShopFeatures ||
     !isArchiveFlagReady;
   if (isLoading) {
     return <ProgressCircleLoader />;
@@ -109,6 +117,7 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
       shopId={shop?.shopId}
       isTrialEnabled={pass.isTrialEnabled}
       isConfigureTrialsAvailable={isConfigureTrialsAvailable}
+      isGamePassSessionUnchecked={isGamePassSessionUnchecked}
     />
   );
 };
@@ -120,4 +129,5 @@ export default withTranslation(ConfigurePassContainer, [
   TranslationNamespace.Error,
   TranslationNamespace.RegionalPricing,
   TranslationNamespace.ManagedPricing,
+  TranslationNamespace.ProductTrials,
 ]);

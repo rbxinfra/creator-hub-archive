@@ -383,6 +383,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const hasCompletedFlow = useRef(false);
   const hasExitedFlow = useRef(false);
   const ratingSubmittedAt = useRef<number | null>(null);
+  const hasSubmittedQuestionnaire = useRef(false);
   const stopAgeVerificationPolling = useRef(ageVerification.stopPolling);
   useEffect(() => {
     stopAgeVerificationPolling.current = ageVerification.stopPolling;
@@ -395,7 +396,10 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const { mutateAsync: activateUniverse } = useMutation({
     ...getActivateUniverseMutationOptions(universeId),
     networkMode: 'always',
-    onSuccess: () => refreshAudienceReach(queryClient, universeId, experience.rootPlaceId),
+    onSuccess: () =>
+      refreshAudienceReach(queryClient, universeId, experience.rootPlaceId, {
+        hasSubmittedRating: hasSubmittedQuestionnaire.current,
+      }),
   });
   const { mutateAsync: submitSimplifiedRating } = useMutation(
     getSubmitSimplifiedRatingMutationOptions(universeId),
@@ -825,14 +829,16 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       return;
     }
     hasAcceptedQuestionnaireSubmission.current = true;
+    hasSubmittedQuestionnaire.current = true;
     telemetry.logActionClicked(PublishingAction.CompleteQuestionnaire);
     setHasCompletedQuestionnaire(true);
     ratingSubmittedAt.current = Date.now();
     void queryClient.invalidateQueries({ queryKey: getAgeRecommendationsQueryKey(universeId) });
+    // Show the rating on the checklist. Not `refreshAudienceReach`, which also marks the cached
+    // configuration as public.
     if (questionnairePurpose === 'rating') {
-      // Rating only: show the rating on the checklist, then return to status. The service assigns
-      // ratings asynchronously, so reach is polled until it reflects the submission. Not
-      // `refreshAudienceReach`, which also marks the cached configuration as public.
+      // Rating only: the service assigns ratings asynchronously, so poll reach until it reflects
+      // the submission, then return to status.
       const previousReach = await markAudienceReachRated(queryClient, universeId);
       void pollAudienceReachUntilRated(queryClient, universeId, previousReach);
       if (!isMounted.current) {
@@ -842,6 +848,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       setState({ step: 'status', editor: 'closed' });
       return;
     }
+    // Publishing re-marks and polls after its reach refresh, so don't wait before continuing.
+    void markAudienceReachRated(queryClient, universeId);
     pendingQuestionnaireContinuation.current = true;
     await new Promise<void>((resolve) => {
       questionnaireContinuationResolver.current = resolve;

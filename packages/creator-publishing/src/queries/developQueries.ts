@@ -2,7 +2,11 @@ import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react
 import createFetchClient from '@rbx/client-develop';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { releaseTypeToAudiences, type TAudience } from '../Publishing/utils/audienceUtils';
-import { getUniverseAudienceReachQueryOptions } from './coreContentQueries';
+import {
+  getUniverseAudienceReachQueryOptions,
+  markAudienceReachRated,
+  pollAudienceReachUntilRated,
+} from './coreContentQueries';
 import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 import {
@@ -224,12 +228,18 @@ export const refreshAudienceReach = async (
   queryClient: QueryClient,
   universeId: number,
   rootPlaceId: number,
+  { hasSubmittedRating = false }: { hasSubmittedRating?: boolean } = {},
 ) => {
   try {
-    await queryClient.fetchQuery({
+    const reach = await queryClient.fetchQuery({
       ...getUniverseAudienceReachQueryOptions(universeId),
       staleTime: 0,
     });
+    // Ratings are assigned asynchronously, so keep a just-submitted rating until reach has it.
+    if (hasSubmittedRating && reach.contentMaturity.isUnrated) {
+      const previousReach = await markAudienceReachRated(queryClient, universeId);
+      void pollAudienceReachUntilRated(queryClient, universeId, previousReach);
+    }
   } catch {
     // A failed refresh must not block the transition.
   }
