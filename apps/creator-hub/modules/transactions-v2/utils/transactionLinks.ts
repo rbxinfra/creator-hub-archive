@@ -2,6 +2,7 @@ import { ProductType, ThumbnailTargetType } from '@rbx/client-transaction-histor
 import {
   getBundleUrl,
   getCatalogUrl,
+  getDeveloperProductUrl,
   getGameDetailsUrl,
   getGamePassUrl,
   getGroupUrl,
@@ -71,6 +72,16 @@ const withProductId =
 
 const getProductExperienceUrl = ({ location }: LinkedTransaction) => getLocationUrl(location);
 
+// `product.id` is the developer product ID; the page takes `product.productId`, which THA sets only
+// for live-resolved products. Rows without it keep the experience link.
+const getProductDeveloperProductUrl = (transaction: LinkedTransaction): string | undefined => {
+  const universeId = parseThumbnailTargetId(transaction.location?.id);
+  const productId = parseThumbnailTargetId(transaction.product?.productId);
+  return universeId === undefined || productId === undefined
+    ? getProductExperienceUrl(transaction)
+    : getDeveloperProductUrl(universeId, productId);
+};
+
 const getProductCollectibleUrl = ({ thumbnail }: LinkedTransaction) => getCollectibleUrl(thumbnail);
 
 const getCatalogAssetUrl = withProductId(getCatalogUrl);
@@ -86,8 +97,8 @@ const ProductUrls: Record<ProductType, (transaction: LinkedTransaction) => strin
   [ProductType.Asset]: getAssetUrl,
   [ProductType.Bundle]: withProductId(getBundleUrl),
   [ProductType.GamePass]: withProductId(getGamePassUrl),
+  [ProductType.DeveloperProduct]: getProductDeveloperProductUrl,
   // These have no page of their own; roblox.com links them to their experience.
-  [ProductType.DeveloperProduct]: getProductExperienceUrl,
   [ProductType.PrivateServer]: getProductExperienceUrl,
   [ProductType.DeveloperSubscription]: getProductExperienceUrl,
   // Collectible product IDs are UUIDs; the thumbnail target names the catalog item.

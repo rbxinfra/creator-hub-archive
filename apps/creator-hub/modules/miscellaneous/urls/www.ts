@@ -14,6 +14,8 @@ export const getBundleUrl = (bundleId: number) => `${basePath}/bundles/${bundleI
 export const getLookUrl = (lookId: number) => `${basePath}/looks/${lookId}`;
 export const getBadgeUrl = (badgeId: number) => `${basePath}/badges/${badgeId}`;
 export const getGamePassUrl = (gamePassId: number) => `${basePath}/game-pass/${gamePassId}`;
+export const getDeveloperProductUrl = (universeId: number, productId: number) =>
+  `${basePath}/developer-product/${universeId}/product/${productId}`;
 export const getGroupUrl = (groupId: number) => `${basePath}/groups/${groupId}`;
 export const getCommunitiesUrl = (groupId: number) => `${basePath}/communities/${groupId}`;
 export const getUserUrl = (userId: number) => `${basePath}/users/${userId}/profile`;

@@ -159,12 +159,14 @@ export const mapVirtualTransaction = (
   }
 
   const productType = transaction.product?.type;
+  const productId = transaction.product?.productId?.trim();
   const product =
     transaction.product?.id && transaction.product.displayName?.trim()
       ? {
           id: transaction.product.id,
           displayName: transaction.product.displayName.trim(),
           ...(hasValue(ProductTypes, productType) ? { type: productType } : {}),
+          ...(productId ? { productId } : {}),
         }
       : undefined;
   const location = mapLocation(transaction);

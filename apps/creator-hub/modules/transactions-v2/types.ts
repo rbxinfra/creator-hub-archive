@@ -51,6 +51,8 @@ export interface RelatedProduct {
   displayName: string;
   /** Absent when the API omits the type or sends one this client doesn't know. */
   type?: ProductType;
+  /** A developer product's product ID, which its pages take; `id` is its developer product ID. */
+  productId?: string;
 }
 
 export interface TransactionThumbnailTarget {
