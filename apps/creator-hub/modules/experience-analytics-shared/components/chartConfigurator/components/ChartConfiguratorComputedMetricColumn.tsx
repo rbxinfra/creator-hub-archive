@@ -16,7 +16,7 @@ import type { ExploreModeMetricSourceFilterDrawerConfig } from '../ChartConfigur
 
 // A card surface contains an independently interactive drag handle, so it cannot
 // be represented by a single Foundation Button without nesting buttons.
-// oxlint-disable jsx-a11y/prefer-tag-over-role jsx-a11y/no-static-element-interactions
+// oxlint-disable jsx-a11y/no-static-element-interactions
 type ChartConfiguratorComputedMetricColumnProps = {
   readonly variableKey: string;
   readonly badgeLabel?: string;
@@ -53,7 +53,7 @@ const ChartConfiguratorComputedMetricColumn: FC<ChartConfiguratorComputedMetricC
   hideBadge = false,
   collapseInstantly = false,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const formulaLabel = tPendingTranslation(
     'Formula',
     'Badge label identifying a computed formula metric.',
@@ -65,15 +65,11 @@ const ChartConfiguratorComputedMetricColumn: FC<ChartConfiguratorComputedMetricC
     translationKey('Label.ExploreMode.UntitledFormula', TranslationNamespace.Analytics),
   );
   const removeColumnLabel = tPendingTranslation(
-    'Remove',
-    'Button label to remove an item from the analytics configurator.',
-    translationKey('Action.Remove', TranslationNamespace.Analytics),
+    'Reset',
+    'Button label on an Explore mode metric source or formula card that removes the card from the chart configuration.',
+    translationKey('Action.ExploreMode.Reset', TranslationNamespace.Analytics),
   );
-  const doneLabel = tPendingTranslation(
-    'Done',
-    'Label on a Done button',
-    translationKey('Action.Done', TranslationNamespace.Analytics),
-  );
+  const doneLabel = translate(translationKey('Action.OK', TranslationNamespace.Controls));
   const [isEditorMounted, setIsEditorMounted] = useState(isExpanded);
   const [isEditorVisible, setIsEditorVisible] = useState(isExpanded);
   const [computedMetricDraft, setComputedMetricDraft] = useState<ComputedMetricDraft>();
@@ -141,6 +137,7 @@ const ChartConfiguratorComputedMetricColumn: FC<ChartConfiguratorComputedMetricC
       onClick={isExpanded ? undefined : onToggleExpand}
       onKeyDown={isExpanded ? undefined : handleHeaderKeyDown}>
       <div className={`flex flex-row items-center gap-small${isExpanded ? ' cursor-pointer' : ''}`}>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- callers pass a drag handle element. */}
         {headerLeadingControl}
         {!hideBadge && (
           <Badge variant='Neutral' label={badgeLabel ?? `${formulaLabel} ${variableKey}`} />
@@ -169,6 +166,7 @@ const ChartConfiguratorComputedMetricColumn: FC<ChartConfiguratorComputedMetricC
           onKeyDown={stopEditorBodyKeyDown}>
           <div className='min-height-0 clip' inert={!isExpanded}>
             <div className='flex flex-col gap-medium'>
+              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- callers pass a Toggle element. */}
               {operationsToggle}
               <ChartConfiguratorEquationBuilder
                 availableMetrics={availableMetrics}
@@ -200,5 +198,5 @@ const ChartConfiguratorComputedMetricColumn: FC<ChartConfiguratorComputedMetricC
   );
 };
 
-// oxlint-enable jsx-a11y/prefer-tag-over-role jsx-a11y/no-static-element-interactions
+// oxlint-enable jsx-a11y/no-static-element-interactions
 export default ChartConfiguratorComputedMetricColumn;

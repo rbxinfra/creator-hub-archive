@@ -53,6 +53,18 @@ export type TPendingHtmlTranslationFunction = (
   args?: Parameters<TUseTranslationTranslateHTMLFunction>[2],
 ) => ReactNode;
 
+/**
+ * Lets a config hold rich text whose key is not registered yet. The translation sync check needs
+ * the English and description as literals at the `tPendingHtmlTranslation` call site, so configs
+ * that would otherwise store a bare `TranslationKey` store this resolver instead. The renderer
+ * supplies the tags and args it would have passed to `translateHTML`.
+ */
+export type PendingHtmlTextResolver = (
+  translationDependencies: { tPendingHtmlTranslation: TPendingHtmlTranslationFunction },
+  tags?: Parameters<TUseTranslationTranslateHTMLFunction>[1],
+  args?: Parameters<TUseTranslationTranslateHTMLFunction>[2],
+) => ReactNode;
+
 export type TPendingHtmlTranslationHelperFunction = (
   unwrappedContext: Pick<TWrappedUseTranslationResult, 'ready' | 'translateHTML'>,
 ) => TPendingHtmlTranslationFunction;

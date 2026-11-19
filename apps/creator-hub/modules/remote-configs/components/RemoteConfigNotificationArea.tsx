@@ -273,9 +273,11 @@ const RemoteConfigNotificationArea = ({
             ],
           },
           {
-            buttonLabel: translate(
+            buttonLabel: tPendingTranslation(
+              "Don't save",
+              'Button in the configs staged-changes banner that discards all unpublished config changes.',
               translationKey(
-                'Action.Button.Discard',
+                'Action.Button.DontSave',
                 TranslationNamespace.UniverseConfigAndExperimentation,
               ),
             ),
@@ -299,6 +301,7 @@ const RemoteConfigNotificationArea = ({
     stagedRuleOrderingOnlyTitle,
     publishRemainingMs,
     translate,
+    tPendingTranslation,
     onForcePublish,
     isDisabledDueToMissingDraftHash,
     canPublish,

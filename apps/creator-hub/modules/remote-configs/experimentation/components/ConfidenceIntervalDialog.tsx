@@ -54,7 +54,7 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
   dimension,
   segment,
 }) => {
-  const { translate, translateHTML } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
   const locale = useLocale();
   return (
     <Dialog open={open} onClose={onClose} maxWidth='Large'>
@@ -92,17 +92,21 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
         )}
         <DialogContentText color='secondary' variant='caption'>
           {!hasSufficientSampleSize
-            ? translateHTML(
+            ? tPendingHtmlTranslation(
+                'The sample size for this metric is too small for early monitoring results to be reliable. {linkStart}View details{linkEnd}',
+                'Description in the confidence interval dialog when the metric sample size is too small. {linkStart} and {linkEnd} wrap a link to the early harm thresholds documentation.',
                 translationKey(
-                  'Description.ConfidenceIntervalDialog.InsufficientSampleSize',
+                  'Description.ConfidenceIntervalDialog.LowSampleSizeV2',
                   TranslationNamespace.UniverseConfigAndExperimentation,
                 ),
                 learnMoreLinkContent(docs.getExperimentationEarlyHarmThresholdsUrl()),
               )
             : isEarlyHarmAnalysisPeriod
-              ? translateHTML(
+              ? tPendingHtmlTranslation(
+                  'Shaded cells and confidence intervals below {harmThreshold} represent statistically significant harm. {linkStart}View details{linkEnd}',
+                  'Description in the confidence interval dialog during the early harm analysis period. {harmThreshold} is a formatted percentage. {linkStart} and {linkEnd} wrap a link to the early harm metrics documentation.',
                   translationKey(
-                    'Description.ConfidenceIntervalDialog.EarlyHarm',
+                    'Description.ConfidenceIntervalDialog.EarlyHarmV2',
                     TranslationNamespace.UniverseConfigAndExperimentation,
                   ),
                   learnMoreLinkContent(docs.getExperimentationEarlyHarmMetricsUrl()),
@@ -121,9 +125,11 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
                     ),
                   },
                 )
-              : translateHTML(
+              : tPendingHtmlTranslation(
+                  'Shaded cells and confidence intervals that don’t cross 0 are statistically significant. {linkStart}View details{linkEnd}',
+                  'Description in the confidence interval dialog. {linkStart} and {linkEnd} wrap a link to the experiment daily results documentation.',
                   translationKey(
-                    'Description.ConfidenceIntervalDialog',
+                    'Description.ConfidenceIntervalDialogV2',
                     TranslationNamespace.UniverseConfigAndExperimentation,
                   ),
                   learnMoreLinkContent(docs.getExperimentationDailyResultsUrl()),
@@ -145,9 +151,7 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
       </DialogContent>
       <DialogActions>
         <Button color='primaryBrand' variant='contained' onClick={onClose}>
-          {translate(
-            translationKey('Action.Close', TranslationNamespace.UniverseConfigAndExperimentation),
-          )}
+          {translate(translationKey('Action.OK', TranslationNamespace.Controls))}
         </Button>
       </DialogActions>
     </Dialog>

@@ -20,7 +20,7 @@ const useExploreModeAction = (
   target: ExploreNavigationTarget | null,
   visibleTimeSeriesAnnotations?: readonly TimeSeriesAnnotation[],
 ) => {
-  const { translate } = useRAQIV2TranslationDependencies();
+  const { translate, tPendingTranslation } = useRAQIV2TranslationDependencies();
   const params = useExploreModeUrlParams(target, visibleTimeSeriesAnnotations);
   const { id: universeId } = useUniverseResource();
 
@@ -32,12 +32,16 @@ const useExploreModeAction = (
 
   const { label, tooltip } = useMemo(
     () => ({
-      label: translate(translationKey('Heading.Explore', TranslationNamespace.Navigation)),
+      label: tPendingTranslation(
+        'View in Explore',
+        'Link on an analytics chart or table header that opens it in Explore mode.',
+        translationKey('Action.ViewInExplore', TranslationNamespace.Analytics),
+      ),
       tooltip: translate(
         translationKey('Description.ExploreModeButton', TranslationNamespace.Analytics),
       ),
     }),
-    [translate],
+    [translate, tPendingTranslation],
   );
 
   return useMemo(() => {

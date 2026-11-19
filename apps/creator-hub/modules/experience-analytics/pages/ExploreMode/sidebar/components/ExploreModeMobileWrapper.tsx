@@ -48,7 +48,7 @@ const ExploreModeMobileWrapper: FC<ExploreModeMobileWrapperProps> = ({
   onOpenChange,
   children,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
     classes: { mobileSheet, doneButton },
   } = useStyles();
@@ -63,11 +63,7 @@ const ExploreModeMobileWrapper: FC<ExploreModeMobileWrapperProps> = ({
     'Aria label for closing the chart configuration sheet.',
     translationKey('Action.ExploreMode.CloseConfiguration', TranslationNamespace.Analytics),
   );
-  const doneLabel = tPendingTranslation(
-    'Done',
-    'Button label to close the chart configuration sheet on mobile.',
-    translationKey('Action.ExploreMode.Done', TranslationNamespace.Analytics),
-  );
+  const doneLabel = translate(translationKey('Action.OK', TranslationNamespace.Controls));
 
   const handleDone = useCallback(() => onOpenChange(false), [onOpenChange]);
 

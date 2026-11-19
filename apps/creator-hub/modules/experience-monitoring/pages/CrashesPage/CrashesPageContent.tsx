@@ -64,7 +64,14 @@ const crashesPageConfig: CreatorAnalyticsUntabbedPageConfig = {
   debugPageName: 'Crashes',
   title: analyticsCrashesNavigationItem.title,
   description: {
-    standard: translationKey('Description.CrashesPage', TranslationNamespace.Analytics),
+    standard: ({ tPendingHtmlTranslation }, tags, args) =>
+      tPendingHtmlTranslation(
+        'Identify and diagnose server crashes. You can monitor your crashed servers in {linkStart1}server management{linkEnd1}. {linkStart}View documentation{linkEnd}.',
+        'Description on the Crashes analytics page. {linkStart1} and {linkEnd1} wrap a link to server management; {linkStart} and {linkEnd} wrap a link to the crashes documentation.',
+        translationKey('Description.CrashesPageV2', TranslationNamespace.Analytics),
+        tags,
+        args,
+      ),
   },
   docLinks: [crashesPageDocLink],
   eligibility: {

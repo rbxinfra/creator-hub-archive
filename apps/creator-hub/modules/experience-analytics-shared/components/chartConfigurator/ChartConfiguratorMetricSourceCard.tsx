@@ -40,7 +40,7 @@ import {
 
 // A card surface contains an independently interactive drag handle, so it cannot
 // be represented by a single Foundation Button without nesting buttons.
-// oxlint-disable jsx-a11y/prefer-tag-over-role jsx-a11y/no-static-element-interactions
+// oxlint-disable jsx-a11y/no-static-element-interactions
 const emptyFilters: UIFilters = [];
 
 const initMetricSourceCategoryFromMetric = (
@@ -211,11 +211,7 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
     'Tooltip for the button to expand and edit a metric source configuration.',
     translationKey('Action.ExploreMode.EditMetricSource', TranslationNamespace.Analytics),
   );
-  const doneLabel = tPendingTranslation(
-    'Done',
-    'Label on a Done button',
-    translationKey('Action.Done', TranslationNamespace.Analytics),
-  );
+  const doneLabel = translate(translationKey('Action.OK', TranslationNamespace.Controls));
   const selectMetricLabel = tPendingTranslation(
     'Select metric',
     'Label for the metric dropdown inside an expanded metric source card.',
@@ -232,9 +228,9 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
     translationKey('Action.ExploreMode.ClearFilters', TranslationNamespace.Analytics),
   );
   const removeLabel = tPendingTranslation(
-    'Remove',
-    'Button label to remove an item from the analytics configurator.',
-    translationKey('Action.Remove', TranslationNamespace.Analytics),
+    'Reset',
+    'Button label on an Explore mode metric source or formula card that removes the card from the chart configuration.',
+    translationKey('Action.ExploreMode.Reset', TranslationNamespace.Analytics),
   );
   const filtersPrefixLabel = tPendingTranslation(
     'Filters',
@@ -405,6 +401,7 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
       onClick={isExpanded ? undefined : onToggleExpand}
       onKeyDown={isExpanded ? undefined : handleCollapsedHeaderKeyDown}>
       <div className={`${headerRow}${isExpanded ? ' cursor-pointer' : ''}`}>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- callers pass a drag handle element. */}
         {headerLeadingControl}
         {!hideBadge && (
           <Badge variant='Neutral' label={badgeLabel ?? `${metricBadgePrefix} ${variableKey}`} />
@@ -432,9 +429,9 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
       {!isExpanded && validationError && (
         <span className='text-caption-medium content-system-warning'>{validationError}</span>
       )}
-      {!isExpanded && filterSummary && (
+      {!isExpanded && filterSummary ? (
         <span className={filterSummaryClass}>{`${filtersPrefixLabel}: ${filterSummary}`}</span>
-      )}
+      ) : null}
 
       {isEditorRendered && (
         <div
@@ -444,6 +441,7 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
           onKeyDown={stopEditorBodyKeyDown}>
           <div className='min-height-0 clip' inert={!isExpanded}>
             <div className={expandedBody}>
+              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- callers pass a Toggle element. */}
               {beforeControls}
               <ChartConfiguratorSourceSelector
                 value={selectedSourceCategory}
@@ -517,11 +515,11 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
 
               <div className={bottomActionsRow}>
                 <div className={secondaryActionsRow}>
-                  {onClearFilters && filterSummary && (
+                  {onClearFilters && filterSummary ? (
                     <Button variant='Utility' size='Small' onClick={onClearFilters}>
                       {clearFiltersLabel}
                     </Button>
-                  )}
+                  ) : null}
                   {onRemove && (
                     <Button variant='Utility' size='Small' onClick={onRemove}>
                       {removeLabel}
@@ -542,5 +540,5 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
   );
 };
 
-// oxlint-enable jsx-a11y/prefer-tag-over-role jsx-a11y/no-static-element-interactions
+// oxlint-enable jsx-a11y/no-static-element-interactions
 export default ChartConfiguratorMetricSourceCard;

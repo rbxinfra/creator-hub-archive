@@ -253,6 +253,7 @@ const ExperimentationDetailsPageContent = ({
 };
 
 export default withTranslation(ExperimentationDetailsPageContent, [
+  TranslationNamespace.Controls,
   TranslationNamespace.UniverseConfigAndExperimentation,
   TranslationNamespace.Analytics,
 ]);

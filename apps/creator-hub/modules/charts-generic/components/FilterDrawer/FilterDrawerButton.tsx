@@ -10,6 +10,7 @@ interface FilterDrawerButtonProps {
   drawerTitle: FormattedText;
   filterDrawerContent: React.ReactNode;
   getDrawerContainer: () => HTMLElement | null;
+  applyLabel?: FormattedText;
 }
 
 function FilterDrawerButton({
@@ -17,6 +18,7 @@ function FilterDrawerButton({
   buttonLabel,
   drawerTitle,
   filterDrawerContent,
+  applyLabel,
 }: FilterDrawerButtonProps) {
   const {
     classes: { buttonRoot },
@@ -32,7 +34,7 @@ function FilterDrawerButton({
   }, []);
 
   const drawer: ReactElement = createPortal(
-    <FilterDrawer title={drawerTitle} open={open} onClose={closeDrawer}>
+    <FilterDrawer title={drawerTitle} open={open} onClose={closeDrawer} applyLabel={applyLabel}>
       {filterDrawerContent}
     </FilterDrawer>,
     getDrawerContainer() ?? document.body,

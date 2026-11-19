@@ -12,7 +12,8 @@ import type { RAQIV2PageConfig, RAQIV2PageDescriptionSpec } from '../../../types
 const useRAQIV2PredefinedPageControlsBundle = (config: RAQIV2PageConfig) => {
   const { title: titleKey, description: descriptionSpec } = config;
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('XSmall'));
-  const { translate, translateHTML, ready } = useRAQIV2TranslationDependencies();
+  const { translate, translateHTML, tPendingHtmlTranslation, ready } =
+    useRAQIV2TranslationDependencies();
 
   const translatedTitle = translate(titleKey);
   const title = useMemo(() => <AnalyticsPageTitle text={translatedTitle} />, [translatedTitle]);
@@ -40,19 +41,21 @@ const useRAQIV2PredefinedPageControlsBundle = (config: RAQIV2PageConfig) => {
       }
 
       const descriptionKey = isCompactView && spec.mobile ? spec.mobile : spec.standard;
+      const tags = descriptionLinks.length > 0 ? descriptionLinks : undefined;
+      const args = { linkBreak: <br /> };
 
       return (
         <AnalyticsPageDescription
-          text={translateHTML(
-            descriptionKey,
-            descriptionLinks.length > 0 ? descriptionLinks : undefined,
-            { linkBreak: <br /> },
-          )}
+          text={
+            typeof descriptionKey === 'function'
+              ? descriptionKey({ tPendingHtmlTranslation }, tags, args)
+              : translateHTML(descriptionKey, tags, args)
+          }
           tooltipText={spec.tooltipText && translate(spec.tooltipText)}
         />
       );
     },
-    [descriptionLinks, isCompactView, ready, translate, translateHTML],
+    [descriptionLinks, isCompactView, ready, tPendingHtmlTranslation, translate, translateHTML],
   );
 
   const description = useMemo(

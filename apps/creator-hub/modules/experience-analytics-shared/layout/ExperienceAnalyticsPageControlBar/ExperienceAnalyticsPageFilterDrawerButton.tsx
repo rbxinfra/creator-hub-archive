@@ -58,6 +58,7 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
     classes: { controlBarFilter },
   } = useAnalyticsPageControlBarStyles();
   const { translate } = useRAQIV2TranslationDependencies();
+  const applyLabel = translate(translationKey('Action.Save', TranslationNamespace.Controls));
 
   // Sync filter outside of the drawer. So when submit changes,
   // all filters in and outside of drawers can be combined
@@ -169,7 +170,8 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
                 ),
               )}
               open={isDrawerOpen}
-              onClose={closeDrawer}>
+              onClose={closeDrawer}
+              applyLabel={applyLabel}>
               {filterDrawerContent}
             </FilterDrawer>,
             getAppLayoutContentContainerElement() ?? document.body,
@@ -186,6 +188,7 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
             ),
           )}
           filterDrawerContent={filterDrawerContent}
+          applyLabel={applyLabel}
         />
       )}
     </Grid>

@@ -91,7 +91,7 @@ const assetAnalyticsTabContentConfig: CreatorAnalyticsEmbeddedSurfaceConfig = {
 };
 
 const AssetAnalyticsContent: FunctionComponent = () => {
-  const { translate } = useRAQIV2TranslationDependencies();
+  const { translate, tPendingTranslation } = useRAQIV2TranslationDependencies();
 
   const metrics = useMemo(
     () => assetAnalyticsTabContentConfig.body.flatMap(getPredefinedComponentMetrics),
@@ -135,8 +135,13 @@ const AssetAnalyticsContent: FunctionComponent = () => {
               color='primary'
               data-testid='zero-state-cta-button'
               href={dashboard.getUrl(undefined, Asset.Model)}>
-              {translate(
-                translationKey('Action.StoreZeroState', TranslationNamespace.StoreAnalytics),
+              {tPendingTranslation(
+                'View items',
+                "Button on the empty Store analytics tab that opens the creator's store items.",
+                translationKey(
+                  'Action.StoreZeroState.ViewItems',
+                  TranslationNamespace.StoreAnalytics,
+                ),
               )}
             </Button>
           </EmptyState>

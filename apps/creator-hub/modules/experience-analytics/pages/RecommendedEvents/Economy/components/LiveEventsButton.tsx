@@ -12,7 +12,7 @@ const LiveEventsButton: FC<TButtonProps & { showRecordIcon?: boolean }> = ({
   showRecordIcon = true,
   ...props
 }) => {
-  const { translate } = useRAQIV2TranslationDependencies();
+  const { tPendingTranslation } = useRAQIV2TranslationDependencies();
   const {
     classes: { button },
   } = useLiveEventsButtonStyles();
@@ -23,7 +23,11 @@ const LiveEventsButton: FC<TButtonProps & { showRecordIcon?: boolean }> = ({
       endIcon={showRecordIcon ? <FiberManualRecordIcon /> : undefined}
       {...props}
       data-testid='live-events-button'>
-      {translate(translationKey('Label.LiveEvents', TranslationNamespace.Analytics))}
+      {tPendingTranslation(
+        'View events',
+        'Button on recommended events pages that opens a dialog listing live events.',
+        translationKey('Action.ViewLiveEvents', TranslationNamespace.Analytics),
+      )}
     </Button>
   );
 };

@@ -34,7 +34,7 @@ const RecommendedEventsZeroState = ({
   image,
   actions,
 }: RecommendedEventsZeroStateProps): ReactElement => {
-  const { translate, translateHTML } = useRAQIV2TranslationDependencies();
+  const { translate, translateHTML, tPendingTranslation } = useRAQIV2TranslationDependencies();
   const {
     classes: {
       grid,
@@ -78,7 +78,14 @@ const RecommendedEventsZeroState = ({
           <Grid item className={actions ? undefined : actionButton}>
             {actions ?? (
               <Button size='large' variant='contained' color='primary' href={primaryHref}>
-                {translate(translationKey('Action.GetStarted', TranslationNamespace.Analytics))}
+                {tPendingTranslation(
+                  'Get started',
+                  'Button on recommended events zero states that opens the setup documentation.',
+                  translationKey(
+                    'Action.RecommendedEvents.GetStarted',
+                    TranslationNamespace.Analytics,
+                  ),
+                )}
               </Button>
             )}
           </Grid>

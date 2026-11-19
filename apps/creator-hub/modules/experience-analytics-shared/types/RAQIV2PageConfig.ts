@@ -5,7 +5,10 @@ import type {
   TRAQIV2Dimension,
   RAQIV2MetricGranularity,
 } from '@rbx/creator-hub-analytics-config';
-import type { TranslationKey } from '@modules/analytics-translations/types';
+import type {
+  PendingHtmlTextResolver,
+  TranslationKey,
+} from '@modules/analytics-translations/types';
 import type { AnalyticsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import type SingleDateType from '@modules/charts-generic/enums/SingleDateType';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
@@ -339,7 +342,7 @@ export type RAQIV2PageEligibilityConfig = {
 };
 
 export type RAQIV2PageDescriptionSpec = {
-  standard: TranslationKey;
+  standard: TranslationKey | PendingHtmlTextResolver;
   tooltipText?: TranslationKey;
   mobile?: TranslationKey;
 };

@@ -92,10 +92,17 @@ const MonetizationPageRAQIV2 = () => {
         resourceTypes: [RAQIV2ChartResourceType.Universe],
         title: translationKey('Heading.Monetization', TranslationNamespace.Analytics),
         description: {
-          standard: translationKey(
-            'Description.TakeActionMonetizationExploreCards',
-            TranslationNamespace.Analytics,
-          ),
+          standard: ({ tPendingHtmlTranslation }, tags, args) =>
+            tPendingHtmlTranslation(
+              'Track your monetization performance based on net sales after Roblox and creator fees. Refunds and reversals are excluded unless processed on the same day. Retention and engagement metrics are delayed by 2 days. {linkStart}View documentation{linkEnd}',
+              'Description on the Monetization analytics page. {linkStart} and {linkEnd} wrap a link to the monetization analytics documentation.',
+              translationKey(
+                'Description.TakeActionMonetizationExploreCardsV2',
+                TranslationNamespace.Analytics,
+              ),
+              tags,
+              args,
+            ),
           tooltipText: translationKey(
             'Description.MonetizationDisclaimer',
             TranslationNamespace.Analytics,

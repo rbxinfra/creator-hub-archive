@@ -2,7 +2,10 @@
 
 import type { FunctionComponent, ReactNode } from 'react';
 import { Grid, Link, makeStyles, Typography } from '@rbx/ui';
-import type { TranslationKey } from '@modules/analytics-translations/types';
+import type {
+  PendingHtmlTextResolver,
+  TranslationKey,
+} from '@modules/analytics-translations/types';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 
 const useStyles = makeStyles()((theme) => ({
@@ -25,7 +28,7 @@ const useStyles = makeStyles()((theme) => ({
 
 type OnboardingTipsCarouselContentProps = {
   titleKey: TranslationKey;
-  contentKey?: TranslationKey;
+  contentKey?: TranslationKey | PendingHtmlTextResolver;
   contentLink?: string;
 };
 
@@ -34,10 +37,24 @@ const OnboardingTipsCarouselContent: FunctionComponent<OnboardingTipsCarouselCon
   contentKey,
   contentLink,
 }) => {
-  const { translate, translateHTML } = useRAQIV2TranslationDependencies();
+  const { translate, translateHTML, tPendingHtmlTranslation } = useRAQIV2TranslationDependencies();
   const {
     classes: { contentContainer, linkStyle, mainContainer, titleOnly },
   } = useStyles();
+
+  const linkTags = [
+    {
+      opening: 'linkStart',
+      closing: 'linkEnd',
+      content(chunks: ReactNode) {
+        return (
+          <Link href={contentLink} target='_blank' classes={{ root: linkStyle }}>
+            {chunks}
+          </Link>
+        );
+      },
+    },
+  ];
 
   return (
     <Grid item>
@@ -49,19 +66,9 @@ const OnboardingTipsCarouselContent: FunctionComponent<OnboardingTipsCarouselCon
       </Typography>
       {contentKey != null && (
         <Typography component='div' variant='body2' classes={{ root: contentContainer }}>
-          {translateHTML(contentKey, [
-            {
-              opening: 'linkStart',
-              closing: 'linkEnd',
-              content(chunks: ReactNode) {
-                return (
-                  <Link href={contentLink} target='_blank' classes={{ root: linkStyle }}>
-                    {chunks}
-                  </Link>
-                );
-              },
-            },
-          ])}
+          {typeof contentKey === 'function'
+            ? contentKey({ tPendingHtmlTranslation }, linkTags)
+            : translateHTML(contentKey, linkTags)}
         </Typography>
       )}
     </Grid>

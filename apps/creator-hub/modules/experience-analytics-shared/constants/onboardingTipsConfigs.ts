@@ -1,4 +1,7 @@
-import type { TranslationKey } from '@modules/analytics-translations/types';
+import type {
+  PendingHtmlTextResolver,
+  TranslationKey,
+} from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ModalId as OnboardingFeatureKey } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -24,7 +27,7 @@ export enum OnboardingStepKey {
 
 export type OnboardingTipsConfig = {
   titleKey: TranslationKey;
-  contentKey?: TranslationKey;
+  contentKey?: TranslationKey | PendingHtmlTextResolver;
   contentLink?: string;
 };
 
@@ -67,18 +70,30 @@ export const onboardingTipsConfigs: Record<OnboardingStepKey, OnboardingTipsConf
       'Title.OnboardingTips.HomeRecommendationImpressions',
       TranslationNamespace.Analytics,
     ),
-    contentKey: translationKey(
-      'Description.OnboardingTips.HomeRecommendationImpressions',
-      TranslationNamespace.Analytics,
-    ),
+    contentKey: ({ tPendingHtmlTranslation }, tags) =>
+      tPendingHtmlTranslation(
+        'Impressions typically change a few days after a change in the signals below. Look at the charts to identify major signal movements that may have led to impression shifts. {linkStart}View details{linkEnd}',
+        'Onboarding tip on the Acquisition home recommendations tab. {linkStart} and {linkEnd} wrap a link to the recommendations documentation.',
+        translationKey(
+          'Description.OnboardingTips.HomeRecommendationImpressionsV2',
+          TranslationNamespace.Analytics,
+        ),
+        tags,
+      ),
     contentLink: creatorHub.docs.getDiscoveryRecommendationUrl(),
   },
   [OnboardingStepKey.HomeRecommendationSignalsSectionTitle]: {
     titleKey: translationKey('Title.HomeRecommendationSignals', TranslationNamespace.Analytics),
-    contentKey: translationKey(
-      'Description.OnboardingTips.HomeRecommendationSignals',
-      TranslationNamespace.Analytics,
-    ),
+    contentKey: ({ tPendingHtmlTranslation }, tags) =>
+      tPendingHtmlTranslation(
+        'Signals may temporarily dip after an increase in impressions. This is normal when reaching a broader audience. {linkStart}View details{linkEnd}',
+        'Onboarding tip on the Acquisition home recommendation signals section. {linkStart} and {linkEnd} wrap a link to the discovery documentation.',
+        translationKey(
+          'Description.OnboardingTips.HomeRecommendationSignalsV2',
+          TranslationNamespace.Analytics,
+        ),
+        tags,
+      ),
     contentLink: creatorHub.docs.getDiscoveryGetDiscoveredUrl(),
   },
   [OnboardingStepKey.SimilarExperienceSectionTitle]: {
@@ -86,10 +101,16 @@ export const onboardingTipsConfigs: Record<OnboardingStepKey, OnboardingTipsConf
       'Title.OnboardingTips.SimilarExperienceBenchmark',
       TranslationNamespace.Analytics,
     ),
-    contentKey: translationKey(
-      'Description.OnboardingTips.SimilarExperienceBenchmark',
-      TranslationNamespace.Analytics,
-    ),
+    contentKey: ({ tPendingHtmlTranslation }, tags) =>
+      tPendingHtmlTranslation(
+        'Users who play your experience also play these often. Benchmarks give you goals to work towards but don’t directly affect your recommendations. {linkStart}View details{linkEnd}',
+        'Onboarding tip on the Acquisition similar experiences benchmark section. {linkStart} and {linkEnd} wrap a link to the discovery documentation.',
+        translationKey(
+          'Description.OnboardingTips.SimilarExperienceBenchmarkV2',
+          TranslationNamespace.Analytics,
+        ),
+        tags,
+      ),
     contentLink: creatorHub.docs.getDiscoveryGetDiscoveredUrl(),
   },
   // L7 Metrics Overview Onboarding

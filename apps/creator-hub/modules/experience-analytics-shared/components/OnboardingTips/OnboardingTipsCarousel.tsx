@@ -192,8 +192,8 @@ const OnboardingTipsCarousel: FC<OnboardingTipsConfigs> = ({
                       onClick={handleNext}>
                       {translate(
                         translationKey(
-                          stepIndex !== totalSteps - 1 ? 'Action.Next' : 'Action.Done',
-                          TranslationNamespace.Analytics,
+                          stepIndex !== totalSteps - 1 ? 'Action.Continue' : 'Action.OK',
+                          TranslationNamespace.Controls,
                         ),
                       )}
                     </Button>

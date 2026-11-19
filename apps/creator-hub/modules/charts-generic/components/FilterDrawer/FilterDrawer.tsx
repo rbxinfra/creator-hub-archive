@@ -27,6 +27,8 @@ type FilterDrawerProps = {
    * pending state only (user still needs to Apply or Cancel to commit/revert).
    */
   onResetAll?: () => void;
+  /** Label for the button that commits the pending filter selections. Defaults to "Apply". */
+  applyLabel?: FormattedText;
 };
 
 const FilterDrawer: FC<React.PropsWithChildren<FilterDrawerProps>> = ({
@@ -34,6 +36,7 @@ const FilterDrawer: FC<React.PropsWithChildren<FilterDrawerProps>> = ({
   title,
   onClose: givenOnClose,
   onResetAll: givenOnResetAll,
+  applyLabel,
   open = false,
 }) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -135,7 +138,7 @@ const FilterDrawer: FC<React.PropsWithChildren<FilterDrawerProps>> = ({
         </Grid>
         <div className={`${drawerFooter} flex gap-small`}>
           <Button variant='Emphasis' size='Medium' className='fill basis-0' onClick={onApply}>
-            {translate(translationKey('Action.Apply', TranslationNamespace.Controls))}
+            {applyLabel ?? translate(translationKey('Action.Apply', TranslationNamespace.Controls))}
           </Button>
           <Button variant='Standard' size='Medium' className='fill basis-0' onClick={onClose}>
             {translate(translationKey('Action.Close', TranslationNamespace.Controls))}

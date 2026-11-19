@@ -115,12 +115,14 @@ const ExplorePageFilterButton: FC<ExplorePageFilterButtonProps> = ({
       <Button variant='Standard' size='Medium' onClick={handleToggleDrawer}>
         {buttonLabel}
       </Button>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- createPortal returns a React portal, never a text node. */}
       {createPortal(
         <FilterDrawer
           title={drawerTitle}
           open={isDrawerOpen}
           onClose={handleClose}
-          onResetAll={handleResetAll}>
+          onResetAll={handleResetAll}
+          applyLabel={translate(translationKey('Action.Save', TranslationNamespace.Controls))}>
           {filterDrawerContent}
         </FilterDrawer>,
         getAppLayoutContentContainerElement() ?? document.body,

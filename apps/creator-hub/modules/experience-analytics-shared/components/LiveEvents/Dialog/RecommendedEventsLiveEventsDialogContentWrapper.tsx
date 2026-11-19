@@ -17,7 +17,7 @@ import useRecommendedEventsLiveEventsTableDialogStyles from './RecommendedEvents
 const RecommendedEventsLiveEventsDialogContentWrapper: FC<React.PropsWithChildren> = ({
   children,
 }) => {
-  const { translate } = useRAQIV2TranslationDependencies();
+  const { translate, tPendingTranslation } = useRAQIV2TranslationDependencies();
   const {
     classes: { dialogContent },
   } = useRecommendedEventsLiveEventsTableDialogStyles();
@@ -94,7 +94,14 @@ const RecommendedEventsLiveEventsDialogContentWrapper: FC<React.PropsWithChildre
               color='primary'
               data-testid='zero-state-cta-button'
               href={creatorHub.docs.getAnalyticsEventTypesUrl()}>
-              {translate(translationKey('Action.GetStarted', TranslationNamespace.Analytics))}
+              {tPendingTranslation(
+                'Get started',
+                'Button on recommended events zero states that opens the setup documentation.',
+                translationKey(
+                  'Action.RecommendedEvents.GetStarted',
+                  TranslationNamespace.Analytics,
+                ),
+              )}
             </Button>
           </EmptyState>
         </EmptyStateBorder>
