@@ -18,13 +18,22 @@ import {
 } from '../logging/momentsCreationsEventLogging';
 import {
   getMomentsExperienceUrlRegexMatches,
-  plainUniverseIdRegex,
   UrlIdType,
 } from '../utils/momentsExperienceUrlPatterns';
 
 type MomentsExperienceUrlInputProps = {
   onExperienceResolved: (experience: TExperience) => void;
   isDisabled?: boolean;
+};
+
+const getUniverseIdForPlace = async (placeId: number) => {
+  const placeDetails = await gamesClient.multigetPlaceDetails([placeId]);
+  return placeDetails[0]?.universeId;
+};
+
+const getGameDetail = async (universeId: number) => {
+  const gameDetailsResponse = await gamesClient.getDetails([universeId]);
+  return gameDetailsResponse.data?.find((detail) => detail.id === universeId);
 };
 
 const MomentsExperienceUrlInput: FC<MomentsExperienceUrlInputProps> = ({
@@ -58,12 +67,11 @@ const MomentsExperienceUrlInput: FC<MomentsExperienceUrlInputProps> = ({
       return;
     }
 
-    const matchId =
-      match.idType === UrlIdType.UniverseId && plainUniverseIdRegex.test(trimmed)
-        ? Number(trimmed)
-        : Number(match.regex.exec(trimmed)?.[1]);
+    const matchId = Number(match.regex.exec(trimmed)?.[1]);
 
-    if (!matchId || !Number.isFinite(matchId)) {
+    // IDs past Number.MAX_SAFE_INTEGER lose precision and would look up a different ID.
+    if (!Number.isSafeInteger(matchId) || matchId <= 0) {
+      setErrorMessage(translate('Error.ExperienceNotFound'));
       return;
     }
 
@@ -77,13 +85,16 @@ const MomentsExperienceUrlInput: FC<MomentsExperienceUrlInputProps> = ({
     setErrorMessage(undefined);
     logMomentsCreationsAttempt(MomentsCreationsOperation.ResolveExperience, resolveContext);
 
+    // Set once a place lookup resolves, so every log after that point carries both IDs.
+    let universeIdFromPlace: number | undefined;
+
     try {
-      let universeId: number;
+      let gameDetail: Awaited<ReturnType<typeof getGameDetail>>;
+      let isAmbiguousId: boolean | undefined;
 
       if (match.idType === UrlIdType.PlaceId) {
-        const placeDetails = await gamesClient.multigetPlaceDetails([matchId]);
-        const resolved = placeDetails[0]?.universeId;
-        if (!resolved) {
+        universeIdFromPlace = await getUniverseIdForPlace(matchId);
+        if (!universeIdFromPlace) {
           logMomentsCreationsError(
             MomentsCreationsErrorOperation.ResolveExperience,
             'Experience not found',
@@ -97,20 +108,49 @@ const MomentsExperienceUrlInput: FC<MomentsExperienceUrlInputProps> = ({
           setIsLoading(false);
           return;
         }
-        universeId = resolved;
+        gameDetail = await getGameDetail(universeIdFromPlace);
+      } else if (match.idType === UrlIdType.UniverseOrPlaceId) {
+        // A typed ID is usually a universe ID, but may be a place ID (the number in a /games/ URL).
+        // Both lookups run in parallel; a universe match wins, and the place is the fallback.
+        const [universeResult, placeResult] = await Promise.allSettled([
+          getGameDetail(matchId),
+          getUniverseIdForPlace(matchId),
+        ]);
+        // Only fall back to the place once the universe lookup has succeeded without a match. If it
+        // failed, the ID may still be a valid universe, and the place could be a different experience.
+        if (universeResult.status === 'rejected') {
+          throw universeResult.reason;
+        }
+
+        if (universeResult.value) {
+          gameDetail = universeResult.value;
+          // Left unset when the place lookup failed, since a tie can't be ruled in or out. A place
+          // in the same universe points at the same experience, so it isn't a tie.
+          if (placeResult.status === 'fulfilled') {
+            isAmbiguousId = placeResult.value != null && placeResult.value !== matchId;
+          }
+        } else {
+          if (placeResult.status === 'rejected') {
+            throw placeResult.reason;
+          }
+          universeIdFromPlace = placeResult.value;
+          // The universe lookup already covered this ID; refetching it would miss again.
+          if (universeIdFromPlace && universeIdFromPlace !== matchId) {
+            gameDetail = await getGameDetail(universeIdFromPlace);
+          }
+        }
       } else {
-        universeId = matchId;
+        gameDetail = await getGameDetail(matchId);
       }
 
-      const gameDetailsResponse = await gamesClient.getDetails([universeId]);
-      const gameDetail = gameDetailsResponse.data?.[0];
       if (!gameDetail?.id) {
         logMomentsCreationsError(
           MomentsCreationsErrorOperation.ResolveExperience,
           'Experience not found',
           {
             ...resolveContext,
-            experienceId: universeId,
+            experienceId: universeIdFromPlace ?? matchId,
+            placeId: universeIdFromPlace != null ? matchId : undefined,
             reason: 'ExperienceNotFound',
           },
         );
@@ -128,14 +168,17 @@ const MomentsExperienceUrlInput: FC<MomentsExperienceUrlInputProps> = ({
       logMomentsCreationsSuccess(MomentsCreationsOperation.ResolveExperience, {
         ...resolveContext,
         experienceId: gameDetail.id,
-        placeId: match.idType === UrlIdType.PlaceId ? matchId : undefined,
+        placeId: gameDetail.id === universeIdFromPlace ? matchId : undefined,
+        isAmbiguousId,
       });
       setUrl('');
     } catch (resolveError) {
       logMomentsCreationsError(MomentsCreationsErrorOperation.ResolveExperience, resolveError, {
         ...resolveContext,
-        placeId: match.idType === UrlIdType.PlaceId ? matchId : undefined,
-        experienceId: match.idType === UrlIdType.UniverseId ? matchId : undefined,
+        experienceId:
+          universeIdFromPlace ?? (match.idType !== UrlIdType.PlaceId ? matchId : undefined),
+        placeId:
+          universeIdFromPlace != null || match.idType === UrlIdType.PlaceId ? matchId : undefined,
       });
       setErrorMessage(translate('Error.ExperienceNotFound'));
     } finally {

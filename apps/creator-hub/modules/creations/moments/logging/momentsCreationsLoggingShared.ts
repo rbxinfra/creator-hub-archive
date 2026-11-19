@@ -30,6 +30,8 @@ export type MomentsCreationsContext = {
   inputValue?: string;
   idType?: string;
   matchedId?: number;
+  /** A typed ID that is both a valid universe ID and a valid place ID (the universe wins). */
+  isAmbiguousId?: boolean;
   userId?: number;
   pageCount?: number;
   momentCount?: number;
@@ -93,6 +95,10 @@ export const appendMomentsCreationsContextParameters = (
 
   if (context.matchedId != null) {
     parameters.matchedId = String(context.matchedId);
+  }
+
+  if (context.isAmbiguousId != null) {
+    parameters.isAmbiguousId = String(context.isAmbiguousId);
   }
 
   if (context.userId != null) {

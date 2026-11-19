@@ -1,6 +1,8 @@
 export const UrlIdType = {
   UniverseId: 'UniverseId',
   PlaceId: 'PlaceId',
+  /** A bare number, which could be either kind of ID. */
+  UniverseOrPlaceId: 'UniverseOrPlaceId',
 } as const;
 
 export type UrlIdType = (typeof UrlIdType)[keyof typeof UrlIdType];
@@ -19,7 +21,7 @@ const sitetestCreatorDashboardUrlRegex =
 const sitetestGamesUrlRegex =
   /(?:https?:\/\/)?(?:www\.)?sitetest\d\.robloxlabs\.com(?:\/[A-Za-z]{2}(?:-[A-Za-z0-9]{2,3})?)?\/games\/(\d+)/;
 
-export const plainUniverseIdRegex = /^\d+$/;
+const plainIdRegex = /^(\d+)$/;
 
 const sitetestRegexMatches: UrlRegexMatch[] = [
   { regex: sitetestCreatorDashboardUrlRegex, idType: UrlIdType.UniverseId },
@@ -31,6 +33,6 @@ export function getMomentsExperienceUrlRegexMatches(includeSitetest: boolean): U
     { regex: creatorDashboardUrlRegex, idType: UrlIdType.UniverseId },
     { regex: gamesUrlRegex, idType: UrlIdType.PlaceId },
     ...(includeSitetest ? sitetestRegexMatches : []),
-    { regex: plainUniverseIdRegex, idType: UrlIdType.UniverseId },
+    { regex: plainIdRegex, idType: UrlIdType.UniverseOrPlaceId },
   ];
 }
