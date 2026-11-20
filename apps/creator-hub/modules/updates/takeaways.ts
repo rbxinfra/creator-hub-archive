@@ -1,6 +1,15 @@
+import DOMPurify from 'dompurify';
+import { z } from 'zod';
+import { fetchDevForumTopicJson } from '@modules/clients/devForum';
 import type { TDevForumAnnouncement } from '@modules/home/utils/apiUtils';
 
-const DEVFORUM_TOPIC_JSON_CDN_BASE = 'https://doy2mn9upadnk.cloudfront.net';
+const topicResponseSchema = z.object({
+  cooked: z.string().nullish(),
+  post_stream: z.object({ posts: z.array(z.unknown()).optional() }).optional(),
+});
+
+const topicPostSchema = z.object({ cooked: z.string().nullish() });
+
 export type TakeawaysPayload = {
   content: string;
   html: string | null;
@@ -13,18 +22,16 @@ const isTakeawaysHeading = (text: string) => {
 
 export const getOrFetchTakeaways = async ({
   announcement,
-  getDevforumJsonUrl,
   sanitizeText,
   takeawaysCache,
   takeawaysInFlight,
 }: {
   announcement: TDevForumAnnouncement;
-  getDevforumJsonUrl: (url: string) => string;
   sanitizeText: (text: string) => string;
   takeawaysCache: Map<string, TakeawaysPayload>;
   takeawaysInFlight: Map<string, Promise<TakeawaysPayload>>;
 }): Promise<TakeawaysPayload> => {
-  const cacheKey = announcement.url;
+  const cacheKey = JSON.stringify([announcement.url, announcement.excerpt]);
   const cached = takeawaysCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -36,42 +43,24 @@ export const getOrFetchTakeaways = async ({
   }
 
   const fallback: TakeawaysPayload = {
-    content: sanitizeText(announcement.excerpt ?? ''),
+    content: announcement.excerpt ?? '',
     html: null,
   };
 
   const promise = (async (): Promise<TakeawaysPayload> => {
     let cooked = '';
     try {
-      if (!announcement.url) {
+      const response = await fetchDevForumTopicJson(announcement.url);
+      if (!response?.ok) {
         return fallback;
       }
 
-      const directUrl = getDevforumJsonUrl(announcement.url);
-      const { pathname } = new URL(directUrl);
-      const cdnUrl = `${DEVFORUM_TOPIC_JSON_CDN_BASE}${pathname}`;
-
-      const getTopicJsonResponse = async (): Promise<Response> => {
-        try {
-          const cdnResponse = await fetch(cdnUrl);
-          if (cdnResponse.ok) {
-            return cdnResponse;
-          }
-        } catch {
-          /* fall through to direct fetch */
-        }
-        return fetch(directUrl);
-      };
-      const response = await getTopicJsonResponse();
-      if (!response.ok) {
+      const result = topicResponseSchema.safeParse(await response.json());
+      if (!result.success) {
         return fallback;
       }
-
-      const data = (await response.json()) as {
-        cooked?: string;
-        post_stream?: { posts?: { cooked?: string }[] };
-      };
-      cooked = data.post_stream?.posts?.[0]?.cooked ?? data.cooked ?? '';
+      const firstPost = topicPostSchema.safeParse(result.data.post_stream?.posts?.[0]);
+      cooked = (firstPost.success ? firstPost.data.cooked : null) ?? result.data.cooked ?? '';
     } catch {
       return fallback;
     }
@@ -93,15 +82,14 @@ export const getOrFetchTakeaways = async ({
       return fallback;
     }
 
-    const blockquoteClone = blockquote.cloneNode(true) as HTMLElement;
-    blockquoteClone.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
+    blockquote.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
       const text = heading.textContent?.trim() || '';
       if (isTakeawaysHeading(text)) {
         heading.remove();
       }
     });
 
-    blockquoteClone.querySelectorAll('p').forEach((paragraph) => {
+    blockquote.querySelectorAll('p').forEach((paragraph) => {
       const strong = paragraph.querySelector('strong');
       const text = strong?.textContent?.trim() || '';
       if (text && isTakeawaysHeading(text)) {
@@ -109,10 +97,18 @@ export const getOrFetchTakeaways = async ({
       }
     });
 
-    const extractedContent = sanitizeText(blockquoteClone.textContent?.trim() || '');
-    const extractedHtml = blockquoteClone.innerHTML.trim() || null;
+    const extractedContent = sanitizeText(blockquote.textContent?.trim() || '');
+    blockquote.querySelectorAll('a[target]').forEach((link) => {
+      link.setAttribute('rel', 'noopener noreferrer');
+    });
+    const extractedHtml = DOMPurify.sanitize(blockquote.innerHTML, {
+      USE_PROFILES: { html: true },
+      ADD_ATTR: ['target'],
+    }).trim();
 
-    return extractedContent ? { content: extractedContent, html: extractedHtml } : fallback;
+    return extractedContent && extractedHtml
+      ? { content: extractedContent, html: extractedHtml }
+      : fallback;
   })();
 
   takeawaysInFlight.set(cacheKey, promise);

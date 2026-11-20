@@ -1,5 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { getPrettifiedNumber } from '@rbx/core';
 import {
   Button,
@@ -29,6 +31,8 @@ import Section from '../common/Section';
 import useUpdatesStyles from './Updates.styles';
 import UpdatesLoadingTile from './UpdatesLoadingTile';
 import UpdatesTile from './UpdatesTile';
+
+const REMARK_PLUGINS = [remarkGfm];
 
 const maxUpdatesTiles = 20;
 const visibleTilesCount = 6; // Number of tiles visible before scroll
@@ -158,8 +162,6 @@ const Updates: FunctionComponent<UpdatesProps> = ({
   const takeawaysCache = useRef(new Map<string, TakeawaysPayload>());
   const takeawaysInFlight = useRef(new Map<string, Promise<TakeawaysPayload>>());
 
-  const getDevforumJsonUrl = useCallback((url: string) => `${url}.json`, []);
-
   const sanitizeText = useCallback((text: string) => {
     const decoded = new DOMParser().parseFromString(text, 'text/html').textContent ?? text;
     const withoutEmoji = decoded.replaceAll(/:[a-z0-9_+-]+:/gi, '');
@@ -171,13 +173,12 @@ const Updates: FunctionComponent<UpdatesProps> = ({
     async (announcement: TDevForumAnnouncement): Promise<TakeawaysPayload> => {
       return getOrFetchTakeaways({
         announcement,
-        getDevforumJsonUrl,
         sanitizeText,
         takeawaysCache: takeawaysCache.current,
         takeawaysInFlight: takeawaysInFlight.current,
       });
     },
-    [getDevforumJsonUrl, sanitizeText],
+    [sanitizeText],
   );
 
   const viewAllUrl = enableUpdatesNewLayoutV1 ? updatesPageUrl : updatesViewAllUrl;
@@ -319,7 +320,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
         return;
       }
 
-      setTakeawaysContent(sanitizeText(selectedAnnouncement.excerpt ?? ''));
+      setTakeawaysContent(selectedAnnouncement.excerpt ?? '');
       setTakeawaysContentHtml(null);
 
       try {
@@ -330,7 +331,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
         }
       } catch {
         if (isMounted) {
-          setTakeawaysContent(sanitizeText(selectedAnnouncement.excerpt ?? ''));
+          setTakeawaysContent(selectedAnnouncement.excerpt ?? '');
           setTakeawaysContentHtml(null);
         }
       }
@@ -340,7 +341,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [getTakeaways, sanitizeText, selectedAnnouncement]);
+  }, [getTakeaways, selectedAnnouncement]);
 
   useEffect(() => {
     if (!selectedAnnouncement || !items.length) {
@@ -582,7 +583,6 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                         {translate('Label.ViewDetails')}
                       </Typography>
                     </button>
-                    {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- the function returns the footer nav element */}
                     {(() => {
                       const currentIndex = items.findIndex(
                         (item) => item.id === selectedAnnouncement.id,
@@ -667,13 +667,15 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                         <div
                           className={cx(
                             classes.modalTakeawaysContent,
-                            takeawaysContentHtml && classes.modalTakeawaysContentRich,
+                            classes.modalTakeawaysContentRich,
                           )}>
                           {takeawaysContentHtml ? (
-                            /* eslint-disable-next-line react/no-danger -- DevForum cooked HTML is trusted. */
+                            /* eslint-disable-next-line react/no-danger -- The takeaways loader sanitizes DevForum HTML. */
                             <div dangerouslySetInnerHTML={{ __html: takeawaysContentHtml }} />
                           ) : (
-                            takeawaysContent
+                            <ReactMarkdown remarkPlugins={REMARK_PLUGINS}>
+                              {takeawaysContent}
+                            </ReactMarkdown>
                           )}
                         </div>
                       )}
