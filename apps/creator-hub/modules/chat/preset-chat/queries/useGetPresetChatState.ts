@@ -3,6 +3,7 @@ import type { GetUniversePresetStateResponse } from '@modules/clients/presetChat
 import presetChatApiClient from '@modules/clients/presetChatApi';
 import { PUBLISH_POLL_INTERVAL_MS } from '../constants/presetChatConstants';
 import type { PresetChatStateResponse, PresetStatus } from '../types';
+import { parseRejectionReason } from '../utils/rejectionReason';
 import { presetChatQueryKeys } from './queryKeys';
 
 const PUBLISH_TERMINAL_STATUSES = new Set([
@@ -47,6 +48,7 @@ function toPresetChatState(response: GetUniversePresetStateResponse): PresetChat
           id: p.id ?? '',
           value: p.value ?? '',
           state: parseStatus(p.state),
+          rejectionReason: parseRejectionReason(p.violation),
         })),
       })),
     })),

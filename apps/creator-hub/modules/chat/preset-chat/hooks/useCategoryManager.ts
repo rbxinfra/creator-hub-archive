@@ -30,6 +30,7 @@ function mapCategoryGroupsToFormState(
           id: preset.id,
           text: preset.value,
           state: preset.state,
+          rejectionReason: preset.rejectionReason,
           isNew: false,
         })),
       })),
@@ -183,12 +184,15 @@ const useCategoryManager = (
 
   const reorderPresets = useCallback(
     (categoryId: string, presetIds: string[]) => {
-      const serverPresets = new Map<string, Map<string, { index: number; state: PresetStatus }>>();
+      const serverPresets = new Map<
+        string,
+        Map<string, { index: number; text: string; state: PresetStatus }>
+      >();
       for (const group of prevData ?? []) {
         for (const cat of group.categories) {
           serverPresets.set(
             cat.id,
-            new Map(cat.presets.map((p, i) => [p.id, { index: i, state: p.state }])),
+            new Map(cat.presets.map((p, i) => [p.id, { index: i, text: p.value, state: p.state }])),
           );
         }
       }
@@ -207,7 +211,9 @@ const useCategoryManager = (
             ...category,
             presets: reordered.map((p, i) => {
               const server = serverCat?.get(p.id);
-              if (server != null && server.index === i) {
+              // An edited row stays a draft: its new text has not been reviewed, so the server
+              // state (and any rejection reason) does not apply to it.
+              if (server != null && server.index === i && server.text === p.text) {
                 return { ...p, state: server.state };
               }
               return { ...p, state: 'DRAFT' as const };

@@ -1436,6 +1436,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: presetChatFlags.presetChatViolationReasonsEnabled,
+      metadata: {
+        namespace: 'preset-chat',
+        name: 'presetChatViolationReasonsEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: talentHubFlags.enableTalentHubV2,
       metadata: {
         namespace: 'talent-hub',

@@ -4,8 +4,10 @@ import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers';
 import { closestCenter } from '@dnd-kit/collision';
 import { RestrictToElement } from '@dnd-kit/dom/modifiers';
 import { useSortable } from '@dnd-kit/react/sortable';
+import { useFlag } from '@rbx/flags';
 import { IconButton, TableCell, TableRow, TextInput } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
+import { presetChatViolationReasonsEnabled } from '@generated/flags/presetChat';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   MaxPresetLength,
@@ -38,6 +40,8 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
   onDelete,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
+  // Until the flag resolves, rows show a plain Not approved, as they did before reasons existed.
+  const { value: isViolationReasonsEnabled } = useFlag(presetChatViolationReasonsEnabled);
 
   const modifiers = useMemo(
     () => [RestrictToVerticalAxis, RestrictToElement.configure({ element: getContainerElement })],
@@ -107,7 +111,11 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
         />
       </TableCell>
       <TableCell className='[height:auto] padding-y-medium'>
-        <QuickWordsStatusBadge status={preset.state} overrideStatus={overrideStatus} />
+        <QuickWordsStatusBadge
+          status={preset.state}
+          overrideStatus={overrideStatus}
+          rejectionReason={isViolationReasonsEnabled ? preset.rejectionReason : undefined}
+        />
       </TableCell>
       <TableCell className='[text-align:right] [height:auto] padding-y-medium'>
         <div className='flex items-center justify-end gap-small'>

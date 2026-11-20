@@ -7,3 +7,8 @@ export const presetChatEnabled = defineFlag({
     name: 'presetChatEnabled',
     defaultValue: false,
   });
+export const presetChatViolationReasonsEnabled = defineFlag({
+    namespace: 'preset-chat',
+    name: 'presetChatViolationReasonsEnabled',
+    defaultValue: false,
+  });
