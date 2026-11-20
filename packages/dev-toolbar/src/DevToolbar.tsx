@@ -1,0 +1,355 @@
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FC,
+  type RefObject,
+} from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import {
+  Badge,
+  Button,
+  Icon,
+  IconButton,
+  Popover,
+  PopoverAnchor,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  StatusIndicator,
+} from '@rbx/foundation-ui';
+import { useLocalStorage } from '@rbx/react-utilities';
+import { demoData } from './demoData';
+import FlagsPanel from './FlagsPanel';
+import {
+  dockPosition,
+  dockStyle,
+  expandableStyle,
+  markStyle,
+  panelStyle,
+  pointerSideStyles,
+  pointerStyle,
+  toolbarStyle,
+} from './inlineStyles';
+import { labels } from './labels';
+import { priorityBadgeVariants, statusIndicatorColors, worstMetric } from './status';
+import { SummaryPanel } from './SummaryPanel';
+import type { DevToolbarProps, ToolbarFlag, ToolbarForm } from './types';
+import { useDockDrag } from './useDockDrag';
+import { VerticalDivider } from './VerticalDivider';
+import { vitalMetrics } from './vitals';
+
+const MINIMIZED_KEY = 'rbx-dev-toolbar:minimized';
+const NO_FLAGS: readonly ToolbarFlag[] = [];
+// Keeps the panel pointer clear of the panel's rounded corners.
+const POINTER_INSET = 24;
+
+// Foundation has no Roblox mark icon; currentColor keeps it on theme.
+const RobloxMark: FC = () => (
+  <svg className='size-500' viewBox='76 18 384 384' aria-hidden='true' focusable='false'>
+    <path
+      transform='rotate(14 268 210)'
+      fill='currentColor'
+      fillRule='evenodd'
+      d='M142 60h252a24 24 0 0 1 24 24v252a24 24 0 0 1-24 24H142a24 24 0 0 1-24-24V84a24 24 0 0 1 24-24Zm78 96h96a6 6 0 0 1 6 6v96a6 6 0 0 1-6 6h-96a6 6 0 0 1-6-6v-96a6 6 0 0 1 6-6Z'
+    />
+  </svg>
+);
+
+const DockDivider: FC = () => <VerticalDivider className='height-500' />;
+
+// Button truncates a single text span; a flex row keeps badges and dots inline with the label.
+const ButtonContent: FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className='flex items-center gap-xsmall'>{children}</span>
+);
+
+/**
+ * The panel centers on the dock but shifts near viewport edges and flips below a dock dragged
+ * near the top. Follow Radix's placement so the pointer still meets the dock.
+ */
+function trackPointer(
+  dock: HTMLElement | null,
+  popover: HTMLElement,
+  pointerRef: RefObject<HTMLSpanElement | null>,
+) {
+  const content = popover.closest('[data-side]');
+  const wrapper = popover.closest<HTMLElement>('[data-radix-popper-content-wrapper]');
+  if (!dock || !content || !wrapper) {
+    return undefined;
+  }
+  // Foundation portals share a layer below host chrome such as sticky headers; a dragged dock
+  // can put the panel over that chrome, so lift it to the dock's layer. Radix writes the
+  // wrapper's z-index after mount, so reapply on every placement update; writing only on change
+  // keeps the style observer below from looping. The panel has no portaled children (tooltips)
+  // that this would cover.
+  const layer = getComputedStyle(dock).zIndex;
+  const update = () => {
+    if (wrapper.style.zIndex !== layer) {
+      wrapper.style.zIndex = layer;
+    }
+    const anchor = dock.getBoundingClientRect();
+    const panel = popover.getBoundingClientRect();
+    const x = anchor.left + anchor.width / 2 - panel.left;
+    const pointer = pointerRef.current;
+    if (pointer) {
+      Object.assign(
+        pointer.style,
+        pointerSideStyles[content.getAttribute('data-side') === 'bottom' ? 'bottom' : 'top'],
+      );
+    }
+    popover.style.setProperty(
+      '--dev-toolbar-pointer-x',
+      `${Math.min(Math.max(x, POINTER_INSET), panel.width - POINTER_INSET)}px`,
+    );
+  };
+  update();
+  const observer = new MutationObserver(update);
+  observer.observe(wrapper, { attributes: true, attributeFilter: ['style'] });
+  observer.observe(content, { attributes: true, attributeFilter: ['data-side'] });
+  return () => observer.disconnect();
+}
+
+// Route templates stand in for page titles: `/creations/experiences/[id]/overview` → "Overview".
+function pageName(route: string, home: string) {
+  const segment = route
+    .split('/')
+    .findLast((part) => part && !part.startsWith('['))
+    ?.replaceAll('-', ' ');
+  return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : home;
+}
+
+const DevToolbar: FC<DevToolbarProps> = ({ route, version, codeowners, flags = NO_FLAGS }) => {
+  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<'summary' | 'flags'>('summary');
+  // Starts compact, as just the Roblox mark, until the user expands it; the choice is saved.
+  const [minimized, setMinimized] = useLocalStorage(MINIMIZED_KEY, true);
+  const form = useForm<ToolbarForm>({
+    defaultValues: { flags: Object.fromEntries(flags.map((flag) => [flag.id, flag.enabled])) },
+  });
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const expandableId = useId();
+  const dockRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const drag = useDockDrag(dockRef, close);
+  const pointerRef = useRef<HTMLSpanElement>(null);
+  const stopTracking = useRef<(() => void) | undefined>(undefined);
+  // Disconnects explicitly: React 18, which the peer range allows, ignores ref cleanup functions.
+  const popoverRef = useCallback((popover: HTMLDivElement | null) => {
+    stopTracking.current?.();
+    stopTracking.current = popover ? trackPointer(dockRef.current, popover, pointerRef) : undefined;
+  }, []);
+  const movedWithinPopover = useRef(false);
+  const name = pageName(route, labels.home);
+  const metrics = vitalMetrics(demoData.vitals);
+  const headline = worstMetric(metrics);
+  const priorityVariant = priorityBadgeVariants[demoData.priority] ?? 'Neutral';
+
+  // Switching panels unmounts the control that had focus; land on the new heading instead.
+  useEffect(() => {
+    if (movedWithinPopover.current) {
+      movedWithinPopover.current = false;
+      headingRef.current?.focus();
+    }
+  }, [panel]);
+
+  const changeMinimized = (value: boolean) => {
+    setOpen(false);
+    setMinimized(value);
+  };
+  const showPanel = (next: 'summary' | 'flags') => {
+    movedWithinPopover.current = open && next !== panel;
+    setPanel(next);
+    setOpen(true);
+  };
+  const openFlags = () => showPanel('flags');
+  const openSummary = () => showPanel('summary');
+
+  return (
+    <FormProvider {...form}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <div
+          ref={dockRef}
+          data-dev-toolbar-dock
+          className='fixed'
+          style={drag.position ? dockPosition(drag.position) : dockStyle}>
+          <PopoverAnchor asChild>
+            <div
+              className='flex items-center padding-xsmall select-none shadow-transient-high bg-surface-100 radius-large stroke-thin stroke-default content-emphasis'
+              style={toolbarStyle}
+              role='toolbar'
+              aria-label={labels.toolbar}
+              onPointerDown={drag.onPointerDown}
+              onClickCapture={drag.onClickCapture}>
+              <Button
+                size='Small'
+                variant='Utility'
+                aria-label={minimized ? labels.restore : labels.minimize}
+                aria-expanded={!minimized}
+                aria-controls={expandableId}
+                aria-description={labels.move}
+                aria-keyshortcuts='ArrowUp ArrowDown ArrowLeft ArrowRight Home'
+                style={markStyle}
+                onKeyDown={drag.onMoveKeyDown}
+                onClick={() => changeMinimized(!minimized)}>
+                <RobloxMark />
+              </Button>
+              {/* Stays mounted so it can animate; `inert` keeps it out of focus and the a11y tree. */}
+              <div
+                id={expandableId}
+                className='grid transition-all duration-200 ease-standard-out motion-reduce:transition-none'
+                style={expandableStyle(!minimized)}
+                inert={minimized}>
+                <div className='min-width-0 clip'>
+                  <div className='flex items-center gap-xxsmall padding-left-xsmall'>
+                    <DockDivider />
+                    <PopoverTrigger asChild>
+                      <Button
+                        size='Small'
+                        variant='Utility'
+                        onClick={(event) => {
+                          // From the Flags panel, switch to the summary instead of toggling closed.
+                          if (open && panel === 'flags') {
+                            event.preventDefault();
+                          }
+                          showPanel('summary');
+                        }}>
+                        <ButtonContent>
+                          <Badge
+                            label={demoData.priority}
+                            variant={priorityVariant}
+                            size='XSmall'
+                            shape='Box'
+                          />
+                          <span>{name}</span>
+                        </ButtonContent>
+                      </Button>
+                    </PopoverTrigger>
+                    {headline && (
+                      <span className='flex items-center gap-xxsmall max-medium:hidden'>
+                        <DockDivider />
+                        <span className='flex items-center gap-xsmall padding-x-small text-label-small'>
+                          <StatusIndicator
+                            color={statusIndicatorColors[headline.status]}
+                            size='Small'
+                          />
+                          <span className='content-muted'>{headline.name}</span>
+                          <span>{headline.value}</span>
+                        </span>
+                        <DockDivider />
+                        <span className='flex items-center gap-xsmall padding-x-small'>
+                          <span className='text-label-small'>{demoData.visits}</span>
+                          <span className='text-caption-small content-muted'>{labels.visits}</span>
+                        </span>
+                      </span>
+                    )}
+                    {flags.length > 0 && (
+                      <>
+                        <DockDivider />
+                        <Button
+                          size='Small'
+                          variant='Utility'
+                          icon='icon-filled-flag'
+                          onClick={openFlags}>
+                          <ButtonContent>
+                            <span>{labels.flags}</span>
+                            <Badge
+                              label={flags.length.toLocaleString()}
+                              variant='Neutral'
+                              size='XSmall'
+                            />
+                          </ButtonContent>
+                        </Button>
+                      </>
+                    )}
+                    <DockDivider />
+                    <span className='flex items-center gap-xsmall padding-left-xsmall'>
+                      <span className='flex max-medium:hidden'>
+                        <Badge label={labels.demo} variant='Warning' size='XSmall' shape='Box' />
+                      </span>
+                      {drag.position && (
+                        <IconButton
+                          size='XSmall'
+                          variant='Utility'
+                          icon='icon-regular-arrow-spin-counter-clockwise'
+                          ariaLabel={labels.resetPosition}
+                          onClick={drag.reset}
+                        />
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </PopoverAnchor>
+        </div>
+        <PopoverContent
+          side='top'
+          align='center'
+          sideOffset={14}
+          collisionPadding={16}
+          ariaLabel={panel === 'flags' ? labels.flags : labels.summary}>
+          <div ref={popoverRef} className='relative'>
+            <section
+              className='flex flex-col gap-medium padding-large scroll-y shadow-transient-high bg-surface-100 content-emphasis radius-large stroke-thin stroke-default'
+              style={panelStyle}>
+              <div className='flex items-center justify-between gap-medium'>
+                <div className='flex items-center gap-small min-width-0'>
+                  {panel === 'flags' ? (
+                    <IconButton
+                      icon='icon-regular-chevron-large-left'
+                      size='XSmall'
+                      variant='Utility'
+                      ariaLabel={labels.back}
+                      onClick={openSummary}
+                    />
+                  ) : (
+                    <Badge label={demoData.priority} variant={priorityVariant} shape='Box' />
+                  )}
+                  <h2 ref={headingRef} tabIndex={-1} className='text-title-large'>
+                    {panel === 'flags' ? labels.flags : name}
+                  </h2>
+                  {panel === 'flags' && (
+                    <Badge label={flags.length.toLocaleString()} variant='Neutral' size='XSmall' />
+                  )}
+                </div>
+                <PopoverClose asChild>
+                  <IconButton
+                    icon='icon-regular-x-small'
+                    size='XSmall'
+                    variant='Utility'
+                    ariaLabel={labels.close}
+                  />
+                </PopoverClose>
+              </div>
+              <div className='flex items-center gap-small text-caption-medium content-default'>
+                <Icon
+                  name='icon-regular-circle-i'
+                  size='Small'
+                  className='content-system-warning'
+                />
+                <span>{panel === 'flags' ? labels.flagsHint : labels.demoNotice}</span>
+              </div>
+              {panel === 'summary' ? (
+                <SummaryPanel
+                  route={route}
+                  version={version}
+                  codeowners={codeowners}
+                  metrics={metrics}
+                  flags={flags}
+                  onOpenFlags={openFlags}
+                />
+              ) : (
+                <FlagsPanel flags={flags} />
+              )}
+            </section>
+            <span ref={pointerRef} aria-hidden='true' style={pointerStyle} />
+          </div>
+        </PopoverContent>
+      </Popover>
+    </FormProvider>
+  );
+};
+
+export default DevToolbar;

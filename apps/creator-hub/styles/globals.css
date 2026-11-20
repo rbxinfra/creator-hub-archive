@@ -6991,6 +6991,9 @@ html.studio-webview,
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .motion-reduce\:transition-none {
+    transition-property: none;
+  }
   .motion-reduce\:\[transition\:none\] {
     transition: none;
   }
@@ -7192,6 +7195,9 @@ html.studio-webview,
   }
 }
 @media not all and (min-width: 601px) {
+  .max-medium\:hidden {
+    display: none;
+  }
   .max-medium\:text-wrap {
     white-space: normal;
   }

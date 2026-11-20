@@ -49,6 +49,7 @@ import PreloadL2TranslationNamespaces from '@modules/creator-hub-layout/PreloadL
 import AuthenticatedThemeModeProvider from '@modules/creator-settings/hooks/AuthenticatedThemeModeProvider';
 import ModeResponsiveThemeProvider from '@modules/creator-settings/hooks/ModeResponsiveThemeProvider';
 import CreatorTransparencyAcknowledgmentsOverlay from '@modules/creator-transparency-acknowledgments/components/overlay/CreatorTransparencyAcknowledgmentsOverlay';
+import DevToolbarBootstrap from '@modules/dev-toolbar/DevToolbarBootstrap';
 import { EventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import trackerClient, { eventStreamBaseUrl } from '@modules/eventStream/tracker';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
@@ -254,6 +255,7 @@ not change */
           <CreatorTransparencyAcknowledgmentsOverlay isSuppressed={!userAgreementDialogFinished} />
           <UserAgreementCheck onDialogCompletion={onUserAgreementDialogCompletion} />
           <FeatureFlagLocalOverrideWidget />
+          <DevToolbarBootstrap />
           <PageHead openGraphMetadata={openGraphMetadata} />
           {getPageLayout(<Component {...pageProps} />, { query })}
         </MultiProvider>

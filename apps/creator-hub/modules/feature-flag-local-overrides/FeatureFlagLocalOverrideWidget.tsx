@@ -3,10 +3,8 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import type { WidgetProps } from '@rbx/flags/widget';
 import { generatedFlags } from '@generated/flags/allFlags';
-import initializeFeatureFlags from '@modules/feature-flags/initializeFeatureFlags';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-
-let overridesReady: Promise<boolean> | null = null;
+import { initFlagOverrides } from './initFlagOverrides';
 
 const FeatureFlagLocalOverrideWidgetLazy = dynamic<WidgetProps>(
   () => import('@rbx/flags/widget').then(({ FloatingDraggableWidget }) => FloatingDraggableWidget),
@@ -23,13 +21,7 @@ const FeatureFlagLocalOverrideWidget: FC = () => {
 
     async function resolveOverrides(): Promise<void> {
       try {
-        overridesReady ??= initializeFeatureFlags().enableOverrides(
-          process.env.NODE_ENV === 'development'
-            ? { mode: 'development' }
-            : { mode: 'authorized-only', useDefault: true },
-        );
-
-        const enabled = await overridesReady;
+        const enabled = await initFlagOverrides();
         if (mounted) {
           setOverridesEnabled(enabled);
         }

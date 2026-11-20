@@ -1,0 +1,193 @@
+import React, { useId, type FC, type ReactNode } from 'react';
+import { useWatch } from 'react-hook-form';
+import { Button, Divider, Icon, StatusIndicator } from '@rbx/foundation-ui';
+import { demoData } from './demoData';
+import { FlagToggle } from './FlagToggle';
+import { monoStyle, threeColumns } from './inlineStyles';
+import { labels } from './labels';
+import { formatLabel, statusContentClasses, statusRank } from './status';
+import type { DevToolbarProps, ToolbarFlag, ToolbarForm, ToolbarMetric } from './types';
+import { VerticalDivider } from './VerticalDivider';
+
+// Flags previewed in the summary; the rest are a click away in the Flags panel.
+const PREVIEW_FLAGS = 2;
+
+const segmentClasses = ['bg-system-success', 'bg-system-warning', 'bg-system-alert'] as const;
+
+// A Next.js pages-router file's route template: `creations/[id]/index.tsx` → `/creations/[id]`.
+const pageRoute = (file: string) =>
+  `/${file.replace(/\.(tsx?|jsx?)$/, '').replace(/(^|\/)index$/, '')}`.replace(/\/$/, '') || '/';
+
+function pageOwnership(route: string, codeowners: DevToolbarProps['codeowners']) {
+  if (!codeowners) {
+    return undefined;
+  }
+  const { ownership, pagesDir } = codeowners;
+  const prefix = `${pagesDir}/`;
+  const sourcePath = Object.keys(ownership.files).find(
+    (file) => file.startsWith(prefix) && pageRoute(file.slice(prefix.length)) === route,
+  );
+  if (sourcePath === undefined) {
+    return undefined;
+  }
+  const index = ownership.files[sourcePath];
+  const rule = index === null || index === undefined ? undefined : ownership.rules[index];
+  return { sourcePath, rule };
+}
+
+export const SectionLabel: FC<{ children: ReactNode }> = ({ children }) => (
+  <span className='text-caption-small content-muted'>{children}</span>
+);
+
+const MetricCard: FC<{ metric: ToolbarMetric }> = ({ metric }) => {
+  const active = statusRank[metric.status];
+  return (
+    <div className='flex flex-col gap-xxsmall padding-medium bg-surface-200 radius-medium stroke-thin stroke-default min-width-0'>
+      <span className='text-caption-small content-muted'>{metric.name}</span>
+      <span className={`text-heading-small ${statusContentClasses[metric.status]}`}>
+        {metric.value}
+      </span>
+      <span className='text-caption-small content-muted'>{metric.target}</span>
+      {/* Light only the band the value falls in; earlier bands stay faint for scale. */}
+      <div className='grid gap-xxsmall margin-top-small' style={threeColumns} aria-hidden='true'>
+        {segmentClasses.map((className, index) => (
+          <span
+            key={className}
+            className={`height-100 radius-circle ${index <= active ? className : 'bg-shift-300'}`}
+            style={index < active ? { opacity: 0.35 } : undefined}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Fact: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
+  <div className='flex flex-col gap-xxsmall grow min-width-0'>
+    <SectionLabel>{label}</SectionLabel>
+    <span className='flex items-center gap-xsmall text-body-small content-emphasis'>
+      {children}
+    </span>
+  </div>
+);
+
+type SummaryPanelProps = Pick<DevToolbarProps, 'route' | 'version' | 'codeowners'> & {
+  metrics: readonly ToolbarMetric[];
+  flags: readonly ToolbarFlag[];
+  onOpenFlags: () => void;
+};
+
+export const SummaryPanel: FC<SummaryPanelProps> = ({
+  route,
+  version,
+  codeowners,
+  metrics,
+  flags,
+  onOpenFlags,
+}) => {
+  const pendingId = useId();
+  const values = useWatch<ToolbarForm, 'flags'>({ name: 'flags' });
+  const enabled = flags.filter((flag) => values[flag.id]).length;
+  const ownership = pageOwnership(route, codeowners);
+
+  return (
+    <div className='flex flex-col gap-large'>
+      <div className='flex flex-col gap-small'>
+        <SectionLabel>{labels.performance}</SectionLabel>
+        <div className='grid gap-small' style={threeColumns}>
+          {metrics.map((metric) => (
+            <MetricCard key={metric.name} metric={metric} />
+          ))}
+        </div>
+      </div>
+      <div className='flex gap-medium'>
+        <Fact label={labels.version}>
+          {version ? (
+            <span style={monoStyle}>{version.slice(0, 7)}</span>
+          ) : (
+            <span className='content-muted'>{labels.versionUnknown}</span>
+          )}
+        </Fact>
+        <VerticalDivider />
+        <Fact label={labels.bundle}>{demoData.bundle}</Fact>
+        <VerticalDivider />
+        <Fact label={labels.experiments}>
+          <StatusIndicator color='Success' size='Small' />
+          <span>{formatLabel(labels.running, { count: demoData.experiments })}</span>
+        </Fact>
+      </div>
+      {flags.length > 0 && (
+        <div className='flex flex-col gap-xsmall'>
+          <div className='flex items-center justify-between gap-small'>
+            <SectionLabel>
+              {formatLabel(labels.flagsSection, { enabled, count: flags.length })}
+            </SectionLabel>
+            <Button size='XSmall' variant='Link' onClick={onOpenFlags}>
+              {formatLabel(labels.allFlags, { count: flags.length })}
+            </Button>
+          </div>
+          <div>
+            {flags.slice(0, PREVIEW_FLAGS).map((flag, index) => (
+              <FlagToggle key={flag.id} flag={flag} divided={index > 0} />
+            ))}
+          </div>
+        </div>
+      )}
+      <div className='flex flex-col gap-xsmall'>
+        <SectionLabel>{labels.codeowners}</SectionLabel>
+        {ownership ? (
+          <>
+            <span className='flex flex-col text-body-small content-emphasis'>
+              {ownership.rule?.owners.length
+                ? ownership.rule.owners.map((owner) => <span key={owner}>{owner}</span>)
+                : labels.ownershipUnavailable}
+            </span>
+            <span className='text-caption-small content-muted' style={monoStyle}>
+              {ownership.sourcePath}
+            </span>
+            {ownership.rule && (
+              <span className='flex items-center gap-xsmall text-caption-small content-muted'>
+                <span>{labels.matchingRule}</span>
+                <span style={monoStyle}>{ownership.rule.pattern}</span>
+              </span>
+            )}
+          </>
+        ) : (
+          <span className='text-body-small content-muted'>{labels.ownershipUnavailable}</span>
+        )}
+      </div>
+      <div className='flex flex-col gap-medium'>
+        <Divider />
+        <div className='flex gap-small'>
+          {(
+            [
+              [labels.grafana, 'SoftEmphasis', true],
+              [labels.tests, 'Standard', true],
+              [labels.reportBug, 'Standard', false],
+            ] as const
+          ).map(([label, variant, external]) => (
+            <span key={label} className='flex grow'>
+              <Button
+                size='Small'
+                variant={variant}
+                isDisabled
+                aria-describedby={pendingId}
+                className='width-full'>
+                <span className='flex items-center gap-xsmall'>
+                  <span>{label}</span>
+                  {external && (
+                    <Icon name='icon-regular-arrow-up-right-from-square' size='XSmall' />
+                  )}
+                </span>
+              </Button>
+            </span>
+          ))}
+        </div>
+        {/* Visible rather than a tooltip: disabled buttons cannot take keyboard focus. */}
+        <span id={pendingId} className='text-caption-small content-muted'>
+          {labels.sourcePending}
+        </span>
+      </div>
+    </div>
+  );
+};
