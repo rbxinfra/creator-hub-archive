@@ -1,9 +1,9 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type { Validate } from 'react-hook-form';
 import { Controller, useController, useFormContext, useWatch } from 'react-hook-form';
 import { useFlag } from '@rbx/flags';
-import { Button } from '@rbx/foundation-ui';
+import { Alert, Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   Grid,
@@ -24,7 +24,9 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
+import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import {
   type ExperimentMetric,
@@ -90,7 +92,7 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
     useFlag(isCustomMetricsBackendEnabledFlag);
   const isCustomMetricsBackendEnabled =
     isCustomMetricsBackendFlagReady && (isCustomMetricsBackendFlagValue ?? false);
-  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate, translateHTML, tPendingTranslation } = useTranslationWrapper(useTranslation());
 
   const validateTargetingClauses: Validate<TargetingClauseFormData[], SetupStepFormData> =
     useCallback(
@@ -644,6 +646,30 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
                 ),
               )}
             </Typography>
+          </Grid>
+          <Grid item className='margin-top-small'>
+            <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+              {/* One wrapper so the text and the link are a single child of the Alert. */}
+              <span>
+                {translateHTML(
+                  translationKey(
+                    'Message.ExperimentCreation.StickyAssignmentInfo',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                  [
+                    {
+                      opening: 'linkStart',
+                      closing: 'linkEnd',
+                      content: (chunks: ReactNode) => (
+                        <Link href={docs.getExperimentationTargetedValuesUrl()} target='_blank'>
+                          {chunks}
+                        </Link>
+                      ),
+                    },
+                  ],
+                )}
+              </span>
+            </Alert>
           </Grid>
           {targetingClauses.length > 0 && (
             <Grid item className='margin-top-small'>

@@ -467,6 +467,8 @@ export const docs = {
   getExperimentationEarlyHarmThresholdsUrl: () =>
     `${docSiteUrl}/production/experiments#early-harm-thresholds`,
   getExperimentationSrmUrl: () => `${docSiteUrl}/production/experiments#sample-ratio-mismatch`,
+  getExperimentationTargetedValuesUrl: () =>
+    `${docSiteUrl}/production/experiments#how-roblox-resolves-targeted-values`,
   getReleaseNotesUrl: (majorVersion: number) =>
     `${docSiteUrl}/release-notes/release-notes-${majorVersion}`,
   getProductIntelligenceApisUrl: () =>
