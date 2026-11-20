@@ -3,6 +3,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import type { OnboardingStatus } from '../types/creatorWalletsApi';
 import {
   clearRecentWalletSubmission,
+  RECENT_WALLET_SUBMISSION_MS,
   readRecentWalletSubmission,
   recordWalletSubmission,
   type RecentWalletSubmission,
@@ -23,9 +24,14 @@ const readLocalSubmission = (userId: number | undefined): LocalSubmission => ({
 /**
  * Bridges the delay between a KYC or RFI submission and the onboarding state reflecting it. For a
  * few minutes after the creator submits, a status still matching the one they submitted from is
- * reported as `underReview`. Any other status takes over for good and clears the record.
+ * reported as `underReview`, and so is any status fetched before the submission, such as one
+ * another tab cached, since it cannot reflect it. Any other status takes over for good and clears
+ * the record.
  */
-export const useRecentWalletSubmission = (serverStatus: OnboardingStatus | null) => {
+export const useRecentWalletSubmission = (
+  serverStatus: OnboardingStatus | null,
+  serverStatusUpdatedAt: number,
+) => {
   const { user } = useAuthentication();
   const userId = user?.id;
   const [local, setLocal] = useState(() => readLocalSubmission(userId));
@@ -46,7 +52,12 @@ export const useRecentWalletSubmission = (serverStatus: OnboardingStatus | null)
     return () => clearTimeout(timeout);
   }, [expiresAt]);
 
-  if (submission !== null && serverStatus !== null && serverStatus !== submission.previousStatus) {
+  const isLagging =
+    submission !== null &&
+    serverStatus !== null &&
+    (serverStatus === submission.previousStatus ||
+      serverStatusUpdatedAt < submission.expiresAt - RECENT_WALLET_SUBMISSION_MS);
+  if (submission !== null && serverStatus !== null && !isLagging) {
     setLocal({ userId, submission: null, isSuperseded: true });
   }
   useEffect(() => {
@@ -68,9 +79,6 @@ export const useRecentWalletSubmission = (serverStatus: OnboardingStatus | null)
     [userId],
   );
 
-  const status: OnboardingStatus | null =
-    submission !== null && serverStatus === submission.previousStatus
-      ? 'underReview'
-      : serverStatus;
+  const status: OnboardingStatus | null = isLagging ? 'underReview' : serverStatus;
   return { status, recordSubmission };
 };

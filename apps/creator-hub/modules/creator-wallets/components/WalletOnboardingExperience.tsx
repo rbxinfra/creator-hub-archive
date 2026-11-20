@@ -153,7 +153,10 @@ const WalletOnboardingExperience = () => {
   const serverStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
-  const { status, recordSubmission } = useRecentWalletSubmission(serverStatus);
+  const { status, recordSubmission } = useRecentWalletSubmission(
+    serverStatus,
+    onboardingState.dataUpdatedAt,
+  );
   const draft = onboardingState.data?.onboardingDraft;
   const hasApplicationInProgress = draft !== undefined || status === 'accountOnboardingInitiated';
   const eligible = onboardingState.data?.eligibility?.eligible;
@@ -371,7 +374,8 @@ const WalletOnboardingExperience = () => {
   );
   const handleKycSuccess = useCallback(() => {
     markSegmentOutcome('completed');
-    recordSubmission(serverStatus);
+    // Initializing KYC moved a not-started application to initiated after the cached status was read.
+    recordSubmission(serverStatus === 'notStarted' ? 'accountOnboardingInitiated' : serverStatus);
     setView({ type: 'outcome' });
     refreshState();
   }, [recordSubmission, serverStatus, markSegmentOutcome, refreshState, setView]);

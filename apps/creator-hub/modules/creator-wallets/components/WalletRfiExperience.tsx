@@ -173,7 +173,10 @@ const WalletRfiExperience = () => {
   const serverStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
-  const { status, recordSubmission } = useRecentWalletSubmission(serverStatus);
+  const { status, recordSubmission } = useRecentWalletSubmission(
+    serverStatus,
+    onboardingState.dataUpdatedAt,
+  );
   const isStateResolved = !onboardingState.isLoading && !onboardingState.isFetching;
   const isAirwallexRfi = status === 'requestedForInformation';
   const identityRfi = useSanctionsScreeningFlow({
