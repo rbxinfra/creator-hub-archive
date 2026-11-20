@@ -6642,6 +6642,9 @@ html.studio-webview,
 .last\:\[border-bottom\:none\]:last-child {
   border-bottom: none;
 }
+.first-of-type\:hidden:first-of-type {
+  display: none;
+}
 .empty\:hidden:empty {
   display: none;
 }

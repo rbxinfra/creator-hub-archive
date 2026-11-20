@@ -1,4 +1,4 @@
-import type { AnimationEventHandler, FunctionComponent, ReactNode } from 'react';
+import type { AnimationEventHandler, FunctionComponent, ReactElement, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -62,15 +62,15 @@ type HelpListItem = {
 
 type PendingHtmlTags = NonNullable<Parameters<TPendingHtmlTranslationFunction>[3]>;
 
-const paragraph = (children: ReactNode) => (
+const paragraph = (children: ReactNode): ReactElement => (
   <p className='text-body-medium content-default margin-none'>{children}</p>
 );
 
-const smallParagraph = (children: ReactNode) => (
+const smallParagraph = (children: ReactNode): ReactElement => (
   <p className='text-body-small content-default margin-none'>{children}</p>
 );
 
-const compactList = (items: HelpListItem[]) => (
+const compactList = (items: HelpListItem[]): ReactElement => (
   <ul className={styles.list}>
     {items.map((item) => (
       <li key={item.key}>{item.content}</li>
@@ -290,32 +290,150 @@ const getTaxbitHelpCenterContent = (
               TranslationNamespace.TaxDocumentation,
             ),
           ),
-          content: compactList([
-            {
-              key: 'individual',
-              content: tPendingHtmlTranslation(
-                '{boldStart}Individual:{boldEnd} Select this if you are registering as a person.',
-                'Bullet explaining the individual account type',
-                translationKey(
-                  'Taxes.HelpCenter.Accordion.AccountType.Bullet.Individual',
-                  TranslationNamespace.TaxDocumentation,
+          content: (
+            <>
+              {smallParagraph(
+                tPendingHtmlTranslation(
+                  '{boldStart}Choosing your account type{boldEnd}{lineBreak}Pick the option that matches how you (or your business) are already set up and registered for U.S. tax purposes. It tells us which type of payee you are.{lineBreak}{boldStart}Not sure? Most creators are “Individual.”{boldEnd} If you earn on Roblox as yourself and haven’t formally set up a business, this is usually the one that fits.{lineBreak}{boldStart}What each option means{boldEnd}',
+                  'Short description of the different types of accounts that can be registered with tax',
+                  translationKey(
+                    'Taxes.HelpCenter.AccountType.V2.ChoosingAccountType',
+                    TranslationNamespace.TaxDocumentation,
+                  ),
+                  boldTag,
+                  {
+                    lineBreak: (
+                      <>
+                        <br className='first-of-type:hidden' />
+                        <br />
+                      </>
+                    ),
+                  },
                 ),
-                boldTag,
-              ),
-            },
-            {
-              key: 'entity',
-              content: tPendingHtmlTranslation(
-                "{boldStart}Entity:{boldEnd} If you are registering on behalf of a business or organization, then choose the specific account type that matches that business or organization's legal and tax status.",
-                'Bullet explaining the entity account type',
-                translationKey(
-                  'Taxes.HelpCenter.Accordion.AccountType.Bullet.Entity',
-                  TranslationNamespace.TaxDocumentation,
+              )}
+              {compactList([
+                {
+                  key: 'individual',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Individual:{boldEnd} You’re receiving payments as yourself, under your own name and Social Security Number (SSN) or ITIN.',
+                    'Describing an individual as tax entity',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.Individual',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'soleProprietor',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Sole Proprietor:{boldEnd} You run an unincorporated business on your own, sometimes under a business name (“doing business as”). You haven’t formed an LLC or corporation.',
+                    'Describing an sole proprietor as tax entity',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.SoleProprietor',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'llc',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Limited Liability Company (LLC):{boldEnd} You’ve formed an LLC with a state, and it has more than one owner or has elected to be taxed as a corporation.',
+                    'Describing a LLC as tax entity',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.LLC',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'singleMemberLlc',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Single-Member LLC:{boldEnd} You’ve formed an LLC with a state, and you’re its only owner.',
+                    'Describing an SMLLC as tax entity',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.SMLLC',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'cOrSCorp',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}C Corporation / S Corporation:{boldEnd} You’ve incorporated a business, and it’s taxed as a C corp or has elected S corp status. Your formation or IRS election paperwork will say which one.',
+                    'Describing an C corp / S corp as tax entity',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.COrSCorp',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'partnership',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Partnership:{boldEnd} Two or more people or entities own the business together and it’s set up as a partnership.',
+                    'Describing an partnership as tax entity',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.Partnership',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'trustOrEstate',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Trust/Estate:{boldEnd} Payments go to a legal trust or estate, not to a person or business.',
+                    'Describing an trust/estate',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.TrustOrEstate',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'disregardedEntity',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Disregarded Entity:{boldEnd} A business entity that the IRS treats as the same as its owner for tax purposes, unless it has elected otherwise.',
+                    'Describing an disregarded entity',
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.DisregardedEntity',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+                {
+                  key: 'other',
+                  content: tPendingHtmlTranslation(
+                    '{boldStart}Other:{boldEnd} Your setup doesn’t fit any of the categories above.',
+                    "Catchall if a user doesn't fit into the above categories",
+                    translationKey(
+                      'Taxes.HelpCenter.AccountType.V2.Bullet.Other',
+                      TranslationNamespace.TaxDocumentation,
+                    ),
+                    boldTag,
+                  ),
+                },
+              ])}
+              {smallParagraph(
+                tPendingHtmlTranslation(
+                  '{boldStart}Still unsure?{boldEnd} Roblox can’t advise you on which option to choose. Please check with a qualified tax professional.',
+                  "Notice that we can't advice tax info",
+                  translationKey(
+                    'Taxes.HelpCenter.AccountType.V2.StillUnsure',
+                    TranslationNamespace.TaxDocumentation,
+                  ),
+                  boldTag,
                 ),
-                boldTag,
-              ),
-            },
-          ]),
+              )}
+            </>
+          ),
         },
         {
           title: tPendingTranslation(
