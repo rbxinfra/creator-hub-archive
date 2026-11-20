@@ -1,14 +1,13 @@
-import type { ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { StatusCodes } from '@rbx/core';
 import { Translate } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
 import CreatorHubLayout from '@modules/creator-hub-layout/CreatorHubLayout';
+import usePersonalDevexContext from '@modules/devex/hooks/usePersonalDevexContext';
 import LuobuCashOutContainer from '@modules/devex/luobu/cashOut/components/CashOut';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
-import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
-import { useGroups } from '@modules/providers/groups/GroupsProvider';
 
 const getCashOutPageLayout = (page: ReactNode) => (
   <CreatorHubLayout
@@ -17,12 +16,17 @@ const getCashOutPageLayout = (page: ReactNode) => (
   </CreatorHubLayout>
 );
 
+const LuobuCashOutContent: FC = () => {
+  const isPersonalContextReady = usePersonalDevexContext();
+
+  return isPersonalContextReady ? <LuobuCashOutContainer /> : <PageLoading />;
+};
+
 const CashOut: NextLayoutPage = () => {
-  const { currentGroup, isFetched } = useGroups();
   if (process.env.buildTarget === 'luobu') {
     return (
       <Authenticated>
-        {!isFetched ? <PageLoading /> : currentGroup ? <PageNotFound /> : <LuobuCashOutContainer />}
+        <LuobuCashOutContent />
       </Authenticated>
     );
   }

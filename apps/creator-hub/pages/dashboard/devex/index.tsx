@@ -3,11 +3,10 @@ import type { NextLayoutPage } from 'next';
 import { Translate } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
 import DevexContainer from '@modules/devex/global/pageContainer/components/DevexContainer';
+import usePersonalDevexContext from '@modules/devex/hooks/usePersonalDevexContext';
 import LuobuDevexContainer from '@modules/devex/luobu/devex/components/Devex';
 import getFinanceLayout from '@modules/finance/getFinanceLayout';
 import { PageLoading } from '@modules/miscellaneous/components';
-import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
-import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import { useIsUserEligibleForDevEx } from '@modules/react-query/devex/useIsUserEligibleForDevEx';
 
 const DevexContent: FC = () => {
@@ -27,10 +26,11 @@ const DevexContent: FC = () => {
 };
 
 const Devex: NextLayoutPage = () => {
-  const { currentGroup, isFetched } = useGroups();
-  const content = currentGroup ? <PageNotFound /> : <DevexContent />;
+  const isPersonalContextReady = usePersonalDevexContext();
 
-  return <Authenticated>{isFetched ? content : <PageLoading />}</Authenticated>;
+  return (
+    <Authenticated>{isPersonalContextReady ? <DevexContent /> : <PageLoading />}</Authenticated>
+  );
 };
 
 Devex.getPageLayout = (page) =>
