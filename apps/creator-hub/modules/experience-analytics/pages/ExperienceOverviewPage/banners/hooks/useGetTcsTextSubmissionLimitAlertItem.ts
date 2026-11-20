@@ -49,7 +49,7 @@ const useGetTcsTextSubmissionLimitAlertItem = (): UnifiedAlertItem | null => {
         translationKey('Description.TcsTextSubmissionLimit', TranslationNamespace.Creations),
       ),
       severity: 'Warning',
-      learnMoreLink: creatorHub.docs.getChatGuidelinesUrl(),
+      learnMoreLink: creatorHub.docs.getTemporaryLimitsUrl(),
       learnMoreText: translate(
         translationKey('Action.ViewDetails', TranslationNamespace.Creations),
       ),
