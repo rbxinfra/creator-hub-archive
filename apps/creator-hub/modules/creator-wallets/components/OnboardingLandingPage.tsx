@@ -761,7 +761,7 @@ const OnboardingLandingPage = ({
           <h2 className={SectionHeadingClassName}>{copy.whatsNextTitle}</h2>
           <div className={`${CardGridClassName} [grid-template-columns:repeat(3,minmax(0,1fr))]`}>
             {copy.futureCards.map((card) => (
-              <div key={card.key} className={`${CardClassName} justify-between min-height-[213px]`}>
+              <div key={card.key} className={`${CardClassName} justify-start min-height-[213px]`}>
                 <Badge label={copy.comingSoon} variant='Standard' size='Small' shape='Box' />
                 <div className='flex flex-col gap-medium'>
                   <h3 className='text-heading-small content-emphasis margin-none'>{card.title}</h3>
