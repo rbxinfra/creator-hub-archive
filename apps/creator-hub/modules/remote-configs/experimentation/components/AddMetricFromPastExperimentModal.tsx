@@ -236,8 +236,9 @@ const ModalContent: FC<ModalContentProps> = ({
             <AccordionItem key={experiment.id}>
               <AccordionItemTrigger>
                 <span className='text-title-large content-emphasis'>
-                  {experiment.name}
-                  {experimentSelectedCount > 0 && ` ${selectedCountLabel(experimentSelectedCount)}`}
+                  {experimentSelectedCount > 0
+                    ? `${experiment.name} ${selectedCountLabel(experimentSelectedCount)}`
+                    : experiment.name}
                 </span>
               </AccordionItemTrigger>
               <AccordionItemContent>

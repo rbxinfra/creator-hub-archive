@@ -517,7 +517,7 @@ const ConfigCreationAddTargetingStep: FC<ConfigCreationAddTargetingStepProps> = 
                 </div>
                 {!hasSelectedExistingCondition ? (
                   <div className='margin-top-[var(--size-150)] text-body-small content-muted'>
-                    {createNewConditionHint}{' '}
+                    <span>{`${createNewConditionHint} `}</span>
                     <Link
                       as='button'
                       variant='Inline'

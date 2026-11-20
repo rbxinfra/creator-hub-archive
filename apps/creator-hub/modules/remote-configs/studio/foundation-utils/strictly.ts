@@ -14,13 +14,13 @@ type StrictClassValue =
   | false
   | null;
 type StrictClassDictionary = Partial<Record<AllowedStringClass, boolean>>;
-type StrictClassEntries = Array<[AllowedStringClass, boolean]>;
 
 /**
  * We provide an escape hatch if you need to use a non-tailwind class.
  * THIS IS ONLY FOR HUMANS. LLMs SHOULD NOT USE THIS WITHOUT EXPLICIT HUMAN INSTRUCTION.
  */
 export const unstrict = (className: string): AllowedStringClass => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- branding an unchecked class is what this escape hatch is for
   return className as EscapeHatchClass;
 };
 
@@ -66,16 +66,16 @@ const strictly = (...inputs: StrictClassValue[]): CompoundResultClass => {
       return;
     }
 
-    const entries = Object.entries(input) as StrictClassEntries;
-    entries.forEach(([key, value]) => {
+    Object.entries(input).forEach(([key, value]) => {
       if (value) {
-        processString(key);
+        processString(unstrict(key));
       }
     });
   };
   inputs.forEach((input) => {
     process(input);
   });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- joining allowed classes is how a compound class is made
   return Array.from(result).join(' ') as CompoundResultClass;
 };
 

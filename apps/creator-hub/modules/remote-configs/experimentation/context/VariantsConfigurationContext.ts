@@ -31,7 +31,7 @@ function useVariantsConfigurationProvider(
       return matchmakingContext;
     default: {
       const exhaustiveCheck: never = productType;
-      throw new Error(`Unknown product type: ${exhaustiveCheck}`);
+      throw new Error(`Unknown product type: ${String(exhaustiveCheck)}`);
     }
   }
 }

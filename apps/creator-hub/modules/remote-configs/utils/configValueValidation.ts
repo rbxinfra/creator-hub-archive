@@ -39,7 +39,7 @@ export const validateConfigValue = ({
       return validateConfigBooleanValue({ value: boolValue });
     default: {
       const exhaustiveCheck: never = overrideType;
-      throw new Error(`Unexpected override type: ${exhaustiveCheck}`);
+      throw new Error(`Unexpected override type: ${String(exhaustiveCheck)}`);
     }
   }
 };

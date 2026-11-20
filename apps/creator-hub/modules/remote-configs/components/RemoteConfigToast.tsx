@@ -32,7 +32,7 @@ const RemoteConfigToast: FC<RemoteConfigToastProps> = ({ toastState, onClose }) 
       break;
     default: {
       const exhaustiveCheck: never = toastState;
-      throw new Error(`Unknown toast state: ${exhaustiveCheck}`);
+      throw new Error(`Unknown toast state: ${String(exhaustiveCheck)}`);
     }
   }
   return (

@@ -53,7 +53,7 @@ const useShouldUpdateVariantsBeforeStartingForMatchmaking = ({
     experiment.variants.forEach((experimentVariant) => {
       if (experimentVariant.placeMatchmakingConfigs) {
         experimentVariant.placeMatchmakingConfigs.forEach((placeConfig) => {
-          if (placeConfig.placeId && !currentPlaceIds.has(Number(placeConfig.placeId))) {
+          if (placeConfig.placeId && !currentPlaceIds.has(placeConfig.placeId)) {
             if (!missingPlaces.includes(placeConfig.placeId)) {
               missingPlaces.push(placeConfig.placeId);
             }

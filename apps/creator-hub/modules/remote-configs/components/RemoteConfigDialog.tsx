@@ -1,4 +1,4 @@
-import React, { Fragment, useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import type { DeploymentStrategy } from '../api/universeConfigsClientEnums';
 import type { ConfigActionError } from '../hooks/useConfigsMutation';
 import type { TSnippetGenerationFunction } from '../utils/generateSnippet';

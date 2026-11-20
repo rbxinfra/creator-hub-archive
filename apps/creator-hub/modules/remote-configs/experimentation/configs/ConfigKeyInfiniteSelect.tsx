@@ -76,7 +76,7 @@ const useConfigKeyInfiniteSelect = () => {
     if (isLoading) {
       return;
     }
-    refetch();
+    void refetch();
   }, [refetch, isLoading]);
 
   // refetch when doc is visible again
@@ -163,12 +163,11 @@ const useConfigKeyInfiniteSelect = () => {
       // Create local handlers that use the field
       const localOnChange = (event: React.SyntheticEvent, selectedValue: OptionType | null) => {
         // Don't allow selection of loading option
-        if (selectedValue && selectedValue.key === LOADING_OPTION_KEY) {
+        if (selectedValue?.valueType === 'loading') {
           return;
         }
 
-        const actualValue = selectedValue as MenuItemType | null;
-        field.onChange(actualValue);
+        field.onChange(selectedValue);
       };
 
       const localRenderInput = (

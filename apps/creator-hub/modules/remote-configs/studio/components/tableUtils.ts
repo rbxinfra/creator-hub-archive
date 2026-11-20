@@ -13,7 +13,7 @@ export const configEntryToStringTypeValue = (entryValue: ValidConfigEntryValue) 
       return 'JSON';
     default: {
       const exhaustiveCheck: never = entryValue;
-      throw new Error(`Unhandled value type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled value type: ${String(exhaustiveCheck)}`);
     }
   }
 };
@@ -31,7 +31,7 @@ export const configEntryToStringValueForStagedTableEditableCell = (
       return entryValue.numberValue.toString();
     default: {
       const exhaustiveCheck: never = entryValue;
-      throw new Error(`Unhandled value type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled value type: ${String(exhaustiveCheck)}`);
     }
   }
 };

@@ -3,7 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { useCreatorExperimentationClient } from '../../CreatorExperimentationClientProvider';
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 const interval = 2000; // 2 seconds
 const maxAttempts = 20;
 
@@ -35,11 +38,11 @@ const useExperimentSRMDetected = (experimentId: string) => {
       attempts += 1;
     }
 
-    if (response.isError) {
-      throw response.error;
+    if (!response.isError) {
+      return response.experimentStats;
     }
 
-    return response.experimentStats;
+    throw new Error(response.error.message, { cause: response.error });
   }, [fetchStats]);
 
   const { data, isPending } = useQuery({

@@ -44,7 +44,7 @@ const ConfigCreationAddToCodeStep: FC<ConfigCreationAddToCodeStepProps> = ({
     if (!snippetText) {
       return;
     }
-    navigator.clipboard.writeText(snippetText);
+    void navigator.clipboard.writeText(snippetText);
     setIsClipboardCopySuccessSnackbarVisible(true);
   }, [snippetText]);
 

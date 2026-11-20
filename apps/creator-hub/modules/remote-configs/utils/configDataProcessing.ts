@@ -32,12 +32,29 @@ export const transformConfigEntryInfoToDetail = (
 export const transformLatestConfigurationResponse = (
   response: ValidGetLatestConfigurationResponse,
 ): { entries: ValidConfigEntryDetail[]; total: number; configVersion: number } => {
-  const entries = response.entries?.map(transformConfigEntryInfoToDetail) || [];
+  const entries = response.entries?.map(transformConfigEntryInfoToDetail) ?? [];
   return {
     entries,
     total: entries.length,
     configVersion: response.configVersion,
   };
+};
+
+const getLastModifiedTime = (detail: ValidConfigEntryDetail) => {
+  if (!detail.isOverride) {
+    return null;
+  }
+  if (!detail.overrideEntry?.lastModifiedTime) {
+    return null;
+  }
+  return new Date(detail.overrideEntry.lastModifiedTime).getTime();
+};
+const getLastAccessedTime = (detail: ValidConfigEntryDetail) => {
+  const result = configEntryToLastAccessedTimeAsString(detail);
+  if (!result) {
+    return null;
+  }
+  return new Date(result).getTime();
 };
 
 /**
@@ -56,22 +73,6 @@ export const filterAndSortConfigEntries = (
   let filtered = entries;
 
   const getKey = configEntryToKey;
-  const getLastModifiedTime = (detail: ValidConfigEntryDetail) => {
-    if (!detail.isOverride) {
-      return null;
-    }
-    if (!detail.overrideEntry?.lastModifiedTime) {
-      return null;
-    }
-    return new Date(detail.overrideEntry.lastModifiedTime).getTime();
-  };
-  const getLastAccessedTime = (detail: ValidConfigEntryDetail) => {
-    const result = configEntryToLastAccessedTimeAsString(detail);
-    if (!result) {
-      return null;
-    }
-    return new Date(result).getTime();
-  };
 
   // Apply type filter
   if (typeFilter === EntryTypeFilter.Override) {
@@ -130,7 +131,7 @@ export const filterAndSortConfigEntries = (
       }
       default: {
         const exhaustiveCheck: never = sortKey;
-        throw new Error(`Unhandled sort key: ${exhaustiveCheck}`);
+        throw new Error(`Unhandled sort key: ${String(exhaustiveCheck)}`);
       }
     }
     return sortOrder === SortOrder.Descending ? -comparison : comparison;

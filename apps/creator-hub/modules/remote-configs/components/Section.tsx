@@ -24,7 +24,7 @@ const Section: FC<PropsWithChildren<{ title: string; collapsible?: boolean }>> =
           </IconButton>
         )}
       </Grid>
-      {isExpanded && children}
+      {isExpanded && <span className='[display:contents]'>{children}</span>}
     </Grid>
   );
 };

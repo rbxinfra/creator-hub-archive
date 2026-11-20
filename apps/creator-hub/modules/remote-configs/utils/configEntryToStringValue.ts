@@ -20,7 +20,7 @@ const configEntryToStringValue = (
       return entryValue.jsonValue;
     default: {
       const exhaustiveCheck: never = valueType;
-      throw new Error(`Unhandled value type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled value type: ${String(exhaustiveCheck)}`);
     }
   }
 };

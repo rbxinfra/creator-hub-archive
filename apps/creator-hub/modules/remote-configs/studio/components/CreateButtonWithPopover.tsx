@@ -16,6 +16,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ValidConfigEntryValueType } from '../../api/universeConfigsClientEnums';
 import type { ValidConfigEntryValue } from '../../api/validTypes';
 import useConfigBooleanValidator from '../../hooks/useConfigBooleanValidator';
@@ -71,7 +72,7 @@ const CreateButton = ({
         return { valueType: type, jsonValue: value };
       default: {
         const exhaustiveCheck: never = type;
-        throw new Error(`Invalid type during creation: ${exhaustiveCheck}`);
+        throw new Error(`Invalid type during creation: ${String(exhaustiveCheck)}`);
       }
     }
   }, [type, value]);
@@ -124,7 +125,7 @@ const CreateButton = ({
         return validateConfigStringValue({ value });
       default: {
         const exhaustiveCheck: never = type;
-        throw new Error(`Invalid type during creation: ${exhaustiveCheck}`);
+        throw new Error(`Invalid type during creation: ${String(exhaustiveCheck)}`);
       }
     }
   }, [
@@ -210,8 +211,10 @@ const CreateButton = ({
           value={value || undefined}
           onValueChange={(newValue) => setValue(newValue)}>
           <Menu className={strictly('bg-action-soft-emphasis')}>
+            {/* oxlint-disable rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
             <MenuItem value='true' title='True' />
             <MenuItem value='false' title='False' />
+            {/* oxlint-enable rbx/no-hardcoded-translation-string */}
           </Menu>
         </Dropdown>
       ) : (
@@ -293,12 +296,18 @@ const CreateButton = ({
               placeholder={typePlaceholder}
               value={type || undefined}
               isDisabled={isCreating}
-              onValueChange={(newType) => setType(newType as ValidConfigEntryValueType)}>
+              onValueChange={(newType) => {
+                if (isValidEnumValue(ValidConfigEntryValueType, newType)) {
+                  setType(newType);
+                }
+              }}>
               <Menu className={strictly('bg-action-soft-emphasis')}>
+                {/* oxlint-disable rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
                 <MenuItem value={ValidConfigEntryValueType.String} title='String' />
                 <MenuItem value={ValidConfigEntryValueType.Number} title='Number' />
                 <MenuItem value={ValidConfigEntryValueType.Boolean} title='Boolean' />
                 <MenuItem value={ValidConfigEntryValueType.Json} title='JSON' />
+                {/* oxlint-enable rbx/no-hardcoded-translation-string */}
               </Menu>
             </Dropdown>
           </div>

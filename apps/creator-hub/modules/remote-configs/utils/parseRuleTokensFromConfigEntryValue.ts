@@ -13,9 +13,9 @@ const toRuleToken = (token: unknown): ValidConditionRuleToken | null => {
     return null;
   }
 
-  const operand = Reflect.get(token, 'operand');
+  const operand: unknown = Reflect.get(token, 'operand');
   if (typeof operand === 'object' && operand !== null) {
-    const attributeReference = Reflect.get(operand, 'attributeReference');
+    const attributeReference: unknown = Reflect.get(operand, 'attributeReference');
     if (typeof attributeReference === 'string') {
       if (!isValidEnumValue(RAQIV2Dimension, attributeReference)) {
         return null;
@@ -26,9 +26,9 @@ const toRuleToken = (token: unknown): ValidConditionRuleToken | null => {
       };
     }
 
-    const literalValue = Reflect.get(operand, 'literalValue');
+    const literalValue: unknown = Reflect.get(operand, 'literalValue');
     if (typeof literalValue === 'object' && literalValue !== null) {
-      const value =
+      const value: unknown =
         Reflect.get(literalValue, 'stringValue') ??
         Reflect.get(literalValue, 'integerValue') ??
         Reflect.get(literalValue, 'doubleValue') ??
@@ -43,7 +43,7 @@ const toRuleToken = (token: unknown): ValidConditionRuleToken | null => {
     }
   }
 
-  const operator = Reflect.get(token, 'operator');
+  const operator: unknown = Reflect.get(token, 'operator');
   if (typeof operator === 'string' && isValidEnumValue(RpnOperator, operator)) {
     return {
       type: 'operator',
@@ -84,7 +84,7 @@ const parseRuleTokensFromConfigEntryValue = (
     return cacheRuleTokens(null);
   }
 
-  const tokensValue = Reflect.get(parsedRuleData, 'tokens');
+  const tokensValue: unknown = Reflect.get(parsedRuleData, 'tokens');
   if (!Array.isArray(tokensValue) || !tokensValue.length) {
     return cacheRuleTokens(null);
   }

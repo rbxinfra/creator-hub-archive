@@ -23,6 +23,7 @@ import type { CreateOrEditResult } from './CreateOrEditDialog';
 const useStyles = makeStyles()((theme) => {
   return {
     snippetBlock: {
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
       border: `2px solid ${theme.palette.divider}`,
       padding: theme.spacing(2),
       margin: theme.spacing(2, 0, 0),

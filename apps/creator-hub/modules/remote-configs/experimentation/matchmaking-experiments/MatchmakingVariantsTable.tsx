@@ -1,4 +1,4 @@
-import { useMemo, useCallback, Fragment, useRef, useEffect, useState } from 'react';
+import { useMemo, useCallback, useRef, useEffect, useState } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Table,
@@ -319,6 +319,7 @@ const MatchmakingVariantsTable = ({
             </>
           ) : (
             <>
+              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
               <Typography variant='body2'>N/A</Typography>
               <Tooltip
                 title={translate(
@@ -388,7 +389,7 @@ const MatchmakingVariantsTable = ({
     const parentElement = container?.parentElement;
 
     if (!container || !parentElement || !variantCellElement || places.length === 0) {
-      return;
+      return undefined;
     }
 
     const calculateChipMaxWidth = () => {

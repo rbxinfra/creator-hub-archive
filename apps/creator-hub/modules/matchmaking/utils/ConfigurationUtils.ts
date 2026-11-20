@@ -219,7 +219,7 @@ export function getCustomSignalsWeightsMapFromConfig(
 
 export function getDefaultSignalsWeightsMap(
   signals: DefaultSignalsWeights | undefined,
-): Map<string, number> {
+): Map<DefaultConfigurationSignals, number> {
   const signalToWeightsMap: Map<DefaultConfigurationSignals, number> = new Map();
   if (!signals) {
     return signalToWeightsMap;

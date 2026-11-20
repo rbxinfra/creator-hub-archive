@@ -96,21 +96,21 @@ export const VariantsConfigurationForMatchmakingProvider: FunctionComponent<
       placesInfoToSelect: placesInfo || [],
       configurationsToSelect: [
         { id: ROBLOX_DEFAULT_MATCHMAKING_SCORING_CONFIG_ID, name: RobloxDefaultScoringConfigName }, // inject the ROBLOX DEFAULT CONFIGURATION as an option here
-        ...(allConfigurationBriefInfoList || []),
+        ...(allConfigurationBriefInfoList ?? []),
       ],
       placesToAppliedConfigurationMap,
       isPlacesLoading,
       isLoadingPlacesWithConfigurations,
       isLoadingConfigurationsForUniverse,
-      allScoringConfigs: allScoringConfigs || [],
-      defaultSignalWeights: defaultSignalWeights || {},
+      allScoringConfigs: allScoringConfigs ?? [],
+      defaultSignalWeights: defaultSignalWeights ?? {},
       placeInfoToConfigMap,
     };
 
     // Utility functions that operate on the current config data
     const getPlaceCurrentAppliedConfigId = (placeId: number | undefined): string => {
       return placeId
-        ? (placesToAppliedConfigurationMap.get(Number(placeId)) ??
+        ? (placesToAppliedConfigurationMap.get(placeId) ??
             ROBLOX_DEFAULT_MATCHMAKING_SCORING_CONFIG_ID)
         : ROBLOX_DEFAULT_MATCHMAKING_SCORING_CONFIG_ID;
     };
@@ -137,7 +137,7 @@ export const VariantsConfigurationForMatchmakingProvider: FunctionComponent<
         ...placeConfig,
         matchmakingScoringConfigId: appliedConfigId,
         usePlatformDefault: appliedConfigId === ROBLOX_DEFAULT_MATCHMAKING_SCORING_CONFIG_ID,
-      } as T;
+      };
     };
 
     return {
