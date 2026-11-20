@@ -47,6 +47,7 @@ import {
   mapFiatTransactions,
   mapVirtualTransactions,
   mapWalletPayoutEarnings,
+  synthesizeLinkedFiatTransaction,
 } from '../../utils/transactionHistoryMapper';
 import { buildFiatTransactionQuery } from '../../utils/transactionHistoryQuery';
 import { WalletAmountRanges, useWalletFilterConfig } from '../../utils/walletFilterConfig';
@@ -184,6 +185,14 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     () => mapWalletPayoutEarnings(earningsSummary.data),
     [earningsSummary.data],
   );
+  const transactions = useMemo(
+    () => mapFiatTransactions(search.data?.pages[page - 1]?.transactions),
+    [page, search.data],
+  );
+  const selectedDetail = useMemo(
+    () => mapFiatTransactionDetail(detail.data) ?? selectedTransaction,
+    [detail.data, selectedTransaction],
+  );
   const payoutParams = useMemo(
     () => ({
       holderType,
@@ -193,28 +202,30 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     }),
     [holderId, holderType, selectedTransaction?.id],
   );
+  // A row synthesized from a linked summary has no source count until its detail loads.
   const payoutSources = useInfiniteListVirtualTransactionsByFiat(payoutParams, {
     enabled:
       enabled &&
       selectedTransaction !== null &&
-      (selectedTransaction.relatedVirtualTransactionCount ?? 0) > 0,
+      (selectedDetail?.relatedVirtualTransactionCount ?? 0) > 0,
   });
-  const transactions = useMemo(
-    () => mapFiatTransactions(search.data?.pages[page - 1]?.transactions),
-    [page, search.data?.pages],
-  );
-  const selectedDetail = useMemo(
-    () => mapFiatTransactionDetail(detail.data) ?? selectedTransaction,
-    [detail.data, selectedTransaction],
+  const inlineLinkedTransactions = useMemo(
+    () =>
+      selectedDetail?.linkedTransactions?.map((item) =>
+        synthesizeLinkedFiatTransaction(selectedDetail, item),
+      ),
+    [selectedDetail],
   );
   const linkedParams = useMemo(
     () =>
-      (selectedDetail?.linkedTransactionIds ?? []).map((transactionId) => ({
-        holderType,
-        holderId,
-        transactionId,
-      })),
-    [holderId, holderType, selectedDetail?.linkedTransactionIds],
+      inlineLinkedTransactions
+        ? []
+        : (selectedDetail?.linkedTransactionIds ?? []).map((transactionId) => ({
+            holderType,
+            holderId,
+            transactionId,
+          })),
+    [holderId, holderType, inlineLinkedTransactions, selectedDetail?.linkedTransactionIds],
   );
   const linked = useFiatTransactionDetails(linkedParams, { enabled }, combineLinkedDetails);
   const mappedPayoutSources = useMemo(
@@ -296,6 +307,49 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     setEarningsSummaryOpenId(null);
     setSelectedTransaction(transaction);
   }, []);
+  const openLinkedTransaction = useCallback(
+    (parentTransaction: FiatTransaction, linkedTransactionId: string) => {
+      const linkedSummary = parentTransaction.linkedTransactions?.find(
+        (item) => item.id === linkedTransactionId,
+      );
+      const existing = transactions.find((item) => item.id === linkedTransactionId);
+      if (existing) {
+        selectTransaction(
+          existing.paidAt === undefined && linkedSummary?.paidAt !== undefined
+            ? { ...existing, paidAt: linkedSummary.paidAt }
+            : existing,
+        );
+        return;
+      }
+      if (linkedSummary) {
+        selectTransaction(synthesizeLinkedFiatTransaction(parentTransaction, linkedSummary));
+      }
+    },
+    [selectTransaction, transactions],
+  );
+  const selectLinkedFromSheet = useCallback(
+    (linkedRow: FiatTransaction) => {
+      if (
+        linkedRow.linkedTransactions !== undefined ||
+        linkedRow.linkedTransactionIds !== undefined
+      ) {
+        selectTransaction(linkedRow);
+        return;
+      }
+      const existing = transactions.find((item) => item.id === linkedRow.id);
+      selectTransaction(
+        existing
+          ? {
+              ...existing,
+              ...(existing.paidAt === undefined && linkedRow.paidAt !== undefined
+                ? { paidAt: linkedRow.paidAt }
+                : {}),
+            }
+          : linkedRow,
+      );
+    },
+    [selectTransaction, transactions],
+  );
   const changeEarningsSummaryOpen = useCallback(
     (open: boolean) => setEarningsSummaryOpenId(open ? (selectedTransaction?.id ?? null) : null),
     [selectedTransaction?.id],
@@ -459,6 +513,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           onPageChange={changePage}
           onPageSizeChange={changePageSize}
           onRelatedVirtualClick={onRelatedRobuxClick ? openRelatedRobux : undefined}
+          onLinkedTransactionClick={openLinkedTransaction}
           onTransactionClick={selectTransaction}
         />
       )}
@@ -495,11 +550,11 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         onRetryDetail={() => settleQuery(detail.refetch())}
         onRetryPayoutSources={() => settleQuery(payoutSources.refetch())}
         onLoadMorePayoutSources={() => settleQuery(payoutSources.fetchNextPage())}
-        linkedTransactions={linked.transactions}
-        linkedLoading={linked.isLoading}
-        linkedError={linked.isError}
+        linkedTransactions={inlineLinkedTransactions ?? linked.transactions}
+        linkedLoading={inlineLinkedTransactions ? false : linked.isLoading}
+        linkedError={inlineLinkedTransactions ? false : linked.isError}
         onRetryLinked={linked.refetchFailed}
-        onViewLinked={setSelectedTransaction}
+        onViewLinked={selectLinkedFromSheet}
         onViewRelatedRobux={
           onRelatedRobuxClick
             ? () => {

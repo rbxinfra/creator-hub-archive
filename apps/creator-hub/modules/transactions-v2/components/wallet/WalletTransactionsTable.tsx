@@ -2,7 +2,12 @@
 /* oxlint-disable react/forbid-elements -- Foundation has no control matching the original compact page-size trigger. */
 import { type FC, type KeyboardEvent, type ReactElement, useMemo, useState } from 'react';
 import NextLink from 'next/link';
-import { FiatTransactionStatus } from '@rbx/client-transaction-history-api/v1';
+import {
+  FiatMovementType,
+  FiatTransactionItemType,
+  FiatTransactionStatus,
+} from '@rbx/client-transaction-history-api/v1';
+import { dateTimeFormatter } from '@rbx/core';
 import {
   Icon,
   IconButton,
@@ -56,6 +61,64 @@ const StatusVariants: Record<FiatTransactionStatus, TStatusBadgeVariant> = {
 
 const HeaderCellClass = '!padding-y-[var(--size-300)] !padding-x-[var(--size-500)]';
 const BodyCellClass = '!padding-[var(--size-500)]';
+const InlineTypeLinkClass =
+  'text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]';
+
+// Matches formatDate's local timezone so the link day never drifts from the return row's Date issued cell.
+const formatReturnMonthDay = (iso: string, locale: Locale): string =>
+  dateTimeFormatter(locale).getCustomDateTime(new Date(iso), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+
+const getLinkedWithdrawalTarget = (
+  transaction: FiatTransaction,
+  locale: Locale,
+  returnedOnDateLabel: (date: string) => string,
+  viewOriginalTransferLabel: string,
+): { id: string; label: string } | undefined => {
+  if (
+    transaction.movementType !== FiatMovementType.Withdrawal ||
+    !transaction.linkedTransactions?.length
+  ) {
+    return undefined;
+  }
+
+  if (transaction.itemType === FiatTransactionItemType.Movement) {
+    // Debit corrections are reclaims, not returns. Sort so we don't depend on THA's ordering;
+    // the sort is stable, so same-timestamp rows keep THA's tie-break order.
+    const newestFirst = [...transaction.linkedTransactions].sort(
+      (a, b) => Date.parse(b.issuedAt) - Date.parse(a.issuedAt),
+    );
+    const returned = newestFirst.find(
+      (entry) =>
+        entry.itemType === FiatTransactionItemType.Correction &&
+        entry.amount.direction === 'credit',
+    );
+    return returned
+      ? {
+          id: returned.id,
+          label: returnedOnDateLabel(formatReturnMonthDay(returned.issuedAt, locale)),
+        }
+      : undefined;
+  }
+
+  const isFeeOrReturn =
+    transaction.itemType === FiatTransactionItemType.Fee ||
+    (transaction.itemType === FiatTransactionItemType.Correction &&
+      transaction.amount.direction === 'credit');
+  if (!isFeeOrReturn) {
+    return undefined;
+  }
+
+  const originalTransfer = transaction.linkedTransactions.find(
+    (entry) => entry.itemType === FiatTransactionItemType.Movement,
+  );
+  return originalTransfer
+    ? { id: originalTransfer.id, label: viewOriginalTransferLabel }
+    : undefined;
+};
 
 const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, onActivate: () => void) => {
   if (event.key === 'Enter' || event.key === ' ') {
@@ -75,6 +138,7 @@ export interface WalletTransactionsTableProps {
   onPageSizeChange?: (pageSize: number) => void;
   getRelatedVirtualHref?: (transaction: FiatTransaction) => string;
   onRelatedVirtualClick?: (transaction: FiatTransaction) => void;
+  onLinkedTransactionClick?: (transaction: FiatTransaction, linkedTransactionId: string) => void;
   onTransactionClick?: (transaction: FiatTransaction) => void;
   footer?: ReactElement;
 }
@@ -90,6 +154,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   onPageSizeChange,
   getRelatedVirtualHref,
   onRelatedVirtualClick,
+  onLinkedTransactionClick,
   onTransactionClick,
   footer,
 }) => {
@@ -97,7 +162,13 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { transactionTypeLabel, relatedRobuxLabel, statusLabel } = useWalletTransactionLabels();
+  const {
+    transactionTypeLabel,
+    relatedRobuxLabel,
+    returnedOnDateLabel,
+    viewOriginalTransferLabel,
+    statusLabel,
+  } = useWalletTransactionLabels();
   const sourceLabel = useTransactionSourceLabel();
   const thumbnailUrls = useTransactionThumbnails(transactions);
   const columns = useMemo(
@@ -198,78 +269,75 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
           <TableBody className='[&>tr>td]:!height-2000'>
             {isLoading && <TransactionTableSkeletonRows pageSize={pageSize} variant='wallet' />}
             {!isLoading &&
-              transactions.map((transaction, index) => (
-                <TableRow
-                  key={rowKeys[index]}
-                  isInteractive={onTransactionClick !== undefined}
-                  isHoverable={onTransactionClick !== undefined}
-                  role={onTransactionClick ? 'button' : undefined}
-                  tabIndex={onTransactionClick ? 0 : undefined}
-                  aria-label={
-                    onTransactionClick
-                      ? tPendingTranslation(
-                          'View {type} transaction {transactionId}',
-                          'Accessible wallet transaction row action; {type} is the row type, such as Withdrawal or Withdrawal - Fee, which tells apart rows that share a transaction ID',
-                          translationKey('Aria.ViewTypedTransaction', TranslationNamespace.Wallet),
-                          {
-                            type: transactionTypeLabel(transaction),
-                            transactionId: transaction.id,
-                          },
-                        )
-                      : undefined
-                  }
-                  className={onTransactionClick ? 'cursor-pointer' : undefined}
-                  onClick={onTransactionClick ? () => onTransactionClick(transaction) : undefined}
-                  onKeyDown={
-                    onTransactionClick
-                      ? (event) => handleRowKeyDown(event, () => onTransactionClick(transaction))
-                      : undefined
-                  }>
-                  <TableCell className={BodyCellClass}>
-                    <span className='flex flex-col text-body-medium content-default'>
-                      <span>{formatDate(transaction.issuedAt, activeLocale)}</span>
-                      <span>{formatTime(transaction.issuedAt, activeLocale)}</span>
-                    </span>
-                  </TableCell>
-                  <TableCell className={BodyCellClass}>
-                    <span className='flex min-width-0 items-center gap-small'>
-                      <SourceThumbnail
-                        source={transaction.source}
-                        src={getTransactionThumbnailUrl(
-                          thumbnailUrls,
-                          getSourceThumbnailTarget(transaction.source),
-                        )}
-                        alt={tPendingTranslation(
-                          '{name} avatar',
-                          'Accessible source avatar in a wallet transaction row; {name} is the source name',
-                          translationKey('Aria.WalletSourceAvatar', TranslationNamespace.Wallet),
-                          { name: sourceLabel(transaction.source) },
-                        )}
-                      />
-                      <SourceName source={transaction.source} />
-                    </span>
-                  </TableCell>
-                  <TableCell className={BodyCellClass}>
-                    <span className='flex min-width-0 flex-col'>
-                      <span className='text-body-medium content-default'>
-                        {transactionTypeLabel(transaction)}
+              transactions.map((transaction, index) => {
+                const linkedTarget = onLinkedTransactionClick
+                  ? getLinkedWithdrawalTarget(
+                      transaction,
+                      activeLocale,
+                      returnedOnDateLabel,
+                      viewOriginalTransferLabel,
+                    )
+                  : undefined;
+                return (
+                  <TableRow
+                    key={rowKeys[index]}
+                    isInteractive={onTransactionClick !== undefined}
+                    isHoverable={onTransactionClick !== undefined}
+                    role={onTransactionClick ? 'button' : undefined}
+                    tabIndex={onTransactionClick ? 0 : undefined}
+                    aria-label={
+                      onTransactionClick
+                        ? tPendingTranslation(
+                            'View {type} transaction {transactionId}',
+                            'Accessible wallet transaction row action; {type} is the row type, such as Withdrawal or Withdrawal - Fee, which tells apart rows that share a transaction ID',
+                            translationKey(
+                              'Aria.ViewTypedTransaction',
+                              TranslationNamespace.Wallet,
+                            ),
+                            {
+                              type: transactionTypeLabel(transaction),
+                              transactionId: transaction.id,
+                            },
+                          )
+                        : undefined
+                    }
+                    className={onTransactionClick ? 'cursor-pointer' : undefined}
+                    onClick={onTransactionClick ? () => onTransactionClick(transaction) : undefined}
+                    onKeyDown={
+                      onTransactionClick
+                        ? (event) => handleRowKeyDown(event, () => onTransactionClick(transaction))
+                        : undefined
+                    }>
+                    <TableCell className={BodyCellClass}>
+                      <span className='flex flex-col text-body-medium content-default'>
+                        <span>{formatDate(transaction.issuedAt, activeLocale)}</span>
+                        <span>{formatTime(transaction.issuedAt, activeLocale)}</span>
                       </span>
-                      {(transaction.relatedVirtualTransactionCount ?? 0) > 0 &&
-                        (getRelatedVirtualHref ? (
-                          <Link
-                            asChild
-                            variant='Inline'
-                            color='Standard'
-                            underline='always'
-                            className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
-                            <NextLink
-                              href={getRelatedVirtualHref(transaction)}
-                              onClick={(event) => event.stopPropagation()}
-                              onKeyDown={(event) => event.stopPropagation()}>
-                              {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
-                            </NextLink>
-                          </Link>
-                        ) : (
+                    </TableCell>
+                    <TableCell className={BodyCellClass}>
+                      <span className='flex min-width-0 items-center gap-small'>
+                        <SourceThumbnail
+                          source={transaction.source}
+                          src={getTransactionThumbnailUrl(
+                            thumbnailUrls,
+                            getSourceThumbnailTarget(transaction.source),
+                          )}
+                          alt={tPendingTranslation(
+                            '{name} avatar',
+                            'Accessible source avatar in a wallet transaction row; {name} is the source name',
+                            translationKey('Aria.WalletSourceAvatar', TranslationNamespace.Wallet),
+                            { name: sourceLabel(transaction.source) },
+                          )}
+                        />
+                        <SourceName source={transaction.source} />
+                      </span>
+                    </TableCell>
+                    <TableCell className={BodyCellClass}>
+                      <span className='flex min-width-0 flex-col'>
+                        <span className='text-body-medium content-default'>
+                          {transactionTypeLabel(transaction)}
+                        </span>
+                        {linkedTarget && onLinkedTransactionClick && (
                           <Link
                             as='button'
                             type='button'
@@ -279,29 +347,61 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                             onKeyDown={(event) => event.stopPropagation()}
                             onClick={(event) => {
                               event.stopPropagation();
-                              onRelatedVirtualClick?.(transaction);
+                              onLinkedTransactionClick(transaction, linkedTarget.id);
                             }}
-                            className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
-                            {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
+                            className={InlineTypeLinkClass}>
+                            {linkedTarget.label}
                           </Link>
-                        ))}
-                    </span>
-                  </TableCell>
-                  <TableCell className='!padding-y-[var(--size-250)] !padding-x-[var(--size-500)]'>
-                    <StatusBadge
-                      label={statusLabel(transaction.status)}
-                      variant={StatusVariants[transaction.status]}
-                      size='Small'
-                      shape='Utility'
-                    />
-                  </TableCell>
-                  <TableCell align='end' className={BodyCellClass}>
-                    <span className='text-body-medium content-default text-no-wrap'>
-                      {formatFixedPointCurrency(transaction.amount, activeLocale)}
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        )}
+                        {(transaction.relatedVirtualTransactionCount ?? 0) > 0 &&
+                          (getRelatedVirtualHref ? (
+                            <Link
+                              asChild
+                              variant='Inline'
+                              color='Standard'
+                              underline='always'
+                              className={InlineTypeLinkClass}>
+                              <NextLink
+                                href={getRelatedVirtualHref(transaction)}
+                                onClick={(event) => event.stopPropagation()}
+                                onKeyDown={(event) => event.stopPropagation()}>
+                                {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
+                              </NextLink>
+                            </Link>
+                          ) : (
+                            <Link
+                              as='button'
+                              type='button'
+                              variant='Inline'
+                              color='Standard'
+                              underline='always'
+                              onKeyDown={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onRelatedVirtualClick?.(transaction);
+                              }}
+                              className={InlineTypeLinkClass}>
+                              {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
+                            </Link>
+                          ))}
+                      </span>
+                    </TableCell>
+                    <TableCell className='!padding-y-[var(--size-250)] !padding-x-[var(--size-500)]'>
+                      <StatusBadge
+                        label={statusLabel(transaction.status)}
+                        variant={StatusVariants[transaction.status]}
+                        size='Small'
+                        shape='Utility'
+                      />
+                    </TableCell>
+                    <TableCell align='end' className={BodyCellClass}>
+                      <span className='text-body-medium content-default text-no-wrap'>
+                        {formatFixedPointCurrency(transaction.amount, activeLocale)}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
           </TableBody>
         </Table>
       </div>

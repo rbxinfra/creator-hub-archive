@@ -17,6 +17,7 @@ import type {
   EntityReference,
   FiatTransactionDetail,
   FiatTransactionSummary,
+  LinkedFiatTransaction,
   MoneyAmount,
   PayoutRateCategoryEarnings,
   ThumbnailReference,
@@ -26,6 +27,7 @@ import type {
 } from '@rbx/client-transaction-history-api/v1';
 import type {
   FiatAmountBreakdown,
+  FiatLinkedTransaction,
   FiatPurchaseBreakdown,
   FiatTransaction,
   PayoutRateEarnings,
@@ -243,6 +245,72 @@ const mapPurchaseBreakdown = (
     : { subtotalMagnitude, taxMagnitude: tax.magnitude, currency: amount.currency };
 };
 
+const mapLinkedFiatTransaction = (
+  linked: LinkedFiatTransaction,
+  parentId: string,
+): FiatLinkedTransaction | null => {
+  const id = linked.transactionId?.trim();
+  if (
+    !id ||
+    id === parentId ||
+    !isValidDate(linked.issuedAt) ||
+    (linked.paidAt != null && !isValidDate(linked.paidAt)) ||
+    !hasValue(FiatTransactionItemTypes, linked.itemType) ||
+    !hasValue(FiatStatuses, linked.status)
+  ) {
+    return null;
+  }
+
+  const amount = mapAmount(linked.amount?.value, linked.amount?.currency, false);
+  if (amount === null) {
+    return null;
+  }
+
+  return {
+    id,
+    itemType: linked.itemType,
+    status: linked.status,
+    issuedAt: linked.issuedAt.toISOString(),
+    ...(linked.paidAt != null ? { paidAt: linked.paidAt.toISOString() } : {}),
+    amount,
+  };
+};
+
+const mapLinkedFiatTransactions = (
+  linkedTransactions: LinkedFiatTransaction[] | undefined,
+  parentId: string,
+): FiatLinkedTransaction[] => {
+  if (!linkedTransactions?.length) {
+    return [];
+  }
+  const seen = new Set<string>();
+  return linkedTransactions.flatMap((linked) => {
+    const mapped = mapLinkedFiatTransaction(linked, parentId);
+    if (mapped === null || seen.has(mapped.id)) {
+      return [];
+    }
+    seen.add(mapped.id);
+    return [mapped];
+  });
+};
+
+// Linked summaries omit fields they share with the parent movement row.
+export const synthesizeLinkedFiatTransaction = (
+  parent: FiatTransaction,
+  linked: FiatLinkedTransaction,
+): FiatTransaction => ({
+  id: linked.id,
+  ...(parent.displayId !== undefined ? { displayId: parent.displayId } : {}),
+  issuedAt: linked.issuedAt,
+  ...(linked.paidAt !== undefined ? { paidAt: linked.paidAt } : {}),
+  source: parent.source,
+  movementType: parent.movementType,
+  itemType: linked.itemType,
+  earningsSources: [],
+  status: linked.status,
+  amount: linked.amount,
+});
+
 export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTransaction | null => {
   const { transactionId, issuedAt, status, movementType } = transaction;
   if (
@@ -275,6 +343,10 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
   const displayId = transaction.displayTransactionId?.trim();
   const productName = transaction.productName?.trim();
   const purchaseBreakdown = mapPurchaseBreakdown(movementType, transaction.salesTax, amount);
+  const linkedTransactions = mapLinkedFiatTransactions(
+    transaction.linkedTransactions,
+    transactionId,
+  );
   return {
     id: transactionId,
     ...(displayId ? { displayId } : {}),
@@ -288,6 +360,7 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
     ...(relatedCount !== undefined ? { relatedVirtualTransactionCount: relatedCount } : {}),
     ...(productName ? { productName } : {}),
     ...(purchaseBreakdown ? { purchaseBreakdown } : {}),
+    ...(linkedTransactions.length > 0 ? { linkedTransactions } : {}),
   };
 };
 

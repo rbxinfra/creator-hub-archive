@@ -163,7 +163,35 @@ const useWalletTransactionLabels = () => {
     [tPendingTranslation],
   );
 
-  return { movementLabel, transactionTypeLabel, statusLabel, relatedRobuxLabel };
+  const returnedOnDateLabel = useCallback(
+    (date: string): string =>
+      tPendingTranslation(
+        'Returned {date}',
+        'Link under a wallet withdrawal type to the row for money returned by the bank; {date} is the short month and day of the return, such as Oct 14',
+        translationKey('Label.WithdrawalReturnedOnDate', TranslationNamespace.Wallet),
+        { date },
+      ),
+    [tPendingTranslation],
+  );
+
+  const viewOriginalTransferLabel = useMemo(
+    () =>
+      tPendingTranslation(
+        'View original transfer',
+        'Link under a wallet withdrawal fee or returned row that opens the original withdrawal details',
+        translationKey('Action.ViewOriginalTransfer', TranslationNamespace.Wallet),
+      ),
+    [tPendingTranslation],
+  );
+
+  return {
+    movementLabel,
+    transactionTypeLabel,
+    statusLabel,
+    relatedRobuxLabel,
+    returnedOnDateLabel,
+    viewOriginalTransferLabel,
+  };
 };
 
 export default useWalletTransactionLabels;

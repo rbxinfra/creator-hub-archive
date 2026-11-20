@@ -283,10 +283,11 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
 }) => {
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
-  // Table rows carry no linked IDs, so hold the section's place until the details bring them.
+  // Table rows before linked summaries carry no linked IDs, so hold the section's place until details arrive.
   const showLinkedSkeleton =
     linkedLoading ||
     (detailLoading &&
+      linkedTransactions.length === 0 &&
       transaction?.movementType === FiatMovementType.Withdrawal &&
       transaction.linkedTransactionIds === undefined);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());

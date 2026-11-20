@@ -86,6 +86,15 @@ export interface FiatPurchaseBreakdown {
   currency: string;
 }
 
+export interface FiatLinkedTransaction {
+  id: string;
+  itemType: FiatTransactionItemType;
+  status: FiatTransactionStatus;
+  issuedAt: string;
+  paidAt?: string;
+  amount: TransactionAmount;
+}
+
 export interface FiatTransaction {
   /** The row's lookup ID for detail requests; shown only as a fallback when `displayId` is missing. */
   id: string;
@@ -110,6 +119,8 @@ export interface FiatTransaction {
   productName?: string;
   /** Set only on wallet purchases with a non-zero sales tax. Never set on Recent rows. */
   purchaseBreakdown?: FiatPurchaseBreakdown;
+  /** Other rows of the same movement on the statement, such as a withdrawal's fee or return. Never set on Recent rows. */
+  linkedTransactions?: FiatLinkedTransaction[];
   /** Row IDs of the same movement's other rows, such as a withdrawal's fee. Details only. */
   linkedTransactionIds?: string[];
 }
