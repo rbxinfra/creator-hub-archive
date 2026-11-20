@@ -3,6 +3,7 @@ import { StatusCodes } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import { enableEnvironments as enableEnvironmentsFlag } from '@generated/flags/collaborativeTools';
 import CreatorHubLayout from '@modules/creator-hub-layout/CreatorHubLayout';
+import ExperienceCustomDashboardsProviders from '@modules/experience-analytics/custom-dashboards/shell/ExperienceCustomDashboardsProviders';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import GameProvider from '@modules/providers/game/GameProvider';
 import GameLeftNavigation from '../../common/components/GameLeftNavigation';
@@ -26,9 +27,11 @@ function EnvironmentPageLayout({ children }: EnvironmentPageLayoutProps) {
   return (
     <GameProvider>
       <EnvironmentProvider>
-        <CreatorHubLayout leftNavigationContents={<GameLeftNavigation />}>
-          {children}
-        </CreatorHubLayout>
+        <ExperienceCustomDashboardsProviders>
+          <CreatorHubLayout leftNavigationContents={<GameLeftNavigation />}>
+            {children}
+          </CreatorHubLayout>
+        </ExperienceCustomDashboardsProviders>
       </EnvironmentProvider>
     </GameProvider>
   );

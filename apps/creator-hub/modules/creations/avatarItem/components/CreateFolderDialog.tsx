@@ -18,6 +18,7 @@ import {
   useCreateFolderMutation,
   useUpdateFolderMutation,
 } from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
+import { MaxFolderNameLength } from '../constants/avatarItemConstants';
 
 const FolderNameModeratedErrorCode = 14;
 const TooManyFoldersErrorCode = 20;
@@ -154,8 +155,10 @@ const CreateFolderDialog: FunctionComponent<React.PropsWithChildren<CreateFolder
               id='folderName'
               label={translate('Label.FolderName')}
               placeholder={translate('Label.FolderName')}
+              maxLength={MaxFolderNameLength}
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
+              helperText={`${folderName.length}/${MaxFolderNameLength}`}
             />
           </form>
         </DialogBody>

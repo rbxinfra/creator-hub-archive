@@ -233,7 +233,7 @@ function useViewSourceQueryHeaderAction(spec: RAQIV2ChartSpec): ChartCardHeaderA
       id: 'view-source-query',
       kind: 'custom',
       label,
-      render: ({ closeMenu } = {}) => (
+      render: ({ closeMenu }: { closeMenu?: () => void } = {}) => (
         <ChartSourceQueryMenuItem onClick={(event) => handleOpenSourceDialog(event, closeMenu)} />
       ),
       renderOverlay: () => (

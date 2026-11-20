@@ -3,6 +3,7 @@ import { useMemo, type FC, type ReactNode } from 'react';
 import { useFlag } from '@rbx/flags';
 import type { TFlag } from '@rbx/flags';
 import Authenticated from '@modules/authentication/Authenticated';
+import ExperienceCustomDashboardsProviders from '@modules/experience-analytics/custom-dashboards/shell/ExperienceCustomDashboardsProviders';
 import ExperienceGuidelinesProvider from '@modules/experience-guidelines/providers/ExperienceGuidelinesProvider';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
@@ -88,7 +89,9 @@ const CreationsPageLayout: FC<CreationsPageLayoutProps> = ({ context, flag, page
           {/* (@dbrunais, 05-27-2025) The CreatorHub Layout should be above the providers.
           But to support both versions during the A/B test it needs to remain here for the left navigation.
           Being here will cause the app layout to fully rerender when navigating to and from a creations page */}
-          <StaticFeatureFlaggedCreationsPageLayout context={context} flag={flag} page={page} />
+          <ExperienceCustomDashboardsProviders>
+            <StaticFeatureFlaggedCreationsPageLayout context={context} flag={flag} page={page} />
+          </ExperienceCustomDashboardsProviders>
         </GameProvider>
       </ExperienceGuidelinesProvider>
     </Authenticated>

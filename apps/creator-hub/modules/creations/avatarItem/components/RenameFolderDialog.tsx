@@ -11,6 +11,7 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useSnackbar } from '@rbx/ui';
+import { MaxFolderNameLength } from '../constants/avatarItemConstants';
 import useUpdateFolderMutation from '../hooks/useUpdateFolderMutation';
 
 export interface RenameFolderDialogProps {
@@ -94,8 +95,10 @@ const RenameFolderDialog: FunctionComponent<RenameFolderDialogProps> = ({
               id='newFolderName'
               label={translate('Label.FolderName')}
               placeholder={translate('Label.FolderName')}
+              maxLength={MaxFolderNameLength}
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
+              helperText={`${newFolderName.length}/${MaxFolderNameLength}`}
             />
           </form>
         </DialogBody>

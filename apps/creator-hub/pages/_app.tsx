@@ -1,6 +1,6 @@
 // Must stay first: `BigInt` has to be installed before any module that evaluates zod.
 import '@rbx/polyfills';
-import React, { type FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import '@rbx/webfont/builder-sans';
 import '@rbx/webfont/builder-extended';
 // Foundation UI ships its component CSS as a standalone stylesheet rather than injecting it at
@@ -52,11 +52,6 @@ import CreatorTransparencyAcknowledgmentsOverlay from '@modules/creator-transpar
 import { EventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import trackerClient, { eventStreamBaseUrl } from '@modules/eventStream/tracker';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
-import { useCustomDashboardServiceSubscription } from '@modules/experience-analytics/custom-dashboards/hooks/useServiceSubscription';
-import {
-  CustomDashboardServiceProvider,
-  UniverseFlaggedCustomDashboardProvider,
-} from '@modules/experience-analytics/custom-dashboards/service/CustomDashboardServiceProvider';
 import FeatureFlagLocalOverrideWidget from '@modules/feature-flag-local-overrides/FeatureFlagLocalOverrideWidget';
 import initializeFeatureFlags from '@modules/feature-flags/initializeFeatureFlags';
 import OrganizationProvider from '@modules/group/providers/OrganizationProvider';
@@ -132,13 +127,6 @@ const translationResourceProvider = new TranslationResourceProvider(
   fallbackLocale,
 );
 
-const CustomDashboardServiceSubscriptionProvider: FunctionComponent<React.PropsWithChildren> = ({
-  children,
-}) => {
-  useCustomDashboardServiceSubscription();
-  return <>{children}</>;
-};
-
 const defaultOpenGraphMetadata = {
   defaultLocale,
   title: defaultMetadataJson['OpenGraph.Title'],
@@ -194,8 +182,7 @@ const queryClient = new QueryClient({
 const authStore = initializeAuthStore();
 
 export const CustomApp: CustomAppFC = ({ Component, pageProps, cache }) => {
-  const router = useRouter();
-  const { query } = router;
+  const { query } = useRouter();
   const emotionCache = cache ?? clientSideEmotionCache;
   const getPageLayout = Component.getPageLayout ?? getDefaultPageLayout;
   const openGraphMetadata = useMemo(
@@ -227,9 +214,6 @@ not change */
             <BreadcrumbItemNameProvider />,
             <QueryClientProvider client={queryClient} />, // NOTE: QueryClientProvider must be ordered above anything using react-query
             <CreatorWalletsProvider client={creatorWalletsClient} />, // NOTE: must be below QueryClientProvider; its hooks use react-query
-            <CustomDashboardServiceProvider />,
-            <UniverseFlaggedCustomDashboardProvider />,
-            <CustomDashboardServiceSubscriptionProvider />,
             <UnifiedLoggerProvider pageLoggerConfig={Component.loggerConfig} />,
             <EventTrackerProvider trackerClient={trackerClient} />,
             <AuthenticationProvider

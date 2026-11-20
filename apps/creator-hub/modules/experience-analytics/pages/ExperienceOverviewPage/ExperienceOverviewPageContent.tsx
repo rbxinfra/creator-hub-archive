@@ -78,7 +78,12 @@ const ExperienceOverviewPageContent: FC<ExperienceOverviewPageContentProps> = ({
       controls={emptyControls}
       addHeroDivider={isCompactView}
       heroElement={heroElement}>
-      {gameDetails?.id && <UniverseCreatorAcknowledgmentBanners universeId={gameDetails.id} />}
+      {gameDetails?.id && (
+        <UniverseCreatorAcknowledgmentBanners
+          universeId={gameDetails.id}
+          creator={gameDetails.creator}
+        />
+      )}
       <OverviewPageBanners />
       {insightsContent}
     </NonConfigurationBasedSpecialExperienceAnalyticsPageLayout>

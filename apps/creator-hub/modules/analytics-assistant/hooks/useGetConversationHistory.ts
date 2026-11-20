@@ -5,6 +5,7 @@ import {
   getConversation,
   listAllConversationItems,
   type ConversationItem,
+  type GetConversationResponse,
 } from '@modules/react-query/analyticsAssistant/analyticsAssistantRequests';
 import { transformConversationItemsToUIMessages } from '../utils/transformConversationItems';
 
@@ -12,6 +13,12 @@ export const getConversationHistoryQueryKey = (
   conversationId: string | undefined,
   universeId: number,
 ) => ['conversationHistory', conversationId, universeId] as const;
+
+export interface ConversationHistoryData {
+  conversationData: GetConversationResponse;
+  items: ConversationItem[];
+  inProgressMessageId: string | undefined;
+}
 
 function getActiveMessageId(items: ConversationItem[], discoveredId: string | undefined) {
   // A response can finish between reading details and reading saved history.
@@ -33,7 +40,7 @@ function getActiveMessageId(items: ConversationItem[], discoveredId: string | un
 export function useGetConversationHistory(conversationId: string | undefined, universeId: number) {
   const { data, isLoading, error } = useQuery({
     queryKey: getConversationHistoryQueryKey(conversationId, universeId),
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<ConversationHistoryData> => {
       if (!conversationId) {
         throw new Error('Conversation ID is required');
       }

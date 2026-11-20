@@ -24,7 +24,7 @@ const useStatusConfigChartWarning = (
               color='inherit'
               style={{ marginRight: '5px', verticalAlign: 'text-bottom' }}
             />
-            {translate(config.descriptionKey)}
+            <span>{translate(config.descriptionKey)}</span>
           </span>
         );
       }),

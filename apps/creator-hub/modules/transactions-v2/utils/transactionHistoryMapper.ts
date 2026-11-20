@@ -84,6 +84,7 @@ const mapAmount = (
 const RobloxUserId = '1';
 const UnknownSource: TransactionSource = { kind: 'unknown', displayName: '' };
 const PlatformSource: TransactionSource = { kind: 'platform', displayName: '' };
+const PlatformAdsSource: TransactionSource = { kind: 'platform', displayName: '', isAds: true };
 
 const IdentifiedSourceKinds: Partial<Record<string, TransactionSource['kind']>> = {
   [EntityReferenceType.User]: 'user',
@@ -253,7 +254,12 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
     return null;
   }
 
-  const source = mapSource(transaction.counterparty);
+  const counterparty = mapSource(transaction.counterparty);
+  // Payments sends no legal entity, so an ad purchase is the only Roblox Ads movement we can identify.
+  const source =
+    counterparty.kind === 'platform' && movementType === FiatMovementType.AdPurchase
+      ? PlatformAdsSource
+      : counterparty;
   const amount = mapAmount(transaction.amount?.value, transaction.amount?.currency, false);
   const earningsSources = transaction.earningsSources ?? [];
   const relatedCount = transaction.payoutSourceSummary?.sourceReferenceCount;

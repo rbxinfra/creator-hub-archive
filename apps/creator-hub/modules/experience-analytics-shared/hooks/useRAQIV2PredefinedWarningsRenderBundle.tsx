@@ -68,7 +68,7 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
                 color='inherit'
                 className='relative top-[2px] margin-right-small text-align-y-bottom'
               />{' '}
-              {translate(RAQIV2PredefinedWarningTranslationKey[warning])}
+              <span>{translate(RAQIV2PredefinedWarningTranslationKey[warning])}</span>
             </span>
           );
         case RAQIV2PredefinedWarnings.ServerCpuCoreUtilizationRecommendation:
@@ -79,7 +79,7 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
                 color='inherit'
                 style={{ verticalAlign: 'middle', marginRight: 5 }}
               />
-              {translate(RAQIV2PredefinedWarningTranslationKey[warning])}
+              <span>{translate(RAQIV2PredefinedWarningTranslationKey[warning])}</span>
             </span>
           );
         case RAQIV2PredefinedWarnings.ClientCrashRateNoisyData: {
@@ -133,7 +133,7 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
                 color='inherit'
                 className='[margin-right:5px] text-align-y-bottom'
               />
-              {warningText}
+              <span>{warningText}</span>
             </span>
           );
         }

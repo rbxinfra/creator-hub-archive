@@ -14,7 +14,7 @@ import GenericTabbedPageLayout, {
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import FreeTrialsPromotionBanner from '../banners/FreeTrialsPromotionBanner';
 import PersonalizedShopPromotionBanner from '../banners/PersonalizedShopPromotionBanner';
-import { useIsFreeTrialsPromotionBannerShown } from '../banners/useFreeTrialsPromotionBanner';
+import { useFreeTrialsPromotionBanner } from '../banners/useFreeTrialsPromotionBanner';
 import { GLOBAL_ICON_ENTRY_POINT_NAME } from '../constants';
 import FreeTrialsTabContainer from '../free-trials/containers/FreeTrialsTabContainer';
 import { useHasSeenPersonalizedShops } from '../hooks/useHasSeenPersonalizedShops';
@@ -24,7 +24,6 @@ import ItemCatalogTabContainer from '../item-catalog/containers/ItemCatalogTabCo
 import OverviewTabContainer from '../overview/containers/OverviewTabContainer';
 import { useCreateShop } from '../queries/useCreateShop';
 import { useGetCreatorShopConfig } from '../queries/useGetCreatorShopConfig';
-import { useGetShopFeatureEligibility } from '../queries/useGetShopFeatureEligibility';
 import { useUpdateEntryPoints } from '../queries/useUpdateEntryPoints';
 import type { PersonalizedShopsTab } from '../types';
 
@@ -63,10 +62,7 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
   const { isLoading: isShopConfigLoading, isError: isShopConfigError } =
     useGetCreatorShopConfig(shopId);
 
-  const { data: isGamePassTrialsEnabled = false } = useGetShopFeatureEligibility({
-    select: (data) => data.isGamePassTrialsEnabled ?? false,
-  });
-  const isFreeTrialsBannerShown = useIsFreeTrialsPromotionBannerShown(universeId);
+  const { isOpen: isFreeTrialsBannerShown } = useFreeTrialsPromotionBanner(universeId);
   const noGlobalIconEntryPoint =
     !!shop && !shop.entryPoints.some((ep) => ep.name === GLOBAL_ICON_ENTRY_POINT_NAME);
 
@@ -124,10 +120,7 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
       label: translate('Heading.ItemCatalog'),
       content: <ItemCatalogTabContainer universeId={universeId} shopId={shop.shopId} />,
     },
-  ];
-
-  if (isGamePassTrialsEnabled) {
-    tabs.push({
+    {
       key: 'free-trials',
       label: translate('Heading.FreeTrials'),
       badge: isFreeTrialsNewBadgeShown && (
@@ -143,18 +136,16 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
           <FreeTrialsTabContainer universeId={universeId} />
         </UniverseAnalyticsTabLayoutProviders>
       ),
-    });
-  }
+    },
+  ];
 
   return (
     <div className='flex flex-col gap-xxlarge margin-bottom-medium'>
-      {/* Wait for this to fully load before showing the banner */}
-      {isFreeTrialsBannerShown !== undefined &&
-        (isFreeTrialsBannerShown ? (
-          <FreeTrialsPromotionBanner universeId={universeId} />
-        ) : (
-          <PersonalizedShopPromotionBanner universeId={universeId} />
-        ))}
+      {isFreeTrialsBannerShown ? (
+        <FreeTrialsPromotionBanner universeId={universeId} />
+      ) : (
+        <PersonalizedShopPromotionBanner universeId={universeId} />
+      )}
       <GenericTabbedPageLayout tabs={tabs} defaultTab='overview' onTabChange={handleTabChange} />
     </div>
   );

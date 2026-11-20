@@ -1,6 +1,8 @@
 import { ClaimContentContentTypeEnum } from '@rbx/client-rights/v1';
 
 const contentIdRegex = /\d+/;
+const assetVersionRegex = /^\d+$/;
+const maxAssetVersion = 2 ** 31 - 1;
 export const ContentUrlParseError = 'Link must be a valid Roblox creation URL';
 export const ContentUrlDuplicateError = 'Link has already been added';
 
@@ -13,8 +15,23 @@ export interface ParsedContentUrl {
   contentId: number;
   contentType: ClaimContentContentTypeEnum;
   originalLink?: string;
+  assetVersion?: number;
   error: string;
 }
+
+// Reads the reported asset version from the `version` query param. Returns undefined when absent or
+// not a positive int32, so the claim falls back to the latest version.
+const parseAssetVersion = (searchParams: URLSearchParams): number | undefined => {
+  const version = searchParams.get('version');
+  if (!version || !assetVersionRegex.test(version)) {
+    return undefined;
+  }
+  const assetVersion = parseInt(version, 10);
+  if (assetVersion < 1 || assetVersion > maxAssetVersion) {
+    return undefined;
+  }
+  return assetVersion;
+};
 
 // Extracts the content id and content type from a Roblox URL
 const parseContentUrl = (contentUrl: string, type: ContentURLType): ParsedContentUrl => {
@@ -71,6 +88,7 @@ const parseContentUrl = (contentUrl: string, type: ContentURLType): ParsedConten
       contentId,
       contentType: ClaimContentContentTypeEnum.Asset,
       originalLink: contentUrl,
+      assetVersion: parseAssetVersion(parsedUrl.searchParams),
       error: '',
     };
   } catch {

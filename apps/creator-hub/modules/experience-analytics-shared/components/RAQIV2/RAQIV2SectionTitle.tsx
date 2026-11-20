@@ -67,26 +67,28 @@ const RAQIV2SectionTitle: FunctionComponent<Omit<RAQIV2SectionTitleLayoutConfig,
           {description.map((desc, index) => (
             <span key={`${desc.key.namespace ?? ''}:${desc.key.key}`}>
               {index > 0 && <br />}
-              {translateHTML(
-                desc.key,
-                [
-                  {
-                    opening: 'linkStart',
-                    closing: 'linkEnd',
-                    content(chunks) {
-                      if (!desc.link) {
-                        return chunks;
-                      }
-                      return (
-                        <Link href={desc.link} target='_blank' underline='always' color='inherit'>
-                          {chunks}
-                        </Link>
-                      );
+              <span>
+                {translateHTML(
+                  desc.key,
+                  [
+                    {
+                      opening: 'linkStart',
+                      closing: 'linkEnd',
+                      content(chunks) {
+                        if (!desc.link) {
+                          return chunks;
+                        }
+                        return (
+                          <Link href={desc.link} target='_blank' underline='always' color='inherit'>
+                            {chunks}
+                          </Link>
+                        );
+                      },
                     },
-                  },
-                ],
-                { linkBreak: <br />, ...desc.args },
-              )}
+                  ],
+                  { linkBreak: <br />, ...desc.args },
+                )}
+              </span>
             </span>
           ))}
         </Typography>

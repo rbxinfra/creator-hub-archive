@@ -1,6 +1,7 @@
 'use memo';
 
 import type { FC } from 'react';
+import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 import { resolveUrl } from '@rbx/env-utils';
 import { Grid, InfoOutlinedIcon, Link, Tooltip } from '@rbx/ui';
@@ -41,7 +42,7 @@ const AnalyticsPageAnnotationsControl: FC<AnalyticsPageAnnotationsControlProps> 
     onAnnotationOptionsChange,
   } = useCurrentAnnotationsBundleProvider(resourceType);
 
-  const tooltipLink = useMemo(() => {
+  const tooltipLink: ReactElement = useMemo(() => {
     const tooltipText = translate(
       translationKey('Message.BenchmarkTermsOfService', TranslationNamespace.Analytics),
     );

@@ -1,6 +1,6 @@
 'use memo';
 
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import React, { useMemo, useCallback } from 'react';
 import { CircularProgress, Grid, MenuItem, Select } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -35,7 +35,7 @@ const ExperienceAnalyticsPageFilterBarControl: FC<FilterBarControlProps> = ({
   } = useAnalyticsPageControlBarStyles();
   const { translate } = useRAQIV2TranslationDependencies();
 
-  const iconWithText = useMemo(
+  const iconWithText: ReactElement = useMemo(
     () => (
       <Grid item>
         <span className={filterBarShowText}>
@@ -76,8 +76,8 @@ const ExperienceAnalyticsPageFilterBarControl: FC<FilterBarControlProps> = ({
     [filters, onFiltersChange],
   );
 
-  const filterControls = useMemo(() => {
-    return config.map((dimConfig) => {
+  const filterControls: ReactElement = useMemo(() => {
+    const elements: ReactElement[] = config.map((dimConfig) => {
       const { type, dimension, dimensionNameKey } = dimConfig;
       switch (type) {
         case 'loading': {
@@ -169,6 +169,7 @@ const ExperienceAnalyticsPageFilterBarControl: FC<FilterBarControlProps> = ({
         }
       }
     });
+    return <>{elements}</>;
   }, [
     config,
     filterBarFilterControl,

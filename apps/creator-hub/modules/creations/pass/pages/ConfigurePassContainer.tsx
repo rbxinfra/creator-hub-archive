@@ -8,7 +8,6 @@ import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMone
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { usePersonalizedShop } from '@modules/shops/hooks/usePersonalizedShop';
-import { useGetShopFeatureEligibility } from '@modules/shops/queries/useGetShopFeatureEligibility';
 import { useGetShopFeaturesByUniverse } from '@modules/shops/queries/useGetShopFeaturesByUniverse';
 import ConfigurePassForm from '../components/ConfigurePassForm/ConfigurePassForm';
 import ConfigurePassSalesFormV2 from '../components/ConfigurePassSalesFormV2/ConfigurePassSalesFormV2';
@@ -40,11 +39,6 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
 
   const { data: shop, isLoading: isLoadingShop } = usePersonalizedShop(universeId);
 
-  const { data: isConfigureTrialsAvailable, isLoading: isLoadingShopFeatureEligibility } =
-    useGetShopFeatureEligibility({
-      select: (data) => data.isGamePassTrialsEnabled ?? false,
-    });
-
   const { data: isGamePassSessionUnchecked = false, isLoading: isLoadingShopFeatures } =
     useGetShopFeaturesByUniverse(universeId, {
       select: (data) => data.isGamePassSessionUnchecked ?? false,
@@ -59,7 +53,6 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
     isPassLoading ||
     isLoadingManagedPricingStatus ||
     isLoadingShop ||
-    isLoadingShopFeatureEligibility ||
     isLoadingShopFeatures ||
     !isArchiveFlagReady;
   if (isLoading) {
@@ -116,7 +109,6 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
       isPending={isPassDetailsRefetching}
       shopId={shop?.shopId}
       isTrialEnabled={pass.isTrialEnabled}
-      isConfigureTrialsAvailable={isConfigureTrialsAvailable}
       isGamePassSessionUnchecked={isGamePassSessionUnchecked}
     />
   );

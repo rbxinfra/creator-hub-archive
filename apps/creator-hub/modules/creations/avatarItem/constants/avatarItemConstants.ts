@@ -49,6 +49,8 @@ export const MaxItemsPerFolderAddRequest = 50;
 
 export const FolderItemsApiLimit = 30;
 
+export const MaxFolderNameLength = 50;
+
 export enum BundleType {
   Unknown = 0,
   Body = 1,

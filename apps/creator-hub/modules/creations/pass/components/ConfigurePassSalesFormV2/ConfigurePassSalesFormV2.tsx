@@ -32,7 +32,6 @@ type Props = {
   isArchived: boolean;
   isArchiveEnabled: boolean;
   isTrialEnabled?: boolean;
-  isConfigureTrialsAvailable?: boolean;
   isGamePassSessionUnchecked?: boolean;
 };
 
@@ -49,7 +48,6 @@ const ConfigureSalesForm = ({
   shopId,
   isArchived,
   isArchiveEnabled,
-  isConfigureTrialsAvailable,
   isGamePassSessionUnchecked,
 }: Props) => {
   const { translate } = useTranslation();
@@ -60,7 +58,7 @@ const ConfigureSalesForm = ({
   const { warnings: freeTrialWarnings } = useFreeTrialAlerts({
     universeId,
     location: 'configurePassSales',
-    isGamePassSessionUnchecked: !!isConfigureTrialsAvailable && !!isGamePassSessionUnchecked,
+    isGamePassSessionUnchecked: !!isGamePassSessionUnchecked,
   });
 
   const warnings = useMemo(
@@ -110,7 +108,7 @@ const ConfigureSalesForm = ({
             isManagedPricingEnabled: values.isManagedPricingEnabled,
           };
 
-      if (isConfigureTrialsAvailable && values.isTrialEnabled !== null) {
+      if (values.isTrialEnabled !== null) {
         request.isTrialEnabled = values.isTrialEnabled ?? false;
       }
 
@@ -122,14 +120,7 @@ const ConfigureSalesForm = ({
     } catch {
       setErrorMessage(translate('Error.PassConfigureGeneralError'));
     }
-  }, [
-    getValues,
-    updateGamePass,
-    reset,
-    translate,
-    isConfigureTrialsAvailable,
-    isInActivePriceOptimizationExperiment,
-  ]);
+  }, [getValues, updateGamePass, reset, translate, isInActivePriceOptimizationExperiment]);
 
   const initiateSaveChanges: SubmitHandler<ConfigureSalesFormValues> = useCallback(
     async (data) => {
@@ -188,11 +179,7 @@ const ConfigureSalesForm = ({
     [setValue, universeId, isForSale, translate, resetField, revalidatePrice],
   );
 
-  const isSubmitDisabled =
-    isArchived ||
-    (isInActivePriceOptimizationExperiment && !isConfigureTrialsAvailable) ||
-    !isDirty ||
-    !isValid;
+  const isSubmitDisabled = isArchived || !isDirty || !isValid;
   const isAllPending = isSubmitting || !!isPending || isUpdateGamePassPending;
 
   // Archiving and unarchiving are the same write, and the API refuses both while a price
@@ -272,41 +259,39 @@ const ConfigureSalesForm = ({
         />
       </div>
 
-      {isConfigureTrialsAvailable && (
-        <div className='flex flex-col gap-large max-width-[678px]'>
-          <div className='flex justify-between items-center'>
-            <label
-              htmlFor='trialDuration'
-              className={clsx('text-title-large', !currentIsForSale && 'opacity-[0.5]')}>
-              {translate('Label.FreeTrialDuration')}
-            </label>
-            <Controller
-              name='isTrialEnabled'
-              control={control}
-              render={({ field }) => (
-                <Toggle
-                  label={translate('Label.OfferFreeTrial')}
-                  size='Medium'
-                  placement='Start'
-                  ref={field.ref}
-                  name={field.name}
-                  isChecked={field.value ?? false}
-                  onCheckedChange={(isChecked) => field.onChange(isChecked)}
-                  onBlur={field.onBlur}
-                  isDisabled={(field.disabled ?? false) || isArchived || !currentIsForSale}
-                />
-              )}
-            />
-          </div>
-
-          <TextInput
-            id='trialDuration'
-            value={translate('Label.FullSession')}
-            readOnly
-            isDisabled={isArchived || !currentIsForSale}
+      <div className='flex flex-col gap-large max-width-[678px]'>
+        <div className='flex justify-between items-center'>
+          <label
+            htmlFor='trialDuration'
+            className={clsx('text-title-large', !currentIsForSale && 'opacity-[0.5]')}>
+            {translate('Label.FreeTrialDuration')}
+          </label>
+          <Controller
+            name='isTrialEnabled'
+            control={control}
+            render={({ field }) => (
+              <Toggle
+                label={translate('Label.OfferFreeTrial')}
+                size='Medium'
+                placement='Start'
+                ref={field.ref}
+                name={field.name}
+                isChecked={field.value ?? false}
+                onCheckedChange={(isChecked) => field.onChange(isChecked)}
+                onBlur={field.onBlur}
+                isDisabled={(field.disabled ?? false) || isArchived || !currentIsForSale}
+              />
+            )}
           />
         </div>
-      )}
+
+        <TextInput
+          id='trialDuration'
+          value={translate('Label.FullSession')}
+          readOnly
+          isDisabled={isArchived || !currentIsForSale}
+        />
+      </div>
 
       <div className='flex flex-col gap-large max-width-[678px]'>
         <div className='flex justify-between items-center'>

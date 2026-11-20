@@ -3021,9 +3021,6 @@
 .width-450 {
   width: var(--size-450);
 }
-.width-50 {
-  width: var(--size-50);
-}
 .width-500 {
   width: var(--size-500);
 }
@@ -6139,6 +6136,9 @@
 .\[padding\:32px\] {
   padding: 32px;
 }
+.\[padding\:3px_4px\] {
+  padding: 3px 4px;
+}
 .\[padding\:clamp\(24px\2c 4vw\2c 40px\)\] {
   padding: clamp(24px, 4vw, 40px);
 }
@@ -6645,6 +6645,9 @@ html.studio-webview,
 .focus-within\:outline-focus:focus-within {
   outline: var(--stroke-thicker) solid var(--color-selection-start);
   outline-offset: var(--stroke-thicker);
+}
+.focus-within\:bg-shift-100:focus-within {
+  background-color: var(--color-shift-100);
 }
 .focus-within\:opacity-\[1\]:focus-within {
   opacity: 1;
@@ -7976,9 +7979,6 @@ html.studio-webview,
 .\[\&\>div\:last-child\>button\:last-child\]\:hidden>div:last-child>button:last-child {
   display: none;
 }
-.\[\&\>div\:last-child\>div\:last-child\]\:padding-bottom-\[40px\]>div:last-child>div:last-child {
-  padding-bottom: 40px;
-}
 .\[\&\>div\:last-child\>div\:last-child\]\:padding-top-none>div:last-child>div:last-child {
   padding-top: var(--padding-none);
 }
@@ -7990,6 +7990,9 @@ html.studio-webview,
 }
 .\[\&\>div\:last-child\]\:width-full>div:last-child {
   width: 100%;
+}
+.\[\&\>div\:last-child\]\:padding-bottom-\[40px\]>div:last-child {
+  padding-bottom: 40px;
 }
 .\[\&\>div\:nth-child\(2\)\>div\:first-child\]\:\[align-self\:center\]>div:nth-child(2)>div:first-child {
   align-self: center;
@@ -8262,6 +8265,9 @@ html.studio-webview,
 .\[\&_\.foundation-web-input\]\:gap-small .foundation-web-input {
   gap: var(--gap-small);
 }
+.\[\&_\.foundation-web-menu-item-title\]\:content-action-alert .foundation-web-menu-item-title {
+  color: var(--color-action-alert-foreground);
+}
 .\[\&_\.foundation-web-menu-item-title\]\:content-inherit .foundation-web-menu-item-title {
   color: inherit;
 }
@@ -8462,9 +8468,6 @@ html.studio-webview,
   .max-\[600px\]\:\[\&_li\:not\(\:first-child\)\]\:\[display\:none\] li:not(:first-child) {
     display: none;
   }
-}
-.\[\&_li\>div\>div\:first-child\]\:width-500 li>div>div:first-child {
-  width: var(--size-500);
 }
 .\[\&_li\]\:\!inline-flex li {
   display: inline-flex !important;

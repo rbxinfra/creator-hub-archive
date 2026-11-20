@@ -132,7 +132,7 @@ const ungatedDevelopmentItemsAssetTypes = [
 ] as const;
 
 // TextDocument (asset type 93) is behind the `isTextDocumentEnabled` flag. It maps to
-// ASSET_TYPE_TEXT_DOCUMENT — never ASSET_TYPE_TEXT, which is the unrelated legacy Text type (7).
+// TextDocument — never Text, which is the unrelated legacy Text type (7).
 const allDevelopmentItemsAssetTypes = [
   ...ungatedDevelopmentItemsAssetTypes,
   CreatorInventoryAssetType.TextDocument,

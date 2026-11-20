@@ -13,6 +13,8 @@ import {
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import {
+  ArrowDownwardIcon,
+  ArrowUpwardIcon,
   Skeleton,
   Table,
   TableBody,
@@ -20,6 +22,8 @@ import {
   TableHead,
   TableRow,
   TableSortLabel,
+  tableSortLabelClasses,
+  type TIconProps,
   Typography,
   Menu,
   MenuItem,
@@ -27,6 +31,7 @@ import {
 } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { PAGINATION_CONSTANTS, POLLING_CONSTANTS } from '../../constants';
@@ -59,6 +64,8 @@ const TIME_COLUMN_CLASS = 'min-width-[140px] text-no-wrap';
 const STATUS_COLUMN_CLASS = 'min-width-[160px] padding-right-medium no-clip text-no-wrap';
 const ACTIONS_COLUMN_CLASS = 'width-[1%] text-no-wrap padding-x-small';
 const HEADER_DEFAULT_CLASS = 'text-label-medium padding-y-large padding-x-medium';
+// Same box as the XSmall info IconButton (size-600), for the measure-header placeholder.
+const INFO_ICON_PLACEHOLDER_CLASS = 'inline-block size-600';
 // Use a fixed number of placeholder rows to keep the loading layout compact.
 const LOADING_SHIMMER_ROW_COUNT = 6;
 const LOADING_SHIMMER_ROW_KEYS = Array.from(
@@ -199,6 +206,13 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
     'Region',
     'Table column header showing the region (metro) each game server is running in.',
     translationKey('ServerListTable.Column.ServerRegion', TranslationNamespace.ServerManagement),
+    undefined,
+    { fallbackToEnglishWhenMissing: true },
+  );
+  const serverRegionColumnTooltip = tPendingTranslation(
+    'The datacenter region the server is running in, as an IATA airport code.',
+    'Tooltip on the Region column header explaining that region values are IATA airport codes for the datacenter region.',
+    translationKey('ServerListTable.Tooltip.ServerRegion', TranslationNamespace.ServerManagement),
     undefined,
     { fallbackToEnglishWhenMissing: true },
   );
@@ -742,18 +756,117 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
 
   // measure header must mirror sticky sort labels so dual-table width sync isn't short by the icon
   const renderHeaderLabel = (heading: (typeof headings)[number], interactive: boolean) => {
-    if (heading.sortable === false) {
-      return translate(heading.translationKey);
-    }
-    const headerLabel =
+    const label =
       heading.id === 'server_region' ? serverRegionColumnLabel : translate(heading.translationKey);
+    if (heading.id !== 'server_region') {
+      // No column currently sets sortable: false; this branch exists for future config.
+      /* istanbul ignore next - dormant config path, no column sets sortable: false */
+      if (heading.sortable === false) {
+        return label;
+      }
+      return (
+        <TableSortLabel
+          active={sortBy === heading.id}
+          direction={sortBy === heading.id ? sortOrder : SORT_DIRECTION.ASC}
+          onClick={interactive ? () => handleRequestSort(heading.id) : undefined}>
+          {label}
+        </TableSortLabel>
+      );
+    }
+    const infoIcon = interactive ? (
+      <InfoTooltip
+        title={serverRegionColumnTooltip}
+        position='top-center'
+        iconAriaLabel={serverRegionColumnTooltip}
+        iconClassName='!cursor-help [&_.icon]:content-muted'
+        // The Region <th> is text-no-wrap (COMPACT_COLUMN_CLASS), so the tooltip content
+        // must opt back into wrapping; translated strings can be longer than the English one.
+        contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[240px]'
+      />
+    ) : (
+      // Placeholder keeps the measure header's width in sync without a live control in aria-hidden.
+      <span className={INFO_ICON_PLACEHOLDER_CLASS} aria-hidden='true' />
+    );
+    /* istanbul ignore next - dormant config path, no column sets sortable: false */
+    if (heading.sortable === false) {
+      return (
+        <span className='inline-flex items-center gap-xxsmall'>
+          <span>{label}</span>
+          {infoIcon}
+        </span>
+      );
+    }
+    // Region header layout: 'Region (i) [arrow]', word first like every other column. The
+    // info icon and sort arrow are siblings of the sort button (not children), so no
+    // interactive control is nested inside the role=button sort label and tooltip-content
+    // clicks cannot reach the sort handler. Because the arrow is outside TableSortLabel, it
+    // replicates TableSortLabel's own hover preview (0.5 opacity, text.secondary), active
+    // styling (1 opacity, text.secondary), and click-to-sort handler.
+    const isRegionSortActive = sortBy === 'server_region';
+    const regionSortDirection = isRegionSortActive ? sortOrder : SORT_DIRECTION.ASC;
+    const handleRegionSort = interactive ? () => handleRequestSort(heading.id) : undefined;
+    const sortArrowSx: TIconProps['sx'] = (theme) => ({
+      fontSize: 18,
+      userSelect: 'none',
+      color: 'text.secondary',
+      opacity: isRegionSortActive ? 1 : 0,
+      transition: theme.transitions.create(['opacity'], {
+        duration: theme.transitions.duration.shorter,
+      }),
+      ...(!isRegionSortActive && interactive
+        ? {
+            [`.${tableSortLabelClasses.root}:hover ~ [data-region-sort-arrow] &`]: {
+              opacity: 0.5,
+            },
+            [`.${tableSortLabelClasses.root}:focus-visible ~ [data-region-sort-arrow] &`]: {
+              opacity: 0.5,
+            },
+            '[data-region-sort-arrow]:hover &': {
+              opacity: 0.5,
+            },
+          }
+        : undefined),
+    });
+    const sortArrow = (
+      <span
+        data-region-sort-arrow=''
+        aria-hidden='true'
+        className={`inline-flex items-center [padding:3px_4px]${interactive ? ' cursor-pointer' : ''}`}
+        onClick={handleRegionSort}>
+        {regionSortDirection === SORT_DIRECTION.ASC ? (
+          <ArrowUpwardIcon aria-hidden='true' sx={sortArrowSx} />
+        ) : (
+          <ArrowDownwardIcon aria-hidden='true' sx={sortArrowSx} />
+        )}
+      </span>
+    );
     return (
-      <TableSortLabel
-        active={sortBy === heading.id}
-        direction={sortBy === heading.id ? sortOrder : SORT_DIRECTION.ASC}
-        onClick={interactive ? () => handleRequestSort(heading.id) : undefined}>
-        {headerLabel}
-      </TableSortLabel>
+      <span className='inline-flex items-center gap-xxsmall'>
+        <TableSortLabel
+          active={isRegionSortActive}
+          direction={regionSortDirection}
+          // hideSortIcon only hides the built-in arrow while inactive; it reappears once
+          // this column is the active sort (MUI renders it when active && hideSortIcon).
+          // A null IconComponent removes it from the DOM in every state instead, so the
+          // arrow only ever comes from the manual sortArrow sibling below.
+          hideSortIcon
+          IconComponent={() => null}
+          aria-label={serverRegionColumnLabel}
+          sx={
+            !isRegionSortActive && interactive
+              ? {
+                  '&:has(~ [data-region-sort-arrow]:hover)': {
+                    color: 'text.secondary',
+                  },
+                }
+              : undefined
+          }
+          onClick={handleRegionSort}>
+          {label}
+        </TableSortLabel>
+        {infoIcon}
+        {sortArrow}
+      </span>
     );
   };
 

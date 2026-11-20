@@ -9,7 +9,7 @@ import { filterCustomDashboardText } from '../textFilter';
 
 /**
  * Custom-dashboards page shell: permission gate and text-filter provider.
- * Service provider and cross-tab invalidation live in `_app.tsx` (app-wide).
+ * Service provider and cross-tab invalidation live in `ExperienceCustomDashboardsProviders`, mounted by the experience layouts.
  *
  * The default `fallback` is `null` (empty body). Routes that want a 404 pass
  * their own `fallback={<PageNotFound />}`.
@@ -35,11 +35,11 @@ const CustomDashboardsShell: FC<CustomDashboardsShellProps> = ({
   const filterText = useMemo(() => filterCustomDashboardText(universeId), [universeId]);
 
   if (isPermissionPending) {
-    return <>{loading}</>;
+    return loading;
   }
 
   if (isPermissionError || !userCanViewAnalyticsForUniverse) {
-    return <>{fallback}</>;
+    return fallback;
   }
 
   return <TextFilterProvider filterText={filterText}>{children}</TextFilterProvider>;

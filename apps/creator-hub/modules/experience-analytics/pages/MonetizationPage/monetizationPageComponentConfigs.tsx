@@ -35,8 +35,8 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import FreeTrialsPromotionBanner from '@modules/shops/banners/FreeTrialsPromotionBanner';
 import PersonalizedShopPromotionBanner from '@modules/shops/banners/PersonalizedShopPromotionBanner';
-import { useIsFreeTrialsPromotionBannerShown } from '@modules/shops/banners/useFreeTrialsPromotionBanner';
-import { useIsPersonalizedShopPromotionBannerShown } from '@modules/shops/banners/usePersonalizedShopPromotionBanner';
+import { useFreeTrialsPromotionBanner } from '@modules/shops/banners/useFreeTrialsPromotionBanner';
+import { usePersonalizedShopPromotionBanner } from '@modules/shops/banners/usePersonalizedShopPromotionBanner';
 import MonetizationSubpageDiscoveryCards from './components/MonetizationSubpageDiscoveryCards';
 
 const chartConfigHourlyRevenueBySource = {
@@ -190,8 +190,8 @@ export const arbitraryComponentConfigMonetizationHourlyChart = {
  * free trials, personalized shop, managed pricing, then DevEx O18.
  */
 function useOverviewPromotionBanners(universeId: number) {
-  const isFreeTrialsBannerShown = !!useIsFreeTrialsPromotionBannerShown(universeId);
-  const isPersonalizedShopBannerShown = useIsPersonalizedShopPromotionBannerShown(universeId);
+  const { isOpen: isFreeTrialsBannerShown } = useFreeTrialsPromotionBanner(universeId);
+  const { isOpen: isPersonalizedShopBannerShown } = usePersonalizedShopPromotionBanner(universeId);
   const { isOpen: isManagedPricingBannerOpen } = useManagedPricingPromotionBanner({
     universeId,
     page: 'monetization/overview',

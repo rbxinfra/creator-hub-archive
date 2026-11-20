@@ -11,10 +11,12 @@ import {
 } from '@generated/flags/creatorAnalytics';
 import AIChatPage from '@modules/ai-chat/components/layout/AIChatPage';
 import { AIChatProvider } from '@modules/ai-chat/providers/AIChatProvider';
+import ConversationUnavailableState from '@modules/analytics-assistant/components/history/ConversationUnavailableState';
 import useAssistantNavigationRail from '@modules/analytics-assistant/components/layout/useAssistantNavigationRail';
 import { useGetConversationHistory } from '@modules/analytics-assistant/hooks/useGetConversationHistory';
 import type { AnalyticsChatMessage } from '@modules/analytics-assistant/types/AnalyticsChatTypes';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
+import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
@@ -153,6 +155,10 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
 
   if (!isFetched || isLoading || shouldRedirectToNotFound) {
     return <PageLoading />;
+  }
+
+  if (error && getResponseFromError(error)?.status === 404) {
+    return <ConversationUnavailableState />;
   }
 
   if (error) {

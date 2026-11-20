@@ -7,6 +7,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import ConversationHistoryActions from './ConversationHistoryActions';
 
 type NextHref = ComponentProps<typeof NextLink>['href'];
 
@@ -14,6 +15,7 @@ export interface ConversationHistoryItem {
   id: string;
   title?: string | null;
   href: NextHref;
+  canDelete?: boolean;
 }
 
 interface ConversationHistorySidebarProps {
@@ -25,6 +27,7 @@ interface ConversationHistorySidebarProps {
   isLoading: boolean;
   isLoadingMore?: boolean;
   newConversationHref: NextHref;
+  onDelete?: (conversation: ConversationHistoryItem) => void;
   onLoadMore?: () => void;
   onRetry?: () => void;
   onNavigate?: ComponentProps<typeof NextLink>['onNavigate'];
@@ -39,6 +42,7 @@ const ConversationHistorySidebar: FC<ConversationHistorySidebarProps> = ({
   isLoading,
   isLoadingMore = false,
   newConversationHref,
+  onDelete,
   onLoadMore,
   onRetry,
   onNavigate,
@@ -122,17 +126,22 @@ const ConversationHistorySidebar: FC<ConversationHistorySidebarProps> = ({
             const isActive = conversation.id === activeConversationId;
             const { title } = conversation;
             return (
-              <li key={conversation.id}>
+              <li
+                key={conversation.id}
+                className={`flex items-center gap-xsmall radius-small hover:bg-shift-100 focus-within:bg-shift-100 ${
+                  isActive ? 'bg-shift-200' : ''
+                }`}>
                 <NextLink
                   href={conversation.href}
                   onNavigate={onNavigate}
                   title={title}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex min-width-0 items-center gap-small radius-small padding-small text-body-small content-emphasis no-underline hover:bg-shift-100 focus-visible:outline-focus ${
-                    isActive ? 'bg-shift-200' : ''
-                  }`}>
+                  className='flex min-width-0 grow-1 items-center gap-small radius-small padding-small text-body-small content-emphasis no-underline focus-visible:outline-focus'>
                   <span className='min-width-0 grow-1 text-truncate-end text-no-wrap'>{title}</span>
                 </NextLink>
+                {onDelete && (
+                  <ConversationHistoryActions conversation={conversation} onDelete={onDelete} />
+                )}
               </li>
             );
           })}

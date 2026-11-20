@@ -14,7 +14,6 @@ import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useShopFreeTrialsNewBadge } from '@modules/shops/hooks/useShopFreeTrialsNewBadge';
-import { useGetShopFeatureEligibility } from '@modules/shops/queries/useGetShopFeatureEligibility';
 
 type Props = {
   universeId: number;
@@ -26,9 +25,6 @@ const getPersonalizedShopLink = dashboard.getPersonalizedShopsUrl;
 
 function PassesOptionsMenu({ universeId }: Props) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.Navigation);
-  const { data: isGamePassTrialsEnabled = false } = useGetShopFeatureEligibility({
-    select: (data) => data.isGamePassTrialsEnabled ?? false,
-  });
   const { isShown: isFreeTrialsNewBadgeShown, dismiss: dismissFreeTrialsNewBadge } =
     useShopFreeTrialsNewBadge(universeId);
 
@@ -65,28 +61,26 @@ function PassesOptionsMenu({ universeId }: Props) {
               <NextLink href={getPersonalizedShopLink(universeId)} className='no-underline' />
             </MenuItem>
 
-            {isGamePassTrialsEnabled && (
-              <MenuItem
-                asChild
-                title={translate('Heading.FreeTrials')}
-                value='free-trials'
-                trailing={
-                  isFreeTrialsNewBadgeShown && (
-                    <Badge
-                      label={translate('Label.New')}
-                      variant='Emphasis'
-                      size='Small'
-                      shape='Box'
-                    />
-                  )
-                }>
-                <NextLink
-                  href={getPersonalizedShopLink(universeId, 'free-trials')}
-                  className='no-underline'
-                  onClick={dismissFreeTrialsNewBadge}
-                />
-              </MenuItem>
-            )}
+            <MenuItem
+              asChild
+              title={translate('Heading.FreeTrials')}
+              value='free-trials'
+              trailing={
+                isFreeTrialsNewBadgeShown && (
+                  <Badge
+                    label={translate('Label.New')}
+                    variant='Emphasis'
+                    size='Small'
+                    shape='Box'
+                  />
+                )
+              }>
+              <NextLink
+                href={getPersonalizedShopLink(universeId, 'free-trials')}
+                className='no-underline'
+                onClick={dismissFreeTrialsNewBadge}
+              />
+            </MenuItem>
           </MenuSection>
         </Menu>
       </PopoverContent>

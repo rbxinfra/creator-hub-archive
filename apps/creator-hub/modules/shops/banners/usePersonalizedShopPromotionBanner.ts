@@ -23,12 +23,3 @@ export function usePersonalizedShopPromotionBanner(universeId: number) {
 
   return { isOpen, close } as const;
 }
-
-/**
- * Resolves whether the personalized-shop promotion banner currently occupies its
- * slot: shown while the banner has not been dismissed yet.
- */
-export function useIsPersonalizedShopPromotionBannerShown(universeId: number): boolean {
-  const { isOpen } = usePersonalizedShopPromotionBanner(universeId);
-  return isOpen;
-}

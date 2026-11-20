@@ -12,6 +12,11 @@ const useTransactionSourceLabel = () => {
     'Filter option for Roblox as counterparty',
     translationKey('Label.Roblox', TranslationNamespace.Wallet),
   );
+  const robloxAdsLabel = tPendingTranslation(
+    'Roblox Ads',
+    'Name shown for Roblox Ads, a separate legal entity, as the counterparty of an ad purchase',
+    translationKey('Label.RobloxAds', TranslationNamespace.Wallet),
+  );
   const unknownLabel = tPendingTranslation(
     'Unknown',
     'Name shown for a transaction counterparty that could not be identified',
@@ -20,14 +25,14 @@ const useTransactionSourceLabel = () => {
   return useCallback(
     (source: TransactionSource): string => {
       if (source.kind === 'platform') {
-        return robloxLabel;
+        return source.isAds ? robloxAdsLabel : robloxLabel;
       }
       if (source.kind === 'unknown') {
         return unknownLabel;
       }
       return source.displayName;
     },
-    [robloxLabel, unknownLabel],
+    [robloxLabel, robloxAdsLabel, unknownLabel],
   );
 };
 

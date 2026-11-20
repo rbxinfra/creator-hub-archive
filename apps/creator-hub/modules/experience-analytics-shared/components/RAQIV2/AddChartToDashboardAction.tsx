@@ -138,7 +138,7 @@ export function useAddChartToDashboardAction({
             id: 'add-to-dashboard',
             kind: 'custom',
             label,
-            render: ({ closeMenu } = {}) => (
+            render: ({ closeMenu }: { closeMenu?: () => void } = {}) => (
               <AddToDashboardMenuItem
                 label={label}
                 onMountedChange={setIsMenuItemMounted}

@@ -173,7 +173,7 @@ const JourneySankeyChart: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCon
       id: 'view-source-query',
       kind: 'custom',
       label: viewSourceQueryLabel,
-      render: ({ closeMenu } = {}) => (
+      render: ({ closeMenu }: { closeMenu?: () => void } = {}) => (
         <ChartSourceQueryMenuItem
           onClick={() => {
             handleOpenSourceQuery();

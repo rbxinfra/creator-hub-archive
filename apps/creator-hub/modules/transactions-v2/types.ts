@@ -44,6 +44,8 @@ export interface TransactionSource {
   id?: string;
   /** Empty for `platform` and `unknown` sources, whose names are localized at render time. */
   displayName: string;
+  /** Set on a `platform` source when Roblox Ads, a separate legal entity, is the counterparty. */
+  isAds?: boolean;
 }
 
 export interface RelatedProduct {

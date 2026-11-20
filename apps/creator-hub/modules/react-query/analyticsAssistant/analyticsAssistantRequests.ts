@@ -188,3 +188,6 @@ export const cancelMessage = async (
     conversationsCancelMessageRequest: request,
   });
 };
+
+export const deleteConversation = async (conversationId: string): Promise<void> =>
+  conversationsApi.conversationsDeleteConversation({ conversationId });

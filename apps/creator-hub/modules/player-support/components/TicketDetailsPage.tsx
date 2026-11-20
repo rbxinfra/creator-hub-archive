@@ -361,7 +361,6 @@ const TicketCaptures: React.FunctionComponent<{
                   alt={captureAltText(index)}
                   returnPolicy={ReturnPolicy.PlaceHolder}
                   containerClass='block'
-                  // eslint-disable-next-line no-underscore-dangle -- external enum
                   size={AssetThumbnailSize._420x420}
                   onLoadThumbnailStatus={(status: ThumbnailResponseState) =>
                     handleCaptureStatus(assetId, status)
@@ -403,7 +402,7 @@ const ActivitySection: React.FunctionComponent<{
   onReplySuccess?: (response: UpdateTicketAsCreatorResponse) => void;
   translatedMessages?: readonly (string | undefined)[];
   pendingMessages?: readonly boolean[];
-  translationControl?: React.ReactNode;
+  translationControl?: React.ReactElement | null;
 }> = ({
   ticket,
   locale,
@@ -464,7 +463,7 @@ const ActivitySection: React.FunctionComponent<{
     return usernameMap[author] ?? author;
   };
 
-  const renderMessage = (message: string, index: number) =>
+  const renderMessage = (message: string, index: number): React.ReactElement =>
     pendingMessages?.[index] ? (
       <output aria-label={translate('Action.Translating')} className='gap-xsmall flex flex-col'>
         <Skeleton variant='Text' width='100%' height='var(--size-400)' />
@@ -490,16 +489,12 @@ const ActivitySection: React.FunctionComponent<{
         )}
       </div>
       {translationControl}
-      {/* Foundation sizes the separator column to the connector line (width-50), so the
-          Medium icon overflows it and eats into the row's gap-medium. Widening the column to
-          the icon's own width leaves the full 12px between icon and title; the line stays
-          centered, so it does not move. */}
-      <Timeline placement='Start' className='[&_li>div>div:first-child]:width-500'>
+      <Timeline placement='Start'>
         <TimelineItem
           title={translate('Label.Activity.PlayerSubmitted', { categoryLabel })}
           description={summary?.createTime ? formatDate(summary.createTime, locale) : ''}
           icon='icon-regular-hand-two-arrows-horizontal'
-          className='[&>div:last-child>div:last-child]:padding-bottom-[40px]'>
+          className='[&>div:last-child]:padding-bottom-[40px]'>
           {firstComment && (
             <div className='padding-top-xsmall gap-xsmall flex flex-col'>
               <div className='items-center gap-xsmall flex'>
@@ -532,7 +527,7 @@ const ActivitySection: React.FunctionComponent<{
               title={title}
               description={comment.createTime ? formatDate(comment.createTime, locale) : ''}
               icon='icon-regular-speech-bubble-align-center'
-              className='[&>div:last-child>div:last-child]:padding-bottom-[40px]'>
+              className='[&>div:last-child]:padding-bottom-[40px]'>
               <div className='padding-top-xsmall gap-xsmall flex flex-col'>
                 <div className='items-center gap-xsmall flex'>
                   <CommentIcon author={comment.author} universeId={summary?.universeId} />
@@ -555,7 +550,7 @@ const ActivitySection: React.FunctionComponent<{
             title={translate(categoryActivityTranslationKey, { categoryLabel })}
             description={archivedDate ? formatDate(archivedDate, locale) : ''}
             icon='icon-regular-circle-check'
-            className='[&>div:last-child>div:last-child]:padding-bottom-[40px]'
+            className='[&>div:last-child]:padding-bottom-[40px]'
           />
         )}
         {/* TimelineItem always renders its children on a row below the icon, so this item lays
@@ -564,7 +559,7 @@ const ActivitySection: React.FunctionComponent<{
           (isSpamTicket ? (
             <li className='padding-x-medium [list-style:none]'>
               <div className='gap-medium flex'>
-                <div className='items-center gap-y-xsmall shrink-0 grow-0 width-50 flex flex-col'>
+                <div className='items-center gap-y-xsmall shrink-0 grow-0 width-500 flex flex-col'>
                   <span className='grow-1 stroke-standard stroke-default' />
                   <Icon
                     name='icon-regular-speech-bubble-align-center'
@@ -1009,7 +1004,7 @@ const MetadataLink: React.FunctionComponent<{
     size='Medium'
     onClick={onClick}>
     <span className='flex items-center gap-xsmall'>
-      {children}
+      <span>{children}</span>
       <Icon
         name='icon-regular-arrow-up-right-from-square'
         className='content-emphasis size-500 shrink-0'
@@ -1460,7 +1455,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
             translatedMessages={translation.messages}
             pendingMessages={translation.pendingMessages}
             translationControl={
-              translation.canTranslate && (
+              translation.canTranslate ? (
                 <TicketTranslationButton
                   locale={locale}
                   sourceLanguageCode={translation.sourceLanguageCode}
@@ -1475,7 +1470,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
                   isTranslationUnavailable={translation.isTranslationUnavailable}
                   onClick={handleTranslationClick}
                 />
-              )
+              ) : null
             }
           />
         </div>

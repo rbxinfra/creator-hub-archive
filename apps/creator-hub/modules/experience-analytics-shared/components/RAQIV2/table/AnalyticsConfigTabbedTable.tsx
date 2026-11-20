@@ -1,6 +1,6 @@
 'use memo';
 
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import React, { useCallback, useState, useMemo } from 'react';
 import { Grid } from '@rbx/ui';
 import ChartFooter from '@modules/charts-generic/charts/ChartFooter';
@@ -126,7 +126,7 @@ const RAQIV2PredefinedTabbedTableWithinProvider: FC<RAQIV2PredefinedTabbedTableP
     );
   }, [tabbedTableConfig, translate, chartControl, exportButton]);
 
-  const tableFooter = useMemo(() => {
+  const tableFooter: ReactElement | null = useMemo(() => {
     return activeTab?.footerKey ? (
       <ChartFooter warnings={[translate(activeTab.footerKey)]} />
     ) : null;

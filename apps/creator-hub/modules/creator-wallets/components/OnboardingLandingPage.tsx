@@ -545,9 +545,9 @@ const OnboardingLandingPage = ({
             translationKey('Future.Card.Title', TranslationNamespace.Wallet),
           ),
           body: tPendingTranslation(
-            'Spend your earnings directly in the real world with a personalized Roblox Wallet card.',
+            'Spend your earnings directly in the real world with a Roblox Wallet card.',
             'Description of the planned Roblox Wallet card feature.',
-            translationKey('Future.Card.RobloxWalletBody', TranslationNamespace.Wallet),
+            translationKey('Future.Card.RobloxWalletCardBody', TranslationNamespace.Wallet),
           ),
         },
       ] satisfies FutureCard[],

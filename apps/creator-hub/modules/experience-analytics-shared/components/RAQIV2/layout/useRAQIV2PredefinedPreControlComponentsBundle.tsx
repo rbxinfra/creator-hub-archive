@@ -1,6 +1,6 @@
 'use memo';
 
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import useOnSelectChartRegion from '../../../hooks/useOnSelectChartRegion';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
@@ -14,7 +14,7 @@ const useRAQIV2PredefinedPreControlComponentsBundle = (
 ) => {
   const onSelectChartRegion = useOnSelectChartRegion();
   const preControlComponent = useMemo(() => {
-    const elements: ReactNode[] = preControlComponents.map((component) => {
+    const elements: ReactElement[] = preControlComponents.map((component) => {
       return (
         <AnalyticsConfigurableComponent
           key={getStableKey(component)}

@@ -133,9 +133,9 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
         translationKey('Label.WalletDateOfBirth', TranslationNamespace.Wallet),
       ),
       birthdateDescription: tPendingTranslation(
-        "Roblox Wallet is currently available to creators 18 and up. We'll verify your age as part of the setup process later.",
-        'Explains the Roblox Wallet minimum age on the birth date row.',
-        translationKey('Description.WalletDateOfBirth', TranslationNamespace.Wallet),
+        "Roblox Wallet is currently available to creators 18 and up. Make sure the date of birth listed here matches the one on your government ID, as we'll verify it as part of the setup process later.",
+        'Explains the Roblox Wallet minimum age on the birth date row and asks the creator to check that it matches their government ID.',
+        translationKey('Description.WalletDateOfBirthGovernmentId', TranslationNamespace.Wallet),
       ),
       under18: tPendingTranslation(
         'You must be 18 or older to set up a Roblox Wallet. Update your date of birth if it is incorrect.',
