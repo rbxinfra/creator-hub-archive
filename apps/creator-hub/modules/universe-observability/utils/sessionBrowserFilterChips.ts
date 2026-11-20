@@ -1,13 +1,12 @@
 import type { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
   SessionFilterFormSchema,
-  SessionFilterNumericRangeSchema,
   type SessionFilterFormValues,
-  type SessionFilterNumericRange,
   type SessionFilters,
 } from '../types/Filters';
 import type { OperatingSystem } from '../types/OperatingSystem';
 import type { Platform } from '../types/Platform';
+import { formatListChip, formatRangeChip, formatScalarChip } from './filterChipFormatters';
 
 export type SessionBrowserFilterChipKey = keyof SessionFilterFormValues;
 
@@ -38,54 +37,6 @@ export type SessionBrowserFilterChipLabels = {
   readonly formatPlatforms: (platforms: readonly Platform[]) => string;
   readonly formatOperatingSystems: (operatingSystems: readonly OperatingSystem[]) => string;
   readonly formatExitReasons: (exitReasons: readonly ClientSessionExitReason[]) => string;
-};
-
-const GREATER_THAN_OR_EQUAL_SIGN = '\u2265';
-const LESS_THAN_OR_EQUAL_SIGN = '\u2264';
-const EN_DASH = '\u2013';
-
-const formatScalarChip = (
-  fieldLabel: string,
-  value: string | number | null | undefined,
-): string | undefined => {
-  if (value === undefined || value === null || value === '') {
-    return undefined;
-  }
-  return `${fieldLabel}: ${value}`;
-};
-
-const formatListChip = <T>(
-  fieldLabel: string,
-  values: readonly T[] | undefined,
-  formatValues: (values: readonly T[]) => string,
-): string | undefined => {
-  if (values === undefined || values.length === 0) {
-    return undefined;
-  }
-  return `${fieldLabel}: ${formatValues(values)}`;
-};
-
-const formatSessionBrowserNumericRangeChipValue = (range: SessionFilterNumericRange): string => {
-  const hasMin = range.min !== undefined;
-  const hasMax = range.max !== undefined;
-  if (hasMin && hasMax) {
-    return `${range.min} ${EN_DASH} ${range.max}`;
-  }
-  if (hasMin) {
-    return `${GREATER_THAN_OR_EQUAL_SIGN} ${range.min}`;
-  }
-  return `${LESS_THAN_OR_EQUAL_SIGN} ${range.max}`;
-};
-
-const formatRangeChip = (
-  fieldLabel: string,
-  range: SessionFilterNumericRange | undefined,
-): string | undefined => {
-  const compacted = SessionFilterNumericRangeSchema.parse(range);
-  if (compacted === undefined) {
-    return undefined;
-  }
-  return `${fieldLabel}: ${formatSessionBrowserNumericRangeChipValue(compacted)}`;
 };
 
 const formatSessionIds = (sessionIds: readonly string[]): string => sessionIds.join(', ');

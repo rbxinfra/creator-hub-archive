@@ -1,13 +1,23 @@
 import React, { type FunctionComponent, useCallback, useContext, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DataCaptureApiClient } from '../clients/dataCaptureApiClient';
+import type { CaptureObject, CaptureQueryRequest } from '../types/dataCapture';
 import type { DataCaptureRequestRow } from '../types/dataCaptureRequest';
 import { parseDataCaptureRepository } from '../utils/parseDataCaptureRepository';
 
 export const DATA_CAPTURE_REQUESTS_QUERY_KEY = ['data-capture-requests'] as const;
+export const DATA_CAPTURES_QUERY_KEY = ['data-captures'] as const;
 
 export const dataCaptureRequestsQueryKey = (universeId: number) =>
   [...DATA_CAPTURE_REQUESTS_QUERY_KEY, universeId] as const;
+
+export const dataCapturesQueryKey = (universeId: number, request: CaptureQueryRequest) =>
+  [...DATA_CAPTURES_QUERY_KEY, universeId, request] as const;
+
+export const DATA_CAPTURE_ENGINE_VERSIONS_QUERY_KEY = ['data-capture-engine-versions'] as const;
+
+export const dataCaptureEngineVersionsQueryKey = (universeId: number, placeId: number) =>
+  [...DATA_CAPTURE_ENGINE_VERSIONS_QUERY_KEY, universeId, placeId] as const;
 
 const isUniverseId = (universeId: number | undefined): universeId is number =>
   universeId != null && Number.isFinite(universeId) && universeId > 0;
@@ -17,6 +27,8 @@ export type DataCaptureClient = {
   startCollection: (universeId: number, requestKey: string) => Promise<void>;
   stopCollection: (universeId: number, requestKey: string) => Promise<void>;
   deleteRequest: (universeId: number, requestKey: string) => Promise<void>;
+  queryCaptures: (universeId: number, request: CaptureQueryRequest) => Promise<CaptureObject[]>;
+  listEngineVersions: (universeId: number, placeId: number) => Promise<string[]>;
 };
 
 export const DataCaptureClientContext = React.createContext<DataCaptureClient | null>(null);
@@ -88,6 +100,26 @@ const DataCaptureClientProvider: FunctionComponent<DataCaptureClientProviderProp
     [client, invalidateRequests],
   );
 
+  const queryCaptures = useCallback(
+    (universeId: number, request: CaptureQueryRequest): Promise<CaptureObject[]> => {
+      if (!isUniverseId(universeId)) {
+        return Promise.resolve([]);
+      }
+      return client.queryCaptures(universeId, request);
+    },
+    [client],
+  );
+
+  const listEngineVersions = useCallback(
+    (universeId: number, placeId: number): Promise<string[]> => {
+      if (!isUniverseId(universeId) || !isUniverseId(placeId)) {
+        return Promise.resolve([]);
+      }
+      return client.listEngineVersions(universeId, placeId);
+    },
+    [client],
+  );
+
   const deleteRequest = useCallback(
     async (universeId: number, requestKey: string): Promise<void> => {
       if (!isUniverseId(universeId)) {
@@ -105,8 +137,17 @@ const DataCaptureClientProvider: FunctionComponent<DataCaptureClientProviderProp
       startCollection,
       stopCollection,
       deleteRequest,
+      queryCaptures,
+      listEngineVersions,
     }),
-    [listRequests, startCollection, stopCollection, deleteRequest],
+    [
+      listRequests,
+      startCollection,
+      stopCollection,
+      deleteRequest,
+      queryCaptures,
+      listEngineVersions,
+    ],
   );
 
   return (

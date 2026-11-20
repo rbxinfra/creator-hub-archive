@@ -39,6 +39,7 @@ import { enableGroupModerationPage } from '@generated/flags/groups';
 import { AgeVerificationUpsellProvider } from '@modules/age-verification-upsell/context/AgeVerificationUpsellContext';
 import CreateAssetFormProvider from '@modules/asset-creation/components/providers/CreateAssetFormProvider';
 import { AuthenticationProvider } from '@modules/authentication/providers';
+import CreatorHubPagesProvider from '@modules/barista-pages/CreatorHubPagesProvider';
 import { ApplicationAuthorizationsClient } from '@modules/clients/applicationAuthorization';
 import { AuthClient } from '@modules/clients/auth';
 import creatorWalletsClient from '@modules/clients/creatorWallets';
@@ -46,7 +47,6 @@ import { UsersClient } from '@modules/clients/users';
 import { getBEDEV1ServiceBasePath } from '@modules/clients/utils';
 import PreloadL2TranslationNamespaces from '@modules/creator-hub-layout/PreloadL2TranslationNamespaces';
 import AuthenticatedThemeModeProvider from '@modules/creator-settings/hooks/AuthenticatedThemeModeProvider';
-import CreatorNotificationsSettingsProvider from '@modules/creator-settings/hooks/CreatorNotificationsSettingsContext';
 import ModeResponsiveThemeProvider from '@modules/creator-settings/hooks/ModeResponsiveThemeProvider';
 import CreatorTransparencyAcknowledgmentsOverlay from '@modules/creator-transparency-acknowledgments/components/overlay/CreatorTransparencyAcknowledgmentsOverlay';
 import { EventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
@@ -229,9 +229,9 @@ not change */
               themeElement={typeof document !== 'undefined' ? document.documentElement : undefined}
             />,
             <LocalizationProvider provider={translationResourceProvider} />,
+            <CreatorHubPagesProvider />,
             <SnackbarProvider />,
             <DialogProvider />,
-            <CreatorNotificationsSettingsProvider />,
             <ThumbnailsProvider baseUrl={eventStreamBaseUrl} />,
             <NavigationConfigsWithSettings />,
             <ThemeAwareStudioResourcesProvider />,

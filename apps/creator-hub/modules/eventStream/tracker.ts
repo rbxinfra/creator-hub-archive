@@ -12,6 +12,7 @@ const eventStreamUrlWithNamespace = `${eventStreamBaseUrl}/CreatorDashboard`;
 const EVENT_TYPES_SKIP_UNIFIED_LOGGER_DOUBLE_WRITE: string[] = [
   'loadPage',
   CreatorDashboardEventType.AssetPrivacyOptOutSurveySubmitted,
+  CreatorDashboardEventType.AssetDraftStatusOptOutSurveySubmitted,
 ];
 export class TrackerClient {
   private tracker: Tracker;

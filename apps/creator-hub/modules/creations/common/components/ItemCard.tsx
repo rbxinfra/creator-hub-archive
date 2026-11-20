@@ -130,7 +130,11 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
   const itemCardDescription = (
     <div className={itemCardInfoContainer}>
       {shouldRenderStatusBadge && (
-        <ItemCardCoreContentStatus isLoading={isLoading} reachStatus={item.reachStatus} />
+        <ItemCardCoreContentStatus
+          isLoading={isLoading}
+          reachStatus={item.reachStatus}
+          universeId={item.universeId}
+        />
       )}
 
       {/* Spacer between status pill and title — kept separate from the badge

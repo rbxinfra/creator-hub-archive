@@ -1,5 +1,5 @@
-import type { PropsWithChildren } from 'react';
-import React, { useCallback } from 'react';
+import type { ComponentType, PropsWithChildren } from 'react';
+import React, { Fragment, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { CookieConsentBanner } from '@rbx/cookie-banner';
 import {
@@ -20,13 +20,15 @@ const PrivacyChoicesFooterLinkDynamic = dynamic(() => Promise.resolve(PrivacyCho
 });
 
 export type TCreatorHubLayoutInnerProps = {
-  title?: React.ReactNode | string;
+  title?: React.ReactNode;
   beta?: boolean;
   secondaryRail?: React.ReactNode;
   pageBanner?: React.ReactNode;
   useBreadcrumbs?: boolean;
   secondarySize?: 'large' | 'small' | 'experience';
   omitPageTitle?: boolean;
+  /** Shared page/navigation context, mounted below the persistent app shell. */
+  PageProvider?: ComponentType<PropsWithChildren>;
 };
 
 const CreatorHubLayoutInner: React.FunctionComponent<
@@ -39,6 +41,7 @@ const CreatorHubLayoutInner: React.FunctionComponent<
   useBreadcrumbs = false,
   secondarySize = 'small',
   omitPageTitle = false,
+  PageProvider = Fragment,
   children,
 }) => {
   const { open, dialog } = useStudio();
@@ -50,7 +53,7 @@ const CreatorHubLayoutInner: React.FunctionComponent<
 
   const isTranslateElement = React.isValidElement(title) && title.type === Translate;
 
-  const pageTitle =
+  const pageTitle: React.ReactNode =
     typeof title === 'string' ? (
       <h1 className='text-heading-large margin-none'>{translate(title)}</h1>
     ) : isTranslateElement ? (
@@ -63,9 +66,6 @@ const CreatorHubLayoutInner: React.FunctionComponent<
     <CreatorHubLayoutBase>
       <CreatorWorkspaceContainer />
       {dialog}
-      <CreatorHubLayoutBase.Rail openStudio={openStudio} secondarySize={secondarySize}>
-        {secondaryRail}
-      </CreatorHubLayoutBase.Rail>
       <CreatorHubLayoutBase.Header>
         {useBreadcrumbs ? (
           <AppBreadcrumbs inLayoutHeader />
@@ -80,25 +80,32 @@ const CreatorHubLayoutInner: React.FunctionComponent<
           </Grid>
         )}
       </CreatorHubLayoutBase.Header>
-      <CreatorHubLayoutBase.PageContent
-        id={SCROLL_CONTAINER_ID}
-        banner={pageBanner}
-        additionalLinks={<PrivacyChoicesFooterLinkDynamic inline />}>
-        <div className='width-full height-full'>
-          {useBreadcrumbs && ((!omitPageTitle && pageTitle) ?? beta) && (
-            <div className='flex items-center gap-small padding-bottom-large'>
-              {!omitPageTitle && pageTitle}
-              {beta && (
-                <Typography>
-                  <Label labelText={translate('Label.Beta')} />
-                </Typography>
-              )}
-            </div>
-          )}
-          {children}
-          <CookieConsentBanner />
-        </div>
-      </CreatorHubLayoutBase.PageContent>
+      <PageProvider>
+        <CreatorHubLayoutBase.Rail openStudio={openStudio} secondarySize={secondarySize}>
+          {secondaryRail}
+        </CreatorHubLayoutBase.Rail>
+        <CreatorHubLayoutBase.PageContent
+          id={SCROLL_CONTAINER_ID}
+          banner={pageBanner}
+          additionalLinks={<PrivacyChoicesFooterLinkDynamic inline />}>
+          <div className='width-full height-full'>
+            {useBreadcrumbs && ((!omitPageTitle && pageTitle) ?? beta) && (
+              <div className='flex items-center gap-small padding-bottom-large'>
+                {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- Layout callers own title nodes; string titles are wrapped in translated headings above. */}
+                {!omitPageTitle && pageTitle}
+                {beta && (
+                  <Typography>
+                    <Label labelText={translate('Label.Beta')} />
+                  </Typography>
+                )}
+              </div>
+            )}
+            {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- Layout callers forward page elements through this slot. */}
+            {children}
+          </div>
+        </CreatorHubLayoutBase.PageContent>
+      </PageProvider>
+      <CookieConsentBanner />
     </CreatorHubLayoutBase>
   );
 };

@@ -2,6 +2,11 @@ import { defineFlag } from '@rbx/flags';
 
 // oxlint-disable-next-line typescript-eslint/triple-slash-reference -- generated flags need registry augmentation in type-aware consumers
 /// <reference path='./registry.d.ts' />
+export const isAssetDraftStatusEnrollmentEnabled = defineFlag({
+    namespace: 'content-access-and-inventory',
+    name: 'isAssetDraftStatusEnrollmentEnabled',
+    defaultValue: false,
+  });
 export const isAssetPrivacyOptOutSurveyEnabled = defineFlag({
     namespace: 'content-access-and-inventory',
     name: 'isAssetPrivacyOptOutSurveyEnabled',

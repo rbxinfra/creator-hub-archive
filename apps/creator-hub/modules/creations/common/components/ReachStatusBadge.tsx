@@ -3,6 +3,9 @@ import type { UniverseModelReachStatus } from '@rbx/client-universes-api/v1';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import type { TBadgeVariant } from '@rbx/foundation-ui';
 import { Badge, badgeVariants } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useTcsNeedsAttention from '../hooks/useTcsNeedsAttention';
 
 export type ReachStatus = UniverseModelReachStatus;
 
@@ -31,9 +34,30 @@ export function isReachStatusReady(
 
 export interface ReachStatusBadgeProps {
   reachStatus: UniverseModelReachStatus | null | undefined;
+  // TEMPORARY (TCS, remove with the showNeedsAttentionStatus flag): used to show
+  // "Needs attention" for the universes targeted by the flag, whatever their server status,
+  // to users with edit access.
+  universeId?: number;
 }
 
-const ReachStatusBadge: FunctionComponent<ReachStatusBadgeProps> = ({ reachStatus }) => {
+const ReachStatusBadge: FunctionComponent<ReachStatusBadgeProps> = ({
+  reachStatus,
+  universeId = 0,
+}) => {
+  const { translateWithNamespace } = useTranslation();
+  // Until the TCS checks resolve, or if any of them fails, fall back to the server status.
+  const showNeedsAttention = useTcsNeedsAttention(universeId);
+
+  if (showNeedsAttention) {
+    return (
+      <Badge
+        label={translateWithNamespace(TranslationNamespace.Creations, 'Label.NeedsAttention')}
+        icon='icon-filled-triangle-exclamation'
+        variant='Warning'
+      />
+    );
+  }
+
   if (!isReachStatusReady(reachStatus)) {
     return null;
   }

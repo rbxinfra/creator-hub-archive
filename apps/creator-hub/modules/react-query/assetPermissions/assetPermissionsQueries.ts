@@ -50,13 +50,33 @@ function getAssetOpenUseKey(assetId: number) {
   return [`${KEY_PREFIX}getAssetOpenUse`, assetId];
 }
 
-function getUserAssetPrivacyDefaultKey(userId: number) {
-  return [`${KEY_PREFIX}getUserAssetPrivacyDefault`, userId];
+// Asset privacy and asset draft status are read from the same creator settings response, so they share one request.
+function getUserCreatorSettingsKey(userId: number) {
+  return [`${KEY_PREFIX}getUserCreatorSettings`, userId];
 }
 
-function getGroupAssetPrivacyDefaultKey(groupId: number) {
-  return [`${KEY_PREFIX}getGroupAssetPrivacyDefault`, groupId];
+function getGroupCreatorSettingsKey(groupId: number) {
+  return [`${KEY_PREFIX}getGroupCreatorSettings`, groupId];
 }
+
+type CreatorSettingsResponse = Awaited<
+  ReturnType<typeof assetPermissionsApiClient.getUserPermissionSettings>
+>;
+
+function toAssetPrivacyLevel(settings: CreatorSettingsResponse) {
+  return settings.createAssetsAsRestricted === false
+    ? AssetPrivacyLevel.OpenUse
+    : AssetPrivacyLevel.Restricted;
+}
+
+function toAssetDraftStatusEnabled(settings: CreatorSettingsResponse) {
+  return settings.createAssetsAsDraft === true;
+}
+
+// Asset draft status readers mount alongside or after the page's own creator settings query (e.g. the user page's
+// Asset Draft Status section), and saves write their response into the cache, so they don't refetch on mount.
+// Asset privacy readers keep the default, so remounting still picks up changes made elsewhere.
+const DRAFT_STATUS_REFETCH_ON_MOUNT = false;
 
 export type ExtendedGetAssetDependenciesResult = GetAssetDependenciesResult & {
   creatorName?: string;
@@ -285,13 +305,9 @@ export function useGetUserAssetPrivacyDefault(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: getUserAssetPrivacyDefaultKey(userId),
-    queryFn: async () => {
-      const response = await assetPermissionsApiClient.getUserPermissionSettings(userId);
-      return response.createAssetsAsRestricted === false
-        ? AssetPrivacyLevel.OpenUse
-        : AssetPrivacyLevel.Restricted;
-    },
+    queryKey: getUserCreatorSettingsKey(userId),
+    queryFn: () => assetPermissionsApiClient.getUserPermissionSettings(userId),
+    select: toAssetPrivacyLevel,
     enabled,
     refetchOnWindowFocus,
   });
@@ -303,15 +319,33 @@ export function useGetGroupAssetPrivacyDefault(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: getGroupAssetPrivacyDefaultKey(groupId),
-    queryFn: async () => {
-      const response = await assetPermissionsApiClient.getGroupPermissionSettings(groupId);
-      return response.createAssetsAsRestricted === false
-        ? AssetPrivacyLevel.OpenUse
-        : AssetPrivacyLevel.Restricted;
-    },
+    queryKey: getGroupCreatorSettingsKey(groupId),
+    queryFn: () => assetPermissionsApiClient.getGroupPermissionSettings(groupId),
+    select: toAssetPrivacyLevel,
     enabled,
     refetchOnWindowFocus,
+  });
+}
+
+export function useGetUserAssetDraftStatusEnabled(userId: number, enabled = true) {
+  return useQuery({
+    queryKey: getUserCreatorSettingsKey(userId),
+    queryFn: () => assetPermissionsApiClient.getUserPermissionSettings(userId),
+    select: toAssetDraftStatusEnabled,
+    enabled,
+    refetchOnWindowFocus: false,
+    refetchOnMount: DRAFT_STATUS_REFETCH_ON_MOUNT,
+  });
+}
+
+export function useGetGroupAssetDraftStatusEnabled(groupId: number, enabled = true) {
+  return useQuery({
+    queryKey: getGroupCreatorSettingsKey(groupId),
+    queryFn: () => assetPermissionsApiClient.getGroupPermissionSettings(groupId),
+    select: toAssetDraftStatusEnabled,
+    enabled,
+    refetchOnWindowFocus: false,
+    refetchOnMount: DRAFT_STATUS_REFETCH_ON_MOUNT,
   });
 }
 
@@ -326,34 +360,60 @@ export function useUpdateUserAssetPrivacyDefault() {
     mutationKey: [`${KEY_PREFIX}updateUserAssetPrivacyDefault`],
     mutationFn: async (variables: updateAssetPrivacyDefaultMutationVariables) => {
       const { creatorId: userId, isRestricted } = variables;
-      await assetPermissionsApiClient.updateUserPermissionSettings(userId, {
+      return assetPermissionsApiClient.updateUserPermissionSettings(userId, {
         createAssetsAsRestricted: isRestricted,
       });
     },
-    onSuccess: (data, variables) => {
-      queryClient.setQueryData(
-        getUserAssetPrivacyDefaultKey(variables.creatorId),
-        variables.isRestricted ? AssetPrivacyLevel.Restricted : AssetPrivacyLevel.OpenUse,
-      );
+    onSuccess: (settings, variables) => {
+      queryClient.setQueryData(getUserCreatorSettingsKey(variables.creatorId), settings);
     },
   });
 }
 
-export function useUpdateGroupAssetPrivacyDefault() {
+export type updateAssetDraftStatusMutationVariables = {
+  creatorId: number;
+  isEnabled: boolean;
+};
+
+// Sends only createAssetsAsDraft; the API leaves the asset privacy setting unchanged.
+export function useUpdateUserAssetDraftStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationKey: [`${KEY_PREFIX}updateGroupAssetPrivacyDefault`],
-    mutationFn: async (variables: updateAssetPrivacyDefaultMutationVariables) => {
-      const { creatorId: groupId, isRestricted } = variables;
-      await assetPermissionsApiClient.updateGroupPermissionSettings(groupId, {
-        createAssetsAsRestricted: isRestricted,
-      });
+    mutationKey: [`${KEY_PREFIX}updateUserAssetDraftStatus`],
+    mutationFn: async (variables: updateAssetDraftStatusMutationVariables) =>
+      assetPermissionsApiClient.updateUserPermissionSettings(variables.creatorId, {
+        createAssetsAsDraft: variables.isEnabled,
+      }),
+    onSuccess: (settings, variables) => {
+      queryClient.setQueryData(getUserCreatorSettingsKey(variables.creatorId), settings);
     },
-    onSuccess: (data, variables) => {
-      queryClient.setQueryData(
-        getGroupAssetPrivacyDefaultKey(variables.creatorId),
-        variables.isRestricted ? AssetPrivacyLevel.Restricted : AssetPrivacyLevel.OpenUse,
-      );
+  });
+}
+
+export type updateGroupCreatorSettingsMutationVariables = {
+  groupId: number;
+  isRestricted?: boolean;
+  isDraftStatusEnabled?: boolean;
+};
+
+// Saves the group's asset privacy and asset draft status in one request, sending only the settings that are set, so
+// the shared creator settings cache is updated once per save. Asset draft status requires asset privacy, and the API
+// checks both together.
+export function useUpdateGroupCreatorSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: [`${KEY_PREFIX}updateGroupCreatorSettings`],
+    mutationFn: async ({
+      groupId,
+      isRestricted,
+      isDraftStatusEnabled,
+    }: updateGroupCreatorSettingsMutationVariables) =>
+      assetPermissionsApiClient.updateGroupPermissionSettings(groupId, {
+        ...(isRestricted !== undefined && { createAssetsAsRestricted: isRestricted }),
+        ...(isDraftStatusEnabled !== undefined && { createAssetsAsDraft: isDraftStatusEnabled }),
+      }),
+    onSuccess: (settings, variables) => {
+      queryClient.setQueryData(getGroupCreatorSettingsKey(variables.groupId), settings);
     },
   });
 }

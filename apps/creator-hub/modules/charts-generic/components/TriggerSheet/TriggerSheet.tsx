@@ -23,9 +23,9 @@ export type TriggerSheetAction = {
   readonly variant: ComponentProps<typeof Button>['variant'];
   /**
    * Called when the footer button is clicked. The sheet then closes unless
-   * `closesSheet` is false.
+   * `closesSheet` is false, or this returns `false` (including from a promise).
    */
-  readonly onClick?: () => void;
+  readonly onClick?: () => void | boolean | Promise<void | boolean>;
   readonly closesSheet?: boolean;
 };
 
@@ -104,11 +104,18 @@ const TriggerSheet: FC<TriggerSheetProps> = ({
   );
 
   const handleActionClick = useCallback(
-    (onClick?: () => void, closesSheet = true) => {
-      onClick?.();
-      if (closesSheet) {
-        handleOpenChange(false);
+    (onClick?: () => void | boolean | Promise<void | boolean>, closesSheet = true) => {
+      const result = onClick?.();
+      const closeIfAllowed = (value: void | boolean) => {
+        if (closesSheet && value !== false) {
+          handleOpenChange(false);
+        }
+      };
+      if (result instanceof Promise) {
+        void result.then(closeIfAllowed);
+        return;
       }
+      closeIfAllowed(result);
     },
     [handleOpenChange],
   );
@@ -158,6 +165,7 @@ const TriggerSheet: FC<TriggerSheetProps> = ({
         <SheetBody>
           {isForm ? (
             <form id={formId} onSubmit={handleFormSubmit}>
+              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- callers pass element children. The prop type is ReactNode, so the rule cannot prove that. */}
               {children}
               {/*
                 A form only submits implicitly (Enter from a field) through a

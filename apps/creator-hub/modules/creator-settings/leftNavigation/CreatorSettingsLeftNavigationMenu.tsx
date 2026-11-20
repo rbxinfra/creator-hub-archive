@@ -158,7 +158,7 @@ const CreatorSettingsLeftNavigation: FunctionComponent<React.PropsWithChildren> 
   );
 };
 
-export default withTranslation(CreatorSettingsLeftNavigation, [
+export const creatorSettingsNavigationNamespaces = [
   TranslationNamespace.Notifications,
   TranslationNamespace.Settings,
   TranslationNamespace.SendrNotificationPreferences,
@@ -170,4 +170,6 @@ export default withTranslation(CreatorSettingsLeftNavigation, [
   TranslationNamespace.FiatPaidAccess,
   TranslationNamespace.PublicPublish,
   TranslationNamespace.DevEx,
-]);
+];
+
+export default withTranslation(CreatorSettingsLeftNavigation, creatorSettingsNavigationNamespaces);

@@ -1,17 +1,14 @@
 import type { NextRouter } from 'next/router';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { getQueryForDimension } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
-import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
   DEFAULT_HAS_SESSION_LOG,
   DateRangePreset,
   DateRangeSelectionSchema,
   SessionFilterFormSchema,
-  SessionFilterNumericRangeSchema,
   type DateRangeSelection,
   type SessionFilterFormValues,
-  type SessionFilterNumericRange,
   type SessionFilters,
 } from '../types/Filters';
 import { OperatingSystem } from '../types/OperatingSystem';
@@ -19,13 +16,26 @@ import { Platform } from '../types/Platform';
 import {
   DATE_RANGE_QUERY_KEYS,
   dateRangeToQueryParams,
-  getQueryString,
   replaceManagedQueryParams,
   toStringList,
   urlParamsToDateRange,
   type QueryRecord,
   type QueryValue,
 } from './urlDateRangeParams';
+import {
+  firstOnly,
+  getQueryStrings,
+  parseEnumList,
+  parseIntegerIdStrings,
+  parseIntegerNumbers,
+  parseNonEmptyStrings,
+  parsePositiveInteger,
+  readBooleanQuery,
+  readNumericRangeQuery,
+  toQueryValue,
+  writeBooleanQuery,
+  writeNumericRangeQuery,
+} from './urlFilterFields';
 
 const PLACE_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.Place);
 const PLACE_VERSION_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.PlaceVersion);
@@ -45,8 +55,6 @@ const MIN_FPS_MAX_QUERY_KEY = 'filter_MinFpsMax';
 const USED_MEMORY_MIN_QUERY_KEY = 'filter_UsedMemoryMin';
 const USED_MEMORY_MAX_QUERY_KEY = 'filter_UsedMemoryMax';
 const EXIT_REASON_QUERY_KEY = 'filter_ExitReason';
-const TRUE_QUERY_VALUE = 'true';
-const FALSE_QUERY_VALUE = 'false';
 const SESSION_IDS_QUERY_KEY = 'sessionIds';
 
 /** Comma-separated `sessionIds` query value, with empty segments removed. */
@@ -108,70 +116,6 @@ type UrlFilterField =
   | UrlNumberField
   | UrlBooleanField
   | UrlRangeField;
-
-const firstOnly = <TValue>(
-  values: readonly TValue[] | undefined,
-): readonly TValue[] | undefined => {
-  const first = values?.[0];
-  return first === undefined ? undefined : [first];
-};
-
-const getQueryStrings = (query: QueryRecord, key: string): string[] => {
-  const value = query[key];
-  if (value === undefined) {
-    return [];
-  }
-
-  const values = Array.isArray(value) ? value : [value];
-  return values.map((entry) => entry.trim()).filter((entry) => entry !== '');
-};
-
-const toQueryValue = (values: readonly string[]): QueryValue =>
-  values.length === 1 ? values[0] : [...values];
-
-const parseNonEmptyStrings = (values: readonly string[]): readonly string[] | undefined => {
-  const parsed = values.filter((value) => value !== '');
-  return parsed.length > 0 ? parsed : undefined;
-};
-
-const parseIntegerIdStrings = (values: readonly string[]): readonly string[] | undefined => {
-  const parsed = values.filter((value) => Number.isInteger(Number(value)));
-  return parsed.length > 0 ? parsed : undefined;
-};
-
-const parseIntegerNumbers = (values: readonly string[]): readonly number[] | undefined => {
-  const parsed = values.flatMap((value) => {
-    const parsedValue = Number(value);
-    return Number.isInteger(parsedValue) ? [parsedValue] : [];
-  });
-  return parsed.length > 0 ? parsed : undefined;
-};
-
-const parseEnumList = <TEnum extends string>(
-  values: readonly string[],
-  enumObject: { readonly [key: string]: TEnum },
-): readonly TEnum[] | undefined => {
-  const parsed = values.filter((value): value is TEnum => isValidEnumValue(enumObject, value));
-  return parsed.length > 0 ? parsed : undefined;
-};
-
-const parseFiniteNumber = (value: string | undefined): number | undefined => {
-  if (value === undefined || value.trim() === '') {
-    return undefined;
-  }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-};
-
-const parseNumericRangeFromQuery = (
-  query: QueryRecord,
-  minQueryKey: string,
-  maxQueryKey: string,
-): SessionFilterNumericRange | undefined =>
-  SessionFilterNumericRangeSchema.parse({
-    min: parseFiniteNumber(getQueryString(query, minQueryKey)),
-    max: parseFiniteNumber(getQueryString(query, maxQueryKey)),
-  });
 
 const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
   {
@@ -284,9 +228,9 @@ const parseBooleanField = (
   field: UrlBooleanField,
   query: QueryRecord,
 ): Partial<SessionFilterFormValues> => {
-  const value = getQueryString(query, field.queryKey);
-  if (value === TRUE_QUERY_VALUE || value === FALSE_QUERY_VALUE) {
-    return { [field.formKey]: value === TRUE_QUERY_VALUE };
+  const value = readBooleanQuery(query, field.queryKey);
+  if (value !== undefined) {
+    return { [field.formKey]: value };
   }
   return field.defaultValue === undefined ? {} : { [field.formKey]: field.defaultValue };
 };
@@ -295,7 +239,7 @@ const parseRangeField = (
   field: UrlRangeField,
   query: QueryRecord,
 ): Partial<SessionFilterFormValues> => {
-  const range = parseNumericRangeFromQuery(query, field.minQueryKey, field.maxQueryKey);
+  const range = readNumericRangeQuery(query, field.minQueryKey, field.maxQueryKey);
   return range === undefined ? {} : { [field.formKey]: range };
 };
 
@@ -305,14 +249,6 @@ const parseStringField = (
 ): Partial<SessionFilterFormValues> => {
   const [value] = getQueryStrings(query, field.queryKey);
   return value === undefined ? {} : { [field.formKey]: value };
-};
-
-const parsePositiveInteger = (value: string | undefined): number | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 };
 
 const parseNumberField = (
@@ -414,7 +350,7 @@ const writeBooleanField = (
   if (value === undefined || (!writeDefault && value === field.defaultValue)) {
     return;
   }
-  queryParams[field.queryKey] = value ? TRUE_QUERY_VALUE : FALSE_QUERY_VALUE;
+  writeBooleanQuery(queryParams, field.queryKey, value);
 };
 
 const writeRangeField = (
@@ -422,16 +358,7 @@ const writeRangeField = (
   filters: SessionFilters,
   queryParams: Record<string, QueryValue>,
 ): void => {
-  const range = SessionFilterNumericRangeSchema.parse(filters[field.formKey]);
-  if (range === undefined) {
-    return;
-  }
-  if (range.min !== undefined) {
-    queryParams[field.minQueryKey] = String(range.min);
-  }
-  if (range.max !== undefined) {
-    queryParams[field.maxQueryKey] = String(range.max);
-  }
+  writeNumericRangeQuery(queryParams, field.minQueryKey, field.maxQueryKey, filters[field.formKey]);
 };
 
 const drawerFiltersToQueryParams = (

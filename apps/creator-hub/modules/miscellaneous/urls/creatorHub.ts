@@ -419,6 +419,7 @@ export const docs = {
   getAnalyticsFilterByMetricsGuideUrl: () =>
     `${docSiteUrl}/production/analytics/analytics-dashboard#filter-by-metrics`,
   getAnalyticsEventTypesUrl: () => `${docSiteUrl}/production/analytics/event-types`,
+  getChatGuidelinesUrl: () => `${docSiteUrl}/chat/guidelines`,
   getDiscoveryUrl: () => `${docSiteUrl}/discovery`,
   getDiscoveryBestPracticesUrl: () => `${docSiteUrl}/discovery#best-practices-for-discovery`,
   getDiscoveryRecommendationUrl: () => `${docSiteUrl}/discovery#how-recommendation-works`,

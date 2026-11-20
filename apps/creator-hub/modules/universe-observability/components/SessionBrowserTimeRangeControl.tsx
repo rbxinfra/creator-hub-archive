@@ -9,23 +9,28 @@ import type {
   TimeRangePickerLabels,
   TimeRangeSelection,
 } from '@modules/charts-generic/components/TimeRangePicker/TimeRangePicker';
+import { getCurrentDate } from '@modules/charts-generic/utils/dateUtils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CLIENT_SESSION_LOG_RETENTION_DAYS } from '../types/ClientSession';
 import { DateRangePreset, type DateRangeSelection } from '../types/Filters';
+
+const DEFAULT_PRESET_OPTIONS = [
+  DateRangePreset.All,
+  DateRangePreset.Last1Hour,
+  DateRangePreset.Last1Day,
+  DateRangePreset.Last7Days,
+] as const;
+
+export type SessionBrowserTimeRangePreset = (typeof DEFAULT_PRESET_OPTIONS)[number];
 
 export type SessionBrowserTimeRangeControlProps = {
   readonly value: DateRangeSelection;
   readonly onChange: (value: DateRangeSelection) => void;
   readonly label?: string;
   readonly className?: string;
+  /** Presets shown above Custom. Defaults to the session browser set, which includes All. */
+  readonly presetOptions?: readonly SessionBrowserTimeRangePreset[];
 };
-
-const PRESET_OPTIONS = [
-  DateRangePreset.All,
-  DateRangePreset.Last1Hour,
-  DateRangePreset.Last1Day,
-  DateRangePreset.Last7Days,
-] as const;
 
 const PRESET_LABEL_KEYS = {
   [DateRangePreset.All]: 'ServerDetailsPage.Logs.DateRange.All',
@@ -46,6 +51,7 @@ const SessionBrowserTimeRangeControl: FC<SessionBrowserTimeRangeControlProps> = 
   onChange,
   label,
   className,
+  presetOptions = DEFAULT_PRESET_OPTIONS,
 }) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const translateServerManagement = useCallback(
@@ -54,15 +60,15 @@ const SessionBrowserTimeRangeControl: FC<SessionBrowserTimeRangeControlProps> = 
     [translate],
   );
   const resolvedLabel = label ?? translateServerManagement('ServerDetailsPage.Logs.DateRangeLabel');
-  const minDateTime = useMemo(() => getRetentionMinDateTime(new Date()), []);
+  const minDateTime = useMemo(() => getRetentionMinDateTime(getCurrentDate()), []);
 
   const presets = useMemo(
     () =>
-      PRESET_OPTIONS.map((preset) => ({
+      presetOptions.map((preset) => ({
         key: preset,
         label: translateServerManagement(PRESET_LABEL_KEYS[preset]),
       })),
-    [translateServerManagement],
+    [presetOptions, translateServerManagement],
   );
 
   const labels = useMemo<TimeRangePickerLabels>(

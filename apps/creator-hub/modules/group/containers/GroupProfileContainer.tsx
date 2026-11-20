@@ -2,15 +2,18 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { StatusCodes } from '@rbx/core';
 import { buildBreadcrumb, buildTitle, HubMeta } from '@rbx/creator-hub-history';
+import { useFlag } from '@rbx/flags';
 import { UnificationOptInModal } from '@rbx/group-management';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Alert, CircularProgress, Grid } from '@rbx/ui';
+import { isAssetDraftStatusEnrollmentEnabled } from '@generated/flags/contentAccessAndInventory';
 import { useAuthentication } from '@modules/authentication/providers';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import {
   AssetPrivacyLevel,
+  useGetGroupAssetDraftStatusEnabled,
   useGetGroupAssetPrivacyDefault,
 } from '@modules/react-query/assetPermissions';
 import { useGetGroupDetails, useGetGroupSocialLinks } from '@modules/react-query/groups';
@@ -29,6 +32,15 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
   const { permissions, isOwner } = useCurrentGroupPermissions();
   const { data: assetPrivacyDefault, isFetching: assetPrivacyDefaultFetching } =
     useGetGroupAssetPrivacyDefault(currentGroup?.id ?? -1, !!currentGroup?.id);
+  const { value: showAssetDraftStatus } = useFlag(isAssetDraftStatusEnrollmentEnabled);
+  const {
+    data: assetDraftStatusEnabled,
+    isFetching: assetDraftStatusFetching,
+    isError: assetDraftStatusLoadFailed,
+  } = useGetGroupAssetDraftStatusEnabled(
+    currentGroup?.id ?? -1,
+    !!currentGroup?.id && showAssetDraftStatus === true,
+  );
 
   const {
     data: groupDetails,
@@ -68,10 +80,18 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
           displayName: groupDetails.owner?.displayName,
         },
         assetPrivacyDefaultRestricted: assetPrivacyDefault === AssetPrivacyLevel.Restricted,
+        assetDraftStatusEnabled: assetDraftStatusEnabled === true,
       };
     },
     // oxlint-disable-next-line react/preserve-manual-memoization -- preserve the existing property-level group dependencies.
-    [currentGroup?.id, currentGroup?.name, groupDetails, socialLinksResult, assetPrivacyDefault],
+    [
+      currentGroup?.id,
+      currentGroup?.name,
+      groupDetails,
+      socialLinksResult,
+      assetPrivacyDefault,
+      assetDraftStatusEnabled,
+    ],
   );
 
   const refreshGroupConfiguration = useCallback(async () => {
@@ -82,7 +102,8 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
     isLoadingAccess ||
     isGroupDetailsFetching ||
     isSocialLinksFetching ||
-    assetPrivacyDefaultFetching;
+    assetPrivacyDefaultFetching ||
+    assetDraftStatusFetching;
 
   if (isGroupDetailsError || isSocialLinksError) {
     return <ErrorPage errorCode={StatusCodes.BAD_REQUEST} />;
@@ -121,6 +142,10 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
         refreshGroupConfiguration={refreshGroupConfiguration}
         isGroupConfigurationReady
         enableCreatorPrivacySettings={canAccess === true && isOwner}
+        enableAssetDraftStatusSettings={
+          showAssetDraftStatus === true && canAccess === true && isOwner
+        }
+        assetDraftStatusLoadFailed={assetDraftStatusLoadFailed}
         disabled={!canAccess || !permissions?.canConfigureGroupProfile}
         readOnly={!canAccess}
       />
@@ -133,6 +158,7 @@ export default withTranslation(GroupProfileContainer, [
   TranslationNamespace.Groups,
   TranslationNamespace.Settings,
   TranslationNamespace.AssetPrivacy,
+  TranslationNamespace.AssetDraftStatus,
   TranslationNamespace.OwnershipTransfer,
   TranslationNamespace.SocialLinksAgeVerificationUpsell,
   TranslationNamespace.Error,

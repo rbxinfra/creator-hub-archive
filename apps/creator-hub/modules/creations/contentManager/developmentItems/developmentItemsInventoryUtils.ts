@@ -1,4 +1,7 @@
-import { AssetType as CreatorInventoryApiAssetType } from '@rbx/client-creator-inventory-api/v1';
+import {
+  AssetType as CreatorInventoryApiAssetType,
+  State as CreatorInventoryApiState,
+} from '@rbx/client-creator-inventory-api/v1';
 import type {
   AssetType as CreatorInventoryApiAssetTypeValue,
   SearchCreatorInventoryItemsFilter,
@@ -218,16 +221,6 @@ const normalizedAssetTypes: Record<string, CreatorInventoryAssetType> = {
   '62': CreatorInventoryAssetType.Video,
   '93': CreatorInventoryAssetType.TextDocument,
   ANIMATION: CreatorInventoryAssetType.Animation,
-  ASSET_TYPE_ANIMATION: CreatorInventoryAssetType.Animation,
-  ASSET_TYPE_AUDIO: CreatorInventoryAssetType.Audio,
-  ASSET_TYPE_DECAL: CreatorInventoryAssetType.Decal,
-  ASSET_TYPE_IMAGE: CreatorInventoryAssetType.Image,
-  ASSET_TYPE_MESH: CreatorInventoryAssetType.Mesh,
-  ASSET_TYPE_MESH_PART: CreatorInventoryAssetType.MeshPart,
-  ASSET_TYPE_MODEL: CreatorInventoryAssetType.Model,
-  ASSET_TYPE_PLUGIN: CreatorInventoryAssetType.Plugin,
-  ASSET_TYPE_TEXT_DOCUMENT: CreatorInventoryAssetType.TextDocument,
-  ASSET_TYPE_VIDEO: CreatorInventoryAssetType.Video,
   AUDIO: CreatorInventoryAssetType.Audio,
   DECAL: CreatorInventoryAssetType.Decal,
   IMAGE: CreatorInventoryAssetType.Image,
@@ -243,14 +236,6 @@ const sourceDetailsToSourceType: Record<string, DevelopmentItemsInventorySource>
   createdDetails: CreatorInventorySourceType.Created,
   purchasedDetails: CreatorInventorySourceType.Purchased,
   sharedDetails: CreatorInventorySourceType.Shared,
-};
-
-// creator-inventory-api is moving from proto wire names (STATE_ACTIVE) to friendly names (Active).
-const apiAssetStateToInventoryState: Record<string, DevelopmentItemsInventoryItem['state']> = {
-  Active: 'Active',
-  Archived: 'Archived',
-  STATE_ACTIVE: 'Active',
-  STATE_ARCHIVED: 'Archived',
 };
 
 /**
@@ -514,7 +499,11 @@ export const mapCreatorInventoryItem = (
     isPackage: item.assetItem?.isPackage === true,
     name: displayName == null || displayName.length === 0 ? assetId.toString() : displayName,
     sources: getSources(item.assetItem?.sources),
-    state: asset.state == null ? undefined : apiAssetStateToInventoryState[asset.state],
+    state:
+      asset.state === CreatorInventoryApiState.Active ||
+      asset.state === CreatorInventoryApiState.Archived
+        ? asset.state
+        : undefined,
     updated: parseDate(asset.updateTime),
   };
 };

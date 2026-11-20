@@ -1,3 +1,4 @@
+// oxlint-disable rbx/no-unwrapped-react-text -- pre-existing bare text in the metric rows; fix separately
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -426,7 +427,7 @@ const ExperienceDataTileV2: FunctionComponent<
 
   const statusAndMenu = (
     <div className='flex items-center justify-between'>
-      <ReachStatusBadge reachStatus={data.reachStatus} />
+      <ReachStatusBadge reachStatus={data.reachStatus} universeId={id} />
       <PopoverTrigger asChild>
         <IconButton
           onClick={(e) => {

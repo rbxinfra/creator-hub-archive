@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SubmitHandler, ControllerRenderProps } from 'react-hook-form';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import {
   Typography,
@@ -21,16 +21,21 @@ import {
   AlertTitle,
   FormControlLabel,
   Switch,
+  Chip,
 } from '@rbx/ui';
+import useAssetDraftStatusCopy from '@modules/asset-privacy/hooks/useAssetDraftStatusCopy';
 import type { GroupSocialLink } from '@modules/clients/groups';
 import groupsClient from '@modules/clients/groups';
 import type { User } from '@modules/clients/users';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { FormMode, toastDurationTime } from '@modules/miscellaneous/common';
-import { ASSET_ACCESS_PRIVACY } from '@modules/miscellaneous/common/constants/linkConstants';
+import {
+  ASSET_ACCESS_PRIVACY,
+  ASSET_DRAFT_STATUS,
+} from '@modules/miscellaneous/common/constants/linkConstants';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils';
-import { useUpdateGroupAssetPrivacyDefault } from '@modules/react-query/assetPermissions';
+import { useUpdateGroupCreatorSettings } from '@modules/react-query/assetPermissions';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
 import SocialLinkAgeVerificationUpsellBanner from '@modules/social-links/SocialLinkAgeVerificationUpsellBanner';
 import { getSocialLinksUpsellCopy } from '@modules/social-links/utils/socialLinksVerificationUtils';
@@ -157,6 +162,9 @@ export type ConfigureGroupFormProps = {
   refreshGroupConfiguration: () => Promise<void>;
   isGroupConfigurationReady: boolean;
   enableCreatorPrivacySettings: boolean;
+  enableAssetDraftStatusSettings?: boolean;
+  // The group's creator settings couldn't be loaded, so its asset draft status is unknown.
+  assetDraftStatusLoadFailed?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
 };
@@ -166,6 +174,8 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
   refreshGroupConfiguration,
   isGroupConfigurationReady,
   enableCreatorPrivacySettings,
+  enableAssetDraftStatusSettings = false,
+  assetDraftStatusLoadFailed = false,
   disabled = false,
   readOnly = false,
 }) => {
@@ -206,7 +216,8 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
   const [hasError, setHasError] = useState<boolean>(false);
   const [transferRecipient] = useState<User | undefined>();
   const [confirmationDialogOpen, setConfirmationDialogOpen] = useState<boolean>(false);
-  const { mutateAsync: updateAssetPrivacyDefault } = useUpdateGroupAssetPrivacyDefault();
+  const { mutateAsync: updateCreatorSettings } = useUpdateGroupCreatorSettings();
+  const assetDraftStatusCopy = useAssetDraftStatusCopy();
 
   const configureGroupFormDefaultValue = useMemo(
     () => ({
@@ -216,6 +227,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
       socialLinks: groupConfiguration.socialLinks,
       owner: groupConfiguration.owner,
       assetPrivacyDefaultRestricted: groupConfiguration.assetPrivacyDefaultRestricted,
+      assetDraftStatusEnabled: groupConfiguration.assetDraftStatusEnabled ?? false,
     }),
     [groupConfiguration],
   );
@@ -229,9 +241,60 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
     });
   const { isSubmitting, errors, isValid, isValidating, isDirty, dirtyFields } = formState;
 
+  const isAssetPrivacyOn = useWatch({ control, name: 'assetPrivacyDefaultRestricted' });
+  // Set when turning Asset Privacy off also turned draft status off. That draft status change is confirmed by the
+  // Asset Privacy dialog (as on the user page), and turning Asset Privacy back on before saving restores it.
+  const [draftStatusTurnedOffWithAssetPrivacy, setDraftStatusTurnedOffWithAssetPrivacy] =
+    useState(false);
+
+  // Draft status requires Asset Privacy, so turning Asset Privacy off also turns draft status off. Both changes
+  // are confirmed together and saved in one request.
+  const handleAssetPrivacyChange = useCallback(
+    (isRestricted: boolean, onChange: (value: boolean) => void) => {
+      onChange(isRestricted);
+      if (!enableAssetDraftStatusSettings) {
+        return;
+      }
+      if (!isRestricted) {
+        // Only this opt-out's own change counts: if the creator already turned draft status off, that change
+        // is confirmed on its own.
+        const isDraftStatusOn = getValues('assetDraftStatusEnabled') === true;
+        setDraftStatusTurnedOffWithAssetPrivacy(isDraftStatusOn);
+        if (isDraftStatusOn) {
+          setValue('assetDraftStatusEnabled', false, { shouldDirty: true });
+        }
+      } else if (draftStatusTurnedOffWithAssetPrivacy) {
+        setDraftStatusTurnedOffWithAssetPrivacy(false);
+        resetField('assetDraftStatusEnabled');
+      }
+    },
+    [
+      draftStatusTurnedOffWithAssetPrivacy,
+      enableAssetDraftStatusSettings,
+      getValues,
+      resetField,
+      setValue,
+    ],
+  );
+
   // Would use memo here, but the dirtyFields object seems to be modified in place, so it can't be used as a dependency
+  // Only applies while the Asset Privacy opt-out is pending, so it no longer applies once a save resets the form.
+  const isDraftStatusTurnedOffWithAssetPrivacy =
+    draftStatusTurnedOffWithAssetPrivacy &&
+    !!dirtyFields.assetPrivacyDefaultRestricted &&
+    !isAssetPrivacyOn;
   const dirtyFieldsRequiringConfirmation = fieldsRequiringConfirmation.filter((field) => {
-    if (field === FieldRequiringConfirmation.ASSET_PRIVACY_DEFAULT_RESTRICTED) {
+    // Draft status turned off along with Asset Privacy is confirmed by the Asset Privacy dialog.
+    if (
+      field === FieldRequiringConfirmation.ASSET_DRAFT_STATUS_ENABLED &&
+      isDraftStatusTurnedOffWithAssetPrivacy
+    ) {
+      return false;
+    }
+    if (
+      field === FieldRequiringConfirmation.ASSET_PRIVACY_DEFAULT_RESTRICTED ||
+      field === FieldRequiringConfirmation.ASSET_DRAFT_STATUS_ENABLED
+    ) {
       // The user only needs to confirm if they're opting out
       return dirtyFields[field] && !getValues(field);
     }
@@ -240,12 +303,14 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
   });
 
   const handleFormCancel = useCallback(() => {
+    setDraftStatusTurnedOffWithAssetPrivacy(false);
     if (reset) {
       reset(configureGroupFormDefaultValue);
     }
   }, [configureGroupFormDefaultValue, reset]);
 
   const handleCancelDialog = useCallback(() => {
+    setDraftStatusTurnedOffWithAssetPrivacy(false);
     fieldsRequiringConfirmation.forEach((field) => {
       resetField(field);
     });
@@ -492,21 +557,39 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
     [dirtyFields.owner, refreshPermission, resetField],
   );
 
-  const configureAssetPrivacyDefault = useCallback(
-    async (groupId: number, assetPrivacyDefaultRestricted: boolean) => {
-      if (!enableCreatorPrivacySettings || !dirtyFields.assetPrivacyDefaultRestricted) {
-        return;
-      }
-      return updateAssetPrivacyDefault({
-        creatorId: groupId,
-        isRestricted: assetPrivacyDefaultRestricted,
-      });
+  // Asset privacy and asset draft status are saved in one request, so the creator settings cache (and with it the
+  // form's default values) is updated once, after both are saved.
+  const getCreatorSettingsUpdate = useCallback(
+    (data: ConfigureGroupFormType) => {
+      const isRestricted =
+        enableCreatorPrivacySettings && dirtyFields.assetPrivacyDefaultRestricted
+          ? data.assetPrivacyDefaultRestricted
+          : undefined;
+      const isDraftStatusEnabled =
+        enableAssetDraftStatusSettings && dirtyFields.assetDraftStatusEnabled
+          ? data.assetDraftStatusEnabled
+          : undefined;
+      return { isRestricted, isDraftStatusEnabled };
     },
     [
+      dirtyFields.assetDraftStatusEnabled,
       dirtyFields.assetPrivacyDefaultRestricted,
+      enableAssetDraftStatusSettings,
       enableCreatorPrivacySettings,
-      updateAssetPrivacyDefault,
     ],
+  );
+
+  const configureCreatorSettings = useCallback(
+    async (
+      groupId: number,
+      { isRestricted, isDraftStatusEnabled }: ReturnType<typeof getCreatorSettingsUpdate>,
+    ) => {
+      if (isRestricted === undefined && isDraftStatusEnabled === undefined) {
+        return;
+      }
+      await updateCreatorSettings({ groupId, isRestricted, isDraftStatusEnabled });
+    },
+    [updateCreatorSettings],
   );
 
   const mergeErrorMsg = useCallback(
@@ -515,7 +598,8 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
       nameRes: PromiseSettledResult<unknown>,
       descriptionRes: PromiseSettledResult<unknown>,
       socialLinksRenameRes: PromiseSettledResult<unknown>,
-      assetPrivacyDefaultRes: PromiseSettledResult<unknown>,
+      creatorSettingsRes: PromiseSettledResult<unknown>,
+      creatorSettingsUpdate: ReturnType<typeof getCreatorSettingsUpdate>,
     ) => {
       const errorFields = [];
       let failureReasonKey = '';
@@ -543,12 +627,17 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
             : 'Error.UnknownError';
         errorFields.push(translate('Label.SocialLinks'));
       }
-      if (assetPrivacyDefaultRes.status === 'rejected') {
+      if (creatorSettingsRes.status === 'rejected') {
         failureReasonKey =
-          assetPrivacyDefaultRes.reason instanceof Error
-            ? assetPrivacyDefaultRes.reason.message
+          creatorSettingsRes.reason instanceof Error
+            ? creatorSettingsRes.reason.message
             : 'Error.UnknownError';
-        errorFields.push('Heading.AssetPrivacy');
+        if (creatorSettingsUpdate.isRestricted !== undefined) {
+          errorFields.push(translate('Heading.AssetPrivacy'));
+        }
+        if (creatorSettingsUpdate.isDraftStatusEnabled !== undefined) {
+          errorFields.push(assetDraftStatusCopy.heading);
+        }
       }
       let errorFieldsString = '';
       if (errorFields) {
@@ -558,12 +647,18 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
       }
       return `${translate(failureReasonKey)} ${errorFieldsString}`;
     },
-    [translate],
+    [assetDraftStatusCopy.heading, translate],
   );
 
   const handleFormSubmit: SubmitHandler<ConfigureGroupFormType> = useCallback(
     async (data) => {
       setFormSubmissionErrorMsg(null);
+      // Read before any field is marked as saved below: dirtyFields is updated in place.
+      const updatedIcon = !!dirtyFields.icon;
+      const updatedSocialLinks = !!dirtyFields.socialLinks;
+      const updatedName = !!dirtyFields.name;
+      const updatedDescription = !!dirtyFields.description;
+      const updatedProfile = updatedIcon || updatedName || updatedDescription || updatedSocialLinks;
       const [iconRes, nameRes, descriptionRes, socialLinksRes] = await Promise.allSettled([
         configureGroupIcon(groupConfiguration.id, data.icon),
         configureGroupName(groupConfiguration.id, data.name),
@@ -574,15 +669,16 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
           data.socialLinks,
         ),
       ]);
-      const [assetPrivacyDefaultRes] = await Promise.allSettled([
-        configureAssetPrivacyDefault(groupConfiguration.id, data.assetPrivacyDefaultRestricted),
+      const creatorSettingsUpdate = getCreatorSettingsUpdate(data);
+      const [creatorSettingsRes] = await Promise.allSettled([
+        configureCreatorSettings(groupConfiguration.id, creatorSettingsUpdate),
       ]);
       const settledPromises = [
         iconRes,
         nameRes,
         descriptionRes,
         socialLinksRes,
-        assetPrivacyDefaultRes,
+        creatorSettingsRes,
       ];
       const rejected = settledPromises.filter((settled) => settled.status === 'rejected');
 
@@ -594,28 +690,67 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
         return;
       }
 
-      // Otherwise, update fields that succeeded and show error message for rest
+      // Mark the fields that saved as saved. Once the save finishes, the reset effect loads what the server returned
+      // for them (the creator settings response and the profile refresh below), and keeps the edits of fields that
+      // failed, which stay dirty, so the creator can retry.
+      if (iconRes.status === 'fulfilled') {
+        resetField('icon', { defaultValue: data.icon });
+      }
+      if (nameRes.status === 'fulfilled') {
+        resetField('name', { defaultValue: data.name });
+      }
+      if (descriptionRes.status === 'fulfilled') {
+        resetField('description', { defaultValue: data.description });
+      }
+      if (socialLinksRes.status === 'fulfilled') {
+        resetField('socialLinks', { defaultValue: data.socialLinks });
+      }
+      if (creatorSettingsRes.status === 'fulfilled') {
+        resetField('assetPrivacyDefaultRestricted', {
+          defaultValue: data.assetPrivacyDefaultRestricted,
+        });
+        resetField('assetDraftStatusEnabled', {
+          defaultValue: data.assetDraftStatusEnabled,
+        });
+      }
+
+      const bustSavedProfileCache = async () => {
+        if (updatedSocialLinks && socialLinksRes.status === 'fulfilled') {
+          // We need to call once to bust cache if links have changed, otherwise we will reload stale value
+          await groupsClient.getGroupSocialLinks(groupConfiguration.id);
+        }
+
+        if (
+          (updatedName && nameRes.status === 'fulfilled') ||
+          (updatedDescription && descriptionRes.status === 'fulfilled')
+        ) {
+          // We need to call once to bust cache if name or description has changed, otherwise we will reload stale value
+          await groupsClient.getGroupInfo(groupConfiguration.id);
+        }
+      };
+
+      // Show the error message for the fields that failed
       if (rejected.length > 0) {
-        if (iconRes.status === 'fulfilled') {
-          resetField('icon', { defaultValue: data.icon });
-        }
-        if (nameRes.status === 'fulfilled') {
-          resetField('name', { defaultValue: data.name });
-        }
-        if (descriptionRes.status === 'fulfilled') {
-          resetField('description', { defaultValue: data.description });
-        }
-        if (socialLinksRes.status === 'fulfilled') {
-          resetField('socialLinks', { defaultValue: data.socialLinks });
-        }
-        if (assetPrivacyDefaultRes.status === 'fulfilled') {
-          resetField('assetPrivacyDefaultRestricted', {
-            defaultValue: data.assetPrivacyDefaultRestricted,
-          });
-        }
         setFormSubmissionErrorMsg(
-          mergeErrorMsg(iconRes, nameRes, descriptionRes, socialLinksRes, assetPrivacyDefaultRes),
+          mergeErrorMsg(
+            iconRes,
+            nameRes,
+            descriptionRes,
+            socialLinksRes,
+            creatorSettingsRes,
+            creatorSettingsUpdate,
+          ),
         );
+        // Still refresh the group profile if some of it saved, so the form shows the server's values for it.
+        const savedProfile =
+          (updatedIcon && iconRes.status === 'fulfilled') ||
+          (updatedName && nameRes.status === 'fulfilled') ||
+          (updatedDescription && descriptionRes.status === 'fulfilled') ||
+          (updatedSocialLinks && socialLinksRes.status === 'fulfilled');
+        if (savedProfile) {
+          await bustSavedProfileCache();
+          await refreshGroupConfiguration();
+        }
         return;
       }
 
@@ -624,27 +759,19 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
       // Now try changing the owner, since all other changes have been made successfully
       await configureOwner(groupConfiguration.id, data.owner);
 
-      if (dirtyFields.socialLinks && socialLinksRes.status === 'fulfilled') {
-        // We need to call once to bust cache if links have changed, otherwise we will reload stale value
-        await groupsClient.getGroupSocialLinks(groupConfiguration.id);
-      }
-
-      if (
-        (dirtyFields.name && nameRes.status === 'fulfilled') ||
-        (dirtyFields.description && descriptionRes.status === 'fulfilled')
-      ) {
-        // We need to call once to bust cache if name or description has changed, otherwise we will reload stale value
-        await groupsClient.getGroupInfo(groupConfiguration.id);
-      }
+      await bustSavedProfileCache();
 
       logOrganizationsEvent(unifiedLogger, OrganizationsEventName.ClickOrgsUpdateGroupProfile, {
         group_id: groupConfiguration.id.toString(),
       });
 
-      // If assetPrivacy was not updated, refresh the whole form
-      // This is because: assetPrivacy updates already refresh the group form
-      // Refreshing the group form twice causes small UI bugs
-      if (dirtyFields.assetPrivacyDefaultRestricted === undefined) {
+      // A creator settings update already refreshes the group form through the creator settings cache, so refresh
+      // the group profile only when the save didn't update creator settings, or also changed profile fields (which
+      // that cache update doesn't cover).
+      const updatedCreatorSettings =
+        creatorSettingsUpdate.isRestricted !== undefined ||
+        creatorSettingsUpdate.isDraftStatusEnabled !== undefined;
+      if (!updatedCreatorSettings || updatedProfile) {
         return refreshGroupConfiguration();
       }
     },
@@ -655,7 +782,8 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
       configureGroupName,
       configureGroupDescription,
       configureGroupSocialLinks,
-      configureAssetPrivacyDefault,
+      getCreatorSettingsUpdate,
+      configureCreatorSettings,
       showBottomToast,
       translate,
       dirtyFields,
@@ -667,11 +795,13 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
     ],
   );
 
+  // Load new default values (e.g. after a save refreshes the group or its creator settings) once any save has
+  // finished, keeping fields with unsaved edits, such as a field whose save failed, so they aren't lost.
   useEffect(() => {
-    if (reset) {
-      reset(configureGroupFormDefaultValue);
+    if (reset && !isSubmitting) {
+      reset(configureGroupFormDefaultValue, { keepDirtyValues: true });
     }
-  }, [configureGroupFormDefaultValue, reset]);
+  }, [configureGroupFormDefaultValue, isSubmitting, reset]);
 
   const needsConfirmation = dirtyFieldsRequiringConfirmation.length > 0;
   const handleSaveClick = useCallback(() => {
@@ -834,9 +964,9 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
                 <Grid item>
                   <li>
                     <span>{translate('Message.NameChangeCost')}</span>
-                    &nbsp;
+                    <span>&nbsp;</span>
                     <RobuxIcon className={priceIcon} />
-                    <span>{GroupNameChangeCost}.</span>
+                    <span>{`${GroupNameChangeCost}.`}</span>
                   </li>
                 </Grid>
                 <Grid item>
@@ -945,7 +1075,9 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
                       aria-label={translate('Label.AllowRestrictedAssets')}
                       checked={renderField.value}
                       disabled={isSubmitting || disabled}
-                      onChange={(e) => renderField.onChange(e.target.checked)}
+                      onChange={(e) =>
+                        handleAssetPrivacyChange(e.target.checked, renderField.onChange)
+                      }
                     />
                   }
                   label={translate('Label.AllowRestrictedAssets')}
@@ -955,6 +1087,65 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
             />
           </Grid>
         )}
+        {enableAssetDraftStatusSettings && (
+          <Grid
+            data-testid='asset-draft-status-form'
+            direction='column'
+            container
+            item
+            XSmall={12}
+            className={innerSectionPadding}>
+            <Grid container item direction='row' alignItems='center' gap={1}>
+              <Typography component='h4' variant='h4'>
+                {assetDraftStatusCopy.heading}
+              </Typography>
+              <Chip label={assetDraftStatusCopy.betaLabel} color='secondary' size='small' />
+            </Grid>
+            <Grid item container direction='row' alignItems='center'>
+              <Typography variant='body1' color='secondary'>
+                {assetDraftStatusCopy.description}
+              </Typography>
+              <Button
+                className={dialogButton}
+                onClick={() => {
+                  window.open(ASSET_DRAFT_STATUS, '_blank', 'noopener,noreferrer');
+                }}>
+                <Typography variant='subtitle2'>{translate('Label.SeeHowItWorks')}</Typography>
+              </Button>
+            </Grid>
+            {assetDraftStatusLoadFailed ? (
+              <Alert severity='error' variant='standard'>
+                {assetDraftStatusCopy.loadUnsuccessfulMessage}
+              </Alert>
+            ) : (
+              <>
+                <Controller
+                  name='assetDraftStatusEnabled'
+                  control={control}
+                  render={({ field: renderField }) => (
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          aria-label={assetDraftStatusCopy.toggleLabel}
+                          checked={renderField.value === true && isAssetPrivacyOn}
+                          disabled={isSubmitting || disabled || !isAssetPrivacyOn}
+                          onChange={(e) => renderField.onChange(e.target.checked)}
+                        />
+                      }
+                      label={assetDraftStatusCopy.toggleLabel}
+                      sx={{ marginLeft: 0 }} // Override negative margin of FormControlLabel
+                    />
+                  )}
+                />
+                {!isAssetPrivacyOn && (
+                  <Typography variant='body2' color='secondary'>
+                    {assetDraftStatusCopy.requiresAssetPrivacyMessage}
+                  </Typography>
+                )}
+              </>
+            )}
+          </Grid>
+        )}
         <ConfigureGroupFormDialog
           cancelFunc={handleCancelDialog}
           confirmFunc={() => {
@@ -962,6 +1153,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
             setConfirmationDialogOpen(false);
           }}
           fieldsToConfirm={dirtyFieldsRequiringConfirmation}
+          isDraftStatusTurnedOffWithAssetPrivacy={isDraftStatusTurnedOffWithAssetPrivacy}
           isOpen={confirmationDialogOpen}
           transferRecipient={transferRecipient}
         />
@@ -983,7 +1175,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
             {renderFooterActions(true)}
           </div>
         )}
-        {renderFooterActions(false)}
+        <div style={{ display: 'contents' }}>{renderFooterActions(false)}</div>
         {!!groupConfiguration.id && (
           <Grid container item XSmall={12} alignItems='center' gap={0.5}>
             <Typography variant='captionBody' color='primary'>

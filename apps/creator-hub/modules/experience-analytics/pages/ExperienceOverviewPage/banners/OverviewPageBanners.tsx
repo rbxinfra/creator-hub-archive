@@ -11,6 +11,7 @@ import UnifiedAlertBanner from '@modules/unified-alerts/components/UnifiedAlertB
 import useGetDataIssueAlertItems from './hooks/useGetDataIssueAlertItems';
 import useGetExperienceStatusAlertItem from './hooks/useGetExperienceStatusAlertItem';
 import useGetModAssistRatingsReadyAlertItem from './hooks/useGetModAssistRatingsReadyAlertItem';
+import useGetTcsTextSubmissionLimitAlertItem from './hooks/useGetTcsTextSubmissionLimitAlertItem';
 import useGetUnratedExperienceAlertItem from './hooks/useGetUnratedExperienceAlertItem';
 
 const OverviewPageBanners: FC = () => {
@@ -23,9 +24,13 @@ const OverviewPageBanners: FC = () => {
   const dataIssueAlerts = useGetDataIssueAlertItems();
   const unratedExperienceAlert = useGetUnratedExperienceAlertItem();
   const modAssistRatingsReadyAlert = useGetModAssistRatingsReadyAlertItem();
+  const tcsTextSubmissionLimitAlert = useGetTcsTextSubmissionLimitAlertItem();
 
   const allAlerts = useMemo(() => {
     const items = [...dataIssueAlerts];
+    if (tcsTextSubmissionLimitAlert) {
+      items.unshift(tcsTextSubmissionLimitAlert);
+    }
     if (experienceStatusAlert) {
       items.unshift(experienceStatusAlert);
     }
@@ -42,6 +47,7 @@ const OverviewPageBanners: FC = () => {
     dataIssueAlerts,
     unratedExperienceAlert,
     modAssistRatingsReadyAlert,
+    tcsTextSubmissionLimitAlert,
     enableAudienceReachOnOverviewPage,
     isIxpFetched,
   ]);

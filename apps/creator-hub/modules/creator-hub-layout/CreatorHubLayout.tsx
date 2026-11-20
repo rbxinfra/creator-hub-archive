@@ -38,6 +38,7 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
   secondaryRail,
   pageBanner,
   omitPageTitle,
+  PageProvider,
   analyticsAssistantChatHref,
   analyticsAssistantChatUniverseId,
   ...appNavigationProps
@@ -68,7 +69,8 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
           pageBanner={pageBanner}
           useBreadcrumbs={!noBreadCrumbs}
           secondarySize={secondarySize}
-          omitPageTitle={omitPageTitle}>
+          omitPageTitle={omitPageTitle}
+          PageProvider={PageProvider}>
           {children}
         </CreatorHubLayoutInner>
       </NavigationConfigsOverride>

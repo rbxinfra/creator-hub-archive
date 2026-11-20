@@ -1,12 +1,18 @@
 import type { FunctionComponent } from 'react';
-import React, { createContext, useCallback, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { CreatorNotificationCategory } from '@rbx/client-creator-settings/v1';
 import { useFlag } from '@rbx/flags';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import { useAuthentication } from '@modules/authentication/providers';
-import { creatorSettingsClient } from '@modules/clients/creatorSettings';
 import { filterWalletGatedNotifications } from '../notifications-settings/utils/filterWalletGatedNotifications';
-import { sortNotificationsSettings } from '../notifications-settings/utils/sortNotificationsSettings';
+import useCreatorNotificationsSettingsRequest, {
+  emptyNotificationSettings,
+  notificationSettingsQueryKey,
+  notificationSettingsQueryOptions,
+} from './useCreatorNotificationsSettingsRequest';
+
+type NotificationSettingsRequest = ReturnType<typeof useCreatorNotificationsSettingsRequest>;
 
 export interface TCreatorNotificationsSettingsContext {
   notificationSettings: CreatorNotificationCategory[];
@@ -15,6 +21,7 @@ export interface TCreatorNotificationsSettingsContext {
   notificationSettingsContextLoading: boolean;
   getNotificationSettings: () => void;
   setNotificationSettings: React.Dispatch<React.SetStateAction<CreatorNotificationCategory[]>>;
+  notificationSettingsRequest: NotificationSettingsRequest;
 }
 
 export const CreatorNotificationsSettingsContext =
@@ -29,38 +36,48 @@ export const CreatorNotificationsSettingsContext =
     setNotificationSettings: () => {
       // also do nothing
     },
+    notificationSettingsRequest: {
+      id: 'notificationSettings',
+      kind: 'query',
+      purpose: 'data',
+      requirement: 'optional',
+      outcome: { kind: 'waiting', reason: 'prerequisite', waitingFor: [] },
+    },
   });
 
 const CreatorNotificationsSettingsProvider: FunctionComponent<React.PropsWithChildren> = ({
   children,
 }) => {
   const { user } = useAuthentication();
-  const [currentNotificationSettings, setCurrentNotificationSettings] = useState<
-    CreatorNotificationCategory[]
-  >([]);
-  const [stored, setStored] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [failedtoLoad, setFailedToLoad] = useState<boolean>(false);
-
   const userId = user?.id;
-  const getSettings = useCallback(async () => {
-    if (stored || userId == null) {
-      return;
+  const queryClient = useQueryClient();
+  const request = useCreatorNotificationsSettingsRequest(userId);
+  const currentNotificationSettings =
+    request.outcome.kind === 'success' ? request.outcome.data : emptyNotificationSettings;
+
+  const getSettings = useCallback(() => {
+    if (userId !== undefined) {
+      // fetchQuery shares in-flight work and returns fresh cached settings without another read.
+      void queryClient.fetchQuery(notificationSettingsQueryOptions(userId)).catch(() => {});
     }
-    try {
-      setFailedToLoad(false);
-      setLoading(true);
-      const creatorSettings = await creatorSettingsClient.getCreatorSettings(userId.toString());
-      const sortedSettings = sortNotificationsSettings(creatorSettings.categories ?? []);
-      setCurrentNotificationSettings(sortedSettings);
-      setStored(true);
-    } catch {
-      setFailedToLoad(true);
-      setStored(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, stored]);
+  }, [queryClient, userId]);
+
+  const setCurrentNotificationSettings = useCallback<
+    React.Dispatch<React.SetStateAction<CreatorNotificationCategory[]>>
+  >(
+    (settings) => {
+      if (userId !== undefined) {
+        queryClient.setQueryData<CreatorNotificationCategory[]>(
+          notificationSettingsQueryKey(userId),
+          (current) =>
+            typeof settings === 'function'
+              ? settings(current ?? emptyNotificationSettings)
+              : settings,
+        );
+      }
+    },
+    [queryClient, userId],
+  );
 
   // Wallet rows stay hidden until the flag resolves, so no edit or save happens before it is known.
   const { ready: walletFlagReady, value: walletsEnabled } = useFlag(newCreatorWallets);
@@ -69,16 +86,40 @@ const CreatorNotificationsSettingsProvider: FunctionComponent<React.PropsWithChi
     [currentNotificationSettings, walletsEnabled],
   );
 
+  const notificationSettingsRequest = useMemo<NotificationSettingsRequest>(() => {
+    if (request.outcome.kind !== 'success') {
+      return request;
+    }
+    return {
+      ...request,
+      outcome:
+        userId !== undefined && !walletFlagReady
+          ? { kind: 'waiting', reason: 'prerequisite', waitingFor: [] }
+          : { ...request.outcome, data: visibleNotificationSettings },
+    };
+  }, [request, userId, walletFlagReady, visibleNotificationSettings]);
+
   const contextValue = useMemo(
     () => ({
       notificationSettings: visibleNotificationSettings,
-      notificationsSettingsContextStored: stored,
-      notificationSettingsFailedToLoad: failedtoLoad,
-      notificationSettingsContextLoading: loading || !walletFlagReady,
+      notificationsSettingsContextStored:
+        userId !== undefined && request.outcome.kind === 'success',
+      notificationSettingsFailedToLoad: notificationSettingsRequest.outcome.kind === 'error',
+      notificationSettingsContextLoading:
+        notificationSettingsRequest.outcome.kind === 'waiting' ||
+        notificationSettingsRequest.outcome.kind === 'blocked',
       getNotificationSettings: getSettings,
       setNotificationSettings: setCurrentNotificationSettings,
+      notificationSettingsRequest,
     }),
-    [visibleNotificationSettings, failedtoLoad, getSettings, loading, stored, walletFlagReady],
+    [
+      visibleNotificationSettings,
+      userId,
+      request.outcome.kind,
+      getSettings,
+      setCurrentNotificationSettings,
+      notificationSettingsRequest,
+    ],
   );
 
   return (
@@ -89,3 +130,9 @@ const CreatorNotificationsSettingsProvider: FunctionComponent<React.PropsWithChi
 };
 
 export default CreatorNotificationsSettingsProvider;
+
+/** Subscribe to the layout's existing observer; pages do not mount another query. */
+export function useCreatorSettingsLayoutRequests() {
+  const { notificationSettingsRequest } = useContext(CreatorNotificationsSettingsContext);
+  return { notificationSettings: notificationSettingsRequest };
+}

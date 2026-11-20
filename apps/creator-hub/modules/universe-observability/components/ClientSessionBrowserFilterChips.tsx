@@ -5,7 +5,6 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import FilterChip from '@modules/charts-generic/components/FilterChip';
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -29,6 +28,7 @@ import {
   getSessionBrowserFilterChipDescriptors,
   type SessionBrowserFilterChipKey,
 } from '../utils/sessionBrowserFilterChips';
+import FilterChipList from './FilterChipList';
 
 export type ClientSessionBrowserFilterChipsProps = {
   readonly universeId: number;
@@ -171,23 +171,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
     [filters, onChange],
   );
 
-  if (chips.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className='flex wrap gap-small'>
-      {chips.map((chip) => (
-        <FilterChip
-          key={chip.key}
-          label={chip.label}
-          onDelete={() => {
-            handleDelete(chip.key);
-          }}
-        />
-      ))}
-    </div>
-  );
+  return <FilterChipList chips={chips} onDelete={handleDelete} />;
 };
 
 export default withNamespaceSwitchedTranslation(ClientSessionBrowserFilterChips, [

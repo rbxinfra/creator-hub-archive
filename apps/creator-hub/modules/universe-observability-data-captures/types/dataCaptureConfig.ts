@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  DataCaptureSurface,
+  type DataCaptureSurface as DataCaptureSurfaceValue,
+} from './dataCaptureRequestFormValues';
 
 const uint32Schema = z.int().nonnegative();
 
@@ -193,4 +197,12 @@ export const getDataCaptureBranch = (config: DataCaptureConfig): DataCaptureBran
     branch: DataCaptureConfigBranches.ServerSceneAnalysis,
     value: config.server_scene_analysis,
   };
+};
+
+export const dataCaptureSurfaceForConfig = (config: DataCaptureConfig): DataCaptureSurfaceValue => {
+  const { branch } = getDataCaptureBranch(config);
+  return branch === DataCaptureConfigBranches.ClientMicroprofiler ||
+    branch === DataCaptureConfigBranches.ClientSceneAnalysis
+    ? DataCaptureSurface.Client
+    : DataCaptureSurface.Server;
 };

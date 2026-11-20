@@ -9,5 +9,7 @@ export enum ExperienceOverviewAlertId {
   UnratedExperience = 'unrated-experience',
   UnratedExperienceGracePeriod = 'unrated-experience-grace-period',
   ModAssistRatingsReady = 'mod-assist-ratings-ready',
+  // TEMPORARY (TCS, remove with the showNeedsAttentionStatus flag).
+  TcsTextSubmissionLimit = 'tcs-text-submission-limit',
 }
 export default ExperienceOverviewAlertId;

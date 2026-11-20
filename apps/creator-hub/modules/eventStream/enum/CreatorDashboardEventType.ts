@@ -101,6 +101,7 @@ enum CreatorDashboardEventType {
   AgeVerificationUpsellBannerError = 'ageVerificationUpsellBannerError',
   BetaTaxonomyToggle = 'betaTaxonomyToggle',
   AssetPrivacyOptOutSurveySubmitted = 'assetPrivacyOptOutSurveySubmitted',
+  AssetDraftStatusOptOutSurveySubmitted = 'assetDraftStatusOptOutSurveySubmitted',
   TalentHubV2JobCardClick = 'talentHubV2JobCardClick',
   UnratedExperienceBanner = 'unratedExperienceBanner',
   UnratedExperienceBannerClick = 'unratedExperienceBannerClick',

@@ -1,18 +1,29 @@
 import React from 'react';
 import { withTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import ToolboxServiceApiProvider from '@modules/toolboxService/ToolboxServiceApiProvider';
-import CreatorSettingsLeftNavigationMenu from './CreatorSettingsLeftNavigationMenu';
+import CreatorNotificationsSettingsProvider from '../hooks/CreatorNotificationsSettingsContext';
+import CreatorSettingsLeftNavigationMenu, {
+  creatorSettingsNavigationNamespaces,
+} from './CreatorSettingsLeftNavigationMenu';
 
-const CreatorSettingsLeftNavigation = () => {
+export const CreatorSettingsLeftNavigation = () => {
   return (
     <Grid item container direction='column'>
-      <ToolboxServiceApiProvider>
-        <CreatorSettingsLeftNavigationMenu />
-      </ToolboxServiceApiProvider>
+      <CreatorSettingsLeftNavigationMenu />
     </Grid>
   );
 };
 
-export default withTranslation(CreatorSettingsLeftNavigation, [TranslationNamespace.Navigation]);
+// Unsubscribe also renders this navigation outside the shared settings shell.
+function StandaloneCreatorSettingsLeftNavigation() {
+  return (
+    <CreatorNotificationsSettingsProvider>
+      <CreatorSettingsLeftNavigation />
+    </CreatorNotificationsSettingsProvider>
+  );
+}
+
+export default withTranslation(
+  StandaloneCreatorSettingsLeftNavigation,
+  creatorSettingsNavigationNamespaces,
+);

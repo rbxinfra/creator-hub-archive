@@ -12,6 +12,7 @@ import {
 } from '../clients/dataCaptureApiClient';
 import DataCaptureClientProvider from '../components/DataCaptureClientProvider';
 import DataCaptureRequestsTab from '../components/DataCaptureRequestsTab';
+import DataCollectedTab from '../components/DataCollectedTab';
 import ObservabilityDataCapturesGate from '../components/ObservabilityDataCapturesGate';
 import { DataCaptureHomeTabs, resolveDataCaptureHomeTab } from '../constants/dataCaptureHomeTabs';
 
@@ -76,7 +77,9 @@ const ObservabilityDataCapturesPageContent: FC<ObservabilityDataCapturesPageCont
       <TabsContent value={DataCaptureHomeTabs.Requests}>
         <DataCaptureRequestsTab universeId={universeId} />
       </TabsContent>
-      <TabsContent value={DataCaptureHomeTabs.Collected}>{null}</TabsContent>
+      <TabsContent value={DataCaptureHomeTabs.Collected}>
+        <DataCollectedTab universeId={universeId} />
+      </TabsContent>
     </Tabs>
   );
 };

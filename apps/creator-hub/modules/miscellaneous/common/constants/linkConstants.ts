@@ -18,6 +18,8 @@ export const PRIVATE_SERVER_LEARN_MORE_URL = resolveUrl(
 );
 export const RELEASE_EXPERIENCE_TO_PUBLIC_URL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/publish-experiences-and-places#release-to-the-public`;
 export const ASSET_ACCESS_PRIVACY = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/projects/assets/privacy`;
+// TODO: Point to the Asset Draft Status docs page once it is published.
+export const ASSET_DRAFT_STATUS = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/projects/assets/draft-status`;
 export const DISTRIBUTE_MODELS = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/parts/models#distribute-models`;
 export const SALE_LOCATION_LEARN_MORE_URL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/art/marketplace/publishing-to-marketplace#sale-location`;
 export const SUBSCRIPTION_LEARN_MORE_URL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/monetization/subscriptions#creating-subscriptions`;

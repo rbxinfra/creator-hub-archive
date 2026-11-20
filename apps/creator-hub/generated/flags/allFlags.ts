@@ -28,10 +28,10 @@ import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
 import * as localizationFlags from './localization';
 import * as monetizationFlags from './monetization';
-import * as pageMigrationsFlags from './pageMigrations';
 import * as payoutsFlags from './payouts';
 import * as presetChatFlags from './presetChat';
 import * as talentHubFlags from './talentHub';
+import * as tcsExperienceStatusFlags from './tcsExperienceStatus';
 
 export const generatedFlags = [
     {
@@ -152,6 +152,16 @@ export const generatedFlags = [
         defaultValue: true,
         valueType: 'boolean',
         contextType: 'group',
+      },
+    },
+    {
+      flag: contentAccessAndInventoryFlags.isAssetDraftStatusEnrollmentEnabled,
+      metadata: {
+        namespace: 'content-access-and-inventory',
+        name: 'isAssetDraftStatusEnrollmentEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
       },
     },
     {
@@ -975,6 +985,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorPlatformFlags.isTcsNoticeEnabled,
+      metadata: {
+        namespace: 'creator-platform',
+        name: 'isTcsNoticeEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorPlatformFlags.isCreationsNavigationReorderEnabled,
       metadata: {
         namespace: 'creator-platform',
@@ -1385,16 +1405,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: pageMigrationsFlags.preferencesPageMigrationEnabled,
-      metadata: {
-        namespace: 'page-migrations',
-        name: 'preferencesPageMigrationEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: payoutsFlags.enablePayoutWatermarkContributions,
       metadata: {
         namespace: 'payouts',
@@ -1432,6 +1442,16 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
+      },
+    },
+    {
+      flag: tcsExperienceStatusFlags.showNeedsAttentionStatus,
+      metadata: {
+        namespace: 'tcs-experience-status',
+        name: 'showNeedsAttentionStatus',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
       },
     },
   ] as const satisfies readonly TFlagItem[];

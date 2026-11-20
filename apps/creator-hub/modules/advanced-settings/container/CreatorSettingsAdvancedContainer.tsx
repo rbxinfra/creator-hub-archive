@@ -14,8 +14,12 @@ import {
   Switch,
   Typography,
 } from '@rbx/ui';
-import { isAssetPrivacyOptOutSurveyEnabled } from '@generated/flags/contentAccessAndInventory';
+import {
+  isAssetDraftStatusEnrollmentEnabled,
+  isAssetPrivacyOptOutSurveyEnabled,
+} from '@generated/flags/contentAccessAndInventory';
 import AssetPrivacyOpenUseFollowUpDialog from '@modules/asset-privacy/components/AssetPrivacyOpenUseFollowUpDialog';
+import useAssetDraftStatusCopy from '@modules/asset-privacy/hooks/useAssetDraftStatusCopy';
 import type { AssetPrivacyOptOutSurveyPayload } from '@modules/asset-privacy/types/assetPrivacyOptOutSurvey';
 import { sendAssetPrivacyOptOutSurveySubmittedEvent } from '@modules/asset-privacy/utils/sendAssetPrivacyOptOutSurveySubmittedEvent';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -27,9 +31,11 @@ import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubm
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   AssetPrivacyLevel,
+  useGetUserAssetDraftStatusEnabled,
   useGetUserAssetPrivacyDefault,
   useUpdateUserAssetPrivacyDefault,
 } from '@modules/react-query/assetPermissions';
+import AssetDraftStatusSection from '../components/AssetDraftStatusSection';
 import useSnackbarAdvancedResponse from '../components/ResponseSnackbarAlert';
 import useCreatorSettingsAdvancedContainerStyles from './CreatorSettingsAdvancedContainer.styles';
 
@@ -42,6 +48,13 @@ const CreatorSettingsAdvancedContainer: FunctionComponent<React.PropsWithChildre
   const { classes: styles } = useCreatorSettingsAdvancedContainerStyles();
   const { user } = useAuthentication();
   const { value: showAssetPrivacyOptOutSurvey } = useFlag(isAssetPrivacyOptOutSurveyEnabled);
+  const { value: showAssetDraftStatus } = useFlag(isAssetDraftStatusEnrollmentEnabled);
+  const assetDraftStatusCopy = useAssetDraftStatusCopy();
+  // Draft status requires Asset Privacy, so turning Asset Privacy off also turns draft status off.
+  const { data: assetDraftStatusEnabled } = useGetUserAssetDraftStatusEnabled(
+    user?.id ?? -1,
+    !!user?.id && showAssetDraftStatus === true,
+  );
   const {
     data: assetPrivacyDefaultRestricted,
     isError: assetPrivacyDefaultError,
@@ -176,6 +189,12 @@ const CreatorSettingsAdvancedContainer: FunctionComponent<React.PropsWithChildre
             <Typography variant='body1'>{translate('Label.AllowRestrictedAssets')}</Typography>
           </Grid>
         </Grid>
+        {showAssetDraftStatus && user?.id && (
+          <AssetDraftStatusSection
+            userId={user.id}
+            isAssetPrivacyOn={assetPrivacyDefaultRestricted === AssetPrivacyLevel.Restricted}
+          />
+        )}
         <Dialog open={isAssetPrivacyDialogOpen && assetPrivacyDialogStep === 'warning'}>
           <DialogTitle>{translate('Heading.NewAssetsAsOpenUse')} </DialogTitle>
           <DialogContent>
@@ -198,6 +217,9 @@ const CreatorSettingsAdvancedContainer: FunctionComponent<React.PropsWithChildre
                   },
                 },
               ])}
+              {showAssetDraftStatus === true && assetDraftStatusEnabled === true && (
+                <span> {assetDraftStatusCopy.turnOffAssetPrivacyTurnsOffDraftStatusMessage}</span>
+              )}
             </Typography>
             <br />
           </DialogContent>
@@ -237,4 +259,5 @@ export default withTranslation(CreatorSettingsAdvancedContainer, [
   TranslationNamespace.Settings,
   TranslationNamespace.DevEx,
   TranslationNamespace.AssetPrivacy,
+  TranslationNamespace.AssetDraftStatus,
 ]);

@@ -100,6 +100,7 @@ enum TranslationNamespace {
   OwnershipTransfer = 'CreatorDashboard.OwnershipTransfer',
   DocsAssistant = 'Feature.QNAB',
   AssetPrivacy = 'CreatorDashboard.AssetPrivacy',
+  AssetDraftStatus = 'CreatorDashboard.AssetDraftStatus',
   AffiliateProgram = 'CreatorDashboard.AffiliateProgram',
   PlayerFeedback = 'CreatorDashboard.PlayerFeedback',
   RegionalPricing = 'CreatorDashboard.RegionalPricing',
