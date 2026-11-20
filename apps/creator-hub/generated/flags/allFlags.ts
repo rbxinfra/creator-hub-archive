@@ -27,6 +27,7 @@ import * as groupsFlags from './groups';
 import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
 import * as localizationFlags from './localization';
+import * as matchmakingFlags from './matchmaking';
 import * as monetizationFlags from './monetization';
 import * as payoutsFlags from './payouts';
 import * as presetChatFlags from './presetChat';
@@ -1342,6 +1343,16 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
+      },
+    },
+    {
+      flag: matchmakingFlags.enablePlayerRouting,
+      metadata: {
+        namespace: 'matchmaking',
+        name: 'enablePlayerRouting',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
       },
     },
     {

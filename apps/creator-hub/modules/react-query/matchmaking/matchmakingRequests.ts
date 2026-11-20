@@ -44,6 +44,11 @@ import type {
   ForecastUpdateResponse,
   LaunchUpdateResponse,
   GetUpdateStatusResponse,
+  V1MatchmakingUniverseUniverseIdStartPlaceGetRequest,
+  GetStartPlaceOverrideResponse,
+  V1MatchmakingUniverseUniverseIdStartPlacePostRequest,
+  V1MatchmakingUniverseUniverseIdStartPlaceDeleteRequest,
+  V1MatchmakingUniverseUniverseIdStartPlacePatchRequest,
 } from '@rbx/client-matchmaking-api/v1';
 import { MatchmakingCustomizationApi, GameInstancesApi } from '@rbx/client-matchmaking-api/v1';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
@@ -91,6 +96,14 @@ export type DeleteCustomSignalRequest =
 export type ForecastUpdateRequest = V1GameInstancesForecastUpdatePostRequest;
 export type LaunchUpdateRequest = V1GameInstancesLaunchUpdatePostRequest;
 export type GetUpdateStatusRequest = V1GameInstancesGetUpdateStatusGetRequest;
+
+// Start place override APIs
+export type GetStartPlaceOverrideRequest = V1MatchmakingUniverseUniverseIdStartPlaceGetRequest;
+export type SetStartPlaceOverrideRequest = V1MatchmakingUniverseUniverseIdStartPlacePostRequest;
+export type DeleteStartPlaceOverrideRequest =
+  V1MatchmakingUniverseUniverseIdStartPlaceDeleteRequest;
+export type SetStartPlaceOverrideEnabledRequest =
+  V1MatchmakingUniverseUniverseIdStartPlacePatchRequest;
 
 const configuration = createClientConfiguration('matchmaking-api', 'bedev2');
 
@@ -251,6 +264,27 @@ class MatchmakingClient {
 
   async getUpdateStatus(request: GetUpdateStatusRequest): Promise<GetUpdateStatusResponse> {
     return this.gameInstancesApi.v1GameInstancesGetUpdateStatusGet(request);
+  }
+
+  // Start place override operations
+  async getStartPlaceOverride(
+    request: GetStartPlaceOverrideRequest,
+  ): Promise<GetStartPlaceOverrideResponse> {
+    return this.matchmakingApi.v1MatchmakingUniverseUniverseIdStartPlaceGet(request);
+  }
+
+  async setStartPlaceOverride(request: SetStartPlaceOverrideRequest): Promise<object> {
+    return this.matchmakingApi.v1MatchmakingUniverseUniverseIdStartPlacePost(request);
+  }
+
+  async deleteStartPlaceOverride(request: DeleteStartPlaceOverrideRequest): Promise<object> {
+    return this.matchmakingApi.v1MatchmakingUniverseUniverseIdStartPlaceDelete(request);
+  }
+
+  async setStartPlaceOverrideEnabled(
+    request: SetStartPlaceOverrideEnabledRequest,
+  ): Promise<object> {
+    return this.matchmakingApi.v1MatchmakingUniverseUniverseIdStartPlacePatch(request);
   }
 }
 

@@ -1714,6 +1714,9 @@
 .gap-x-xsmall {
   column-gap: var(--gap-xsmall);
 }
+.gap-x-xxlarge {
+  column-gap: var(--gap-xxlarge);
+}
 .gap-x-xxsmall {
   column-gap: var(--gap-xxsmall);
 }
@@ -2592,6 +2595,9 @@
 }
 .max-width-\[700px\] {
   max-width: 700px;
+}
+.max-width-\[720px\] {
+  max-width: 720px;
 }
 .max-width-\[723px\] {
   max-width: 723px;
@@ -5615,6 +5621,9 @@
 }
 .\[grid-template-columns\:auto_minmax\(0\2c 1fr\)_auto\] {
   grid-template-columns: auto minmax(0,1fr) auto;
+}
+.\[grid-template-columns\:max-content_minmax\(0\2c 1fr\)\] {
+  grid-template-columns: max-content minmax(0,1fr);
 }
 .\[grid-template-columns\:minmax\(0\2c 1fr\)\] {
   grid-template-columns: minmax(0,1fr);

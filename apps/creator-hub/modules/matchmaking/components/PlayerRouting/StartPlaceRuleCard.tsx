@@ -1,0 +1,156 @@
+import type { FC } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
+import type { DataStoreLocation } from '@rbx/client-matchmaking-api/v1';
+import { Button, Card, Divider, Toggle } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { useSetStartPlaceOverrideEnabledMutation } from '../../hooks/useStartPlaceOverride';
+import DeleteStartPlaceDialog from './DeleteStartPlaceDialog';
+
+export type StartPlaceRuleCardProps = {
+  universeId: number;
+  rootPlaceName: string;
+  dataStoreLocation: DataStoreLocation;
+  enabled: boolean;
+  onEdit: () => void;
+};
+
+const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
+  universeId,
+  rootPlaceName,
+  dataStoreLocation,
+  enabled,
+  onEdit,
+}) => {
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const openDeleteDialog = useCallback(() => setIsDeleteDialogOpen(true), []);
+  const closeDeleteDialog = useCallback(() => setIsDeleteDialogOpen(false), []);
+  const {
+    mutate: setEnabled,
+    isPending: isSettingEnabled,
+    isError: hasSetEnabledError,
+    variables: pendingEnabled,
+  } = useSetStartPlaceOverrideEnabledMutation(universeId);
+  const isOn = isSettingEnabled && pendingEnabled !== undefined ? pendingEnabled : enabled;
+
+  const details = useMemo(
+    () =>
+      [
+        { labelKey: 'Label.DataStoreName', value: dataStoreLocation.dataStoreName },
+        { labelKey: 'Label.DataStoreKeyTemplate', value: dataStoreLocation.keyTemplate },
+        { labelKey: 'Label.DataStoreValuePath', value: dataStoreLocation.valuePath },
+        { labelKey: 'Label.DataStoreScope', value: dataStoreLocation.scope },
+      ].filter((detail): detail is { labelKey: string; value: string } => !!detail.value),
+    [dataStoreLocation],
+  );
+
+  return (
+    <div className='padding-y-xlarge'>
+      <Card variant='Standard'>
+        <div className='flex flex-col gap-large'>
+          <div className='flex items-center gap-medium'>
+            <Toggle
+              size='Medium'
+              aria-label={tPendingTranslation(
+                'Player Routing',
+                'Screen reader label for the switch that turns Player Routing on or off',
+                translationKey('Label.PlayerRoutingToggle', TranslationNamespace.Matchmaking),
+                undefined,
+                { fallbackToEnglishWhenMissing: true },
+              )}
+              isChecked={isOn}
+              isDisabled={isSettingEnabled}
+              onCheckedChange={setEnabled}
+            />
+            <div className='flex flex-col gap-xxsmall fill min-width-0'>
+              <h2 className='text-title-large content-emphasis margin-none'>
+                {tPendingTranslation(
+                  'Start in saved place',
+                  'Title of the Player Routing setting, which starts each player in the place saved for them',
+                  translationKey('Heading.StartInSavedPlace', TranslationNamespace.Matchmaking),
+                  undefined,
+                  { fallbackToEnglishWhenMissing: true },
+                )}
+              </h2>
+              <p className='text-body-medium content-default margin-none [overflow-wrap:anywhere]'>
+                {isOn
+                  ? tPendingTranslation(
+                      'Players start in the place saved for them in {dataStoreName}. Players without a saved place start in {placeName}.',
+                      "Summary of the saved Player Routing setting. {dataStoreName} is the creator's data store name; {placeName} is the name of the experience's start place.",
+                      translationKey(
+                        'Description.StartInSavedPlaceRule',
+                        TranslationNamespace.Matchmaking,
+                      ),
+                      {
+                        dataStoreName: dataStoreLocation.dataStoreName ?? '',
+                        placeName: rootPlaceName,
+                      },
+                      { fallbackToEnglishWhenMissing: true },
+                    )
+                  : tPendingTranslation(
+                      'Disabled. Everyone starts in {placeName}.',
+                      "Summary of the saved Player Routing setting while it's disabled. {placeName} is the name of the experience's start place.",
+                      translationKey(
+                        'Description.StartInSavedPlaceOff',
+                        TranslationNamespace.Matchmaking,
+                      ),
+                      { placeName: rootPlaceName },
+                      { fallbackToEnglishWhenMissing: true },
+                    )}
+              </p>
+            </div>
+            <div className='flex items-center gap-small shrink-0'>
+              <Button variant='Standard' size='Small' onClick={onEdit}>
+                {translate(translationKey('Action.Edit', TranslationNamespace.Controls))}
+              </Button>
+              <Button variant='Standard' size='Small' onClick={openDeleteDialog}>
+                {translate(translationKey('Action.Delete', TranslationNamespace.Controls))}
+              </Button>
+            </div>
+          </div>
+          <Divider />
+          <div className='flex gap-medium'>
+            {/* Same width as the Medium toggle, so the details line up with the title. */}
+            <div className='width-1000 shrink-0' />
+            <div className='flex flex-col gap-medium fill min-width-0'>
+              <dl className='grid [grid-template-columns:max-content_minmax(0,1fr)] gap-x-xxlarge gap-y-small margin-none'>
+                {details.map(({ labelKey, value }) => (
+                  <Fragment key={labelKey}>
+                    <dt className='text-body-medium content-muted'>
+                      {translate(translationKey(labelKey, TranslationNamespace.Matchmaking))}
+                    </dt>
+                    <dd className='text-body-medium content-emphasis margin-none [overflow-wrap:anywhere]'>
+                      {value}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+              {hasSetEnabledError ? (
+                <span className='text-body-medium content-system-alert' role='alert'>
+                  {tPendingTranslation(
+                    "Couldn't update your settings. Try again.",
+                    'Error shown when turning Player Routing on or off fails',
+                    translationKey('Error.StartPlaceToggle', TranslationNamespace.Matchmaking),
+                    undefined,
+                    { fallbackToEnglishWhenMissing: true },
+                  )}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </Card>
+      <DeleteStartPlaceDialog
+        open={isDeleteDialogOpen}
+        universeId={universeId}
+        rootPlaceName={rootPlaceName}
+        onClose={closeDeleteDialog}
+      />
+    </div>
+  );
+};
+
+export default StartPlaceRuleCard;

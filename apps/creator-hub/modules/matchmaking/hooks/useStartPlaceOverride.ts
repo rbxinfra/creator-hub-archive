@@ -1,0 +1,74 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  DataStoreLocation,
+  GetStartPlaceOverrideResponse,
+} from '@rbx/client-matchmaking-api/v1';
+import { matchmakingClient } from '@modules/react-query/matchmaking/matchmakingRequests';
+
+export const getStartPlaceOverrideQueryKey = (universeId: number) =>
+  ['matchmaking', 'startPlaceOverride', universeId] as const;
+
+export const startPlaceOverrideQueryOptions = (universeId: number) =>
+  queryOptions({
+    queryKey: getStartPlaceOverrideQueryKey(universeId),
+    queryFn: () => matchmakingClient.getStartPlaceOverride({ universeId }),
+  });
+
+export function useStartPlaceOverrideQuery(universeId: number) {
+  return useQuery(startPlaceOverrideQueryOptions(universeId));
+}
+
+// Changes return no settings, so apply the change to the cache before refreshing. Otherwise a
+// failed refresh would keep showing the settings from before the change.
+const applyChangeAndRefresh = (
+  queryClient: QueryClient,
+  universeId: number,
+  applyChange: (
+    previous: GetStartPlaceOverrideResponse | undefined,
+  ) => GetStartPlaceOverrideResponse | undefined,
+) => {
+  const { queryKey } = startPlaceOverrideQueryOptions(universeId);
+  queryClient.setQueryData(queryKey, applyChange);
+  return queryClient.invalidateQueries({ queryKey });
+};
+
+export function useSetStartPlaceOverrideMutation(universeId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dataStoreLocation: DataStoreLocation) =>
+      matchmakingClient.setStartPlaceOverride({
+        universeId,
+        setStartPlaceOverrideRequestBody: { dataStoreLocation },
+      }),
+    onSuccess: (_response, dataStoreLocation) =>
+      applyChangeAndRefresh(queryClient, universeId, (previous) => ({
+        dataStoreLocation,
+        // The backend creates new settings turned off and keeps the on/off state when updating one.
+        enabled: previous?.dataStoreLocation ? previous.enabled : false,
+      })),
+  });
+}
+
+export function useSetStartPlaceOverrideEnabledMutation(universeId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) =>
+      matchmakingClient.setStartPlaceOverrideEnabled({
+        universeId,
+        setStartPlaceOverrideEnabledRequestBody: { enabled },
+      }),
+    onSuccess: (_response, enabled) =>
+      applyChangeAndRefresh(queryClient, universeId, (previous) =>
+        previous ? { ...previous, enabled } : previous,
+      ),
+  });
+}
+
+export function useDeleteStartPlaceOverrideMutation(universeId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => matchmakingClient.deleteStartPlaceOverride({ universeId }),
+    onSuccess: () => applyChangeAndRefresh(queryClient, universeId, () => ({})),
+  });
+}
