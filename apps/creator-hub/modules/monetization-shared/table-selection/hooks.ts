@@ -1,6 +1,5 @@
 import { useSyncExternalStore, useMemo, useCallback, useRef } from 'react';
 import { countBy } from '../arrays';
-import { useStableCallback } from '../useStableCallback';
 import { useTableSelectionContext } from './context';
 import { isSelectableResult, type SelectionState } from './store';
 
@@ -354,8 +353,9 @@ export function getBulkToggleAction<K extends string | number, T>(
  * the hook tells you whether the bulk action should enable, disable, or be
  * hidden entirely based on which viewable-selected items are already enabled.
  *
- * `isEnabled` may be an inline closure — it is internally stabilized. Return
- * `null` from `isEnabled` for items that should be ignored by the bulk action.
+ * `isEnabled` may be an inline closure; each store read uses the one from the latest
+ * committed render. Return `null` from `isEnabled` for items that should be ignored by the
+ * bulk action.
  *
  * @example
  * const action = useBulkToggleAction<string, ManagedProduct>(
@@ -370,8 +370,7 @@ export function getBulkToggleAction<K extends string | number, T>(
 export function useBulkToggleAction<K extends string | number, T>(
   isEnabled: (item: T) => boolean | null,
 ): BulkToggleAction {
-  const stableIsEnabled = useStableCallback(isEnabled);
   return useSelectionStore<K, T, BulkToggleAction>((state) =>
-    getBulkToggleAction(state, stableIsEnabled),
+    getBulkToggleAction(state, isEnabled),
   );
 }

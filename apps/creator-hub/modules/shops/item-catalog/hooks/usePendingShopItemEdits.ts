@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Category } from '@rbx/client-shops-api/v1';
-import { useStableCallback } from '@modules/monetization-shared/useStableCallback';
+import { useStableCallback } from '@rbx/react-utilities';
 import { getShopItemKey, type ShopItem } from '../../types';
 import { useShopItemOriginalsRef } from './useShopItemOriginalsRef';
 

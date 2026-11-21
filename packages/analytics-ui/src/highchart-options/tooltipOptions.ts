@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import type { TooltipOptions, Point } from 'highcharts';
+import { useStableCallback } from '@rbx/react-utilities';
 import { chartTooltipZIndex } from '../annotations/z-index';
 import { getChartThemedColors } from '../color';
 import type {
@@ -22,7 +23,6 @@ import type { ChartTheme } from '../theme/chartTheme';
 import useChartTheme from '../theme/useChartTheme';
 import type { SankeyTooltipFormatter } from '../types/SankeyChart';
 import { escapeHtmlString } from '../utils/escape-html';
-import useStableCallback from '../utils/useStableCallback';
 
 const getBaseOptions = ({ theme }: { theme: ChartTheme }): TooltipOptions => {
   const { tooltipText } = getChartThemedColors(theme);

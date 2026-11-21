@@ -1,11 +1,15 @@
-import type { ChartSelectionCallbackFunction } from 'highcharts';
 import { useCallback } from 'react';
+import type { ChartSelectionCallbackFunction } from 'highcharts';
+import { useStableCallback } from '@rbx/react-utilities';
 
 export type SelectionCallback<X> = ({ minX, maxX }: { minX: X; maxX: X }) => void;
 
 const useOnSelectChartRegion = <X>(
   selectionCallback?: SelectionCallback<X>,
 ): ChartSelectionCallbackFunction | undefined => {
+  const selectRegion = useStableCallback((range: { minX: X; maxX: X }) =>
+    selectionCallback?.(range),
+  );
   const onSelectChartRegion: ChartSelectionCallbackFunction = useCallback(
     (ev) => {
       let min;
@@ -19,13 +23,15 @@ const useOnSelectChartRegion = <X>(
       }
 
       if (min !== undefined && max !== undefined) {
-        selectionCallback?.({ minX: min as X, maxX: max as X });
+        // Highcharts supplies numeric axis bounds; the existing generic chart API types them as X.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Preserve the existing selection callback contract.
+        selectRegion({ minX: min as X, maxX: max as X });
       }
       // NOTE(shumingxu, 02/07/2024): Return false to prevent default highcharts event
       // See https://api.highcharts.com/highcharts/chart.events.selection
       return false;
     },
-    [selectionCallback],
+    [selectRegion],
   );
   return selectionCallback ? onSelectChartRegion : undefined;
 };

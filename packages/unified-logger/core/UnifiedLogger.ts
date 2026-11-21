@@ -22,9 +22,9 @@ import type EventLogger from '../eventLogger/EventLogger';
 import type { HostRoutedEventProperties } from '../eventLogger/HostRoutedEventStreamLogger';
 import type { TPageSettledOutcome } from '../eventLogger/PageSettledTracker';
 import emitter from '../utils/emitter';
-import getCurrentUrl from '../utils/getCurrentUrl';
 import type { ISessionService } from '../utils/SessionService';
 import SessionService from '../utils/SessionService';
+import toEventUrl from '../utils/toEventUrl';
 import createNewEvent from './createNewEvent';
 import type { TProduct, TTag } from './types';
 
@@ -47,6 +47,11 @@ export type TUnifiedLoggerConfigs = {
   eventLogger?: EventLogger;
   sessionProductGroup?: TProduct;
   disableSession?: boolean;
+  /**
+   * Strip query strings from logged URLs and referrers. Page loads that differ only by query
+   * are deduplicated.
+   */
+  omitUrlQuery?: boolean;
 };
 export type TRawBaseEvent = {
   eventName: string;
@@ -127,6 +132,8 @@ export default class UnifiedLogger {
   // used to track referrer of the pageload
   private referrer: string | undefined;
 
+  private omitUrlQuery: boolean;
+
   private isAutoCollectEnabled = false;
 
   events = emitter<EventsMap>();
@@ -152,6 +159,7 @@ export default class UnifiedLogger {
     eventLogger,
     sessionProductGroup,
     disableSession = false,
+    omitUrlQuery = false,
   }: TUnifiedLoggerConfigs) {
     this.eventLoggers.push(eventLogger ?? new CreatorWebEventLogger({ eventBaseUrl }));
     this.debugMode = !!debugMode;
@@ -165,6 +173,7 @@ export default class UnifiedLogger {
       eventBaseUrl,
     });
     this.disableSession = disableSession;
+    this.omitUrlQuery = omitUrlQuery;
     this.sessionService = this.disableSession
       ? { getOrCreateSessionId: () => {} } // dummy session service if session is disabled
       : new SessionService({
@@ -267,8 +276,12 @@ export default class UnifiedLogger {
     }
   }
 
+  private currentUrl() {
+    return toEventUrl(window.location.href, this.omitUrlQuery);
+  }
+
   logPageLoadEvent() {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     // skip accidental duplicated pageload events or url hash change through pushState
     if (currentUrl === this.lastPageLoadUrl) {
       return;
@@ -278,7 +291,7 @@ export default class UnifiedLogger {
       product: this.product,
       url: currentUrl,
       sessionId,
-      referralUrl: this.referrer ?? document.referrer,
+      referralUrl: this.referrer ?? toEventUrl(document.referrer, this.omitUrlQuery),
       parameters: {
         browserLocale: navigator.language,
         // Per logger instance: the document load only for a logger that tracks from app start.
@@ -294,7 +307,7 @@ export default class UnifiedLogger {
   }
 
   logClickEvent({ eventName, parameters, tags }: TRawClickEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new ClickEvent({
       product: this.product,
@@ -310,7 +323,7 @@ export default class UnifiedLogger {
   }
 
   logImpressionEvent({ eventName, parameters, tags }: TRawImpressionEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new ImpressionEvent({
       product: this.product,
@@ -326,7 +339,7 @@ export default class UnifiedLogger {
   }
 
   logHoverEvent({ eventName, parameters, tags }: TRawHoverEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new HoverEvent({
       product: this.product,
@@ -359,7 +372,7 @@ export default class UnifiedLogger {
   }
 
   logWebVitalsEvent({ eventName, parameters, tags, pageContext }: TRawWebVitalsEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new WebVitalsEvent({
       product: this.product,
@@ -376,7 +389,7 @@ export default class UnifiedLogger {
   }
 
   logApiVitalsEvent({ eventName, parameters, tags }: TRawWebVitalsEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new ApiVitalsEvent({
       product: this.product,
@@ -392,7 +405,7 @@ export default class UnifiedLogger {
   }
 
   logFormVitalsEvent({ eventName, parameters, tags }: TRawFormVitalsEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new FormVitalsEvent({
       product: this.product,
@@ -408,7 +421,7 @@ export default class UnifiedLogger {
   }
 
   logErrorEvent({ eventName, parameters, tags }: TRawErrorEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     const event = new ErrorEvent({
       product: this.product,
@@ -434,7 +447,7 @@ export default class UnifiedLogger {
     properties,
     hostProperties = {},
   }: TRawHostRoutedEvent): void {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const sessionId = this.sessionService.getOrCreateSessionId();
     this.hostRoutedEventStreamLogger.log({
       eventType,
@@ -453,7 +466,7 @@ export default class UnifiedLogger {
   };
 
   logSessionEvent({ eventName, sessionId, parameters, tags }: TRawSessionEvent) {
-    const currentUrl = getCurrentUrl();
+    const currentUrl = this.currentUrl();
     const event = new SessionEvent({
       product: this.product,
       url: currentUrl,

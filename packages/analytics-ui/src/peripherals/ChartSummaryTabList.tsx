@@ -1,8 +1,8 @@
 import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from '@rbx/foundation-ui';
+import { useStableCallback } from '@rbx/react-utilities';
 import prefersReducedMotion from '../utils/prefersReducedMotion';
-import useStableCallback from '../utils/useStableCallback';
 
 export type ChartSummaryTab<TTabKey> = {
   key: TTabKey;

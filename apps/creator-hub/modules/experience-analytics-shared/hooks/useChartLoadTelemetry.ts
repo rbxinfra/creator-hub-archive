@@ -1,7 +1,8 @@
-import { useCallback, useInsertionEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useInsertionEffect, useMemo, useRef } from 'react';
 import type { ChartDependencyStatus as AnalyticsUiChartDependencyStatus } from '@rbx/analytics-ui';
 import { uuidService } from '@rbx/core';
 import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import { useStableCallback } from '@rbx/react-utilities';
 import type { TRawImpressionEvent, UnifiedLogger } from '@rbx/unified-logger';
 import { analyticsChartLoadEventstreamEnabled } from '@generated/flags/creatorAnalytics';
 import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
@@ -290,11 +291,7 @@ const useChartLoadTelemetry = ({
       universeId,
     ],
   );
-  const attemptMetadataRef = useRef(attemptMetadata);
-
-  useInsertionEffect(() => {
-    attemptMetadataRef.current = attemptMetadata;
-  }, [attemptMetadata]);
+  const getAttemptMetadata = useStableCallback(() => attemptMetadata);
 
   const clearDependencyTimeout = useCallback(() => {
     if (dependencyTimeout.current !== undefined) {
@@ -312,12 +309,12 @@ const useChartLoadTelemetry = ({
       hasHighchartsRendered.current = false;
       renderedTargets.current.clear();
       currentAttempt.current = {
-        ...attemptMetadataRef.current,
+        ...getAttemptMetadata(),
         attemptId: uuidService.generateRandomUuid(),
         requestStartedAt: startedAt,
       };
     },
-    [clearDependencyTimeout],
+    [clearDependencyTimeout, getAttemptMetadata],
   );
 
   // Initialize before Highcharts can report a render from a descendant layout effect.
@@ -339,7 +336,7 @@ const useChartLoadTelemetry = ({
       terminalEventSent.current = true;
       const completedAt = performance.now();
       const attempt: ChartLoadAttempt = currentAttempt.current ?? {
-        ...attemptMetadataRef.current,
+        ...getAttemptMetadata(),
         attemptId: uuidService.generateRandomUuid(),
         requestStartedAt: completedAt,
       };
@@ -372,13 +369,9 @@ const useChartLoadTelemetry = ({
         },
       });
     },
-    [clearDependencyTimeout, unifiedLogger],
+    [clearDependencyTimeout, getAttemptMetadata, unifiedLogger],
   );
-  const emitTerminalEventRef = useRef(emitTerminalEvent);
-
-  useLayoutEffect(() => {
-    emitTerminalEventRef.current = emitTerminalEvent;
-  }, [emitTerminalEvent]);
+  const emitLatestTerminalEvent = useStableCallback(emitTerminalEvent);
 
   const startDependencyTimeout = useCallback(
     (blockedOn: ChartLoadDependency) => {
@@ -562,9 +555,9 @@ const useChartLoadTelemetry = ({
   // effects cannot schedule state updates or read the DOM.
   useInsertionEffect(() => {
     return () => {
-      emitTerminalEventRef.current('unmountWhilePending');
+      emitLatestTerminalEvent('unmountWhilePending');
     };
-  }, []);
+  }, [emitLatestTerminalEvent]);
 
   return useMemo(
     () => ({

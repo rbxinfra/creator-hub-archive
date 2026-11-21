@@ -1,8 +1,8 @@
 'use memo';
 
-import { useCallback, useInsertionEffect, useRef } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { useStableCallback } from '@rbx/react-utilities';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 
 type OnSelectCustomDateRange = (startDate: Date, endDate: Date) => void;
@@ -18,27 +18,18 @@ const useOnSelectChartRegion = (
   onSelectCustomDateRange?: OnSelectCustomDateRange,
 ): SelectionCallback<number> => {
   const { onChangeDateRangeParams } = useAnalyticsCurrentDateRangeBundle();
-  const handlersRef = useRef({ onChangeDateRangeParams, onSelectCustomDateRange });
-
-  // Update before layout effects without exposing handlers from an abandoned render.
-  useInsertionEffect(() => {
-    handlersRef.current = { onChangeDateRangeParams, onSelectCustomDateRange };
-  }, [onChangeDateRangeParams, onSelectCustomDateRange]);
-
-  return useCallback(({ minX, maxX }: { minX: number; maxX: number }) => {
+  return useStableCallback(({ minX, maxX }: { minX: number; maxX: number }) => {
     const min = new Date(minX);
     const max = new Date(maxX);
-    const { onChangeDateRangeParams: changeDateRange, onSelectCustomDateRange: selectCustomRange } =
-      handlersRef.current;
 
     if (Number.isFinite(min.getTime()) && Number.isFinite(max.getTime())) {
-      if (selectCustomRange) {
-        selectCustomRange(min, max);
+      if (onSelectCustomDateRange) {
+        onSelectCustomDateRange(min, max);
         return;
       }
-      changeDateRange(min, max, RAQIV2DateRangeType.Custom);
+      onChangeDateRangeParams(min, max, RAQIV2DateRangeType.Custom);
     }
-  }, []);
+  });
 };
 
 export default useOnSelectChartRegion;

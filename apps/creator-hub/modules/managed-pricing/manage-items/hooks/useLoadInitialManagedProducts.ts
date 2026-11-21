@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import type { GamePassConfigV2 } from '@modules/clients/passes';
 import { useLoadInitialDeveloperProducts } from '@modules/developer-products/hooks/useLoadInitialDeveloperProducts';
 import type { ListDeveloperProductsConfigsResponse } from '@modules/developer-products/queries/useInfiniteListDeveloperProducts';
@@ -28,6 +29,8 @@ export function useLoadInitialManagedProducts({
   pageSize = DEFAULT_PAGE_SIZE,
   enabled = true,
 }: UseLoadInitialManagedProductsParams) {
+  const hasReachedInitialTotal = useCallback((acc: number) => acc >= initialTotal, [initialTotal]);
+
   const {
     isEmpty: isDevProductsEmpty,
     isInitialLoading: isDevProductsLoading,
@@ -39,7 +42,7 @@ export function useLoadInitialManagedProducts({
       pageSize,
       isForSale: true,
       getPageCount: getEligibleProductCount,
-      shouldShortCircuit: (acc) => acc >= initialTotal,
+      shouldShortCircuit: hasReachedInitialTotal,
     },
     { enabled },
   );

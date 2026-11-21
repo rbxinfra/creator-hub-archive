@@ -1,15 +1,17 @@
 import { useCallback, useInsertionEffect, useRef } from 'react';
 
 /**
- * A function with a stable identity that calls the latest `callback`. Use it for callbacks
- * Highcharts only calls on hover, such as tooltip formatters: a caller passing a new function each
- * render then no longer changes the chart options, which would make Highcharts update the chart.
+ * Returns a stable function that calls the latest committed callback.
+ * The callback updates before any layout effect runs, including children's, and a suspended or
+ * abandoned render never publishes its callback.
+ * Call the returned function from effects and event handlers. During render it can still call
+ * the previous committed callback.
  */
 const useStableCallback = <Args extends unknown[], Result>(
   callback: (...args: Args) => Result,
 ): ((...args: Args) => Result) => {
   const callbackRef = useRef(callback);
-  // Insertion effects run before layout effects, where HighchartsReact updates the chart.
+  // Insertion effects run before every layout effect in the commit.
   useInsertionEffect(() => {
     callbackRef.current = callback;
   });

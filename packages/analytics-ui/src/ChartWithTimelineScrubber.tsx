@@ -11,11 +11,11 @@ import {
 } from 'react';
 import type { Chart, Options, SVGPathArray } from 'highcharts';
 import Highcharts from 'highcharts';
+import { useStableCallback } from '@rbx/react-utilities';
 import { timelineScrubberZIndex } from './annotations/z-index';
 import { ChartColor, getChartThemedColors, OrderedChartColors } from './color';
 import useChartTheme from './theme/useChartTheme';
 import prefersReducedMotion from './utils/prefersReducedMotion';
-import useStableCallback from './utils/useStableCallback';
 
 const SCRUBBER_LINE_WIDTH = 2;
 const SCRUBBER_HIT_TARGET_WIDTH = 16;
@@ -32,6 +32,10 @@ const AXIS_TICK_WIDTH = 1;
 // Long enough to read as travel rather than a jump, short enough that a scrubber following a
 // stream of updates — a reader scrolling a linked table — stays close behind the reader.
 const FOLLOW_ANIMATION_DURATION_MS = 250;
+
+// Highcharts controls, including reset zoom, must not seek the timeline when clicked.
+const isEventOnChartButton = (event: PointerEvent): boolean =>
+  event.target instanceof Element && event.target.closest(`.${CHART_BUTTON_CLASS_NAME}`) !== null;
 
 const easeOutCubic = (progress: number): number => 1 - (1 - progress) ** 3;
 
@@ -443,14 +447,6 @@ const createChartWithTimelineScrubber = ({
     }
   };
 
-  /**
-   * Highcharts renders its own controls — most notably the reset-zoom button —
-   * inside the container and on top of the plot area. Without this guard a
-   * click on one of them also reads as a click on the plot and seeks.
-   */
-  const isEventOnChartButton = (event: PointerEvent): boolean =>
-    event.target instanceof Element && event.target.closest(`.${CHART_BUTTON_CLASS_NAME}`) !== null;
-
   const getChartPointerPosition = (event: PointerEvent): ChartPointerPosition | undefined => {
     const chartBounds = chart.container.getBoundingClientRect();
     if (chartBounds.width === 0 || chartBounds.height === 0) {
@@ -733,11 +729,12 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
       }
     }, [value]);
 
-    // oxlint-disable-next-line react/no-clone-element, react/refs -- This wrapper must inject the Highcharts load callback into its single chart child.
+    // oxlint-disable-next-line react/no-clone-element -- This wrapper must inject the Highcharts load callback into its single chart child.
     const chart = cloneElement(children, {
       annotationsInteractionDisabled: isActive,
       onChartLoad: handleChartLoad,
     });
+    // oxlint-disable-next-line rbx/no-unwrapped-react-text -- cloneElement returns a React element, never a bare text child.
     return <>{chart}</>;
   },
 );

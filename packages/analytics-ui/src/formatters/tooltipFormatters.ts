@@ -7,6 +7,7 @@ import type {
   Tooltip,
   TooltipFormatterCallbackFunction,
 } from 'highcharts';
+import { useStableCallback } from '@rbx/react-utilities';
 import { getChartThemedColors } from '../color';
 import type { ChartTheme } from '../theme/chartTheme';
 import useChartTheme from '../theme/useChartTheme';
@@ -15,7 +16,6 @@ import type { ChartZones } from '../types/ChartZones';
 import { escapeHtmlFn, escapeHtmlString } from '../utils/escape-html';
 import sanitizeImageUrl, { sanitizeLinkUrl } from '../utils/sanitize-url';
 import { breakpointDown, breakpointUp, getMediaQueryList } from '../utils/useMediaQuery';
-import useStableCallback from '../utils/useStableCallback';
 import UnicodeTokensForChartFormatters from './unicodeTokensForChartFormatters';
 
 export const highchartsSkipTooltipToken = '';

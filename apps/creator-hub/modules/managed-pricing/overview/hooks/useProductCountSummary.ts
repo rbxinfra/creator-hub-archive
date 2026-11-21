@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import type { GamePassConfigV2 } from '@modules/clients/passes';
 import { useCountDeveloperProducts } from '@modules/developer-products/hooks/useCountDeveloperProducts';
 import { useLoadInitialDeveloperProducts } from '@modules/developer-products/hooks/useLoadInitialDeveloperProducts';
@@ -38,6 +39,8 @@ export function useProductCountSummary(
   universeId: number,
   initialTotal: number = INITIAL_FETCH_TOTAL,
 ) {
+  const hasReachedInitialTotal = useCallback((acc: number) => acc >= initialTotal, [initialTotal]);
+
   // Trigger initial fetch of developer products
   const {
     hitInitialTotal: hitInitialTotalDevProducts,
@@ -54,7 +57,7 @@ export function useProductCountSummary(
     useCountDeveloperProducts({
       universeId,
       isForSale: true,
-      shouldShortCircuit: (acc) => acc >= initialTotal,
+      shouldShortCircuit: hasReachedInitialTotal,
       getPageCount: getEligibleDeveloperProductCount,
     });
 
@@ -62,7 +65,7 @@ export function useProductCountSummary(
     useCountDeveloperProducts({
       universeId,
       isForSale: true,
-      shouldShortCircuit: (acc) => acc >= initialTotal,
+      shouldShortCircuit: hasReachedInitialTotal,
       getPageCount: getManagedDeveloperProductCount,
     });
 

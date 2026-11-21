@@ -1,4 +1,5 @@
-import { useCallback, useInsertionEffect, useRef } from 'react';
+import { useCallback } from 'react';
+import { useStableCallback } from '@rbx/react-utilities';
 import { isSuccessfulChartRender } from './useChartLoadTelemetry';
 import type { ChartLoadTelemetryBundle, ChartRenderStatus } from './useChartLoadTelemetry';
 
@@ -16,18 +17,14 @@ const useSuccessfulChartRenderCallback = (
   status: SuccessfulChartRenderStatus,
   target?: string,
 ): (() => void) => {
-  const statusRef = useRef(status);
+  // Highcharts can render from a descendant layout effect, so this reads the latest committed status.
+  const getStatus = useStableCallback(() => status);
   const { requestIdentity, requestVersion } = status;
   const isRenderReady = isSuccessfulChartRender(status);
 
-  // Highcharts can render from a descendant layout effect, so refresh the status first.
-  useInsertionEffect(() => {
-    statusRef.current = status;
-  }, [status]);
-
   // Render again when a ready attempt changes, even if cached series are unchanged.
   const onSuccessfulChartRender = useCallback(() => {
-    const currentStatus = statusRef.current;
+    const currentStatus = getStatus();
     if (
       currentStatus.requestIdentity !== requestIdentity ||
       currentStatus.requestVersion !== requestVersion
@@ -35,7 +32,7 @@ const useSuccessfulChartRenderCallback = (
       return;
     }
     telemetryBundle.completeChartRender(currentStatus, target);
-  }, [requestIdentity, requestVersion, target, telemetryBundle]);
+  }, [getStatus, requestIdentity, requestVersion, target, telemetryBundle]);
   return isRenderReady ? onSuccessfulChartRender : ignorePendingChartRender;
 };
 

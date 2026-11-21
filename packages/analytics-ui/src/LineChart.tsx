@@ -7,6 +7,7 @@ import type {
   SeriesSplineOptions,
   SeriesXrangeOptions,
 } from 'highcharts';
+import { useStableCallback } from '@rbx/react-utilities';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
 import { createSeriesColorAssigner, useChartColors } from './color';
@@ -65,7 +66,6 @@ import type { SingleLineSeries, HorizontalBlocks } from './types/LineChart';
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
 import type { SelectionCallback } from './useOnSelectChartRegion';
-import useStableCallback from './utils/useStableCallback';
 
 // Stands in for an absent range formatter so `useStableCallback` can always run, though
 // `hasRangeFormatter` keeps it from being used. Its type is what the hook infers its own type

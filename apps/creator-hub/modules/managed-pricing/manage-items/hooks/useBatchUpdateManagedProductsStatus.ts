@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
+import { useStableCallback } from '@rbx/react-utilities';
 import { developerProductKeys } from '@modules/developer-products/queries/constants';
 import { useBatchUpdateDeveloperProducts } from '@modules/developer-products/queries/useBatchUpdateDeveloperProducts';
 import { noop } from '@modules/monetization-shared/noop';
-import { useStableCallback } from '@modules/monetization-shared/useStableCallback';
 import { gamePassKeys } from '@modules/passes/queries/constants';
 import { useBatchUpdateGamePasses } from '@modules/passes/queries/useBatchUpdateGamePasses';
 import type { ManagedProduct, ManagedProductType } from '../../types';

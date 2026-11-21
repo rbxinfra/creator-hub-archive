@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { retryWithRateLimitBackoff } from './retry';
-import { useStableCallback } from './useStableCallback';
 
 /**
  * A lightweight type that matches the shape of TanStack's InfiniteData
@@ -20,6 +19,9 @@ export type UseInfiniteReducerOptions<TPage, TResult> = {
 };
 
 const DEFAULT_SHORT_CIRCUIT_CALLBACK = () => false;
+const isLatched = (acc: boolean) => acc;
+// Shared so the flat-map initial value keeps its identity across renders; the reducer never mutates it.
+const EMPTY_ITEMS: never[] = [];
 
 /**
  * A generalized accumulator for useInfiniteQuery that securely handles cache invalidations
@@ -71,17 +73,26 @@ export function useInfiniteReducer<
   TResult,
   TData extends InfiniteDataShape<TPage> = InfiniteDataShape<TPage>,
 >({ initialValue, reducer, shouldShortCircuit }: UseInfiniteReducerOptions<TPage, TResult>) {
+  const shortCircuit = shouldShortCircuit ?? DEFAULT_SHORT_CIRCUIT_CALLBACK;
   const resultRef = useRef<TResult>(initialValue); // Tracks current result
   const previousPagesRef = useRef<TPage[]>([]); // Tracks previous pages reference
-
-  // Secure our closures using the stable callback pattern
-  const stableReducer = useStableCallback(reducer);
-  const stableShortCircuit = useStableCallback(
-    shouldShortCircuit ?? DEFAULT_SHORT_CIRCUIT_CALLBACK,
-  );
+  const cachedOptionsRef = useRef({ initialValue, reducer, shortCircuit }); // Options behind the cache
 
   const selectFn = useCallback(
     (data: TData): TResult => {
+      // New options: drop the cache so every page is reprocessed with them. Pass stable
+      // functions to keep the cache.
+      const cachedOptions = cachedOptionsRef.current;
+      if (
+        cachedOptions.initialValue !== initialValue ||
+        cachedOptions.reducer !== reducer ||
+        cachedOptions.shortCircuit !== shortCircuit
+      ) {
+        cachedOptionsRef.current = { initialValue, reducer, shortCircuit };
+        resultRef.current = initialValue;
+        previousPagesRef.current = [];
+      }
+
       const currentPages = data.pages;
       const previousPages = previousPagesRef.current;
 
@@ -96,8 +107,8 @@ export function useInfiniteReducer<
       const processPages = (pages: TPage[], startValue: TResult): TResult => {
         let acc = startValue;
         for (const page of pages) {
-          acc = stableReducer(acc, page);
-          if (stableShortCircuit(acc)) {
+          acc = reducer(acc, page);
+          if (shortCircuit(acc)) {
             break;
           }
         }
@@ -109,7 +120,7 @@ export function useInfiniteReducer<
         resultRef.current = processPages(currentPages, initialValue);
       }
       // SCENARIO 3: Append Detection
-      else if (!stableShortCircuit(resultRef.current)) {
+      else if (!shortCircuit(resultRef.current)) {
         const unparsedPages = currentPages.slice(previousLength);
         resultRef.current = processPages(unparsedPages, resultRef.current);
       }
@@ -117,7 +128,7 @@ export function useInfiniteReducer<
       previousPagesRef.current = currentPages;
       return resultRef.current;
     },
-    [initialValue, stableReducer, stableShortCircuit],
+    [initialValue, reducer, shortCircuit],
   );
 
   return selectFn;
@@ -152,9 +163,13 @@ export function useInfiniteCounter<
   TPage,
   TData extends InfiniteDataShape<TPage> = InfiniteDataShape<TPage>,
 >(getPageCount: (page: TPage) => number, shouldShortCircuit?: (acc: number) => boolean) {
+  const reducer = useCallback(
+    (acc: number, page: TPage) => acc + getPageCount(page),
+    [getPageCount],
+  );
   return useInfiniteReducer<TPage, number, TData>({
     initialValue: 0,
-    reducer: (acc, page) => acc + getPageCount(page),
+    reducer,
     shouldShortCircuit,
   });
 }
@@ -188,10 +203,14 @@ export function useInfiniteLatchSelector<
   TPage,
   TData extends InfiniteDataShape<TPage> = InfiniteDataShape<TPage>,
 >(checkPageCondition: (page: TPage) => boolean) {
+  const reducer = useCallback(
+    (acc: boolean, page: TPage) => acc || checkPageCondition(page),
+    [checkPageCondition],
+  );
   return useInfiniteReducer<TPage, boolean, TData>({
     initialValue: false,
-    reducer: (acc, page) => acc || checkPageCondition(page),
-    shouldShortCircuit: (acc) => acc,
+    reducer,
+    shouldShortCircuit: isLatched,
   });
 }
 
@@ -229,12 +248,16 @@ export function useInfiniteFlatMap<
   TItem,
   TData extends InfiniteDataShape<TPage> = InfiniteDataShape<TPage>,
 >(selector: (page: TPage) => TItem[], filter?: (item: TItem) => boolean) {
-  return useInfiniteReducer<TPage, TItem[], TData>({
-    initialValue: [],
-    reducer: (acc, page) => {
+  const reducer = useCallback(
+    (acc: TItem[], page: TPage) => {
       const items = selector(page);
       return acc.concat(filter ? items.filter(filter) : items);
     },
+    [selector, filter],
+  );
+  return useInfiniteReducer<TPage, TItem[], TData>({
+    initialValue: EMPTY_ITEMS,
+    reducer,
   });
 }
 
@@ -368,6 +391,7 @@ export function useLoadInitialPages(
 
   useEffect(() => {
     if (isLoading) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: mirrors the query's loading state into the prefetch loop's state
       setIsInitialLoading(true);
       setIsInitialError(false);
     }
