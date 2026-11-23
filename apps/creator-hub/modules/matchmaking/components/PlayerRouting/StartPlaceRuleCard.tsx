@@ -8,6 +8,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useSetStartPlaceOverrideEnabledMutation } from '../../hooks/useStartPlaceOverride';
 import DeleteStartPlaceDialog from './DeleteStartPlaceDialog';
+import TestStartPlaceDialog from './TestStartPlaceDialog';
 
 export type StartPlaceRuleCardProps = {
   universeId: number;
@@ -28,6 +29,9 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const openDeleteDialog = useCallback(() => setIsDeleteDialogOpen(true), []);
   const closeDeleteDialog = useCallback(() => setIsDeleteDialogOpen(false), []);
+  const [isTestDialogOpen, setIsTestDialogOpen] = useState(false);
+  const openTestDialog = useCallback(() => setIsTestDialogOpen(true), []);
+  const closeTestDialog = useCallback(() => setIsTestDialogOpen(false), []);
   const {
     mutate: setEnabled,
     isPending: isSettingEnabled,
@@ -51,58 +55,70 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
     <div className='padding-y-xlarge'>
       <Card variant='Standard'>
         <div className='flex flex-col gap-large'>
-          <div className='flex items-center gap-medium'>
-            <Toggle
-              size='Medium'
-              aria-label={tPendingTranslation(
-                'Player Routing',
-                'Screen reader label for the switch that turns Player Routing on or off',
-                translationKey('Label.PlayerRoutingToggle', TranslationNamespace.Matchmaking),
-                undefined,
-                { fallbackToEnglishWhenMissing: true },
-              )}
-              isChecked={isOn}
-              isDisabled={isSettingEnabled}
-              onCheckedChange={setEnabled}
-            />
-            <div className='flex flex-col gap-xxsmall fill min-width-0'>
-              <h2 className='text-title-large content-emphasis margin-none'>
-                {tPendingTranslation(
-                  'Start in saved place',
-                  'Title of the Player Routing setting, which starts each player in the place saved for them',
-                  translationKey('Heading.StartInSavedPlace', TranslationNamespace.Matchmaking),
+          <div className='flex wrap items-center gap-medium'>
+            {/* When the summary would get narrower than 320px, the buttons wrap onto their own line. */}
+            <div className='flex items-center gap-medium fill min-width-0 basis-[320px]'>
+              <Toggle
+                size='Medium'
+                aria-label={tPendingTranslation(
+                  'Player Routing',
+                  'Screen reader label for the switch that turns Player Routing on or off',
+                  translationKey('Label.PlayerRoutingToggle', TranslationNamespace.Matchmaking),
                   undefined,
                   { fallbackToEnglishWhenMissing: true },
                 )}
-              </h2>
-              <p className='text-body-medium content-default margin-none [overflow-wrap:anywhere]'>
-                {isOn
-                  ? tPendingTranslation(
-                      'Players start in the place saved for them in {dataStoreName}. Players without a saved place start in {placeName}.',
-                      "Summary of the saved Player Routing setting. {dataStoreName} is the creator's data store name; {placeName} is the name of the experience's start place.",
-                      translationKey(
-                        'Description.StartInSavedPlaceRule',
-                        TranslationNamespace.Matchmaking,
-                      ),
-                      {
-                        dataStoreName: dataStoreLocation.dataStoreName ?? '',
-                        placeName: rootPlaceName,
-                      },
-                      { fallbackToEnglishWhenMissing: true },
-                    )
-                  : tPendingTranslation(
-                      'Disabled. Everyone starts in {placeName}.',
-                      "Summary of the saved Player Routing setting while it's disabled. {placeName} is the name of the experience's start place.",
-                      translationKey(
-                        'Description.StartInSavedPlaceOff',
-                        TranslationNamespace.Matchmaking,
-                      ),
-                      { placeName: rootPlaceName },
-                      { fallbackToEnglishWhenMissing: true },
-                    )}
-              </p>
+                isChecked={isOn}
+                isDisabled={isSettingEnabled}
+                onCheckedChange={setEnabled}
+              />
+              <div className='flex flex-col gap-xxsmall fill min-width-0'>
+                <h2 className='text-title-large content-emphasis margin-none'>
+                  {tPendingTranslation(
+                    'Start in saved place',
+                    'Title of the Player Routing setting, which starts each player in the place saved for them',
+                    translationKey('Heading.StartInSavedPlace', TranslationNamespace.Matchmaking),
+                    undefined,
+                    { fallbackToEnglishWhenMissing: true },
+                  )}
+                </h2>
+                <p className='text-body-medium content-default margin-none [overflow-wrap:anywhere]'>
+                  {isOn
+                    ? tPendingTranslation(
+                        'Players start in the place saved for them in {dataStoreName}. Players without a saved place start in {placeName}.',
+                        "Summary of the saved Player Routing setting. {dataStoreName} is the creator's data store name; {placeName} is the name of the experience's start place.",
+                        translationKey(
+                          'Description.StartInSavedPlaceRule',
+                          TranslationNamespace.Matchmaking,
+                        ),
+                        {
+                          dataStoreName: dataStoreLocation.dataStoreName ?? '',
+                          placeName: rootPlaceName,
+                        },
+                        { fallbackToEnglishWhenMissing: true },
+                      )
+                    : tPendingTranslation(
+                        'Disabled. Everyone starts in {placeName}.',
+                        "Summary of the saved Player Routing setting while it's disabled. {placeName} is the name of the experience's start place.",
+                        translationKey(
+                          'Description.StartInSavedPlaceOff',
+                          TranslationNamespace.Matchmaking,
+                        ),
+                        { placeName: rootPlaceName },
+                        { fallbackToEnglishWhenMissing: true },
+                      )}
+                </p>
+              </div>
             </div>
-            <div className='flex items-center gap-small shrink-0'>
+            <div className='flex wrap items-center gap-small'>
+              <Button variant='Standard' size='Small' onClick={openTestDialog}>
+                {tPendingTranslation(
+                  'Test with user ID',
+                  'Button on the Player Routing card, and title of the dialog it opens, where creators check where players would start',
+                  translationKey('Action.TestStartPlace', TranslationNamespace.Matchmaking),
+                  undefined,
+                  { fallbackToEnglishWhenMissing: true },
+                )}
+              </Button>
               <Button variant='Standard' size='Small' onClick={onEdit}>
                 {translate(translationKey('Action.Edit', TranslationNamespace.Controls))}
               </Button>
@@ -148,6 +164,14 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
         universeId={universeId}
         rootPlaceName={rootPlaceName}
         onClose={closeDeleteDialog}
+      />
+      <TestStartPlaceDialog
+        open={isTestDialogOpen}
+        universeId={universeId}
+        rootPlaceName={rootPlaceName}
+        dataStoreLocation={dataStoreLocation}
+        enabled={isOn}
+        onClose={closeTestDialog}
       />
     </div>
   );

@@ -3,8 +3,15 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import type {
   DataStoreLocation,
   GetStartPlaceOverrideResponse,
+  TestStartPlaceOverrideResponse,
 } from '@rbx/client-matchmaking-api/v1';
 import { matchmakingClient } from '@modules/react-query/matchmaking/matchmakingRequests';
+
+export type StartPlaceTestOutcome = {
+  userId: number;
+  // Missing when testing this user failed.
+  response?: TestStartPlaceOverrideResponse;
+};
 
 export const getStartPlaceOverrideQueryKey = (universeId: number) =>
   ['matchmaking', 'startPlaceOverride', universeId] as const;
@@ -70,5 +77,24 @@ export function useDeleteStartPlaceOverrideMutation(universeId: number) {
   return useMutation({
     mutationFn: () => matchmakingClient.deleteStartPlaceOverride({ universeId }),
     onSuccess: () => applyChangeAndRefresh(queryClient, universeId, () => ({})),
+  });
+}
+
+export function useTestStartPlaceOverrideMutation(universeId: number) {
+  return useMutation({
+    mutationFn: (userIds: number[]) =>
+      Promise.all(
+        userIds.map(async (userId): Promise<StartPlaceTestOutcome> => {
+          try {
+            return {
+              userId,
+              response: await matchmakingClient.testStartPlaceOverride({ universeId, userId }),
+            };
+          } catch {
+            // Show the other users' results even when one of them fails.
+            return { userId };
+          }
+        }),
+      ),
   });
 }

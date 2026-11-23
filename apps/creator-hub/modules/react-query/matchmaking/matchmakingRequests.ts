@@ -49,6 +49,8 @@ import type {
   V1MatchmakingUniverseUniverseIdStartPlacePostRequest,
   V1MatchmakingUniverseUniverseIdStartPlaceDeleteRequest,
   V1MatchmakingUniverseUniverseIdStartPlacePatchRequest,
+  V1MatchmakingUniverseUniverseIdStartPlaceTestGetRequest,
+  TestStartPlaceOverrideResponse,
 } from '@rbx/client-matchmaking-api/v1';
 import { MatchmakingCustomizationApi, GameInstancesApi } from '@rbx/client-matchmaking-api/v1';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
@@ -104,6 +106,7 @@ export type DeleteStartPlaceOverrideRequest =
   V1MatchmakingUniverseUniverseIdStartPlaceDeleteRequest;
 export type SetStartPlaceOverrideEnabledRequest =
   V1MatchmakingUniverseUniverseIdStartPlacePatchRequest;
+export type TestStartPlaceOverrideRequest = V1MatchmakingUniverseUniverseIdStartPlaceTestGetRequest;
 
 const configuration = createClientConfiguration('matchmaking-api', 'bedev2');
 
@@ -285,6 +288,12 @@ class MatchmakingClient {
     request: SetStartPlaceOverrideEnabledRequest,
   ): Promise<object> {
     return this.matchmakingApi.v1MatchmakingUniverseUniverseIdStartPlacePatch(request);
+  }
+
+  async testStartPlaceOverride(
+    request: TestStartPlaceOverrideRequest,
+  ): Promise<TestStartPlaceOverrideResponse> {
+    return this.matchmakingApi.v1MatchmakingUniverseUniverseIdStartPlaceTestGet(request);
   }
 }
 

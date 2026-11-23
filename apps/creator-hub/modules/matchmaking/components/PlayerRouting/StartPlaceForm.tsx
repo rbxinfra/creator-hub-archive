@@ -1,12 +1,14 @@
-import type { FC } from 'react';
-import { useCallback } from 'react';
+import type { ChangeEvent, FC } from 'react';
+import { useCallback, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { DataStoreLocation } from '@rbx/client-matchmaking-api/v1';
-import { Button, TextInput } from '@rbx/foundation-ui';
+import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import { Alert, Button, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { useDataStoreNamesQuery } from '../../hooks/useDataStoreNamesQuery';
 import { useSetStartPlaceOverrideMutation } from '../../hooks/useStartPlaceOverride';
 import type { StartPlaceFormValues } from '../../types/StartPlaceFormValues';
 import {
@@ -16,9 +18,11 @@ import {
   hasOnlyUserIdPlaceholder,
   toDataStoreLocation,
 } from '../../utils/startPlaceOverrideUtils';
+import StartPlaceDataStoreField from './StartPlaceDataStoreField';
 
 const KEY_TEMPLATE_EXAMPLE = `Player_${USER_ID_PLACEHOLDER}`;
 const VALUE_PATH_EXAMPLE = '$.placeId';
+const DATA_STORES_DOCS_URL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/cloud-services/data-stores`;
 
 export type StartPlaceFormProps = {
   universeId: number;
@@ -39,6 +43,7 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
   const {
     control,
     handleSubmit,
+    setError,
     formState: { isDirty },
   } = useForm<StartPlaceFormValues>({
     mode: 'onTouched',
@@ -49,9 +54,32 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
     isPending,
     isError,
   } = useSetStartPlaceOverrideMutation(universeId);
+  const { data: dataStoreNames, isError: isDataStoreListError } = useDataStoreNamesQuery(
+    universeId,
+    '',
+  );
+  // A data store is listed only after the experience first saves to it. A saved setup's data
+  // store may not be listed, and a failed reload keeps the last list even if it was empty.
+  const hasNoDataStores = !isEditing && !isDataStoreListError && dataStoreNames?.length === 0;
+  // A name typed while the list couldn't load may be a typo, so once the list loads it's only a
+  // search and the creator has to choose a listed data store.
+  const [isDataStoreNameTyped, setIsDataStoreNameTyped] = useState(false);
+  const mustChooseDataStore = isDataStoreNameTyped && !isDataStoreListError;
+  const viewDetailsLabel = translate(
+    translationKey('Action.ViewDetails', TranslationNamespace.Creations),
+  );
+  const requiredMessage = translate(
+    translationKey('Error.Required', TranslationNamespace.Matchmaking),
+  );
 
   const onSubmit = useCallback(
     async (values: StartPlaceFormValues) => {
+      // Checked here rather than in the field's rules, which still have the old state when
+      // choosing a data store revalidates the field.
+      if (mustChooseDataStore) {
+        setError('dataStoreName', { message: requiredMessage }, { shouldFocus: true });
+        return;
+      }
       try {
         await saveStartPlace(toDataStoreLocation(values));
         onDone();
@@ -59,12 +87,9 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
         // `isError` shows the failure below and keeps the form open so the creator can retry.
       }
     },
-    [saveStartPlace, onDone],
+    [mustChooseDataStore, setError, requiredMessage, saveStartPlace, onDone],
   );
 
-  const requiredMessage = translate(
-    translationKey('Error.Required', TranslationNamespace.Matchmaking),
-  );
   const placeholderMessage = tPendingTranslation(
     'Key templates can only use {placeholder} as a placeholder.',
     'Error under the key template field. {placeholder} is the literal text {UserId}.',
@@ -112,34 +137,76 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
           )}
         </p>
       </div>
+      {hasNoDataStores ? (
+        <Alert
+          severity='Warning'
+          variant='Feedback'
+          hasCloseAffordance={false}
+          primaryActionLabel={viewDetailsLabel}
+          primaryActionLinkTarget={
+            <a href={DATA_STORES_DOCS_URL} target='_blank' rel='noreferrer'>
+              {viewDetailsLabel}
+            </a>
+          }>
+          {tPendingTranslation(
+            "This experience doesn't have any data stores yet. Once it saves each player's place ID to a data store, you can choose that data store here.",
+            'Warning above the Player Routing setup form when the experience has no data stores, so the form is turned off',
+            translationKey('Message.StartPlaceNoDataStores', TranslationNamespace.Matchmaking),
+            undefined,
+            { fallbackToEnglishWhenMissing: true },
+          )}
+        </Alert>
+      ) : null}
       <Controller
         name='dataStoreName'
         control={control}
         rules={{ validate: validateRequired }}
-        render={({ field, fieldState }) => (
-          <TextInput
-            {...field}
-            id='start-place-data-store-name'
-            size='Large'
-            isRequired
-            maxLength={START_PLACE_FIELD_MAX_LENGTH}
-            label={translate(
-              translationKey('Label.DataStoreName', TranslationNamespace.Matchmaking),
-            )}
-            hasError={!!fieldState.error}
-            error={fieldState.error?.message}
-            helperText={tPendingTranslation(
-              "The data store where your experience saves each player's place ID.",
-              'Helper text under the data store name field in the Player Routing setup form',
-              translationKey(
-                'Description.StartPlaceDataStoreName',
-                TranslationNamespace.Matchmaking,
-              ),
-              undefined,
-              { fallbackToEnglishWhenMissing: true },
-            )}
-          />
-        )}
+        render={({ field, fieldState }) => {
+          const label = translate(
+            translationKey('Label.DataStoreName', TranslationNamespace.Matchmaking),
+          );
+          const helperText = tPendingTranslation(
+            "The data store where your experience saves each player's place ID.",
+            'Helper text under the data store name field in the Player Routing setup form',
+            translationKey('Description.StartPlaceDataStoreName', TranslationNamespace.Matchmaking),
+            undefined,
+            { fallbackToEnglishWhenMissing: true },
+          );
+          // Without the list of data stores, let the creator type the name instead.
+          return isDataStoreListError ? (
+            <TextInput
+              {...field}
+              onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                setIsDataStoreNameTyped(true);
+                field.onChange(event);
+              }}
+              id='start-place-data-store-name'
+              size='Large'
+              isRequired
+              maxLength={START_PLACE_FIELD_MAX_LENGTH}
+              label={label}
+              hasError={!!fieldState.error}
+              error={fieldState.error?.message}
+              helperText={helperText}
+            />
+          ) : (
+            <StartPlaceDataStoreField
+              ref={field.ref}
+              universeId={universeId}
+              value={mustChooseDataStore ? '' : field.value}
+              defaultSearchText={mustChooseDataStore ? field.value : undefined}
+              onChange={(dataStoreName) => {
+                setIsDataStoreNameTyped(false);
+                field.onChange(dataStoreName);
+              }}
+              onBlur={field.onBlur}
+              label={label}
+              helperText={helperText}
+              error={fieldState.error?.message}
+              isDisabled={hasNoDataStores}
+            />
+          );
+        }}
       />
       <Controller
         name='keyTemplate'
@@ -151,6 +218,7 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
             id='start-place-key-template'
             size='Large'
             isRequired
+            isDisabled={hasNoDataStores}
             maxLength={START_PLACE_FIELD_MAX_LENGTH}
             label={translate(
               translationKey('Label.DataStoreKeyTemplate', TranslationNamespace.Matchmaking),
@@ -175,6 +243,7 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
             {...field}
             id='start-place-value-path'
             size='Large'
+            isDisabled={hasNoDataStores}
             maxLength={START_PLACE_FIELD_MAX_LENGTH}
             label={translate(
               translationKey('Label.DataStoreValuePath', TranslationNamespace.Matchmaking),
@@ -197,6 +266,7 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
             {...field}
             id='start-place-scope'
             size='Large'
+            isDisabled={hasNoDataStores}
             maxLength={START_PLACE_FIELD_MAX_LENGTH}
             label={translate(
               translationKey('Label.DataStoreScope', TranslationNamespace.Matchmaking),
@@ -224,7 +294,7 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
           variant='Emphasis'
           size='Medium'
           isLoading={isPending}
-          isDisabled={isPending || (isEditing && !isDirty)}>
+          isDisabled={isPending || hasNoDataStores || (isEditing && !isDirty)}>
           {translate(translationKey('Action.Save', TranslationNamespace.Controls))}
         </Button>
         <Button
