@@ -1,3 +1,4 @@
+/* oxlint-disable rbx/no-hardcoded-translation-string -- Lua code samples are not translatable; their English comment labels are deferred to the systematic translation migration */
 import { useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -62,7 +63,7 @@ const PriceValidationExamples = () => {
 
             <div className={classes.codeBlock}>
               <Typography variant='body2' component='p' className={classes.comment}>
-                {'\u002F\u002F'} Good example
+                {'\u002F\u002F Good example'}
               </Typography>
               <Typography variant='body2' component='p' className={classes.code}>
                 client_script.lua
@@ -74,7 +75,7 @@ const PriceValidationExamples = () => {
                 <span className={classes.parameter}>PRODUCT_ID</span>
                 <span>) </span>
                 <span className={classes.comment}>
-                  {'\u002F\u002F'} User details included in header
+                  {'\u002F\u002F User details included in header'}
                 </span>
               </Typography>
               <Typography variant='body2' component='p' className={classes.code}>
@@ -85,24 +86,22 @@ const PriceValidationExamples = () => {
 
             <div className={classes.codeBlock}>
               <Typography variant='body2' component='p' className={classes.comment}>
-                {'\u002F\u002F'} Bad example
+                {'\u002F\u002F Bad example'}
               </Typography>
               <Typography variant='body2' component='p' className={classes.code}>
                 <span className={classes.variable}>local</span>
                 <span> price = </span>
-                <span className={classes.value}>
-                  {'\u0022'}500 robux{'\u0022'}
-                </span>
-                <span className={classes.comment}> {'\u002F\u002F \u2190'} hard-coded price</span>
+                <span className={classes.value}>{'\u0022500 robux\u0022'}</span>
+                <span className={classes.comment}>{' \u002F\u002F \u2190 hard-coded price'}</span>
               </Typography>
               <br />
               <Typography variant='body2' component='p' className={classes.comment}>
-                <span>{'\u002F\u002F'} Bad example #2</span>
+                <span>{'\u002F\u002F Bad example #2'}</span>
               </Typography>
               <Typography variant='body2' component='p' className={classes.code}>
                 <span>server_script.lua </span>
                 <span className={classes.comment}>
-                  {'\u002F\u002F \u2190'} Not a client side script
+                  {'\u002F\u002F \u2190 Not a client side script'}
                 </span>
               </Typography>
               <br />
@@ -112,7 +111,7 @@ const PriceValidationExamples = () => {
                 <span className={classes.parameter}>PRODUCT_ID</span>
                 <span>) </span>
                 <span className={classes.comment}>
-                  {'\u002F\u002F'} No user details included in header
+                  {'\u002F\u002F No user details included in header'}
                 </span>
               </Typography>
               <Typography variant='body2' component='p' className={classes.code}>

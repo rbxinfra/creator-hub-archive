@@ -89,6 +89,7 @@ function HardCodedPricesTable({
         className='padding-y-small'
       />
 
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- the Studio launcher dialog is an element, never text */}
       {studioDialog}
     </section>
   );

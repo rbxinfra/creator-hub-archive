@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useIsPassesBulkActionPending } from '../hooks/useIsPassesBulkActionPending';
 import GamePassesViewChips from './GamePassesViewChips';
 
@@ -6,7 +6,7 @@ type Props = {
   universeId: number;
   /** When false/undefined the archive flag is off and no chips render. */
   isArchiveEnabled?: boolean;
-  children: ReactNode;
+  children: ReactElement;
 };
 
 /**

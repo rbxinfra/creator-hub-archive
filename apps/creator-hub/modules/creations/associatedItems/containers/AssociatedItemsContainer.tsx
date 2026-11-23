@@ -32,14 +32,16 @@ const AssociatedItemsContainer = () => {
   const universeId = Number(router.query.id);
   const redirectUrl =
     typeof router.query.activeTab === 'string' &&
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- route value; unknown tabs have no redirect
     associatedItemsRedirectUrls[router.query.activeTab as AssociatedItem]?.(universeId);
 
   // Note: this is currently not reachable due to the top-level UrlRedirectProvider, but keeping this here as a fallback.
   if (router.query.activeTab && redirectUrl) {
-    router.push(redirectUrl);
+    void router.push(redirectUrl);
     return null;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- route value; unknown tabs keep passing through to AssociatedItems as before
   const activeItemType = router.query.activeTab as Exclude<Item, RedirectedAssociatedItem>;
   if (!activeItemType) {
     return (

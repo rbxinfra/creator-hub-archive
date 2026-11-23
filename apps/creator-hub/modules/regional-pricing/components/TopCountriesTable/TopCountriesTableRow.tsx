@@ -13,7 +13,7 @@ function TopCountriesTableRow({ country, displayPrice }: Props) {
       <TableCell className='text-body-medium padding-y-medium padding-x-large'>
         <span className='flex items-center gap-xsmall justify-end'>
           <Icon name='icon-filled-robux' size='Small' />
-          {displayPrice}
+          <span>{displayPrice}</span>
         </span>
       </TableCell>
     </TableRow>

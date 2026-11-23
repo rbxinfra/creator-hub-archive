@@ -103,7 +103,7 @@ function PriceExperimentOptionsMenu({
           isDisabled={disabled}
           className={clsx(DEFAULT_ACTION_PROPS.className, '!padding-x-large', className)}>
           <span className='flex items-center gap-small'>
-            {stopTestLabel}
+            <span>{stopTestLabel}</span>
             <Icon name='icon-filled-chevron-small-down' size='Medium' />
           </span>
         </Button>

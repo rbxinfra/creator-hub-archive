@@ -16,7 +16,7 @@ function AllCountriesTableRow({ country, displayPrices }: Props) {
         <TableCell key={`${country}-${displayPrice}-${index}`} className='text-body-large'>
           <span className='flex items-center gap-xsmall justify-end'>
             <Icon name='icon-filled-robux' size='Small' />
-            {displayPrice}
+            <span>{displayPrice}</span>
           </span>
         </TableCell>
       ))}

@@ -198,14 +198,15 @@ function ShortenedExperienceNameModal({
                         translate(errors.name.message)
                       ) : (
                         <>
-                          {editMode &&
-                            `${translate('Label.CharacterCountLimit', {
+                          {editMode && (
+                            <span>{`${translate('Label.CharacterCountLimit', {
                               count: field.value.length.toString(),
                               limit:
                                 ShortenedExperienceNameModalRegisterOptions.name.maxLength.toString(),
                             })}. ${translate('Message.UniqueNames')}\n${translate(
                               'Message.AllowedSENCharacters',
-                            )}`}
+                            )}`}</span>
+                          )}
                         </>
                       )}
                     </Typography>

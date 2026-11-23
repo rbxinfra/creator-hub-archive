@@ -82,7 +82,7 @@ export default function DebouncedTextInput({
 
   const handleOnBlur = useCallback(
     (event: React.FocusEvent<HTMLInputElement>) => {
-      updateValue((event.target as HTMLInputElement).value, true);
+      updateValue(event.target.value, true);
       onBlur?.(event);
     },
     [updateValue, onBlur],
@@ -92,7 +92,6 @@ export default function DebouncedTextInput({
     <TextInput
       {...props}
       ref={ref}
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intended coalescing of innerValue and value
       value={innerValue || value}
       onChange={handleOnChange}
       onKeyDown={handleKeyDown}

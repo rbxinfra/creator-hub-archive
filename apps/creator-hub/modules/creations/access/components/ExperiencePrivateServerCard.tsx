@@ -25,7 +25,7 @@ function ExperiencePrivateServerCard({
       <Grid item XSmall={12} classes={{ root: activeServer }}>
         <Typography variant='largeLabel1'>
           {translate('Title.ActivePrivateServer', {
-            activeServerNumber: `${maxValueOrNullFormat(activePrivateServerCount)}`,
+            activeServerNumber: maxValueOrNullFormat(activePrivateServerCount),
           })}
         </Typography>
         <br />
@@ -36,7 +36,7 @@ function ExperiencePrivateServerCard({
       <Grid item XSmall={12} classes={{ root: activeSubscription }}>
         <Typography variant='largeLabel1'>
           {translate('Title.ActivePrivateServerSubscription', {
-            activeSubscription: `${maxValueOrNullFormat(activePrivateServerSubscriptionCount)}`,
+            activeSubscription: maxValueOrNullFormat(activePrivateServerSubscriptionCount),
           })}
         </Typography>
         <br />

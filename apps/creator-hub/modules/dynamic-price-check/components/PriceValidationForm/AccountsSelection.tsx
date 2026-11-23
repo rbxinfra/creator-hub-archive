@@ -1,4 +1,4 @@
-import { Fragment, memo, useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
@@ -31,7 +31,7 @@ function AccountsSelection({ disabled }: AccountsSelectionProps) {
   const isUsersFieldInitialized = selectedUsers !== undefined;
   useEffect(() => {
     if (isUsersFieldInitialized) {
-      trigger();
+      void trigger();
     }
   }, [trigger, isUsersFieldInitialized]);
 
@@ -78,6 +78,7 @@ function AccountsSelection({ disabled }: AccountsSelectionProps) {
             avatar={
               <Avatar alt='avatar'>
                 <Thumbnail2d
+                  // oxlint-disable-next-line typescript/no-non-null-assertion -- selected users come from user lookups (search or getUsersByIds), which always include an id
                   targetId={user.id!}
                   type={ThumbnailTypes.avatarHeadshot}
                   alt='thumbnail'
@@ -87,6 +88,7 @@ function AccountsSelection({ disabled }: AccountsSelectionProps) {
             }
             size='medium'
             color='secondary'
+            // oxlint-disable-next-line typescript/no-non-null-assertion -- selected users come from user lookups (search or getUsersByIds), which always include an id
             onDelete={() => handleRemoveUser(user.id!)}
             disabled={disabled}
           />

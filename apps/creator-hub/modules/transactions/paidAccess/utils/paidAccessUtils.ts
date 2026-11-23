@@ -13,11 +13,13 @@ const fetchUsernameFromUserId = async (userId: number): Promise<string> => {
 };
 
 const getUsernameFromUserId = (userId: number): Promise<string> => {
-  if (!getUsernameFromUserIdMemo.has(userId)) {
-    getUsernameFromUserIdMemo.set(userId, fetchUsernameFromUserId(userId));
+  let username = getUsernameFromUserIdMemo.get(userId);
+  if (username === undefined) {
+    username = fetchUsernameFromUserId(userId);
+    getUsernameFromUserIdMemo.set(userId, username);
   }
 
-  return getUsernameFromUserIdMemo.get(userId)!;
+  return username;
 };
 
 export default getUsernameFromUserId;

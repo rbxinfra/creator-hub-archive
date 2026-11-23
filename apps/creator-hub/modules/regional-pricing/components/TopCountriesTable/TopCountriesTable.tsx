@@ -55,7 +55,7 @@ function TopCountriesTable({
             </TableCell>
             <TableCell className='padding-y-medium padding-x-large'>
               <span className='text-caption-large flex items-center gap-xsmall justify-end'>
-                {translate('Heading.TopCountriesTableRegionalPrice')}
+                <span>{translate('Heading.TopCountriesTableRegionalPrice')}</span>
                 <Tooltip
                   title={translate('Tooltip.TopCountriesTableRegionalPrice')}
                   placement='right'

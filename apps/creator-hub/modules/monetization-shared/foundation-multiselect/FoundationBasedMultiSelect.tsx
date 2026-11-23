@@ -67,7 +67,7 @@ export type TMultiSelectProps = Omit<
   /** Customize the trigger text. Receives the current selected values array. */
   formatValue?: (selectedValues: string[]) => string;
   /** Optional leading element rendered before the trigger text. */
-  leading?: React.ReactNode;
+  leading?: React.ReactElement;
   placeholderClassName?: string;
   trailingClassName?: string;
   /** See {@link TMultiSelectMenuAlign}. Default `start`. */
@@ -390,6 +390,7 @@ export function MultiSelect({
               onClick={handleTriggerClick}
               className={clsx(
                 'relative clip group/interactable outline-none',
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- foundation-web-input is defined in @rbx/foundation-ui's stylesheet, which this lint rule doesn't read
                 'foundation-web-input flex items-center justify-between width-full cursor-pointer',
                 BACKGROUND_CLASS_BY_INPUT_VARIANT[variant],
                 STROKE_CLASS_BY_INPUT_VARIANT[variant],
@@ -398,10 +399,12 @@ export function MultiSelect({
                 HEIGHT_CLASS_BY_SIZE[size],
                 PADDING_X_CLASS_BY_SIZE[size],
                 TEXT_CLASS_BY_SIZE[size],
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- stroke-contrast-alpha is defined in @rbx/foundation-ui's stylesheet, which this lint rule doesn't read
                 hasError ? 'stroke-system-alert' : 'stroke-contrast-alpha',
                 hasSelection ? 'content-default' : 'content-muted',
               )}>
               <StateLayer />
+              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- leading is typed ReactElement; the rule can't resolve props through the TMultiSelectProps intersection */}
               {leading}
               <div
                 className={clsx(

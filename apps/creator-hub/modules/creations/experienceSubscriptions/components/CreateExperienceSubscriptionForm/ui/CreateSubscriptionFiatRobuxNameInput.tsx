@@ -7,6 +7,8 @@ import type { CreateSubscriptionFormType } from '../../../constants/CreateSubscr
 import { CreateSubscriptionRegisterOptions } from '../../../constants/CreateSubscriptionRegisterConstants';
 import useSubscriptionFormStyles from '../../ExperienceSubscription.styles';
 
+const NO_USED_SUBSCRIPTION_NAMES: string[] = [];
+
 type TCreateSubscriptionFiatRobuxNameFieldProps = {
   control: Control<CreateSubscriptionFormType>;
   errors: FieldErrors<CreateSubscriptionFormType>;
@@ -17,7 +19,7 @@ type TCreateSubscriptionFiatRobuxNameFieldProps = {
 function CreateSubscriptionFiatRobuxNameInput({
   control,
   errors,
-  usedSubscriptionNames = [],
+  usedSubscriptionNames = NO_USED_SUBSCRIPTION_NAMES,
   disabled = false,
 }: TCreateSubscriptionFiatRobuxNameFieldProps) {
   const { translate } = useTranslation();

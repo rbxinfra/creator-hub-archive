@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import type { Control, FieldErrors } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import type { Money } from '@rbx/client-developer-subscriptions-api/v1';
@@ -56,6 +55,7 @@ function CreateSubscriptionCurrencyTypeSelect({
 
   return (
     <Grid item XSmall={12}>
+      {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
       <CreateSubscriptionSubsectionTitle title='Payment options' />
       <Controller
         name='currencyType'
@@ -72,7 +72,9 @@ function CreateSubscriptionCurrencyTypeSelect({
                 <Grid item XSmall={12}>
                   <Radio
                     value='robux'
+                    // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration
                     label='Subscribers pay Robux'
+                    // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration
                     hint='Charge users recurring Robux fee to access your subscription'
                   />
                 </Grid>
@@ -94,7 +96,9 @@ function CreateSubscriptionCurrencyTypeSelect({
                 <Grid item XSmall={12}>
                   <Radio
                     value='fiat'
+                    // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration
                     label='Subscribers pay local currency'
+                    // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration
                     hint='Charge users recurring credit card payment to access your subscription'
                   />
                 </Grid>
@@ -118,6 +122,7 @@ function CreateSubscriptionCurrencyTypeSelect({
                 </Grid>
                 {field.value === 'fiat' && !canAccessExperienceSubscription && (
                   <Grid item XSmall={12} style={{ marginTop: 8, marginLeft: 36 }}>
+                    {/* oxlint-disable-next-line typescript/no-deprecated -- existing banner; deferred to the systematic Foundation Alert migration */}
                     <FeedbackBanner
                       title=''
                       severity='Warning'

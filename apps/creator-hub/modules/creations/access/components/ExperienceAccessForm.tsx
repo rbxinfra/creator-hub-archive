@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import type { ControllerRenderProps, SubmitHandler } from 'react-hook-form';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
@@ -25,10 +25,6 @@ import {
   Tooltip,
   Typography,
 } from '@rbx/ui';
-/* eslint-disable @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises -- pre-existing: promise-returning handlers passed to void-expecting props */
-/* eslint-disable @typescript-eslint/no-unsafe-enum-comparison -- pre-existing: enum-to-primitive comparisons */
-/* eslint-disable @typescript-eslint/no-unsafe-type-assertion -- pre-existing: narrow type assertions */
-/* eslint-disable @typescript-eslint/no-unnecessary-type-conversion -- pre-existing */
 import { useAuthentication } from '@modules/authentication/providers';
 import developClient, {
   ActivateExperienceErrorCodes,
@@ -102,7 +98,7 @@ type Props = {
   isAudiencePublic?: boolean;
   showTvDeviceOption?: boolean;
   canManage?: boolean;
-  recommendationsSection?: ReactNode;
+  recommendationsSection?: ReactElement;
 };
 
 function ExperienceAccessForm({
@@ -270,7 +266,7 @@ function ExperienceAccessForm({
 
       return undefined;
     };
-    fetchGroupOwner().then((groupOwner: number | undefined) => {
+    void fetchGroupOwner().then((groupOwner: number | undefined) => {
       if (groupOwner && user) {
         setIsCurrentUserGroupOwner(groupOwner === user.id);
       }
@@ -292,14 +288,9 @@ function ExperienceAccessForm({
   const convertDevicesFormToArray = useCallback((devicesForm: DevicesTypeForm) => {
     return (
       Object.entries(devicesForm)
-        // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-        // responsible for triaging issue.
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- this is standard map/filtering
-        .filter(([deviceName, isSelected]) => isSelected)
-        // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-        // responsible for triaging issue.
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- this is standard map/filtering
-        .map(([deviceName, isSelected]) => deviceName as DevicesV2Type)
+        .filter(([, isSelected]) => isSelected)
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the form's keys are the playable-device enum values
+        .map(([deviceName]) => deviceName as DevicesV2Type)
     );
   }, []);
 
@@ -465,7 +456,7 @@ function ExperienceAccessForm({
             placesUpdateJoinRestrictionsRequest: {
               isSpecificJoinToNonRootPlacesAllowed:
                 data.placeJoinRestrictionType === PlaceJoinRestrictionType.Open,
-              placeJoinRestrictionType: Number(data.placeJoinRestrictionType),
+              placeJoinRestrictionType: data.placeJoinRestrictionType,
             },
           });
 
@@ -497,7 +488,7 @@ function ExperienceAccessForm({
 
           toast({ title: translate('Message.ExperienceSaveSuccess') });
           reset(updateValues);
-          refreshGameDetails();
+          void refreshGameDetails();
         }
       } catch (errRes) {
         let errorMsgKey = 'Error.UnknownError';
@@ -505,6 +496,7 @@ function ExperienceAccessForm({
         const err = await tryParseResponseError(errRes);
         if (err) {
           const cooldownErr = err.allErrors?.find(
+            // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- API error codes are plain numbers
             (e) => e.code === UniverseSettingsErrorCode.PriceChangeTooSoon,
           );
           if (cooldownErr) {
@@ -563,7 +555,7 @@ function ExperienceAccessForm({
     } else if (isPaidAccessTurnOff) {
       handleAccessChangeDialogOpen('PaidAccessTurnOff');
     } else {
-      handleSubmit(handleFormSubmit)();
+      void handleSubmit(handleFormSubmit)();
     }
   }, [
     handleSubmit,
@@ -584,6 +576,7 @@ function ExperienceAccessForm({
       const isAllowed = response.isSpecificJoinToNonRootPlacesAllowed ?? false;
 
       let joinRestrictionType;
+      // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- the API's join-restriction enum has the same values as the local one
       if (!responseType || responseType === PlaceJoinRestrictionType.Default) {
         joinRestrictionType = isAllowed
           ? PlaceJoinRestrictionType.Open
@@ -594,9 +587,10 @@ function ExperienceAccessForm({
 
       setValue('hasPlaceOverrides', response.hasPlaceOverrides ?? false);
       setValue('isSpecificJoinToNonRootPlacesAllowed', isAllowed);
+      // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- joinRestrictionType may hold the API's join-restriction enum, which has the same values as the local one
       setValue('placeJoinRestrictionType', joinRestrictionType);
 
-      refreshGameDetails();
+      void refreshGameDetails();
     } catch {
       setValue('hasPlaceOverrides', false);
     }
@@ -856,7 +850,7 @@ function ExperienceAccessForm({
                     classes={{ tooltip: tooltipLabel }}
                     title={
                       <>
-                        {translate('Message.PrivateServerInfo')}&nbsp;
+                        <span>{translate('Message.PrivateServerInfo')}</span>{' '}
                         <Link
                           href={PRIVATE_SERVER_LEARN_MORE_URL}
                           aria-label={`${translate('Message.PrivateServerInfo')}${translate(

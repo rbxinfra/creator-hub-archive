@@ -130,7 +130,7 @@ function RevshareCalculationDemo({
               {isDefaultTabState ? (
                 <span>--</span>
               ) : (
-                usNumberFormatter(selectedRevShareTabContent?.priceTier?.units)
+                <span>{usNumberFormatter(selectedRevShareTabContent?.priceTier?.units)}</span>
               )}
             </Typography>
           </Grid>
@@ -245,7 +245,7 @@ function RevshareCalculationDemo({
     <Card variant='filled'>
       <CardContent classes={{ root: revshareCardContent }}>
         <div className={revshareCardHeading}>
-          {translate('Heading.YourEarnings')}
+          <span>{translate('Heading.YourEarnings')}</span>
           <Tooltip arrow title={learnMoreAboutEarning} placement='right'>
             <InfoOutlinedIcon fontSize='inherit' className={toolTipInfoIcon} />
           </Tooltip>

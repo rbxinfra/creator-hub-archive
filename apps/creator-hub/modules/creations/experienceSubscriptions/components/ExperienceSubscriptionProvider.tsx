@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import type { Money, RevShareStatModel } from '@rbx/client-developer-subscriptions-api/v1';
 import type { GetExperienceSubscriptionResponse } from '@modules/clients/experienceSubscriptions';
 import experienceSubscriptionsClient from '@modules/clients/experienceSubscriptions';
@@ -23,6 +23,7 @@ function ExperienceSubscriptionProvider({ children }: React.PropsWithChildren) {
 
   const experienceSubscriptionId = useMemo(() => {
     const { subscriptionId } = router.query;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the route has a single subscriptionId
     const subId = subscriptionId as string;
     // removes the EXP- prefix
     return subId !== undefined && subId.length >= 4 ? subId.slice(4) : '';
@@ -30,6 +31,7 @@ function ExperienceSubscriptionProvider({ children }: React.PropsWithChildren) {
 
   const universeId = useMemo(() => {
     const { id } = router.query;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the route has a single id
     return parseInt(id as string, 10);
   }, [router.query]);
 
@@ -92,11 +94,12 @@ function ExperienceSubscriptionProvider({ children }: React.PropsWithChildren) {
 
   const refreshExperienceSubscriptionDetails = useCallback(() => {
     setIsRefreshRequired(true); // only set the thumbnail refresh cycle on a reload, not initial load
-    getExperienceSubscriptionDetails();
+    void getExperienceSubscriptionDetails();
   }, [getExperienceSubscriptionDetails]);
 
   useEffect(() => {
-    getExperienceSubscriptionDetails();
+    // oxlint-disable-next-line react/set-state-in-effect -- fetches when the subscription changes and sets the loading flag as the request starts; moving this provider to react-query would remove the effect
+    void getExperienceSubscriptionDetails();
   }, [getExperienceSubscriptionDetails]);
 
   return (

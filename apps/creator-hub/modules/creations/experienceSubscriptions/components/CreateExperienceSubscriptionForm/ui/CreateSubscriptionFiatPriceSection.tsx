@@ -35,6 +35,7 @@ function CreateSubscriptionFiatPriceSection({
         <Grid container direction='column' spacing={1}>
           <Grid item>
             <Typography variant='body2' style={{ fontWeight: 700 }}>
+              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
               <span>US price </span>
               <span className={classes.colorContentDefault}>*</span>
             </Typography>

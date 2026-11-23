@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import useThumbnailImage from '@modules/miscellaneous/components/ThumbnailImage/useThumbnailImage';
 import type { PaidAccessProduct } from '../../constants/PaidAccessProductType';
@@ -15,7 +14,7 @@ const ExperienceThumbnail = ({ targetProduct }: ExperienceThumbnailProps) => {
     targetType: ThumbnailTypes.assetThumbnail,
   });
 
-  return <>{thumbnailImage}</>;
+  return thumbnailImage;
 };
 
 export default ExperienceThumbnail;

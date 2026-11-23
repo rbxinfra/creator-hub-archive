@@ -68,9 +68,13 @@ const PaymentSetupModal = ({
 
   const onButtonSubmit: SubmitHandler<PaymentSetupFormData> = useCallback(
     async (data) => {
+      if (!user) {
+        handleError();
+        return;
+      }
       try {
         await createPayoutAccount({
-          userId: user!.id,
+          userId: user.id,
           fullName: data.name,
         });
         modalSubmitted();
@@ -87,7 +91,7 @@ const PaymentSetupModal = ({
   };
 
   const submitInfo = useCallback(() => {
-    handleSubmit(onButtonSubmit)();
+    void handleSubmit(onButtonSubmit)();
   }, [handleSubmit, onButtonSubmit]);
 
   return (

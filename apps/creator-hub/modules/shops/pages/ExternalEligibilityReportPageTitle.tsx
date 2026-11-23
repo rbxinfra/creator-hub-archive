@@ -31,7 +31,7 @@ function ExternalEligibilityReportPageTitle() {
       }
       subtitle={
         <span className='text-body-medium content-default'>
-          {translate('Description.ExternalEligibility')}{' '}
+          <span>{`${translate('Description.ExternalEligibility')} `}</span>
           <Link
             href={docs.getExternalEligibilityReferenceUrl()}
             target='_blank'
@@ -54,6 +54,7 @@ function ExternalEligibilityReportPageTitle() {
               {translate('Action.OpenStudio')}
             </Button>
           )}
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- dialog from useStudio is an element, never text */}
           {isCompatible && dialog}
         </div>
       }

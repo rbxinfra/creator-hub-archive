@@ -5,7 +5,7 @@ import { Tooltip } from '@modules/monetization-shared/tooltip';
 
 type BadgeProps =
   | { badgeProps?: TBadgeProps; badge?: never }
-  | { badgeProps?: never; badge: React.ReactNode };
+  | { badgeProps?: never; badge: React.ReactElement };
 
 type InteractionProps = { href?: string; tooltip?: never } | { href?: never; tooltip?: string };
 
@@ -65,12 +65,14 @@ function ManagedPricingCard({
       <div className='flex items-center gap-small'>
         {icon && <Icon size='Large' {...icon} />}
         <span className='text-heading-medium content-emphasis'>{content}</span>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- badge is typed ReactElement; the rule can't resolve props through the Props intersection */}
         {badgeProps ? <Badge {...badgeProps} /> : badge}
       </div>
       {typeof hint === 'string' && hint ? (
         // Need to override the padding in case of various styling overrides (buttons/links). Really should revisit that behavior...
         <span className='text-body-small content-default !padding-y-xsmall'>{hint}</span>
       ) : null}
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- hint is an object (an element) here, never text */}
       {typeof hint === 'object' && hint ? hint : null}
     </>
   );

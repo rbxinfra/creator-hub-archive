@@ -94,7 +94,7 @@ function ExperimentProductsTableRow({ product, universeId, showOptimization }: P
       <TableCell>
         <span className='flex items-center justify-start gap-xsmall'>
           <Icon name='icon-filled-robux' size='Small' aria-label='Robux' />
-          {product.originalPriceInRobux}
+          <span>{product.originalPriceInRobux}</span>
         </span>
       </TableCell>
 

@@ -10,7 +10,7 @@ type TitleProps<Namespace extends TTranslationNamespace> =
       title?: never;
     }
   | {
-      title: React.ReactNode;
+      title: React.ReactElement;
       titleNamespace?: never;
       titleKey?: never;
     };
@@ -23,7 +23,7 @@ type SubtitleProps<Namespace extends TTranslationNamespace> =
       subtitle?: never;
     }
   | {
-      subtitle?: React.ReactNode;
+      subtitle?: React.ReactElement;
       subtitleNamespace?: never;
       subtitleKey?: never;
       subtitleLink?: never;
@@ -31,7 +31,7 @@ type SubtitleProps<Namespace extends TTranslationNamespace> =
 
 // TODO(jeminpark): add support for multiple actions (primary, secondary, options)
 type ActionsProps =
-  | { actions?: React.ReactNode; actionProps?: never }
+  | { actions?: React.ReactElement | null; actionProps?: never }
   | { actionProps?: TButtonProps; actions?: never };
 
 type OverrideProps = { className?: string };
@@ -109,7 +109,7 @@ function PageTitle<
 }: PageTitleProps<TitleNamespace, SubtitleNamespace>): React.ReactNode {
   const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
 
-  const titleNode =
+  const titleNode: React.ReactElement | undefined =
     titleKey !== undefined && titleNamespace !== undefined ? (
       <h1 className='text-heading-large margin-none'>
         {translateWithNamespace<TitleNamespace>(titleNamespace, titleKey)}
@@ -118,7 +118,7 @@ function PageTitle<
       title
     );
 
-  const subtitleNode =
+  const subtitleNode: React.ReactElement | undefined =
     subtitleKey !== undefined && subtitleNamespace !== undefined ? (
       // Note(jeminpark): Temporarily adding padding and increasing size from text-body-medium
       // until rest of layout is migrated to standard
@@ -145,7 +145,7 @@ function PageTitle<
       subtitle
     );
 
-  const actionsNode =
+  const actionsNode: React.ReactElement | null | undefined =
     actionProps !== undefined ? (
       <Button
         {...DEFAULT_ACTION_PROPS}
