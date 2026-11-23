@@ -14,9 +14,6 @@ const POSITION_KEY = 'rbx-dev-toolbar:position';
 // Movement before a press becomes a drag, so clicks on dock buttons still work.
 const DRAG_THRESHOLD = 4;
 const EDGE = 8;
-// Dropping this close to the default spot clears the stored position.
-const HOME_TOLERANCE = 32;
-const HOME_BOTTOM = 24;
 const NUDGE = 16;
 const NUDGE_LARGE = 64;
 
@@ -31,13 +28,6 @@ function clamp(position: DockPosition, size: Size): DockPosition {
       Math.max(EDGE, window.innerHeight - size.height - EDGE),
     ),
   };
-}
-
-function isHome(position: DockPosition, size: Size) {
-  return (
-    Math.abs(position.x - (window.innerWidth - size.width) / 2) <= HOME_TOLERANCE &&
-    Math.abs(position.y - (window.innerHeight - size.height - HOME_BOTTOM)) <= HOME_TOLERANCE
-  );
 }
 
 const nudges: Readonly<Record<string, readonly [number, number]>> = {
@@ -153,7 +143,7 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
         suppressClick.current = true;
         const current = latest.current;
         setDragged(null);
-        place(current && isHome(current, rect) ? null : current);
+        place(current);
       };
       stopDrag.current?.();
       stopDrag.current = stop;
@@ -199,7 +189,8 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
       const rect = element.getBoundingClientRect();
       const origin = latest.current ?? { x: rect.left, y: rect.top };
       const step = event.shiftKey ? NUDGE_LARGE : NUDGE;
-      place(clamp({ x: origin.x + direction[0] * step, y: origin.y + direction[1] * step }, rect));
+      const [dx, dy] = direction;
+      place(clamp({ x: origin.x + dx * step, y: origin.y + dy * step }, rect));
     },
     [dockRef, onMove, place, reset],
   );

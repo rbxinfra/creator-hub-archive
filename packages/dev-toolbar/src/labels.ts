@@ -2,9 +2,8 @@ export const labels = {
   toolbar: 'Developer toolbar',
   summary: 'Page details',
   demo: 'DEMO',
-  demoNotice: 'Demo data · code ownership is from this checkout',
   performance: 'PAGE PERFORMANCE · P75 · LAST 7D',
-  visits: 'visits · 7d',
+  visits: 'views · 7d',
   version: 'VERSION',
   versionUnknown: 'Unknown',
   bundle: 'BUNDLE',
@@ -33,7 +32,7 @@ export const labels = {
   grafana: 'Open in Grafana',
   tests: 'Tests',
   reportBug: 'Report a bug',
-  sourcePending: 'Destination pending · see the data-source checklist',
+  sourcePending: 'Destinations not set up yet',
   home: 'Home',
   lcp: 'LCP',
   ttfb: 'TTFB',
@@ -42,4 +41,11 @@ export const labels = {
   ttfbTarget: 'target < 800ms',
   noTarget: 'no target yet',
   noSamples: 'no samples',
+  // The performance caption, by `usePageTelemetry` status.
+  telemetryStatus: {
+    notDeployed: 'No telemetry in {environment}',
+    loading: 'Loading {environment} telemetry…',
+    loaded: '{environment} telemetry · last 7 days',
+    unavailable: '{environment} telemetry unavailable · connect to VPN?',
+  },
 };

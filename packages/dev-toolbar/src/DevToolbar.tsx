@@ -21,6 +21,7 @@ import {
   StatusIndicator,
 } from '@rbx/foundation-ui';
 import { useLocalStorage } from '@rbx/react-utilities';
+import { DemoBadge } from './DemoBadge';
 import { demoData } from './demoData';
 import FlagsPanel from './FlagsPanel';
 import {
@@ -34,15 +35,20 @@ import {
   toolbarStyle,
 } from './inlineStyles';
 import { labels } from './labels';
-import { priorityBadgeVariants, statusIndicatorColors, worstMetric } from './status';
+import { formatLabel, priorityBadgeVariants, statusIndicatorColors, statusRank } from './status';
 import { SummaryPanel } from './SummaryPanel';
-import type { DevToolbarProps, ToolbarFlag, ToolbarForm } from './types';
+import type { DevToolbarProps, ToolbarFlag, ToolbarForm, ToolbarMetric } from './types';
 import { useDockDrag } from './useDockDrag';
 import { VerticalDivider } from './VerticalDivider';
-import { vitalMetrics } from './vitals';
+import { usePageTelemetry, vitalMetrics } from './vitals';
 
 const MINIMIZED_KEY = 'rbx-dev-toolbar:minimized';
 const NO_FLAGS: readonly ToolbarFlag[] = [];
+// Dock view counts read like 48.2K.
+const compactNumberFormatter = new Intl.NumberFormat(undefined, {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
 // Keeps the panel pointer clear of the panel's rounded corners.
 const POINTER_INSET = 24;
 
@@ -111,16 +117,13 @@ function trackPointer(
   return () => observer.disconnect();
 }
 
-// Route templates stand in for page titles: `/creations/experiences/[id]/overview` → "Overview".
-function pageName(route: string, home: string) {
-  const segment = route
-    .split('/')
-    .findLast((part) => part && !part.startsWith('['))
-    ?.replaceAll('-', ' ');
-  return segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : home;
-}
-
-const DevToolbar: FC<DevToolbarProps> = ({ route, version, codeowners, flags = NO_FLAGS }) => {
+const DevToolbar: FC<DevToolbarProps> = ({
+  route,
+  version,
+  codeowners,
+  vitals,
+  flags = NO_FLAGS,
+}) => {
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<'summary' | 'flags'>('summary');
   // Starts compact, as just the Roblox mark, until the user expands it; the choice is saved.
@@ -141,9 +144,26 @@ const DevToolbar: FC<DevToolbarProps> = ({ route, version, codeowners, flags = N
     stopTracking.current = popover ? trackPointer(dockRef.current, popover, pointerRef) : undefined;
   }, []);
   const movedWithinPopover = useRef(false);
-  const name = pageName(route, labels.home);
-  const metrics = vitalMetrics(demoData.vitals);
-  const headline = worstMetric(metrics);
+  const { status: telemetryStatus, values: telemetry } = usePageTelemetry(vitals.baseUrl, route);
+  // Route templates stand in for page titles: `/creations/experiences/[id]/overview` → "Overview".
+  const segment = route
+    .split('/')
+    .findLast((part) => part && !part.startsWith('['))
+    ?.replaceAll('-', ' ');
+  const name = segment ? segment.charAt(0).toUpperCase() + segment.slice(1) : labels.home;
+  // Until the page's values load, or when they can't, each card shows a placeholder.
+  const metrics = vitalMetrics(telemetry);
+  const metricsSource = formatLabel(labels.telemetryStatus[telemetryStatus], {
+    environment: vitals.environment,
+  });
+  const pageViews = telemetry?.pageViews;
+  const visits = pageViews === undefined ? '—' : compactNumberFormatter.format(pageViews);
+  // The dock headlines the metric furthest from its target; ties keep card order.
+  const headline = metrics.reduce<ToolbarMetric | undefined>(
+    (worst, metric) =>
+      !worst || statusRank[metric.status] > statusRank[worst.status] ? metric : worst,
+    undefined,
+  );
   const priorityVariant = priorityBadgeVariants[demoData.priority] ?? 'Neutral';
 
   // Switching panels unmounts the control that had focus; land on the new heading instead.
@@ -239,7 +259,7 @@ const DevToolbar: FC<DevToolbarProps> = ({ route, version, codeowners, flags = N
                         </span>
                         <DockDivider />
                         <span className='flex items-center gap-xsmall padding-x-small'>
-                          <span className='text-label-small'>{demoData.visits}</span>
+                          <span className='text-label-small'>{visits}</span>
                           <span className='text-caption-small content-muted'>{labels.visits}</span>
                         </span>
                       </span>
@@ -265,8 +285,9 @@ const DevToolbar: FC<DevToolbarProps> = ({ route, version, codeowners, flags = N
                     )}
                     <DockDivider />
                     <span className='flex items-center gap-xsmall padding-left-xsmall'>
+                      {/* The dock's priority has no source yet. */}
                       <span className='flex max-medium:hidden'>
-                        <Badge label={labels.demo} variant='Warning' size='XSmall' shape='Box' />
+                        <DemoBadge />
                       </span>
                       {drag.position && (
                         <IconButton
@@ -305,7 +326,10 @@ const DevToolbar: FC<DevToolbarProps> = ({ route, version, codeowners, flags = N
                       onClick={openSummary}
                     />
                   ) : (
-                    <Badge label={demoData.priority} variant={priorityVariant} shape='Box' />
+                    <>
+                      <Badge label={demoData.priority} variant={priorityVariant} shape='Box' />
+                      <DemoBadge />
+                    </>
                   )}
                   <h2 ref={headingRef} tabIndex={-1} className='text-title-large'>
                     {panel === 'flags' ? labels.flags : name}
@@ -323,20 +347,23 @@ const DevToolbar: FC<DevToolbarProps> = ({ route, version, codeowners, flags = N
                   />
                 </PopoverClose>
               </div>
-              <div className='flex items-center gap-small text-caption-medium content-default'>
-                <Icon
-                  name='icon-regular-circle-i'
-                  size='Small'
-                  className='content-system-warning'
-                />
-                <span>{panel === 'flags' ? labels.flagsHint : labels.demoNotice}</span>
-              </div>
+              {panel === 'flags' && (
+                <div className='flex items-center gap-small text-caption-medium content-default'>
+                  <Icon
+                    name='icon-regular-circle-i'
+                    size='Small'
+                    className='content-system-warning'
+                  />
+                  <span>{labels.flagsHint}</span>
+                </div>
+              )}
               {panel === 'summary' ? (
                 <SummaryPanel
                   route={route}
                   version={version}
                   codeowners={codeowners}
                   metrics={metrics}
+                  metricsSource={metricsSource}
                   flags={flags}
                   onOpenFlags={openFlags}
                 />

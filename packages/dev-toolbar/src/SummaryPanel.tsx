@@ -1,6 +1,7 @@
 import React, { useId, type FC, type ReactNode } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Button, Divider, Icon, StatusIndicator } from '@rbx/foundation-ui';
+import { DemoBadge } from './DemoBadge';
 import { demoData } from './demoData';
 import { FlagToggle } from './FlagToggle';
 import { monoStyle, threeColumns } from './inlineStyles';
@@ -14,18 +15,20 @@ const PREVIEW_FLAGS = 2;
 
 const segmentClasses = ['bg-system-success', 'bg-system-warning', 'bg-system-alert'] as const;
 
-// A Next.js pages-router file's route template: `creations/[id]/index.tsx` → `/creations/[id]`.
-const pageRoute = (file: string) =>
-  `/${file.replace(/\.(tsx?|jsx?)$/, '').replace(/(^|\/)index$/, '')}`.replace(/\/$/, '') || '/';
-
 function pageOwnership(route: string, codeowners: DevToolbarProps['codeowners']) {
   if (!codeowners) {
     return undefined;
   }
   const { ownership, pagesDir } = codeowners;
   const prefix = `${pagesDir}/`;
+  // A Next.js pages-router file's route template: `creations/[id]/index.tsx` → `/creations/[id]`.
   const sourcePath = Object.keys(ownership.files).find(
-    (file) => file.startsWith(prefix) && pageRoute(file.slice(prefix.length)) === route,
+    (file) =>
+      file.startsWith(prefix) &&
+      (`/${file
+        .slice(prefix.length)
+        .replace(/\.(tsx?|jsx?)$/, '')
+        .replace(/(^|\/)index$/, '')}`.replace(/\/$/, '') || '/') === route,
   );
   if (sourcePath === undefined) {
     return undefined;
@@ -62,9 +65,16 @@ const MetricCard: FC<{ metric: ToolbarMetric }> = ({ metric }) => {
   );
 };
 
-const Fact: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
+const Fact: FC<{ label: string; demo?: boolean; children: ReactNode }> = ({
+  label,
+  demo,
+  children,
+}) => (
   <div className='flex flex-col gap-xxsmall grow min-width-0'>
-    <SectionLabel>{label}</SectionLabel>
+    <span className='flex items-center gap-xsmall'>
+      <SectionLabel>{label}</SectionLabel>
+      {demo && <DemoBadge />}
+    </span>
     <span className='flex items-center gap-xsmall text-body-small content-emphasis'>
       {children}
     </span>
@@ -73,6 +83,7 @@ const Fact: FC<{ label: string; children: ReactNode }> = ({ label, children }) =
 
 type SummaryPanelProps = Pick<DevToolbarProps, 'route' | 'version' | 'codeowners'> & {
   metrics: readonly ToolbarMetric[];
+  metricsSource: string;
   flags: readonly ToolbarFlag[];
   onOpenFlags: () => void;
 };
@@ -82,6 +93,7 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
   version,
   codeowners,
   metrics,
+  metricsSource,
   flags,
   onOpenFlags,
 }) => {
@@ -93,7 +105,10 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
   return (
     <div className='flex flex-col gap-large'>
       <div className='flex flex-col gap-small'>
-        <SectionLabel>{labels.performance}</SectionLabel>
+        <div className='flex flex-col'>
+          <SectionLabel>{labels.performance}</SectionLabel>
+          <span className='text-caption-small content-muted'>{metricsSource}</span>
+        </div>
         <div className='grid gap-small' style={threeColumns}>
           {metrics.map((metric) => (
             <MetricCard key={metric.name} metric={metric} />
@@ -109,9 +124,11 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
           )}
         </Fact>
         <VerticalDivider />
-        <Fact label={labels.bundle}>{demoData.bundle}</Fact>
+        <Fact label={labels.bundle} demo>
+          {demoData.bundle}
+        </Fact>
         <VerticalDivider />
-        <Fact label={labels.experiments}>
+        <Fact label={labels.experiments} demo>
           <StatusIndicator color='Success' size='Small' />
           <span>{formatLabel(labels.running, { count: demoData.experiments })}</span>
         </Fact>
