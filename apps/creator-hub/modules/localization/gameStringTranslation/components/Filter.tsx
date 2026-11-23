@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { FiberManualRecordIcon, FilterListIcon, IconButton, Typography } from '@rbx/ui';
 import type EntryFilterOptions from '../enums/EntryFilterOptions';
 import EntrySortingOptions from '../enums/EntrySortingOptions';
@@ -41,12 +41,12 @@ const Filter: FunctionComponent<React.PropsWithChildren<FilterProps>> = ({
         <FilterListIcon color='secondary' />
       </IconButton>
       {areFiltersApplied && (
-        <Fragment>
+        <>
           <FiberManualRecordIcon className={circle} color='primary' fontSize='small' />
           <Typography className={text} variant='tooltip'>
             {numberOfSortsFiltersSelected}
           </Typography>
-        </Fragment>
+        </>
       )}
     </>
   );

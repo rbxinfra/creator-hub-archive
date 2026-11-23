@@ -14,6 +14,7 @@ const useDeleteEntryStyles = makeStyles()((theme) => ({
   translationGrid: {
     width: '100%',
     borderRadius: theme.spacing(1 / 3),
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.media.secondaryBackground,
     padding: theme.spacing(2 / 3),
   },
@@ -24,6 +25,7 @@ const useDeleteEntryStyles = makeStyles()((theme) => ({
       display: 'none',
     },
     overflow: 'hidden',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.media.secondaryBackground,
   },
 

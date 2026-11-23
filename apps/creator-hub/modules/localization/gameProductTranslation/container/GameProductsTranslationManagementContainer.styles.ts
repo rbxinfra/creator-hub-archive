@@ -71,6 +71,7 @@ const useGameProductsTranslationManagementContainerStyles = makeStyles()((theme)
     position: 'sticky',
     paddingTop: theme.spacing(2),
     paddingBottom: theme.spacing(3 / 2),
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.background.default,
   },
 

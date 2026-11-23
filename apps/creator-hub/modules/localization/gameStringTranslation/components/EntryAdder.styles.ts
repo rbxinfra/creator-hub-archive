@@ -12,6 +12,7 @@ const useEntryAdderStyles = makeStyles()((theme) => ({
   },
 
   charactersRemainingText: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 
@@ -29,6 +30,7 @@ const useEntryAdderStyles = makeStyles()((theme) => ({
   },
 
   inputField: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     borderRadius: 5,
     padding: 10,
@@ -37,6 +39,7 @@ const useEntryAdderStyles = makeStyles()((theme) => ({
   },
 
   rtlInputField: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     borderRadius: 5,
     padding: 10,

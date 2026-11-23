@@ -30,14 +30,14 @@ export function filterEntryList(
       case EntryFilterOptions.UserTranslated:
         return entry.changeAgentType === ChangeAgentType.User;
       case EntryFilterOptions.RecentlyAddedEntries:
-        return !!(
+        return (
           entry.entryCreatedTime != null &&
           entry.entryCreatedTime > thresholdDay &&
           entry.entryCreatedTime <= currentDate
         );
       case EntryFilterOptions.RecentlyModifiedTranslations: {
         const latestTranslationUpdatedDate = entry.translationUpdatedTime;
-        return !!(
+        return (
           latestTranslationUpdatedDate != null &&
           latestTranslationUpdatedDate > thresholdDay &&
           latestTranslationUpdatedDate <= currentDate

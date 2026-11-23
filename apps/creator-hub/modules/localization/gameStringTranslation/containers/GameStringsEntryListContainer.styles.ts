@@ -32,6 +32,7 @@ const useGameStringsEntryListContainerStyles = makeStyles()((theme) => ({
   elementsOnTop: {
     top: 0,
     position: 'sticky',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.info.contrastText,
     zIndex: zIndexForElementsOnTop,
     paddingLeft: theme.spacing(4),
@@ -67,6 +68,7 @@ const useGameStringsEntryListContainerStyles = makeStyles()((theme) => ({
   },
 
   disabledOverlay: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.background.default,
   },
 

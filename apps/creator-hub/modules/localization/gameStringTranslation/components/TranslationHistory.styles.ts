@@ -14,6 +14,7 @@ const useTranslationHistoryStyles = makeStyles()((theme) => ({
   },
 
   text: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
     overflowWrap: 'anywhere',
   },
@@ -24,6 +25,7 @@ const useTranslationHistoryStyles = makeStyles()((theme) => ({
   },
 
   emptyText: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 
@@ -36,6 +38,7 @@ const useTranslationHistoryStyles = makeStyles()((theme) => ({
   },
 
   link: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.primary,
   },
 

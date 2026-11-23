@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress, Divider, Grid, Typography } from '@rbx/ui';
 import GameStatus from '@modules/creations/game/components/GameStatus';
@@ -40,40 +40,41 @@ const LeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
     return activeTranslationTarget?.translationKey;
   }, [router, activeTranslationTarget]);
 
-  const sourceLanguageFeatures: Array<LeftNavigationMenuItem> = useMemo(() => {
-    const menuItem = {
-      key: sourceTranslationLanguage?.defaultLocalizationTarget.translationKey.toString() ?? '',
-      title: sourceTranslationLanguage?.displayName ?? '',
-      content: sourceTranslationLanguage?.defaultLocalizationTarget,
-      subItems:
-        sourceTranslationLanguage?.childLocalizationTargets &&
-        sourceTranslationLanguage?.childLocalizationTargets.length > 0
-          ? sourceTranslationLanguage.childLocalizationTargets.map((localizationTarget) => ({
-              key: localizationTarget.translationKey.toString(),
-              title: localizationTarget.isDefaultTarget
-                ? translate('Title.Global')
-                : localizationTarget.displayName.toString(),
-              content: localizationTarget,
-            }))
-          : [],
-    };
-    return [menuItem];
-  }, [sourceTranslationLanguage, translate]);
+  const sourceLanguageFeatures: Array<LeftNavigationMenuItem<TranslationTarget | undefined>> =
+    useMemo(() => {
+      const menuItem = {
+        key: sourceTranslationLanguage?.defaultLocalizationTarget.translationKey ?? '',
+        title: sourceTranslationLanguage?.displayName ?? '',
+        content: sourceTranslationLanguage?.defaultLocalizationTarget,
+        subItems:
+          sourceTranslationLanguage?.childLocalizationTargets &&
+          sourceTranslationLanguage?.childLocalizationTargets.length > 0
+            ? sourceTranslationLanguage.childLocalizationTargets.map((localizationTarget) => ({
+                key: localizationTarget.translationKey,
+                title: localizationTarget.isDefaultTarget
+                  ? translate('Title.Global')
+                  : localizationTarget.displayName,
+                content: localizationTarget,
+              }))
+            : [],
+      };
+      return [menuItem];
+    }, [sourceTranslationLanguage, translate]);
 
-  const languageFeatures: Array<LeftNavigationMenuItem> = useMemo(() => {
+  const languageFeatures: Array<LeftNavigationMenuItem<TranslationTarget>> = useMemo(() => {
     return supportedLanguages.map((language) => {
       return {
-        key: language.defaultLocalizationTarget.translationKey.toString(),
+        key: language.defaultLocalizationTarget.translationKey,
         title: language.displayName,
         content: language.defaultLocalizationTarget,
         subItems:
           language.childLocalizationTargets.length > 0
             ? [language.defaultLocalizationTarget, ...language.childLocalizationTargets].map(
                 (localizationTarget) => ({
-                  key: localizationTarget.translationKey.toString(),
+                  key: localizationTarget.translationKey,
                   title: localizationTarget.isDefaultTarget
                     ? translate('Title.Global')
-                    : localizationTarget.displayName.toString(),
+                    : localizationTarget.displayName,
                   content: localizationTarget,
                 }),
               )
@@ -93,8 +94,11 @@ const LeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
   const gameId = gameDetails?.id;
 
   const handleLanguageMenuClick = useCallback(
-    (item: LeftNavigationMenuItem) => {
-      const newTranslationTarget = item.content as TranslationTarget;
+    (item: LeftNavigationMenuItem<TranslationTarget | undefined>) => {
+      const newTranslationTarget = item.content;
+      if (!newTranslationTarget) {
+        return;
+      }
       trackerClient.sendEvent(
         languageTabSelectedRequestEventModel(
           gameId ?? null,
@@ -131,7 +135,7 @@ const LeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
     if (typeof selectedSubitem !== 'undefined') {
       return selectedSubitem.title;
     }
-    return;
+    return undefined;
   }, [languageFeatures, activeLeftNavigationKey]);
 
   return (
@@ -154,7 +158,7 @@ const LeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
             <CircularProgress color='secondary' />
           </Grid>
         ) : (
-          <Fragment>
+          <>
             {sourceTranslationLanguage?.childLocalizationTargets &&
               sourceTranslationLanguage?.childLocalizationTargets.length > 1 && (
                 <LeftNavigationMenu
@@ -180,7 +184,7 @@ const LeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
               activeKey={activeLeftNavigationKey}
               defaultExpanded={defaultExpandedKey ? [defaultExpandedKey] : undefined}
             />
-          </Fragment>
+          </>
         )}
       </Grid>
     </>

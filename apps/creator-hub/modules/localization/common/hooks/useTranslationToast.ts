@@ -1,6 +1,5 @@
-import React, { useCallback } from 'react';
+import { useCallback } from 'react';
 import { useSnackbar } from '@rbx/ui';
-import { toastDurationTime } from '../../translation/constants';
 
 const useTranslationToast = () => {
   const { enqueue } = useSnackbar();

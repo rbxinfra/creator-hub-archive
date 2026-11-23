@@ -111,7 +111,7 @@ const ProductListItemIcon: FunctionComponent<React.PropsWithChildren<ProductList
   );
 
   useEffect(() => {
-    getIconTranslation(productId, productType);
+    void getIconTranslation(productId, productType);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- TODO: refactor to decouple call from useEffect
   }, [productId, productType]);
   useEffect(() => {
@@ -155,9 +155,8 @@ const ProductListItemIcon: FunctionComponent<React.PropsWithChildren<ProductList
         productId,
         productType,
         fieldType: ProductFieldType.Icon,
-        currentTranslation:
-          (currentLanguageOrLocaleCode && translationMap?.get(currentLanguageOrLocaleCode)) ?? null,
-      } as IconField);
+        currentTranslation: translationMap?.get(currentLanguageOrLocaleCode) ?? null,
+      } satisfies IconField);
     }
   }, [
     currentLanguageOrLocaleCode,

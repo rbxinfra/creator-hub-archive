@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
-import SelectedItemDetailContext from '../contexts/SelectedItemDetailContext';
+import selectedItemDetailContext from '../contexts/SelectedItemDetailContext';
 import type {
   DescriptionField,
   FieldUpdateEvent,
@@ -52,17 +52,20 @@ const SelectedItemDetailProvider: FunctionComponent<React.PropsWithChildren> = (
     },
     [error],
   );
+  const contextValue = useMemo(
+    () => ({
+      itemDetail: selectedItemDetail,
+      setSelectedItem: setSelectedItemDetail,
+      addEventListener,
+      removeEventListener,
+      dispatchEvent,
+    }),
+    [selectedItemDetail, addEventListener, removeEventListener, dispatchEvent],
+  );
   return (
-    <SelectedItemDetailContext.Provider
-      value={{
-        itemDetail: selectedItemDetail,
-        setSelectedItem: setSelectedItemDetail,
-        addEventListener,
-        removeEventListener,
-        dispatchEvent,
-      }}>
+    <selectedItemDetailContext.Provider value={contextValue}>
       {children}
-    </SelectedItemDetailContext.Provider>
+    </selectedItemDetailContext.Provider>
   );
 };
 

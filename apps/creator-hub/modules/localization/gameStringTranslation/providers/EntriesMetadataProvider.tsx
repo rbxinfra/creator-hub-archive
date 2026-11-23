@@ -94,7 +94,7 @@ const EntriesMetadataProvider: FunctionComponent<React.PropsWithChildren> = ({ c
               return {
                 languageCode: translation.locale ?? 'en',
                 translation: {
-                  translationText: translation.translationText?.replaceAll(/\n/g, ' ') ?? '',
+                  translationText: translation.translationText?.replaceAll('\n', ' ') ?? '',
                   createdTime: translation.updatedTime ?? new Date(),
                 },
                 changeAgent: {

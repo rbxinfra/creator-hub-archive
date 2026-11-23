@@ -1,5 +1,5 @@
 import type { ChangeEvent, FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Input, Typography, Button } from '@rbx/ui';
 import localizationTableClient from '@modules/clients/localizationTables';
@@ -25,6 +25,10 @@ export interface EntryAdderProps {
   onAddSuccess: (translationEntry: TranslationEntry) => void;
   onCancel: () => void;
 }
+
+const isEmptyString = (inputString: string | null) => {
+  return inputString === null || inputString === '';
+};
 
 const EntryAdder: FunctionComponent<React.PropsWithChildren<EntryAdderProps>> = ({
   entryIdentifierSet,
@@ -71,10 +75,6 @@ const EntryAdder: FunctionComponent<React.PropsWithChildren<EntryAdderProps>> = 
     return false;
   }, [key, entryKeySet]);
 
-  const isEmptyString = (inputString: string | null) => {
-    return inputString === null || inputString === '';
-  };
-
   const canAdd = useMemo(() => {
     return !hasDuplicateIdentifier && !hasDuplicateKey && !isEmptyString(textToTranslate);
   }, [textToTranslate, hasDuplicateKey, hasDuplicateIdentifier]);
@@ -86,7 +86,7 @@ const EntryAdder: FunctionComponent<React.PropsWithChildren<EntryAdderProps>> = 
       setTextToTranslate(inputValue);
       setCharactersRemaining(maxCharacterNumber - trimmedInput.length);
     } else {
-      setTextToTranslate(trimmedInput.substring(0, maxCharacterNumber));
+      setTextToTranslate(trimmedInput.slice(0, maxCharacterNumber));
       setCharactersRemaining(0);
     }
   };
@@ -211,25 +211,25 @@ const EntryAdder: FunctionComponent<React.PropsWithChildren<EntryAdderProps>> = 
         <Grid item XSmall={6}>
           <Panel title={`${translate('Label.Key')}:`}>
             <Input className={inputField} fullWidth onChange={handleInputKey} />
-            <Fragment>
+            <>
               {hasDuplicateKey && (
                 <Typography color='error' variant='footer'>
                   {translate('Message.EntryWithSameKeyWarning')}
                 </Typography>
               )}
-            </Fragment>
+            </>
           </Panel>
         </Grid>
         <Grid item XSmall={6}>
           <Panel title={`${translate('Label.Context')}:`}>
             <Input className={inputField} fullWidth onChange={handleInputContext} />
-            <Fragment>
+            <>
               {hasDuplicateIdentifier && (
                 <Typography color='error' variant='footer'>
                   {translate('Message.EntryWithSameSourceAndContextWarning')}
                 </Typography>
               )}
-            </Fragment>
+            </>
           </Panel>
         </Grid>
       </Grid>

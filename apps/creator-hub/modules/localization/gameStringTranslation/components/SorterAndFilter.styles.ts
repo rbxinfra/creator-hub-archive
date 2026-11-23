@@ -8,6 +8,7 @@ const useSorterAndFilterStyles = makeStyles()((theme) => ({
   header: {
     marginTop: 15,
     marginBottom: 5,
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 
@@ -41,6 +42,7 @@ const useSorterAndFilterStyles = makeStyles()((theme) => ({
     padding: 1,
     marginLeft: 5,
     marginBottom: -5,
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 }));

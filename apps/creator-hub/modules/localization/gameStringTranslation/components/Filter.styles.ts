@@ -12,6 +12,7 @@ const useFilterStyles = makeStyles()((theme) => ({
   text: {
     marginLeft: -13,
     marginTop: -16,
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.media.secondaryBackground,
     zIndex: 3,
   },

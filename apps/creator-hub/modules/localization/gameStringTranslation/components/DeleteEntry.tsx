@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
   Accordion,
@@ -98,18 +98,12 @@ const DeleteEntry: FunctionComponent<React.PropsWithChildren<DeleteEntryProps>> 
   ]);
 
   const translationInfoList = useMemo(() => {
-    return entryInfo.translations
-      .map((translation) => {
-        const languageName = languagesMap.get(translation.languageCode);
-        if (languageName) {
-          return {
-            languageCode: languagesMap.get(translation.languageCode),
-            translation: translation.translation,
-          } as TranslationInfo;
-        }
-        return;
-      })
-      .filter((info) => info) as TranslationInfo[];
+    return entryInfo.translations.flatMap((translation): TranslationInfo[] => {
+      const languageName = languagesMap.get(translation.languageCode);
+      return languageName
+        ? [{ languageCode: languageName, translation: translation.translation }]
+        : [];
+    });
   }, [entryInfo, languagesMap]);
 
   return (

@@ -19,6 +19,7 @@ const useEntryListStyle = makeStyles()((theme) => ({
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.stateSecondary.outlinedRestingBorder,
   },
 }));

@@ -2,6 +2,7 @@ import { makeStyles } from '@rbx/ui';
 
 const useHeaderTabStyle = makeStyles()((theme) => ({
   tab: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     borderBottom: `1px solid ${theme.palette.outlineBorder}`,
     zIndex: 1,
   },

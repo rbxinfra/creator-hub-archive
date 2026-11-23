@@ -17,21 +17,25 @@ const useTranslationDetailsStyles = makeStyles()((theme) => ({
 
   text: {
     marginBottom: theme.spacing(2),
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-wrap',
   },
 
   characterLeftText: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 
   unavailableText: {
     marginBottom: theme.spacing(2),
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.disabled,
   },
 
   input: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     padding: 10,
     marginTop: 10,
@@ -40,6 +44,7 @@ const useTranslationDetailsStyles = makeStyles()((theme) => ({
   },
 
   rtlInput: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     padding: 10,
     marginTop: 10,
@@ -49,6 +54,7 @@ const useTranslationDetailsStyles = makeStyles()((theme) => ({
   },
 
   tallInput: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     padding: 10,
     marginTop: 10,
@@ -59,6 +65,7 @@ const useTranslationDetailsStyles = makeStyles()((theme) => ({
   },
 
   tallRtlInput: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     padding: 10,
     marginTop: 10,
@@ -70,6 +77,7 @@ const useTranslationDetailsStyles = makeStyles()((theme) => ({
   },
 
   denseInput: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     padding: 10,
     marginTop: 10,
@@ -80,6 +88,7 @@ const useTranslationDetailsStyles = makeStyles()((theme) => ({
   },
 
   denseRtlInput: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     background: theme.palette.media.secondaryBackground,
     padding: 10,
     marginTop: 10,

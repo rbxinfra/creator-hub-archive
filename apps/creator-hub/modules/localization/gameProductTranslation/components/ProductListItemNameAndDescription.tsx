@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useContext, useEffect, useMemo } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { ProductNameAndDescriptionResponse } from '@modules/clients/gameInternationalization';
 import gameInternationalizationClient from '@modules/clients/gameInternationalization';
@@ -204,7 +204,7 @@ const ProductListItemNameAndDescription: FunctionComponent<
   );
 
   useEffect(() => {
-    getProductNameAndDescriptionTranslation(productId, productType);
+    void getProductNameAndDescriptionTranslation(productId, productType);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- TODO: decouple call from useEffect hook
   }, [productId, productType]);
 
@@ -240,7 +240,7 @@ const ProductListItemNameAndDescription: FunctionComponent<
       sourceText,
       globalTranslation,
       currentTranslation,
-    } as NameField | DescriptionField);
+    } satisfies NameField | DescriptionField);
   }, [
     activeTranslationTarget,
     currentLanguageOrLocaleCode,

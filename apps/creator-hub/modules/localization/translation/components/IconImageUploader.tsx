@@ -152,6 +152,7 @@ const IconImageUploader: FunctionComponent<React.PropsWithChildren<IconImageUplo
       <Typography variant='largeLabel2' className={text}>{`${translate(
         'Label.AcceptableFiles',
       )} ${acceptedImageTypes.join(', ')}`}</Typography>
+      {/* oxlint-disable rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
       <Typography variant='largeLabel2' className={text}>
         {`${translate(
           'Label.RecommendedResolution',
@@ -160,6 +161,7 @@ const IconImageUploader: FunctionComponent<React.PropsWithChildren<IconImageUplo
       <Typography variant='largeLabel2' className={text}>{`${translate(
         'Label.MaximumFileSize',
       )} ${maxFileSizeMB} MB`}</Typography>
+      {/* oxlint-enable rbx/no-hardcoded-translation-string */}
       <Typography variant='largeLabel2' className={reviewText}>
         {translate('Description.ReviewImage')}
       </Typography>
