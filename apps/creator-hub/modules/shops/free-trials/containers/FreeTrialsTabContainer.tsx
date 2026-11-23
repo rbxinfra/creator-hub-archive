@@ -1,5 +1,6 @@
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import ChartConfiguratorDateRangeControl from '@modules/experience-analytics-shared/components/chartConfigurator/components/ChartConfiguratorDateRangeControl';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
@@ -11,12 +12,23 @@ import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllPassesForUniverse';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { useGetShopFeaturesByUniverse } from '../../queries/useGetShopFeaturesByUniverse';
-import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
+import { createSummaryCardRowStyle } from '../../utils/summaryMetrics';
+import FreeTrialsAnalyticsProviders, {
+  FREE_TRIALS_TIME_RANGE_OPTIONS,
+} from '../components/FreeTrialsAnalyticsProviders';
+import {
+  PercentPassesEnabledSummaryCard,
+  TrialsStartedSummaryCard,
+} from '../components/FreeTrialsAnalyticsSummaryCards';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
 import RecommendedFreeTrialsTable from '../components/RecommendedFreeTrialsTable';
 import { useFreeTrialAlerts } from '../hooks/useFreeTrialAlerts';
 import { useRecommendedGamePasses } from '../hooks/useRecommendedGamePasses';
+
+// Capped at five, as before, so these two cards keep a full-row width.
+const SUMMARY_CARDS_PER_ROW = 5;
+const summaryCardRowStyle = createSummaryCardRowStyle(SUMMARY_CARDS_PER_ROW);
 
 type Props = {
   universeId: number;
@@ -90,35 +102,45 @@ function FreeTrialsTabContainer({ universeId }: Props) {
   }
 
   return (
-    <div className='flex flex-col gap-xlarge'>
-      <FeedbackAlertGroup severity='Warning' items={warnings} />
+    <FreeTrialsAnalyticsProviders>
+      <div className='flex flex-col gap-xlarge'>
+        <FeedbackAlertGroup severity='Warning' items={warnings} />
 
-      <FreeTrialTopBarChipToggle universeId={universeId} />
-      <FreeTrialsAnalyticsSummary universeId={universeId} />
+        <FreeTrialTopBarChipToggle universeId={universeId} />
 
-      {hasRecommendedPasses && (
-        <RecommendedFreeTrialsTable
+        <div className='flex flex-row'>
+          <ChartConfiguratorDateRangeControl
+            dateRangeOptions={FREE_TRIALS_TIME_RANGE_OPTIONS.supportedRanges}
+          />
+        </div>
+
+        <div style={summaryCardRowStyle}>
+          <PercentPassesEnabledSummaryCard universeId={universeId} />
+          <TrialsStartedSummaryCard />
+        </div>
+
+        {hasRecommendedPasses && (
+          <RecommendedFreeTrialsTable universeId={universeId} passes={recommendedPasses} />
+        )}
+
+        <FreeTrialsTable
           universeId={universeId}
-          passes={recommendedPasses}
-          className='margin-top-small'
+          passes={passes}
+          title={
+            hasRecommendedPasses
+              ? translateWithNamespace(TranslationNamespace.ProductTrials, 'Heading.Passes')
+              : undefined
+          }
         />
-      )}
-
-      <FreeTrialsTable
-        universeId={universeId}
-        passes={passes}
-        title={
-          hasRecommendedPasses
-            ? translateWithNamespace(TranslationNamespace.ProductTrials, 'Heading.Passes')
-            : undefined
-        }
-        className={hasRecommendedPasses ? 'margin-top-small' : undefined}
-      />
-    </div>
+      </div>
+    </FreeTrialsAnalyticsProviders>
   );
 }
 
 export default withTranslation(FreeTrialsTabContainer, [
+  TranslationNamespace.Analytics,
+  TranslationNamespace.Controls,
+  TranslationNamespace.Error,
   TranslationNamespace.Creations,
   TranslationNamespace.AssetTypes,
   TranslationNamespace.Table,
