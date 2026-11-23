@@ -21,7 +21,7 @@ const ToggleFreeTrialButton = memo(
   ({ onBulkAction, isBulkActionPending }: Pick<Props, 'onBulkAction' | 'isBulkActionPending'>) => {
     const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
 
-    const action = useBulkToggleAction((pass: FreeTrialPass) => !!pass.isTrialEnabled);
+    const action = useBulkToggleAction((pass: FreeTrialPass) => pass.isTrialEnabled);
 
     return (
       <Button

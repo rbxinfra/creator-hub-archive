@@ -31,7 +31,7 @@ type Props = {
   shopId?: number;
   isArchived: boolean;
   isArchiveEnabled: boolean;
-  isTrialEnabled?: boolean;
+  isTrialEnabled: boolean;
   isGamePassSessionUnchecked?: boolean;
 };
 
@@ -108,9 +108,7 @@ const ConfigureSalesForm = ({
             isManagedPricingEnabled: values.isManagedPricingEnabled,
           };
 
-      if (values.isTrialEnabled !== null) {
-        request.isTrialEnabled = values.isTrialEnabled ?? false;
-      }
+      request.isTrialEnabled = values.isTrialEnabled;
 
       await updateGamePass(request);
 
@@ -276,7 +274,7 @@ const ConfigureSalesForm = ({
                 placement='Start'
                 ref={field.ref}
                 name={field.name}
-                isChecked={field.value ?? false}
+                isChecked={field.value}
                 onCheckedChange={(isChecked) => field.onChange(isChecked)}
                 onBlur={field.onBlur}
                 isDisabled={(field.disabled ?? false) || isArchived || !currentIsForSale}
@@ -359,7 +357,7 @@ function ConfigurePassSalesFormContainer(props: Props) {
       isForSale,
       price: price ?? null,
       isManagedPricingEnabled,
-      isTrialEnabled: isTrialEnabled ?? null,
+      isTrialEnabled,
     },
   });
 
@@ -369,7 +367,7 @@ function ConfigurePassSalesFormContainer(props: Props) {
       isForSale,
       price: price ?? null,
       isManagedPricingEnabled,
-      isTrialEnabled: isTrialEnabled ?? null,
+      isTrialEnabled,
     });
   }, [isForSale, price, isManagedPricingEnabled, isTrialEnabled, reset]);
 

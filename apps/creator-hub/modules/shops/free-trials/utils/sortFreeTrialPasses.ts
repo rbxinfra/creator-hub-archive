@@ -6,7 +6,7 @@ type CompareFn = (a: FreeTrialPass, b: FreeTrialPass) => number;
 const compareByName: CompareFn = (a, b) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 const compareByTrialEnabled: CompareFn = (a, b) =>
-  Number(!!b.isTrialEnabled) - Number(!!a.isTrialEnabled);
+  Number(b.isTrialEnabled) - Number(a.isTrialEnabled);
 
 const comparators = {
   name: compareByName,
