@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Fragment } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, CircularProgress } from '@rbx/ui';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
@@ -56,7 +55,7 @@ const IpListings = () => {
   }
 
   if (ipListingsReq.error || ipFamiliesReq.error) {
-    return <IpLoadError error={ipListingsReq.error || ipFamiliesReq.error} />;
+    return <IpLoadError error={ipListingsReq.error ?? ipFamiliesReq.error} />;
   }
 
   const ipListings = ipListingsReq.data.listings ?? [];
@@ -105,7 +104,7 @@ const IpListings = () => {
         </EmptyStateBorder>
       )}
       {state === State.HasListings && (
-        <Fragment>
+        <>
           <Button
             component={Link}
             href={IP_LISTING_CREATE_HREF}
@@ -124,7 +123,7 @@ const IpListings = () => {
               </Grid>
             ))}
           </Grid>
-        </Fragment>
+        </>
       )}
     </>
   );

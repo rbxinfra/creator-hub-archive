@@ -112,7 +112,7 @@ const AgreementDetailsAnalytics: FunctionComponent<AgreementDetailsAnalyticsProp
           </>
         )}
 
-        {transactionsCard}
+        <span className='[display:contents]'>{transactionsCard}</span>
       </div>
 
       {universe && agreement.status === AgreementStatus.Active && agreement.enableMonetization && (

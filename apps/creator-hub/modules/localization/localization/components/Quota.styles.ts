@@ -2,6 +2,7 @@ import { makeStyles } from '@rbx/ui';
 
 const useQuotaStyles = makeStyles()((theme) => ({
   gridContainer: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.media.secondaryBackground,
     height: 75,
     paddingLeft: 15,
@@ -27,10 +28,12 @@ const useQuotaStyles = makeStyles()((theme) => ({
   },
 
   quotaType: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 
   ratioText: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.primary,
   },
 }));

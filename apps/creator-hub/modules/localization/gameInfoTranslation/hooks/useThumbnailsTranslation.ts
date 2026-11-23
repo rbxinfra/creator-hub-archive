@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
-import type { GameThumbnailsData } from '@modules/clients/gameInternationalization';
 import gameInternationalizationClient, {
   ThumbnailImageStatus,
 } from '@modules/clients/gameInternationalization';
@@ -16,22 +15,22 @@ const useThumbnailsTranslation = () => {
 
   const thumbnailsTranslation = useMemo(() => {
     if (typeof translation !== 'undefined') {
-      const innerThumbnailsTranslation = translation as GameThumbnailsData;
+      const innerThumbnailsTranslation = translation;
       const imagesInfoList = innerThumbnailsTranslation?.mediaAssets?.map((image) => {
         return {
           name: image.mediaAssetId,
-          url: image.mediaAssetUrl,
-          key: image.mediaAssetId,
+          url: image.mediaAssetUrl ?? null,
+          key: image.mediaAssetId ?? '',
           altText: image.mediaAssetAltText,
           statusText: translate(getThumbnailReviewStatusTranslationKey(image.state)),
-        } as ImageDescription;
+        } satisfies ImageDescription;
       });
       if (!imagesInfoList) {
         return [];
       }
       return imagesInfoList;
     }
-    return;
+    return undefined;
   }, [translation, translate]);
 
   const thumbnailsTranslationStatus = useMemo(() => {
@@ -41,7 +40,7 @@ const useThumbnailsTranslation = () => {
     if (translation === null) {
       return TranslationStatus.Unfinished;
     }
-    const innerThumbnailsTranslation = translation as GameThumbnailsData;
+    const innerThumbnailsTranslation = translation;
     if (
       innerThumbnailsTranslation?.mediaAssets?.every(
         (image) => image.state === ThumbnailImageStatus.Approved,

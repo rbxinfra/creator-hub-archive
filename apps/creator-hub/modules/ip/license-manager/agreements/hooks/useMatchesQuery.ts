@@ -377,7 +377,7 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
       };
     },
     initialPageParam: undefined,
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- API may return `""` when there is no next page; `??` would keep fetching
+    // The API may return `""` when there is no next page; `??` would keep fetching
     getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
     enabled: enabled && !!accountId,
     // in order to avoid jank when filtering we'll keep the previous data

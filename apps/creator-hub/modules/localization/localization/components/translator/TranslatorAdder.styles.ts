@@ -28,6 +28,7 @@ const useTranslatorAdderStyles = makeStyles()((theme) => ({
   },
 
   selectedItem: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.media.secondaryBackground,
     borderRadius: `${theme.shape.borderRadius}px`,
     margin: theme.spacing(1, 0),

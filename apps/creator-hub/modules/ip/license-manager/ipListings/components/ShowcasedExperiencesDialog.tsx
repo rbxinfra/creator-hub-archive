@@ -809,6 +809,7 @@ const ShowcasedExperiencesDialog = ({
                           ? `rejected-showcase-content-${universeId.toString()}`
                           : undefined
                       }>
+                      {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
                       <button
                         type='button'
                         aria-label={selectAriaLabel}

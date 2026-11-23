@@ -11,10 +11,12 @@ const useLanguageAdderStyles = makeStyles()((theme) => ({
   },
 
   successText: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.success.main,
   },
 
   notSupportedText: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 }));

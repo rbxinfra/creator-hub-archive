@@ -52,9 +52,7 @@ const PublicLicensesFilterChip = <T extends string>({
         data-testid={testId}
         label={
           <div className='flex items-center gap-x-xsmall'>
-            <span>
-              {filterLabel}: {selectedOption.label}
-            </span>
+            <span>{`${filterLabel}: ${selectedOption.label}`}</span>
             <ExpandMoreIcon />
           </div>
         }

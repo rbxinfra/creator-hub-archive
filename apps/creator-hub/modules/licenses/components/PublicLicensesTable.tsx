@@ -373,7 +373,6 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
               {resetFiltersLabel}
             </Button>
           )}
-          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- browseViewToolbarEndSlot is typed as a ReactElement, never text */}
           {browseViewToolbarEndSlot}
         </div>
       )}

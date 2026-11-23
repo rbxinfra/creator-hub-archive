@@ -23,6 +23,7 @@ const useLocalizationTranslatorsContainerStyles = makeStyles()((theme) => ({
   },
 
   translatorListItem: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.media.secondaryBackground,
     marginBottom: theme.spacing(1),
   },

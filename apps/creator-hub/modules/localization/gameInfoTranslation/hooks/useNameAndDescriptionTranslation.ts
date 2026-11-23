@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import type { GameNameAndDescriptionData } from '@modules/clients/gameInternationalization';
 import gameInternationalizationClient from '@modules/clients/gameInternationalization';
 import TranslationStatus from '../../translation/enums/TranslationStatus';
 import GameInfoField from '../enums/GameInfoField';
@@ -16,39 +15,39 @@ const useNameAndDescriptionTranslation = () => {
     getTranslation,
   } = useGeneralTranslation(gameInternationalizationClient.getGameNameAndDescription);
 
-  const nameTranslation = useMemo(() => {
+  const nameTranslation = useMemo((): GameInfoTranslationInfo | undefined => {
     if (typeof translation !== 'undefined') {
-      const textTranslation = translation as GameNameAndDescriptionData;
+      const textTranslation = translation;
       return {
         sourceText: sourceText?.name ?? '',
         fieldType: GameInfoField.Name,
         currentTranslation: textTranslation?.name ?? null,
         globalTranslation: globalTranslation?.name ?? null,
         complementaryTranslation: textTranslation?.description ?? null,
-      } as GameInfoTranslationInfo;
+      };
     }
-    return;
+    return undefined;
   }, [sourceText, globalTranslation, translation]);
 
-  const descriptionTranslation = useMemo(() => {
+  const descriptionTranslation = useMemo((): GameInfoTranslationInfo | undefined => {
     if (typeof translation !== 'undefined') {
-      const textTranslation = translation as GameNameAndDescriptionData;
+      const textTranslation = translation;
       return {
         sourceText: sourceText?.description ?? '',
         fieldType: GameInfoField.Description,
         currentTranslation: textTranslation?.description ?? null,
         globalTranslation: globalTranslation?.description ?? null,
         complementaryTranslation: textTranslation?.name ?? null,
-      } as GameInfoTranslationInfo;
+      };
     }
-    return;
+    return undefined;
   }, [sourceText, globalTranslation, translation]);
 
   const nameTranslationStatus = useMemo(() => {
     if (typeof translation === 'undefined') {
       return null;
     }
-    const nameString = (translation as GameNameAndDescriptionData)?.name;
+    const nameString = translation?.name;
     if (translation === null || typeof nameString === 'undefined' || nameString.length === 0) {
       return TranslationStatus.Unfinished;
     }
@@ -59,7 +58,7 @@ const useNameAndDescriptionTranslation = () => {
     if (typeof translation === 'undefined') {
       return null;
     }
-    const descriptionString = (translation as GameNameAndDescriptionData)?.description;
+    const descriptionString = translation?.description;
     if (
       translation === null ||
       typeof descriptionString === 'undefined' ||

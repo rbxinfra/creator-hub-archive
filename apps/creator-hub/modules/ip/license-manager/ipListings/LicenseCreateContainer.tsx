@@ -235,6 +235,7 @@ const LicenseCreateContainer = () => {
 
   return (
     <>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- useConfirmation returns its dialog element or null, never text */}
       {confirmationContent}
       <Grid container direction='column' spacing={3} maxWidth={708}>
         <Grid item>

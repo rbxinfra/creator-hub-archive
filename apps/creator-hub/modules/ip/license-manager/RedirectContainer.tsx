@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import React, { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { PageLoading } from '@modules/miscellaneous/components';
 import useIpFeatures from '../hooks/useIpFeatures';
 import { LICENSE_MANAGER_BASE_HREF } from './urls';
@@ -21,10 +21,10 @@ const RedirectContainer: React.FC = () => {
       (feature) => feature.path && feature.path.includes(LICENSE_MANAGER_BASE_HREF),
     );
 
-    if (licenseManagerFeature) {
-      router.replace(licenseManagerFeature.path!);
+    if (licenseManagerFeature?.path) {
+      void router.replace(licenseManagerFeature.path);
     } else {
-      router.replace('/');
+      void router.replace('/');
     }
   }, [features, router]);
 

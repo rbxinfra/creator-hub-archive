@@ -693,7 +693,7 @@ const CreatorAgreementAlert: React.FC<Props> = ({
       onClose={isDismissable ? onClose : undefined}
       action={action}>
       {headerText ? <AlertTitle paddingBottom={1}>{headerText}</AlertTitle> : null}
-      {bodyText}
+      <span>{bodyText}</span>
     </Alert>
   );
 };

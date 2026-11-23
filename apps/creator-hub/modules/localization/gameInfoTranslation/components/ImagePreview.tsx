@@ -25,7 +25,7 @@ function ImagePreview({ src, altText = '', updateAltText }: ImagePreviewProps) {
     if (maxAltTextLength - trimmedInput.length >= 0) {
       text = inputValue;
     } else {
-      text = trimmedInput.substring(0, maxAltTextLength);
+      text = trimmedInput.slice(0, maxAltTextLength);
     }
     updateAltText(text);
   };

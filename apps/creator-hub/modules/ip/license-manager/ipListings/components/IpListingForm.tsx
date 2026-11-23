@@ -273,6 +273,7 @@ const IpListingForm: React.FC<Props> = ({
             disabled={isSubmitting || thumbnailFields.fields.length >= MAX_LISTING_THUMBNAIL_COUNT}
             color='primary'>
             <span>{translate('Action.AddImage')}</span>
+            {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
             <input
               type='file'
               hidden
@@ -343,6 +344,7 @@ const IpListingForm: React.FC<Props> = ({
           </Grid>
         </Grid>
       </Grid>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- useConfirmation returns its dialog element or null, never text */}
       {confirmationContent}
     </>
   );

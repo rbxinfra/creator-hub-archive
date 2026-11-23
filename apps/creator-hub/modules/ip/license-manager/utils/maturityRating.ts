@@ -4,6 +4,9 @@ import { UniverseContentMaturity } from '@rbx/client-content-licensing-api/v1';
  * Get a maturity rating label.
  */
 export const getMaturityRatingLabel = (rating: UniverseContentMaturity | undefined) => {
+  if (rating === undefined) {
+    return 'Label.Unknown';
+  }
   switch (rating) {
     case UniverseContentMaturity.Minimal:
       return 'Label.Minimal';
@@ -38,6 +41,9 @@ export const maturityRatingOptions = maturityRatingsList.map((rating) => ({
 export const getContentMaturityLabelFromEnum = (
   contentMaturity: UniverseContentMaturity | undefined,
 ): string => {
+  if (contentMaturity === undefined) {
+    return 'Label.MaturityRatingNoneAvailable';
+  }
   switch (contentMaturity) {
     case UniverseContentMaturity.Minimal:
       return 'Label.Minimal';

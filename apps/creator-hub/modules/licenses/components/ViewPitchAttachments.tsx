@@ -29,6 +29,7 @@ const AttachmentPreviewList: FunctionComponent<{
       return (
         <div key={attachment.id} data-testid='creator-pitch-attachment-review-item'>
           {handleClick != null ? (
+            // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
             <button
               type='button'
               aria-label={attachment.fileName}

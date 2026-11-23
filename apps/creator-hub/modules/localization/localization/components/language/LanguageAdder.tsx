@@ -77,7 +77,7 @@ responsible for triaging issue. */
     if (!language) {
       return false;
     }
-    return !!(
+    return (
       isAutoTranslationAllowed &&
       automaticTranslationSupportedLanguageList.some(
         (lan) => lan.languageCode === language.languageCode,

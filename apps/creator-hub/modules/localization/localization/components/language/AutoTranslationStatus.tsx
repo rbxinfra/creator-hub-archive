@@ -90,7 +90,7 @@ const AutoTranslationStatus: FunctionComponent<
     if (!isImageAutoTranslationAvailable) {
       return (
         <span className={notAvailableWithInfo}>
-          {translate('Label.NotAvailable')}
+          <span>{translate('Label.NotAvailable')}</span>
           <Tooltip
             arrow
             classes={{ tooltip: imageAutoTranslationTooltip }}

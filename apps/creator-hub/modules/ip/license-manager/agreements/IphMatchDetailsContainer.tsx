@@ -420,6 +420,7 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
             </div>
           </div>
           <div className='flex items-center gap-small'>
+            {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- primaryCta is a button element or undefined, never text */}
             {primaryCta}
             {showIgnoreButton && (
               <Button

@@ -132,7 +132,7 @@ const CollectiblePriceFilterChip = ({ value, onChange }: CollectiblePriceFilterC
         label={
           <span className='flex items-center gap-xxsmall'>
             <span>{`${priceLabel}:`}</span>
-            {selectedPrice}
+            <span className='[display:contents]'>{selectedPrice}</span>
             <ExpandMoreIcon />
           </span>
         }

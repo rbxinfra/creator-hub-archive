@@ -60,7 +60,6 @@ const MatchesBreadcrumbs: React.FC<Props> = ({ experienceId, gameName }) => {
               <Thumbnail2d
                 alt={gameName}
                 targetId={experienceId}
-                // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
                 size={AssetThumbnailSize._50x50}
                 skeletonVariant='square'
                 type={ThumbnailTypes.gameIcon}
@@ -69,7 +68,7 @@ const MatchesBreadcrumbs: React.FC<Props> = ({ experienceId, gameName }) => {
               />
             </span>
           ) : null}
-          {gameName}
+          <span>{gameName}</span>
         </span>
       ) : null}
     </Breadcrumbs>

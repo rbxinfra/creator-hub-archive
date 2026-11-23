@@ -59,6 +59,7 @@ const DetectedScreenshotsGrid: FunctionComponent<DetectedScreenshotsGridProps> =
     <div className={screenshotsGridClassName}>
       {visibleItems.map((item, index) => (
         <div key={item.imageUrl} className={screenshotCellClassName}>
+          {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
           <button
             type='button'
             aria-label={translate('Action.ViewScreenshot')}

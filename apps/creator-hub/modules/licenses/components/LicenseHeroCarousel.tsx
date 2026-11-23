@@ -59,7 +59,6 @@ type RenderedSlide = {
   position: RenderedSlidePosition;
 };
 
-// eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
 const HERO_THUMBNAIL_SIZE = AssetThumbnailSize._768x432;
 
 const carouselClasses = {
@@ -224,7 +223,7 @@ function SlideMedia({
         !isActive ? carouselClasses.inactiveMediaFrame : '',
       )}>
       {media}
-      {mobileControls}
+      <span className='[display:contents]'>{mobileControls}</span>
     </div>
   );
 }
@@ -473,6 +472,7 @@ function LicenseHeroCarousel({
         <ul className={carouselClasses.dots}>
           {slides.map((slide, index) => (
             <li key={slide.id}>
+              {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
               <button
                 type='button'
                 data-testid={getDotTestId?.(index)}

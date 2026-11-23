@@ -40,11 +40,11 @@ const Quota: FunctionComponent<React.PropsWithChildren<QuotaProps>> = ({
   } else {
     percentage = getPercentageInInteger(usedQuota, quota);
   }
-  const option = { notation: 'compact' };
+  const option: Intl.NumberFormatOptions = { notation: 'compact' };
   const ratio = `${numberFormatter.getCustomNumber(
     usedQuota,
-    option as Intl.NumberFormatOptions,
-  )}/${numberFormatter.getCustomNumber(quota, option as Intl.NumberFormatOptions)}`;
+    option,
+  )}/${numberFormatter.getCustomNumber(quota, option)}`;
 
   return (
     <Grid container item>

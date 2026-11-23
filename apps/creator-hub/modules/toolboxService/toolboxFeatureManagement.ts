@@ -24,7 +24,7 @@ export const FRONTEND_FLAG_NAMES: readonly FrontendFlagName[] = Object.values(Fr
 const isCompleteFrontendFlags = (flags: Partial<FrontendFlags>): flags is FrontendFlags =>
   FRONTEND_FLAG_NAMES.every((flagName) => Object.hasOwn(flags, flagName));
 
-const buildFrontendFlags = (
+export const buildFrontendFlags = (
   resolveValue: (flagName: FrontendFlagName) => boolean,
 ): FrontendFlags => {
   const flags: Partial<FrontendFlags> = {};

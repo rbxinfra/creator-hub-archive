@@ -307,6 +307,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
         </div>
         <div className={`${HEADER_SIDE_CLASS} justify-center`}>{titleContent}</div>
         <div className={`${HEADER_SIDE_CLASS} justify-end`}>
+          {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
           <button
             type='button'
             className={ICON_BUTTON_CLASS}
@@ -362,6 +363,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
           }
         }}>
         {hasMultiple && (
+          // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
           <button
             type='button'
             className={navArrowClass('left', isAtStart)}
@@ -422,6 +424,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
             {getShareUrl &&
               imageInset &&
               (isStageImageHovered || copiedThumbnailKey === activeImage.key) && (
+                // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
                 <button
                   type='button'
                   className={STAGE_COPY_BUTTON_CLASS}
@@ -447,6 +450,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
           </div>
         )}
         {hasMultiple && (
+          // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
           <button
             type='button'
             className={navArrowClass('right', isAtEnd)}
@@ -462,6 +466,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
       <div className={FOOTER_CLASS}>
         <div className={STRIP_ROW_CLASS}>
           {pageCount > 1 && (
+            // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
             <button
               type='button'
               className={CIRCLE_BUTTON_CLASS}
@@ -488,6 +493,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
                   onMouseLeave={() =>
                     setHoveredThumbnailKey((current) => (current === image.key ? null : current))
                   }>
+                  {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
                   <button
                     type='button'
                     ref={(node) => {
@@ -501,6 +507,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
                     <img className={THUMBNAIL_IMAGE_CLASS} src={image.src} alt='' />
                   </button>
                   {showLinkButton && (
+                    // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
                     <button
                       type='button'
                       className={THUMBNAIL_LINK_BUTTON_CLASS}
@@ -521,6 +528,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
             })}
           </div>
           {pageCount > 1 && (
+            // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
             <button
               type='button'
               className={CIRCLE_BUTTON_CLASS}
@@ -537,6 +545,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
         {pageCount > 1 && (
           <div className={DOTS_CLASS}>
             {dotPages.map(({ key, page }) => (
+              // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
               <button
                 key={key}
                 type='button'

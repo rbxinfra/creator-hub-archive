@@ -2,9 +2,13 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import type { FrontendFlagsGetValuesRequest } from '@rbx/client-toolbox-service/v1';
 import toolboxClient from '@modules/clients/toolboxService';
 import type { FrontendFlags } from './toolboxFeatureManagement';
-import { DEFAULT_FRONTEND_FLAGS, FRONTEND_FLAG_NAMES } from './toolboxFeatureManagement';
+import {
+  buildFrontendFlags,
+  DEFAULT_FRONTEND_FLAGS,
+  FRONTEND_FLAG_NAMES,
+} from './toolboxFeatureManagement';
 
-export type ToolboxServiceApiProvider = {
+export type TToolboxServiceApiProviderProps = {
   children?: React.ReactNode;
 };
 
@@ -16,7 +20,9 @@ export type ToolboxServiceApiProviderContext = {
 export const ToolboxServiceApiProviderContext =
   createContext<ToolboxServiceApiProviderContext | null>(null);
 
-const ToolboxServiceApiProvider = ({ children }: ToolboxServiceApiProvider): React.JSX.Element => {
+const ToolboxServiceApiProvider = ({
+  children,
+}: TToolboxServiceApiProviderProps): React.JSX.Element => {
   const [frontendFlags, setFrontendFlags] = useState<FrontendFlags>(DEFAULT_FRONTEND_FLAGS);
   const [loadingFrontendFlags, setLoadingFrontendFlags] = useState<boolean>(false);
 
@@ -25,12 +31,9 @@ const ToolboxServiceApiProvider = ({ children }: ToolboxServiceApiProvider): Rea
       try {
         const flagValues = await toolboxClient.getFrontendFlagsValues(request);
 
-        // Go through FLAGS_NAMES and assign response value; if does not exist, default to false
-        const newFrontendFlags: FrontendFlags = Object.assign(
-          {},
-          ...FRONTEND_FLAG_NAMES.map((flagName) => ({
-            [flagName]: flagValues?.data?.[flagName] ?? false,
-          })),
+        // Each flag takes the response value, or false if the response doesn't include it
+        const newFrontendFlags = buildFrontendFlags(
+          (flagName) => flagValues?.data?.[flagName] ?? false,
         );
 
         setFrontendFlags(newFrontendFlags);
@@ -47,8 +50,9 @@ const ToolboxServiceApiProvider = ({ children }: ToolboxServiceApiProvider): Rea
     const frontendFlagsGetValuesRequest: FrontendFlagsGetValuesRequest = {
       flags: [...FRONTEND_FLAG_NAMES],
     };
+    // oxlint-disable-next-line react/set-state-in-effect -- fetches the flags on mount and sets the loading flag as the request starts; moving this provider to react-query would remove the effect
     setLoadingFrontendFlags(true);
-    (async () => {
+    void (async () => {
       await getFrontendFlags(frontendFlagsGetValuesRequest);
       if (isMounted) {
         setLoadingFrontendFlags(false);

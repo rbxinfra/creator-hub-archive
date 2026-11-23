@@ -105,6 +105,7 @@ const useExperienceUpdatesPreviewStyles = makeStyles()((theme) => ({
     marginLeft: 14,
     fontWeight: 'bold',
     fontSize: 12,
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.warning.main,
   },
 }));

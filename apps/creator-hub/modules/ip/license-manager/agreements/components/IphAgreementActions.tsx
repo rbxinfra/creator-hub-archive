@@ -425,6 +425,7 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement, un
         {buttons}
       </Flex>
 
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- useConfirmation returns its dialog element or null, never text */}
       {confirmationContent}
 
       <IphRejectRequestModal

@@ -290,17 +290,16 @@ const RecommendedLicensesBanner: FunctionComponent = () => {
             translationKey('Heading.RecommendedLicenses', TranslationNamespace.Licenses),
           ),
           description: (
-            <>
-              {tPendingTranslation(
+            <span>
+              {`${tPendingTranslation(
                 'This IP is recommended to you because',
                 'Prefix before the personalized recommendation reason in the license recommendations banner.',
                 translationKey(
                   'Description.RecommendationReasonPrefix',
                   TranslationNamespace.Licenses,
                 ),
-              )}{' '}
-              {getRecommendationReason(recommendation)}
-            </>
+              )} ${getRecommendationReason(recommendation)}`}
+            </span>
           ),
           action: (
             <Button asChild variant='Emphasis' size='Medium'>

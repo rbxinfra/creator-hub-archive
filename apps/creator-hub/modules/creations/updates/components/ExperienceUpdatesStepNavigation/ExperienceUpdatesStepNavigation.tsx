@@ -48,7 +48,7 @@ const ExperienceUpdatesStepNavigation: FunctionComponent<
   }, []);
 
   const parseErrorMsg = useCallback(
-    (errCode: number) => {
+    (errCode: number | undefined) => {
       let errorMsgKey = 'Error.UnknownError';
       const nameOfError = getEnumKeyByValue(GameUpdateNotificationsErrorCodesV2, errCode);
       if (nameOfError) {
@@ -79,8 +79,9 @@ const ExperienceUpdatesStepNavigation: FunctionComponent<
       } catch (err) {
         try {
           const errorResponse = getResponseFromError(err);
-          const errorObject = await errorResponse?.json();
-          parseErrorMsg(errorObject.errorCode as number);
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the error body is untyped JSON; parseErrorMsg maps a missing or unknown code to the unknown-error message
+          const errorObject = (await errorResponse?.json()) as { errorCode?: number } | undefined;
+          parseErrorMsg(errorObject?.errorCode);
         } catch {
           setErrorMsg(translate('Error.UnknownError'));
         }

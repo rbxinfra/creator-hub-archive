@@ -462,6 +462,7 @@ const IphManualMatchRequestDialog: React.FC<IphManualMatchRequestDialogProps> = 
             <div className='padding-bottom-xsmall width-full'>
               {!isScanValidationPending && !isExperienceDetailsPending && errorState ? (
                 <div data-testid='alert-error' className='width-full'>
+                  {/* oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration */}
                   <FeedbackBanner
                     title={translate(errorStateToContent[errorState].translationKey, {
                       maxLimit: maxDailyLimit.toString(),
@@ -478,6 +479,7 @@ const IphManualMatchRequestDialog: React.FC<IphManualMatchRequestDialogProps> = 
                 </div>
               ) : (
                 <div data-testid='alert-num-requests-submitted' className='width-full'>
+                  {/* oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration */}
                   <FeedbackBanner
                     title={translate('Label.NumManualRequestsSubmitted', {
                       numSubmitted: numRequestsSubmittedToday.toString(),
@@ -607,6 +609,7 @@ const IphManualMatchRequestDialog: React.FC<IphManualMatchRequestDialogProps> = 
                         {ipFamilyHint}
                       </span>
                     ) : null}
+                    {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- ipFamilyHelper is a helper-text element or null, never text */}
                     {ipFamilyHelper}
                   </div>
                 );

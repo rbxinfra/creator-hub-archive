@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RobloxGameInternationalizationApiNameDescriptionUpdateTypeEnum } from '@rbx/client-gameinternationalization/v1';
 import { useTranslation } from '@rbx/intl';
 import { Divider } from '@rbx/ui';
@@ -44,7 +44,7 @@ const SaveGameInfoTranslation: FunctionComponent<
   const getTranslationHistory = useCallback(
     (entry: GameInfoTranslationInfo, universeId: number) => {
       const translationProductType = getUniverseTranslationType(entry);
-      getGameContentTranslationHistory(
+      void getGameContentTranslationHistory(
         translationProductType,
         universeId,
         currentLanguageOrLocaleCode ?? 'en',
@@ -117,9 +117,8 @@ const SaveGameInfoTranslation: FunctionComponent<
         showSuccessToast(translate('Message.TranslationSaved'));
         onSaveSuccess();
       } catch (e) {
-        const catchedError = e as Error;
         const errorMsg =
-          catchedError.message === textFilterErrorMessage
+          e instanceof Error && e.message === textFilterErrorMessage
             ? textFilterErrorMessage
             : failedToSaveTranslationMessage;
         showFailureToast(translate(errorMsg));

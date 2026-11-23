@@ -31,12 +31,14 @@ const useTranslatorGroupRoleSelectionMenuStyles = makeStyles()((theme) => ({
     maxHeight: `${groupRoleItemMaxHeight}px`,
     width: '100%',
     overflowY: 'auto',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     scrollbarColor: `${theme.palette.media.secondaryBackground} transparent`,
     scrollbarWidth: 'thin',
     '&::-webkit-scrollbar': {
       width: `${groupRoleItemScrollbarWidth}px`,
     },
     '&::-webkit-scrollbar-thumb': {
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
       background: theme.palette.media.secondaryBackground,
       borderRadius: '10rem',
     },
@@ -46,6 +48,7 @@ const useTranslatorGroupRoleSelectionMenuStyles = makeStyles()((theme) => ({
   },
 
   divider: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     borderBottom: `1px solid ${theme.palette.outlineBorder}`,
   },
 }));

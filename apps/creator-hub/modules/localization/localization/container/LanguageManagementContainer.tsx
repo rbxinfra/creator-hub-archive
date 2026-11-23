@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -85,6 +85,7 @@ const LanguageManagementContainer: FunctionComponent<
         onAdd={handleAddLanguage}
         disableAdding={shouldDisableAddingLanguage}
       />
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- an element in every branch (loading, error or list), never text */}
       {languageListPlaceholder}
     </>
   );

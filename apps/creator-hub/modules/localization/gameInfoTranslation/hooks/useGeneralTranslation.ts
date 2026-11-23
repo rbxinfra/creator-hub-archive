@@ -1,30 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
-  GameIconRequest,
   GameIconResponse,
-  GameNameAndDescriptionData,
-  GameNameAndDescriptionRequest,
   GameNameAndDescriptionResponse,
-  GameThumbnailsRequest,
   GameThumbnailsResponse,
 } from '@modules/clients/gameInternationalization';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import useEntryManagementMetadata from '../../translation/hooks/useEntryManagementMetadata';
 
-const useGeneralTranslation = (
-  getGameInfoTranslation: (
-    request: GameNameAndDescriptionRequest | GameIconRequest | GameThumbnailsRequest,
-  ) =>
-    | Promise<GameNameAndDescriptionResponse>
-    | Promise<GameIconResponse>
-    | Promise<GameThumbnailsResponse>,
+type GameInfoTranslationResponse =
+  | GameNameAndDescriptionResponse
+  | GameIconResponse
+  | GameThumbnailsResponse;
+type GameInfoTranslation<TResponse extends GameInfoTranslationResponse> = NonNullable<
+  TResponse['data']
+>[number];
+
+const useGeneralTranslation = <TResponse extends GameInfoTranslationResponse>(
+  getGameInfoTranslation: (request: { gameId: number }) => Promise<TResponse>,
 ) => {
   const { gameId, currentLanguageOrLocaleCode, activeTranslationTarget, sourceLanguageCode } =
     useEntryManagementMetadata();
   const { error } = useMetricsMonitoring();
-  const [translationResponse, setTranslationResponse] = useState<
-    GameNameAndDescriptionResponse | GameIconResponse | GameThumbnailsResponse | null
-  >(null);
+  const [translationResponse, setTranslationResponse] = useState<TResponse | null>(null);
   const [isTranslationLoading, setIsTranslationLoading] = useState<boolean>(false);
   const [fetchDataError, setFetchDataError] = useState<Error | null>(null);
 
@@ -47,17 +44,12 @@ const useGeneralTranslation = (
   }, [gameId, getGameInfoTranslation, error]);
 
   const getTranslationFromResponse = useCallback(
-    (
-      response: GameNameAndDescriptionResponse | GameIconResponse | GameThumbnailsResponse,
-      languageCode: string | null,
-    ) => {
-      const translationIndex = response.data?.findIndex(
-        (innerTranslation) => innerTranslation.languageCode === languageCode,
+    (response: TResponse, languageCode: string | null): GameInfoTranslation<TResponse> | null => {
+      const translations: GameInfoTranslation<TResponse>[] | undefined = response.data;
+      return (
+        translations?.find((innerTranslation) => innerTranslation.languageCode === languageCode) ??
+        null
       );
-      if (typeof translationIndex !== 'undefined' && translationIndex !== -1 && response.data) {
-        return response.data[translationIndex];
-      }
-      return null;
     },
     [],
   );
@@ -66,15 +58,12 @@ const useGeneralTranslation = (
     if (translationResponse) {
       return getTranslationFromResponse(translationResponse, currentLanguageOrLocaleCode);
     }
-    return;
+    return undefined;
   }, [translationResponse, getTranslationFromResponse, currentLanguageOrLocaleCode]);
 
   const sourceText = useMemo(() => {
     if (translationResponse) {
-      return getTranslationFromResponse(
-        translationResponse,
-        sourceLanguageCode,
-      ) as GameNameAndDescriptionData;
+      return getTranslationFromResponse(translationResponse, sourceLanguageCode);
     }
     return null;
   }, [translationResponse, getTranslationFromResponse, sourceLanguageCode]);
@@ -86,14 +75,15 @@ const useGeneralTranslation = (
       return getTranslationFromResponse(
         translationResponse,
         activeTranslationTarget?.languageCode ?? null,
-      ) as GameNameAndDescriptionData;
+      );
     }
     return null;
   }, [translationResponse, getTranslationFromResponse, activeTranslationTarget?.languageCode]);
 
   useEffect(() => {
     if (gameId) {
-      getTranslation();
+      // oxlint-disable-next-line react/set-state-in-effect -- fetches when gameId changes and sets the loading flag as the request starts; moving this hook to react-query would remove the effect
+      void getTranslation();
     }
   }, [gameId, getTranslation]);
 

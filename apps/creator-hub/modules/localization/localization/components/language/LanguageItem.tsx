@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import {
   ListItem,
@@ -59,7 +59,7 @@ const LanguageItem: FunctionComponent<React.PropsWithChildren<LanguageItemProps>
   const router = useRouter();
   const handleClickLanguage = useCallback(() => {
     const { id } = router.query;
-    router.push({
+    void router.push({
       pathname: `${router.pathname}/translation`,
       query: { id, activeTranslationKey: defaultLocalizationTargetCode },
     });
@@ -68,7 +68,7 @@ const LanguageItem: FunctionComponent<React.PropsWithChildren<LanguageItemProps>
     <ListItem className={languageListItem} onClick={handleClickLanguage}>
       <ListItemText>
         <Typography align='left' color='primary' variant='largeLabel1'>
-          {`${languageName}`}
+          {languageName}
         </Typography>
         <br />
         <Typography align='left' color='secondary' variant='caption'>

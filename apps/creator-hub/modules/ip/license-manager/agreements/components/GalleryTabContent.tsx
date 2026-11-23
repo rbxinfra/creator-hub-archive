@@ -320,6 +320,7 @@ const GalleryTabContent: FunctionComponent<GalleryTabContentProps> = ({ candidat
         className={galleryCellClassName}
         onMouseEnter={() => setHoveredKey(cell.key)}
         onMouseLeave={() => setHoveredKey((current) => (current === cell.key ? null : current))}>
+        {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
         <button
           type='button'
           aria-label={inspectLabel}

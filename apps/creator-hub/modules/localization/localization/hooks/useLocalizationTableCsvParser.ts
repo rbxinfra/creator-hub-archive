@@ -328,11 +328,11 @@ const useLocalizationTableCsvParser = () => {
       modifiedTranslationsCount: 0,
       deletedTranslationsCount: 0,
     });
-    fr.onload = () => {
+    fr.addEventListener('load', () => {
       const csvOutput = fr.result;
-      if (csvOutput) {
+      if (csvOutput && typeof csvOutput !== 'string') {
         const encoder = new TextDecoder();
-        const str = encoder.decode(csvOutput as ArrayBuffer);
+        const str = encoder.decode(csvOutput);
         const parsedArray = CSVStringToArray(str);
         const headers = parsedArray[0].map((header) => header.toLowerCase());
         // check if all mandatory headers are present in csv
@@ -376,12 +376,12 @@ const useLocalizationTableCsvParser = () => {
         getUpdatedLanguages(headers);
         getNewOrUpdatedEntries(headers, parsedRowValues);
       }
-    };
+    });
     fr.readAsArrayBuffer(file);
   };
 
   const handleConfirmCsvUpload = () => {
-    modifyEntries(modifiedEntriesMap);
+    void modifyEntries(modifiedEntriesMap);
     handleAddLanguage(Array.from(newSupportedLanguages));
   };
 

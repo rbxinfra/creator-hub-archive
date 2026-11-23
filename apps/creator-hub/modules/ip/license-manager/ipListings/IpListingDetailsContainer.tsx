@@ -17,7 +17,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import ShowcaseContentCarousel from '@modules/licenses/components/ShowcaseContentCarousel';
 import { EXPLORE_LISTING_DETAILS } from '@modules/licenses/urls';
 import { Link, PageLoading } from '@modules/miscellaneous/components';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import IpLoadError from '../../components/error/IpLoadError';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
@@ -393,7 +393,6 @@ const IpListingDetailsContainer = () => {
                 returnPolicy={ReturnPolicy.PlaceHolder}
                 includeBackground={false}
                 alt={listing.name ?? ''}
-                // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
                 size={AssetThumbnailSize._256x144}
                 containerClass={classes.thumbnailContainer}
               />

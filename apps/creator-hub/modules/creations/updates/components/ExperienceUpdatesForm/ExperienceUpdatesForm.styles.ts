@@ -13,6 +13,7 @@ const useExperienceUpdatesFormStyles = makeStyles()((theme) => ({
     marginTop: 4,
     paddingLeft: 14,
     paddingRight: 14,
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.error.main,
     fontWeight: 'bold',
     fontSize: 12,

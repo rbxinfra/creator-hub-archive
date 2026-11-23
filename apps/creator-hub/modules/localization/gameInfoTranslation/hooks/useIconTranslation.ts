@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
-import type { GameIconData } from '@modules/clients/gameInternationalization';
 import gameInternationalizationClient, {
   IconImageStatus,
 } from '@modules/clients/gameInternationalization';
@@ -16,26 +15,23 @@ const useIconTranslation = () => {
 
   const iconTranslation = useMemo(() => {
     if (typeof translation !== 'undefined') {
-      const innerIconTranslation = translation as GameIconData;
+      const innerIconTranslation = translation;
       return {
         url: innerIconTranslation?.imageUrl ?? null,
-        key: innerIconTranslation?.imageId,
+        key: innerIconTranslation?.imageId ?? '',
         statusText: innerIconTranslation
           ? translate(getIconReviewStatusTranslationKey(innerIconTranslation.state))
           : '',
-      } as ImageDescription;
+      } satisfies ImageDescription;
     }
-    return;
+    return undefined;
   }, [translation, translate]);
 
   const iconTranslationStatus = useMemo(() => {
     if (typeof translation === 'undefined') {
       return null;
     }
-    if (
-      translation === null ||
-      !((translation as GameIconData).state === IconImageStatus.Approved)
-    ) {
+    if (translation === null || !(translation.state === IconImageStatus.Approved)) {
       return TranslationStatus.Unfinished;
     }
     return TranslationStatus.Done;

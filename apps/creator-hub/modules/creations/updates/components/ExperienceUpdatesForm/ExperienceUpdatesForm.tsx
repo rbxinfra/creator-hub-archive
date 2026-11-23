@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Button, Divider, FormHelperText, Grid, TextField, Typography } from '@rbx/ui';
@@ -49,7 +49,7 @@ const ExperienceUpdatesForm: FunctionComponent<
   return (
     <>
       {!isPreviewShown && (
-        <Fragment>
+        <>
           <Grid item XSmall={12} XLarge={8} classes={{ root: updateDescriptionContainer }}>
             <Typography variant='body1'>{translate('Message.Update')}</Typography>
           </Grid>
@@ -78,7 +78,7 @@ const ExperienceUpdatesForm: FunctionComponent<
               )}
             />
           </Grid>
-        </Fragment>
+        </>
       )}
       {isPreviewShown && (
         <Grid container item XSmall={12} XLarge={8}>

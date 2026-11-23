@@ -36,7 +36,7 @@ const useListingsGridStyles = makeStyles()((theme) => ({
     display: 'grid',
     width: '100%',
     boxSizing: 'border-box',
-    gridGap: EXPLORE_LICENSES_ACTION_GAP_PX,
+    gap: EXPLORE_LICENSES_ACTION_GAP_PX,
     gridTemplateColumns: `repeat(auto-fit, minmax(240px, 1fr))`,
     justifyContent: 'stretch',
     [theme.breakpoints.down('Medium')]: {

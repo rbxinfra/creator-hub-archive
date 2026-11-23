@@ -32,7 +32,7 @@ const useSupportedLanguageListStyles = makeStyles()((theme) => ({
   },
 
   statusOnText: {
-    color: `${theme.palette.actionV2.active.fill}`,
+    color: theme.palette.actionV2.active.fill,
     fontWeight: 'bold',
   },
 

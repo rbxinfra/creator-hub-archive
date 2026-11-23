@@ -68,7 +68,7 @@ export const KeyValuePair = ({
           'text-title-large content-emphasis margin-none',
           tooltipText && classes.tooltipContainer,
         )}>
-        {label}
+        <span>{label}</span>
         {tooltipText && (
           <Tooltip arrow placement='right' title={tooltipText}>
             <InfoOutlinedIcon fontSize='medium' className={classes.icon} data-testid='info-icon' />

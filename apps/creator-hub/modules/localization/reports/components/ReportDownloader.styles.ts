@@ -1,10 +1,9 @@
 import { makeStyles } from '@rbx/ui';
 
-const textHeightForTranslator = 18;
-
 const useReportDownloaderStyles = makeStyles()((theme) => ({
   descriptionText: {
     marginBottom: 20,
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.secondary,
   },
 
@@ -15,6 +14,7 @@ const useReportDownloaderStyles = makeStyles()((theme) => ({
 
   errorText: {
     paddingLeft: theme.spacing(2 / 3),
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.error.main,
   },
 

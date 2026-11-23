@@ -1,5 +1,5 @@
-import NextLink from 'next/link';
 import { useCallback } from 'react';
+import NextLink from 'next/link';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Link, Tab, Tabs, Typography } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -20,11 +20,9 @@ const CreatorAgreementsContainer = () => {
       logEvent(LicenseManagerClickEvent.CreatorAgreementsTableTabClickEvent, {
         selectedTab: newTabValue,
       });
-      setUserSelectedFilter(
-        newTabValue === effectiveSelectedFilter ? effectiveSelectedFilter : newTabValue,
-      );
+      setUserSelectedFilter(newTabValue);
     },
-    [setUserSelectedFilter, effectiveSelectedFilter, logEvent],
+    [setUserSelectedFilter, logEvent],
   );
 
   return (

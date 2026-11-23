@@ -52,7 +52,7 @@ export const validateIpListingThumbnail = async (
   const objectUrl = URL.createObjectURL(file);
 
   const result = await new Promise<ThumbnailValidationError | null>((resolve) => {
-    img.onload = () => {
+    img.addEventListener('load', () => {
       const { naturalWidth: width, naturalHeight: height } = img;
 
       // Validate resolution
@@ -66,15 +66,15 @@ export const validateIpListingThumbnail = async (
         resolve(null);
       }
       URL.revokeObjectURL(objectUrl);
-    };
+    });
 
-    img.onerror = () => {
+    img.addEventListener('error', () => {
       resolve({
         type: 'processing',
         message: 'Error.ImageFailedToProcess',
       });
       URL.revokeObjectURL(objectUrl);
-    };
+    });
 
     img.src = objectUrl;
   });
