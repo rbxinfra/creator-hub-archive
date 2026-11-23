@@ -20,7 +20,8 @@ const ModerationFeedbackAlert: FunctionComponent<ModerationFeedbackAlertProps> =
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const openDialog = useCallback(() => setIsDialogOpen(true), []);
   const closeDialog = useCallback(() => setIsDialogOpen(false), []);
-  const { data: detailedGuidelines } = useDetailedGuidelinesV2(universeId);
+  // Rendered after the host's guidelines request settles; don't refetch it if it failed.
+  const { data: detailedGuidelines } = useDetailedGuidelinesV2(universeId, { retryOnMount: false });
   const moderation = detailedGuidelines?.moderation;
 
   if (!moderation || moderation.moderationStatus !== V2Beta1ModerationStatus.Rejected) {

@@ -418,7 +418,14 @@ export const usePublishQuestionnaires = (
   });
 };
 
-export const useDetailedGuidelines = (universeId: number, { enabled = true } = {}) => {
+/** For components that render after their container's own request settled: don't refetch a failed one on mount. */
+type RetryOnMountOptions = { retryOnMount?: boolean };
+type DetailedGuidelinesOptions = { enabled?: boolean } & RetryOnMountOptions;
+
+export const useDetailedGuidelines = (
+  universeId: number,
+  { enabled = true, ...mountOptions }: DetailedGuidelinesOptions = {},
+) => {
   return useQuery({
     enabled,
     queryKey: ['experienceGuidelinesService', 'getDetailedGuidelines', universeId],
@@ -434,6 +441,7 @@ export const useDetailedGuidelines = (universeId: number, { enabled = true } = {
       }
     },
     retry,
+    ...mountOptions,
   });
 };
 
@@ -468,7 +476,10 @@ export const useSaveCreatorOverrides = (universeId: number) => {
 export const getDetailedGuidelinesV2QueryKey = (universeId: number) =>
   ['experienceGuidelinesService', 'getDetailedGuidelinesV2', universeId] as const;
 
-export const useDetailedGuidelinesV2 = (universeId: number) => {
+export const useDetailedGuidelinesV2 = (
+  universeId: number,
+  mountOptions: RetryOnMountOptions = {},
+) => {
   return useQuery({
     queryKey: getDetailedGuidelinesV2QueryKey(universeId),
     queryFn: async (): Promise<GetDetailedGuidelinesResponseV2 | null> => {
@@ -483,6 +494,7 @@ export const useDetailedGuidelinesV2 = (universeId: number) => {
       }
     },
     retry,
+    ...mountOptions,
   });
 };
 
@@ -548,10 +560,14 @@ export const getPublishStatusPollInterval = (
 };
 
 /** Polls while the latest publish is pending, so its outcome shows without a reload. */
-export const useQuestionnairePublishStatusList = (universeId: number) => {
+export const useQuestionnairePublishStatusList = (
+  universeId: number,
+  mountOptions: RetryOnMountOptions = {},
+) => {
   return useQuery({
     ...getQuestionnairePublishStatusListQueryOptions(universeId),
     refetchInterval: (query) => getPublishStatusPollInterval(query.state.data),
+    ...mountOptions,
   });
 };
 
@@ -567,9 +583,9 @@ export const getMetadataStatusQueryOptions = (universeId: number) =>
 
 export const useMetadataStatus = (
   universeId: number,
-  { enabled = true }: { enabled?: boolean } = {},
+  { enabled = true, ...mountOptions }: { enabled?: boolean } & RetryOnMountOptions = {},
 ) => {
-  return useQuery({ ...getMetadataStatusQueryOptions(universeId), enabled });
+  return useQuery({ ...getMetadataStatusQueryOptions(universeId), enabled, ...mountOptions });
 };
 
 const formatActivityTitle = (type: string | undefined): string => {

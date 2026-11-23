@@ -132,19 +132,25 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     },
     [router],
   );
+  // The container only renders this once its own guidelines, metadata status and publish status
+  // requests have settled, so reuse those results: refetching a failed one here put the container
+  // back into loading, which unmounted this and refetched again on the next mount.
   const {
     data: detailedGuidelines,
     isLoading: isDetailedGuidelinesLoading,
     isLoadingError: isDetailedGuidelinesLoadingError,
-  } = useDetailedGuidelinesV2(universeId);
-  const { data: metadataStatusData, isLoading: isMetadataStatusLoading } =
-    useMetadataStatus(universeId);
+  } = useDetailedGuidelinesV2(universeId, { retryOnMount: false });
+  const {
+    data: metadataStatusData,
+    isLoading: isMetadataStatusLoading,
+    isLoadingError: isMetadataStatusLoadingError,
+  } = useMetadataStatus(universeId, { retryOnMount: false });
   const {
     data: publishStatusListData,
     isLoading: isPublishStatusLoading,
     isLoadingError: isPublishStatusLoadingError,
     isSuccess: isPublishStatusSuccess,
-  } = useQuestionnairePublishStatusList(universeId);
+  } = useQuestionnairePublishStatusList(universeId, { retryOnMount: false });
   const { data: publishEligibility } = useUniversePublishEligibility(universeId);
   const queryClient = useQueryClient();
   const isPublishPending = isLatestPublishPending(publishStatusListData);
@@ -168,6 +174,9 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     hasProposedSubmission &&
     (isProposedPreviewPending || (!proposedPreview && !isProposedPreviewError));
   const isMetadataIncomplete = metadataStatusData?.status === MetadataStatus.Incomplete;
+  // Without these the page can't tell whether its actions are allowed, so it shows FailureView.
+  const hasLoadingError =
+    isPublishStatusLoadingError || isDetailedGuidelinesLoadingError || isMetadataStatusLoadingError;
   const hasSubmittedQuestionnaire = (publishStatusListData?.statuses?.length ?? 0) > 0;
   const hasQuestionnaire = hasSubmittedQuestionnaire || hasProposedSubmission;
   const contentMaturity =
@@ -200,12 +209,14 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
       !hasProposedSubmission ||
       !proposedPreview ||
       isMetadataIncomplete ||
+      hasLoadingError ||
       proposedPreviewLoadedKey !== proposedPreviewRequestKey
     ) {
       return;
     }
     onModAssistReviewShown?.();
   }, [
+    hasLoadingError,
     hasProposedSubmission,
     isMetadataIncomplete,
     onModAssistReviewShown,
@@ -253,6 +264,12 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   const moderation = detailedGuidelines?.moderation;
   const hasModerationFeedback = moderation?.moderationStatus === V2Beta1ModerationStatus.Rejected;
 
+  // Before the loading check: once a required request has failed, offer the reload right away
+  // instead of waiting on the requests still loading.
+  if (hasLoadingError) {
+    return <FailureView message={translate('Message.FailedToLoadPage')} onReload={reloadPage} />;
+  }
+
   if (
     isActivityLoading ||
     isInitialDeepLinkActivityLoading ||
@@ -262,10 +279,6 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
     isProposedPreviewLoading
   ) {
     return <PageLoading />;
-  }
-
-  if (isPublishStatusLoadingError || isDetailedGuidelinesLoadingError) {
-    return <FailureView message={translate('Message.FailedToLoadPage')} onReload={reloadPage} />;
   }
 
   return (
