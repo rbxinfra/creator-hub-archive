@@ -18,6 +18,7 @@ import {
   getDefaultSummarySpec,
   noSummarySpec,
 } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
+import { RequestedBenchmarkBannerTargetsGate } from '../../context/RequestedBenchmarkBannerTargetsContext';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
@@ -207,14 +208,18 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
 
       return (
         <div key={key} className={key === currentTabKey ? undefined : nonActiveChartContainer}>
-          <Chart
-            {...tab}
-            titleKey={undefined}
-            definitionTooltipKey={undefined}
-            summarySpec={undefined}
-            renderWithoutPeripherals
-            onChartDataUpdated={onChartDataUpdatedCallbacks[idx]}
-          />
+          {/* Inactive tabs stay mounted and may request benchmarks, but the creator can't see
+              them, so they must not raise benchmark banners. */}
+          <RequestedBenchmarkBannerTargetsGate active={key === currentTabKey}>
+            <Chart
+              {...tab}
+              titleKey={undefined}
+              definitionTooltipKey={undefined}
+              summarySpec={undefined}
+              renderWithoutPeripherals
+              onChartDataUpdated={onChartDataUpdatedCallbacks[idx]}
+            />
+          </RequestedBenchmarkBannerTargetsGate>
         </div>
       );
     });

@@ -29,7 +29,9 @@ import {
   type TRAQIV2NumericUIMetric,
 } from '../constants/AnalyticsMetricDisplayConfig';
 import { BenchmarkType } from '../constants/BenchmarkType';
+import { toBenchmarkBannerTarget, type TBenchmarkBannerTarget } from '../constants/statusConfig';
 import { useCachedAnalyticsBenchmark } from '../context/AnalyticsBenchmarkProvider';
+import { useRequestedBenchmarkBannerTargets } from '../context/RequestedBenchmarkBannerTargetsContext';
 import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
 import { getBenchmarkRequestIdentityFromMetricLike } from '../utils/metricLikeSemantics';
 import { snapToLatestEndTime, snapToLatestStartTime } from '../utils/snapToLatestTimestep';
@@ -272,7 +274,16 @@ const getBenchmarkFilter = (spec: RAQIV2ChartSpec): BreakdownFilter[] | undefine
   return filter;
 };
 
-export const getBenchmarkQuery = (spec: RAQIV2ChartSpec): AnalyticsBenchmarkQuery | null => {
+type BenchmarkRequest = {
+  query: AnalyticsBenchmarkQuery;
+  /**
+   * Targets for benchmark-only status banners. Both the UI metric and the metric the benchmark
+   * is published under, which differ for mapped metrics, so a config can name either.
+   */
+  bannerTargets: readonly TBenchmarkBannerTarget[];
+};
+
+const getBenchmarkRequest = (spec: RAQIV2ChartSpec): BenchmarkRequest | null => {
   const requestIdentity = getBenchmarkRequestIdentityFromMetricLike(spec.metric);
   if (!requestIdentity) {
     return null;
@@ -283,20 +294,39 @@ export const getBenchmarkQuery = (spec: RAQIV2ChartSpec): AnalyticsBenchmarkQuer
   }
 
   const specialMetric = getBenchmarkMetric(spec);
+  const metric = specialMetric ?? requestIdentity.metric;
 
   return {
-    startTime: snapToLatestStartTime(spec.timeSpec.startTime, spec.granularity),
-    endTime: snapToLatestEndTime(spec.timeSpec.endTime, spec.granularity),
-    metric: specialMetric ?? requestIdentity.metric,
-    resourceType: spec.resource.type,
-    resourceId: spec.resource.id.toString(),
-    filter: getBenchmarkFilter(spec),
-    percentiles: spec.benchmarkPercentiles,
-    ...(specialMetric || requestIdentity.benchmarkVariantId == null
-      ? {}
-      : { benchmarkVariantId: requestIdentity.benchmarkVariantId }),
+    query: {
+      startTime: snapToLatestStartTime(spec.timeSpec.startTime, spec.granularity),
+      endTime: snapToLatestEndTime(spec.timeSpec.endTime, spec.granularity),
+      metric,
+      resourceType: spec.resource.type,
+      resourceId: spec.resource.id.toString(),
+      filter: getBenchmarkFilter(spec),
+      percentiles: spec.benchmarkPercentiles,
+      ...(specialMetric || requestIdentity.benchmarkVariantId == null
+        ? {}
+        : { benchmarkVariantId: requestIdentity.benchmarkVariantId }),
+    },
+    bannerTargets: [
+      ...new Set([requestIdentity.metric, metric].map((m) => toBenchmarkBannerTarget(m))),
+    ],
   };
 };
+
+export const getBenchmarkQuery = (spec: RAQIV2ChartSpec): AnalyticsBenchmarkQuery | null =>
+  getBenchmarkRequest(spec)?.query ?? null;
+
+/**
+ * Targets for the benchmark comparison the chart would request for `spec`, empty when it can't
+ * request one. See {@link BenchmarkRequest.bannerTargets}.
+ */
+export const getBenchmarkBannerTargets = (
+  spec: RAQIV2ChartSpec,
+): readonly TBenchmarkBannerTarget[] => getBenchmarkRequest(spec)?.bannerTargets ?? [];
+
+const noBannerTargets: readonly TBenchmarkBannerTarget[] = [];
 
 export const useAnalyticsBenchmarks = (
   spec: RAQIV2ChartSpec | null,
@@ -314,16 +344,21 @@ export const useAnalyticsBenchmarks = (
 
   const apiBenchmarkType = mapOverlayTypeToApiBenchmarkType(benchmarkOverlayType);
 
+  const benchmarkRequest = useMemo(() => (spec ? getBenchmarkRequest(spec) : null), [spec]);
+
   const analyticsBenchmarkRequest: AnalyticsBenchmarkQuery | null = useMemo(() => {
-    if (!spec) {
+    if (!benchmarkRequest) {
       return null;
     }
-    const query = getBenchmarkQuery(spec);
-    if (query && apiBenchmarkType) {
-      return { ...query, benchmarkType: apiBenchmarkType };
+    if (apiBenchmarkType) {
+      return { ...benchmarkRequest.query, benchmarkType: apiBenchmarkType };
     }
-    return query;
-  }, [spec, apiBenchmarkType]);
+    return benchmarkRequest.query;
+  }, [benchmarkRequest, apiBenchmarkType]);
+
+  // Benchmark-only delay banners match while a benchmark is requested, whether or not the
+  // response has data: a missing benchmark is what a publishing delay looks like.
+  useRequestedBenchmarkBannerTargets(benchmarkRequest?.bannerTargets ?? noBannerTargets);
 
   const { client } = useCachedAnalyticsBenchmark();
 

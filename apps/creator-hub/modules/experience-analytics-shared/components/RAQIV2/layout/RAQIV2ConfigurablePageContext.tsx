@@ -7,6 +7,10 @@ import type { BannerKey } from '../../../constants/statusConfig';
 import { BannerCustomTarget } from '../../../constants/statusConfig';
 import { AnalyticsContextLayerInnerProvider } from '../../../context/AnalyticsContextLayerProvider';
 import { useAnalyticsEnumTabLayoutBundle } from '../../../context/AnalyticsTabLayoutBundleProvider';
+import {
+  RequestedBenchmarkBannerTargetsProvider,
+  useRequestedBenchmarkBannerTargetsState,
+} from '../../../context/RequestedBenchmarkBannerTargetsContext';
 import { useAnalyticsBannerConfiguration } from '../../../hooks/useStatusConfiguration';
 import type {
   CreatorAnalyticsPageSurfaceConfig,
@@ -98,9 +102,11 @@ export function RAQIV2ConfigurablePageSurfaceContextProvider<
     () => surfaceConfig.body.flatMap(getPredefinedComponentMetrics),
     [surfaceConfig.body],
   );
+  const { targets: requestedBenchmarkTargets, register: registerBenchmarkTarget } =
+    useRequestedBenchmarkBannerTargetsState();
   const bannerTargets = useMemo(
-    () => [...pageVisibleMetrics, BannerCustomTarget.AllAnalytics],
-    [pageVisibleMetrics],
+    () => [...pageVisibleMetrics, BannerCustomTarget.AllAnalytics, ...requestedBenchmarkTargets],
+    [requestedBenchmarkTargets, pageVisibleMetrics],
   );
   const { data } = useAnalyticsBannerConfiguration(bannerTargets);
   const contextValue = useMemo(
@@ -110,9 +116,11 @@ export function RAQIV2ConfigurablePageSurfaceContextProvider<
 
   return (
     <RAQIV2ConfigurablePageSurfaceContext.Provider value={contextValue}>
-      <AnalyticsContextLayerInnerProvider config={surfaceConfig}>
-        {children}
-      </AnalyticsContextLayerInnerProvider>
+      <RequestedBenchmarkBannerTargetsProvider register={registerBenchmarkTarget}>
+        <AnalyticsContextLayerInnerProvider config={surfaceConfig}>
+          {children}
+        </AnalyticsContextLayerInnerProvider>
+      </RequestedBenchmarkBannerTargetsProvider>
     </RAQIV2ConfigurablePageSurfaceContext.Provider>
   );
 }

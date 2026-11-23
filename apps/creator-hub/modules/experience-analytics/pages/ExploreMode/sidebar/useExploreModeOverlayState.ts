@@ -115,6 +115,13 @@ export default function useExploreModeOverlayState({
     setComparisonCustomStartDate(comparisonCustomStartDate, { skipHistory: true });
   }, [comparisonCustomStartDate, comparisonCustomStartDateFromUrl, setComparisonCustomStartDate]);
 
+  // The creator picked benchmarks and the chart can request them. Unlike `overlayOption`, this
+  // doesn't drop out when the benchmark response is empty, which is what a delay looks like.
+  const isBenchmarkRequested =
+    overlayOptionRaw === 'benchmarks' &&
+    overlayAvailability.benchmark.applicable &&
+    !overlayAvailability.benchmark.disabled;
+
   const overlayOption: OverlayOption = useMemo(() => {
     if (overlayOptionRaw === 'none') {
       return 'none';
@@ -162,6 +169,7 @@ export default function useExploreModeOverlayState({
     availableBenchmarkTypes,
     comparisonCustomStartDate,
     effectiveOverlayAvailability,
+    isBenchmarkRequested,
     isBenchmarksLoading,
     overlayChartOptions,
     overlayOption,

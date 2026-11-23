@@ -107,6 +107,7 @@ import {
   isL7SmoothingDisabled,
 } from '@modules/experience-analytics-shared/exploreMode/l7SmoothingEligibility';
 import useCurrentChartContext from '@modules/experience-analytics-shared/exploreMode/useCurrentChartContext';
+import { getBenchmarkBannerTargets } from '@modules/experience-analytics-shared/hooks/useAnalyticsBenchmarks';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useOnSelectChartRegion from '@modules/experience-analytics-shared/hooks/useOnSelectChartRegion';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -1003,6 +1004,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     availableBenchmarkTypes,
     comparisonCustomStartDate,
     effectiveOverlayAvailability,
+    isBenchmarkRequested,
     overlayChartOptions,
     overlayOption,
   } = useExploreModeOverlayState({
@@ -1318,7 +1320,20 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     });
     return Array.from(apiMetrics);
   }, [chartContextApiMetrics, chartContextWithPresentation.filter, isTableMode, tableColumns]);
-  const { data: activeBanners } = useAnalyticsBannerConfiguration(bannerTargetMetrics, resource.id);
+  // Resolved here, from the selected overlay, rather than from the chart: when the benchmark
+  // response is empty the overlay falls back to 'none' and the chart stops requesting one.
+  const benchmarkBannerTargets = useMemo(
+    () =>
+      isBenchmarkRequested && benchmarkEligibilitySpec
+        ? getBenchmarkBannerTargets(benchmarkEligibilitySpec)
+        : [],
+    [benchmarkEligibilitySpec, isBenchmarkRequested],
+  );
+  const bannerTargets = useMemo(
+    () => [...bannerTargetMetrics, ...benchmarkBannerTargets],
+    [bannerTargetMetrics, benchmarkBannerTargets],
+  );
+  const { data: activeBanners } = useAnalyticsBannerConfiguration(bannerTargets, resource.id);
 
   const breakdownDimensions = useMemo(() => {
     const filtered = toSelectableBreakdownDimensions(

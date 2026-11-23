@@ -6,7 +6,9 @@ import { useTranslation } from '@rbx/intl';
 import { isGeneralBreakGlassBannerEnabled as isGeneralBreakGlassBannerEnabledFlag } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { resolveBannerTitle } from '@modules/charts-generic/components/StatusBanner';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { generalDataDelayedTitle } from '../../constants/statusConfig';
 import GenericAnalyticsBreakglassBanner from './GenericAnalyticsBreakglassBanner';
 
 export const useIsGeneralBreakglassBannerOn = () => {
@@ -17,17 +19,15 @@ export const useIsGeneralBreakglassBannerOn = () => {
 };
 
 const GeneralBreakglassBanner: React.FC = () => {
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { titleText, contentText } = useMemo(
     () => ({
-      titleText: translate(
-        translationKey('Title.GeneralBreakglassBanner', TranslationNamespace.Analytics),
-      ),
+      titleText: resolveBannerTitle(generalDataDelayedTitle, translate, tPendingTranslation),
       contentText: translate(
         translationKey('Description.GeneralBreakglassBanner', TranslationNamespace.Analytics),
       ),
     }),
-    [translate],
+    [translate, tPendingTranslation],
   );
 
   return <GenericAnalyticsBreakglassBanner titleText={titleText} contentText={contentText} />;

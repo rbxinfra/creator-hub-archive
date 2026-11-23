@@ -41,7 +41,7 @@ const useGetExperienceStatusAlertItem = (): UnifiedAlertItem | null => {
   const isYellowSequestrationBannerOn = useIsYellowSequestrationBannerOn();
   const isQualityStatusBannerOn = useIsQualityStatusBannerOn();
 
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
 
   // TODO (CSGO-2035): This banner solution is a stopgap to unblock a release as requested by product,
   // but leaves the banners in a messy situation where they can appear at multiple points on the page.
@@ -128,7 +128,7 @@ const useGetExperienceStatusAlertItem = (): UnifiedAlertItem | null => {
     }
 
     if (activeDataIssueBanners.length > 0) {
-      return mapBannerConfigToAlertItem(activeDataIssueBanners[0], translate);
+      return mapBannerConfigToAlertItem(activeDataIssueBanners[0], translate, tPendingTranslation);
     }
 
     return null;
@@ -141,6 +141,7 @@ const useGetExperienceStatusAlertItem = (): UnifiedAlertItem | null => {
     isQualityStatusBannerOn,
     activeDataIssueBanners,
     translate,
+    tPendingTranslation,
   ]);
 };
 

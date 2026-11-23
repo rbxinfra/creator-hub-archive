@@ -1,8 +1,12 @@
-import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Metric, TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import type { BannerConfigurationWithoutKeyAndCategory } from '@modules/charts-generic/components/StatusBanner';
+import type {
+  BannerConfigurationWithoutKeyAndCategory,
+  BannerTitle,
+} from '@modules/charts-generic/components/StatusBanner';
 import { BannerSeverity } from '@modules/charts-generic/components/StatusBanner';
+import type { AnalyticsBenchmarkQuery } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 // Banners
@@ -14,6 +18,7 @@ export enum BannerKey {
   MiddleEastTakedown = 'MiddleEastTakedown',
   MessagingServiceServersConnectedIssue = 'MessagingServiceServersConnectedIssue',
   ExperienceAlertsIssue = 'ExperienceAlertsIssue',
+  BenchmarksDelayed = 'BenchmarksDelayed',
 }
 
 export enum BannerCustomTarget {
@@ -22,12 +27,73 @@ export enum BannerCustomTarget {
   AdsAnalytics = 'CustomTargetAdsAnalytics',
 }
 
-export type TBannerTarget = TRAQIV2APIMetric | BannerCustomTarget;
+/**
+ * Target matched while a chart requests the benchmark comparison for `metric`, as opposed to the
+ * metric's own data. The status config service expands `benchmarkSources` into these targets.
+ */
+export type TBenchmarkBannerTarget =
+  `Benchmark:${RAQIV2Metric | AnalyticsBenchmarkQuery['metric']}`;
+
+export const toBenchmarkBannerTarget = (
+  metric: RAQIV2Metric | AnalyticsBenchmarkQuery['metric'],
+): TBenchmarkBannerTarget => `Benchmark:${metric}`;
+
+export type TBannerTarget = TRAQIV2APIMetric | BannerCustomTarget | TBenchmarkBannerTarget;
+
+// Banner titles. Each `tPendingTranslation` call lives in its own function with literal arguments,
+// which is what the translation scanner reads. Banners that share a title reuse the function, so
+// their call sites can't drift apart.
+export const generalDataDelayedTitle: BannerTitle = (tPendingTranslation) =>
+  tPendingTranslation(
+    "We're experiencing analytics reporting delays.",
+    'Title for the general breakglass warning banner',
+    translationKey('Title.GeneralBreakglassBanner', TranslationNamespace.Analytics),
+  );
+
+export const generalDataIssueTitle: BannerTitle = (tPendingTranslation) =>
+  tPendingTranslation(
+    "We're investigating issues with analytics data.",
+    'title of a data issue banner',
+    translationKey('Title.GeneralDataIssueBanner', TranslationNamespace.Analytics),
+  );
+
+export const monetizationDataDelayedTitle: BannerTitle = (tPendingTranslation) =>
+  tPendingTranslation(
+    'We are experiencing monetization reporting delays.',
+    'Title for the monetization breakglass warning banner',
+    translationKey('Title.MonetizationBreakglassBanner', TranslationNamespace.Analytics),
+  );
+
+const acquisitionDataIssueTitle: BannerTitle = (tPendingTranslation) =>
+  tPendingTranslation(
+    'Plays and impressions data for friends and Other channels was impacted by a reporting error from 8/29 - 9/3.',
+    'Temporary Acquisition data issue banner.',
+    translationKey(
+      'Title.AcquisitionDataIssueBanner.FriendsRename',
+      TranslationNamespace.Analytics,
+    ),
+  );
+
+// Not published yet, so show the English until it is.
+const benchmarksDelayedTitle: BannerTitle = (tPendingTranslation) =>
+  tPendingTranslation(
+    'Benchmarks are delayed.',
+    'Analytics banner title shown when benchmark comparisons are late but the experience data is current',
+    translationKey('Title.BenchmarksDelayedBanner', TranslationNamespace.Analytics),
+    undefined,
+    { fallbackToEnglishWhenMissing: true },
+  );
+
+const experienceAlertsIssueTitle: BannerTitle = (tPendingTranslation) =>
+  tPendingTranslation(
+    "We're investigating issues with alerts.",
+    'message show to creator when we experience down time of alert system',
+    translationKey('Title.ExperienceAlertsIssueBanner', TranslationNamespace.Analytics),
+  );
 
 export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCategory> = {
   [BannerKey.GeneralDataDelayed]: {
-    // "We're experiencing analytics reporting delays."
-    titleKey: translationKey('Title.GeneralBreakglassBanner', TranslationNamespace.Analytics),
+    titleKey: generalDataDelayedTitle,
     // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',
@@ -36,8 +102,7 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.GeneralDataIssue]: {
-    // "We're investigating issues with analytics data."
-    titleKey: translationKey('Title.GeneralDataIssueBanner', TranslationNamespace.Analytics),
+    titleKey: generalDataIssueTitle,
     // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',
@@ -46,8 +111,7 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.MonetizationDataDelayed]: {
-    // "We are experiencing monetization reporting delays."
-    titleKey: translationKey('Title.MonetizationBreakglassBanner', TranslationNamespace.Analytics),
+    titleKey: monetizationDataDelayedTitle,
     // "Your actual payouts remain unaffected. Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.MonetizationBreakglassBanner',
@@ -56,11 +120,7 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.AcquisitionDataIssue]: {
-    // "Plays and impressions data for friends and Other channels was impacted by a reporting error from 8/29 - 9/3."
-    titleKey: translationKey(
-      'Title.AcquisitionDataIssueBanner.FriendsRename',
-      TranslationNamespace.Analytics,
-    ),
+    titleKey: acquisitionDataIssueTitle,
     // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',
@@ -69,7 +129,7 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.MiddleEastTakedown]: {
-    // English string is not published for Title.MiddleEastTakedownBanner.
+    // Still a plain key: its English string is not published for Title.MiddleEastTakedownBanner.
     titleKey: translationKey('Title.MiddleEastTakedownBanner', TranslationNamespace.Analytics),
     // English string is not published for Description.MiddleEastTakedownBanner.
     descriptionKey: translationKey(
@@ -86,8 +146,7 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     dismissalKey: 'middleEastTakedown',
   },
   [BannerKey.MessagingServiceServersConnectedIssue]: {
-    // "We're investigating issues with analytics data."
-    titleKey: translationKey('Title.GeneralDataIssueBanner', TranslationNamespace.Analytics),
+    titleKey: generalDataIssueTitle,
     // "The 'Game servers subscribed' chart has been removed from this page due to inaccurate data in certain circumstances. Thank you for your understanding while we work to resolve this."
     descriptionKey: translationKey(
       'Description.MessagingServiceServersConnectedIssue',
@@ -95,9 +154,17 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     ),
     severity: BannerSeverity.Warning,
   },
+  [BannerKey.BenchmarksDelayed]: {
+    titleKey: benchmarksDelayedTitle,
+    // "Thanks for your patience as we work to fix this."
+    descriptionKey: translationKey(
+      'Description.GeneralBreakglassBanner',
+      TranslationNamespace.Analytics,
+    ),
+    severity: BannerSeverity.Warning,
+  },
   [BannerKey.ExperienceAlertsIssue]: {
-    // "We're investigating issues with alerts."
-    titleKey: translationKey('Title.ExperienceAlertsIssueBanner', TranslationNamespace.Analytics),
+    titleKey: experienceAlertsIssueTitle,
     // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',

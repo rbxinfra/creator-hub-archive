@@ -2,7 +2,12 @@ import { useMemo, useCallback, useRef } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { Alert, AlertTitle, makeStyles, Button, Link, IconButton, CloseIcon } from '@rbx/ui';
-import type { TranslationKey } from '@modules/analytics-translations/types';
+import type {
+  FormattedText,
+  TPendingTranslationFunction,
+  TranslationKey,
+  TranslationKeyToFormattedText,
+} from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { useAuthentication } from '@modules/authentication/providers';
 import { Flex } from '@modules/miscellaneous/components/Flex';
@@ -29,8 +34,23 @@ export enum BannerCategory {
   DataIssue = 'DataIssue',
 }
 
+/**
+ * A published translation key, or a function that builds the title with `tPendingTranslation`
+ * while the key is not published yet. The `tPendingTranslation` call has to live in the function
+ * with literal English and description arguments, so the translation scanner can read it.
+ */
+export type BannerTitle =
+  | TranslationKey
+  | ((tPendingTranslation: TPendingTranslationFunction) => FormattedText);
+
+export const resolveBannerTitle = (
+  title: BannerTitle,
+  translate: TranslationKeyToFormattedText,
+  tPendingTranslation: TPendingTranslationFunction,
+): FormattedText => (typeof title === 'function' ? title(tPendingTranslation) : translate(title));
+
 export type BannerConfigurationWithoutKey = {
-  titleKey: TranslationKey;
+  titleKey: BannerTitle;
   descriptionKey: TranslationKey;
   severity: BannerSeverity;
   category?: BannerCategory;
@@ -74,7 +94,7 @@ const SingleStatusBanner = <T extends string>({
   const {
     classes: { bannerContainer },
   } = useStyles();
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { user } = useAuthentication();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -177,7 +197,7 @@ const SingleStatusBanner = <T extends string>({
       className={bannerClassNameOverride ?? bannerContainer}
       action={actionsBar}
       ref={cardRef}>
-      <AlertTitle>{translate(titleKey)}</AlertTitle>
+      <AlertTitle>{resolveBannerTitle(titleKey, translate, tPendingTranslation)}</AlertTitle>
       {translate(descriptionKey)}
     </Alert>
   );
