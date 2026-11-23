@@ -1,4 +1,5 @@
 import type {
+  ErrorResponse,
   GetLookDetailResponseV2,
   GetLooksByCuratorResponse,
   LookDeleteAvatarRequest,
@@ -6,9 +7,10 @@ import type {
   LookGetLooksByGroupCuratorAndTypeRequest,
   LookType,
 } from '@rbx/client-look-api/v1';
-import { LookApi } from '@rbx/client-look-api/v1';
+import { instanceOfErrorResponse, LookApi } from '@rbx/client-look-api/v1';
 import { BaseAPI } from '@rbx/clients-core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
+import getResponseFromError from './utils/getResponseFromError';
 
 export type {
   ModerationStatus as LookModerationStatus,
@@ -16,6 +18,29 @@ export type {
   LookType,
   PagedLookItem,
 } from '@rbx/client-look-api/v1';
+
+export const LookApiErrorCode = {
+  ModeratedText: 8,
+} as const;
+
+function isLookApiErrorResponse(body: unknown): body is ErrorResponse {
+  return typeof body === 'object' && body !== null && instanceOfErrorResponse(body);
+}
+
+// look-api errors are `{ errorCode, errorDescription }`, which `tryParseResponseError` can't read.
+export async function tryParseLookApiErrorCode(error: unknown): Promise<number | undefined> {
+  const response = getResponseFromError(error);
+  if (!response) {
+    return undefined;
+  }
+
+  try {
+    const body: unknown = await response.clone().json();
+    return isLookApiErrorResponse(body) ? (body.errorCode ?? undefined) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 class LookClient extends BaseAPI {
   private looksV1Api: LookApi;

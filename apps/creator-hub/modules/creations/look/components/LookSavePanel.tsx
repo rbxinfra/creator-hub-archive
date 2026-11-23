@@ -9,8 +9,7 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useSnackbar } from '@rbx/ui';
-import lookClient from '@modules/clients/look';
-import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
+import lookClient, { LookApiErrorCode, tryParseLookApiErrorCode } from '@modules/clients/look';
 import LookDeleteDialog from './LookDeleteDialog';
 
 interface LookSavePanelProps {
@@ -47,15 +46,12 @@ function LookSavePanel(props: LookSavePanelProps) {
       await lookClient.updateLook(lookId, name, description);
       showSuccessToast();
     } catch (e) {
-      const error = await tryParseResponseError(e);
-      switch (error?.code) {
-        case undefined:
-          setSaveErrorMessage('Message.UnknownError');
-          break;
-        // TODO @mryumae: Add error codes
-        default:
-          setSaveErrorMessage('Message.UnknownError');
-      }
+      const errorCode = await tryParseLookApiErrorCode(e);
+      setSaveErrorMessage(
+        errorCode === LookApiErrorCode.ModeratedText
+          ? 'Message.NameOrDescriptionModerated'
+          : 'Message.UnknownError',
+      );
       setShowSaveErrorDialog(true);
     }
   };
