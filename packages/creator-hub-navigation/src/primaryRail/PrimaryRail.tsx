@@ -6,14 +6,15 @@ import { Drawer, Grid, makeStyles, paperClasses } from '@rbx/ui';
 import AllTools from '../components/AllTools/AllTools';
 import { clickToolsEventModel } from '../event/eventConstants';
 import {
-  COMPACT_TRANSITION_DURATION,
+  COMPACT_TRANSITION_EASING,
+  COMPACT_TRANSITION_TIME,
   PRIMARY_RAIL_COLLAPSE_WIDTH,
+  PRIMARY_RAIL_EXPANDED_PADDING,
   PRIMARY_RAIL_GRID_AREA,
   PRIMARY_RAIL_WIDTH,
   PRIMARY_RAIL_DRAWER_Z_INDEX,
   PRIMARY_RAIL_Z_INDEX,
   RAIL_DIVIDER_WIDTH,
-  RAIL_HORIZONTAL_PADDING,
 } from '../layout/constants';
 import { useRailContext } from '../layout/providers/RailProvider';
 import type { TSendEvent } from '../providers/EventProvider';
@@ -65,8 +66,7 @@ const useStyles = makeStyles()((theme) => ({
     position: 'relative',
     height: '100%',
     width: SECONDARY_RAIL_WIDTH,
-    // Equal 16px gutters on both sides (border sits outside the padded content).
-    padding: RAIL_HORIZONTAL_PADDING,
+    padding: `var(--padding-small) ${PRIMARY_RAIL_EXPANDED_PADDING}`,
     minWidth: 0,
     borderLeft: `${RAIL_DIVIDER_WIDTH}px solid ${theme.palette.components.divider}`,
     overscrollBehavior: 'none',
@@ -105,8 +105,10 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
   const {
     primaryRailOpen,
     primaryRailCompact: compact,
+    iconOnly,
     allToolsOpen,
     drawerVariant,
+    enableCollapsedLabels,
     setHasSecondaryRail,
     setPrimaryRailOpen,
     setAllToolsOpen,
@@ -128,7 +130,7 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
   const innerSlideProps = useMemo(() => {
     return {
       onEntering: (node: HTMLElement) => {
-        node.style.transition = `left ${COMPACT_TRANSITION_DURATION}ms ease-out`;
+        node.style.transition = `left ${COMPACT_TRANSITION_TIME} ${COMPACT_TRANSITION_EASING}`;
       },
       onExiting: (node: HTMLElement) => {
         node.style.transition = 'none';
@@ -191,6 +193,8 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
               pathname={pathname}
               openStudio={openStudio}
               sendEvent={sendEvent}
+              stickyFooter={enableCollapsedLabels}
+              stickyHeader={enableCollapsedLabels}
             />
           </Grid>
           {children && (
@@ -215,8 +219,8 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
           PaperProps={{
             classes: { root: drawerPaper },
             sx: {
-              left: compact ? PRIMARY_RAIL_COLLAPSE_WIDTH : PRIMARY_RAIL_WIDTH,
-              transition: `left ${COMPACT_TRANSITION_DURATION}ms ease-out`,
+              left: compact || iconOnly ? PRIMARY_RAIL_COLLAPSE_WIDTH : PRIMARY_RAIL_WIDTH,
+              transition: `left ${COMPACT_TRANSITION_TIME} ${COMPACT_TRANSITION_EASING}`,
             },
           }}>
           <AllTools onToolSelect={onToolSelect} onClose={() => setAllToolsOpen(false)} />

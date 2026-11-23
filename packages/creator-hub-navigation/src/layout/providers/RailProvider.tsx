@@ -19,6 +19,8 @@ type TRailProviderContext = {
   primaryRailCompact: boolean;
   iconOnly: boolean;
   drawerVariant: 'temporary' | 'persistent';
+  /** Collapsed rows show a caption under the icon instead of a tooltip. */
+  enableCollapsedLabels: boolean;
   hasSecondaryRail: boolean;
   allToolsOpen: boolean;
   learnOpen: boolean;
@@ -39,6 +41,7 @@ export const RailProviderContext = createContext<TRailProviderContext>({
   iconOnly: false,
   hasSecondaryRail: false,
   drawerVariant: 'persistent',
+  enableCollapsedLabels: false,
   learnOpen: false,
   allToolsOpen: false,
   isReady: false,
@@ -167,6 +170,7 @@ export const RailProvider: React.FC<PropsWithChildren> = ({ children }) => {
     () => ({
       ...state,
       iconOnly: state.drawerVariant === 'persistent' && state.iconOnly,
+      enableCollapsedLabels: state.drawerVariant === 'temporary',
       isReady,
       shouldAnimate,
       setHasSecondaryRail,

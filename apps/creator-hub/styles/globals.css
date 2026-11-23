@@ -1070,6 +1070,10 @@
 .static {
   position: static;
 }
+.\!sticky {
+  position: -webkit-sticky !important;
+  position: sticky !important;
+}
 .sticky {
   position: -webkit-sticky;
   position: sticky;
@@ -3714,8 +3718,8 @@
 .padding-bottom-xxsmall {
   padding-bottom: var(--padding-xxsmall);
 }
-.padding-left-\[10px\] {
-  padding-left: 10px;
+.padding-left-\[0px\] {
+  padding-left: 0px;
 }
 .padding-left-\[32px\] {
   padding-left: 32px;
@@ -3731,6 +3735,12 @@
 }
 .padding-left-\[var\(--size-150\)\] {
   padding-left: var(--size-150);
+}
+.padding-left-\[var\(--size-250\)\] {
+  padding-left: var(--size-250);
+}
+.padding-left-\[var\(--size-350\)\] {
+  padding-left: var(--size-350);
 }
 .padding-left-\[var\(--size-500\)\] {
   padding-left: var(--size-500);
@@ -3767,6 +3777,9 @@
 }
 .padding-left-xxsmall {
   padding-left: var(--padding-xxsmall);
+}
+.padding-right-\[0px\] {
+  padding-right: 0px;
 }
 .padding-right-\[12px\] {
   padding-right: 12px;
@@ -6367,6 +6380,9 @@
 .\[transition\:max-width_300ms_ease\2c opacity_300ms_ease\2c visibility_0s_linear_300ms\] {
   transition: max-width 300ms ease,opacity 300ms ease,visibility 0s linear 300ms;
 }
+.\[transition\:padding-left_200ms_var\(--ease-standard-out\)\] {
+  transition: padding-left 200ms var(--ease-standard-out);
+}
 .\[translated\:Test\.Key\] {
   translated: Test.Key;
 }
@@ -6684,9 +6700,6 @@ html.studio-webview,
 }
 .hover\:content-default:hover {
   color: var(--color-content-default);
-}
-.hover\:content-emphasis:hover {
-  color: var(--color-content-emphasis);
 }
 .hover\:content-link:hover {
   color: var(--color-content-link);

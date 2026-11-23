@@ -5,6 +5,7 @@ import {
   Button,
   clsx,
   IconButton,
+  ProgressCircle,
   Table,
   TableBody,
   TableCell,
@@ -288,6 +289,8 @@ type MomentsCreationsTableProps = {
   onPublishMoment?: (draftId: string) => void;
   publishingDraftId?: string | null;
   isPublishDisabled?: boolean;
+  /** True while server pages are still loading in the background. */
+  isLoadingMoreMoments?: boolean;
   hasNextPage?: boolean;
   fetchNextPage?: () => void;
   serverPageSize?: number;
@@ -300,6 +303,7 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
   onPublishMoment,
   publishingDraftId = null,
   isPublishDisabled = false,
+  isLoadingMoreMoments = false,
   hasNextPage = false,
   fetchNextPage,
   serverPageSize = MOMENTS_LIST_PAGE_SIZE,
@@ -471,13 +475,22 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
                     colSpan={tableColumnCount}
                     align='center'
                     className='padding-y-xxlarge'>
-                    <span
-                      className='text-body-medium content-muted block padding-y-xxlarge'
-                      data-testid='moments-table-empty-filter-message'>
-                      {translate(
-                        EMPTY_FILTER_MESSAGE_KEYS[statusTab] /* TranslationNamespace.Creations */,
-                      )}
-                    </span>
+                    {/* Moderated rows come from violations, not the paged moments list. */}
+                    {isLoadingMoreMoments && statusTab !== MomentCreationStatus.MODERATED ? (
+                      <ProgressCircle
+                        ariaLabel={translate('Label.Loading')}
+                        size='Medium'
+                        variant='Indeterminate'
+                      />
+                    ) : (
+                      <span
+                        className='text-body-medium content-muted block padding-y-xxlarge'
+                        data-testid='moments-table-empty-filter-message'>
+                        {translate(
+                          EMPTY_FILTER_MESSAGE_KEYS[statusTab] /* TranslationNamespace.Creations */,
+                        )}
+                      </span>
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (

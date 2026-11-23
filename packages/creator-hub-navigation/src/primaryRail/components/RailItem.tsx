@@ -12,6 +12,8 @@ type TRailItemProps = {
   activeIcon?: React.ReactNode;
   label?: React.ReactNode;
   ariaLabel?: string;
+  /** Tooltip and accessible name while the row is icon-only. Falls back to `label`. */
+  tooltip?: string;
   adornment?: React.ReactNode;
   bottom?: boolean;
   compact?: boolean;
@@ -32,6 +34,7 @@ const RailItem = React.forwardRef<HTMLDivElement, TRailItemProps>(function RailI
     activeIcon,
     label,
     ariaLabel,
+    tooltip,
     adornment,
     compact = false,
     bottom = false,
@@ -43,26 +46,37 @@ const RailItem = React.forwardRef<HTMLDivElement, TRailItemProps>(function RailI
   },
   ref,
 ) {
-  const { iconOnly, isReady, shouldAnimate } = useRailContext();
-  const useIconStyle = iconOnly || fixedIcon;
+  const { enableCollapsedLabels, iconOnly, isReady, shouldAnimate } = useRailContext();
+  const hideLabel = compact || iconOnly || fixedIcon;
+  const showCaption = enableCollapsedLabels && hideLabel;
+  const useIconStyle = hideLabel && !enableCollapsedLabels;
   // Keep tooltips off during rail transitions so they don't open mid-animation.
-  const showTooltip = !disableTooltip && useIconStyle && !shouldAnimate && Boolean(label);
+  const iconOnlyLabel = tooltip ?? (typeof label === 'string' ? label : undefined);
+  const showTooltip =
+    !disableTooltip && (useIconStyle || showCaption) && !shouldAnimate && Boolean(iconOnlyLabel);
   const {
     cx,
     classes: {
       railItem,
-      railItemVertical,
       railItemBottom,
       railItemWrapper,
+      railItemWrapperLabels,
+      railItemWrapperCaption,
+      railItemWrapperTransition,
       railItemNoHover,
       railItemIconOnly,
+      railItemLabels,
+      railItemCaption,
+      railItemTransition,
       startIcon,
-      startIconCompact,
-      startIconTransition,
-      verticalLabel,
       labelTransition,
       labelHidden,
+      labelInIconRow,
+      labelResizing,
       label: labelClass,
+      caption,
+      captionTransition,
+      captionHidden,
     },
   } = useRailStyles();
 
@@ -77,33 +91,27 @@ const RailItem = React.forwardRef<HTMLDivElement, TRailItemProps>(function RailI
   );
 
   const startIconEl = active && activeIcon ? activeIcon : icon;
-  const textVariant = compact && !useIconStyle ? 'captionSmall' : 'largeLabel2';
 
   const buttonProps = {
     onClick: onClickWrapper,
     variant: 'text',
     disableRipple: true,
-    'aria-label': ariaLabel ?? (useIconStyle && typeof label === 'string' ? label : undefined),
+    'aria-label': ariaLabel ?? (useIconStyle ? iconOnlyLabel : undefined),
     classes: {
       root: cx({
         [railItemIconOnly]: useIconStyle,
         [railItem]: !useIconStyle,
-        [railItemVertical]: compact && !useIconStyle,
+        [railItemLabels]: enableCollapsedLabels,
+        [railItemCaption]: showCaption,
+        [railItemTransition]: enableAnimation,
         [railItemNoHover]: !iconOnlyHover,
         'radius-medium hover:bg-shift-200 active:bg-shift-300': iconOnlyHover && !active,
         'radius-medium bg-shift-200 hover:bg-shift-300 active:bg-shift-300':
           iconOnlyHover && active,
       }),
-      startIcon: cx(startIcon, {
-        [startIconCompact]: compact && !useIconStyle,
-        [startIconTransition]: enableAnimation && !useIconStyle,
-        'hover:bg-shift-200 active:bg-shift-300': compact && !useIconStyle && !active,
-        'bg-shift-200 hover:bg-shift-300 active:bg-shift-300': compact && !useIconStyle && active,
-        'hover:content-emphasis': compact && !useIconStyle,
-        'content-emphasis': active && compact && !useIconStyle,
-      }),
+      startIcon,
     },
-    color: active ? 'secondary' : 'primary',
+    color: 'inherit',
     startIcon: startIconEl,
   } as const;
 
@@ -113,14 +121,29 @@ const RailItem = React.forwardRef<HTMLDivElement, TRailItemProps>(function RailI
         classes={{
           root: cx(labelClass, {
             [labelTransition]: isReady,
-            [verticalLabel]: compact && !useIconStyle,
-            [labelHidden]: useIconStyle,
+            [labelHidden]: hideLabel,
+            [labelInIconRow]: enableCollapsedLabels,
+            [labelResizing]: shouldAnimate,
           }),
         }}
-        variant={textVariant}>
+        variant='smallLabel2'>
         {label}
       </Typography>
-      {!compact && !useIconStyle && adornment && (
+      {enableCollapsedLabels && (
+        <span
+          aria-hidden
+          className={cx(
+            caption,
+            'text-caption-small text-align-x-center text-truncate-end text-no-wrap',
+            {
+              [captionTransition]: isReady,
+              [captionHidden]: !showCaption,
+            },
+          )}>
+          {label}
+        </span>
+      )}
+      {!hideLabel && adornment && (
         <span className='margin-left-auto flex shrink-0 items-center'>
           {withNavAdornmentSize(adornment)}
         </span>
@@ -149,14 +172,18 @@ const RailItem = React.forwardRef<HTMLDivElement, TRailItemProps>(function RailI
     <div
       ref={ref}
       className={cx(railItemWrapper, {
+        [railItemWrapperLabels]: enableCollapsedLabels,
+        [railItemWrapperCaption]: showCaption,
+        [railItemWrapperTransition]: enableCollapsedLabels && enableAnimation,
         [railItemBottom]: bottom,
-        'hover:bg-shift-200 active:bg-shift-300':
-          !iconOnlyHover && (!compact || useIconStyle) && !active,
-        'bg-shift-200 hover:bg-shift-300 active:bg-shift-300': active && (!compact || useIconStyle),
-        'content-emphasis': !compact || useIconStyle,
+        'hover:bg-shift-200 active:bg-shift-300': !iconOnlyHover && !active,
+        'bg-shift-200 hover:bg-shift-300 active:bg-shift-300': active && !iconOnlyHover,
+        'content-emphasis': active,
+        'content-default': !active,
       })}>
       <Tooltip
-        title={showTooltip ? label : ''}
+        title={showTooltip ? iconOnlyLabel : ''}
+        disableFocusListener={!showTooltip}
         disableHoverListener={!showTooltip}
         placement='right'
         TransitionComponent={Grow}

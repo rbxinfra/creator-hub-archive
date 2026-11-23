@@ -1,13 +1,15 @@
 import React from 'react';
 import type { TTypographyProps } from '@rbx/ui';
 import { Grid, Typography, makeStyles } from '@rbx/ui';
-import { COMPACT_TRANSITION_DURATION } from '../../../layout/constants';
+import { LABEL_HIDE_TRANSITION, LABEL_SHOW_TRANSITION } from '../../../layout/constants';
 import type { TWorkspace } from '../../../providers/WorkspaceProvider/constants';
 import WorkspaceThumbnailContainer from './WorkplaceThumbnailContainer';
 
 type TWorkplaceItemProps = {
   workspace: TWorkspace;
   collapsed?: boolean;
+  /** Centers the thumbnail. Used when the trigger is the caption-sized box. */
+  centerIcon?: boolean;
   variant?: TTypographyProps['variant'];
 };
 
@@ -36,13 +38,14 @@ const useStyles = makeStyles()((theme) => ({
     textOverflow: 'ellipsis',
     // lineHeight 100% is casing the bottoms of letters like y and g to be clipped
     lineHeight: 'unset',
-    transition: `opacity ${COMPACT_TRANSITION_DURATION}ms ease-out`,
+    transition: LABEL_SHOW_TRANSITION,
     [theme.breakpoints.up('Large')]: {
       fontSize: 14,
     },
   },
   hiddenLabel: {
     opacity: 0,
+    transition: LABEL_HIDE_TRANSITION,
   },
 }));
 
@@ -50,11 +53,20 @@ const WorkplaceItem: React.FunctionComponent<TWorkplaceItemProps> = ({
   workspace,
   variant = 'smallLabel2',
   collapsed = false,
+  centerIcon = false,
 }) => {
   const {
     cx,
     classes: { root, label, hiddenLabel, avatar },
   } = useStyles();
+
+  if (centerIcon) {
+    return (
+      <span className='flex size-full items-center justify-center'>
+        <WorkspaceThumbnailContainer creator={workspace} className={avatar} />
+      </span>
+    );
+  }
 
   return (
     <Grid classes={{ root }}>

@@ -380,27 +380,18 @@ const MomentsCreationsPanel = () => {
     );
   }
 
-  if (!isAllServerMomentsLoaded && !isModeratedTab && !hasMoments) {
-    return (
-      <div className='flex grow-1 flex-col items-center justify-center self-stretch width-full'>
-        <ProgressCircle
-          ariaLabel={translate('Label.Loading')}
-          size='Large'
-          variant='Indeterminate'
-        />
-      </div>
-    );
-  }
-
   return (
     <div className='flex grow-1 flex-col gap-medium self-stretch width-full'>
       {isCreatorEligibilityError ? (
         <MomentsCreatorEligibilityErrorBanner onRetry={handleRefetchCreatorEligibility} />
       ) : null}
       {showIdVerificationBanner ? <MomentsIdVerificationBanner /> : null}
-      {hasMoments || isModeratedTab ? (
+      {/* While background pages load, render the table rather than the empty state: the parser drops
+      non-influencer rows, so early pages can come back empty with later pages still to fetch. */}
+      {hasMoments || isModeratedTab || !isAllServerMomentsLoaded ? (
         <MomentsCreationsTable
           moments={tableMoments}
+          isLoadingMoreMoments={!isAllServerMomentsLoaded}
           hasNextPage={hasNextPage}
           fetchNextPage={fetchNextPage}
           serverPageSize={serverPageSize}

@@ -9,8 +9,6 @@ import ToolSection from './components/ToolSection';
 import useTools from './hooks/useTools';
 import { getMostSpecificActiveToolKey, getToolHrefCandidates } from './utils/isToolHrefActive';
 
-const CONTAINER_PADDING = RAIL_HORIZONTAL_PADDING;
-
 const useStyles = makeStyles()((theme) => ({
   container: {
     display: 'flex',
@@ -98,18 +96,18 @@ const AllTools: React.FC<TAllToolsProps> = ({ onToolSelect, onClose }) => {
     }
 
     const resizeObserver = new ResizeObserver(() => {
-      const boundingBox = ref.current?.getBoundingClientRect();
-      if (!boundingBox) {
+      const element = ref.current;
+      if (!element) {
         return;
       }
 
-      const { right } = boundingBox;
+      const { right } = element.getBoundingClientRect();
       const rightSide = document.body.clientWidth - right;
       setColumns((prev) => {
-        if (prev === 1 && rightSide > COLUMN_WIDTH + CONTAINER_PADDING * 2) {
+        if (prev === 1 && rightSide > COLUMN_WIDTH + RAIL_HORIZONTAL_PADDING * 2) {
           return 2;
         }
-        if (prev === 2 && rightSide <= CONTAINER_PADDING) {
+        if (prev === 2 && rightSide <= RAIL_HORIZONTAL_PADDING) {
           return 1;
         }
 

@@ -7,14 +7,25 @@ import {
   GroupEntrySource,
 } from '../../../event/eventConstants';
 import useNavigationConfigs from '../../../hooks/useNavigationConfigs';
+import { COMPACT_TRANSITION_DURATION } from '../../../layout/constants';
 import { useRailContext } from '../../../layout/providers/RailProvider';
 import type { TSorts, TWorkspace } from '../../../providers/WorkspaceProvider/constants';
 import WorkplaceItem from './WorkplaceItem';
 import WorkplaceSelectorMenu from './WorkplaceSelectorMenu';
 
-// 40px tall. 10px left lines the thumbnail up with rail icons. 28px right clears the chevron.
+// 40px tall. 28px right clears the chevron.
 const TRIGGER_CLASS =
-  'group/interactable clip radius-medium relative flex width-full height-[40px] min-height-[40px] max-height-[40px] items-center padding-y-none padding-left-[10px] padding-right-[28px] stroke-none bg-none content-inherit cursor-pointer text-align-x-left focus-visible:[outline:2px_solid_var(--color-system-emphasis)] focus-visible:[outline-offset:-2px]';
+  'group/interactable clip radius-medium relative flex height-[40px] min-height-[40px] max-height-[40px] items-center padding-y-none stroke-none bg-none content-inherit cursor-pointer text-align-x-left [transition:padding-left_200ms_var(--ease-standard-out)] focus-visible:[outline:2px_solid_var(--color-system-emphasis)] focus-visible:[outline-offset:-2px]';
+const TRIGGER_FULL_CLASS = 'width-full padding-right-[28px]';
+const TRIGGER_COLLAPSED_CLASS = 'padding-left-[var(--size-250)]';
+// Same 56px box as a collapsed caption. The rail column centers it.
+const TRIGGER_LABELED_COLLAPSE_CLASS =
+  'width-full min-width-[0px] padding-left-[0px] padding-right-[0px] justify-center';
+const LABELED_COLLAPSE_BOX_STYLE = {
+  alignSelf: 'center',
+  width: 'var(--size-1400)',
+} as const;
+const TRIGGER_EXPANDED_CLASS = 'padding-left-[var(--size-350)]';
 // 12px from the right edge, vertically centered.
 const CHEVRON_CLASS =
   'content-emphasis pointer-events-none absolute right-[12px] top-[50%] [transform:translateY(-50%)]';
@@ -50,7 +61,21 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
   const dismissTargetRef = useRef<EventTarget | null>(null);
 
   const { currentProduct, sendEvent } = useNavigationConfigs();
-  const { drawerVariant } = useRailContext();
+  const { drawerVariant, enableCollapsedLabels, isReady } = useRailContext();
+  const [showChevron, setShowChevron] = useState(!collapsed);
+  if (collapsed && showChevron) {
+    setShowChevron(false);
+  } else if (!collapsed && !showChevron && !isReady) {
+    setShowChevron(true);
+  }
+
+  useEffect(() => {
+    if (collapsed || showChevron) {
+      return undefined;
+    }
+    const timeout = setTimeout(() => setShowChevron(true), COMPACT_TRANSITION_DURATION);
+    return () => clearTimeout(timeout);
+  }, [collapsed, showChevron]);
 
   const closeMenu = useCallback(() => {
     setSearchText('');
@@ -203,22 +228,38 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
     />
   );
 
+  const labeledCollapse = collapsed && enableCollapsedLabels;
+
   return (
-    <div className='width-full'>
+    <div
+      className={labeledCollapse ? undefined : 'width-full'}
+      style={labeledCollapse ? LABELED_COLLAPSE_BOX_STYLE : undefined}>
       <Popover open={isMenuOpen} onOpenChange={onPopoverOpenChange}>
-        <PopoverTrigger className={TRIGGER_CLASS}>
+        <PopoverTrigger
+          className={clsx(
+            TRIGGER_CLASS,
+            labeledCollapse ? TRIGGER_LABELED_COLLAPSE_CLASS : TRIGGER_FULL_CLASS,
+            collapsed && !labeledCollapse && TRIGGER_COLLAPSED_CLASS,
+            !collapsed && TRIGGER_EXPANDED_CLASS,
+          )}>
           <span
             aria-hidden
             className='pointer-events-none absolute inset-[0] transition-colors group-hover/interactable:bg-[var(--color-state-hover)] group-active/interactable:bg-[var(--color-state-press)]'
           />
-          <WorkplaceItem collapsed={collapsed} variant='largeLabel2' workspace={currentWorkspace} />
-          {collapsed ? null : (
+          <WorkplaceItem
+            centerIcon={collapsed && enableCollapsedLabels}
+            collapsed={collapsed}
+            variant='smallLabel2'
+            workspace={currentWorkspace}
+          />
+          {showChevron ? (
             <Icon
+              aria-hidden
               className={CHEVRON_CLASS}
               name={isMenuOpen ? 'icon-filled-chevron-small-up' : 'icon-filled-chevron-small-down'}
               size='Small'
             />
-          )}
+          ) : null}
         </PopoverTrigger>
         <PopoverContent
           align='start'

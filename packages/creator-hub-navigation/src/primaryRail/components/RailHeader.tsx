@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button, Typography } from '@rbx/ui';
+import { useRailContext } from '../../layout/providers/RailProvider';
 import useRailStyles from './Rail.styles';
 
 type TRailHeaderProps = {
@@ -25,6 +26,7 @@ const RailHeader: React.FC<TRailHeaderProps> = ({
       header,
       headerCompact,
       headerContainer,
+      headerLabeledCollapse,
       startIcon,
       headerLabel,
       labelTransition,
@@ -32,6 +34,7 @@ const RailHeader: React.FC<TRailHeaderProps> = ({
       label: labelClass,
     },
   } = useRailStyles();
+  const { enableCollapsedLabels } = useRailContext();
 
   return (
     <div className={headerContainer}>
@@ -41,7 +44,10 @@ const RailHeader: React.FC<TRailHeaderProps> = ({
         variant='text'
         disableRipple
         classes={{
-          root: cx(header, { [headerCompact]: compact }),
+          root: cx(header, {
+            [headerCompact]: compact,
+            [headerLabeledCollapse]: compact && enableCollapsedLabels,
+          }),
           startIcon,
         }}
         color='primary'

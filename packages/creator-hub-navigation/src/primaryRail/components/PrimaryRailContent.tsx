@@ -19,7 +19,7 @@ import {
 } from '../../event/eventConstants';
 import useNavigationConfigs from '../../hooks/useNavigationConfigs';
 import useScrollStyles from '../../hooks/useScrollStyles';
-import { RAIL_ICON_ONLY_STORAGE_KEY } from '../../layout/constants';
+import { LABEL_SWAP_DELAY, RAIL_ICON_ONLY_STORAGE_KEY } from '../../layout/constants';
 import { useRailContext } from '../../layout/providers/RailProvider';
 import type { TSendEvent } from '../../providers/EventProvider';
 import { useWorkspaces, CreatorType } from '../../providers/WorkspaceProvider';
@@ -64,12 +64,16 @@ type TPrimaryRailContentProps = {
   pathname: string;
   isAuth: boolean;
   isLoading: boolean;
+  stickyFooter?: boolean;
+  stickyHeader?: boolean;
 };
 
 export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
   pathname,
   isAuth,
   isLoading,
+  stickyFooter = false,
+  stickyHeader = false,
   openStudio,
   sendEvent,
   login,
@@ -77,11 +81,15 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
   const {
     cx,
     classes: {
+      railBody,
       railContainer,
-      railContainerCompact,
+      railHeader,
       railContainerIconOnly,
+      railContainerLabeledCollapse,
+      railContainerLabels,
+      railContainerSticky,
       railContainerTransition,
-      labelsRailContainer,
+      railFooter,
     },
   } = useRailStyles();
   const {
@@ -92,6 +100,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     iconOnly,
     primaryRailCompact: compact,
     drawerVariant,
+    enableCollapsedLabels,
     allToolsOpen,
     learnOpen,
     isReady,
@@ -110,6 +119,18 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
 
   const { translate } = useTranslation();
   const hideStudio = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
+  const [showCollapsedToggleLabel, setShowCollapsedToggleLabel] = useState(iconOnly);
+
+  useEffect(() => {
+    if (iconOnly === showCollapsedToggleLabel) {
+      return undefined;
+    }
+    const timeout = setTimeout(
+      () => setShowCollapsedToggleLabel(iconOnly),
+      shouldAnimate ? LABEL_SWAP_DELAY : 0,
+    );
+    return () => clearTimeout(timeout);
+  }, [iconOnly, shouldAnimate, showCollapsedToggleLabel]);
 
   const { Dashboard, Store, Forum, Ads, Roblox, Documentation } = useProductUrls();
 
@@ -216,9 +237,8 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         classes={{
           root: cx(scroll, railContainer, {
             [railContainerTransition]: isReady,
-            [railContainerCompact]: compact && !iconOnly,
-            [railContainerIconOnly]: iconOnly,
-            [labelsRailContainer]: compact,
+            [railContainerIconOnly]: compact || iconOnly,
+            [railContainerLabeledCollapse]: enableCollapsedLabels && (compact || iconOnly),
           }),
         }}>
         <RailHeader
@@ -364,12 +384,12 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         href={Ads.home}
       />
     ),
-    MainDivider: isAuth && (!compact || iconOnly) && (
+    MainDivider: isAuth && drawerVariant !== 'temporary' && (
       <div className='padding-y-small width-full'>
         <Divider />
       </div>
     ),
-    ToolsDivider: isAuth && (!compact || iconOnly) && (
+    ToolsDivider: isAuth && drawerVariant !== 'temporary' && (
       <div className='padding-y-small width-full'>
         <Divider />
       </div>
@@ -379,16 +399,10 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     ? REORDERED_PRIMARY_RAIL_ORDER
     : CURRENT_PRIMARY_RAIL_ORDER;
 
-  return (
-    <Grid
-      classes={{
-        root: cx(scroll, railContainer, {
-          [railContainerTransition]: isReady,
-          [railContainerCompact]: compact && !iconOnly,
-          [railContainerIconOnly]: iconOnly,
-          [labelsRailContainer]: compact,
-        }),
-      }}>
+  const workspace = isAuth ? <WorkplaceSelector collapsed={compact} /> : null;
+
+  const headerContent = (
+    <>
       <RailHeader
         compact={compact}
         enableAnimation={isReady}
@@ -397,7 +411,13 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         onClick={() => selectItem('Header')}
         href={Dashboard.home}
       />
-      {isAuth && <WorkplaceSelector collapsed={compact} />}
+      {stickyHeader && workspace}
+    </>
+  );
+
+  const bodyContent = (
+    <>
+      {!stickyHeader && workspace}
       {primaryOrder.map((key) => (
         // oxlint-disable-next-line rbx/no-unwrapped-react-text -- Every record value is a React element or false; none can render bare text.
         <React.Fragment key={key}>{primaryItems[key]}</React.Fragment>
@@ -413,7 +433,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
             setAllToolsOpen(!allToolsOpen);
           }}
         />
-      ) : compact && !iconOnly ? (
+      ) : enableCollapsedLabels ? (
         <RailItem
           enableAnimation={isReady && shouldAnimate}
           compact={compact}
@@ -433,6 +453,11 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
           }}
         />
       )}
+    </>
+  );
+
+  const footerContent = (
+    <>
       <RailItem
         enableAnimation={isReady && shouldAnimate}
         bottom
@@ -461,9 +486,54 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
           icon={
             <Icon name={iconOnly ? 'icon-regular-sidebar' : 'icon-filled-sidebar'} size='Medium' />
           }
-          label={translate(iconOnly && !shouldAnimate ? 'Label.ShowSidebar' : 'Label.HideSidebar')}
+          label={translate(showCollapsedToggleLabel ? 'Label.Show' : 'Label.HideSidebar')}
+          tooltip={showCollapsedToggleLabel ? translate('Label.ShowSidebar') : undefined}
           onClick={onSidebarToggleClick}
         />
+      )}
+    </>
+  );
+
+  const sticky = stickyHeader || stickyFooter;
+  const scrollingContent = (
+    <>
+      {!stickyHeader && headerContent}
+      {bodyContent}
+      {!stickyFooter && footerContent}
+    </>
+  );
+
+  return (
+    <Grid
+      classes={{
+        root: cx({ [scroll]: !sticky }, railContainer, {
+          [railContainerSticky]: sticky,
+          [railContainerTransition]: isReady,
+          [railContainerIconOnly]: compact || iconOnly,
+          [railContainerLabeledCollapse]: enableCollapsedLabels && (compact || iconOnly),
+          [railContainerLabels]: enableCollapsedLabels,
+        }),
+      }}>
+      {stickyHeader && (
+        <div data-testid='primary-rail-header' className={railHeader}>
+          {headerContent}
+        </div>
+      )}
+      {sticky ? (
+        <div
+          data-testid='primary-rail-body'
+          className={cx(railBody, { [railContainerLabels]: enableCollapsedLabels })}>
+          {scrollingContent}
+        </div>
+      ) : (
+        scrollingContent
+      )}
+      {stickyFooter && (
+        <div
+          data-testid='primary-rail-footer'
+          className={cx(railFooter, { [railContainerLabels]: enableCollapsedLabels })}>
+          {footerContent}
+        </div>
       )}
     </Grid>
   );

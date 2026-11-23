@@ -10,37 +10,41 @@ export const navTreeContentWithTrailingClass = 'navTreeContentWithTrailing';
 /** Expand/collapse-only row (no href) — focus must not look like the current page. */
 export const navTreeExpandOnlyClass = 'navTreeExpandOnly';
 
+const TREE_GAP = 'var(--gap-xsmall)';
+const GROUP_PADDING_TOP = 'var(--padding-xsmall)';
+const DEPTH_STEP = 'var(--padding-medium)';
+
 const useNavigationTreeStyles = makeStyles()((theme) => ({
   root: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 8,
+    gap: TREE_GAP,
 
     // Nesting / depth: indent the label only (trailing icon + badge stay right-aligned).
     // Multiples of 12: category 12, subcategory 24, then 36, 48, 60.
     // See Figma "Trailing + depth" (Creator Hub IA 2026).
     [`& .${treeItemClasses.groupTransition}`]: {
-      paddingTop: 8,
+      paddingTop: GROUP_PADDING_TOP,
       marginLeft: 0,
     },
 
     [`& .${navTreeLabelClass}`]: {
-      paddingLeft: 12,
+      paddingLeft: DEPTH_STEP,
     },
     [`& .${treeItemClasses.groupTransition} .${navTreeLabelClass}`]: {
-      paddingLeft: 24,
+      paddingLeft: `calc(${DEPTH_STEP} * 2)`,
     },
     [`& .${treeItemClasses.groupTransition} .${treeItemClasses.groupTransition} .${navTreeLabelClass}`]:
       {
-        paddingLeft: 36,
+        paddingLeft: `calc(${DEPTH_STEP} * 3)`,
       },
     [`& .${treeItemClasses.groupTransition} .${treeItemClasses.groupTransition} .${treeItemClasses.groupTransition} .${navTreeLabelClass}`]:
       {
-        paddingLeft: 48,
+        paddingLeft: `calc(${DEPTH_STEP} * 4)`,
       },
     [`& .${treeItemClasses.groupTransition} .${treeItemClasses.groupTransition} .${treeItemClasses.groupTransition} .${treeItemClasses.groupTransition} .${navTreeLabelClass}`]:
       {
-        paddingLeft: 60,
+        paddingLeft: `calc(${DEPTH_STEP} * 5)`,
       },
 
     // Min 40px hit box; rows may grow for 2-line clamped labels.
@@ -159,7 +163,7 @@ const useNavigationTreeStyles = makeStyles()((theme) => ({
     [`& .${collapseClasses.wrapperInner}`]: {
       display: 'flex',
       flexDirection: 'column',
-      gap: 8,
+      gap: TREE_GAP,
     },
   },
   collapseIcon: {
