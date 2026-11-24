@@ -44,6 +44,7 @@ import type {
   BatchGetAgreementStatusByIdsResponse,
   BatchGetAgreementsByRevenueTargetsResponse,
   PlacefileImagesResponse,
+  ExperienceOverviewResponse,
   RevenueTargetReference,
   RevenueTargetReferenceRequest,
   AgreementContentReference,
@@ -1227,6 +1228,22 @@ export class ContentLicensingApiClient {
       accountId,
       agreementCandidateId,
     });
+  }
+
+  /**
+   * As an IP Holder, fetches the generated experience overview (summary, gameplay, economy, etc.)
+   * for a specific agreement candidate.
+   */
+  async getExperienceOverviewByAgreementCandidate(
+    accountId: string,
+    agreementCandidateId: string,
+  ): Promise<ExperienceOverviewResponse> {
+    return this.agreementCandidatesApi.agreementCandidatesGetExperienceOverviewByAgreementCandidate(
+      {
+        accountId,
+        agreementCandidateId,
+      },
+    );
   }
 
   /**

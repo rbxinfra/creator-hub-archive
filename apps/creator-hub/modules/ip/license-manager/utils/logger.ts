@@ -125,6 +125,10 @@ export enum LicenseManagerClickEvent {
   ExperiencePreviewInspectButtonClickEvent = 'experiencePreviewInspectButtonClickEvent',
   // Experience Preview: copy image link clicked in inspector.
   ExperiencePreviewCopyImageLinkClickEvent = 'experiencePreviewCopyImageLinkClickEvent',
+  // Experience Overview: "Generate" clicked on the match details page.
+  ExperienceOverviewGenerateClickEvent = 'experienceOverviewGenerateClickEvent',
+  // Experience Overview: "Report description" clicked on a generated overview.
+  ExperienceOverviewReportClickEvent = 'experienceOverviewReportClickEvent',
 }
 
 export enum LicenseManagerImpressionEvent {
@@ -204,6 +208,8 @@ export enum LicenseManagerImpressionEvent {
   ExperiencePreviewOfferSentImpressionEvent = 'experiencePreviewOfferSentImpressionEvent',
   // Experience Preview: screenshot availability resolved (total detected vs available after moderation).
   ExperiencePreviewScreenshotsAvailableImpressionEvent = 'experiencePreviewScreenshotsAvailableImpressionEvent',
+  // Experience Overview: generate request resolved (status: Ready, Unavailable, or Error).
+  ExperienceOverviewResultImpressionEvent = 'experienceOverviewResultImpressionEvent',
   IphLicenseFormImpressionEvent = 'iphLicenseFormImpressionEvent',
   IphLicenseFormValidationFailureImpressionEvent = 'iphLicenseFormValidationFailureImpressionEvent',
   IphLicenseFormSubmissionSuccessImpressionEvent = 'iphLicenseFormSubmissionSuccessImpressionEvent',

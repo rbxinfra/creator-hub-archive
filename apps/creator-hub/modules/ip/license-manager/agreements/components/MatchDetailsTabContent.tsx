@@ -1,9 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import type { AgreementCandidateResponse } from '@rbx/client-content-licensing-api/v1';
+import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, UniverseThumbnailSize } from '@rbx/thumbnails';
 import { Skeleton, Typography } from '@rbx/ui';
+import { isExperienceOverviewEnabled as isExperienceOverviewEnabledFlag } from '@generated/flags/contentLicensing';
 import type { UniverseResponse } from '@modules/clients/develop';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import AmDivider from '../../components/AmDivider';
@@ -18,6 +20,7 @@ import useDebouncedContentMaturity, {
 } from '../hooks/experienceGuidelines';
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
 import formatDate from '../utils/formatDate';
+import ExperienceOverviewSection from './ExperienceOverviewSection';
 
 // Details tab: 75% of the content area on normal layouts; compresses with the page, whitespace grows wider.
 const DETAILS_COLUMN_CLASS = 'width-full max-width-[75%] min-width-0';
@@ -48,6 +51,10 @@ const MatchDetailsTabContent: FunctionComponent<MatchDetailsTabContentProps> = (
   const resolvedLocale = locale ?? Locale.English;
 
   const experienceId = Number(candidate.candidateId);
+  const { ready: isExperienceOverviewFlagReady, value: isExperienceOverviewEnabled } = useFlag(
+    isExperienceOverviewEnabledFlag,
+  );
+  const showExperienceOverview = isExperienceOverviewFlagReady && isExperienceOverviewEnabled;
   const gameRequest = useDebouncedGameDetails(experienceId);
   const game = gameRequest.data;
   const thumbnailTargetId =
@@ -124,6 +131,8 @@ const MatchDetailsTabContent: FunctionComponent<MatchDetailsTabContentProps> = (
         </div>
 
         <AmDivider />
+
+        {showExperienceOverview && <ExperienceOverviewSection candidate={candidate} />}
 
         <KeyValuePairContainer>
           <KeyValuePair

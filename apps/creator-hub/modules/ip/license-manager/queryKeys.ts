@@ -35,6 +35,15 @@ export const GET_PLACEFILE_IMAGES_QUERY_KEY = (
   accountId?: string,
   agreementCandidateId?: string,
 ) => [rootMatchesKey, 'placefileImages', accountId, agreementCandidateId];
+export const GET_EXPERIENCE_OVERVIEW_QUERY_KEY = (
+  accountId?: string,
+  agreementCandidateId?: string,
+) => [rootMatchesKey, 'experienceOverview', accountId, agreementCandidateId];
+// Kept outside rootMatchesKey so match invalidations never reset it.
+export const EXPERIENCE_OVERVIEW_REVEALED_QUERY_KEY = (
+  accountId?: string,
+  agreementCandidateId?: string,
+) => ['am_experienceOverviewRevealed', accountId, agreementCandidateId];
 export const GET_ASSET_IMAGE_URLS_QUERY_KEY = (assetIds?: number[], accessContext?: string) => [
   rootMatchesKey,
   'assetImageUrls',

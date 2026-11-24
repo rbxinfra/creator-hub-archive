@@ -316,6 +316,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.isExperienceOverviewEnabled,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'isExperienceOverviewEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentLicensingFlags.isCreatorAcceptLicenseOfferEnabled,
       metadata: {
         namespace: 'content-licensing',
