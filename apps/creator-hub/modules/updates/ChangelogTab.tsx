@@ -1,5 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import {
   Chip,
   Icon,
@@ -23,6 +26,21 @@ import { captureUpdatesPageEvent, EUpdatesPageSection } from './eventUtils';
 import { useChangelogPosts } from './hooks/useChangelogPosts';
 
 const EMPTY_ANNOUNCEMENTS: CreatorUpdatesChangelogPost[] = [];
+const takeawayMarkdownParser = unified();
+takeawayMarkdownParser.use(remarkParse);
+takeawayMarkdownParser.use(remarkGfm);
+const takeawaySearchTexts = new WeakMap<
+  CreatorUpdatesChangelogPost,
+  { markdown: string; text: string }
+>();
+const MARKDOWN_BLOCK_CONTAINERS = new Set([
+  'root',
+  'blockquote',
+  'list',
+  'listItem',
+  'table',
+  'tableRow',
+]);
 const DEFAULT_CHANGELOG_LANG = 'en_us';
 const SUPPORTED_CHANGELOG_LANGS = new Set([
   DEFAULT_CHANGELOG_LANG,
@@ -49,6 +67,77 @@ const getAnnouncementDateLabel = (announcement: CreatorUpdatesChangelogPost) =>
     day: 'numeric',
   });
 
+type MarkdownNode = {
+  type: string;
+  value?: string;
+  identifier?: string;
+  children?: readonly MarkdownNode[];
+};
+
+const getMarkdownText = (root: MarkdownNode): string => {
+  const footnoteReferences = new Set<string>();
+  const footnoteDefinitions = new Map<string, readonly MarkdownNode[]>();
+
+  const readText = ({ type, value, identifier, children }: MarkdownNode): string => {
+    switch (type) {
+      case 'break':
+        return ' ';
+      case 'footnoteReference':
+        if (identifier) {
+          footnoteReferences.add(identifier);
+        }
+        return '';
+      case 'footnoteDefinition':
+        if (identifier && children && !footnoteDefinitions.has(identifier)) {
+          footnoteDefinitions.set(identifier, children);
+        }
+        return '';
+      default:
+        return children
+          ? children.map(readText).join(MARKDOWN_BLOCK_CONTAINERS.has(type) ? ' ' : '')
+          : (value ?? '');
+    }
+  };
+
+  const text = [readText(root)];
+  // ReactMarkdown places footnotes after the body in reference order.
+  for (const identifier of footnoteReferences) {
+    const definition = footnoteDefinitions.get(identifier);
+    if (definition) {
+      text.push(definition.map(readText).join(' '));
+    }
+  }
+  return text.join(' ');
+};
+
+const normalizeSearchWhitespace = (text: string) => text.replaceAll(/\s+/g, ' ');
+
+const matchesSearch = (post: CreatorUpdatesChangelogPost, query: string, visibleQuery: string) => {
+  const { title, keyTakeaways } = post;
+  if (typeof title === 'string' && title.toLowerCase().includes(query)) {
+    return true;
+  }
+
+  if (typeof keyTakeaways !== 'string') {
+    return false;
+  }
+
+  if (keyTakeaways.toLowerCase().includes(query)) {
+    return true;
+  }
+
+  const cached = takeawaySearchTexts.get(post);
+  if (cached?.markdown === keyTakeaways) {
+    return cached.text.includes(visibleQuery);
+  }
+
+  const text = normalizeSearchWhitespace(
+    getMarkdownText(takeawayMarkdownParser.parse(keyTakeaways)),
+  ).toLowerCase();
+  takeawaySearchTexts.set(post, { markdown: keyTakeaways, text });
+  return text.includes(visibleQuery);
+};
+
 const ChangelogTab: FunctionComponent = () => {
   const { classes, cx } = useChangelogTabStyles();
   const { translate } = useTranslation();
@@ -70,6 +159,7 @@ const ChangelogTab: FunctionComponent = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const visibleSearchQuery = normalizeSearchWhitespace(searchQuery);
   useEffect(() => {
     if (!searchInput.trim()) {
       // oxlint-disable-next-line react/set-state-in-effect -- pre-existing lint exception; scoped from the removed broad suppression
@@ -107,12 +197,10 @@ const ChangelogTab: FunctionComponent = () => {
       return tagFiltered;
     }
 
-    return tagFiltered.filter((announcement) => {
-      return [announcement.title, announcement.keyTakeaways]
-        .filter((value): value is string => typeof value === 'string')
-        .some((value) => value.toLowerCase().includes(searchQuery));
-    });
-  }, [pinnedAnnouncements, searchQuery, selectedFilter]);
+    return tagFiltered.filter((announcement) =>
+      matchesSearch(announcement, searchQuery, visibleSearchQuery),
+    );
+  }, [pinnedAnnouncements, searchQuery, selectedFilter, visibleSearchQuery]);
 
   const pinnedAnnouncementIds = useMemo(
     () => new Set((pinnedAnnouncements ?? []).map((announcement) => announcement.id)),
@@ -132,12 +220,10 @@ const ChangelogTab: FunctionComponent = () => {
       return unpinnedAnnouncements;
     }
 
-    return unpinnedAnnouncements.filter((announcement) => {
-      return [announcement.title, announcement.keyTakeaways]
-        .filter((value): value is string => typeof value === 'string')
-        .some((value) => value.toLowerCase().includes(searchQuery));
-    });
-  }, [announcements, pinnedAnnouncementIds, searchQuery]);
+    return unpinnedAnnouncements.filter((announcement) =>
+      matchesSearch(announcement, searchQuery, visibleSearchQuery),
+    );
+  }, [announcements, pinnedAnnouncementIds, searchQuery, visibleSearchQuery]);
 
   const filterLabel =
     tagFilterOptions.find((opt) => opt.value === selectedFilter)?.label ?? translate('Label.All');
@@ -242,7 +328,6 @@ const ChangelogTab: FunctionComponent = () => {
             isPinned: boolean;
           }) => {
             const position = globalPosition;
-            // oxlint-disable-next-line react/immutability -- pre-existing lint exception; scoped from the removed broad suppression
             globalPosition += 1;
             return (
               <div key={post.id} className={classes.postRow}>
@@ -296,7 +381,6 @@ const ChangelogTab: FunctionComponent = () => {
                     </Typography>
                   </div>
                 </div>
-                {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- renderPostRow returns a post row element */}
                 {renderPostRow({
                   post,
                   postIndex: 0,
@@ -320,7 +404,6 @@ const ChangelogTab: FunctionComponent = () => {
                   {date}
                 </Typography>
               </div>
-              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- map returns post row elements */}
               {posts.map((post, postIndex) =>
                 renderPostRow({ post, postIndex, date, isPinned: false }),
               )}

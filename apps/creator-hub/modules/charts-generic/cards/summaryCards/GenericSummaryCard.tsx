@@ -82,7 +82,7 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
       <div className={titleRow} data-testid='summary-card-title-row'>
         <div className={titleLabel}>
           {truncateLabelWithTooltip ? (
-            <Typography variant='body1' className='grow-1 min-width-0' component='div'>
+            <Typography variant='body1' className='min-width-0' component='div'>
               <OverflowTitle text={label} />
             </Typography>
           ) : (
