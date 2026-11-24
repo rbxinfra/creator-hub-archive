@@ -59,6 +59,14 @@ export enum RAQIV2ValidationErrorType {
    * structured payload.
    */
   UnsupportedFilterValue = 'unsupported_filter_value',
+  /**
+   * A breakdown that shows a filtered Other series has more than one CONTAINS
+   * selection. Chart code builds these selections, so this is a caller bug, not
+   * a creator's filter choice, and it is reported to Sentry.
+   * Backend analog: ACE rejects the DAG ("supports only one CONTAINS filter on
+   * that dimension").
+   */
+  InvalidOtherSeriesSelection = 'invalid_other_series_selection',
 }
 
 export class RAQIV2ValidationError extends Error {

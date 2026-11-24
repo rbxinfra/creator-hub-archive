@@ -657,7 +657,7 @@ export const buildComputedMetricDag = (
   const breakdownSpecs: BreakdownSpec[] = [
     ...realBreakdowns.flatMap((dimension) =>
       !rankedDimensions.has(dimension) && isValidEnumValue(RAQIV2Dimension, dimension)
-        ? [dimensionToRankBreakdownSpec(dimension)]
+        ? [dimensionToRankBreakdownSpec(dimension, { includeOtherSeries: false })]
         : [],
     ),
     ...topNConfigs.map(topNConfigToRankBreakdownSpec),
@@ -668,7 +668,9 @@ export const buildComputedMetricDag = (
   const nonDurationBreakdowns = realBreakdowns.filter((d) => !isDurationBucketDimension(d));
   const totalBreakdownSpecs: BreakdownSpec[] | undefined =
     durationBucketBreakdowns.length > 0
-      ? durationBucketBreakdowns.map(dimensionToRankBreakdownSpec)
+      ? durationBucketBreakdowns.map((dimension) =>
+          dimensionToRankBreakdownSpec(dimension, { includeOtherSeries: false }),
+        )
       : undefined;
 
   const globalFilters = request.filter?.filter(

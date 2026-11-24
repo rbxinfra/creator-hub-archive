@@ -65,7 +65,6 @@ import {
   type ComputedMetric,
   type MetricLike,
 } from '../types/ComputedMetric';
-import { breakdownDimensionsWithOtherSeries } from '../types/RAQIV2BreakdownDimensionsWithOtherSeries';
 import type {
   ExactRAQIV2UIQueryRequest,
   RAQIV2CombinedUIQueryRequest,
@@ -83,6 +82,7 @@ import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
 import { getUIMetric } from './getUIMetric';
 import isComparisonRangeAllowed from './isComparisonRangeAllowed';
+import isCumulativeComparison from './isCumulativeComparison';
 import makeACERequest from './makeACERequest';
 import makeTopNRankAceRequest from './makeTopNRankAceRequest';
 import {
@@ -94,6 +94,7 @@ import {
   splitMetricVariantFromBreakdown,
   type MetricFanoutDimensionInfo,
 } from './metricVariant';
+import { resolveOtherSeriesSelection, withoutOtherSeriesSelection } from './otherSeriesSelection';
 import sliceRAQIV2QueryResultByTimeRange from './sliceRAQIV2QueryResultByTimeRange';
 import { snapToLatestEndTime, snapToLatestStartTime } from './snapToLatestTimestep';
 import { processUngroupedOtherResponse } from './topNResponseUtils';
@@ -312,7 +313,7 @@ const makeRequestByComparisonOption = async (
       // that can land slightly outside the primary window. Combined mode slices
       // that window client-side and can drop the only point → 0 summaries.
       // Fall back to Separate so the primary query is returned unsliced.
-      if (comparison.granularity === RAQIV2MetricGranularity.None) {
+      if (isCumulativeComparison(request.granularity, comparison)) {
         return fetchSeparateComparisonSeries(
           request,
           clients,
@@ -448,12 +449,10 @@ const processBreakdownPseudoDimensions = (
   apiBreakdown: RAQIV2Dimension[];
   topNPseudoBreakdown: TopNPseudoBreakdownDimensionInfo[];
   metricFanoutPseudoBreakdown: MetricFanoutPseudoDimensionInfo[];
-  otherSeriesBreakdown: RAQIV2Dimension[];
 } => {
   const apiBreakdown: RAQIV2Dimension[] = [];
   const topNPseudoBreakdown: TopNPseudoBreakdownDimensionInfo[] = [];
   const metricFanoutPseudoBreakdown: MetricFanoutPseudoDimensionInfo[] = [];
-  const otherSeriesBreakdown: RAQIV2Dimension[] = [];
   breakdown?.forEach((dimension) => {
     if (isValidEnumValue(RAQIV2UIPseudoDimension, dimension)) {
       const { pseudoDimensionConfig: config } = RAQIV2DimensionDisplayConfig[dimension];
@@ -479,32 +478,24 @@ const processBreakdownPseudoDimensions = (
     }
     if (isValidEnumValue(RAQIV2Dimension, dimension)) {
       apiBreakdown.push(dimension);
-      if (isValidArrayEnumValue(breakdownDimensionsWithOtherSeries, dimension)) {
-        otherSeriesBreakdown.push(dimension);
-      }
     }
   });
-  return {
-    apiBreakdown,
-    topNPseudoBreakdown,
-    metricFanoutPseudoBreakdown,
-    otherSeriesBreakdown,
-  };
+  return { apiBreakdown, topNPseudoBreakdown, metricFanoutPseudoBreakdown };
 };
+
+// Narrows the whole filter, not just its dimension, so a copy carries the API
+// filter's value and operation types rather than the UI filter union's.
+const isAPIQueryFilter = (filter: RAQIV2QueryFilter): filter is RAQIV2APIQueryFilter =>
+  isValidEnumValue(RAQIV2Dimension, filter.dimension);
 
 const processFilterPseudoDimensions = (
   filters?: readonly RAQIV2QueryFilter[],
-  otherSeriesBreakdown?: readonly RAQIV2Dimension[],
 ): {
   apiFilters: RAQIV2APIQueryFilter[];
   metricFanoutPseudoFilters: MetricFanoutPseudoFilter[];
-  otherSeriesFilters: RAQIV2APIQueryFilter[];
-  otherSeriesNotContainsFilters: RAQIV2APIQueryFilter[];
 } => {
   const apiFilters: RAQIV2APIQueryFilter[] = [];
   const metricFanoutPseudoFilters: MetricFanoutPseudoFilter[] = [];
-  const otherSeriesFilters: RAQIV2APIQueryFilter[] = [];
-  const otherSeriesNotContainsFilters: RAQIV2APIQueryFilter[] = [];
   filters?.forEach((filter) => {
     const { dimension, values } = filter;
     if (isValidEnumValue(RAQIV2UIPseudoDimension, dimension)) {
@@ -525,31 +516,13 @@ const processFilterPseudoDimensions = (
         }
       }
     }
-    if (isValidEnumValue(RAQIV2Dimension, dimension)) {
-      const apiQueryFilter: RAQIV2APIQueryFilter = { ...filter, dimension };
-      // If the dimension is a breakdown dimension that shows the unfiltered series as "Other",
-      // and the filter operation is not specified, then we need to show the "Other" series
-      if (
-        isValidArrayEnumValue(breakdownDimensionsWithOtherSeries, dimension) &&
-        otherSeriesBreakdown?.includes(dimension) &&
-        !apiQueryFilter.operation
-      ) {
-        otherSeriesFilters.push(apiQueryFilter);
-        // Create the NotContains version for the "other" series query
-        otherSeriesNotContainsFilters.push({
-          ...apiQueryFilter,
-          operation: RAQIV2FilterOperation.NotContains,
-        });
-      } else {
-        apiFilters.push(apiQueryFilter);
-      }
+    if (isAPIQueryFilter(filter)) {
+      apiFilters.push({ ...filter });
     }
   });
   return {
     apiFilters,
     metricFanoutPseudoFilters,
-    otherSeriesFilters,
-    otherSeriesNotContainsFilters,
   };
 };
 
@@ -834,6 +807,9 @@ export type MakeRAQIV2RequestOptions = {
    */
   enableAceVariantFanout?: boolean;
 };
+
+/** Other complements exactly one selected value set per breakdown dimension. */
+const MAX_OTHER_SERIES_SELECTION_FILTERS = 1;
 
 const SupportedGranularitiesForFillMissingDatapoints = [
   RAQIV2MetricGranularity.OneMinute,
@@ -1243,6 +1219,7 @@ const makeMainRequestAndOtherRequest = async (
             apiMetric,
           ),
           clients,
+          options.fetchComparison,
         )
       : Promise.resolve({ result: null }),
   ]);
@@ -1533,6 +1510,7 @@ const executeAceDagComparison = async (
     timeSpec: ExactRAQIV2UIQueryRequest<RAQIV2UIQueryRequest>['timeSpec'],
   ) => Promise<RAQIV2QueryResponses>,
   baseTimeSpec: ExactRAQIV2UIQueryRequest<RAQIV2UIQueryRequest>['timeSpec'],
+  granularity: RAQIV2MetricGranularity,
   comparison: FetchComparisonOptions | undefined,
   onPartialFailure?: () => void,
 ): Promise<RAQIV2QueryResponses> => {
@@ -1567,7 +1545,7 @@ const executeAceDagComparison = async (
     case FetchComparisonSeriesMode.Combined: {
       // Mirror makeRequestByComparisonOption: Combined + None can drop the only
       // cumulative aggregate point during primary-window slicing.
-      if (comparison.granularity === RAQIV2MetricGranularity.None) {
+      if (isCumulativeComparison(granularity, comparison)) {
         const comparisonTimeSpec = {
           ...baseTimeSpec,
           startTime: comparisonStartDate,
@@ -1729,6 +1707,7 @@ const makeComputedMetricRequest = async ({
       const responses = await executeAceDagComparison(
         executeForTimeSpec,
         snappedTimeSpec,
+        queryRequest.granularity,
         comparison,
         clients.onPartialFailure,
       );
@@ -1839,6 +1818,7 @@ const makeStandardMetricVariantFanoutRequest = async ({
   const responses = await executeAceDagComparison(
     executeForTimeSpec,
     snappedRequestBase.timeSpec,
+    snappedRequestBase.granularity,
     comparison,
     clients.onPartialFailure,
   );
@@ -1973,20 +1953,42 @@ const makeRAQIV2Request = async (
   // Handle pseudo-metrics and pseudo-dimensions. Fanout axes are resolved from
   // `metricVariant` (including leftover breakdown entries lifted by
   // `splitMetricVariantFromBreakdown`), so `resolvedBreakdown` has none left.
-  const {
-    apiBreakdown: apiBreakdownBase,
-    topNPseudoBreakdown,
-    otherSeriesBreakdown,
-  } = processBreakdownPseudoDimensions(resolvedBreakdown);
+  const { apiBreakdown: apiBreakdownBase, topNPseudoBreakdown } =
+    processBreakdownPseudoDimensions(resolvedBreakdown);
   const metricFanoutPseudoBreakdown: MetricFanoutPseudoDimensionInfo[] = metricFanoutFromVariant
     ? [metricFanoutFromVariant]
     : [];
+  const { apiFilters, metricFanoutPseudoFilters } = processFilterPseudoDimensions(queryFilters);
+  // Read selections from the resolved filters, so a TopN filter alias such as
+  // TopCountries counts as a selection on its API dimension. The legacy
+  // metric-fanout path builds no Other query, so fanout breakdowns keep an
+  // ordinary filtered breakdown until per-variant Other exists.
+  const otherSeriesSelection =
+    metricFanoutPseudoBreakdown.length > 0
+      ? withoutOtherSeriesSelection(apiFilters)
+      : resolveOtherSeriesSelection(apiBreakdownBase, apiFilters);
   const {
-    apiFilters,
-    metricFanoutPseudoFilters,
-    otherSeriesFilters,
-    otherSeriesNotContainsFilters,
-  } = processFilterPseudoDimensions(queryFilters, otherSeriesBreakdown);
+    dimensions: otherSeriesDimensions,
+    selectionFilters: otherSeriesSelectionFilters,
+    scopeFilters: otherSeriesScopeFilters,
+  } = otherSeriesSelection;
+  // Other is the complement of one selected value set. ACE builds it by dropping
+  // every CONTAINS filter on the dimension, so a second CONTAINS (for example a
+  // scope plus a narrower selection) would put values outside the scope into
+  // Other. ACE rejects that shape; reject it here before any query runs.
+  const dimensionWithMultipleSelections = otherSeriesDimensions.find(
+    (dimension) =>
+      otherSeriesSelectionFilters.filter((filter) => filter.dimension === dimension).length >
+      MAX_OTHER_SERIES_SELECTION_FILTERS,
+  );
+  if (dimensionWithMultipleSelections !== undefined) {
+    throw new RAQIV2ValidationError(
+      RAQIV2ValidationErrorType.InvalidOtherSeriesSelection,
+      `Other series for dimension ${dimensionWithMultipleSelections} requires exactly one CONTAINS filter.`,
+      uiMetric,
+      dimensionWithMultipleSelections,
+    );
+  }
   const { apiMetrics, metricForTotalSeries, allAPIMetrics } = getApiMetrics(
     uiMetric,
     metricFanoutPseudoFilters,
@@ -2031,7 +2033,15 @@ const makeRAQIV2Request = async (
     client: clients.platformGatewayRAQIClient,
     onPartialFailure: clients.onPartialFailure,
     plan: fetchPeriodSummaryForRequest
-      ? { request: snappedRequestBase, metric: metricForTotalSeries, comparison: fetchComparison }
+      ? {
+          request: {
+            ...snappedRequestBase,
+            // Summaries describe the independent total, including Other.
+            filter: otherSeriesScopeFilters.length > 0 ? otherSeriesScopeFilters : undefined,
+          },
+          metric: metricForTotalSeries,
+          comparison: fetchComparison,
+        }
       : undefined,
     execute: async () => {
       const aceRankResponse = await makeTopNRankAceRequest({
@@ -2040,20 +2050,18 @@ const makeRAQIV2Request = async (
         metric: metricForTotalSeries,
         apiBreakdown: apiBreakdownBase,
         topNBreakdownConfigs: topNPseudoBreakdown.map(({ config }) => config),
+        otherSeriesSelection,
         fetchTotalSeries: resolvedOptions.fetchTotalSeries,
         comparison: fetchComparison,
         // Legacy discovery uses the full primary timeSpec, even when the
         // display config supplies a shorter trailing window.
         useFullPrimaryRankWindow: shouldFillMissingDatapoints,
         legacyOnlyFeatures: {
-          hasQueryLimit: limit != null,
           hasLabelOrderedBreakdown: topNPseudoBreakdown.some(
             ({ config }) => !config.orderConfig?.metric,
           ),
           hasMetricFanoutBreakdown: metricFanoutPseudoBreakdown.length > 0,
           hasMetricFanoutFilters: metricFanoutPseudoFilters.length > 0,
-          hasOtherSeriesFilters: otherSeriesFilters.length > 0,
-          hasOtherSeriesNotContainsFilters: otherSeriesNotContainsFilters.length > 0,
         },
       });
       if (aceRankResponse !== null) {
@@ -2069,6 +2077,16 @@ const makeRAQIV2Request = async (
         }
         return aceRankResponse;
       }
+
+      // ACE-ineligible requests retain the legacy companion-query behavior. Keep
+      // selection filters off the shared base so the total remains unfiltered,
+      // then add Contains only to main and NotContains only to Other.
+      snappedRequestBase.filter =
+        otherSeriesScopeFilters.length > 0 ? otherSeriesScopeFilters : undefined;
+      const legacyOtherSeriesNotContainsFilters = otherSeriesSelectionFilters.map((filter) => ({
+        ...filter,
+        operation: RAQIV2FilterOperation.NotContains,
+      }));
 
       const {
         breakdown: topNApiBreakdowns,
@@ -2099,10 +2117,9 @@ const makeRAQIV2Request = async (
       //     tracked as a separate follow-up.
       //   - Total series and NotContains other-series, which the single fanout DAG
       //     does not yet model.
-      //   - "Other" topN buckets and a query-level `limit`: ACE query nodes have no
-      //     `limit` field (series limiting goes through topN/rank inside
-      //     `breakdownSpecs`), so a request carrying an explicit limit stays on the
-      //     legacy path that honors it rather than silently returning more series.
+      //   - "Other" topN buckets and a query-level `limit`: this variant-fanout
+      //     builder does not forward the caller's limit yet, and ACE rejects
+      //     limits combined with explicit Other-series requests.
       const canUseAceVariantFanout =
         resolvedOptions.enableAceVariantFanout === true &&
         Array.isArray(apiMetrics) &&
@@ -2110,11 +2127,11 @@ const makeRAQIV2Request = async (
         metricFanoutPseudoFilters.length === 0 &&
         !resolvedOptions.fetchTotalSeries &&
         otherTopNApiFilters.length === 0 &&
-        otherSeriesNotContainsFilters.length === 0 &&
+        legacyOtherSeriesNotContainsFilters.length === 0 &&
         limit == null;
 
       if (canUseAceVariantFanout) {
-        const aceFilters = apiFilters.concat(topNApiFilters, otherSeriesFilters);
+        const aceFilters = apiFilters.concat(topNApiFilters);
         const [aceResponse, metricMetadata] = await Promise.all([
           makeStandardMetricVariantFanoutRequest({
             snappedRequestBase,
@@ -2150,8 +2167,8 @@ const makeRAQIV2Request = async (
           metricFanoutPseudoBreakdown,
           clients,
           resolvedOptions,
-          topNApiFilters.concat(otherSeriesFilters),
-          otherTopNApiFilters.concat(otherSeriesNotContainsFilters),
+          topNApiFilters.concat(otherSeriesSelectionFilters),
+          otherTopNApiFilters.concat(legacyOtherSeriesNotContainsFilters),
         ),
         metricMetadataPromise,
       ]);

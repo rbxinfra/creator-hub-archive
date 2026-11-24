@@ -20,7 +20,7 @@ export type RankTopNConfig = Omit<
 > & {
   dimension: RAQIV2Dimension;
   n: number;
-  excludeOtherSeries: boolean;
+  includeOtherSeries: boolean;
   orderByMetric?: RAQIV2Metric;
 };
 
@@ -40,14 +40,12 @@ export const topNPseudoDimensionToAceConfig = (
   n: config.n,
   dimension: config.filterAndBreakdownDimension,
   orderByMetric: config.orderConfig?.metric,
-  orderFilters: config.orderConfig?.filters?.map(
-    (filter): QueryFilter => ({
-      dimension: filter.dimension,
-      values: [...filter.values],
-      operation: filter.operation,
-    }),
-  ),
+  orderFilters: config.orderConfig?.filters?.map((filter): QueryFilter => ({
+    dimension: filter.dimension,
+    values: [...filter.values],
+    operation: filter.operation,
+  })),
   orderTimeRangeDays:
     config.limitTimeRange === 'query' ? undefined : config.limitTimeRange.previousDays,
-  excludeOtherSeries: !config.showOther,
+  includeOtherSeries: config.showOther,
 });

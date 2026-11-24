@@ -4,7 +4,7 @@ import { isRAQIQueryError } from '@modules/clients/analytics';
 import { getResponseFromError } from '@modules/clients/utils';
 import { isAceDagExecutionError } from '../utils/AceDagExecutionError';
 import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
-import { RAQIV2ValidationError } from '../utils/validateRAQIV2Request';
+import { RAQIV2ValidationError, RAQIV2ValidationErrorType } from '../utils/validateRAQIV2Request';
 import { isAnalyticsFetchError } from './analyticsQueryPolicy';
 
 type ReportAnalyticsRequestErrorOptions = {
@@ -35,6 +35,21 @@ const reportAnalyticsRequestError = (
     // UI-facing message is picked by genericChartStateToChartAbnormalState.
     //
     // TODO(gperkins@20251202): DSA-5144: Handle the various errors more specifically in the UI
+    if (error.type === RAQIV2ValidationErrorType.InvalidOtherSeriesSelection) {
+      // Unlike the cases above, chart code builds this selection, so a chart
+      // that starts hitting it is a bug we want to hear about.
+      captureException(error, {
+        tags: {
+          module: 'analytics',
+          errorType: 'RAQIV2ValidationError',
+          raqiV2ValidationErrorType: error.type,
+        },
+        extra: {
+          metric: error.metric,
+          dimension: error.dimension,
+        },
+      });
+    }
     return;
   }
 

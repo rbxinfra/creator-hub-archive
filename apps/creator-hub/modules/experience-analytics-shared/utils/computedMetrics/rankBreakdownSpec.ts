@@ -35,6 +35,20 @@ type RankDimensionBreakdownSpec = Omit<DimensionBreakdownSpec, 'dimension' | 'ra
   rank?: EmittedRankSpec;
 };
 
+// OtherSeriesSpec is an empty protobuf message: its presence explicitly opts
+// the breakdown into materializing the complementary aggregate.
+const RequestOtherSeries = { otherSeries: {} } satisfies Pick<
+  RankDimensionBreakdownSpec,
+  'otherSeries'
+>;
+
+// ACE still treats an omitted flag as including Other on ranked breakdowns
+// until the DSA-5785 migration ends, so ranked specs must opt out explicitly.
+export const SuppressRankedOtherSeries = {
+  // oxlint-disable-next-line typescript/no-deprecated -- required until the DSA-5785 migration ends
+  excludeOtherSeries: true,
+} satisfies Pick<RankDimensionBreakdownSpec, 'excludeOtherSeries'>;
+
 /**
  * A `BreakdownSpec` restricted to the dimension arm of the wire oneof. Derived
  * from the generated type so any field added upstream shows up here, while the
@@ -54,15 +68,21 @@ export type RankQueryNodeConfig = Omit<QueryNodeConfig, 'breakdownSpecs'> & {
   breakdownSpecs?: RankBreakdownSpec[];
 };
 
-/** Builds an unranked passthrough breakdown spec for a real API dimension. */
-export const dimensionToRankBreakdownSpec = (dimension: RAQIV2Dimension): RankBreakdownSpec => ({
-  dimensionBreakdown: { dimension },
+/** Builds an unranked breakdown spec for a real API dimension. */
+export const dimensionToRankBreakdownSpec = (
+  dimension: RAQIV2Dimension,
+  { includeOtherSeries }: { includeOtherSeries: boolean },
+): RankBreakdownSpec => ({
+  dimensionBreakdown: {
+    dimension,
+    ...(includeOtherSeries ? RequestOtherSeries : {}),
+  },
 });
 
 export const topNConfigToRankBreakdownSpec = (topNConfig: RankTopNConfig): RankBreakdownSpec => ({
   dimensionBreakdown: {
     dimension: topNConfig.dimension,
-    excludeOtherSeries: topNConfig.excludeOtherSeries,
+    ...(topNConfig.includeOtherSeries ? RequestOtherSeries : SuppressRankedOtherSeries),
     rank: {
       direction: RankDirection.Top,
       n: topNConfig.n,
