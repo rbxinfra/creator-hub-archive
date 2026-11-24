@@ -6704,6 +6704,9 @@ html.studio-webview,
 .hover\:content-link:hover {
   color: var(--color-content-link);
 }
+.hover\:\!bg-\[var\(--color-state-hover\)\]:hover {
+  background-color: var(--color-state-hover) !important;
+}
 .hover\:\!bg-shift-100:hover {
   background-color: var(--color-shift-100) !important;
 }

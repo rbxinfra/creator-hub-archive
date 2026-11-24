@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clsx, Table, useResolvedColorMode } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { darkTheme, lightTheme, TableContainer } from '@rbx/ui';
@@ -283,8 +283,17 @@ const GenericTableV2 = <
   // Tracks which parent row's expansion group is currently hovered so we can
   // mirror the parent's hover state onto its expanded child rows.
   const [hoveredParentKey, setHoveredParentKey] = useState<string | null>(null);
+  const hoveredRowKeyRef = useRef<string | null>(null);
   const expandedRowKeys = rowExpansion?.expandedRowKeys ?? uncontrolledExpandedRowKeys;
   const expandedRowKeySet = useMemo(() => new Set(expandedRowKeys), [expandedRowKeys]);
+
+  // Apply group hover before paint when expansion changes under the pointer.
+  useLayoutEffect(() => {
+    const hoveredKey = hoveredRowKeyRef.current;
+    setHoveredParentKey(
+      hoveredKey !== null && expandedRowKeySet.has(hoveredKey) ? hoveredKey : null,
+    );
+  }, [expandedRowKeySet]);
 
   const onExpandedRowKeysChange = rowExpansion?.onExpandedRowKeysChange;
   const isExpandedRowsControlled = rowExpansion?.expandedRowKeys !== undefined;
@@ -386,12 +395,24 @@ const GenericTableV2 = <
 
       const isRowDisabled = Array.from(rowInfo.values()).some((cell) => cell?.rowDisabled);
       const isRowHoverEnabled = !!tableConfig?.hover && !isRowDisabled;
-      const isGroupHovered = isRowHoverEnabled && hoveredParentKey === rowKey;
+      const isGroupHovered = isRowHoverEnabled && isRowExpanded && hoveredParentKey === rowKey;
       const handleGroupMouseEnter = isRowHoverEnabled
-        ? () => setHoveredParentKey(rowKey)
+        ? () => {
+            hoveredRowKeyRef.current = rowKey;
+            if (isRowExpanded) {
+              setHoveredParentKey(rowKey);
+            }
+          }
         : undefined;
       const handleGroupMouseLeave = isRowHoverEnabled
-        ? () => setHoveredParentKey((prev) => (prev === rowKey ? null : prev))
+        ? () => {
+            if (hoveredRowKeyRef.current === rowKey) {
+              hoveredRowKeyRef.current = null;
+            }
+            if (isRowExpanded) {
+              setHoveredParentKey((prev) => (prev === rowKey ? null : prev));
+            }
+          }
         : undefined;
 
       const parentRow = (
@@ -399,6 +420,8 @@ const GenericTableV2 = <
           key={rowKey}
           className={clsx(
             isRowDisabled && disabledRow,
+            // Keep the existing hover fill without updating React state for ordinary rows.
+            isRowHoverEnabled && !isRowSelected && 'hover:!bg-[var(--color-state-hover)]',
             isGroupHovered && !isRowSelected && '!bg-[var(--color-state-hover)]',
           )}
           hover={isRowHoverEnabled}
