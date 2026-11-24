@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { useRouter } from 'next/router';
+import type { WalletCapabilityFlags } from '@rbx/creator-wallets/core';
 import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -34,6 +35,42 @@ import type { PayoutPausedReason } from './UpcomingWalletPayoutCard';
 import ActiveOverviewView, { type ActiveOverviewSetup } from './views/ActiveOverviewView';
 import MaturedOverviewView from './views/MaturedOverviewView';
 import UnverifiedOverviewView from './views/UnverifiedOverviewView';
+
+type BuyRobuxLockInputs = {
+  isSelfOpenWallet: boolean;
+  onboardingStatus: ReturnType<typeof getOnboardingStatus>;
+  walletCapabilityFlags: WalletCapabilityFlags | undefined;
+  isTaxComplete: boolean;
+};
+
+/**
+ * Whether Buy Robux is unavailable for a self wallet.
+ *
+ * The wallet backend evaluates the purchase against Financial Policies. The field is
+ * optional in the contract so presence survives the wire: absent means this build did not
+ * evaluate the purchase or the backend lookup failed, and the page falls back to the setup
+ * status it already has. Present means the backend answered, and only `true` allows a purchase.
+ */
+export function isBuyRobuxLocked({
+  isSelfOpenWallet,
+  onboardingStatus,
+  walletCapabilityFlags: flags,
+  isTaxComplete,
+}: BuyRobuxLockInputs): boolean {
+  if (!isSelfOpenWallet) {
+    return false;
+  }
+  const purchaseVerdict = flags?.evaluateWalletPurchaseEligibility;
+  if (purchaseVerdict !== undefined) {
+    return !purchaseVerdict;
+  }
+  /*
+    No verdict: fall back to setup. A wallet that has not finished setup cannot buy. A verified
+    wallet stays unlocked, matching the tax service's "initial form done" semantics, so a
+    replacement form under review still buys.
+  */
+  return onboardingStatus !== 'verified' && !isTaxComplete;
+}
 
 const FinanceOverviewPage: FunctionComponent = () => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -83,6 +120,13 @@ const FinanceOverviewPage: FunctionComponent = () => {
   const dismissTaxReturn = useCallback(() => {
     router.replace(FinanceOverviewRoute, undefined, { shallow: true }).catch(() => undefined);
   }, [router]);
+  const walletCapabilityFlags = onboardingState.data?.walletCapabilityFlags;
+  const buyRobuxLocked = isBuyRobuxLocked({
+    isSelfOpenWallet,
+    onboardingStatus,
+    walletCapabilityFlags,
+    isTaxComplete: setupStatus.isTaxComplete,
+  });
   const activeSetup = useMemo<ActiveOverviewSetup | undefined>(
     () =>
       isSelfOpenWallet
@@ -141,6 +185,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
         {...viewProps}
         payoutPausedReason={payoutPausedReason}
         onTurnOnAccountSecurity={isSecurityOff ? setupFlow.openUnlock : undefined}
+        isBuyRobuxLocked={buyRobuxLocked}
       />
     );
   } else if (onboardingStatus === 'accountCreated' && isSelfOpenWallet && isSetupFinished) {
@@ -149,6 +194,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
         {...viewProps}
         payoutPausedReason={payoutPausedReason}
         isWithdrawalLocked
+        isBuyRobuxLocked={buyRobuxLocked}
       />
     );
   } else if (onboardingStatus === 'accountCreated') {

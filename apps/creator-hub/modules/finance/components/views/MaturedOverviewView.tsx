@@ -65,6 +65,8 @@ type MaturedOverviewViewProps = {
   isWithdrawalLocked?: boolean;
   /** Set when account security is off; Transfer stays locked until it is back on. */
   onTurnOnAccountSecurity?: () => void;
+  /** Set while the wallet cannot fund purchases; Buy Robux stays disabled until resolved. */
+  isBuyRobuxLocked?: boolean;
 };
 
 const PAUSED_PAYOUT = { status: 'paused', amountUsd: 0 } as const;
@@ -75,6 +77,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   payoutPausedReason,
   isWithdrawalLocked = false,
   onTurnOnAccountSecurity,
+  isBuyRobuxLocked = false,
 }) => {
   const queryClient = useQueryClient();
   const track = useWalletTelemetry();
@@ -131,6 +134,14 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
     : `${TRANSACTIONS_HREF}?tab=wallet`;
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [isBuyRobuxOpen, setIsBuyRobuxOpen] = useState(false);
+  // Close the dialog when locked so it stays closed once the lock lifts.
+  const [wasBuyRobuxLocked, setWasBuyRobuxLocked] = useState(isBuyRobuxLocked);
+  if (wasBuyRobuxLocked !== isBuyRobuxLocked) {
+    setWasBuyRobuxLocked(isBuyRobuxLocked);
+    if (isBuyRobuxLocked) {
+      setIsBuyRobuxOpen(false);
+    }
+  }
   /**
    * Bumped each time a withdrawal is submitted so the Snackbar
    * (Figma 29244:734845) re-mounts and re-fires its enter animation
@@ -152,11 +163,16 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   const canBuyRobux = canManageFinanceActions && !isFinanceActionsPermissionError;
   // Preferential-rate packages are sold to the signed-in creator only; groups use the Buy Robux page.
   const preferentialProducts = usePreferentialRateProducts({
-    enabled: canBuyRobux && !isGroupWallet,
+    enabled: canBuyRobux && !isGroupWallet && !isBuyRobuxLocked,
   });
   const { data: listing } = preferentialProducts;
+  // Disabling the query stops fetches but keeps the cached listing, so the lock must also clear it.
   const buyRobuxListing =
-    !isGroupWallet && listing && listing.products.length > 0 && listing.limitResetsAt
+    !isGroupWallet &&
+    !isBuyRobuxLocked &&
+    listing &&
+    listing.products.length > 0 &&
+    listing.limitResetsAt
       ? { ...listing, limitResetsAt: listing.limitResetsAt }
       : undefined;
   const awaitingPurchaseReturn = useRef(false);
@@ -312,8 +328,13 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                 )}
               </div>
             </div>
-            {isFinanceActionsPermissionLoading || preferentialProducts.isLoading ? (
+            {isFinanceActionsPermissionLoading ||
+            (!isBuyRobuxLocked && preferentialProducts.isLoading) ? (
               <FinanceActionSkeleton />
+            ) : isBuyRobuxLocked ? (
+              <Button variant='Standard' size='Medium' isDisabled className='width-full'>
+                {buyRobuxLabel}
+              </Button>
             ) : canBuyRobux && buyRobuxListing ? (
               <Button
                 variant='Standard'

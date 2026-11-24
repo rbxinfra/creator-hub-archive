@@ -57,6 +57,28 @@ type ActiveOverviewViewProps = {
   setup?: ActiveOverviewSetup;
 };
 
+const WalletSetupLockNotice: React.FC<{ id: string }> = ({ id }) => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+
+  return (
+    <div className='flex items-center gap-xsmall'>
+      <Icon
+        name='icon-regular-lock-closed'
+        size='XSmall'
+        className='content-default'
+        aria-hidden='true'
+      />
+      <span id={id} className='text-label-small content-default'>
+        {tPendingTranslation(
+          'Set up your wallet to unlock all features.',
+          'Explains that wallet features unlock once the wallet setup steps are done.',
+          translationKey('Description.SetUpWalletToUnlock', TranslationNamespace.Wallet),
+        )}
+      </span>
+    </div>
+  );
+};
+
 const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
   showNewTransactionLinks,
   walletTarget,
@@ -73,6 +95,7 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
     isFinanceActionsPermissionLoading,
   } = useCanManageFinanceActions();
   const transferLockedDescriptionId = useId();
+  const walletSetupLockNoticeId = useId();
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { copy: transferCopy } = useWalletTransferCopy();
@@ -109,6 +132,11 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
     'Show next wallet card',
     'Accessible label for the next wallet summary card button.',
     translationKey('Action.NextWalletCard', TranslationNamespace.Wallet),
+  );
+  const buyRobuxLabel = tPendingTranslation(
+    'Buy Robux',
+    'Button that opens the Robux purchase page.',
+    translationKey('Action.BuyRobux', TranslationNamespace.Wallet),
   );
   const accountSettingTasks = [
     tPendingTranslation(
@@ -216,28 +244,7 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
               )}
             </div>
             <div className='flex width-full flex-col gap-medium'>
-              {setup ? (
-                <div className='flex items-center gap-xsmall'>
-                  <Icon
-                    name='icon-regular-lock-closed'
-                    size='XSmall'
-                    className='content-default'
-                    aria-hidden='true'
-                  />
-                  <span
-                    id={transferLockedDescriptionId}
-                    className='text-label-small content-default'>
-                    {tPendingTranslation(
-                      'Set up your wallet to unlock all features.',
-                      'Explains that wallet features unlock once the wallet setup steps are done.',
-                      translationKey(
-                        'Description.SetUpWalletToUnlock',
-                        TranslationNamespace.Wallet,
-                      ),
-                    )}
-                  </span>
-                </div>
-              ) : null}
+              {setup ? <WalletSetupLockNotice id={walletSetupLockNoticeId} /> : null}
               {/*
                 Single Transfer CTA (Figma 31056:129420). Withdrawals require a Verified wallet
                 (tax onboarding complete and 2-step verification on), which renders the matured
@@ -252,7 +259,9 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                     size='Medium'
                     isDisabled
                     className='width-full'
-                    aria-describedby={transferLockedDescriptionId}>
+                    aria-describedby={
+                      setup ? walletSetupLockNoticeId : transferLockedDescriptionId
+                    }>
                     {tPendingTranslation(
                       'Transfer',
                       'Button for transferring between wallets.',
@@ -302,15 +311,22 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
             {isFinanceActionsPermissionLoading ? (
               <FinanceActionSkeleton />
             ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
-              <Button asChild variant='Standard' size='Medium' className='width-full'>
-                <Link href={BUY_ROBUX_HREF} target='_blank' rel='noopener noreferrer'>
-                  {tPendingTranslation(
-                    'Buy Robux',
-                    'Button that opens the Robux purchase page.',
-                    translationKey('Action.BuyRobux', TranslationNamespace.Wallet),
-                  )}
-                </Link>
-              </Button>
+              setup ? (
+                <Button
+                  variant='Standard'
+                  size='Medium'
+                  isDisabled
+                  className='width-full'
+                  aria-describedby={walletSetupLockNoticeId}>
+                  {buyRobuxLabel}
+                </Button>
+              ) : (
+                <Button asChild variant='Standard' size='Medium' className='width-full'>
+                  <Link href={BUY_ROBUX_HREF} target='_blank' rel='noopener noreferrer'>
+                    {buyRobuxLabel}
+                  </Link>
+                </Button>
+              )
             ) : null}
           </WalletCardSlot>
         </WalletCardCarousel>
