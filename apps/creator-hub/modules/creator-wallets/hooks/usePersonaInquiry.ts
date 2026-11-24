@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent } from 'react';
 import type { SanctionsScreeningSession } from '@rbx/creator-wallets/core';
 import { useLocalization } from '@rbx/intl';
 import { useThemeMode } from '@rbx/settings';
+import styles from './usePersonaInquiry.module.css';
 
 /**
  * - `load`: the Persona SDK could not be loaded or set up.
@@ -49,6 +50,9 @@ export function usePersonaInquiry(
     }
     let isDisposed = false;
     let client: { destroy: () => void } | undefined;
+    // Scopes the iframe styles to this embed. Persona's overlay must stay a direct child of the body: on small screens
+    // its stylesheet hides every other direct child, so wrapping the overlay in our own element would hide it too.
+    document.body.classList.add(styles.personaOpen);
 
     // Loading the SDK on demand keeps it out of the server render and the initial bundle.
     import('persona')
@@ -79,6 +83,7 @@ export function usePersonaInquiry(
     return () => {
       isDisposed = true;
       client?.destroy();
+      document.body.classList.remove(styles.personaOpen);
     };
   }, [inquiryId, sessionToken]);
 }

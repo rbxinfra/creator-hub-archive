@@ -1,0 +1,10 @@
+/* Persona's stylesheet gives its iframe a white background, which shows through behind the flow's
+   rounded corners as a thin edge. The SDK appends `.persona-widget__overlay .persona-widget__iframe`
+   at runtime, so this selector is made more specific to win without !important.
+   Foundation also sets color-scheme on <html>, and when the iframe inherits a scheme its document
+   does not declare, the browser paints an opaque canvas behind the flow regardless of the
+   background. Resetting it keeps the canvas transparent, as the Airwallex embeds do. */
+.personaOpen > :global(.persona-widget__overlay iframe.persona-widget__iframe) {
+  background-color: transparent;
+  color-scheme: normal;
+}
