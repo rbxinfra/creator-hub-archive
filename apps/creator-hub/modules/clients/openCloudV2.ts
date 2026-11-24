@@ -1,7 +1,9 @@
 import type {
+  CloudListDataStoresRequest,
   CloudListOrderedDataStoreEntriesRequest,
   CreatorStoreProduct,
   Environment,
+  ListDataStoresResponse,
   ListOrderedDataStoreEntriesResponse,
   ListUserRestrictionLogsResponse,
   ListUserRestrictionsResponse,
@@ -27,6 +29,10 @@ export const cloudListOrderedDataStoreEntries = (
   params: CloudListOrderedDataStoreEntriesRequest,
 ): Promise<ListOrderedDataStoreEntriesResponse> =>
   cloudApi.cloudListOrderedDataStoreEntries(params);
+
+export const cloudListDataStores = (
+  params: CloudListDataStoresRequest,
+): Promise<ListDataStoresResponse> => cloudApi.cloudListDataStores(params);
 
 export const listEnvironments = (universeId: string, filter?: string): Promise<Environment[]> =>
   listAll({
