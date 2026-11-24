@@ -43,7 +43,7 @@ const useGetTcsTextSubmissionLimitAlertItem = (): UnifiedAlertItem | null => {
     return {
       id: ExperienceOverviewAlertId.TcsTextSubmissionLimit,
       title: translate(
-        translationKey('Heading.TcsTextSubmissionLimit', TranslationNamespace.Creations),
+        translationKey('Heading.TcsTextSubmissionLimitReminder', TranslationNamespace.Creations),
       ),
       description: translate(
         translationKey('Description.TcsTextSubmissionLimit', TranslationNamespace.Creations),
