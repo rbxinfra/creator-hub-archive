@@ -159,3 +159,76 @@ export const getDeliveryFailuresChartConfig = (filters: QueueServiceDashboardFil
     hideTotalSeriesInChart: true,
     summarySpec: averageSummarySpec,
   }) as const satisfies ChartConfig;
+
+const quotaPercentageSummarySpec = {
+  totalSummaryTypes: [{ type: RAQIV2SummaryType.QuotaPercentageUsage }],
+  perBreakdownSummaryTypes: [],
+  aggregatedBreakdownSummaryTypes: [],
+} satisfies RAQIV2SummarySpec;
+
+// Quotas are charged per universe, so the queue and consumer group filters don't apply to these charts.
+const requestSourceBreakdownOverride = {
+  breakdown: {
+    override: [RAQIV2Dimension.QueueServiceRequestSource],
+  },
+} as const satisfies SpecOverride;
+
+export const chartConfigQueueServiceConsumedPublishRequests = {
+  type: AnalyticsComponentType.Chart,
+  titleKey: translationKey(
+    'Title.QueueServiceConsumedPublishRequests',
+    TranslationNamespace.CloudServices,
+  ),
+  definitionTooltipKey: translationKey(
+    'Description.QueueServiceConsumedPublishRequests',
+    TranslationNamespace.CloudServices,
+  ),
+  metric: RAQIV2Metric.QueueServiceConsumedPublishRequests,
+  overrides: requestSourceBreakdownOverride,
+  chartType: ChartType.Spline,
+  comparison: { chip: false },
+  overlays: [],
+  hideTotalSeriesInChart: false,
+  showQuotaWithBreakdown: true,
+  summarySpec: quotaPercentageSummarySpec,
+} as const satisfies ChartConfig;
+
+export const chartConfigQueueServiceConsumedPollRequests = {
+  type: AnalyticsComponentType.Chart,
+  titleKey: translationKey(
+    'Title.QueueServiceConsumedPollRequests',
+    TranslationNamespace.CloudServices,
+  ),
+  definitionTooltipKey: translationKey(
+    'Description.QueueServiceConsumedPollRequests',
+    TranslationNamespace.CloudServices,
+  ),
+  metric: RAQIV2Metric.QueueServiceConsumedPollRequests,
+  overrides: requestSourceBreakdownOverride,
+  chartType: ChartType.Spline,
+  comparison: { chip: false },
+  overlays: [],
+  hideTotalSeriesInChart: false,
+  showQuotaWithBreakdown: true,
+  summarySpec: quotaPercentageSummarySpec,
+} as const satisfies ChartConfig;
+
+export const chartConfigQueueServiceConsumedCommitRequests = {
+  type: AnalyticsComponentType.Chart,
+  titleKey: translationKey(
+    'Title.QueueServiceConsumedCommitRequests',
+    TranslationNamespace.CloudServices,
+  ),
+  definitionTooltipKey: translationKey(
+    'Description.QueueServiceConsumedCommitRequests',
+    TranslationNamespace.CloudServices,
+  ),
+  metric: RAQIV2Metric.QueueServiceConsumedCommitRequests,
+  overrides: requestSourceBreakdownOverride,
+  chartType: ChartType.Spline,
+  comparison: { chip: false },
+  overlays: [],
+  hideTotalSeriesInChart: false,
+  showQuotaWithBreakdown: true,
+  summarySpec: quotaPercentageSummarySpec,
+} as const satisfies ChartConfig;

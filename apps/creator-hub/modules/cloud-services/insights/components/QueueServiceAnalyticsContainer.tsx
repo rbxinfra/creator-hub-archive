@@ -17,6 +17,9 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CLOUD_SERVICES_METRIC_RETENTION_DAYS } from '../constants/cloudServicesDateRange';
 import type { QueueServiceDashboardFilters } from './queueServiceChartConfigs';
 import {
+  chartConfigQueueServiceConsumedCommitRequests,
+  chartConfigQueueServiceConsumedPollRequests,
+  chartConfigQueueServiceConsumedPublishRequests,
   getBytesChartConfig,
   getConsumerLagChartConfig,
   getDeliveryFailuresChartConfig,
@@ -102,6 +105,30 @@ const getQueueServicePageConfig = (
       type: RAQIV2SpecialLayoutType.TwoPerRowLayout,
       stackOnCompact: true,
       items: [getDeliveryFailuresChartConfig(filters), getConsumerLagChartConfig(filters)],
+    },
+    {
+      type: RAQIV2SpecialLayoutType.SectionTitle,
+      titleKey: translationKey('Title.RequestTypeUsage', TranslationNamespace.CloudServices),
+      description: [
+        {
+          key: translationKey(
+            'Description.QueueServiceRequestTypeUsageSkipsFilters',
+            TranslationNamespace.CloudServices,
+          ),
+        },
+      ],
+    },
+    {
+      type: RAQIV2SpecialLayoutType.FullWidthLayout,
+      items: [chartConfigQueueServiceConsumedPublishRequests],
+    },
+    {
+      type: RAQIV2SpecialLayoutType.FullWidthLayout,
+      items: [chartConfigQueueServiceConsumedPollRequests],
+    },
+    {
+      type: RAQIV2SpecialLayoutType.FullWidthLayout,
+      items: [chartConfigQueueServiceConsumedCommitRequests],
     },
   ],
   hideHeroDivider: false,
