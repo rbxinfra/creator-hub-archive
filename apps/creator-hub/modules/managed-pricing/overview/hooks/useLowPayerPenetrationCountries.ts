@@ -14,6 +14,8 @@ import { useHighTierCountries } from './useHighTierCountries';
 
 type UseLowPayerPenetrationCountriesParams = {
   universeId: number;
+  /** Use the charts' window when presenting their recommendation. */
+  timeSpec?: RAQIV2UIQueryRequest['timeSpec'];
   /** Timeframe for the data aggregation. */
   aggregationDurationMs?: number;
 };
@@ -107,16 +109,19 @@ function calculateLowPayerPenetrationProportion(
  * The threshold is determined dynamically as the DAU-weighted payer penetration
  * across high-tier countries (countries with no regional pricing discount).
  * @param universeId - The ID of the universe to query.
+ * @param timeSpec - Explicit window shared with the charts; takes precedence over aggregationDurationMs.
  * @param aggregationDurationMs - Timeframe for the data aggregation.
  * @returns The proportion of the universe's total users who reside in countries with low payer penetration.
  */
 export function useLowPayerPenetrationCountries({
   universeId,
+  timeSpec: providedTimeSpec,
   aggregationDurationMs = DEFAULT_AGGREGATION_DURATION_MS,
 }: UseLowPayerPenetrationCountriesParams) {
   const timeSpec = useMemo(
-    () => getManagedPricingAnalyticsTimeSpec(aggregationDurationMs),
-    [aggregationDurationMs],
+    () => providedTimeSpec ?? getManagedPricingAnalyticsTimeSpec(aggregationDurationMs),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Switching experience refreshes the standalone default window.
+    [providedTimeSpec, aggregationDurationMs, universeId],
   );
 
   const payerPenetrationByCountryRequest: RAQIV2UIQueryRequest = useMemo(

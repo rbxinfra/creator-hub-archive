@@ -44,6 +44,7 @@ function AnalyticsCharts({ universeId }: { universeId: number }) {
     isError: isPayerPenetrationError,
   } = useLowPayerPenetrationCountries({
     universeId,
+    timeSpec: chartContext.timeSpec,
   });
 
   const chartConfig = useMemo(() => {

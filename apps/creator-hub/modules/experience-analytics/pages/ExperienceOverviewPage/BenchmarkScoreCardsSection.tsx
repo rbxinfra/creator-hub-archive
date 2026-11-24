@@ -64,6 +64,7 @@ import { creatorHub } from '@modules/miscellaneous/urls';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { getBenchmarkTypeDisplayName } from '../../adapters/utils';
 import Section from '../../components/Section';
+import { benchmarkScorecardQueryOptions } from '../../queries/benchmarkScorecardQueryOptions';
 import BenchmarkTypeDropdown from './BenchmarkTypeDropdown';
 import {
   logClickBenchmarkScoreCard,
@@ -163,12 +164,13 @@ const BenchmarkScoreCardsSection: FC = () => {
 
   const { scorecardsResult } = useQueries({
     queries: chartConfigs.map((chartConfig) => ({
-      queryKey: ['getUniverseBenchmarkScorecard', getUniqueKeyForAnalyticsComponent(chartConfig)],
-      queryFn: () =>
-        universeInsightsClient.getUniverseBenchmarkScorecard({
+      ...benchmarkScorecardQueryOptions(
+        {
           universeId,
           metric: getBenchmarkIdentityFromPredefinedChart(chartConfig),
-        }),
+        },
+        universeInsightsClient,
+      ),
       enabled: !isUniverseLoading,
       retry,
     })),
