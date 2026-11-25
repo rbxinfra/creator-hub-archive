@@ -52,16 +52,6 @@ const ImpressionsDescriptionKey = translationKey(
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
-const RewardedVideoFunnelTitleKey = translationKey(
-  'Title.RewardedVideoFunnel',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-const RewardedVideoFunnelDescriptionKey = translationKey(
-  'Description.RequestedFilledImpressionReward',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
 const DailyUniqueViewersTitleKey = translationKey(
   'Title.Metric.DailyUniqueViewers',
   TranslationNamespace.ImmersiveAdsAnalytics,
@@ -227,26 +217,6 @@ const AdsPerEDAUTooltipKey = translationKey(
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
-const ConversionTitleKey = translationKey(
-  'Title.Conversion',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-const RewardedVideoConversionTooltipKey = translationKey(
-  'Tooltip.RewardedVideoConversion',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-const FillRateTitleKey = translationKey(
-  'Title.FillRate',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-const FillRateTooltipKey = translationKey(
-  'Tooltip.FillRate',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
 const ImpressionsPerDailyUniqueViewersTitleKey = translationKey(
   'Title.ImpressionsPerDailyUniqueViewers',
   TranslationNamespace.ImmersiveAdsAnalytics,
@@ -264,11 +234,6 @@ const EarningsOverviewSectionTitleKey = translationKey(
 
 const ImpressionsBreakdownSectionTitleKey = translationKey(
   'Title.ImpressionsBreakdownSection',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-const EpmBreakdownSectionTitleKey = translationKey(
-  'Title.EpmBreakdownSection',
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
@@ -297,33 +262,6 @@ const OptInRateDescriptionKey = translationKey(
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
-const ShowRateTitleKey = translationKey(
-  'Title.ShowRate',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-// Per PM definition: the percentage of ads that were successfully delivered
-// and shown to users (impressions / fills).
-const ShowRateDescriptionKey = translationKey(
-  'Description.ShowRate',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-const ClickThroughRateTitleKey = translationKey(
-  'Title.ClickThroughRate',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-// Same metric as `ShowRateTitleKey` (impressions / fills), surfaced as CTR on
-// the Managed Rewarded tab. On Play with Reward the impression only fires once
-// the player chooses the reward flow, so the ratio spans a real click; on
-// in-experience rewarded video the player opts in before the request, so there
-// it stays labeled "Show rate".
-const ClickThroughRateDescriptionKey = translationKey(
-  'Description.ClickThroughRate',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
 const RewardRateTitleKey = translationKey(
   'Title.RewardRate',
   TranslationNamespace.ImmersiveAdsAnalytics,
@@ -334,13 +272,8 @@ const RewardItemPerformanceSectionTitleKey = translationKey(
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
-const TopRewardItemsTableTitleKey = translationKey(
-  'Title.Table.TopRewardItem',
-  TranslationNamespace.ImmersiveAdsAnalytics,
-);
-
-const TopRewardItemsTableDescriptionKey = translationKey(
-  'Description.Table.TopRewardItems',
+const RewardItemTableTitleKey = translationKey(
+  'Title.Table.RewardItemClicksAndRewards',
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
@@ -361,8 +294,6 @@ export default {
   TotalRewardedVideoEarningsDescriptionKey,
   TotalImpressionsDescriptionKey,
   ImpressionsDescriptionKey,
-  RewardedVideoFunnelTitleKey,
-  RewardedVideoFunnelDescriptionKey,
   DailyUniqueViewersTitleKey,
   DailyUniqueViewersDescriptionKey,
   EPMTitleKey,
@@ -396,26 +327,16 @@ export default {
   ImmersivePortalOverviewTableDescriptionKey,
   AdsPerEDAUTitleKey,
   AdsPerEDAUTooltipKey,
-  ConversionTitleKey,
-  RewardedVideoConversionTooltipKey,
-  FillRateTitleKey,
-  FillRateTooltipKey,
   ImpressionsPerDailyUniqueViewersTitleKey,
   ImpressionsPerDailyUniqueViewersTooltipKey,
   EarningsOverviewSectionTitleKey,
   ImpressionsBreakdownSectionTitleKey,
-  EpmBreakdownSectionTitleKey,
   FrequencyTitleKey,
   EPMShortTitleKey,
   OptInRateTitleKey,
   OptInRateDescriptionKey,
-  ShowRateTitleKey,
-  ShowRateDescriptionKey,
-  ClickThroughRateTitleKey,
-  ClickThroughRateDescriptionKey,
   RewardRateTitleKey,
   RewardRateDescriptionKey,
   RewardItemPerformanceSectionTitleKey,
-  TopRewardItemsTableTitleKey,
-  TopRewardItemsTableDescriptionKey,
+  RewardItemTableTitleKey,
 };

@@ -1,13 +1,7 @@
-import {
-  RAQIV2Metric,
-  RAQIV2Dimension,
-  RAQIV2RewardedVideoEventType,
-} from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
-import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import { ChartOverlay } from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import {
-  baseSplineChartConfig,
   baseSplineChartConfigWithAverageSummary,
   baseSplineChartConfigWithTotalAndAverageSummary,
 } from './baseConfigs';
@@ -51,43 +45,9 @@ const rewardedVideoFrequencyChartConfig = {
   overlays: [ChartOverlay.benchmark()],
 } as const satisfies ChartConfig;
 
-// EPM breakdown section: rewarded video funnel chart.
-const rewardedVideoFunnelChartConfig = {
-  ...baseSplineChartConfig,
-  titleKey: configConstants.RewardedVideoFunnelTitleKey,
-  definitionTooltipKey: configConstants.RewardedVideoFunnelDescriptionKey,
-  metric: RAQIV2Metric.AdsPublisherReportingVideo2DEvents,
-  hideTotalSeriesInChart: true,
-  overrides: {
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.RewardedVideoEventType,
-          values: [
-            RAQIV2RewardedVideoEventType.Request,
-            RAQIV2RewardedVideoEventType.Fill,
-            RAQIV2RewardedVideoEventType.Impression,
-            RAQIV2RewardedVideoEventType.Reward,
-            RAQIV2RewardedVideoEventType.Opportunity,
-          ],
-        },
-      ],
-    },
-    breakdown: {
-      override: [RAQIV2Dimension.RewardedVideoEventType],
-    },
-  },
-  summarySpec: {
-    totalSummaryTypes: [],
-    perBreakdownSummaryTypes: [{ type: RAQIV2SummaryType.Total }],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies ChartConfig;
-
 export default {
   rewardedVideoEarningsChartConfig,
   rewardedVideoTotalImpressionsChartConfig,
   rewardedVideoOptInRateChartConfig,
   rewardedVideoFrequencyChartConfig,
-  rewardedVideoFunnelChartConfig,
 };

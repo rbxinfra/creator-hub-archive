@@ -19,7 +19,6 @@ export enum OnboardingStepKey {
   // Immersive Ads / Rewarded Video Onboarding Steps
   RewardedVideoEarningsOverview = 'RewardedVideoEarningsOverview',
   RewardedVideoImpressionsBreakdown = 'RewardedVideoImpressionsBreakdown',
-  RewardedVideoEpmBreakdown = 'RewardedVideoEpmBreakdown',
   // Error Report Onboarding Steps
   ErrorReportNewErrorsSinceFilter = 'ErrorReportNewErrorsSinceFilter',
   ErrorReportRulesTab = 'ErrorReportRulesTab',
@@ -56,7 +55,6 @@ export const featureKeyToStepKeyOrder: Partial<Record<OnboardingFeatureKey, Onbo
     [OnboardingFeatureKey.CreatorHubAnalyticsImmersiveAdsRewardedVideo]: [
       OnboardingStepKey.RewardedVideoEarningsOverview,
       OnboardingStepKey.RewardedVideoImpressionsBreakdown,
-      OnboardingStepKey.RewardedVideoEpmBreakdown,
     ],
     [OnboardingFeatureKey.CreatorHubAnalyticsErrorReportRules]: [
       OnboardingStepKey.ErrorReportNewErrorsSinceFilter,
@@ -152,7 +150,7 @@ export const onboardingTipsConfigs: Record<OnboardingStepKey, OnboardingTipsConf
       TranslationNamespace.Insights,
     ),
   },
-  // Rewarded Video Onboarding (anchors exist on the three-section layout).
+  // Rewarded Video Onboarding (anchors exist on the two-section layout).
   [OnboardingStepKey.RewardedVideoEarningsOverview]: {
     titleKey: translationKey(
       'Title.OnboardingTips.RewardedVideoEarningsOverview',
@@ -170,16 +168,6 @@ export const onboardingTipsConfigs: Record<OnboardingStepKey, OnboardingTipsConf
     ),
     contentKey: translationKey(
       'Description.OnboardingTips.RewardedVideoImpressionsBreakdown',
-      TranslationNamespace.ImmersiveAdsAnalytics,
-    ),
-  },
-  [OnboardingStepKey.RewardedVideoEpmBreakdown]: {
-    titleKey: translationKey(
-      'Title.OnboardingTips.RewardedVideoEpmBreakdown',
-      TranslationNamespace.ImmersiveAdsAnalytics,
-    ),
-    contentKey: translationKey(
-      'Description.OnboardingTips.RewardedVideoEpmBreakdown',
       TranslationNamespace.ImmersiveAdsAnalytics,
     ),
   },

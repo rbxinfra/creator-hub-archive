@@ -21,7 +21,7 @@ const totalImpressionsCardConfig = {
   showComparisonChip: true,
 } as const satisfies AnalyticsSummaryCardConfig;
 
-// Earnings overview / EPM breakdown: average EPM.
+// Earnings overview: average EPM.
 // Uses `EPMShortTitleKey` (-> "EPM") to match the compact card label in the
 // design rather than the longer "Earnings Per Mille (EPM)" title. Robux icon
 // renders automatically because the underlying metric's unit is Robux.
@@ -91,22 +91,6 @@ const frequencyCardConfig = {
   showComparisonChip: true,
 } as const satisfies AnalyticsSummaryCardConfig;
 
-// EPM breakdown: fill rate.
-const fillRateCardConfigV2 = {
-  type: AnalyticsComponentType.SummaryCard,
-  cardType: RAQIV2SummaryCardType.Metric,
-  metric: RAQIV2Metric.AdsPublisherReportingVideo2DFillPercent,
-  summaryType: { type: RAQIV2SummaryType.Average },
-  label: {
-    key: configConstants.FillRateTitleKey,
-    tooltip: configConstants.FillRateTooltipKey,
-    type: 'simple',
-  },
-  fullWidth: false,
-  overrides: {},
-  showComparisonChip: true,
-} as const satisfies AnalyticsSummaryCardConfig;
-
 // Impressions breakdown: opt-in rate (% of ads-eligible users who see at least
 // one ad). Backed by the dedicated ReachRatio metric (DUV / eDAU).
 const optInRateCardConfig = {
@@ -124,24 +108,7 @@ const optInRateCardConfig = {
   showComparisonChip: true,
 } as const satisfies AnalyticsSummaryCardConfig;
 
-// EPM breakdown: show rate (% of ad requests that were successfully delivered
-// and shown to users, i.e. impressions / fills).
-const showRateCardConfig = {
-  type: AnalyticsComponentType.SummaryCard,
-  cardType: RAQIV2SummaryCardType.Metric,
-  metric: RAQIV2Metric.AdsPublisherReportingVideo2DConversionRate,
-  summaryType: { type: RAQIV2SummaryType.Average },
-  label: {
-    key: configConstants.ShowRateTitleKey,
-    tooltip: configConstants.ShowRateDescriptionKey,
-    type: 'simple',
-  },
-  fullWidth: false,
-  overrides: {},
-  showComparisonChip: true,
-} as const satisfies AnalyticsSummaryCardConfig;
-
-// EPM breakdown: reward rate (% of times a user watches an ad and gets a
+// Impressions breakdown: reward rate (% of times a user watches an ad and gets a
 // reward, i.e. rewards / impressions).
 const rewardRateCardConfig = {
   type: AnalyticsComponentType.SummaryCard,
@@ -158,33 +125,12 @@ const rewardRateCardConfig = {
   showComparisonChip: true,
 } as const satisfies AnalyticsSummaryCardConfig;
 
-// Managed Rewarded CTR across every Play with Reward placement. Same metric as
-// the show rate card, labelled as CTR because that is what impressions / fills
-// measures for Play with Reward.
-const ctrCardConfig = {
-  type: AnalyticsComponentType.SummaryCard,
-  cardType: RAQIV2SummaryCardType.Metric,
-  metric: RAQIV2Metric.AdsPublisherReportingVideo2DConversionRate,
-  summaryType: { type: RAQIV2SummaryType.Average },
-  label: {
-    key: configConstants.ClickThroughRateTitleKey,
-    tooltip: configConstants.ClickThroughRateDescriptionKey,
-    type: 'simple',
-  },
-  fullWidth: false,
-  overrides: {},
-  showComparisonChip: true,
-} as const satisfies AnalyticsSummaryCardConfig;
-
 export default {
   totalImpressionsCardConfig,
   epmCardConfig,
   totalEarningsCardConfig,
   dailyUniqueViewersCardConfig,
   frequencyCardConfig,
-  fillRateCardConfigV2,
   optInRateCardConfig,
-  showRateCardConfig,
   rewardRateCardConfig,
-  ctrCardConfig,
 };

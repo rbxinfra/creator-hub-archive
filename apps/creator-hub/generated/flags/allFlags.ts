@@ -1266,26 +1266,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: immersiveAdsFlags.managedRewardedCtrBenchmarkLow,
-      metadata: {
-        namespace: 'immersive-ads',
-        name: 'managedRewardedCtrBenchmarkLow',
-        defaultValue: 0.01,
-        valueType: 'number',
-        contextType: 'static',
-      },
-    },
-    {
-      flag: immersiveAdsFlags.managedRewardedCtrBenchmarkHigh,
-      metadata: {
-        namespace: 'immersive-ads',
-        name: 'managedRewardedCtrBenchmarkHigh',
-        defaultValue: 0.05,
-        valueType: 'number',
-        contextType: 'static',
-      },
-    },
-    {
       flag: immersiveAdsFlags.isRewardItemAnalyticsEnabled,
       metadata: {
         namespace: 'immersive-ads',

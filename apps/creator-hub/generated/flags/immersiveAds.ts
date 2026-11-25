@@ -17,16 +17,6 @@ export const isInGameTemplatePlacementEnabled = defineFlag({
     name: 'isInGameTemplatePlacementEnabled',
     defaultValue: false,
   });
-export const managedRewardedCtrBenchmarkLow = defineFlag({
-    namespace: 'immersive-ads',
-    name: 'managedRewardedCtrBenchmarkLow',
-    defaultValue: 0.01,
-  });
-export const managedRewardedCtrBenchmarkHigh = defineFlag({
-    namespace: 'immersive-ads',
-    name: 'managedRewardedCtrBenchmarkHigh',
-    defaultValue: 0.05,
-  });
 export const isRewardItemAnalyticsEnabled = defineFlag({
     namespace: 'immersive-ads',
     name: 'isRewardItemAnalyticsEnabled',

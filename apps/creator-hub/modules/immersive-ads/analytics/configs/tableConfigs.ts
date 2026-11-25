@@ -25,8 +25,11 @@ import configConstants, {
   RewardedVideoTableViewKey,
   RewardItemTableViewKey,
 } from './configConstants';
-import { NO_REWARD_ID } from './managedRewardedChartConfigs';
 import makeRewardItemColumn from './rewardItemColumn';
+
+// Developer product ids are positive, so this matches no rows when a placement
+// has no rewards.
+const NO_REWARD_ID = '0';
 
 const immersiveVideoTableConfig = {
   ...baseTableConfigForAdInstanceName,
@@ -139,15 +142,12 @@ const rewardedVideoTableConfig = {
 } as const satisfies TAnalyticsSerializableTableConfig;
 
 export type RewardItemTableColumnTitles = {
-  opportunity: string;
   clicks: string;
-  ctr: string;
   rewards: string;
 };
 
-// Every column filters to the product type's reward items, which keeps out the
-// rows logged without a reward id that would otherwise show as an "Unknown"
-// reward item. See `makeRewardItemCtrChartConfig` for the empty-set sentinel.
+// Filtering to configured reward items keeps rows without a reward id out of
+// the table, where they would otherwise appear as an "Unknown" reward item.
 const makeRewardItemDataColumnConfig = (rewardIds: readonly string[]) =>
   ({
     overrides: {
@@ -166,15 +166,14 @@ const makeRewardItemDataColumnConfig = (rewardIds: readonly string[]) =>
     },
   }) as const satisfies Partial<TAnalyticsMetricTableColumnConfig>;
 
-// Play with Reward funnel per reward item. Opportunity is fills and clicks are
-// impressions: the Play with Reward impression only fires once the player picks
-// the reward, so impressions / fills is the CTR (see `ClickThroughRateTitleKey`).
-//
 // Not serializable because the reward item column hydrates developer product
 // names client-side, so the auto-generated label column, which would show the
 // raw reward id, is hidden in its favor. The title and column titles are
-// translated strings because they are not registered yet, and the design's
-// funnel names differ from the metrics' own labels.
+// translated strings because they are not registered yet.
+//
+// `Clicks` reads Video2D impressions on purpose: a Play with Reward impression
+// only fires once the player picks the reward, so it counts reward clicks. That
+// label is only correct for Play with Reward placements.
 export const makeRewardItemTableConfig = ({
   universeId,
   client,
@@ -192,14 +191,13 @@ export const makeRewardItemTableConfig = ({
   return {
     type: AnalyticsComponentType.Table,
     tableKey: RewardItemTableViewKey,
-    titleKey: configConstants.TopRewardItemsTableTitleKey,
+    titleKey: configConstants.RewardItemTableTitleKey,
     titleLabel: title,
-    definitionTooltipKey: configConstants.TopRewardItemsTableDescriptionKey,
     tableConfig: {
       stickyHeader: true,
       stickyFirstColumn: true,
       hover: true,
-      defaultActiveSort: 'RewardItemOpportunity',
+      defaultActiveSort: 'RewardItemClicks',
     },
     breakdowns: [RAQIV2Dimension.AdRewardId],
     hideBreakdownLabelColumns: true,
@@ -208,21 +206,9 @@ export const makeRewardItemTableConfig = ({
       makeRewardItemColumn(universeId, client),
       {
         ...dataColumnConfig,
-        key: 'RewardItemOpportunity',
-        metric: RAQIV2Metric.AdsPublisherReportingVideo2DFills,
-        titleOverride: columnTitles.opportunity,
-      },
-      {
-        ...dataColumnConfig,
         key: 'RewardItemClicks',
         metric: RAQIV2Metric.AdsPublisherReportingVideo2DImpressions,
         titleOverride: columnTitles.clicks,
-      },
-      {
-        ...dataColumnConfig,
-        key: 'RewardItemCtr',
-        metric: RAQIV2Metric.AdsPublisherReportingVideo2DConversionRate,
-        titleOverride: columnTitles.ctr,
       },
       {
         ...dataColumnConfig,

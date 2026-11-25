@@ -9,8 +9,6 @@ import {
   isInGameTemplatePlacementEnabled,
   isManagedRewardedTabEnabled,
   isRewardItemAnalyticsEnabled,
-  managedRewardedCtrBenchmarkHigh,
-  managedRewardedCtrBenchmarkLow,
 } from '@generated/flags/immersiveAds';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -28,14 +26,11 @@ import { useItemMonetizationClient } from '@modules/experience-monetization/cont
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import usePlayWithRewardPlacementIds from '../../hooks/usePlayWithRewardPlacementIds';
 import useAdsAnalyticsStyles from '../AdsAnalytics.styles';
-import configConstants from '../configs/configConstants';
-import { defaultCtrBenchmarkBounds } from '../configs/managedRewardedChartConfigs';
 import { makeRewardItemTableConfig } from '../configs/tableConfigs';
 import {
   analyticsViewTypeToPageLayoutMap,
   makeManagedRewardedPageLayout,
   makeRewardItemPerformanceSection,
-  makeTemplateRewardedPageLayout,
   overviewPageLayoutRedesign,
   rewardedVideoPageLayout,
   viewTypeDefaultBreakdownDimension,
@@ -49,7 +44,6 @@ import {
   rewardedProductTypeToViewType,
 } from '../utils';
 import RewardedVideoProductTypeChip from './RewardedVideoProductTypeChip';
-import { makeRewardItemCtrChartComponentConfig } from './RewardItemCtrChart';
 
 // Placement ids are positive, so filtering on this matches no rows. It stands in
 // for "include nothing" on a filter that only supports IN.
@@ -115,13 +109,6 @@ const AnalyticsPageContentV2 = ({
   );
   const isManagedRewardedTabOn = managedRewardedTabFlagValue ?? false;
 
-  // The CTR benchmark band is a product judgement rather than a measured
-  // statistic, so its bounds are flag-driven and can be retuned without a
-  // deploy. They fall back to the flags' own defaults until they resolve, which
-  // just means the band renders at 1%-5% for the first frame.
-  const { value: ctrBenchmarkLow } = useFlag(managedRewardedCtrBenchmarkLow);
-  const { value: ctrBenchmarkHigh } = useFlag(managedRewardedCtrBenchmarkHigh);
-
   const { ready: isTemplateFlagReady, value: inGameTemplateFlagValue } = useFlag(
     isInGameTemplatePlacementEnabled,
   );
@@ -139,7 +126,6 @@ const AnalyticsPageContentV2 = ({
     templatePlacementIds,
     customPlacementIds,
     playWithRewardPlacements,
-    templatePlacements,
     isLoading: arePlacementIdsLoading,
   } = usePlayWithRewardPlacementIds(isManagedRewardedTabOn || isInGameTemplateOn);
 
@@ -245,44 +231,13 @@ const AnalyticsPageContentV2 = ({
     [isManagedRewardedTabAvailable, isTemplateRewardedTabAvailable],
   );
 
-  const rewardItemCtrChartTitle = translate(
-    translationKey('Title.CtrByRewardItem', TranslationNamespace.ImmersiveAdsAnalytics),
-  );
-
-  const rewardItemPlacementLabel = tPendingTranslation(
-    'Ad placement',
-    'Label of the dropdown that picks which ad placement the click-through rate by reward chart shows',
-    translationKey('Label.RewardItemAdPlacement', TranslationNamespace.ImmersiveAdsAnalytics),
-  );
-
-  const rewardItemPlacementCoachmark = useMemo(
-    () => ({
-      title: tPendingTranslation(
-        'Select placement',
-        'Title of a one-time tip pointing at the ad placement dropdown of the click-through rate by reward item chart on the ads analytics page',
-        translationKey(
-          'Title.SelectPlacementCoachmark',
-          TranslationNamespace.ImmersiveAdsAnalytics,
-        ),
-      ),
-      description: tPendingTranslation(
-        "Select an individual placement to view the reward item's CTR.",
-        'Body of a one-time tip pointing at the ad placement dropdown of the click-through rate by reward item chart on the ads analytics page. CTR is click-through rate',
-        translationKey(
-          'Description.SelectPlacementCoachmark',
-          TranslationNamespace.ImmersiveAdsAnalytics,
-        ),
-      ),
-      okLabel: translate(translationKey('Action.OK', TranslationNamespace.Controls)),
-      closeLabel: translate(translationKey('Action.Close', TranslationNamespace.Controls)),
-    }),
-    [tPendingTranslation, translate],
-  );
-
   const rewardItemTableTitle = tPendingTranslation(
-    'Reward item funnel',
-    'Title of the table on the ads analytics page listing each reward item with its opportunities, clicks, click-through rate and rewards',
-    translationKey('Title.Table.RewardItemFunnel', TranslationNamespace.ImmersiveAdsAnalytics),
+    'Clicks and rewards by reward item',
+    'Title of the table on the ads analytics page listing clicks and rewards for each reward item',
+    translationKey(
+      'Title.Table.RewardItemClicksAndRewards',
+      TranslationNamespace.ImmersiveAdsAnalytics,
+    ),
   );
 
   const playWithRewardRewardIds = useMemo(
@@ -298,24 +253,18 @@ const AnalyticsPageContentV2 = ({
 
   const rewardItemTableColumnTitles = useMemo(
     () => ({
-      opportunity: tPendingTranslation(
-        'Opportunity',
-        'Column header in the reward items table for how many times the reward item was offered to players',
-        translationKey('Label.RewardItemOpportunity', TranslationNamespace.ImmersiveAdsAnalytics),
-      ),
       clicks: tPendingTranslation(
         'Clicks',
         'Column header in the reward items table for how many times players chose the reward item',
         translationKey('Label.RewardItemClicks', TranslationNamespace.ImmersiveAdsAnalytics),
       ),
-      ctr: translate(configConstants.ClickThroughRateTitleKey),
       rewards: tPendingTranslation(
         'Rewards',
         'Column header in the reward items table for how many times the reward item was granted to players',
         translationKey('Label.RewardItemRewards', TranslationNamespace.ImmersiveAdsAnalytics),
       ),
     }),
-    [tPendingTranslation, translate],
+    [tPendingTranslation],
   );
 
   const getPageLayout = useMemo(() => {
@@ -326,38 +275,12 @@ const AnalyticsPageContentV2 = ({
       return rewardedVideoPageLayout;
     }
     if (activeAnalyticsViewType === AnalyticsViewType.TemplateRewarded) {
-      // The CTR benchmark band is tuned for Play with Reward, so the template
-      // chart carries none. Its reward items table waits on the template funnel
-      // design, which has columns the Video2D metrics cannot split by reward.
-      return makeTemplateRewardedPageLayout(
-        isRewardItemAnalyticsOn
-          ? makeRewardItemPerformanceSection([
-              makeRewardItemCtrChartComponentConfig({
-                placements: templatePlacements,
-                title: rewardItemCtrChartTitle,
-                placementLabel: rewardItemPlacementLabel,
-                placementCoachmark: rewardItemPlacementCoachmark,
-              }),
-            ])
-          : [],
-      );
+      return rewardedVideoPageLayout;
     }
     if (activeAnalyticsViewType === AnalyticsViewType.ManagedRewarded) {
-      const ctrBenchmark = {
-        low: ctrBenchmarkLow ?? defaultCtrBenchmarkBounds.low,
-        high: ctrBenchmarkHigh ?? defaultCtrBenchmarkBounds.high,
-      };
       return makeManagedRewardedPageLayout(
-        ctrBenchmark,
         isRewardItemAnalyticsOn
           ? makeRewardItemPerformanceSection([
-              makeRewardItemCtrChartComponentConfig({
-                placements: playWithRewardPlacements,
-                title: rewardItemCtrChartTitle,
-                placementLabel: rewardItemPlacementLabel,
-                placementCoachmark: rewardItemPlacementCoachmark,
-                benchmark: ctrBenchmark,
-              }),
               makeRewardItemTableConfig({
                 universeId,
                 client: itemMonetizationClient,
@@ -373,17 +296,10 @@ const AnalyticsPageContentV2 = ({
   }, [
     activeAnalyticsViewType,
     isAdsPageRedesignOn,
-    ctrBenchmarkLow,
-    ctrBenchmarkHigh,
     isRewardItemAnalyticsOn,
-    rewardItemCtrChartTitle,
-    rewardItemPlacementLabel,
-    rewardItemPlacementCoachmark,
     rewardItemTableTitle,
     rewardItemTableColumnTitles,
-    playWithRewardPlacements,
     playWithRewardRewardIds,
-    templatePlacements,
     universeId,
     itemMonetizationClient,
   ]);

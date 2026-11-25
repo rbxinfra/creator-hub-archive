@@ -56,14 +56,11 @@ const rewardedProductTypeToViewType: Record<RewardedProductType, AnalyticsViewTy
   [RewardedProductType.InGameCustom]: AnalyticsViewType.RewardedAds,
 };
 
-// One-time coachmarks. The placement coachmark waits for the product type one so
-// the two never show at once.
+// One-time product type coachmark.
 const PRODUCT_TYPE_COACHMARK_SEEN_STORAGE_KEY = 'immersiveAdsAnalyticsProductTypeCoachmarkSeen';
-const PLACEMENT_COACHMARK_SEEN_STORAGE_KEY = 'immersiveAdsAnalyticsPlacementCoachmarkSeen';
 
 export {
   AnalyticsViewType,
-  PLACEMENT_COACHMARK_SEEN_STORAGE_KEY,
   PRODUCT_TYPE_COACHMARK_SEEN_STORAGE_KEY,
   RewardedProductType,
   analyticsViewItems,
