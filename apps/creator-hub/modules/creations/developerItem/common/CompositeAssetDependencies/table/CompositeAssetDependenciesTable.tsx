@@ -31,8 +31,8 @@ const CompositeAssetDependenciesTable: FunctionComponent<
     classes: { table, tableContainer },
   } = useCompositeAssetDependenciesTableStyles();
 
-  const renderHeaderCell = useCallback(
-    (label: string) => {
+  const renderHeaderCell: (label: string) => React.ReactElement = useCallback(
+    (label) => {
       return (
         <TableCell>
           <Typography>{translate(label)}</Typography>

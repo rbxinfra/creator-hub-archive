@@ -143,7 +143,7 @@ const AssetAccessForm: FunctionComponent<React.PropsWithChildren<AssetAccessForm
     translate,
   ]);
 
-  const permanentAccessLevelLabel = useMemo(() => {
+  const permanentAccessLevelLabel: React.ReactElement | null = useMemo(() => {
     if (
       assetTypeIsAlwaysRestricted ||
       (!assetIsOpenUse && !assetTypeCanBeMadeOpenUseByUser) // Here, we want to show a permanent Restricted label as the user cannot make the asset Open Use

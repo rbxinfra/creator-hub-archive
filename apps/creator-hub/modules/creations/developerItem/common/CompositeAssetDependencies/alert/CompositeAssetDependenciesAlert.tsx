@@ -70,7 +70,7 @@ const CompositeAssetDependenciesAlert: FunctionComponent<
 
   const dependenciesExist = dependencies && dependencies.length > 0;
 
-  const dependenciesTable = useMemo(() => {
+  const dependenciesTable: React.ReactElement | null = useMemo(() => {
     if (!dependenciesExist) {
       return null;
     }

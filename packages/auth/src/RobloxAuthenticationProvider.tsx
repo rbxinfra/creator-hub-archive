@@ -12,6 +12,9 @@ import tryParseBEDEV1Error from './utils/parseBedev1Error';
 
 const NotAuthenticatedErrorCode = 9002;
 const UserModeratedMessage = 'User is moderated';
+// Public gateway rejects requests with no credentials on routes that accept User plus Open Cloud
+// (API key / OAuth2) auth with a 403 instead of forwarding them for the usual 401.
+const GatewayMissingCredentialsMessage = 'Invalid authentication data provided';
 
 const RobloxAuthenticationContext = createContext<TRobloxAuthenticationContext>({
   user: null,
@@ -99,7 +102,11 @@ export const RobloxAuthenticationProvider: FunctionComponent<{
         const parsedError = response ? await tryParseBEDEV1Error(response) : null;
         if (parsedError?.message === UserModeratedMessage) {
           setStatus('moderated');
-        } else if (parsedError?.code === NotAuthenticatedErrorCode || response?.status === 401) {
+        } else if (
+          parsedError?.code === NotAuthenticatedErrorCode ||
+          response?.status === 401 ||
+          (response?.status === 403 && parsedError?.message === GatewayMissingCredentialsMessage)
+        ) {
           setStatus('unauthenticated');
         } else {
           setStatus('error');
