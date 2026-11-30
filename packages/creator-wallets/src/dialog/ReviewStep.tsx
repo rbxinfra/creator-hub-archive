@@ -1,6 +1,7 @@
 import type { FunctionComponent, ReactNode } from 'react';
 import type { MoneyAttos } from '../core/types';
 import type { WalletTransferCopy } from './copy';
+import { formatExpectedArrival } from './expectedArrival';
 import type { WalletTransferRecipientAccount, WalletTransferSourceWallet } from './transferTypes';
 
 const ReviewRow: FunctionComponent<{
@@ -92,7 +93,11 @@ export const ReviewStep: FunctionComponent<ReviewStepProps> = ({
         emphasized
         divider
       />
-      <ReviewRow label={copy.estimatedArrivalLabel} value={copy.estimatedArrivalValue} emphasized />
+      <ReviewRow
+        label={copy.estimatedArrivalLabel}
+        value={formatExpectedArrival(account.beneficiary.expectedArrival, copy)}
+        emphasized
+      />
     </div>
     <p className='text-body-medium content-default margin-none'>
       {copy.reviewLegal((label) =>

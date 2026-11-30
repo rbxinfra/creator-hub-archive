@@ -28,6 +28,9 @@ export const useWalletTransferCopy = (): {
       ).format(amount);
     };
 
+    const formatCount = (count: number) =>
+      new Intl.NumberFormat(locale ?? DefaultLocale).format(count);
+
     return {
       chooseAccountTitle: tPendingTranslation(
         'Choose account',
@@ -276,6 +279,75 @@ export const useWalletTransferCopy = (): {
         'Estimated wallet transfer arrival duration.',
         translationKey('Value.EstimatedArrival', TranslationNamespace.Wallet),
       ),
+      estimatedArrivalSameDay: tPendingTranslation(
+        'Same business day',
+        'Estimated wallet transfer arrival when the funds are expected on the business day the transfer starts.',
+        translationKey('Value.EstimatedArrivalSameBusinessDay', TranslationNamespace.Wallet),
+        undefined,
+        { fallbackToEnglishWhenMissing: true },
+      ),
+      estimatedArrivalWithin: (formattedDuration) =>
+        tPendingTranslation(
+          'Within {duration}',
+          'Estimated wallet transfer arrival when the funds can arrive immediately. duration is a localized duration with its unit, e.g. 4 business hours or 1 business day.',
+          translationKey('Value.EstimatedArrivalWithin', TranslationNamespace.Wallet),
+          { duration: formattedDuration },
+          { fallbackToEnglishWhenMissing: true },
+        ),
+      formatArrivalDuration: ({ minimum, maximum, unit }) => {
+        const options = { fallbackToEnglishWhenMissing: true };
+        if (minimum !== maximum) {
+          const args = { minimum: formatCount(minimum), maximum: formatCount(maximum) };
+          return unit === 'hour'
+            ? tPendingTranslation(
+                '{minimum}–{maximum} business hours',
+                'Range of business hours a wallet transfer takes to arrive, e.g. 2–6 business hours. Business hours exclude weekends and holidays.',
+                translationKey('Value.ArrivalBusinessHourRange', TranslationNamespace.Wallet),
+                args,
+                options,
+              )
+            : tPendingTranslation(
+                '{minimum}–{maximum} business days',
+                'Range of business days a wallet transfer takes to arrive, e.g. 1–5 business days. Business days exclude weekends and holidays.',
+                translationKey('Value.ArrivalBusinessDayRange', TranslationNamespace.Wallet),
+                args,
+                options,
+              );
+        }
+        if (maximum === 1) {
+          return unit === 'hour'
+            ? tPendingTranslation(
+                '1 business hour',
+                'Duration of one business hour for a wallet transfer arrival. Business hours exclude weekends and holidays.',
+                translationKey('Value.ArrivalOneBusinessHour', TranslationNamespace.Wallet),
+                undefined,
+                options,
+              )
+            : tPendingTranslation(
+                '1 business day',
+                'Duration of one business day for a wallet transfer arrival. Business days exclude weekends and holidays.',
+                translationKey('Value.ArrivalOneBusinessDay', TranslationNamespace.Wallet),
+                undefined,
+                options,
+              );
+        }
+        const args = { count: formatCount(maximum) };
+        return unit === 'hour'
+          ? tPendingTranslation(
+              '{count} business hours',
+              'Number of business hours, more than one, a wallet transfer takes to arrive. Business hours exclude weekends and holidays.',
+              translationKey('Value.ArrivalBusinessHours', TranslationNamespace.Wallet),
+              args,
+              options,
+            )
+          : tPendingTranslation(
+              '{count} business days',
+              'Number of business days, more than one, a wallet transfer takes to arrive. Business days exclude weekends and holidays.',
+              translationKey('Value.ArrivalBusinessDays', TranslationNamespace.Wallet),
+              args,
+              options,
+            );
+      },
       reviewLegal: (renderTermsLink) =>
         tPendingHtmlTranslation(
           'Confirming authorizes Roblox to debit your wallet and send the recipient amount. Transfers follow the {linkStart}Roblox Wallet Terms{linkEnd}. Transfers may be reviewed and fees may be non-refundable.',
