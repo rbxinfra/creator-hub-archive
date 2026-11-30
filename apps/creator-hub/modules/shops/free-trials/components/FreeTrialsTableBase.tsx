@@ -15,6 +15,8 @@ type Props = {
   sortOrder?: SortOrder;
   showTrialsStarted?: boolean;
   showRevenue?: boolean;
+  /** Per-pass analytics columns. Replaces the trials started column on the main table. */
+  showMetrics?: boolean;
 };
 
 function FreeTrialsTableBase({
@@ -23,6 +25,7 @@ function FreeTrialsTableBase({
   onSort,
   showTrialsStarted = false,
   showRevenue = false,
+  showMetrics = false,
   children,
 }: React.PropsWithChildren<Props>) {
   const { translate, translateWithNamespace } = useTranslation();
@@ -62,6 +65,57 @@ function FreeTrialsTableBase({
             <TableCell className='text-label-medium text-no-wrap' sx={{ minWidth: '150px' }}>
               {translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.TrialsStarted')}
             </TableCell>
+          )}
+
+          {showMetrics && (
+            <>
+              {/* In the same order as the metric cells in FreeTrialsTableRow */}
+              <SortableTableHeader
+                column='creatorRevenue'
+                label={translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.Revenue')}
+                sx={{ minWidth: '150px' }}
+                disabled={!onSort}
+                activeColumn={sortColumn}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              />
+              <SortableTableHeader
+                column='redemptions'
+                label={translateWithNamespace(
+                  TranslationNamespace.ProductTrials,
+                  'Label.TrialsStarted',
+                )}
+                sx={{ minWidth: '150px' }}
+                disabled={!onSort}
+                activeColumn={sortColumn}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              />
+              <SortableTableHeader
+                column='conversionRate'
+                label={translateWithNamespace(
+                  TranslationNamespace.ProductTrials,
+                  'Label.ConversionRate',
+                )}
+                sx={{ minWidth: '150px' }}
+                disabled={!onSort}
+                activeColumn={sortColumn}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              />
+              <SortableTableHeader
+                column='purchaseRate'
+                label={translateWithNamespace(
+                  TranslationNamespace.ProductTrials,
+                  'Label.PurchaseRate',
+                )}
+                sx={{ minWidth: '150px' }}
+                disabled={!onSort}
+                activeColumn={sortColumn}
+                sortOrder={sortOrder}
+                onSort={onSort}
+              />
+            </>
           )}
 
           {showRevenue && (

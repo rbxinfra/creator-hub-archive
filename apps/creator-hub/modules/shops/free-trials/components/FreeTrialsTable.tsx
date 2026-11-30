@@ -7,6 +7,7 @@ import {
   useSelectionStats,
   type BulkActionHandler,
 } from '@modules/monetization-shared/table-selection/hooks';
+import type { SortOrder } from '@modules/monetization-shared/table-sort/types';
 import { useSortItems } from '@modules/monetization-shared/table-sort/useSortItems';
 import TableControls from '@modules/monetization-shared/table-v1/TableControls';
 import type { TTableControlsProps } from '@modules/monetization-shared/table-v1/TableControls';
@@ -14,8 +15,9 @@ import TableFilterEmptyState from '@modules/monetization-shared/table-v1/TableFi
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
+import { useFreeTrialsPassMetrics } from '../hooks/useFreeTrialsPassMetrics';
 import { useToggleFreeTrials } from '../hooks/useToggleFreeTrials';
-import type { FreeTrialPass } from '../types';
+import type { FreeTrialPass, FreeTrialPassMetricState, SortableFreeTrialColumn } from '../types';
 import { sortFreeTrialPasses } from '../utils/sortFreeTrialPasses';
 import FreeTrialsActionBar from './FreeTrialsActionBar';
 import FreeTrialsTableBase from './FreeTrialsTableBase';
@@ -27,11 +29,20 @@ const SEARCH_FIELDS = ['name', 'gamePassId'] as const satisfies readonly (keyof 
 
 const getPassId = (pass: FreeTrialPass) => pass.gamePassId;
 
+// A failed or in-flight metric shows a placeholder, so it must not order the rows.
+const sortableMetricValues = (metric: FreeTrialPassMetricState) =>
+  metric.isLoading || metric.isError ? undefined : metric.data;
+
 type Props = {
   universeId: number;
   passes: FreeTrialPass[];
   title?: string;
   className?: string;
+  /**
+   * Shows per-pass analytics columns in place of the trials started placeholder. Needs the
+   * free trials analytics providers.
+   */
+  showMetrics?: boolean;
 };
 
 function FreeTrialsTableControls(
@@ -41,7 +52,10 @@ function FreeTrialsTableControls(
   return <TableControls numSelected={numSelected} {...props} />;
 }
 
-function FreeTrialsTable({ universeId, passes, title, className }: Props) {
+function FreeTrialsTable({ universeId, passes, title, className, showMetrics = false }: Props) {
+  // Skips its requests when metrics are hidden
+  const metrics = useFreeTrialsPassMetrics({ universeId, enabled: showMetrics });
+
   const {
     searchQuery,
     setSearchQuery,
@@ -56,8 +70,19 @@ function FreeTrialsTable({ universeId, passes, title, className }: Props) {
     count: searchedPasses.length,
   });
 
+  const sortPasses = useCallback(
+    (items: FreeTrialPass[], column: SortableFreeTrialColumn | undefined, order: SortOrder) =>
+      sortFreeTrialPasses(items, column, order, {
+        creatorRevenue: sortableMetricValues(metrics.creatorRevenue),
+        redemptions: sortableMetricValues(metrics.redemptions),
+        conversionRate: sortableMetricValues(metrics.conversionRate),
+        purchaseRate: sortableMetricValues(metrics.purchaseRate),
+      }),
+    [metrics],
+  );
+
   const { sortedItems, sortColumn, sortOrder, onSort } = useSortItems(searchedPasses, {
-    sort: sortFreeTrialPasses,
+    sort: sortPasses,
   });
 
   const { currentPage } = useCurrentPage(sortedItems, { page, rowsPerPage });
@@ -93,10 +118,11 @@ function FreeTrialsTable({ universeId, passes, title, className }: Props) {
           key={pass.gamePassId}
           universeId={universeId}
           pass={pass}
-          showTrialsStarted
+          showTrialsStarted={!showMetrics}
+          metrics={showMetrics ? metrics : undefined}
         />
       )),
-    [currentPage, universeId],
+    [currentPage, universeId, showMetrics, metrics],
   );
 
   return (
@@ -120,7 +146,8 @@ function FreeTrialsTable({ universeId, passes, title, className }: Props) {
           sortColumn={sortColumn}
           sortOrder={sortOrder}
           onSort={onSort}
-          showTrialsStarted>
+          showTrialsStarted={!showMetrics}
+          showMetrics={showMetrics}>
           {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
         </FreeTrialsTableBase>
 

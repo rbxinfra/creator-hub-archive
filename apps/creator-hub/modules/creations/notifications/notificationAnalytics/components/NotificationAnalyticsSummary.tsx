@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, InfoOutlinedIcon, List, ListItem, Tooltip, Typography, makeStyles } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { formatDurationInSecond } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
 import { integerFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
 import useLocale from '@modules/charts-generic/context/useLocale';
@@ -33,16 +34,22 @@ enum NotificationAnalyticsSummaryColumn {
   ClickthroughRate = 'clickthroughRate',
   TurnoffRate = 'turnoffRate',
   DismissRate = 'dismissRate',
+  Deliveries = 'deliveries',
+  AvgPlayTimeAfterClick = 'avgPlayTimeAfterClick',
 }
 
 const NotificationAnalyticsSummaryColumns: Array<NotificationAnalyticsSummaryColumn> = [
   NotificationAnalyticsSummaryColumn.OptedInUsers,
+  NotificationAnalyticsSummaryColumn.Deliveries,
   NotificationAnalyticsSummaryColumn.Impressions,
   NotificationAnalyticsSummaryColumn.Clicks,
   NotificationAnalyticsSummaryColumn.ClickthroughRate,
+  NotificationAnalyticsSummaryColumn.AvgPlayTimeAfterClick,
   NotificationAnalyticsSummaryColumn.DismissRate,
   NotificationAnalyticsSummaryColumn.TurnoffRate,
 ];
+
+const EMPTY_VALUE = '--';
 
 const NotificationAnalyticsSummaryColumDefinition: Record<
   NotificationAnalyticsSummaryColumn,
@@ -83,6 +90,16 @@ const NotificationAnalyticsSummaryColumDefinition: Record<
     title: 'Label.DismissRate',
     width: { xs: 4, sm: 4, md: 4, lg: 3, xl: 2 },
   },
+  [NotificationAnalyticsSummaryColumn.Deliveries]: {
+    title: 'Label.Delivered',
+    tooltip: 'Tooltip.Table.CampaignAnalytics.Delivered',
+    width: { xs: 4, sm: 4, md: 4, lg: 3, xl: 2 },
+  },
+  [NotificationAnalyticsSummaryColumn.AvgPlayTimeAfterClick]: {
+    title: 'Label.AvgPlaytimeAfterClick',
+    tooltip: 'Tooltip.Table.CampaignAnalytics.AvgPlaytimeAfterClick',
+    width: { xs: 4, sm: 4, md: 4, lg: 3, xl: 2 },
+  },
 };
 
 const NotificationAnalyticsSummary: React.FC<
@@ -112,13 +129,16 @@ const NotificationAnalyticsSummary: React.FC<
         <Grid container>
           {NotificationAnalyticsSummaryColumns.map((column) => {
             const value = notificationsContentAnalyticsSummary[column];
-            const data =
-              typeof value === 'number'
-                ? formatNumberWithSpec(value, integerFormattingSpec, {
-                    locale,
-                    translate: translateFormattedText,
-                  })
-                : value;
+            let data: React.ReactNode = value ?? EMPTY_VALUE;
+            if (typeof value === 'number') {
+              data =
+                column === NotificationAnalyticsSummaryColumn.AvgPlayTimeAfterClick
+                  ? formatDurationInSecond(value)
+                  : formatNumberWithSpec(value, integerFormattingSpec, {
+                      locale,
+                      translate: translateFormattedText,
+                    });
+            }
             return (
               <Grid
                 item

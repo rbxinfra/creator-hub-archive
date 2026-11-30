@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import NextLink from 'next/link';
 import { Icon, Skeleton, StatusBadge } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation } from '@rbx/intl';
@@ -7,12 +7,14 @@ import { Avatar, TableCell, TableRow } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { FROM_SHOP_FREE_TRIALS } from '../../constants';
-import type { FreeTrialPass } from '../types';
+import type { FreeTrialPass, FreeTrialPassMetricState, FreeTrialPassMetrics } from '../types';
 import { FreeTrialsTableRowCheckbox } from './FreeTrialsTableCheckbox';
 
 // TODO: replace with the per-pass trials started count once the metric exists.
 const TRIALS_STARTED_PLACEHOLDER = '-';
 const REVENUE_UNAVAILABLE_PLACEHOLDER = '-';
+const METRIC_UNAVAILABLE_PLACEHOLDER = '-';
+const MAX_RATE_FRACTION_DIGITS = 2;
 
 type Props = {
   universeId: number;
@@ -20,6 +22,8 @@ type Props = {
   showTrialsStarted?: boolean;
   showRevenue?: boolean;
   isRevenueLoading?: boolean;
+  /** Renders the per-pass analytics cells from these values. Replaces trials started. */
+  metrics?: FreeTrialPassMetrics;
 };
 
 function RevenueCellContent({
@@ -49,14 +53,52 @@ function RevenueCellContent({
   );
 }
 
+function MetricCellContent({
+  metric,
+  gamePassId,
+  formatValue,
+  missingValue,
+}: {
+  metric: FreeTrialPassMetricState;
+  gamePassId: number;
+  formatValue: (value: number) => string;
+  /** Shown when the pass has no row. Omitted shows the unavailable placeholder. */
+  missingValue?: number;
+}) {
+  if (metric.isLoading) {
+    return <Skeleton variant='Text' width={64} height={16} />;
+  }
+
+  // A failed request stays unavailable even when a missing row would otherwise default.
+  const value = metric.isError ? undefined : (metric.data.get(gamePassId) ?? missingValue);
+  return (
+    <span className='text-body-medium'>
+      {value === undefined ? METRIC_UNAVAILABLE_PLACEHOLDER : formatValue(value)}
+    </span>
+  );
+}
+
 function FreeTrialsTableRow({
   universeId,
   pass,
   showTrialsStarted = false,
   showRevenue = false,
   isRevenueLoading,
+  metrics,
 }: Props) {
   const { translate, translateWithNamespace } = useTranslation();
+  const { locale } = useLocalization();
+
+  const numberFormatter = useMemo(() => new Intl.NumberFormat(locale ?? undefined), [locale]);
+  // Rates are 0 to 1 ratios
+  const rateFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale ?? undefined, {
+        style: 'percent',
+        maximumFractionDigits: MAX_RATE_FRACTION_DIGITS,
+      }),
+    [locale],
+  );
 
   const configureUrl = dashboard.getConfigurePassSalesUrl(universeId, pass.gamePassId);
 
@@ -104,6 +146,43 @@ function FreeTrialsTableRow({
         <TableCell>
           <span className='text-body-medium'>{TRIALS_STARTED_PLACEHOLDER}</span>
         </TableCell>
+      )}
+
+      {metrics && (
+        <>
+          <TableCell>
+            <RevenueCellContent
+              revenue={
+                metrics.creatorRevenue.isError
+                  ? undefined
+                  : (metrics.creatorRevenue.data.get(pass.gamePassId) ?? 0)
+              }
+              isLoading={metrics.creatorRevenue.isLoading}
+            />
+          </TableCell>
+          <TableCell>
+            <MetricCellContent
+              metric={metrics.redemptions}
+              gamePassId={pass.gamePassId}
+              formatValue={numberFormatter.format}
+              missingValue={0}
+            />
+          </TableCell>
+          <TableCell>
+            <MetricCellContent
+              metric={metrics.conversionRate}
+              gamePassId={pass.gamePassId}
+              formatValue={rateFormatter.format}
+            />
+          </TableCell>
+          <TableCell>
+            <MetricCellContent
+              metric={metrics.purchaseRate}
+              gamePassId={pass.gamePassId}
+              formatValue={rateFormatter.format}
+            />
+          </TableCell>
+        </>
       )}
 
       {showRevenue && (

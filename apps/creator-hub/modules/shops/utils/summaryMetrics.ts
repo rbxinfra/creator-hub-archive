@@ -45,6 +45,7 @@ export const createSummaryCardRowStylingOverride = (
 export const createMetricSummaryCard = (
   summaryKey: string,
   metric: TRAQIV2NumericUIMetric,
+  options?: { truncateLabelWithTooltip?: boolean },
 ): AnalyticsSummaryCardConfig =>
   ({
     type: AnalyticsComponentType.SummaryCard,
@@ -58,6 +59,7 @@ export const createMetricSummaryCard = (
       tooltip: translationKey(`Description.${metric}`, TranslationNamespace.Analytics),
       type: 'simple',
     },
+    ...(options?.truncateLabelWithTooltip ? { truncateLabelWithTooltip: true } : {}),
   }) as const satisfies AnalyticsSummaryCardConfig;
 
 /**

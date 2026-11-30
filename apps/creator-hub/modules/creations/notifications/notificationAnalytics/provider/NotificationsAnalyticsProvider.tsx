@@ -52,8 +52,15 @@ const NotificationsAnalyticsContext = createContext<NotificationsAnalyticsContex
 
 NotificationsAnalyticsContext.displayName = 'NotificationsAnalyticsContext';
 
+// The API returns 0 deliveries for ranges ending before deliveries and playtime were collected.
+const deliveriesAndPlayTimeStartDate = new Date(Date.UTC(2026, 10, 17));
+
+const hasDeliveriesAndPlayTimeData = (endDate: Date) =>
+  endDate.getTime() >= deliveriesAndPlayTimeStartDate.getTime();
+
 const getNotificationsContentAnalyticsSummaryFromData = (
   data: NotificationsContentAnalyticsSummary,
+  showDeliveriesAndPlayTime: boolean,
 ) => {
   return {
     impressions: data.impressions ?? defaultNotificationsContentAnalyticsSummary.impressions,
@@ -65,11 +72,14 @@ const getNotificationsContentAnalyticsSummaryFromData = (
     dismissRate: data.dismissRate ?? defaultNotificationsContentAnalyticsSummary.dismissRate,
     warning: data.warning ?? defaultNotificationsContentAnalyticsSummary.warning,
     campaignCount: data.campaignCount ?? defaultNotificationsContentAnalyticsSummary.campaignCount,
+    deliveries: showDeliveriesAndPlayTime ? data.deliveries : undefined,
+    avgPlayTimeAfterClick: showDeliveriesAndPlayTime ? data.avgPlayTimeAfterClick : undefined,
   };
 };
 
 const generateNotificationsContentAnalyticsList = (
   campaigns: NotificationsContentCampaignAnalytics[],
+  showDeliveriesAndPlayTime: boolean,
 ): NotificationsContentCampaignAnalyticsTableRow[] => {
   return campaigns.map((campaign) => ({
     campaignName: campaign.campaignName,
@@ -79,6 +89,10 @@ const generateNotificationsContentAnalyticsList = (
     turnoffRate: campaign.metrics.turnoffRate,
     dismissRate: campaign.metrics.dismissRate,
     firstImpressionDate: campaign.metrics.firstImpressionDate,
+    deliveries: showDeliveriesAndPlayTime ? campaign.metrics.deliveries : undefined,
+    avgPlayTimeAfterClick: showDeliveriesAndPlayTime
+      ? campaign.metrics.avgPlayTimeAfterClick
+      : undefined,
   }));
 };
 
@@ -148,16 +162,20 @@ const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren>
           endDate,
         );
 
+        const showDeliveriesAndPlayTime = hasDeliveriesAndPlayTimeData(endDate);
         if (data?.overview) {
           setNotificationsContentAnalyticsSummary(
-            getNotificationsContentAnalyticsSummaryFromData(data.overview),
+            getNotificationsContentAnalyticsSummaryFromData(
+              data.overview,
+              showDeliveriesAndPlayTime,
+            ),
           );
         } else {
           setNotificationsContentAnalyticsSummary(defaultNotificationsContentAnalyticsSummary);
         }
         if (data?.campaigns) {
           setNotificationsContentAnalyticsList(
-            generateNotificationsContentAnalyticsList(data.campaigns),
+            generateNotificationsContentAnalyticsList(data.campaigns, showDeliveriesAndPlayTime),
           );
         }
         setIsGetNotificationsAnalyticsFailed(false);

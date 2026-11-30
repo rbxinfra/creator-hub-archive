@@ -17,6 +17,7 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import ChartHeader from '@modules/charts-generic/charts/ChartHeader';
+import { formatDurationInSecond } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import GenericChartWrapper from '@modules/charts-generic/charts/GenericChartWrapper';
 import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
 import { integerFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
@@ -36,17 +37,23 @@ enum CampaignAnalyticsColumn {
   ClickthroughRate = 'clickthroughRate',
   TurnoffRate = 'turnoffRate',
   DismissRate = 'dismissRate',
+  Deliveries = 'deliveries',
+  AvgPlayTimeAfterClick = 'avgPlayTimeAfterClick',
 }
 
 const CampaignAnalyticsColumns: Array<CampaignAnalyticsColumn> = [
   CampaignAnalyticsColumn.Name,
   CampaignAnalyticsColumn.FirstImpressionDate,
+  CampaignAnalyticsColumn.Deliveries,
   CampaignAnalyticsColumn.Impressions,
   CampaignAnalyticsColumn.Clicks,
   CampaignAnalyticsColumn.ClickthroughRate,
+  CampaignAnalyticsColumn.AvgPlayTimeAfterClick,
   CampaignAnalyticsColumn.DismissRate,
   CampaignAnalyticsColumn.TurnoffRate,
 ];
+
+const EMPTY_VALUE = '--';
 
 const ColumnHeaders: Record<CampaignAnalyticsColumn, { title: string; tooltip: string }> = {
   [CampaignAnalyticsColumn.Name]: {
@@ -76,6 +83,14 @@ const ColumnHeaders: Record<CampaignAnalyticsColumn, { title: string; tooltip: s
   [CampaignAnalyticsColumn.DismissRate]: {
     title: 'Label.DismissRate',
     tooltip: 'Tooltip.Table.CampaignAnalytics.DismissRate',
+  },
+  [CampaignAnalyticsColumn.Deliveries]: {
+    title: 'Label.Delivered',
+    tooltip: 'Tooltip.Table.CampaignAnalytics.Delivered',
+  },
+  [CampaignAnalyticsColumn.AvgPlayTimeAfterClick]: {
+    title: 'Label.AvgPlaytimeAfterClick',
+    tooltip: 'Tooltip.Table.CampaignAnalytics.AvgPlaytimeAfterClick',
   },
 };
 
@@ -177,13 +192,14 @@ const CampaignsAnalyticsTableBody: React.FC<
             <TableRow key={campaign.campaignName}>
               {CampaignAnalyticsColumns.map((column) => {
                 const value = campaign[column];
-                return (
-                  <TableCell key={column}>
-                    {typeof value === 'number'
-                      ? formatNumberWithSpec(value, integerFormattingSpec, { locale, translate })
-                      : value}
-                  </TableCell>
-                );
+                let formattedValue: React.ReactNode = value ?? EMPTY_VALUE;
+                if (typeof value === 'number') {
+                  formattedValue =
+                    column === CampaignAnalyticsColumn.AvgPlayTimeAfterClick
+                      ? formatDurationInSecond(value)
+                      : formatNumberWithSpec(value, integerFormattingSpec, { locale, translate });
+                }
+                return <TableCell key={column}>{formattedValue}</TableCell>;
               })}
             </TableRow>
           );
