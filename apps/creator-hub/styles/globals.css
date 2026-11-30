@@ -1547,6 +1547,9 @@
 .inline-grid {
   display: inline-grid;
 }
+.\!hidden {
+  display: none !important;
+}
 .hidden {
   display: none;
 }
@@ -2260,6 +2263,9 @@
 .height-900 {
   height: var(--size-900);
 }
+.height-\[100px\] {
+  height: 100px;
+}
 .height-\[114\%\] {
   height: 114%;
 }
@@ -2590,6 +2596,9 @@
 }
 .max-width-\[618px\] {
   max-width: 618px;
+}
+.max-width-\[630px\] {
+  max-width: 630px;
 }
 .max-width-\[640px\] {
   max-width: 640px;
@@ -3187,6 +3196,9 @@
 .width-\[36px\] {
   width: 36px;
 }
+.width-\[380px\] {
+  width: 380px;
+}
 .width-\[42px\] {
   width: 42px;
 }
@@ -3299,6 +3311,9 @@
 }
 .aspect-\[16\/9\] {
   aspect-ratio: 16/9;
+}
+.aspect-\[2\] {
+  aspect-ratio: 2;
 }
 .\!stroke-none {
   border-style: solid !important;
@@ -5279,6 +5294,9 @@
 .\!\[border-collapse\:collapse\] {
   border-collapse: collapse !important;
 }
+.\[border-collapse\:collapse\] {
+  border-collapse: collapse;
+}
 .\[border-color\:rgba\(59\2c 130\2c 246\2c 0\.65\)\] {
   border-color: rgba(59,130,246,0.65);
 }
@@ -6812,6 +6830,9 @@ html.studio-webview,
 .focus-visible\:hover\:outline-none:hover:focus-visible {
   outline: var(--stroke-none) solid var(--color-none);
 }
+.active\:bg-\[var\(--color-state-press\)\]:active {
+  background-color: var(--color-state-press);
+}
 .active\:bg-none:active {
   background-color: var(--color-none);
 }
@@ -6835,6 +6856,9 @@ html.studio-webview,
 }
 .disabled\:cursor-not-allowed:disabled {
   cursor: not-allowed;
+}
+.disabled\:pointer-events-none:disabled {
+  pointer-events: none;
 }
 .group\/timeline-item:first-child .group-first\/timeline-item\:invisible {
   visibility: hidden;
@@ -8305,6 +8329,9 @@ html.studio-webview,
 .\[\&_\.foundation-web-input\]\:gap-small .foundation-web-input {
   gap: var(--gap-small);
 }
+.\[\&_\.foundation-web-menu-item-title\]\:text-wrap .foundation-web-menu-item-title {
+  white-space: normal;
+}
 .\[\&_\.foundation-web-menu-item-title\]\:content-action-alert .foundation-web-menu-item-title {
   color: var(--color-action-alert-foreground);
 }
@@ -8339,8 +8366,17 @@ html.studio-webview,
   font: var(--typography-title-large-font) !important;
   letter-spacing: var(--typography-title-large-letter-spacing) !important;
 }
+.\[\&_\.text-title-large\]\:\[font-size\:var\(--font-size-350\)\] .text-title-large {
+  font-size: var(--font-size-350);
+}
+.\[\&_\.text-title-medium\]\:\[font-size\:var\(--font-size-350\)\] .text-title-medium {
+  font-size: var(--font-size-350);
+}
 .\[\&_\.text-title-medium\]\:\[opacity\:0\.5\] .text-title-medium {
   opacity: 0.5;
+}
+.\[\&_\.text-title-small\]\:\[font-size\:var\(--font-size-350\)\] .text-title-small {
+  font-size: var(--font-size-350);
 }
 .\[\&_\.text-truncate-end\]\:text-wrap .text-truncate-end {
   white-space: normal;
@@ -8490,12 +8526,19 @@ html.studio-webview,
 .\[\&_input\]\:\!\[width\:auto\] input {
   width: auto !important;
 }
+.\[\&_label\>span\:first-child\]\:\[font-size\:var\(--font-size-350\)\] label>span:first-child {
+  font-size: var(--font-size-350);
+}
 .\[\&_label\>span\]\:padding-top-none label>span {
   padding-top: var(--padding-none);
 }
 .\[\&_label\>span\]\:text-body-large label>span {
   font: var(--typography-body-large-font);
   letter-spacing: var(--typography-body-large-letter-spacing);
+}
+.\[\&_label\>span\]\:text-body-small label>span {
+  font: var(--typography-body-small-font);
+  letter-spacing: var(--typography-body-small-letter-spacing);
 }
 .\[\&_label\]\:text-body-large label {
   font: var(--typography-body-large-font);
