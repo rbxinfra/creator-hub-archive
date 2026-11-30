@@ -2,6 +2,7 @@ import { memo } from 'react';
 import NextLink from 'next/link';
 import {
   Badge,
+  clsx,
   IconButton,
   Menu,
   MenuItem,
@@ -14,7 +15,6 @@ import type { Locale } from '@rbx/intl';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { TableCell, TableRow } from '@rbx/ui';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import { Link } from '@modules/monetization-shared/link';
 import EventStatusBadge from '../../common/EventStatusBadge';
 import { openRescheduleEventDialog } from '../../dialogs/RescheduleEventDialog';
 import type { ManagedPricingEvent } from '../../types';
@@ -163,18 +163,17 @@ function ManagedPricingEventsTableRow({ universeId, event }: Props) {
   const showProductCount = event.totalProductCount !== null || event.updatedProductCount !== null;
 
   return (
-    <TableRow hover>
+    <TableRow hover className='relative hover:cursor-pointer'>
       <TableCell>
-        {eventDetailsUrl ? (
-          <Link href={eventDetailsUrl} color='Standard' className='text-body-medium'>
-            {translate('Label.PriceTest' /* TranslationNamespace.ManagedPricing */)}
-          </Link>
-        ) : (
-          // Temporary fallback for non-price test events
-          <span className='content-emphasis text-body-medium'>
-            {translate('Label.PriceTest' /* TranslationNamespace.ManagedPricing */)}
-          </span>
-        )}
+        <NextLink
+          href={eventDetailsUrl}
+          className={clsx(
+            'content-emphasis text-body-medium no-underline',
+            // Stretch the "link" clickable area over the row so clicking the row opens event details while keeping menu a11y
+            "after:[--tw-content:''] after:absolute after:[inset:0]",
+          )}>
+          {translate('Label.PriceTest' /* TranslationNamespace.ManagedPricing */)}
+        </NextLink>
       </TableCell>
 
       <TableCell>
@@ -201,7 +200,8 @@ function ManagedPricingEventsTableRow({ universeId, event }: Props) {
         <RevenueImpactBadge revenueLiftMicros={event.revenueLiftMicros} locale={locale} />
       </TableCell>
 
-      <TableCell padding='checkbox' align='center'>
+      {/* Positioned so it stacks above the stretched link and stays clickable. */}
+      <TableCell padding='checkbox' align='center' className='relative'>
         <MoreEventOptionsMenu
           universeId={universeId}
           event={event}

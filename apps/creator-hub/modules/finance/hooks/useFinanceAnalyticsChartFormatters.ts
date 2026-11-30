@@ -168,7 +168,7 @@ export const useFinanceAnalyticsSnapshotLabels = () => {
     () => ({
       totalIncomingUsd: translate('Summary.TotalIncoming'),
       totalOutgoingUsd: translate('Summary.TotalOutgoing'),
-      netIncomeUsd: translate('Label.NetIncome'),
+      netIncomeUsd: translate('Label.NetEarnings'),
     }),
     [translate],
   );

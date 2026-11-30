@@ -57,7 +57,7 @@ const RecentIncomingOutgoingChart: FC<RecentIncomingOutgoingChartProps> = ({ emp
       <div className='grid gap-medium [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]'>
         {makeFinanceAnalyticsSnapshotSummarySpecs(
           cashFlowState.isError ? undefined : data?.snapshot,
-          { ...snapshotLabels, netIncomeUsd: translate('Label.TotalNetIncome') },
+          { ...snapshotLabels, netIncomeUsd: translate('Label.TotalNetEarnings') },
           formatCurrency,
         ).map(({ key, description, summaryValue }) => (
           <Card key={key} variant='Standard' density='Compact'>
