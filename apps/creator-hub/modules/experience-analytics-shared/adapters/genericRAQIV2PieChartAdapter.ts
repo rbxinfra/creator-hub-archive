@@ -10,6 +10,7 @@ import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
 import type { RAQIV2TranslationDependencies } from '../types/RAQIV2DimensionRenderer';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 import combineRAQIV2QueryResponses from '../utils/combineRAQIV2QueryResponses';
+import { hasMetricFanoutBreakdown } from '../utils/isMetricFanoutDimension';
 import { getMetricLabelFromMetricLike } from '../utils/metricLikeSemantics';
 import { ingestAllRaqiV2Series } from './genericRAQIV2ChartAdapter';
 import type { RAQIV2SummarySpec } from './genericRAQIV2ChartSummaryAdapter';
@@ -140,8 +141,14 @@ const genericRAQIV2PieChartAdapter = ({
     ? summarizeSeriesInfo(metricSeries, spec, summarySpec, translationDependencies, null)
     : [];
 
+  // A breakdown pie fetches the total series only for its headline, so the total is never a slice.
+  const sliceSeries =
+    spec.breakdown?.length && !hasMetricFanoutBreakdown(spec.breakdown, spec.metricVariant)
+      ? metricSeries.filter(({ isTotalSeries }) => !isTotalSeries)
+      : metricSeries;
+
   const { series, sliceBreakdownValues } = buildPieSeries(
-    metricSeries,
+    sliceSeries,
     spec.metric,
     translationDependencies,
   );

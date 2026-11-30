@@ -107,6 +107,9 @@ type PieChartProps<SliceName extends string, Y extends number> = {
    */
   donut?: PieDonutOptions;
 
+  /** Hides the legend so the caller can render its own next to the chart. */
+  forceHideLegends?: boolean;
+
   chartStyleMode?: ChartStyleMode;
   /**
    * If not specified, the chart will be rendered with a chartStyleMode dependent default height
@@ -127,6 +130,7 @@ const PieChart = <SliceName extends string, Y extends number>({
   borderColor,
   borderWidth,
   donut,
+  forceHideLegends,
   chartStyleMode = ChartStyleMode.Normal,
   height,
   onChartLoad,
@@ -215,6 +219,7 @@ const PieChart = <SliceName extends string, Y extends number>({
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,
+    forceHideLegends,
   });
   const pieChartResponsiveRulesOptions = usePieChartResponsiveRulesOptions();
 

@@ -16,10 +16,12 @@ const defaultDateRangeOptions: readonly RAQIV2DateRangeType[] = [
 
 type AnalyticsPageDateRangeControlProps = {
   dateRangeOptions?: readonly RAQIV2DateRangeType[];
+  hideCustomRange?: boolean;
 };
 
 const AnalyticsPageDateRangeControl: FC<AnalyticsPageDateRangeControlProps> = ({
   dateRangeOptions,
+  hideCustomRange,
 }) => {
   const {
     classes: { foundationControlBarSelector },
@@ -29,6 +31,7 @@ const AnalyticsPageDateRangeControl: FC<AnalyticsPageDateRangeControlProps> = ({
     <Grid item>
       <ChartConfiguratorDateRangeControl
         dateRangeOptions={dateRangeOptions ?? defaultDateRangeOptions}
+        hideCustomRange={hideCustomRange}
         className={foundationControlBarSelector}
       />
     </Grid>

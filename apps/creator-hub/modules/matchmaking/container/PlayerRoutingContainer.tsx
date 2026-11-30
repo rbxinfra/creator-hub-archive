@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import dynamic from 'next/dynamic';
 import { StatusCodes } from '@rbx/core';
 import { buildTitle, HubMeta } from '@rbx/creator-hub-history';
 import { ProgressCircle } from '@rbx/foundation-ui';
@@ -10,6 +11,13 @@ import ErrorPage from '@modules/miscellaneous/error/components/ErrorPage';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import PlayerRouting from '../components/PlayerRouting/PlayerRouting';
+import { PlayerRoutingAnalyticsLoading } from '../components/PlayerRouting/PlayerRoutingAnalyticsFallback';
+
+// Keeps Highcharts out of the other Places tabs until these charts render.
+const PlayerRoutingAnalyticsContainer = dynamic(() => import('./PlayerRoutingAnalyticsContainer'), {
+  ssr: false,
+  loading: ({ error, retry }) => <PlayerRoutingAnalyticsLoading error={error} retry={retry} />,
+});
 
 const PlayerRoutingContainer: FC = () => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -61,6 +69,7 @@ const PlayerRoutingContainer: FC = () => {
         universeId={gameDetails.id}
         rootPlaceId={gameDetails.rootPlaceId}
         experienceName={gameDetails.name ?? ''}
+        analytics={<PlayerRoutingAnalyticsContainer />}
       />
     </>
   );

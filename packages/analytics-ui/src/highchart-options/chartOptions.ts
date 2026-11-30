@@ -155,12 +155,14 @@ export const useColumnChartChartOptions = <X>({
   onChartLoad,
   onChartRender,
   height: givenHeight,
+  disableZoom = false,
 }: {
   chartStyleMode: ChartStyleMode;
   onSelectChartRegion?: SelectionCallback<X>;
   onChartLoad?: Highcharts.ChartLoadCallbackFunction;
   onChartRender?: Highcharts.ChartRenderCallbackFunction;
   height?: number;
+  disableZoom?: boolean;
 }): ChartOptions => {
   const theme = useChartTheme();
   const onSelectChartRegion = useOnSelectChartRegion(givenOnSelectChartRegion);
@@ -182,9 +184,10 @@ export const useColumnChartChartOptions = <X>({
     () => ({
       ...baseChartOptions,
       ...spacingOptions,
+      zoomType: disableZoom ? 'none' : baseChartOptions.zoomType,
       height: givenHeight ?? baseChartOptions.height,
     }),
-    [baseChartOptions, givenHeight],
+    [baseChartOptions, disableZoom, givenHeight],
   );
 };
 

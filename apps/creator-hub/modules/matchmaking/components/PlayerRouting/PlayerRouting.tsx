@@ -1,5 +1,6 @@
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import { useCallback, useState } from 'react';
+import { ErrorBoundary, type FallbackRender } from '@sentry/nextjs';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -8,17 +9,29 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { usePlaceNameQuery } from '../../hooks/usePlaceNameQuery';
 import { useStartPlaceOverrideQuery } from '../../hooks/useStartPlaceOverride';
+import { PlayerRoutingAnalyticsFailure } from './PlayerRoutingAnalyticsFallback';
 import PlayerRoutingEmptyState from './PlayerRoutingEmptyState';
 import StartPlaceForm from './StartPlaceForm';
 import StartPlaceRuleCard from './StartPlaceRuleCard';
+
+const renderAnalyticsFailure: FallbackRender = ({ resetError }) => (
+  <PlayerRoutingAnalyticsFailure onRetry={resetError} />
+);
 
 export type PlayerRoutingProps = {
   universeId: number;
   rootPlaceId: number;
   experienceName: string;
+  // Only shown once settings are saved, and hidden while editing.
+  analytics?: ReactElement;
 };
 
-const PlayerRouting: FC<PlayerRoutingProps> = ({ universeId, rootPlaceId, experienceName }) => {
+const PlayerRouting: FC<PlayerRoutingProps> = ({
+  universeId,
+  rootPlaceId,
+  experienceName,
+  analytics,
+}) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const {
     data: startPlaceOverride,
@@ -80,14 +93,18 @@ const PlayerRouting: FC<PlayerRoutingProps> = ({ universeId, rootPlaceId, experi
   }
 
   return (
-    <StartPlaceRuleCard
-      universeId={universeId}
-      rootPlaceName={rootPlaceName}
-      dataStoreLocation={dataStoreLocation}
-      // The backend treats settings saved before the on/off switch existed as on.
-      enabled={startPlaceOverride?.enabled ?? true}
-      onEdit={startEditing}
-    />
+    <>
+      {/* A chart that throws shouldn't take the routing settings below down with it. */}
+      <ErrorBoundary fallback={renderAnalyticsFailure}>{analytics}</ErrorBoundary>
+      <StartPlaceRuleCard
+        universeId={universeId}
+        rootPlaceName={rootPlaceName}
+        dataStoreLocation={dataStoreLocation}
+        // The backend treats settings saved before the on/off switch existed as on.
+        enabled={startPlaceOverride?.enabled ?? true}
+        onEdit={startEditing}
+      />
+    </>
   );
 };
 

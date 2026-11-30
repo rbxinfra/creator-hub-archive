@@ -23,12 +23,14 @@ import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDe
 import useSuccessfulChartRenderCallback from '../../hooks/useSuccessfulChartRenderCallback';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
 import formatAnalyticsNumber from '../../utils/analyticsNumberFormatter';
+import { hasMetricFanoutBreakdown } from '../../utils/isMetricFanoutDimension';
 import type { MakeRAQIV2RequestOptions } from '../../utils/makeRAQIV2Request';
 import {
   brandUserSuppliedText,
   getIsAverageAggregationMetric,
   getMetricLabelFromMetricLike,
 } from '../../utils/metricLikeSemantics';
+import shouldFetchTotalSeries from '../../utils/shouldFetchTotalSeries';
 import getDimensionRenderer from '../getDimensionRenderer';
 import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
 import RAQIV2SingleChartCard from './RAQIV2SingleChartCard';
@@ -67,8 +69,13 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
 
   const unit = buildChartUnitOptions(spec, translationDependencies);
   const requestOptions: MakeRAQIV2RequestOptions = useMemo(
-    () => ({ fetchTotalSeries: !breakdown?.length }),
-    [breakdown],
+    () => ({
+      // A breakdown pie draws only the breakdown slices, so only a total summary needs the total series.
+      fetchTotalSeries:
+        !hasMetricFanoutBreakdown(breakdown, spec.metricVariant) &&
+        shouldFetchTotalSeries(summarySpec ?? null, !!breakdown?.length),
+    }),
+    [breakdown, spec.metricVariant, summarySpec],
   );
   const {
     data: raqiData,

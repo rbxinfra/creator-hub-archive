@@ -44,6 +44,8 @@ export type ChartCardProps = {
   overflowMenuContent?: React.ReactNode;
   abnormalState?: ChartPlaceholderProps;
   chartBanner?: TSystemBannerProps;
+  /** Fills the parent's height, so cards side by side in a row end at the same line. */
+  fillHeight?: boolean;
   /**
    * Per-card override for decoration slots (e.g. ownership watermark).
    * When a slot is provided here, it takes precedence over the value
@@ -71,6 +73,7 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
   footerContent,
   abnormalState,
   chartBanner,
+  fillHeight = false,
   slots,
 }) => {
   const isCompactView = useMediaQuery(breakpointDown('Medium'));
@@ -129,7 +132,7 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
 
     return (
       <div className='flex flex-col gap-small medium:flex-row medium:justify-between'>
-        <h6 className='flex items-center min-width-0 min-height-[34px] margin-none text-heading-small content-emphasis'>
+        <h6 className='flex items-center gap-xsmall min-width-0 min-height-[34px] margin-none text-heading-small content-emphasis'>
           {isCompactView ? (
             <span className='min-width-0 [overflow-wrap:anywhere]'>{titleLabel}</span>
           ) : (
@@ -179,6 +182,7 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
       className={clsx(
         CardClassName,
         dragDropOptions?.isDragging ? DraggingCardClassName : 'stroke-default',
+        fillHeight && 'height-full',
       )}>
       {/*
         Slot for an overlay decoration (currently used for the ownership

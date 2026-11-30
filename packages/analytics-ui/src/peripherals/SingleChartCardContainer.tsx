@@ -34,6 +34,7 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
   dragAndDropOptions,
   resizeOptions,
   chartBanner,
+  fillHeight,
   slots,
 }) => {
   const isCompactView = useMediaQuery(breakpointDown('Medium'));
@@ -77,7 +78,8 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
   return (
     <ChartCardDragAndResizeContainer
       dragAndDropOptions={dragAndDropOptions}
-      resizeOptions={resizeOptions}>
+      resizeOptions={resizeOptions}
+      fillHeight={fillHeight}>
       <ChartCard
         titleLabel={titleLabel}
         titleTooltipLabel={titleTooltipLabel}
@@ -91,6 +93,7 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
         chartControl={isCompactView ? chartControl : undefined}
         abnormalState={abnormalState}
         chartBanner={chartBanner}
+        fillHeight={fillHeight}
         slots={slots}>
         {children}
       </ChartCard>

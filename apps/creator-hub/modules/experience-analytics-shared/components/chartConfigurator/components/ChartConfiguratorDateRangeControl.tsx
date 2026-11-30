@@ -29,6 +29,7 @@ import {
 type ChartConfiguratorDateRangeControlProps = {
   dateRangeOptions: readonly RAQIV2DateRangeType[];
   className?: string;
+  hideCustomRange?: boolean;
   onChangePreset?: (rangeType: RAQIV2DateRangeType) => void;
   onChangeCustomRange?: (startDate: Date, endDate: Date) => void;
 };
@@ -57,6 +58,7 @@ const toDateTimePickerDate = (date: Date): Date =>
 const ChartConfiguratorDateRangeControl: FC<ChartConfiguratorDateRangeControlProps> = ({
   dateRangeOptions,
   className,
+  hideCustomRange = false,
   onChangePreset,
   onChangeCustomRange,
 }) => {
@@ -202,7 +204,7 @@ const ChartConfiguratorDateRangeControl: FC<ChartConfiguratorDateRangeControlPro
       label={dateRangeLabel}
       triggerLabel={triggerLabel}
       presets={presets}
-      customLabel={customLabel}
+      customLabel={hideCustomRange ? undefined : customLabel}
       customSelected={rangeType === RAQIV2DateRangeType.Custom}
       className={className}
       renderPicker={({ closePopover, backToPresets }) => {

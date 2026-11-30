@@ -1718,6 +1718,9 @@
 .gap-x-small {
   column-gap: var(--gap-small);
 }
+.gap-x-xlarge {
+  column-gap: var(--gap-xlarge);
+}
 .gap-x-xsmall {
   column-gap: var(--gap-xsmall);
 }
@@ -5658,6 +5661,9 @@
 }
 .\[grid-template-columns\:auto_minmax\(0\2c 1fr\)_auto\] {
   grid-template-columns: auto minmax(0,1fr) auto;
+}
+.\[grid-template-columns\:auto_minmax\(0\2c 1fr\)_auto_auto\] {
+  grid-template-columns: auto minmax(0,1fr) auto auto;
 }
 .\[grid-template-columns\:max-content_minmax\(0\2c 1fr\)\] {
   grid-template-columns: max-content minmax(0,1fr);

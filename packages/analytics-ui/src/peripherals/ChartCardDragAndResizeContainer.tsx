@@ -66,12 +66,15 @@ const DropTargetHighlightClassName =
 export type ChartCardDragAndResizeContainerProps = React.PropsWithChildren<{
   dragAndDropOptions?: ChartCardDragDropOptions;
   resizeOptions?: ChartCardResizeOptions;
+  /** Fills the parent's height, for a card that does the same. */
+  fillHeight?: boolean;
 }>;
 
 const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerProps> = ({
   children,
   dragAndDropOptions,
   resizeOptions,
+  fillHeight = false,
 }) => {
   const dragAndDropOptionsFromContext = useChartCardDragDropOptions();
   const effectiveDragAndDropOptions = dragAndDropOptions ?? dragAndDropOptionsFromContext;
@@ -137,6 +140,7 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
       className={clsx(
         effectiveDragAndDropOptions?.isEnabled && 'relative no-clip',
         effectiveDragAndDropOptions?.isDragging && 'opacity-[0.72] [z-index:1300]',
+        fillHeight && 'height-full',
         effectiveDragAndDropOptions?.containerClassName,
       )}>
       {!!effectiveDragAndDropOptions?.dropIndicator && (
@@ -209,7 +213,7 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
           <Icon name='icon-filled-three-bars-horizontal' size='Small' />
         </button>
       )}
-      <div className='relative [z-index:1]'>{children}</div>
+      <div className={clsx('relative [z-index:1]', fillHeight && 'height-full')}>{children}</div>
     </div>
   );
 };

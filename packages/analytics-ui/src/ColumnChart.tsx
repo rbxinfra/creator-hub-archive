@@ -90,6 +90,10 @@ type ColumnChartProps<CategoricalX extends string, X extends number, Y extends n
   stacking?: boolean;
   /** Where the legend sits along the bottom of the chart. Centered when omitted. */
   legendAlign?: ChartLegendAlign;
+  /** Hides the legend so the caller can render its own next to the chart. */
+  forceHideLegends?: boolean;
+  /** Turns off zooming by dragging across the chart. */
+  disableZoom?: boolean;
 
   chartStyleMode?: ChartStyleMode;
   /**
@@ -120,6 +124,8 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
   zoneLegendItemFormatter,
   stacking = true,
   legendAlign,
+  forceHideLegends,
+  disableZoom,
   chartStyleMode = ChartStyleMode.Normal,
 }: ColumnChartProps<CategoricalX, X, Y>) => {
   const theme = useChartTheme();
@@ -288,6 +294,7 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
     onChartRender,
     chartStyleMode,
     height,
+    disableZoom,
   });
 
   const xAxisOptions = useColumnChartXAxisOptions({
@@ -313,6 +320,7 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,
+    forceHideLegends,
     legendAlign,
   });
   const smallHeightResponsiveRulesOptions = useSmallHeightResponsiveRulesOptions();

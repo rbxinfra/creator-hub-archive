@@ -210,11 +210,14 @@ const useRAQIV2PredefinedSurfaceControlsBundle = (
         />,
       ];
     }
+    // The page's date range provider rejects custom ranges that the config doesn't list.
+    const hideCustomRange = !timeRangeOptions.supportedRanges.includes(RAQIV2DateRangeType.Custom);
     if (options.useFoundationDateRangeControl) {
       return [
         <ChartConfiguratorDateRangeControl
           key='date'
           dateRangeOptions={timeRangeOptions.supportedRanges}
+          hideCustomRange={hideCustomRange}
         />,
       ];
     }
@@ -222,6 +225,7 @@ const useRAQIV2PredefinedSurfaceControlsBundle = (
       <AnalyticsPageDateRangeControl
         key='date'
         dateRangeOptions={timeRangeOptions.supportedRanges}
+        hideCustomRange={hideCustomRange}
       />,
     ];
   }, [options.useFoundationDateRangeControl, timeRangeOptions, singleDateOptions]);
