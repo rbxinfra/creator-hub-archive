@@ -417,12 +417,21 @@ function ExperienceAccessForm({
             setFiatProductModerationStatus(FiatProductModerationStatus.NotModerated);
           }
 
+          const isRobuxDemoOnlyUpdate =
+            data.paymentType === PaymentType.Robux &&
+            dirtyFields.demoModeEnabled === true &&
+            dirtyFields.paymentType !== true &&
+            dirtyFields.isForSale !== true &&
+            dirtyFields.price !== true;
           const isForSale =
             fiatProductChangeType === FiatProductChangeType.Activate ||
             fiatProductChangeType === FiatProductChangeType.Update
               ? undefined
-              : data.paymentType === PaymentType.Robux;
+              : isRobuxDemoOnlyUpdate
+                ? undefined
+                : data.paymentType === PaymentType.Robux;
           const price =
+            !isRobuxDemoOnlyUpdate &&
             (fiatProductChangeType === undefined ||
               fiatProductChangeType === FiatProductChangeType.Deactivate) &&
             (data.isForSale || data.paymentType === PaymentType.Robux)
@@ -521,6 +530,10 @@ function ExperienceAccessForm({
       fiatProductModerationStatus,
       isCurrentUserGroupOwner,
       convertDevicesFormToArray,
+      dirtyFields.demoModeEnabled,
+      dirtyFields.isForSale,
+      dirtyFields.paymentType,
+      dirtyFields.price,
       dirtyFields.privacy,
       dirtyFields.minimumAge,
       dirtyFields.restrictedCountries,
@@ -900,7 +913,6 @@ function ExperienceAccessForm({
                     <ExperienceAccessPayment
                       commissionRate={universeAccessMetaData.privateServerMarketPlaceCommissionRate}
                       fieldName='privateServerPrice'
-                      isFiatPaidAccessEnabled={false}
                       universeId={universeAccessConfiguration.id}
                     />
                   )}

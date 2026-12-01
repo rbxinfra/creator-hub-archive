@@ -2,30 +2,36 @@ import { makeStyles } from '@rbx/ui';
 
 const useExperienceAccessPaymentFormStyles = makeStyles()((theme) => ({
   background: {
-    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
-    backgroundColor: theme.palette.background.paper,
+    backgroundColor: theme.palette.surface[200],
     marginTop: 16,
-    borderRadius: 4,
+    borderRadius: 8,
   },
 
   textField: {
     padding: 24,
   },
 
+  paidAccessPriceField: {
+    width: '100%',
+    maxWidth: 432,
+  },
+
   marketFeeTypography: {
-    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
-    color: theme.palette.text.primary,
+    color: theme.palette.content.standard,
     paddingLeft: 24,
     paddingBottom: 24,
     paddingRight: 24,
   },
 
   earningFeeTypography: {
-    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
-    color: theme.palette.text.primary,
+    color: theme.palette.content.standard,
     paddingLeft: 24,
     paddingBottom: 24,
     paddingRight: 24,
+  },
+
+  demoModeContainer: {
+    padding: '8px 24px 16px',
   },
 
   errorMessageStyles: {
@@ -33,8 +39,7 @@ const useExperienceAccessPaymentFormStyles = makeStyles()((theme) => ({
     marginTop: 4,
     paddingLeft: 14,
     paddingRight: 14,
-    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
-    color: theme.palette.error.main,
+    color: theme.palette.content.alert.important,
     fontWeight: 'bold',
     fontSize: 12,
   },

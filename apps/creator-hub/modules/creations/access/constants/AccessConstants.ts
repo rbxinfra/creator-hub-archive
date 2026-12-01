@@ -25,6 +25,8 @@ export const PaidAccessReactivationCooldownHours = 24;
 
 export const FIAT_PAID_ACCESS_LEARN_MORE_URL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/monetization/paid-access-local-currency`;
 
+export const ROBUX_PAID_ACCESS_LEARN_MORE_URL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/monetization/paid-access-robux`;
+
 export const TELEPORT_LEARN_MORE_URL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/projects/teleport`;
 
 export const devicesTypeTranslationKeys: {

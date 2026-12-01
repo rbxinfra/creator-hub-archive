@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { clsx } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -48,18 +48,20 @@ export const ExperienceAccessRegisterOptions = {
 type Props = {
   commissionRate: number;
   fieldName: 'privateServerPrice' | 'price';
-  isFiatPaidAccessEnabled: boolean;
   universeId: number;
+  children?: ReactNode;
 };
 
-function ExperienceAccessPayment({
-  commissionRate,
-  fieldName,
-  isFiatPaidAccessEnabled,
-  universeId,
-}: Props) {
+function ExperienceAccessPayment({ commissionRate, fieldName, universeId, children }: Props) {
   const {
-    classes: { background, textField, marketFeeTypography, earningFeeTypography },
+    classes: {
+      background,
+      textField,
+      paidAccessPriceField,
+      marketFeeTypography,
+      earningFeeTypography,
+      demoModeContainer,
+    },
   } = useExperienceAccessPaymentFormStyles();
   const { translate } = useTranslation();
   const { control, formState, getValues } = useFormContext<ExperienceAccessFormType>();
@@ -117,15 +119,7 @@ function ExperienceAccessPayment({
     });
   }, [errors, translate, fieldName, minimumPrice, isPrivateServer]);
 
-  const containerWidth = useMemo(() => {
-    if (showRegionalPricing) {
-      return 4;
-    }
-    if (isFiatPaidAccessEnabled) {
-      return 6;
-    }
-    return 3;
-  }, [showRegionalPricing, isFiatPaidAccessEnabled]);
+  const containerWidth = showRegionalPricing ? 4 : isPrivateServer ? 3 : 10;
 
   return (
     <Grid item container XSmall={12}>
@@ -141,45 +135,47 @@ function ExperienceAccessPayment({
           item
           XSmall={12}
           className={clsx(textField, showRegionalPricing && 'padding-bottom-xsmall')}>
-          <Controller
-            name={fieldName}
-            control={control}
-            rules={{
-              ...ExperienceAccessRegisterOptions[fieldName],
-              min: minimumPrice,
-            }}
-            render={({ field }) =>
-              showRegionalPricing ? (
-                <TextField
-                  {...field}
-                  error={!!errors[fieldName]}
-                  fullWidth
-                  id={fieldName}
-                  inputMode='numeric'
-                  label={translate('Label.RobuxPrice')}
-                  helperText={getHelperText()}
-                  FormHelperTextProps={{ className: 'text-caption-small' }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position='start'>
-                        <RobuxIcon fontSize='small' />
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              ) : (
-                <TextField
-                  {...field}
-                  error={!!errors[fieldName]}
-                  fullWidth
-                  multiline
-                  id={fieldName}
-                  label={translate('Label.RobuxPrice')}
-                  helperText={getHelperText()}
-                />
-              )
-            }
-          />
+          <div className={isPrivateServer ? undefined : paidAccessPriceField}>
+            <Controller
+              name={fieldName}
+              control={control}
+              rules={{
+                ...ExperienceAccessRegisterOptions[fieldName],
+                min: minimumPrice,
+              }}
+              render={({ field }) =>
+                showRegionalPricing ? (
+                  <TextField
+                    {...field}
+                    error={!!errors[fieldName]}
+                    fullWidth
+                    id={fieldName}
+                    inputMode='numeric'
+                    label={translate('Label.RobuxPrice')}
+                    helperText={getHelperText()}
+                    FormHelperTextProps={{ className: 'text-caption-small' }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position='start'>
+                          <RobuxIcon fontSize='small' />
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                ) : (
+                  <TextField
+                    {...field}
+                    error={!!errors[fieldName]}
+                    fullWidth
+                    multiline
+                    id={fieldName}
+                    label={translate('Label.RobuxPrice')}
+                    helperText={getHelperText()}
+                  />
+                )
+              }
+            />
+          </div>
         </Grid>
 
         {showRegionalPricing ? (
@@ -208,6 +204,11 @@ function ExperienceAccessPayment({
               </Typography>
             </Grid>
           </>
+        )}
+        {children && (
+          <Grid item XSmall={12} classes={{ root: demoModeContainer }}>
+            {children}
+          </Grid>
         )}
       </Grid>
     </Grid>

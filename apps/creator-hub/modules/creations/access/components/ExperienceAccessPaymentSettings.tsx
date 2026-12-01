@@ -11,7 +11,6 @@ import {
   Link,
   Radio,
   RadioGroup,
-  Switch,
   Tooltip,
   Typography,
 } from '@rbx/ui';
@@ -19,6 +18,7 @@ import { useGetConfiguredPrice } from '@modules/react-query/fiatPaidAccess/fiatP
 import { FIAT_PAID_ACCESS_LEARN_MORE_URL } from '../constants/AccessConstants';
 import type { ExperienceAccessFormType } from '../ExperienceAccessTypes';
 import useFormatters from '../hooks/useFormatter';
+import ExperienceAccessDemoMode from './ExperienceAccessDemoMode';
 import useExperienceAccessFormStyles from './ExperienceAccessForm.styles';
 import { ExperienceAccessRegisterOptions } from './ExperienceAccessPayment';
 
@@ -35,7 +35,7 @@ function ExperienceAccessPaymentSettings({
   isDemoModeCooldownActive = false,
   isGroupOwner,
 }: Props) {
-  const { translate, translateHTML } = useTranslation();
+  const { translate } = useTranslation();
   const { formatPrice } = useFormatters();
   const {
     classes: {
@@ -121,51 +121,13 @@ function ExperienceAccessPaymentSettings({
             )}
           />
         </Grid>
-        <Grid item XSmall={12}>
-          <Controller
-            name='demoModeEnabled'
-            control={control}
-            shouldUnregister={false}
-            render={({ field: demoField }) => (
-              <FormControlLabel
-                control={
-                  <Switch
-                    id='demo-mode-toggle-fiat'
-                    aria-label={translate('Label.EnableDemoMode')}
-                    onChange={(e) => demoField.onChange(e.target.checked)}
-                    checked={demoField.value ?? false}
-                    disabled={isGroupOwner === false || isDemoModeCooldownActive}
-                  />
-                }
-                label={
-                  <Grid container direction='column'>
-                    <Typography variant='body1'>{translate('Label.EnableDemoMode')}</Typography>
-                    <FormHelperText>
-                      {isDemoModeCooldownActive
-                        ? translate('Message.DemoModeCooldown')
-                        : translateHTML('Description.EnableDemoMode', [
-                            {
-                              opening: 'linkStart',
-                              closing: 'linkEnd',
-                              content(chunks) {
-                                return (
-                                  <Link
-                                    href={`${FIAT_PAID_ACCESS_LEARN_MORE_URL}#demo-mode`}
-                                    target='_blank'
-                                    underline='always'>
-                                    {chunks}
-                                  </Link>
-                                );
-                              },
-                            },
-                          ])}
-                    </FormHelperText>
-                  </Grid>
-                }
-              />
-            )}
-          />
-        </Grid>
+        <ExperienceAccessDemoMode
+          control={control}
+          id='demo-mode-toggle-fiat'
+          learnMoreUrl={FIAT_PAID_ACCESS_LEARN_MORE_URL}
+          disabled={isGroupOwner === false || isDemoModeCooldownActive}
+          isDemoModeCooldownActive={isDemoModeCooldownActive}
+        />
       </Grid>
     )
   );

@@ -9,6 +9,7 @@ import FiatPaidAccessChecks from '@modules/fiat-paid-access/components/PaidAcces
 import {
   FIAT_PAID_ACCESS_LEARN_MORE_URL,
   RADIO_CONTENT_INDENT_PX,
+  ROBUX_PAID_ACCESS_LEARN_MORE_URL,
   unselectedRadioStrokeClassName,
 } from '../constants/AccessConstants';
 import type {
@@ -16,6 +17,7 @@ import type {
   UniverseAccessConfiguration,
 } from '../ExperienceAccessTypes';
 import { PaymentType } from '../ExperienceAccessTypes';
+import ExperienceAccessDemoMode from './ExperienceAccessDemoMode';
 import useExperienceAccessFormStyles from './ExperienceAccessForm.styles';
 import ExperienceAccessPayment from './ExperienceAccessPayment';
 import ExperienceAccessPaymentSettings from './ExperienceAccessPaymentSettings';
@@ -129,9 +131,15 @@ function ExperienceAccessPaymentTypeV2({
                 <ExperienceAccessPayment
                   commissionRate={experienceMarketPlaceCommissionRate}
                   fieldName='price'
-                  isFiatPaidAccessEnabled
-                  universeId={universeAccessConfiguration.id}
-                />
+                  universeId={universeAccessConfiguration.id}>
+                  <ExperienceAccessDemoMode
+                    control={control}
+                    id='demo-mode-toggle-robux'
+                    learnMoreUrl={ROBUX_PAID_ACCESS_LEARN_MORE_URL}
+                    disabled={isDemoModeCooldownActive}
+                    isDemoModeCooldownActive={isDemoModeCooldownActive}
+                  />
+                </ExperienceAccessPayment>
               </div>
             ) : null}
             <Radio
