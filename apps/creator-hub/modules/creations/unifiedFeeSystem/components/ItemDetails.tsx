@@ -12,16 +12,14 @@ import { Icon, TextArea, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { Chip, Tooltip, useTheme } from '@rbx/ui';
-import {
-  enableCoreContentGatedBanner,
-  enableTimedOptionsSunsetBanner,
-} from '@generated/flags/avatarMarketplace';
+import { enableCoreContentGatedBanner } from '@generated/flags/avatarMarketplace';
 import {
   itemTypeToThumbnailType,
   itemTypeToReturnPolicyType,
   Asset,
   assetTypeToItemType,
 } from '@modules/miscellaneous/common';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import ItemThumbnail from '../../common/components/ItemThumbnail';
 import ScheduleReleaseToggle from '../../itemConfiguration/components/ScheduleReleaseToggle';
 import { mapAssetTypeToString, mapBundleTypeToString } from '../helper/UnifiedFeeSystemConstants';
@@ -29,7 +27,6 @@ import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
 import { getItemTypeChipIconSrc, getTaxonomyDisplayName } from '../helper/UnifiedFeeSystemHelper';
 import CoreContentGatedBanner from './CoreContentGatedBanner';
 import MarketplaceVisibilityBanner from './MarketplaceVisibilityBanner';
-import TimedOptionsSunsetBanner from './TimedOptionsSunsetBanner';
 
 interface ItemDetailsProps {
   cannotBeSold: boolean;
@@ -87,15 +84,13 @@ function ItemDetails(props: ItemDetailsProps) {
     canImmediateOnSale = true,
   } = props;
   const { value: isCoreContentGatedBannerEnabled } = useFlag(enableCoreContentGatedBanner);
-  const { value: isTimedOptionsSunsetBannerEnabled } = useFlag(enableTimedOptionsSunsetBanner);
   const theme = useTheme();
 
   const mappedAssetType = mapAssetTypeToString(
     itemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType ??
       RobloxItemConfigurationApiAssetDetailsAssetTypeEnum.NUMBER_0,
   );
-  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- mapAssetTypeToString yields Asset keys used downstream
-  const assetType = mappedAssetType as Asset;
+  const assetType = isValidEnumValue(Asset, mappedAssetType) ? mappedAssetType : Asset.Hat;
   const bundleType = mapBundleTypeToString(
     itemDetails?.item?.marketplaceItemDetails?.bundleDetails?.bundleType ??
       RobloxItemConfigurationApiBundleDetailsBundleTypeEnum.NUMBER_0,
@@ -180,7 +175,6 @@ function ItemDetails(props: ItemDetailsProps) {
 
   return (
     <div>
-      {isTimedOptionsSunsetBannerEnabled && <TimedOptionsSunsetBanner />}
       {showMarketplaceVisibilityBanner && (
         <div className='margin-bottom-[16px]'>
           <MarketplaceVisibilityBanner />

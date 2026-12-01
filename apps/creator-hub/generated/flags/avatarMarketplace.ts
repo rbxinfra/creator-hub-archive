@@ -32,11 +32,6 @@ export const enableCoreContentGatedBanner = defineFlag({
     name: 'enableCoreContentGatedBanner',
     defaultValue: false,
   });
-export const enableTimedOptionsSunsetBanner = defineFlag({
-    namespace: 'avatar-marketplace',
-    name: 'enableTimedOptionsSunsetBanner',
-    defaultValue: false,
-  });
 export const enableAvatarAnalyticsCreatedTimeSort = defineFlag({
     namespace: 'avatar-marketplace',
     name: 'enableAvatarAnalyticsCreatedTimeSort',

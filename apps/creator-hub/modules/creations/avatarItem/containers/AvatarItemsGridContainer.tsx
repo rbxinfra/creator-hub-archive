@@ -2,10 +2,8 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PagingParameters, SortOrder } from '@rbx/core';
-import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { enableTimedOptionsSunsetBanner } from '@generated/flags/avatarMarketplace';
 import AssetCreationEntryway from '@modules/asset-creation/components/AssetCreationEntryway';
 import { isCreateAssetAvailable } from '@modules/asset-creation/constants/AssetTypeConstants';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -27,7 +25,6 @@ import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import type CreationData from '../../common/interfaces/CreationData';
 import type { AssetSorts } from '../../common/interfaces/CreationsFilters';
 import useCreationsGridContainerStyles from '../../home/containers/CreationsGridContainer.styles';
-import TimedOptionsSunsetBanner from '../../unifiedFeeSystem/components/TimedOptionsSunsetBanner';
 import {
   getValidTimedOptionsTypes,
   getValidWearTimeTypes,
@@ -82,7 +79,6 @@ const AvatarItemsGridContainer: FunctionComponent<
   } = useCreationsGridContainerStyles();
   const { sort, sortOrder, isArchived, isPublicOnly } = useCreationsFilters();
   const { translate } = useTranslation();
-  const { value: isTimedOptionsSunsetBannerEnabled } = useFlag(enableTimedOptionsSunsetBanner);
   const { user } = useAuthentication();
   const [{ filterIndex }, setFilterIndexParams] = useQueryParams(['filterIndex']);
   const [, setTaxonomyTabParams] = useQueryParams(['activeTab', 'filterIndex']);
@@ -331,7 +327,6 @@ const AvatarItemsGridContainer: FunctionComponent<
 
   return (
     <>
-      {isTimedOptionsSunsetBannerEnabled && <TimedOptionsSunsetBanner />}
       {!isAvatarLooksView && (
         <div className={`${gridContainer} width-full flex items-center justify-start`}>
           <div className={folderActionContainer}>

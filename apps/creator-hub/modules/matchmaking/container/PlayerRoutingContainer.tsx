@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { StatusCodes } from '@rbx/core';
 import { buildTitle, HubMeta } from '@rbx/creator-hub-history';
@@ -12,6 +13,7 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import PlayerRouting from '../components/PlayerRouting/PlayerRouting';
 import { PlayerRoutingAnalyticsLoading } from '../components/PlayerRouting/PlayerRoutingAnalyticsFallback';
+import usePlayerRoutingNewBadge from '../hooks/usePlayerRoutingNewBadge';
 
 // Keeps Highcharts out of the other Places tabs until these charts render.
 const PlayerRoutingAnalyticsContainer = dynamic(() => import('./PlayerRoutingAnalyticsContainer'), {
@@ -22,6 +24,11 @@ const PlayerRoutingAnalyticsContainer = dynamic(() => import('./PlayerRoutingAna
 const PlayerRoutingContainer: FC = () => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { canConfigure, gameDetails, isLoadingGame, refreshGameDetails } = useCurrentGame();
+  const { dismiss: dismissNewBadge } = usePlayerRoutingNewBadge();
+
+  useEffect(() => {
+    dismissNewBadge();
+  }, [dismissNewBadge]);
 
   if (isLoadingGame) {
     return (
