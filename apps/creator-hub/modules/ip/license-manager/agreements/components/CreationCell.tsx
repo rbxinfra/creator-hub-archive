@@ -3,6 +3,7 @@ import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, UniverseThumbnailSize } from '@rbx/thumbnails';
 import { Typography } from '@rbx/ui';
 import type { CreatorType } from '@modules/miscellaneous/common';
+import CreatorName from '../../components/CreatorName';
 import { getCreatorDisplayName } from '../../utils/creatorName';
 import useSharedAgreementRowStyles from './SharedAgreementRow.styles';
 
@@ -11,6 +12,7 @@ interface CreationCellProps {
   universeName: string;
   creatorName: string;
   creatorType?: CreatorType;
+  hasVerifiedBadge?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ const CreationCell: FunctionComponent<CreationCellProps> = ({
   universeName,
   creatorName,
   creatorType,
+  hasVerifiedBadge,
 }) => {
   const { translate } = useTranslation();
   const {
@@ -44,8 +47,11 @@ const CreationCell: FunctionComponent<CreationCellProps> = ({
         <Typography variant='body2' color='primary' component='div' className={truncateSingleLine}>
           {universeName}
         </Typography>
-        <Typography variant='body2' color='primary' component='div' className={truncateSingleLine}>
-          {getCreatorDisplayName(creatorType, creatorName)}
+        <Typography variant='body2' color='primary' component='div'>
+          <CreatorName
+            name={getCreatorDisplayName(creatorType, creatorName)}
+            hasVerifiedBadge={hasVerifiedBadge}
+          />
         </Typography>
       </div>
     </div>

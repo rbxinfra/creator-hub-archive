@@ -9,6 +9,8 @@ export interface AgreementCreator {
   creatorId: number;
   creatorName: string;
   creatorType: CreatorType;
+  /** Present when the user or group lookup that resolved the name also returned badge state. */
+  hasVerifiedBadge?: boolean;
 }
 
 export const getAgreementTargetOwnerType = (
@@ -40,6 +42,7 @@ export const getAccountOwnerCreator = async (
           creatorId: numericOwnerId,
           creatorName: group.name,
           creatorType: CreatorType.Group,
+          hasVerifiedBadge: group.hasVerifiedBadge === true,
         }
       : undefined;
   }
@@ -51,6 +54,7 @@ export const getAccountOwnerCreator = async (
           creatorId: numericOwnerId,
           creatorName: user.name,
           creatorType: CreatorType.User,
+          hasVerifiedBadge: user.hasVerifiedBadge === true,
         }
       : undefined;
   }

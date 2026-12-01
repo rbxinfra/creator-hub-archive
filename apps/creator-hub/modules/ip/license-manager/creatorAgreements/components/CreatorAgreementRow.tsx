@@ -221,12 +221,14 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
             universeName={universe.name}
             creatorName={universe.creator?.name ?? ''}
             creatorType={normalizeCreatorType(universe.creator?.type)}
+            hasVerifiedBadge={universe.creator?.hasVerifiedBadge === true}
           />
         ) : isAvatarItemAgreement ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
             creatorName={marketplaceCreatorRequest.data?.creatorName}
             creatorType={marketplaceCreatorRequest.data?.creatorType}
+            hasVerifiedBadge={marketplaceCreatorRequest.data?.hasVerifiedBadge}
             isError={marketplaceAssetCount.isError}
           />
         ) : (

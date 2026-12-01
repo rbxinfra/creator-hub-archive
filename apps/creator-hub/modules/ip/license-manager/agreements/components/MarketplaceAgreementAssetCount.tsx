@@ -6,12 +6,14 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import type { CreatorType } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CellError from '../../../components/error/CellError';
+import CreatorName from '../../components/CreatorName';
 import { getCreatorDisplayName } from '../../utils/creatorName';
 
 interface MarketplaceAgreementAssetCountProps {
   assetCount?: number;
   creatorName?: string;
   creatorType?: CreatorType;
+  hasVerifiedBadge?: boolean;
   isError: boolean;
 }
 
@@ -19,6 +21,7 @@ const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAsse
   assetCount,
   creatorName,
   creatorType,
+  hasVerifiedBadge,
   isError,
 }) => {
   const translation = useTranslation();
@@ -63,7 +66,10 @@ const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAsse
       </Typography>
       {creatorName && (
         <Typography variant='body2' color='secondary' component='div'>
-          {getCreatorDisplayName(creatorType, creatorName)}
+          <CreatorName
+            name={getCreatorDisplayName(creatorType, creatorName)}
+            hasVerifiedBadge={hasVerifiedBadge}
+          />
         </Typography>
       )}
     </div>

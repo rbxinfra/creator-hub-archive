@@ -228,12 +228,14 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({
             universeName={gameData.name}
             creatorName={gameData.creator?.name ?? ''}
             creatorType={normalizeCreatorType(gameData.creator?.type)}
+            hasVerifiedBadge={gameData.creator?.hasVerifiedBadge === true}
           />
         ) : isAvatarItemAgreement ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
             creatorName={marketplaceCreatorRequest.data?.creatorName}
             creatorType={marketplaceCreatorRequest.data?.creatorType}
+            hasVerifiedBadge={marketplaceCreatorRequest.data?.hasVerifiedBadge}
             isError={marketplaceAssetCount.isError}
           />
         ) : (
