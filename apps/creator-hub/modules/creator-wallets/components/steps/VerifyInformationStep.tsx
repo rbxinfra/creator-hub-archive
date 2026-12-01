@@ -17,11 +17,13 @@ import { useOnboardingAttemptTelemetry } from '../../hooks/useOnboardingTelemetr
 import { usePersonaScreeningTelemetry } from '../../hooks/usePersonaScreeningTelemetry';
 import {
   BirthdateRequirementStatus,
+  CreatorWalletSanctionsScreeningStatus,
   isBirthdateEligible,
   isSanctionsScreeningClear,
 } from '../../types/creatorWalletsApi';
-import { logWalletBlockerViewed } from '../../utils/walletTelemetry';
+import { logWalletBlockerViewed, logWalletSupportLinkClick } from '../../utils/walletTelemetry';
 import ListItemVerify, { type ListItemVerifyStatus } from '../ListItemVerify';
+import OnboardingOutcomeStep from './OnboardingOutcomeStep';
 import OnboardingStepLayout from './OnboardingStepLayout';
 import SanctionsScreeningRow from './SanctionsScreeningRow';
 
@@ -57,7 +59,8 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
   // Creators edit their birth date and email on roblox.com in another tab.
   const requirementsQuery = useOnboardingRequirements({ refetchOnWindowFocus: 'always' });
   const emailVerification = useEmailVerification();
-  const sanctionsScreeningQuery = useSanctionsScreening();
+  // Review can clear a blocked creator while the denial screen, which has no row polling the screening, is shown.
+  const sanctionsScreeningQuery = useSanctionsScreening({ refetchOnWindowFocus: 'always' });
   const queryClient = useQueryClient();
   const trackAttempt = useOnboardingAttemptTelemetry();
   // The row is swapped for a load error while the step reloads, so the visit's Persona tries are counted here.
@@ -65,6 +68,10 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
   const screeningStatus = sanctionsScreeningQuery.data?.sanctionsScreening?.status;
   const requirementsScreeningStatus =
     requirementsQuery.data?.requirements?.sanctionsScreening?.status;
+  // The denial screen replaces the row, so the step logs the status the row's flow would have.
+  useEffect(() => {
+    personaTelemetry.screeningStatusChanged(screeningStatus);
+  }, [personaTelemetry, screeningStatus]);
   const isRequirementsLoaded = requirementsQuery.isSuccess;
   // Resume reads the requirements' copy of the screening, so it is refreshed whenever the polled status moves on.
   useEffect(() => {
@@ -193,6 +200,23 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
     sanctionsScreeningQuery.data?.sanctionsScreening,
   );
   const canContinue = isBirthdateReady && isEmailVerified && isLegalNameReady;
+  // Falls back to the requirements' copy so a returning blocked creator does not see the rows first.
+  const isScreeningBlocked =
+    (screeningStatus ?? requirementsScreeningStatus) ===
+    CreatorWalletSanctionsScreeningStatus.Blocked;
+  const wasScreeningBlockedRef = useRef(false);
+  useEffect(() => {
+    if (isScreeningBlocked && !wasScreeningBlockedRef.current) {
+      trackAttempt(logWalletBlockerViewed, { reason: 'sanctions_screening_blocked' });
+    }
+    wasScreeningBlockedRef.current = isScreeningBlocked;
+  }, [isScreeningBlocked, trackAttempt]);
+  const handleContactSupport = useCallback(() => {
+    trackAttempt(logWalletSupportLinkClick, {
+      entryPoint: 'basic_information_sanctions_blocked',
+      link: 'contact_support',
+    });
+  }, [trackAttempt]);
 
   const renderContent = () => {
     if (requirementsQuery.isLoading) {
@@ -247,6 +271,9 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
     );
   };
 
+  if (isScreeningBlocked) {
+    return <OnboardingOutcomeStep outcome='rejected' onAction={handleContactSupport} />;
+  }
   return (
     <OnboardingStepLayout
       title={copy.title}

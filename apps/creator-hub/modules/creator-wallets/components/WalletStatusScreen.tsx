@@ -43,7 +43,7 @@ const WalletStatusScreen = ({
             <a
               href={actionHref}
               target='_blank'
-              rel='noreferrer'
+              rel='noopener noreferrer'
               className='[text-decoration:none]'
               onClick={onAction}>
               {actionLabel}

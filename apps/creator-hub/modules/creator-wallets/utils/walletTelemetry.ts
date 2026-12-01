@@ -54,7 +54,12 @@ export type WalletErrorStage =
 export type WalletTransactionsTab = 'wallet' | 'robux';
 export type WalletTransactionsTabSource = 'initial' | 'tab_click' | 'deep_link';
 export type WalletTransactionsAction = 'page_change' | 'filter_apply';
-export type WalletSupportEntryPoint = 'overview' | 'landing_rejected' | 'rfi' | 'transfer_error';
+export type WalletSupportEntryPoint =
+  | 'overview'
+  | 'landing_rejected'
+  | 'basic_information_sanctions_blocked'
+  | 'rfi'
+  | 'transfer_error';
 export type WalletSupportLink = 'help_center' | 'contact_support';
 export type WalletBlockerReason =
   | 'under_18'
@@ -62,7 +67,8 @@ export type WalletBlockerReason =
   | 'group_wallet'
   | 'invalid_prerequisite'
   | 'ineligible'
-  | 'birthdate_ineligible';
+  | 'birthdate_ineligible'
+  | 'sanctions_screening_blocked';
 export type WalletLegalLink =
   | 'terms'
   | 'privacy'

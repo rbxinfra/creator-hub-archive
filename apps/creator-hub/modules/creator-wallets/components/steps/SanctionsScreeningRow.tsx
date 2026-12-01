@@ -22,7 +22,6 @@ interface SanctionsScreeningRowProps {
 
 type RowState =
   | { kind: 'clear' }
-  | { kind: 'review' }
   | { kind: 'verifying' }
   | { kind: 'action'; isContinue: boolean; isLoading: boolean }
   | { kind: 'retry' };
@@ -41,9 +40,6 @@ const getRowState = (
 ): RowState => {
   if (status === CreatorWalletSanctionsScreeningStatus.Clear) {
     return { kind: 'clear' };
-  }
-  if (status === CreatorWalletSanctionsScreeningStatus.Blocked) {
-    return { kind: 'review' };
   }
   if (phase === 'submitted' || status === CreatorWalletSanctionsScreeningStatus.InReview) {
     return { kind: 'verifying' };
@@ -105,16 +101,6 @@ const SanctionsScreeningRow = ({
         'Shown on the legal name row while the submitted legal name is being verified.',
         translationKey('Description.LegalNameVerifying', TranslationNamespace.Wallet),
       ),
-      underReview: tPendingTranslation(
-        "We're reviewing your information. We'll contact you if we need anything else.",
-        'Shown on the legal name row when the submitted information needs a manual review.',
-        translationKey('Description.LegalNameUnderReview', TranslationNamespace.Wallet),
-      ),
-      underReviewLabel: tPendingTranslation(
-        'Under review',
-        'Accessible label for a legal name that needs a manual review during Roblox Wallet setup.',
-        translationKey('Label.LegalNameUnderReview', TranslationNamespace.Wallet),
-      ),
       loadError: tPendingTranslation(
         "We couldn't load legal name verification. Please try again.",
         'Error shown on the legal name row when verification fails to load.',
@@ -134,16 +120,6 @@ const SanctionsScreeningRow = ({
           description={copy.description}
           status='complete'
           statusLabel={statusLabels.complete}
-          hasDivider={false}
-        />
-      );
-    case 'review':
-      return (
-        <ListItemVerify
-          title={copy.title}
-          description={copy.underReview}
-          status='pending'
-          statusLabel={copy.underReviewLabel}
           hasDivider={false}
         />
       );
