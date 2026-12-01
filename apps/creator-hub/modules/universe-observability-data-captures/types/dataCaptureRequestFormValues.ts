@@ -33,6 +33,26 @@ export type NumericRangeValue = {
   max?: number;
 };
 
+/**
+ * The place target an entry had when it was opened for editing. The form shows and edits one place
+ * version, and an entry can hold several, so this keeps the list for a save that leaves the place
+ * and its first version alone.
+ */
+export type SavedPlaceTarget = {
+  placeId: string;
+  versions: number[];
+};
+
+/**
+ * The duration limits an entry had when it was opened for editing, in the seconds it stores. The
+ * form shows minutes to one decimal place, so this keeps the exact bounds for a save that leaves
+ * the displayed value alone.
+ */
+export type SavedDurationSeconds = {
+  sessionDuration: NumericRangeValue;
+  serverUptime: NumericRangeValue;
+};
+
 export type DataCaptureRequestFormValues = {
   key: string;
   numberOfCaptures: string;
@@ -53,6 +73,8 @@ export type DataCaptureRequestFormValues = {
   serverFrameRate: NumericRangeValue;
   serverUptimeMinutes: NumericRangeValue;
   highMemorySignal: boolean;
+  savedPlace: SavedPlaceTarget;
+  savedDurationSeconds: SavedDurationSeconds;
 };
 
 export const EMPTY_NUMERIC_RANGE: NumericRangeValue = {};
@@ -77,4 +99,6 @@ export const defaultDataCaptureRequestFormValues = (): DataCaptureRequestFormVal
   serverFrameRate: EMPTY_NUMERIC_RANGE,
   serverUptimeMinutes: EMPTY_NUMERIC_RANGE,
   highMemorySignal: false,
+  savedPlace: { placeId: '', versions: [] },
+  savedDurationSeconds: { sessionDuration: EMPTY_NUMERIC_RANGE, serverUptime: EMPTY_NUMERIC_RANGE },
 });

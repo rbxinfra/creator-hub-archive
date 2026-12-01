@@ -17,6 +17,8 @@ type DataCaptureSelectFieldBaseProps = {
   options: readonly DataCaptureSelectOption[];
   isDisabled?: boolean;
   hasError?: boolean;
+  /** Replaces the hint and marks the field invalid. */
+  error?: string;
   hint?: string;
 };
 
@@ -37,7 +39,9 @@ type DataCaptureSelectFieldProps =
   | DataCaptureMultiSelectFieldProps;
 
 const DataCaptureSelectField: FC<DataCaptureSelectFieldProps> = (props) => {
-  const { label, placeholder, options, isDisabled = false, hasError = false, hint } = props;
+  const { label, placeholder, options, isDisabled = false, hasError = false, error, hint } = props;
+  const showError = hasError || error !== undefined;
+  const hintText = error ?? hint;
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [inputValue, setInputValue] = useState('');
   const selectPlaceholder = translate(
@@ -80,8 +84,8 @@ const DataCaptureSelectField: FC<DataCaptureSelectFieldProps> = (props) => {
         value={selectedValues}
         placeholder={resolvedPlaceholder}
         isDisabled={isDisabled}
-        hasError={hasError}
-        helperText={hint}
+        hasError={showError}
+        helperText={hintText}
         inputValue={inputValue}
         emptyState={noValuesLabel}
         removeLabel={removeLabel}
@@ -105,8 +109,8 @@ const DataCaptureSelectField: FC<DataCaptureSelectFieldProps> = (props) => {
       value={props.value}
       placeholder={resolvedPlaceholder}
       isDisabled={isDisabled}
-      hasError={hasError}
-      hint={hint}
+      hasError={showError}
+      hint={hintText}
       onValueChange={props.onChange}>
       <Menu>
         {options.map((option) => (

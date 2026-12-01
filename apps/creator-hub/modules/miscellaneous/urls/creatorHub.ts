@@ -3,7 +3,6 @@ import type { ManagedPricingTab } from '@modules/managed-pricing/types';
 import type { PersonalizedShopsTab } from '@modules/shops/types';
 import Asset from '../common/enums/Asset';
 import Item from '../common/enums/Item';
-
 const creatorStoreBaseUrl = `${process.env.baseUrl}/store`;
 const docSiteUrl = `${process.env.baseUrl}/docs`;
 const developerForumUrl = 'https://devforum.roblox.com';
@@ -45,6 +44,25 @@ export type TConfigurableItem = Item.Game | Item.Bundle | Item.CatalogAsset;
 
 const getServerManagementBaseUrl = (universeId: number, isObservabilityRoute: boolean) =>
   `/dashboard/creations/experiences/${universeId}${isObservabilityRoute ? '/observability' : ''}/server-management`;
+
+const PERIOD_ONLY_KEY = /^\.{1,2}$/;
+const ESCAPED_PERIOD_ONLY_SEGMENT = /^(?:%2E){1,2}$/i;
+
+/**
+ * A data capture key as one URL path segment.
+ *
+ * The API and the form accept a key of one or two periods. A browser resolves a path segment of
+ * `.` or `..`, written either way (`%2E` too), as a relative reference and drops it, so the edit
+ * URL would lose the key. Those keys are written as `%252E`: the browser leaves that alone, and
+ * the router hands the page `%2E`, which {@link decodeDataCaptureKeyPathSegment} turns back into
+ * the periods. A key can't contain `%`, so the escape can't match a real key.
+ */
+export const encodeDataCaptureKeyPathSegment = (key: string): string =>
+  PERIOD_ONLY_KEY.test(key) ? key.replaceAll('.', '%252E') : encodeURIComponent(key);
+
+/** Reads the key back from the route parameter written by {@link encodeDataCaptureKeyPathSegment}. */
+export const decodeDataCaptureKeyPathSegment = (segment: string): string =>
+  ESCAPED_PERIOD_ONLY_SEGMENT.test(segment) ? segment.replaceAll(/%2E/gi, '.') : segment;
 
 export const dashboard = {
   getUrl: (groupId?: string, assetType?: Exclude<Asset, 'Place' | 'Event'>, activeTab?: string) => {
@@ -316,7 +334,7 @@ export const dashboard = {
   getObservabilityDataCaptureCreateUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/observability/data-captures/create`,
   getObservabilityDataCaptureEditUrl: (universeId: number, dataCaptureKey: string) =>
-    `/dashboard/creations/experiences/${universeId}/observability/data-captures/${encodeURIComponent(dataCaptureKey)}/edit`,
+    `/dashboard/creations/experiences/${universeId}/observability/data-captures/${encodeDataCaptureKeyPathSegment(dataCaptureKey)}/edit`,
   getPlayerSupportUrl: (universeId: number, playerSupportId?: string) =>
     `/dashboard/creations/experiences/${universeId}/player-support${playerSupportId ? `/${playerSupportId}` : ''}`,
   getComputeFunctionsUrl: (universeId: number, assetId?: number) =>

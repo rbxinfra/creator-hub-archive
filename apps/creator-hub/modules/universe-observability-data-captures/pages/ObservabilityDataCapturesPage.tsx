@@ -6,10 +6,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import {
-  dataCaptureFixtureApiClient,
-  type DataCaptureApiClient,
-} from '../clients/dataCaptureApiClient';
+import { dataCaptureApiClient, type DataCaptureApiClient } from '../clients/dataCaptureApiClient';
 import DataCaptureClientProvider from '../components/DataCaptureClientProvider';
 import DataCaptureRequestsTab from '../components/DataCaptureRequestsTab';
 import DataCollectedTab from '../components/DataCollectedTab';
@@ -100,7 +97,7 @@ type ObservabilityDataCapturesPageProps = {
 };
 
 const ObservabilityDataCapturesPage = ({
-  client = dataCaptureFixtureApiClient,
+  client = dataCaptureApiClient,
 }: ObservabilityDataCapturesPageProps) => {
   const renderPage = useCallback(
     (universeId: number) => (

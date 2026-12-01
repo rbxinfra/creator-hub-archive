@@ -20,6 +20,7 @@ import {
   formatDataCaptureDataLabel,
   formatDataCaptureTargetingLines,
   type DataCaptureDisplayLabels,
+  type DataCaptureTargetingPlace,
 } from '../utils/formatDataCaptureRequest';
 import DataCaptureRequestActions from './DataCaptureRequestActions';
 
@@ -31,6 +32,17 @@ const statusVariant: Record<DataCaptureRequestStatusValue, TStatusBadgeVariant> 
   [DataCaptureRequestStatus.Collecting]: 'Warning',
   [DataCaptureRequestStatus.Ready]: 'Success',
 };
+
+/** Name over id, with the version and a dot to the right of that stack. */
+const TargetingPlaceRow: FC<{ place: DataCaptureTargetingPlace }> = ({ place }) => (
+  <span className='flex items-center gap-xsmall'>
+    <span className='flex flex-col'>
+      {place.placeName === undefined ? null : <span>{place.placeName}</span>}
+      <span className='text-caption-medium'>{place.placeId}</span>
+    </span>
+    {place.versionLabel === undefined ? null : <span>{`· ${place.versionLabel}`}</span>}
+  </span>
+);
 
 enum DataCaptureRequestColumn {
   Status = 'status',
@@ -286,7 +298,7 @@ const DataCaptureRequestsTable: FC<DataCaptureRequestsTableProps> = ({ universeI
   const rowData = useMemo(
     () =>
       requests.map((request) => {
-        const targetingLines = formatDataCaptureTargetingLines(
+        const targeting = formatDataCaptureTargetingLines(
           request.config,
           labels,
           resolvePlaceName,
@@ -321,7 +333,10 @@ const DataCaptureRequestsTable: FC<DataCaptureRequestsTableProps> = ({ universeI
               type: ColumnType.Other,
               value: (
                 <div className='flex flex-col gap-xsmall'>
-                  {targetingLines.map((line) => (
+                  {targeting.place === undefined ? null : (
+                    <TargetingPlaceRow place={targeting.place} />
+                  )}
+                  {targeting.lines.map((line) => (
                     <span key={line}>{line}</span>
                   ))}
                 </div>

@@ -1,5 +1,5 @@
 import type { CreatorConfigsPublicApiConfigRepositoryFull } from '@modules/clients/creatorConfigsPublicApi';
-import { DataCaptureConfigSchema } from '../types/dataCaptureConfig';
+import { DataCaptureConfigSchema, withoutNullFields } from '../types/dataCaptureConfig';
 import {
   DataCaptureRequestStatus,
   type DataCaptureCollectionState,
@@ -17,11 +17,14 @@ export const parseDataCaptureRepository = (
   collectionByKey: Readonly<Record<string, DataCaptureCollectionState>> = {},
 ): DataCaptureRequestRow[] =>
   Object.entries(repository.entries ?? {}).flatMap(([key, entry]) => {
-    const parsed = DataCaptureConfigSchema.safeParse(entry.value);
+    const parsed = DataCaptureConfigSchema.safeParse(withoutNullFields(entry.value));
     if (!parsed.success) {
       return [];
     }
-    const collection = collectionByKey[key] ?? defaultCollectionState;
+    // Keys are free text, so a key like `constructor` must not read an inherited property.
+    const collection =
+      (Object.hasOwn(collectionByKey, key) ? collectionByKey[key] : undefined) ??
+      defaultCollectionState;
     return [
       {
         key,

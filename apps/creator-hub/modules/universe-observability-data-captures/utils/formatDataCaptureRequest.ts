@@ -92,33 +92,48 @@ export const formatDataCaptureDataLabel = (
   return `${surface} · ${labels.sceneAnalysis} · ${queryNames}`;
 };
 
+/** The place constraint, rendered as its own row: name over id, version to the right. */
+export type DataCaptureTargetingPlace = {
+  placeName: string | undefined;
+  placeId: string;
+  /** Versions joined for display, with no surrounding parentheses. Absent when none are set. */
+  versionLabel: string | undefined;
+};
+
+export type DataCaptureTargetingSummary = {
+  place: DataCaptureTargetingPlace | undefined;
+  lines: string[];
+};
+
 export const formatDataCaptureTargetingLines = (
   config: DataCaptureConfig,
   labels: DataCaptureDisplayLabels,
   resolvePlaceName: (placeId: string) => string | undefined,
   resolvePlatform: (value: string) => string = (value) => value,
   resolveOperatingSystem: (value: string) => string = (value) => value,
-): string[] => {
+): DataCaptureTargetingSummary => {
   const { branch, value } = getDataCaptureBranch(config);
   const isClient =
     branch === DataCaptureConfigBranches.ClientMicroprofiler ||
     branch === DataCaptureConfigBranches.ClientSceneAnalysis;
   const targeting = value.targeting;
   if (!targeting) {
-    return [];
+    return { place: undefined, lines: [] };
   }
   const lines: string[] = [];
   const { place_target: placeTarget } = targeting;
-  if (placeTarget) {
-    const placeName = resolvePlaceName(placeTarget.place_id);
-    const place = placeName ? `${placeName}(${placeTarget.place_id})` : placeTarget.place_id;
-    const versions = placeTarget.place_version ?? [];
-    lines.push(
-      versions.length > 0
-        ? `${place} · (${versions.map((version) => labels.placeVersion(version)).join(', ')})`
-        : place,
-    );
-  }
+  const place = placeTarget
+    ? {
+        placeId: String(placeTarget.place_id),
+        placeName: resolvePlaceName(String(placeTarget.place_id)),
+        versionLabel:
+          placeTarget.place_version === undefined || placeTarget.place_version.length === 0
+            ? undefined
+            : placeTarget.place_version
+                .map((version) => labels.placeVersion(String(version)))
+                .join(', '),
+      }
+    : undefined;
   if ('platform' in targeting && targeting.platform && targeting.platform.length > 0) {
     lines.push(targeting.platform.map((platform) => resolvePlatform(platform)).join(', '));
   }
@@ -179,5 +194,5 @@ export const formatDataCaptureTargetingLines = (
   if ('targeting_high_memory_signal' in targeting && targeting.targeting_high_memory_signal) {
     lines.push(labels.highMemorySignal);
   }
-  return lines;
+  return { place, lines };
 };

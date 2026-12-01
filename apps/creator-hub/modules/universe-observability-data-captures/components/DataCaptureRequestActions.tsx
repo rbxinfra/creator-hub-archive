@@ -17,6 +17,11 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { DataCaptureHomeTabs } from '../constants/dataCaptureHomeTabs';
+import {
+  isDataCapturePublishDenied,
+  useDataCapturePublishAccess,
+  useDataCapturePublishDeniedMessage,
+} from '../hooks/useDataCapturePublishAccess';
 import { useDataCaptureClient } from './DataCaptureClientProvider';
 import DataCaptureDeleteConfirmDialog from './DataCaptureDeleteConfirmDialog';
 
@@ -33,6 +38,11 @@ const DataCaptureRequestActions: FC<DataCaptureRequestActionsProps> = ({
 }) => {
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const client = useDataCaptureClient();
+  const publishAccess = useDataCapturePublishAccess(universeId);
+  const { canPublish } = publishAccess;
+  const deniedMessage = useDataCapturePublishDeniedMessage();
+  // Edit and delete both publish. The reason only shows once the lookup says no.
+  const publishDescription = isDataCapturePublishDenied(publishAccess) ? deniedMessage : undefined;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
@@ -47,10 +57,6 @@ const DataCaptureRequestActions: FC<DataCaptureRequestActionsProps> = ({
   const stopCollection = useCallback(() => {
     void client.stopCollection(universeId, requestKey);
   }, [client, requestKey, universeId]);
-  const deleteRequest = useCallback(
-    () => client.deleteRequest(universeId, requestKey),
-    [client, requestKey, universeId],
-  );
   const startLabel = tPendingTranslation(
     'Start data collection',
     'Tooltip for the action that starts collecting data for a data capture request.',
@@ -134,12 +140,23 @@ const DataCaptureRequestActions: FC<DataCaptureRequestActionsProps> = ({
                   <NextLink href={collectedUrl} className='no-underline' onClick={closeMenu} />
                 </MenuItem>
               ) : null}
-              <MenuItem value='edit' title={editLabel} asChild>
-                <NextLink href={editUrl} className='no-underline' onClick={closeMenu} />
-              </MenuItem>
+              {canPublish ? (
+                <MenuItem value='edit' title={editLabel} asChild>
+                  <NextLink href={editUrl} className='no-underline' onClick={closeMenu} />
+                </MenuItem>
+              ) : (
+                <MenuItem
+                  value='edit'
+                  title={editLabel}
+                  description={publishDescription}
+                  disabled
+                />
+              )}
               <MenuItem
                 value='delete'
                 title={deleteLabel}
+                description={publishDescription}
+                disabled={!canPublish}
                 className='content-action-alert'
                 onSelect={openDeleteDialog}
               />
@@ -148,9 +165,9 @@ const DataCaptureRequestActions: FC<DataCaptureRequestActionsProps> = ({
         </PopoverContent>
       </Popover>
       <DataCaptureDeleteConfirmDialog
+        universeId={universeId}
         requestKey={isDeleteOpen ? requestKey : null}
         onDismiss={closeDeleteDialog}
-        onDelete={deleteRequest}
       />
     </div>
   );

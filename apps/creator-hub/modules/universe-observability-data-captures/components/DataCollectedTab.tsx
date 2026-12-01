@@ -8,7 +8,7 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SessionBrowserTimeRangeControl from '@modules/universe-observability/components/SessionBrowserTimeRangeControl';
 import { DateRangePreset } from '@modules/universe-observability/types/Filters';
-import useDataCaptureRequests from '../hooks/useDataCaptureRequests';
+import { useGetDataCaptureRequests } from '../hooks/useDataCaptureClientRequests';
 import useDataCaptures from '../hooks/useDataCaptures';
 import useDataCollectedFilters from '../hooks/useDataCollectedFilters';
 import useDataCollectedLabels from '../hooks/useDataCollectedLabels';
@@ -45,7 +45,7 @@ const DataCollectedTab: FC<DataCollectedTabProps> = ({ universeId }) => {
     updateFilters,
     updateSurface,
   } = useDataCollectedFilters();
-  const requests = useDataCaptureRequests(universeId);
+  const requests = useGetDataCaptureRequests(universeId);
   const linkedRequest =
     requestKey === undefined
       ? undefined

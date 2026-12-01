@@ -12,6 +12,7 @@ type DataCaptureQueryCheckboxesProps = {
   options: readonly DataCaptureQueryOption[];
   selectedValues: readonly string[];
   onChange: (values: string[]) => void;
+  error?: string;
 };
 
 const DataCaptureQueryCheckboxes: FC<DataCaptureQueryCheckboxesProps> = ({
@@ -19,6 +20,7 @@ const DataCaptureQueryCheckboxes: FC<DataCaptureQueryCheckboxesProps> = ({
   options,
   selectedValues,
   onChange,
+  error,
 }) => {
   const handleCheckedChange = useCallback(
     (optionValue: string, isChecked: boolean | 'indeterminate') => {
@@ -46,6 +48,11 @@ const DataCaptureQueryCheckboxes: FC<DataCaptureQueryCheckboxesProps> = ({
           }}
         />
       ))}
+      {error === undefined ? null : (
+        <span className='text-body-small content-system-alert' role='alert'>
+          {error}
+        </span>
+      )}
     </fieldset>
   );
 };

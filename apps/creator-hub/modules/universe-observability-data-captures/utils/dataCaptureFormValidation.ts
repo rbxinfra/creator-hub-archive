@@ -2,14 +2,15 @@ import {
   CLIENT_SCENE_QUERY_OPTIONS,
   DATA_CAPTURE_KEY_PATTERN,
   MAX_CAPTURE_COUNT,
+  MAX_FRAME_COUNT,
   MAX_MEMORY_USAGE_PERCENTAGE,
-  MICROPROFILER_FRAME_COUNTS,
   MIN_CAPTURE_COUNT,
+  MIN_FRAME_COUNT,
   MIN_MEMORY_USAGE_PERCENTAGE,
   MIN_PLACE_VERSION,
   SERVER_SCENE_QUERY_OPTIONS,
-  type MicroprofilerFrameCount,
 } from '../constants/dataCaptureFormConstants';
+import { UINT32_MAX } from '../types/dataCaptureConfig';
 import {
   type ClientSceneQuery,
   DataCaptureDataType,
@@ -27,12 +28,8 @@ export type DataCaptureProfile =
   | 'serverMicroprofiler'
   | 'serverScene';
 
-const frameCountSet = new Set<string>(MICROPROFILER_FRAME_COUNTS);
 const clientSceneQuerySet = new Set<string>(CLIENT_SCENE_QUERY_OPTIONS);
 const serverSceneQuerySet = new Set<string>(SERVER_SCENE_QUERY_OPTIONS);
-
-export const isMicroprofilerFrameCount = (value: string): value is MicroprofilerFrameCount =>
-  frameCountSet.has(value);
 
 export const isClientSceneQuery = (value: string): value is ClientSceneQuery =>
   clientSceneQuerySet.has(value);
@@ -65,8 +62,16 @@ export const getDataCaptureProfile = (
   return 'serverScene';
 };
 
+/**
+ * The config service rejects a key that starts with an underscore, or that contains `.rbx` in
+ * any letter case, with a plain 400 that can't be matched back to the key field. The public API
+ * checks the underscore and `.RBX.`. The config management service behind it rejects any `.rbx`.
+ */
+export const isReservedDataCaptureKey = (value: string): boolean =>
+  value.startsWith('_') || value.toLowerCase().includes('.rbx');
+
 export const isValidDataCaptureKey = (value: string): boolean =>
-  DATA_CAPTURE_KEY_PATTERN.test(value);
+  DATA_CAPTURE_KEY_PATTERN.test(value) && !isReservedDataCaptureKey(value);
 
 export const parseWholeNumber = (value: string): number | null => {
   if (!/^\d+$/.test(value)) {
@@ -80,6 +85,10 @@ export const isWholeNumberInRange = (value: string, min: number, max: number): b
   const parsed = parseWholeNumber(value);
   return parsed !== null && parsed >= min && parsed <= max;
 };
+
+/** Matches the config schema, which is wider than the presets the form offers. */
+export const isValidFrameCount = (value: string): boolean =>
+  isWholeNumberInRange(value, MIN_FRAME_COUNT, MAX_FRAME_COUNT);
 
 export const isOptionalPositiveWholeNumber = (value: string): boolean => {
   if (value === '') {
@@ -99,6 +108,24 @@ export const isOptionalPercentageRange = (value: NumericRangeValue): boolean =>
   isPercentageBound(value.min) && isPercentageBound(value.max);
 
 const minutesToWholeSeconds = (minutes: number): number => Math.round(minutes * 60);
+
+/** The largest bound a whole-number range, such as memory capacity or frame rate, can hold. */
+export const MAX_UINT32_BOUND = UINT32_MAX;
+
+/**
+ * The longest duration a creator can type: the config keeps whole seconds in an unsigned 32-bit
+ * integer, and the form takes minutes to one decimal place. A saved bound can be one tenth of a
+ * minute longer (4,294,967,295 seconds shows as 71,582,788.3), so check the seconds that would be
+ * saved, not this value.
+ */
+export const MAX_DURATION_MINUTES = Math.floor((UINT32_MAX / 60) * 10) / 10;
+
+const isBoundUpTo = (value: number | undefined, max: number): boolean =>
+  value === undefined || (Number.isFinite(value) && value >= 0 && value <= max);
+
+/** A range the config stores as unsigned 32-bit integers. The form already limits decimals. */
+export const isOptionalUInt32Range = (value: NumericRangeValue): boolean =>
+  isBoundUpTo(value.min, MAX_UINT32_BOUND) && isBoundUpTo(value.max, MAX_UINT32_BOUND);
 
 /** The form collects a duration in minutes. The config stores whole seconds. */
 export const minutesToSecondsRange = (
@@ -136,13 +163,13 @@ export const isDefineStepValid = (
   }
   const profile = getDataCaptureProfile(values.surface, values.dataType);
   if (profile === 'clientMicroprofiler') {
-    return isMicroprofilerFrameCount(values.clientMicroprofilerFrameCount);
+    return isValidFrameCount(values.clientMicroprofilerFrameCount);
   }
   if (profile === 'clientScene') {
     return values.clientSceneQueries.length > 0;
   }
   if (profile === 'serverMicroprofiler') {
-    return isMicroprofilerFrameCount(values.serverMicroprofilerFrameCount);
+    return isValidFrameCount(values.serverMicroprofilerFrameCount);
   }
   if (profile === 'serverScene') {
     return values.serverSceneQueries.length > 0;

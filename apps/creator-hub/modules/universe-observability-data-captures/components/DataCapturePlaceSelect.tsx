@@ -8,16 +8,25 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useObservabilityPlaceOptions from '@modules/universe-observability/hooks/useObservabilityPlaceOptions';
 import DataCaptureSelectField from './DataCaptureSelectField';
 
+/**
+ * The first option, which clears the place. A dropdown option can't have an empty value, and this
+ * token can't be a place id. Same idea as the session browser place filter's blank option.
+ */
+const NO_PLACE_VALUE = '_$_EMPTY_$_';
+
 type DataCapturePlaceSelectProps = {
   universeId: number;
+  /** A place id, or `''` when no place is selected. */
   value: string;
   onChange: (value: string) => void;
+  error?: string;
 };
 
 const DataCapturePlaceSelect: FC<DataCapturePlaceSelectProps> = ({
   universeId,
   value,
   onChange,
+  error,
 }) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { places, placeIds, label, getPlaceLabel, isLoading, isError, refetch } =
@@ -29,8 +38,11 @@ const DataCapturePlaceSelect: FC<DataCapturePlaceSelectProps> = ({
     translationKey('Description.DataCapture.PlacesLoadFailed', TranslationNamespace.Analytics),
   );
   const retryLabel = translate(translationKey('Action.TryAgain', TranslationNamespace.Analytics));
-  const noValuesLabel = translate(
-    translationKey('Label.NoValuesAvailable', TranslationNamespace.Analytics),
+  const selectOptionLabel = translate(
+    translationKey(
+      'ServerListTable.Filter.Dropdown.Placeholder',
+      TranslationNamespace.ServerManagement,
+    ),
   );
   const selectPlaceIds = useMemo(() => {
     if (value !== '' && places[value] === undefined) {
@@ -39,15 +51,15 @@ const DataCapturePlaceSelect: FC<DataCapturePlaceSelectProps> = ({
     return placeIds;
   }, [placeIds, places, value]);
   const selectOptions = useMemo(
-    () =>
-      selectPlaceIds.map((placeId) => ({
+    () => [
+      { value: NO_PLACE_VALUE, label: selectOptionLabel },
+      ...selectPlaceIds.map((placeId) => ({
         value: placeId,
         label: getPlaceLabel(placeId),
       })),
-    [getPlaceLabel, selectPlaceIds],
+    ],
+    [getPlaceLabel, selectOptionLabel, selectPlaceIds],
   );
-
-  const hasNoPlaces = !isResolving && !isError && selectOptions.length === 0;
 
   return (
     <div className='flex flex-col gap-small'>
@@ -65,11 +77,13 @@ const DataCapturePlaceSelect: FC<DataCapturePlaceSelectProps> = ({
       ) : null}
       <DataCaptureSelectField
         label={label}
-        value={value}
-        placeholder={hasNoPlaces ? noValuesLabel : undefined}
+        value={value === '' ? NO_PLACE_VALUE : value}
         options={selectOptions}
         isDisabled={isResolving || isError}
-        onChange={onChange}
+        error={error}
+        onChange={(nextValue) => {
+          onChange(nextValue === NO_PLACE_VALUE ? '' : nextValue);
+        }}
       />
     </div>
   );

@@ -15,6 +15,11 @@ export type DataCaptureCollectionState = {
   collectedCount: number;
 };
 
+export type SaveDataCaptureRequest = {
+  key: string;
+  config: DataCaptureConfig;
+};
+
 export type DataCaptureRequestRow = {
   key: string;
   lastModifiedTime: string;

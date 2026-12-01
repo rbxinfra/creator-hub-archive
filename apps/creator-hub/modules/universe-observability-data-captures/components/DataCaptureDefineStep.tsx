@@ -1,13 +1,16 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
+import NextLink from 'next/link';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { Button, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { creatorHub } from '@modules/miscellaneous/urls';
 import {
   CLIENT_SCENE_QUERY_OPTIONS,
+  DATA_CAPTURE_KEY_PATTERN,
   MAX_CAPTURE_COUNT,
   MICROPROFILER_FRAME_COUNTS,
   MIN_CAPTURE_COUNT,
@@ -27,6 +30,7 @@ import {
   isDataCaptureSurface,
   isDefineStepValid,
   isServerSceneQuery,
+  isReservedDataCaptureKey,
   isValidDataCaptureKey,
   isWholeNumberInRange,
 } from '../utils/dataCaptureFormValidation';
@@ -37,6 +41,9 @@ import DataCaptureSelectField from './DataCaptureSelectField';
 
 type DataCaptureDefineStepProps = {
   isKeyLocked: boolean;
+  universeId: number;
+  /** Published keys, once loaded. Unset while that read is loading or has failed. */
+  publishedKeys: ReadonlySet<string> | undefined;
   actionBarContainer: HTMLElement | null;
   nextLabel: string;
   cancelLabel: string;
@@ -44,16 +51,39 @@ type DataCaptureDefineStepProps = {
   onCancel: () => void;
 };
 
+const presetFrameCounts = new Set<string>(MICROPROFILER_FRAME_COUNTS);
+
+/**
+ * The presets, plus the current value when it is one the form doesn't offer, such as a saved
+ * entry written elsewhere. Without it the dropdown could not show the value being edited.
+ */
+const frameCountOptionsFor = (current: string): { value: string; label: string }[] => {
+  const values =
+    current === '' || presetFrameCounts.has(current)
+      ? [...MICROPROFILER_FRAME_COUNTS]
+      : [...MICROPROFILER_FRAME_COUNTS, current].sort((a, b) => Number(a) - Number(b));
+  return values.map((frameCount) => ({ value: frameCount, label: frameCount }));
+};
+
 const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
   isKeyLocked,
+  universeId,
+  publishedKeys,
   actionBarContainer,
   nextLabel,
   cancelLabel,
   onNext,
   onCancel,
 }) => {
-  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { control, setValue } = useFormContext<DataCaptureRequestFormValues>();
+  const { translate, tPendingTranslation, tPendingHtmlTranslation } =
+    useTranslationWrapper(useTranslation());
+  const {
+    control,
+    setValue,
+    clearErrors,
+    formState: { errors },
+  } = useFormContext<DataCaptureRequestFormValues>();
+  const submitError = errors.root?.serverError?.message;
   const [
     key,
     numberOfCaptures,
@@ -77,16 +107,20 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
     ],
   });
   const profile = getDataCaptureProfile(surface, dataType);
-  const isNextDisabled = !isDefineStepValid({
-    key,
-    numberOfCaptures,
-    surface,
-    dataType,
-    clientMicroprofilerFrameCount,
-    serverMicroprofilerFrameCount,
-    clientSceneQueries,
-    serverSceneQueries,
-  });
+  const keyAlreadyExists =
+    !isKeyLocked && key.length > 0 && publishedKeys !== undefined && publishedKeys.has(key);
+  const isNextDisabled =
+    keyAlreadyExists ||
+    !isDefineStepValid({
+      key,
+      numberOfCaptures,
+      surface,
+      dataType,
+      clientMicroprofilerFrameCount,
+      serverMicroprofilerFrameCount,
+      clientSceneQueries,
+      serverSceneQueries,
+    });
 
   const keyLabel = tPendingTranslation(
     'Key',
@@ -97,6 +131,28 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
     'Use letters, numbers, or the symbols . - _ . Up to 250 characters.',
     'Helper text describing the allowed characters and length for a data capture key.',
     translationKey('Description.DataCapture.KeyRestriction', TranslationNamespace.Analytics),
+  );
+  const keyReserved = tPendingTranslation(
+    'A key cannot start with an underscore or contain ".rbx" in any letter case.',
+    'Validation message when a data capture key starts with an underscore or contains the reserved segment .rbx in any letter case.',
+    translationKey('Error.DataCapture.KeyReserved', TranslationNamespace.AnalyticsObservability),
+  );
+  const keyExistsMessage: ReactNode = tPendingHtmlTranslation(
+    'Key already exists. {linkStart}Edit {key}{linkEnd}.',
+    'Validation message shown on the key field when a new data capture uses a key that is already published. {key} is that key. The link opens the page for editing the existing data capture.',
+    translationKey('Error.DataCapture.KeyExists', TranslationNamespace.AnalyticsObservability),
+    [
+      {
+        opening: 'linkStart',
+        closing: 'linkEnd',
+        content: (chunks) => (
+          <NextLink href={creatorHub.dashboard.getObservabilityDataCaptureEditUrl(universeId, key)}>
+            {chunks}
+          </NextLink>
+        ),
+      },
+    ],
+    { key },
   );
   const keyLocked = tPendingTranslation(
     'The key cannot be changed.',
@@ -194,13 +250,13 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
     ],
     [microprofilerLabel, sceneAnalysisLabel],
   );
-  const frameCountOptions = useMemo(
-    () =>
-      MICROPROFILER_FRAME_COUNTS.map((frameCount) => ({
-        value: frameCount,
-        label: frameCount,
-      })),
-    [],
+  const clientFrameCountOptions = useMemo(
+    () => frameCountOptionsFor(clientMicroprofilerFrameCount),
+    [clientMicroprofilerFrameCount],
+  );
+  const serverFrameCountOptions = useMemo(
+    () => frameCountOptionsFor(serverMicroprofilerFrameCount),
+    [serverMicroprofilerFrameCount],
   );
   const clientQueryOptions = useMemo(
     () =>
@@ -224,9 +280,21 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
     setValue('serverMicroprofilerFrameCount', '');
     setValue('clientSceneQueries', []);
     setValue('serverSceneQueries', []);
-  }, [setValue]);
+    clearErrors([
+      'clientMicroprofilerFrameCount',
+      'serverMicroprofilerFrameCount',
+      'clientSceneQueries',
+      'serverSceneQueries',
+    ]);
+  }, [clearErrors, setValue]);
 
   const showKeyError = key.length > 0 && !isValidDataCaptureKey(key);
+  // A key made of allowed characters can still be reserved, which gets its own message.
+  const isReservedKey = isReservedDataCaptureKey(key) && DATA_CAPTURE_KEY_PATTERN.test(key);
+  let keyValidationMessage: string | undefined;
+  if (showKeyError) {
+    keyValidationMessage = isReservedKey ? keyReserved : keyRestriction;
+  }
   const keyHelper = isKeyLocked ? keyLocked : keyRestriction;
   const showCaptureCountError =
     numberOfCaptures.length > 0 &&
@@ -237,28 +305,40 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
       <Controller
         name='key'
         control={control}
-        render={({ field }) => (
-          <TextInput
-            size='Medium'
-            label={keyLabel}
-            value={field.value}
-            isDisabled={isKeyLocked}
-            hasError={showKeyError}
-            error={showKeyError ? keyRestriction : undefined}
-            helperText={showKeyError ? undefined : keyHelper}
-            onChange={field.onChange}
-          />
-        )}
+        render={({ field, fieldState }) => {
+          const error =
+            keyValidationMessage ??
+            (keyAlreadyExists ? keyExistsMessage : undefined) ??
+            fieldState.error?.message;
+          return (
+            <TextInput
+              size='Medium'
+              label={keyLabel}
+              value={field.value}
+              isDisabled={isKeyLocked}
+              hasError={error !== undefined}
+              error={error}
+              helperText={error === undefined ? keyHelper : undefined}
+              onChange={(event) => {
+                field.onChange(event);
+                clearErrors('key');
+              }}
+            />
+          );
+        }}
       />
       <Controller
         name='numberOfCaptures'
         control={control}
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <DataCaptureIntegerField
             label={captureCountLabel}
             value={field.value}
-            error={showCaptureCountError ? captureCountError : undefined}
-            onChange={field.onChange}
+            error={showCaptureCountError ? captureCountError : fieldState.error?.message}
+            onChange={(nextValue) => {
+              field.onChange(nextValue);
+              clearErrors('numberOfCaptures');
+            }}
           />
         )}
       />
@@ -302,12 +382,16 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
         <Controller
           name='clientMicroprofilerFrameCount'
           control={control}
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <DataCaptureSelectField
               label={frameCountLabel}
               value={field.value}
-              options={frameCountOptions}
-              onChange={field.onChange}
+              options={clientFrameCountOptions}
+              error={fieldState.error?.message}
+              onChange={(nextValue) => {
+                field.onChange(nextValue);
+                clearErrors('clientMicroprofilerFrameCount');
+              }}
             />
           )}
         />
@@ -316,12 +400,16 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
         <Controller
           name='serverMicroprofilerFrameCount'
           control={control}
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <DataCaptureSelectField
               label={frameCountLabel}
               value={field.value}
-              options={frameCountOptions}
-              onChange={field.onChange}
+              options={serverFrameCountOptions}
+              error={fieldState.error?.message}
+              onChange={(nextValue) => {
+                field.onChange(nextValue);
+                clearErrors('serverMicroprofilerFrameCount');
+              }}
             />
           )}
         />
@@ -330,13 +418,15 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
         <Controller
           name='clientSceneQueries'
           control={control}
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <DataCaptureQueryCheckboxes
               label={queryLabel}
               options={clientQueryOptions}
               selectedValues={field.value}
+              error={fieldState.error?.message}
               onChange={(nextValues) => {
                 field.onChange(nextValues.filter(isClientSceneQuery));
+                clearErrors('clientSceneQueries');
               }}
             />
           )}
@@ -346,19 +436,21 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
         <Controller
           name='serverSceneQueries'
           control={control}
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <DataCaptureQueryCheckboxes
               label={queryLabel}
               options={serverQueryOptions}
               selectedValues={field.value}
+              error={fieldState.error?.message}
               onChange={(nextValues) => {
                 field.onChange(nextValues.filter(isServerSceneQuery));
+                clearErrors('serverSceneQueries');
               }}
             />
           )}
         />
       ) : null}
-      <DataCaptureActionBar actionBarContainer={actionBarContainer}>
+      <DataCaptureActionBar actionBarContainer={actionBarContainer} error={submitError}>
         <Button
           variant='Emphasis'
           type='button'

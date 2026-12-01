@@ -19,9 +19,15 @@ export const MIN_PLACE_VERSION = 0;
 export const MIN_MEMORY_USAGE_PERCENTAGE = 0;
 export const MAX_MEMORY_USAGE_PERCENTAGE = 100;
 
+/** The frame counts the form offers. */
 export const MICROPROFILER_FRAME_COUNTS = ['32', '64', '128', '256'] as const;
 
-export type MicroprofilerFrameCount = (typeof MICROPROFILER_FRAME_COUNTS)[number];
+/**
+ * The config accepts any whole frame count in this range, so an entry written elsewhere can hold
+ * one the form doesn't offer. The form keeps such a value rather than blocking the edit.
+ */
+export const MIN_FRAME_COUNT = 1;
+export const MAX_FRAME_COUNT = 256;
 
 export const CLIENT_SCENE_QUERY_OPTIONS = [
   ClientSceneQuery.ScriptMemory,

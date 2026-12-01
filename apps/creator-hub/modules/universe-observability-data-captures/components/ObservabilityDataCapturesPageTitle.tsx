@@ -6,16 +6,15 @@ import withNamespaceSwitchedTranslation from '@modules/analytics-translations/wi
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { AnalyticsPageTitle } from '@modules/charts-generic/layout/AnalyticsPageTitle';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { decodeDataCaptureKeyPathSegment } from '@modules/miscellaneous/urls/creatorHub';
 import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItemType';
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';
-import {
-  dataCaptureFixtureApiClient,
-  type DataCaptureApiClient,
-} from '../clients/dataCaptureApiClient';
+import { dataCaptureApiClient, type DataCaptureApiClient } from '../clients/dataCaptureApiClient';
 import { DataCaptureHomeTabs, resolveDataCaptureHomeTab } from '../constants/dataCaptureHomeTabs';
-import useDataCaptureRequests, {
+import {
   isDataCaptureRequestListEmpty,
-} from '../hooks/useDataCaptureRequests';
+  useGetDataCaptureRequests,
+} from '../hooks/useDataCaptureClientRequests';
 import useObservabilityDataCapturesAccess from '../hooks/useObservabilityDataCapturesAccess';
 import DataCaptureClientProvider from './DataCaptureClientProvider';
 import DataCaptureCreateLink from './DataCaptureCreateLink';
@@ -34,10 +33,12 @@ const ObservabilityDataCapturesPageTitleContent = ({
   variant,
 }: ObservabilityDataCapturesPageTitleProps) => {
   const { canShow, universeId } = useObservabilityDataCapturesAccess();
-  const requests = useDataCaptureRequests(universeId);
+  const requests = useGetDataCaptureRequests(universeId);
   const { query } = useRouter();
   const dataCaptureKey =
-    typeof query.dataCaptureKey === 'string' ? query.dataCaptureKey : undefined;
+    typeof query.dataCaptureKey === 'string'
+      ? decodeDataCaptureKeyPathSegment(query.dataCaptureKey)
+      : undefined;
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   useBreadcrumbRegistration(
     BreadcrumbItemType.DataCaptures,
@@ -94,7 +95,7 @@ const TranslatedObservabilityDataCapturesPageTitle = withNamespaceSwitchedTransl
 );
 
 const ObservabilityDataCapturesPageTitle = ({
-  client = dataCaptureFixtureApiClient,
+  client = dataCaptureApiClient,
   ...props
 }: ObservabilityDataCapturesPageTitleWithClientProps) => (
   <DataCaptureClientProvider client={client}>

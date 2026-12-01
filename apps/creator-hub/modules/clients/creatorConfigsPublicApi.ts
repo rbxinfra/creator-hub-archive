@@ -28,7 +28,11 @@ export type CreatorConfigsPublicApiRepository =
   // Maps (in the creator-configs-public-api gateway) to the internal
   // RepositoryType.AntiCheatConfiguration / `EnhancedAntiCheat` namespace. Requires the gateway
   // to add this repository to its `Repository` enum + `AllowedRepositories` before it resolves.
-  | 'AntiCheatConfig';
+  | 'AntiCheatConfig'
+  // Creator-authored data capture requests (MicroProfiler / Scene Analysis), in the
+  // `TargetedDataCaptures` namespace. Not on the public allowlist: a universe needs a
+  // resource-scoped `AllowlistedAccessGrants` entry before calls succeed.
+  | 'DataCaptureConfig';
 export type CreatorConfigsPublicApiDeploymentStrategy = 'GradualRollout' | 'Immediate';
 
 export type CreatorConfigsPublicApiConfigValueFull = {
@@ -46,6 +50,14 @@ export type CreatorConfigsPublicApiConfigRepositoryFull = {
 export type CreatorConfigsPublicApiConfigRepositoryValues = {
   entries?: Record<string, unknown> | null;
   metadata?: { configVersion: number } | null;
+};
+
+/** What is staged in a repository's draft. */
+export type CreatorConfigsPublicApiDraftSummary = {
+  draftHash?: string | null;
+  /** Keys with a staged change, including a staged delete. */
+  entryKeys: string[];
+  hasConditionalRules: boolean;
 };
 
 export type CreatorConfigsPublicApiUpdateDraftRequest = {
@@ -265,6 +277,48 @@ export async function getConfigRepositoryValues({
     if (getHttpErrorResponse(error)?.status === StatusCodes.NOT_FOUND) {
       return EMPTY_REPOSITORY;
     }
+    return rethrowAsHttpError(error);
+  }
+}
+
+/** Reads what is staged in the draft. Returns `null` when the repository has no draft. */
+export async function getConfigRepositoryDraft({
+  universeId,
+  repository,
+}: CreatorConfigsPublicApiRequestOptions): Promise<CreatorConfigsPublicApiDraftSummary | null> {
+  try {
+    const response = await creatorConfigsPublicApi.creatorConfigsPublicApiGetConfigRepositoryDraft({
+      universeId,
+      repository: toRepository(repository),
+    });
+    const rules = response.conditionalRules;
+    return {
+      draftHash: response.draftHash,
+      entryKeys: Object.keys(response.entries ?? {}),
+      hasConditionalRules:
+        Object.keys(rules?.rules ?? {}).length > 0 || (rules?.rulesOrder ?? []).length > 0,
+    };
+  } catch (error: unknown) {
+    // A 404 means nothing is staged.
+    if (getHttpErrorResponse(error)?.status === StatusCodes.NOT_FOUND) {
+      return null;
+    }
+    return rethrowAsHttpError(error);
+  }
+}
+
+/** Throws away the draft. With a `draftHash`, it fails if the draft has changed since. */
+export async function discardDraft(
+  { universeId, repository }: CreatorConfigsPublicApiRequestOptions,
+  draftHash?: string | null,
+): Promise<void> {
+  try {
+    await creatorConfigsPublicApi.creatorConfigsPublicApiDeleteDraft({
+      universeId,
+      repository: toRepository(repository),
+      creatorConfigsPublicApiDeleteDraftRequest: { draftHash },
+    });
+  } catch (error: unknown) {
     return rethrowAsHttpError(error);
   }
 }

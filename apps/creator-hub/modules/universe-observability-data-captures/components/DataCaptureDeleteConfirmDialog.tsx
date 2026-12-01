@@ -12,34 +12,45 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useDeleteDataCaptureRequest } from '../hooks/useDataCaptureClientRequests';
 
 type DataCaptureDeleteConfirmDialogProps = {
+  universeId: number;
   requestKey: string | null;
   onDismiss: () => void;
-  onDelete: () => Promise<void>;
 };
 
-const DataCaptureDeleteConfirmDialog: FC<DataCaptureDeleteConfirmDialogProps> = ({
-  requestKey,
-  onDismiss,
-  onDelete,
-}) => {
+type OpenDeleteDialogProps = Omit<DataCaptureDeleteConfirmDialogProps, 'requestKey'> & {
+  requestKey: string;
+};
+
+/** The open dialog. It only mounts for a request being deleted, so a table row costs nothing while closed. */
+const OpenDeleteDialog: FC<OpenDeleteDialogProps> = ({ universeId, requestKey, onDismiss }) => {
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
+  const {
+    mutateAsync: deleteRequest,
+    isPending: isDeleting,
+    error: deleteError,
+    reset,
+  } = useDeleteDataCaptureRequest(universeId);
+  const dismiss = useCallback(() => {
+    reset();
+    onDismiss();
+  }, [onDismiss, reset]);
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
-      if (!nextOpen) {
-        onDismiss();
+      if (!nextOpen && !isDeleting) {
+        dismiss();
       }
     },
-    [onDismiss],
+    [dismiss, isDeleting],
   );
   const confirmDelete = useCallback(() => {
-    void onDelete().then(onDismiss);
-  }, [onDelete, onDismiss]);
-
-  if (requestKey == null) {
-    return null;
-  }
+    // The refreshed list can unmount this dialog with its row, so close from the promise rather
+    // than from a mutate callback, which would not run after an unmount. A failure is shown from
+    // the mutation's `error`.
+    deleteRequest(requestKey).then(dismiss, () => undefined);
+  }, [deleteRequest, dismiss, requestKey]);
 
   return (
     <Dialog
@@ -72,6 +83,18 @@ const DataCaptureDeleteConfirmDialog: FC<DataCaptureDeleteConfirmDialogProps> = 
               { name: requestKey },
             )}
           </p>
+          {deleteError === null ? null : (
+            <span className='text-body-medium content-system-alert' role='alert'>
+              {tPendingTranslation(
+                'Could not delete the data capture request. Please try again later.',
+                'Error shown in the delete dialog when deleting a data capture request fails.',
+                translationKey(
+                  'Error.DataCapture.DeleteFailed',
+                  TranslationNamespace.AnalyticsObservability,
+                ),
+              )}
+            </span>
+          )}
         </DialogBody>
         <DialogFooter className='flex gap-x-small'>
           <Button
@@ -79,6 +102,7 @@ const DataCaptureDeleteConfirmDialog: FC<DataCaptureDeleteConfirmDialogProps> = 
             variant='Alert'
             type='button'
             className='fill basis-0'
+            isLoading={isDeleting}
             onClick={confirmDelete}>
             {translate(translationKey('Action.Delete', TranslationNamespace.Analytics))}
           </Button>
@@ -87,13 +111,24 @@ const DataCaptureDeleteConfirmDialog: FC<DataCaptureDeleteConfirmDialogProps> = 
             variant='Standard'
             type='button'
             className='fill basis-0'
-            onClick={onDismiss}>
+            isDisabled={isDeleting}
+            onClick={dismiss}>
             {translate(translationKey('Action.Cancel', TranslationNamespace.Analytics))}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
+};
+
+const DataCaptureDeleteConfirmDialog: FC<DataCaptureDeleteConfirmDialogProps> = ({
+  requestKey,
+  ...props
+}) => {
+  if (requestKey == null) {
+    return null;
+  }
+  return <OpenDeleteDialog requestKey={requestKey} {...props} />;
 };
 
 export default DataCaptureDeleteConfirmDialog;

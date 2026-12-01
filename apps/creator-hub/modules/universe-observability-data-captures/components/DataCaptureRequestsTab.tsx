@@ -5,9 +5,10 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { EmptyState, PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import useDataCaptureRequests, {
+import {
   isDataCaptureRequestListEmpty,
-} from '../hooks/useDataCaptureRequests';
+  useGetDataCaptureRequests,
+} from '../hooks/useDataCaptureClientRequests';
 import DataCaptureCreateLink from './DataCaptureCreateLink';
 import DataCaptureRequestsTable from './DataCaptureRequestsTable';
 
@@ -16,7 +17,7 @@ type DataCaptureRequestsTabProps = {
 };
 
 const DataCaptureRequestsTab: FC<DataCaptureRequestsTabProps> = ({ universeId }) => {
-  const requests = useDataCaptureRequests(universeId);
+  const requests = useGetDataCaptureRequests(universeId);
   const { refetch } = requests;
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const reloadRequests = useCallback(() => {

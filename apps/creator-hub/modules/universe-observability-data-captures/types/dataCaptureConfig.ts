@@ -4,7 +4,9 @@ import {
   type DataCaptureSurface as DataCaptureSurfaceValue,
 } from './dataCaptureRequestFormValues';
 
-const uint32Schema = z.int().nonnegative();
+export const UINT32_MAX = 4_294_967_295;
+
+const uint32Schema = z.int().nonnegative().max(UINT32_MAX);
 
 const atLeastOneBound = (range: { min?: number; max?: number }): boolean =>
   range.min !== undefined || range.max !== undefined;
@@ -36,10 +38,14 @@ export const PercentageRangeSchema = z
   .refine(boundsInOrder);
 export type PercentageRange = z.infer<typeof PercentageRangeSchema>;
 
-// Proto JSON encodes int64 as a string. A small id may still arrive as a number.
+// An int64 is a JSON number in the draft entry: the config validator reads the entry as a plain
+// struct and rejects a string ("'place_id' must be a number."). Proto JSON would write a string,
+// and a published entry or fixture may hold one, so both are read. Output is always a number.
+// `z.int()` only accepts a safe integer, so an id too large for a double is rejected, not rounded.
 const int64Schema = z
-  .union([z.string().regex(/^-?\d+$/), z.int()])
-  .transform((value) => String(value));
+  .union([z.string().regex(/^-?\d+$/), z.number()])
+  .transform(Number)
+  .pipe(z.int());
 
 export const PlaceTargetSchema = z
   .object({
@@ -61,14 +67,70 @@ export const SceneQuery = {
 
 export type SceneQuery = (typeof SceneQuery)[keyof typeof SceneQuery];
 
-const ClientSceneQuerySchema = z.enum([
-  SceneQuery.ScriptMemory,
-  SceneQuery.TriangleComposition,
-  SceneQuery.AnimationMemory,
-  SceneQuery.AudioMemory,
-]);
+// The config API accepts a SceneQuery as its proto enum number (client queries [1, 6]), its full
+// name, or the part of its name after the last underscore (`INSTANCES`), and returns it as written.
+// The numbers follow `SceneQuery` in data_capture_config.proto, and are read as the names the form
+// works with.
+const SCENE_QUERY_BY_NUMBER: Readonly<Record<number, SceneQuery>> = {
+  1: SceneQuery.ScriptMemory,
+  2: SceneQuery.InstanceComposition,
+  3: SceneQuery.UnparentedInstances,
+  4: SceneQuery.AnimationMemory,
+  5: SceneQuery.AudioMemory,
+  6: SceneQuery.TriangleComposition,
+};
 
-const ServerSceneQuerySchema = z.enum([SceneQuery.ScriptMemory, SceneQuery.UnparentedInstances]);
+// Config management matches a suffix against the enum's values in number order and takes the first
+// match, so `MEMORY` is the script memory query. Integer keys iterate in ascending order.
+const SCENE_QUERIES_IN_ENUM_ORDER = Object.values(SCENE_QUERY_BY_NUMBER);
+
+const sceneQueryName = (value: unknown): unknown => {
+  if (typeof value === 'number') {
+    return SCENE_QUERY_BY_NUMBER[value] ?? value;
+  }
+  if (typeof value === 'string' && !SCENE_QUERIES_IN_ENUM_ORDER.some((query) => query === value)) {
+    return (
+      SCENE_QUERIES_IN_ENUM_ORDER.find(
+        (query) => query.slice(query.lastIndexOf('_') + 1) === value,
+      ) ?? value
+    );
+  }
+  return value;
+};
+
+/**
+ * Drops fields that are explicitly `null`. Config management treats a null struct field as absent,
+ * so a stored request can hold `"targeting": null` and still be valid. Arrays are left alone: a
+ * null list item is not a field.
+ */
+export const withoutNullFields = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value;
+  }
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, field]) => field !== null)
+        .map(([name, field]) => [name, withoutNullFields(field)]),
+    );
+  }
+  return value;
+};
+
+const ClientSceneQuerySchema = z.preprocess(
+  sceneQueryName,
+  z.enum([
+    SceneQuery.ScriptMemory,
+    SceneQuery.TriangleComposition,
+    SceneQuery.AnimationMemory,
+    SceneQuery.AudioMemory,
+  ]),
+);
+
+const ServerSceneQuerySchema = z.preprocess(
+  sceneQueryName,
+  z.enum([SceneQuery.ScriptMemory, SceneQuery.UnparentedInstances]),
+);
 
 const stringListSchema = z.array(z.string()).refine(uniqueItems);
 
@@ -99,11 +161,14 @@ export const ServerTargetingSchema = z
   .strict();
 export type ServerTargeting = z.infer<typeof ServerTargetingSchema>;
 
+// Config management checks that queries are unique as stored, so `[1, "MEMORY"]` is valid even
+// though both mean script memory. Dropping the repeats after they are read as names keeps such a
+// request in the list, where the form shows and saves it once.
 const queriesSchema = <T extends z.ZodType>(querySchema: T) =>
   z
     .array(querySchema)
     .min(1)
-    .refine((queries) => uniqueItems(queries));
+    .transform((queries) => [...new Set(queries)]);
 
 export const ClientMicroprofilerConfigSchema = z
   .object({

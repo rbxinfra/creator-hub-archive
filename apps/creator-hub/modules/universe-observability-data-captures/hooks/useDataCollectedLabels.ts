@@ -3,6 +3,10 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import {
+  MAX_MEMORY_USAGE_PERCENTAGE,
+  MIN_MEMORY_USAGE_PERCENTAGE,
+} from '../constants/dataCaptureFormConstants';
 import { CaptureSceneQuery } from '../types/dataCapture';
 
 const useDataCollectedLabels = () => {
@@ -195,9 +199,10 @@ const useDataCollectedLabels = () => {
         ),
       ),
       memoryUsageError: tPendingTranslation(
-        'Enter a number from 0 to 100.',
-        'Validation message when a data capture memory usage percentage is outside 0 to 100.',
-        translationKey('Error.DataCapture.MemoryUsagePercentage', TranslationNamespace.Analytics),
+        'Enter a number from {min} to {max}.',
+        'Validation message when a number is outside its allowed range. {min} and {max} are the smallest and largest allowed values, already formatted.',
+        translationKey('Error.NumberOutOfRange', TranslationNamespace.Analytics),
+        { min: String(MIN_MEMORY_USAGE_PERCENTAGE), max: String(MAX_MEMORY_USAGE_PERCENTAGE) },
       ),
       minutesSuffix: translate(translationKey('Label.MinsSuffix', TranslationNamespace.Analytics)),
       megabytesSuffix: translate(

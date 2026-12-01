@@ -11,9 +11,20 @@ import { AnalyticsFormPageLayout } from '@modules/charts-generic/layout/Analytic
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { DataCaptureFormStep } from '../constants/dataCaptureFormConstants';
 import {
+  useGetPublishedDataCaptureKeys,
+  useSaveDataCaptureRequest,
+} from '../hooks/useDataCaptureClientRequests';
+import useDataCaptureServerErrorMessages from '../hooks/useDataCaptureServerErrorMessages';
+import {
   defaultDataCaptureRequestFormValues,
   type DataCaptureRequestFormValues,
 } from '../types/dataCaptureRequestFormValues';
+import { dataCaptureFormValuesToConfig } from '../utils/dataCaptureConfigMapping';
+import {
+  isDataCaptureServerErrorField,
+  isDefineStepField,
+  parseDataCaptureSaveError,
+} from '../utils/parseDataCaptureSaveError';
 import DataCaptureAddToCodeStep from './DataCaptureAddToCodeStep';
 import DataCaptureDefineStep from './DataCaptureDefineStep';
 import DataCaptureTargetingStep from './DataCaptureTargetingStep';
@@ -48,6 +59,14 @@ const DataCaptureRequestForm: FC<DataCaptureRequestFormProps> = ({
   const formMethods = useForm<DataCaptureRequestFormValues>({
     defaultValues: formDefaults,
   });
+  const { clearErrors, getValues, setError } = formMethods;
+  const { messageFor, saveFailed } = useDataCaptureServerErrorMessages();
+  const { mutate: saveRequest, isPending: isSaving } = useSaveDataCaptureRequest(universeId);
+  const publishedKeysQuery = useGetPublishedDataCaptureKeys(universeId, mode === 'create');
+  // Edit locks the key, so a published key is only an error while creating one. A read that has
+  // not succeeded leaves the set unset and the field accepts the key.
+  const publishedKeys =
+    mode === 'create' && publishedKeysQuery.isSuccess ? publishedKeysQuery.keys : undefined;
 
   const steps = useMemo<TStepperStep[]>(
     () => [
@@ -110,6 +129,50 @@ const DataCaptureRequestForm: FC<DataCaptureRequestFormProps> = ({
   const goToAddToCode = useCallback(() => {
     setActiveStep(DataCaptureFormStep.AddToCode);
   }, []);
+  const applySaveError = useCallback(
+    (error: unknown, entryKey: string) => {
+      const parsed = parseDataCaptureSaveError(error, entryKey);
+      const fields = Object.keys(parsed.fieldErrors).filter(isDataCaptureServerErrorField);
+      let hasDefineFieldError = false;
+      for (const field of fields) {
+        const code = parsed.fieldErrors[field];
+        if (code === undefined) {
+          continue;
+        }
+        setError(field, { type: 'server', message: messageFor(field, code) });
+        if (isDefineStepField(field)) {
+          hasDefineFieldError = true;
+        }
+      }
+      if (parsed.hasUnmapped || fields.length === 0) {
+        setError('root.serverError', { type: 'server', message: saveFailed });
+      }
+      if (hasDefineFieldError) {
+        goToDefine();
+      }
+    },
+    [goToDefine, messageFor, saveFailed, setError],
+  );
+
+  // Saves when the targeting step is done, so the Add to code step only shows a request that exists.
+  const save = useCallback(() => {
+    const values = getValues();
+    const config = dataCaptureFormValuesToConfig(values);
+    clearErrors();
+    if (config === null) {
+      setError('root.serverError', { type: 'server', message: saveFailed });
+      return;
+    }
+    saveRequest(
+      { key: values.key, config },
+      {
+        onSuccess: goToAddToCode,
+        onError: (error) => {
+          applySaveError(error, values.key);
+        },
+      },
+    );
+  }, [applySaveError, clearErrors, getValues, goToAddToCode, saveFailed, saveRequest, setError]);
 
   return (
     <FormProvider {...formMethods}>
@@ -131,6 +194,8 @@ const DataCaptureRequestForm: FC<DataCaptureRequestFormProps> = ({
             {activeStep === DataCaptureFormStep.Define ? (
               <DataCaptureDefineStep
                 isKeyLocked={mode === 'edit'}
+                universeId={universeId}
+                publishedKeys={publishedKeys}
                 actionBarContainer={actionBarContainer}
                 nextLabel={nextLabel}
                 cancelLabel={cancelLabel}
@@ -144,7 +209,10 @@ const DataCaptureRequestForm: FC<DataCaptureRequestFormProps> = ({
                 actionBarContainer={actionBarContainer}
                 nextLabel={nextLabel}
                 backLabel={backLabel}
-                onNext={goToAddToCode}
+                isSaving={isSaving}
+                onNext={() => {
+                  save();
+                }}
                 onBack={goToDefine}
               />
             ) : null}
@@ -172,6 +240,7 @@ const DataCaptureRequestForm: FC<DataCaptureRequestFormProps> = ({
 
 export default withNamespaceSwitchedTranslation(DataCaptureRequestForm, [
   TranslationNamespace.Analytics,
+  TranslationNamespace.AnalyticsObservability,
   TranslationNamespace.ServerManagement,
   TranslationNamespace.Controls,
 ]);
