@@ -1,27 +1,24 @@
 import type { FunctionComponent } from 'react';
-import React from 'react';
+import React, { memo } from 'react';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import type { TShowMoreTile } from '../../constants/tileConstants';
 import { ExperienceWithAnalyticsTileSize } from '../../constants/tileConstants';
-import type { TExperienceInsight } from '../../hooks/useExperienceInsights';
-import type { TExperience } from '../../providers/ExperienceProvider';
 import { captureHomepageEvent, EHomepageSection } from '../../utils/eventUtils';
 import ShowMoreCard from '../common/ShowMoreCard';
-import ExperienceDataTileV2 from './ExperienceDataTileV2';
+import ExperienceDataTileV2, { type TExperienceDataTileV2Props } from './ExperienceDataTileV2';
 
 const { dashboard } = creatorHub;
-type TExperienceTileProps = {
-  data: (TExperience & { type: 'data' }) | TShowMoreTile;
-  insight?: TExperienceInsight | null;
+type TExperienceTileProps = Omit<TExperienceDataTileV2Props, 'data'> & {
+  data: TExperienceDataTileV2Props['data'] | TShowMoreTile;
 };
 
 const isShowMore = (data: TExperienceTileProps['data']): data is TShowMoreTile =>
-  data?.type === 'showMore';
+  'type' in data && data.type === 'showMore';
 const ExperienceTile: FunctionComponent<React.PropsWithChildren<TExperienceTileProps>> = ({
   data,
-  insight,
+  ...tileProps
 }) => {
   const { translate } = useTranslation();
   if (isShowMore(data)) {
@@ -36,7 +33,7 @@ const ExperienceTile: FunctionComponent<React.PropsWithChildren<TExperienceTileP
       />
     );
   }
-  return <ExperienceDataTileV2 data={data} insight={insight} />;
+  return <ExperienceDataTileV2 data={data} {...tileProps} />;
 };
 
-export default withTranslation(ExperienceTile, [TranslationNamespace.Home]);
+export default memo(withTranslation(ExperienceTile, [TranslationNamespace.Home]));

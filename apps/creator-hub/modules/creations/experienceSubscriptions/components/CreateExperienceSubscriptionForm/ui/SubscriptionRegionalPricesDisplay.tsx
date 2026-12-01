@@ -1,11 +1,9 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback } from 'react';
 import { useWatch, type Control } from 'react-hook-form';
 import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import AllCountriesModal from '@modules/regional-pricing/components/AllCountriesModal/AllCountriesModal';
-import { useGetRegionalPricingPreview } from '@modules/regional-pricing/queries/useGetRegionalPricingPreview';
-import type { AllCountriesDisplayInfo } from '@modules/regional-pricing/types';
+import { openRegionalPricingPreviewDialog } from '@modules/regional-pricing/dialogs/RegionalPricingPreviewDialog';
 import type { CreateSubscriptionFormType } from '../../../constants/CreateSubscriptionRegisterConstants';
 import { MinimumRobuxPriceForSubscription } from '../../../constants/CreateSubscriptionRegisterConstants';
 
@@ -16,67 +14,40 @@ type SubscriptionRegionalPricesDisplayProps = {
 function SubscriptionRegionalPricesDisplay({ control }: SubscriptionRegionalPricesDisplayProps) {
   const { translate } = useTranslation();
   const { gameDetails } = useCurrentGame();
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [isRegionalPricingEnabled, priceInRobux] = useWatch({
-    name: ['isRegionalPricingEnabled', 'priceInRobux'],
-    control,
-  });
+  const priceInRobux = useWatch({ name: 'priceInRobux', control });
 
   const isValidPrice = priceInRobux >= MinimumRobuxPriceForSubscription;
   const universeId = gameDetails?.id;
 
-  const { data: regionalPrices } = useGetRegionalPricingPreview(
-    {
-      universeId: universeId ?? 0,
+  const handleViewAllCountries = useCallback(() => {
+    if (universeId === undefined) {
+      return;
+    }
+    openRegionalPricingPreviewDialog({
+      universeId,
       productType: 'DeveloperSubscriptionProduct',
       price: priceInRobux,
-    },
-    { enabled: isValidPrice && isRegionalPricingEnabled && !!universeId },
-  );
-
-  const allCountriesDisplayInfo: AllCountriesDisplayInfo[] = useMemo(() => {
-    if (!regionalPrices || regionalPrices.length === 0) {
-      return [];
-    }
-
-    const countries = regionalPrices.map(({ country, price }) => ({
-      country,
-      displayPrice: price.toString(),
-    }));
-
-    return [
-      {
-        displayHeader: translate('Heading.AllCountriesTableRegionalPrice'),
-        allCountriesDisplayInfo: countries,
-      },
-    ];
-  }, [translate, regionalPrices]);
+    });
+  }, [universeId, priceInRobux]);
 
   return (
-    <>
-      <Button
-        variant='Utility'
-        size='XSmall'
-        type='button'
-        isDisabled={!isValidPrice}
-        onClick={() => setIsModalOpen(true)}
-        className='text-body-small content-default cursor-pointer disabled:cursor-default'
-        style={{
-          background: 'none',
-          border: 'none',
-          padding: 0,
-          outline: 'none',
-          textDecoration: 'underline',
-        }}>
-        {translate('Label.TopCountriesTableViewAllCountries')}
-      </Button>
-      <AllCountriesModal
-        isOpen={isModalOpen}
-        setOpen={setIsModalOpen}
-        allCountriesData={allCountriesDisplayInfo}
-      />
-    </>
+    <Button
+      variant='Utility'
+      size='XSmall'
+      type='button'
+      isDisabled={!isValidPrice}
+      onClick={handleViewAllCountries}
+      className='text-body-small content-default cursor-pointer disabled:cursor-default'
+      style={{
+        background: 'none',
+        border: 'none',
+        padding: 0,
+        outline: 'none',
+        textDecoration: 'underline',
+      }}>
+      {translate('Label.TopCountriesTableViewAllCountries')}
+    </Button>
   );
 }
 

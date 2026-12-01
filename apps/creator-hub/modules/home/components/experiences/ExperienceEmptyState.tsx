@@ -11,7 +11,7 @@ import {
 } from '../../constants/tileConstants';
 import type { TExperience } from '../../providers/ExperienceProvider';
 import Card from '../common/Card';
-import ExperienceDataTileV2 from './ExperienceDataTileV2';
+import ExperienceDataTileV2, { type TExperienceDataTileContextProps } from './ExperienceDataTileV2';
 
 const useStyles = makeStyles<{ height: number; isV2: boolean }>()((theme, { height, isV2 }) => ({
   tileContainer: {
@@ -90,13 +90,13 @@ const useStyles = makeStyles<{ height: number; isV2: boolean }>()((theme, { heig
   },
 }));
 
-type TExperienceCarouselProps = {
+type TExperienceCarouselProps = TExperienceDataTileContextProps & {
   data?: TExperience;
 };
 
 const ExperienceUpsellCarousel: FunctionComponent<
   React.PropsWithChildren<TExperienceCarouselProps>
-> = ({ data }) => {
+> = ({ data, ...tileProps }) => {
   const [tileHeight, setTileHeight] = useState<number>(ExperienceWithAnalyticsTileSizeV2.height);
   const {
     classes: {
@@ -138,7 +138,7 @@ const ExperienceUpsellCarousel: FunctionComponent<
       <div className={tileContainer}>
         {data && (
           <div ref={ref} className={tileCard}>
-            <ExperienceDataTileV2 data={data} />
+            <ExperienceDataTileV2 data={data} {...tileProps} />
           </div>
         )}
         {showUpsell && (
@@ -176,6 +176,7 @@ const ExperienceUpsellCarousel: FunctionComponent<
           </Card>
         )}
       </div>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- The Studio hook returns dialog elements, never bare text. */}
       {dialog}
     </div>
   );

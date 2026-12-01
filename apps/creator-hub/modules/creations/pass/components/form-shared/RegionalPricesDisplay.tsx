@@ -1,16 +1,11 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useFormState, useWatch, type Control } from 'react-hook-form';
 import { clsx } from '@rbx/foundation-ui';
-import { useTranslation, withTranslation } from '@rbx/intl';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import AllCountriesModal from '@modules/regional-pricing/components/AllCountriesModal/AllCountriesModal';
 import TopCountriesTable from '@modules/regional-pricing/components/TopCountriesTable/TopCountriesTable';
+import { openRegionalPricingPreviewDialog } from '@modules/regional-pricing/dialogs/RegionalPricingPreviewDialog';
 import { useGetExperienceTopCountries } from '@modules/regional-pricing/queries/useGetExperienceTopCountries';
 import { useGetRegionalPricingPreview } from '@modules/regional-pricing/queries/useGetRegionalPricingPreview';
-import type {
-  RegionalPriceDisplayInfo,
-  AllCountriesDisplayInfo,
-} from '@modules/regional-pricing/types';
+import type { RegionalPriceDisplayInfo } from '@modules/regional-pricing/types';
 import type { ConfigureSalesFormValues } from './types';
 
 type Props = {
@@ -22,11 +17,6 @@ type Props = {
 };
 
 function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, className }: Props) {
-  const { translate } = useTranslation();
-
-  const [isAllCountriesRegionalPricingModalOpen, setIsAllCountriesRegionalPricingModalOpen] =
-    useState(false);
-
   const [isForSale, isManagedPricingEnabled, price] = useWatch({
     name: ['isForSale', 'isManagedPricingEnabled', 'price'],
     control,
@@ -58,20 +48,12 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
     });
   }, [topCountries, regionalPrices]);
 
-  const allCountriesDisplayInfo: AllCountriesDisplayInfo[] = useMemo(() => {
-    return [
-      {
-        displayHeader: translate('Heading.AllCountriesTableRegionalPrice'),
-        allCountriesDisplayInfo: (regionalPrices ?? []).map(({ country, price: regionalPrice }) => {
-          return { country, displayPrice: regionalPrice.toString() };
-        }),
-      },
-    ];
-  }, [translate, regionalPrices]);
-
-  const openAllCountriesRegionalPricingModal = useCallback(() => {
-    setIsAllCountriesRegionalPricingModalOpen(true);
-  }, []);
+  const handleViewAllCountries = useCallback(() => {
+    if (price === null) {
+      return;
+    }
+    openRegionalPricingPreviewDialog({ universeId, productType: 'GamePass', price });
+  }, [universeId, price]);
 
   if (!isManagedPricingEnabled && shouldUnmount) {
     return null;
@@ -80,20 +62,13 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
   const isDimmed = !isForSale || !isManagedPricingEnabled;
 
   return (
-    <>
-      <TopCountriesTable
-        onViewAllCountries={openAllCountriesRegionalPricingModal}
-        disableViewAllCountries={!isForSale || !isValidPrice}
-        topCountriesData={topCountriesRegionalPriceDisplayInfo}
-        className={clsx(isDimmed && 'opacity-[0.5]', className)}
-      />
-      <AllCountriesModal
-        isOpen={isAllCountriesRegionalPricingModalOpen}
-        setOpen={setIsAllCountriesRegionalPricingModalOpen}
-        allCountriesData={allCountriesDisplayInfo}
-      />
-    </>
+    <TopCountriesTable
+      onViewAllCountries={handleViewAllCountries}
+      disableViewAllCountries={!isForSale || !isValidPrice}
+      topCountriesData={topCountriesRegionalPriceDisplayInfo}
+      className={clsx(isDimmed && 'opacity-[0.5]', className)}
+    />
   );
 }
 
-export default withTranslation(memo(RegionalPricesDisplay), [TranslationNamespace.RegionalPricing]);
+export default memo(RegionalPricesDisplay);

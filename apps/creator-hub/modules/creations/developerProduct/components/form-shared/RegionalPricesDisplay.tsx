@@ -1,16 +1,11 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useWatch, type Control } from 'react-hook-form';
 import { clsx } from '@rbx/foundation-ui';
-import { useTranslation, withTranslation } from '@rbx/intl';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import AllCountriesModal from '@modules/regional-pricing/components/AllCountriesModal/AllCountriesModal';
 import TopCountriesTable from '@modules/regional-pricing/components/TopCountriesTable/TopCountriesTable';
+import { openRegionalPricingPreviewDialog } from '@modules/regional-pricing/dialogs/RegionalPricingPreviewDialog';
 import { useGetExperienceTopCountries } from '@modules/regional-pricing/queries/useGetExperienceTopCountries';
 import { useGetRegionalPricingPreview } from '@modules/regional-pricing/queries/useGetRegionalPricingPreview';
-import type {
-  RegionalPriceDisplayInfo,
-  AllCountriesDisplayInfo,
-} from '@modules/regional-pricing/types';
+import type { RegionalPriceDisplayInfo } from '@modules/regional-pricing/types';
 import type { ConfigureDeveloperProductFormV2Values } from '../../types';
 
 type Props = {
@@ -22,8 +17,6 @@ type Props = {
 };
 
 function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, className }: Props) {
-  const { translate } = useTranslation();
-
   const [isManagedPricingEnabled, price, watchedIsForSale] = useWatch({
     name: ['isManagedPricingEnabled', 'price', 'isForSale'],
     control,
@@ -40,9 +33,6 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
     { universeId, productType: 'DeveloperProduct', price: price! },
     { enabled: price !== null && price > 0 && isManagedPricingEnabled },
   );
-
-  const [isAllCountriesRegionalPricingModalOpen, setIsAllCountriesRegionalPricingModalOpen] =
-    useState(false);
 
   // TODO(jeminpark,VEO-228): fix regional prices table props here
   const topCountriesRegionalPriceDisplayInfo: RegionalPriceDisplayInfo[] = useMemo(() => {
@@ -62,20 +52,12 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
     });
   }, [topCountries, regionalPrices]);
 
-  const allCountriesDisplayInfo: AllCountriesDisplayInfo[] = useMemo(() => {
-    return [
-      {
-        displayHeader: translate('Heading.AllCountriesTableRegionalPrice'),
-        allCountriesDisplayInfo: (regionalPrices ?? []).map(({ country, price: regionalPrice }) => {
-          return { country, displayPrice: regionalPrice.toString() };
-        }),
-      },
-    ];
-  }, [translate, regionalPrices]);
-
-  const openAllCountriesRegionalPricingModal = useCallback(() => {
-    setIsAllCountriesRegionalPricingModalOpen(true);
-  }, []);
+  const handleViewAllCountries = useCallback(() => {
+    if (price === null) {
+      return;
+    }
+    openRegionalPricingPreviewDialog({ universeId, productType: 'DeveloperProduct', price });
+  }, [universeId, price]);
 
   if (!isManagedPricingEnabled && shouldUnmount) {
     return null;
@@ -84,21 +66,14 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
   const isDimmed = !isForSale || !isManagedPricingEnabled;
 
   return (
-    <>
-      <TopCountriesTable
-        onViewAllCountries={openAllCountriesRegionalPricingModal}
-        disableViewAllCountries={!isForSale}
-        topCountriesData={topCountriesRegionalPriceDisplayInfo}
-        isForSale={isForSale}
-        className={clsx(!shouldUnmount && isDimmed && 'opacity-[0.5]', className)}
-      />
-      <AllCountriesModal
-        isOpen={isAllCountriesRegionalPricingModalOpen}
-        setOpen={setIsAllCountriesRegionalPricingModalOpen}
-        allCountriesData={allCountriesDisplayInfo}
-      />
-    </>
+    <TopCountriesTable
+      onViewAllCountries={handleViewAllCountries}
+      disableViewAllCountries={!isForSale}
+      topCountriesData={topCountriesRegionalPriceDisplayInfo}
+      isForSale={isForSale}
+      className={clsx(!shouldUnmount && isDimmed && 'opacity-[0.5]', className)}
+    />
   );
 }
 
-export default withTranslation(memo(RegionalPricesDisplay), [TranslationNamespace.RegionalPricing]);
+export default memo(RegionalPricesDisplay);

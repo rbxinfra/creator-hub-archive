@@ -1,6 +1,6 @@
 // oxlint-disable rbx/no-unwrapped-react-text -- pre-existing bare text in the metric rows; fix separately
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Router from 'next/router';
 import { getPrettifiedNumber } from '@rbx/core';
@@ -34,7 +34,7 @@ import { creatorHub } from '@modules/miscellaneous/urls';
 import { ExperienceWithAnalyticsTileSize } from '../../constants/tileConstants';
 import type { TExperienceInsight } from '../../hooks/useExperienceInsights';
 import { useCreator } from '../../providers/CreatorProvider';
-import { type TExperience, useExperience } from '../../providers/ExperienceProvider';
+import type { TExperience, TExperienceContext } from '../../providers/ExperienceProvider';
 import type {
   TExperienceAnalytics,
   TExperienceMetricAnalytics,
@@ -48,7 +48,15 @@ const ANALYTICS_WINDOW_DAYS = 7;
 
 const EXPERIENCE_TILE_HOVER_Z_INDEX = 1048;
 
-export type TExperienceDataTileV2Props = {
+export type TExperienceDataTileContextProps = Pick<
+  TExperienceContext,
+  'removeExperience' | 'updateExperience'
+> & {
+  analytics?: TExperienceAnalytics | null;
+  concurrentUserCount?: number;
+};
+
+export type TExperienceDataTileV2Props = TExperienceDataTileContextProps & {
   data: TExperience;
   insight?: TExperienceInsight | null;
 };
@@ -69,7 +77,7 @@ const getMetricChange = (metric: TExperienceMetricAnalytics | undefined) => {
 
 const ExperienceDataTileV2: FunctionComponent<
   React.PropsWithChildren<TExperienceDataTileV2Props>
-> = ({ data, insight }) => {
+> = ({ data, insight, analytics, concurrentUserCount, removeExperience, updateExperience }) => {
   const { id, name, isActive, isArchived, rootPlaceId } = data;
   const { translate, translateWithNamespace } = useTranslation();
   const { isMenuOpen: menu, setIsMenuOpen: setMenu, onMenuOpenChange } = useItemCardMenuOpenState();
@@ -77,9 +85,6 @@ const ExperienceDataTileV2: FunctionComponent<
   const [isInsightHovered, setIsInsightHovered] = useState(false);
   const { launch: launchStudio, dialog } = useStudioEditPlaceLauncher();
   const { permissions } = useCreator();
-  const { experiencesDetails, experiencesAnalytics, removeExperience, updateExperience } =
-    useExperience();
-  const concurrentUserCount = experiencesDetails?.[id]?.playing;
   const comparisonTooltip = useMemo(() => {
     const { startDate, endDate, comparisonStartDate, comparisonEndDate } =
       getAnalyticsDateRange(ANALYTICS_WINDOW_DAYS);
@@ -152,8 +157,6 @@ const ExperienceDataTileV2: FunctionComponent<
       </Link>
     </div>
   );
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- indexing into a Record with a dynamic key
-  const analytics = (experiencesAnalytics ?? {})[id] as Partial<TExperienceAnalytics> | undefined;
 
   const renderMetricRow = (
     label: string,
@@ -536,11 +539,13 @@ const ExperienceDataTileV2: FunctionComponent<
   );
 };
 
-export default withTranslation(ExperienceDataTileV2, [
-  TranslationNamespace.Home,
-  TranslationNamespace.Controls,
-  TranslationNamespace.Creations,
-  TranslationNamespace.Error,
-  TranslationNamespace.ServerManagement,
-  TranslationNamespace.ExperienceReleases,
-]);
+export default memo(
+  withTranslation(ExperienceDataTileV2, [
+    TranslationNamespace.Home,
+    TranslationNamespace.Controls,
+    TranslationNamespace.Creations,
+    TranslationNamespace.Error,
+    TranslationNamespace.ServerManagement,
+    TranslationNamespace.ExperienceReleases,
+  ]),
+);

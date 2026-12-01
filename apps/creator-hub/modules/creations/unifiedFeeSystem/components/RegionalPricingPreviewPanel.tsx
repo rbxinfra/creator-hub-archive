@@ -27,7 +27,7 @@ import {
   itemTypeToThumbnailType,
 } from '@modules/miscellaneous/common';
 import { isValidEnumValue } from '@modules/miscellaneous/utils';
-import AllCountriesTable from '@modules/regional-pricing/components/AllCountriesModal/AllCountriesTable';
+import AllCountriesTable from '@modules/regional-pricing/components/AllCountriesTable/AllCountriesTable';
 import TopCountriesTable from '@modules/regional-pricing/components/TopCountriesTable/TopCountriesTable';
 import type {
   AllCountriesDisplayInfo,

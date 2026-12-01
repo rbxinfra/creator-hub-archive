@@ -14,15 +14,24 @@ import { useExperience, maxExperienceTiles } from '../../providers/ExperiencePro
 import { captureHomepageEvent, EHomepageSection } from '../../utils/eventUtils';
 import Section from '../common/Section';
 import SectionHeader from '../common/SectionHeader';
+import type { TExperienceDataTileContextProps } from './ExperienceDataTileV2';
 import ExperienceEmptyState from './ExperienceEmptyState';
 import ExperienceLoadingTile from './ExperienceLoadingTile';
 import ExperienceTile from './ExperienceTile';
 
 const { dashboard } = creatorHub;
+const showMoreTile = getShowMoreTileData();
+
 const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
   const { context } = useCreator();
   const { translate } = useTranslation();
-  const { visibleExperiences, experiencesAnalytics } = useExperience();
+  const {
+    visibleExperiences,
+    experiencesAnalytics,
+    experiencesDetails,
+    removeExperience,
+    updateExperience,
+  } = useExperience();
   const { open, dialog, isCompatible } = useStudio();
   const isSm = useMediaQuery((theme) => theme.breakpoints.down('Large'));
 
@@ -52,14 +61,17 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
       );
     }
 
-    if (visibleExperiences.length <= 1) {
-      return <ExperienceEmptyState data={visibleExperiences[0]} />;
-    }
+    const getTileProps = (id: number | undefined): TExperienceDataTileContextProps => ({
+      analytics: id === undefined ? undefined : experiencesAnalytics?.[id],
+      concurrentUserCount: id === undefined ? undefined : experiencesDetails?.[id]?.playing,
+      removeExperience,
+      updateExperience,
+    });
 
-    const tiles = [
-      ...visibleExperiences.map((experience) => ({ ...experience, type: 'data' as const })),
-      getShowMoreTileData(),
-    ];
+    if (visibleExperiences.length <= 1) {
+      const [experience] = visibleExperiences;
+      return <ExperienceEmptyState data={experience} {...getTileProps(experience?.id)} />;
+    }
 
     return (
       <Carousel
@@ -68,16 +80,24 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
         // paddingBottom reserves space inside the scroll container so buttons aren't clipped;
         // marginBottom collapses that space externally so the section gap stays unchanged.
         contentStyle={{ paddingBottom: 64, marginBottom: -64 }}>
-        {tiles.map((data) => (
+        {[...visibleExperiences, showMoreTile].map((data) => (
           <ExperienceTile
             key={data.id}
             data={data}
             insight={experienceInsights?.[data.id] ?? undefined}
+            {...getTileProps(data.id)}
           />
         ))}
       </Carousel>
     );
-  }, [visibleExperiences, experienceInsights]);
+  }, [
+    visibleExperiences,
+    experienceInsights,
+    experiencesAnalytics,
+    experiencesDetails,
+    removeExperience,
+    updateExperience,
+  ]);
 
   return (
     <Section>
