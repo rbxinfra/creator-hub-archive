@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
+import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { Translate } from '@rbx/intl';
 import CreatorHubLayout from '@modules/creator-hub-layout/CreatorHubLayout';
 import BuildContainer from '@modules/landing/buildLanding/components/BuildContainer';
@@ -11,9 +12,11 @@ const getBuildPageLayout = (page: ReactNode) => (
     {page}
   </CreatorHubLayout>
 );
-const title = 'Build on Roblox and reach millions';
+
+const title = 'Roblox Incubator & Jumpstart Programs | Roblox Creator Hub';
 const description =
-  'We’ve created two new programs to back ambitious creators building the next generation of novel games to invite more 18+ players to Roblox. Join and we’re ready to help you build, launch, and scale.';
+  'Apply to Roblox Incubator or Jumpstart for hands-on Roblox support, early access to new tools, and launch promotion for novel games built for 18+ players.';
+const canonicalUrl = `${getProductionCreatorHubUrl(process.env.buildTarget)}/build`;
 
 const BuildPage: NextLayoutPage = () => <BuildContainer />;
 
@@ -22,6 +25,8 @@ BuildPage.loggerConfig = { rosId: RosTeams.CreatorHubPlatform };
 BuildPage.pageMetadata = {
   title,
   description,
+  canonical: canonicalUrl,
+  ogUrl: canonicalUrl,
 };
 
 export default BuildPage;

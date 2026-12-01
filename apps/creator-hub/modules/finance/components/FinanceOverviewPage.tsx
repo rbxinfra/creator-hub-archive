@@ -87,7 +87,8 @@ type PayoutPausedInputs = {
  * Why the self wallet's payout is paused, if it is.
  *
  * Tax-service's restriction case decides whether payouts are paused; the tax onboarding status only
- * picks the copy. Without a restriction state, the page falls back to the tax onboarding status.
+ * picks the copy. If the restriction state can't be read, the page falls back to the tax onboarding
+ * status.
  */
 export function getPayoutPausedReason({
   restrictionState,
@@ -215,6 +216,11 @@ const FinanceOverviewPage: FunctionComponent = () => {
         isTaxUnderReview: setupStatus.isTaxSubmitted && !setupStatus.isTaxComplete,
       })
     : undefined;
+  // Only until this page's first read settles. A failed read is retried when the paused dialog
+  // mounts, and treating that retry as loading would swap the card for the skeleton and unmount the
+  // dialog in a loop. A failure cached from an earlier visit has no data, so it waits for a new read.
+  const isPayoutStatusLoading =
+    isSelfOpenWallet && taxRestriction.data === undefined && !taxRestriction.isFetchedAfterMount;
 
   const isSecurityOff =
     isSelfOpenWallet && setupStatus.hasSecurityStatus && !setupStatus.isSecurityOn;
@@ -225,6 +231,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
       <MaturedOverviewView
         {...viewProps}
         payoutPausedReason={payoutPausedReason}
+        isPayoutStatusLoading={isPayoutStatusLoading}
         onTurnOnAccountSecurity={isSecurityOff ? setupFlow.openUnlock : undefined}
         isBuyRobuxLocked={buyRobuxLocked}
       />
@@ -234,6 +241,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
       <MaturedOverviewView
         {...viewProps}
         payoutPausedReason={payoutPausedReason}
+        isPayoutStatusLoading={isPayoutStatusLoading}
         isWithdrawalLocked
         isBuyRobuxLocked={buyRobuxLocked}
       />

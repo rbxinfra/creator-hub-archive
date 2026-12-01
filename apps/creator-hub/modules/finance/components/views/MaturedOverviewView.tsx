@@ -61,6 +61,8 @@ type MaturedOverviewViewProps = {
   walletTarget?: WalletTarget;
   /** Shows the upcoming payout as paused for this reason instead of the estimate. */
   payoutPausedReason?: PayoutPausedReason;
+  /** Set while it is not yet known whether the payout is paused; the payout card shows its skeleton. */
+  isPayoutStatusLoading?: boolean;
   /** Recipients can be managed, but withdrawals stay locked until the wallet is verified. */
   isWithdrawalLocked?: boolean;
   /** Set when account security is off; Transfer stays locked until it is back on. */
@@ -75,6 +77,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   showNewTransactionLinks,
   walletTarget,
   payoutPausedReason,
+  isPayoutStatusLoading = false,
   isWithdrawalLocked = false,
   onTurnOnAccountSecurity,
   isBuyRobuxLocked = false,
@@ -360,7 +363,9 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
             variant='Standard'
             className='!bg-surface-0 !stroke-thin !stroke-emphasis'
             contentClassName='gap-medium'>
-            {payoutPausedReason ? (
+            {isPayoutStatusLoading ? (
+              <Skeleton variant='Text' isAnimated className='width-full height-full' />
+            ) : payoutPausedReason ? (
               // Separate keys so the paused card's dialog state doesn't carry over to the active card.
               <UpcomingWalletPayoutCard
                 key='paused'
