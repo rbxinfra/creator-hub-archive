@@ -18,6 +18,6 @@ Overview.getPageLayout = (page) =>
     navigationItem: analyticsCreationOverviewNavigationItem,
     omitPageTitle: true,
   });
-Overview.loggerConfig = { rosId: RosTeams.Analytics };
+Overview.loggerConfig = { rosId: RosTeams.Analytics, priority: 'P0' };
 
 export default Overview;

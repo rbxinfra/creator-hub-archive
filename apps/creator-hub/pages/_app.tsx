@@ -255,7 +255,7 @@ not change */
           <CreatorTransparencyAcknowledgmentsOverlay isSuppressed={!userAgreementDialogFinished} />
           <UserAgreementCheck onDialogCompletion={onUserAgreementDialogCompletion} />
           <FeatureFlagLocalOverrideWidget />
-          <DevToolbarBootstrap />
+          <DevToolbarBootstrap priority={Component.loggerConfig?.priority} />
           <PageHead openGraphMetadata={openGraphMetadata} />
           {getPageLayout(<Component {...pageProps} />, { query })}
         </MultiProvider>

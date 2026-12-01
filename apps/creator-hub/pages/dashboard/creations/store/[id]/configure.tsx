@@ -17,5 +17,5 @@ Configure.getPageLayout = (page) =>
   getDeveloperItemPageLayout(page, {
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Configure' />,
   });
-Configure.loggerConfig = { rosId: RosTeams.CreatorMarketplace };
+Configure.loggerConfig = { rosId: RosTeams.CreatorMarketplace, priority: 'P1' };
 export default Configure;

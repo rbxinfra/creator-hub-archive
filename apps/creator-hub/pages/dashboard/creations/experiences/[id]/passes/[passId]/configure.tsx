@@ -28,6 +28,6 @@ ConfigurePassPage.getPageLayout = (page) =>
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Settings' />,
   });
 
-ConfigurePassPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+ConfigurePassPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P0' };
 
 export default ConfigurePassPage;

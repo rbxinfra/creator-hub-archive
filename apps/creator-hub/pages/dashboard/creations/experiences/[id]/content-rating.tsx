@@ -13,6 +13,6 @@ const ContentRating: NextLayoutPage = () => {
 };
 
 ContentRating.getPageLayout = (page: ReactNode) => getCreationsPageLayout(page);
-ContentRating.loggerConfig = { rosId: RosTeams.ContentSuitability };
+ContentRating.loggerConfig = { rosId: RosTeams.ContentSuitability, priority: 'P0' };
 
 export default ContentRating;

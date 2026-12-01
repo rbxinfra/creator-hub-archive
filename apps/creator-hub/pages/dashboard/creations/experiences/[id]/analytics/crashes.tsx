@@ -9,6 +9,6 @@ const CrashesAnalyticsPage: NextLayoutPage = () => {
 
 CrashesAnalyticsPage.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { navigationItem: analyticsCrashesNavigationItem });
-CrashesAnalyticsPage.loggerConfig = { rosId: RosTeams.Analytics };
+CrashesAnalyticsPage.loggerConfig = { rosId: RosTeams.Analytics, priority: 'P1' };
 
 export default CrashesAnalyticsPage;

@@ -24,6 +24,6 @@ ServerManagementRoute.getPageLayout = (page) =>
       />
     ),
   });
-ServerManagementRoute.loggerConfig = { rosId: RosTeams.ServerManagement };
+ServerManagementRoute.loggerConfig = { rosId: RosTeams.ServerManagement, priority: 'P0' };
 
 export default ServerManagementRoute;

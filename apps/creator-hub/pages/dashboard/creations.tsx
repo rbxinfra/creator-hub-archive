@@ -52,6 +52,6 @@ const Creations: NextLayoutPage = () => {
 };
 
 Creations.getPageLayout = getCreationsPageLayout;
-Creations.loggerConfig = { rosId: RosTeams.CollaborativeTools };
+Creations.loggerConfig = { rosId: RosTeams.CollaborativeTools, priority: 'P0' };
 
 export default Creations;

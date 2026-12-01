@@ -41,6 +41,6 @@ Billing.getPageLayout = getServiceEfficiencyPageLayoutGenerator({
   title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Billing' />,
   secondaryRail: <FinanceRail />,
 });
-Billing.loggerConfig = { rosId: RosTeams.CreatorEconomy };
+Billing.loggerConfig = { rosId: RosTeams.CreatorEconomy, priority: 'P1' };
 
 export default Billing;

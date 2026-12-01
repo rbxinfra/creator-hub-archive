@@ -37,6 +37,6 @@ Configure.getPageLayout = (page) =>
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.ContentSettings' />
     ),
   });
-Configure.loggerConfig = { rosId: RosTeams.CollaborativeTools };
+Configure.loggerConfig = { rosId: RosTeams.CollaborativeTools, priority: 'P0' };
 
 export default Configure;

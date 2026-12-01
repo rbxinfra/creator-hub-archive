@@ -28,6 +28,6 @@ const Create: NextLayoutPage = () => (
 );
 
 Create.getPageLayout = getCreationsPageLayout;
-Create.loggerConfig = { rosId: RosTeams.Publishing };
+Create.loggerConfig = { rosId: RosTeams.Publishing, priority: 'P1' };
 
 export default Create;

@@ -1,3 +1,5 @@
+import type { PagePriority } from './types';
+
 // Neutral ranks below every band: it lights no bar segment and loses the dock to any measured metric.
 export const statusRank = { neutral: -1, success: 0, warning: 1, alert: 2 } as const;
 
@@ -15,9 +17,12 @@ export const statusContentClasses = {
   alert: 'content-system-alert',
 } as const;
 
-export const priorityBadgeVariants: Readonly<Record<string, 'Alert' | 'Warning' | undefined>> = {
+export const priorityBadgeVariants: Readonly<
+  Record<PagePriority, 'Alert' | 'Warning' | 'Neutral'>
+> = {
   P0: 'Alert',
   P1: 'Warning',
+  P2: 'Neutral',
 };
 
 // Host catalogs use `{name}` placeholders so counts are never baked into translated strings.

@@ -24,6 +24,6 @@ ServerListRoute.getPageLayout = (page) =>
       </UniversePlacesProvider>
     ),
   });
-ServerListRoute.loggerConfig = { rosId: RosTeams.ServerManagement };
+ServerListRoute.loggerConfig = { rosId: RosTeams.ServerManagement, priority: 'P0' };
 
 export default ServerListRoute;

@@ -20,6 +20,6 @@ GameDetails.getPageLayout = (page: ReactNode) =>
       <Translate namespace='CreatorDashboard.Publishing' translationKey='Heading.GameDetails' />
     ),
   });
-GameDetails.loggerConfig = { rosId: RosTeams.Publishing };
+GameDetails.loggerConfig = { rosId: RosTeams.Publishing, priority: 'P0' };
 
 export default GameDetails;

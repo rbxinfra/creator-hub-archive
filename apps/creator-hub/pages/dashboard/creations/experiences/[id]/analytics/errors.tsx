@@ -22,6 +22,6 @@ const ErrorReportPage: NextLayoutPage = () => {
 
 ErrorReportPage.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { navigationItem: analyticsErrorReportNavigationItem });
-ErrorReportPage.loggerConfig = { rosId: RosTeams.Analytics };
+ErrorReportPage.loggerConfig = { rosId: RosTeams.Analytics, priority: 'P1' };
 
 export default ErrorReportPage;

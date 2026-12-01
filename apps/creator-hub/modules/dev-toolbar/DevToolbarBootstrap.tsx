@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useState, type FC } from 'react';
 import { ErrorBoundary } from '@sentry/nextjs';
+import type { PagePriority } from '@rbx/unified-logger/react';
 import { initFlagOverrides } from '@modules/feature-flag-local-overrides/initFlagOverrides';
 
 const CreatorHubDevToolbar = lazy(() => import('./CreatorHubDevToolbar'));
 
-const DevToolbarBootstrap: FC = () => {
+const DevToolbarBootstrap: FC<{ priority?: PagePriority }> = ({ priority }) => {
   const [eligible, setEligible] = useState(false);
 
   useEffect(() => {
@@ -14,7 +15,7 @@ const DevToolbarBootstrap: FC = () => {
   return eligible ? (
     <ErrorBoundary>
       <Suspense fallback={null}>
-        <CreatorHubDevToolbar />
+        <CreatorHubDevToolbar priority={priority} />
       </Suspense>
     </ErrorBoundary>
   ) : null;

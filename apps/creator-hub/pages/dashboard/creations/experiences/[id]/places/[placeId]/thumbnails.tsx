@@ -23,6 +23,6 @@ Thumbnails.getPageLayout = (page) =>
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.PlaceThumbnails' />
     ),
   });
-Thumbnails.loggerConfig = { rosId: RosTeams.DiscoveryUX };
+Thumbnails.loggerConfig = { rosId: RosTeams.DiscoveryUX, priority: 'P1' };
 
 export default Thumbnails;

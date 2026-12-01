@@ -9,6 +9,6 @@ const PerformanceAnalyticsPage: NextLayoutPage = () => {
 
 PerformanceAnalyticsPage.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { navigationItem: analyticsPerformanceNavigationItem });
-PerformanceAnalyticsPage.loggerConfig = { rosId: RosTeams.Analytics };
+PerformanceAnalyticsPage.loggerConfig = { rosId: RosTeams.Analytics, priority: 'P1' };
 
 export default PerformanceAnalyticsPage;

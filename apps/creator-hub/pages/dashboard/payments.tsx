@@ -37,6 +37,6 @@ Payments.getPageLayout = getServiceEfficiencyPageLayoutGenerator({
   secondaryRail: <FinanceRail />,
   title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Payments' />,
 });
-Payments.loggerConfig = { rosId: RosTeams.CreatorEconomy };
+Payments.loggerConfig = { rosId: RosTeams.CreatorEconomy, priority: 'P1' };
 
 export default Payments;

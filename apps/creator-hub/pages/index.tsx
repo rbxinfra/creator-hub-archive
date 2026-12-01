@@ -20,5 +20,5 @@ const Home: NextLayoutPage = () => {
 };
 
 Home.getPageLayout = getHomePageLayout;
-Home.loggerConfig = { rosId: RosTeams.CreatorHubPlatform };
+Home.loggerConfig = { rosId: RosTeams.CreatorHubPlatform, priority: 'P0' };
 export default Home;

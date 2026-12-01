@@ -14,6 +14,6 @@ const MonetizationAnalyticsPage: NextLayoutPage = () => {
 
 MonetizationAnalyticsPage.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { navigationItem: analyticsMonetizationNavigationItem });
-MonetizationAnalyticsPage.loggerConfig = { rosId: RosTeams.Analytics };
+MonetizationAnalyticsPage.loggerConfig = { rosId: RosTeams.Analytics, priority: 'P1' };
 
 export default MonetizationAnalyticsPage;

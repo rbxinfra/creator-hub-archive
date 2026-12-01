@@ -37,6 +37,6 @@ ExperienceQuestionnaire.getPageLayout = (page) =>
       />
     ),
   });
-ExperienceQuestionnaire.loggerConfig = { rosId: RosTeams.ContentSuitability };
+ExperienceQuestionnaire.loggerConfig = { rosId: RosTeams.ContentSuitability, priority: 'P0' };
 
 export default ExperienceQuestionnaire;

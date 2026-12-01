@@ -13,6 +13,6 @@ const CreateDeveloperProductPage: NextLayoutPage = () => {
 };
 
 CreateDeveloperProductPage.getPageLayout = getDeveloperProductCreationLayout;
-CreateDeveloperProductPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+CreateDeveloperProductPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P0' };
 
 export default CreateDeveloperProductPage;

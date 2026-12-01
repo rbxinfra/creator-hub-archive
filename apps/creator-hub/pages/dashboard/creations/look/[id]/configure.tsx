@@ -17,6 +17,6 @@ const Configure: NextLayoutPage = () => {
 };
 
 Configure.getPageLayout = getLookPageLayout;
-Configure.loggerConfig = { rosId: RosTeams.AvatarMarketplace };
+Configure.loggerConfig = { rosId: RosTeams.AvatarMarketplace, priority: 'P1' };
 
 export default Configure;

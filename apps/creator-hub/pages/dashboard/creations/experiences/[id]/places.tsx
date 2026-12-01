@@ -16,6 +16,6 @@ Places.getPageLayout = (page) =>
   getCreationsPageLayout(page, {
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Places' />,
   });
-Places.loggerConfig = { rosId: RosTeams.CollaborativeTools };
+Places.loggerConfig = { rosId: RosTeams.CollaborativeTools, priority: 'P0' };
 
 export default Places;

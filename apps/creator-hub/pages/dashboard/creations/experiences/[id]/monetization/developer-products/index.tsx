@@ -18,6 +18,6 @@ DeveloperProductsPage.getPageLayout = (page) =>
     noNavigationItem: true,
     context: { title: <DeveloperProductsPageTitle /> },
   });
-DeveloperProductsPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+DeveloperProductsPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P0' };
 
 export default DeveloperProductsPage;

@@ -96,6 +96,6 @@ Transactions.getPageLayout = (page) =>
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Transactions' />
     ),
   });
-Transactions.loggerConfig = { rosId: RosTeams.CreatorMarketplace };
+Transactions.loggerConfig = { rosId: RosTeams.CreatorMarketplace, priority: 'P0' };
 
 export default Transactions;

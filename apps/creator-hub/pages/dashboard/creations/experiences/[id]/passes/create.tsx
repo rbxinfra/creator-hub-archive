@@ -13,6 +13,6 @@ const CreatePassPage: NextLayoutPage = () => {
 };
 
 CreatePassPage.getPageLayout = getPassCreationLayout;
-CreatePassPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+CreatePassPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P0' };
 
 export default CreatePassPage;

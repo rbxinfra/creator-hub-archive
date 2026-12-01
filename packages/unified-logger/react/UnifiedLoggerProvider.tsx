@@ -5,10 +5,15 @@ import type UnifiedLogger from '../core/UnifiedLogger';
 import type TaggableEvent from '../event/TaggableEvent';
 import WebVitalsEvent from '../event/WebVitalsEvent';
 
+/** A page's performance and reliability tier, P0 the highest. */
+export type PagePriority = 'P0' | 'P1' | 'P2';
+
 // PageLoggerConfig is exposed to the client. Do not add sensitive internal business info.
 export type PageLoggerConfig = {
   tags?: TTag[];
   rosId?: number;
+  /** The page's tier; unset is P2. The provider doesn't send it with events. */
+  priority?: PagePriority;
 };
 
 export type PageContext = {

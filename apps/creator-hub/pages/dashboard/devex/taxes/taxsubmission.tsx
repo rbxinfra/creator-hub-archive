@@ -18,6 +18,6 @@ const getPageLayout: NextGetPageLayout = (page) =>
   getFinanceLayout(page, { title: <TaxbitTaxSubmissionPageTitle /> });
 
 TaxSubmission.getPageLayout = getPageLayout;
-TaxSubmission.loggerConfig = { rosId: RosTeams.CreatorBusiness, tags: ['tax-hub'] };
+TaxSubmission.loggerConfig = { rosId: RosTeams.CreatorBusiness, tags: ['tax-hub'], priority: 'P1' };
 
 export default TaxSubmission;

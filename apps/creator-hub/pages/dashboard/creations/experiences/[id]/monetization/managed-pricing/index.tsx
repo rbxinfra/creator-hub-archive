@@ -15,6 +15,6 @@ const ManagedPricingPage: NextLayoutPage = () => {
 
 ManagedPricingPage.getPageLayout = (page) =>
   getCreationsPageLayout(page, { title: <ManagedPricingPageTitle /> });
-ManagedPricingPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+ManagedPricingPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P0' };
 
 export default ManagedPricingPage;

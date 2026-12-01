@@ -22,6 +22,6 @@ PriceValidationPage.getPageLayout = (page) =>
       />
     ),
   });
-PriceValidationPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+PriceValidationPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P1' };
 
 export default PriceValidationPage;

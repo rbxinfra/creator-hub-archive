@@ -11,6 +11,6 @@ const AnalyticsExploreMode: NextLayoutPage = () => {
 
 AnalyticsExploreMode.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { navigationItem: analyticsExploreNavigationItem });
-AnalyticsExploreMode.loggerConfig = { rosId: RosTeams.Analytics };
+AnalyticsExploreMode.loggerConfig = { rosId: RosTeams.Analytics, priority: 'P1' };
 
 export default AnalyticsExploreMode;

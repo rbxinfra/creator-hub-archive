@@ -85,7 +85,8 @@ const typeToThumbnailInfo: { [key in ContentType]: ThumbnailInfo } = {
 
 interface ContentTileProps {
   header: string;
-  subheader: string;
+  /** Accepts a React node so callers can pass a component, not only a string. */
+  subheader: ReactNode;
   thumbnailTargetId: number;
   type: ContentType;
   link?: string;
@@ -100,23 +101,24 @@ interface ContentTileProps {
  *
  * This component is designed for displaying content items in a grid layout with:
  * - A thumbnail image
- * - Title text above the thumbnail
- * - Header and subheader text below the thumbnail
+ * - Header text below the thumbnail
+ * - A subheader below the header, which can be a string or any React node
  * - Optional clickable link functionality
+ * - Optional content laid over the thumbnail
  *
  * The component automatically handles:
  * - Different thumbnail types and sizes based on content type
- * - Responsive layout (25% width on standard screens, 15% on XLarge screens)
- * - Text truncation for long content
+ * - Text truncation for the header and for string subheaders
  * - Hover effects when a link is provided
  * - Proper aspect ratio (16:9) for thumbnails
  *
- * @param props.title - The title text displayed above the thumbnail
  * @param props.header - The main header text displayed below the thumbnail
- * @param props.subheader - The subheader text displayed below the header
+ * @param props.subheader - The subheader displayed below the header. Accepts a React node so callers can pass a component; strings are truncated to one line.
  * @param props.thumbnailTargetId - The ID used to fetch the thumbnail image
  * @param props.type - The type of content (Universe or License)
  * @param props.link - Optional URL to make the tile clickable and display a hover state
+ * @param props.onLinkClick - Optional click handler for the link
+ * @param props.thumbnailOverlay - Optional content laid over the thumbnail
  */
 export const ContentTile: FunctionComponent<ContentTileProps> = ({
   thumbnailTargetId,
@@ -167,8 +169,12 @@ export const ContentTile: FunctionComponent<ContentTileProps> = ({
         </div>
       )}
 
-      {subheader !== '' && (
-        <Typography variant='captionBody' color='primary' className={truncateText}>
+      {subheader != null && subheader !== '' && (
+        <Typography
+          variant='captionBody'
+          color='primary'
+          component='div'
+          className={typeof subheader === 'string' ? truncateText : undefined}>
           {subheader}
         </Typography>
       )}

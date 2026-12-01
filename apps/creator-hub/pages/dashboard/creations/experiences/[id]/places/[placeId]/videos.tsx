@@ -18,6 +18,6 @@ Videos.getPageLayout = (page) =>
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.PlaceVideos' />
     ),
   });
-Videos.loggerConfig = { rosId: RosTeams.CollaborativeTools };
+Videos.loggerConfig = { rosId: RosTeams.CollaborativeTools, priority: 'P1' };
 
 export default Videos;

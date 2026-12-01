@@ -7,6 +7,6 @@ const UserBans: NextLayoutPage = () => {
 };
 
 UserBans.getPageLayout = getUserBansPageLayout;
-UserBans.loggerConfig = { rosId: RosTeams.Safety };
+UserBans.loggerConfig = { rosId: RosTeams.Safety, priority: 'P0' };
 
 export default UserBans;

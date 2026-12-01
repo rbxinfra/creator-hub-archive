@@ -27,5 +27,5 @@ ConfigurePassSalesPage.getPageLayout = (page) =>
   getPassConfigurationLayout(page, {
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Sales' />,
   });
-ConfigurePassSalesPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+ConfigurePassSalesPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P0' };
 export default ConfigurePassSalesPage;

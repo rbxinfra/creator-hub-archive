@@ -37,6 +37,6 @@ Devex.getPageLayout = (page) =>
   getFinanceLayout(page, {
     title: <Translate namespace='CreatorDashboard.Features' translationKey='Label.DevEx' />,
   });
-Devex.loggerConfig = { rosId: RosTeams.PaymentsAndFraud };
+Devex.loggerConfig = { rosId: RosTeams.PaymentsAndFraud, priority: 'P0' };
 
 export default Devex;

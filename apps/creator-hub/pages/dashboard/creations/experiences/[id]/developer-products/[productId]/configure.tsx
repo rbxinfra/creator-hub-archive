@@ -19,5 +19,8 @@ ConfigureDeveloperProductPage.getPageLayout = (page) =>
   getDeveloperProductLayout(page, {
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Settings' />,
   });
-ConfigureDeveloperProductPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+ConfigureDeveloperProductPage.loggerConfig = {
+  rosId: RosTeams.MonetizationProducts,
+  priority: 'P0',
+};
 export default ConfigureDeveloperProductPage;

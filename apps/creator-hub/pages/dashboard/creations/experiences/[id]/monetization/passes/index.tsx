@@ -18,6 +18,6 @@ GamePassesPage.getPageLayout = (page) =>
     noNavigationItem: true,
     context: { title: <GamePassesPageTitle /> },
   });
-GamePassesPage.loggerConfig = { rosId: RosTeams.MonetizationProducts };
+GamePassesPage.loggerConfig = { rosId: RosTeams.MonetizationProducts, priority: 'P0' };
 
 export default GamePassesPage;

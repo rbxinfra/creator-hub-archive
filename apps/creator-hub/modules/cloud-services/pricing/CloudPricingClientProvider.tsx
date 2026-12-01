@@ -148,7 +148,7 @@ const isValidServiceConfigurationsResponse = (
   );
 };
 
-export type CloudPricingClientProvider = {
+export type TCloudPricingClient = {
   getAccountActivity: (
     creatorType: CreatorType,
     id: number,
@@ -223,7 +223,7 @@ export type CloudPricingClientProvider = {
   getConsumerFreeTierUsage: (universeId: number) => Promise<FreeTierUsagesResponse>;
 };
 
-const CloudPricingClientContext = React.createContext<CloudPricingClientProvider>({
+const CloudPricingClientContext = React.createContext<TCloudPricingClient>({
   getAccountActivity(): Promise<{ balanceInfo: BalanceInfo; activityInfo: ActivityRowInfo[] }> {
     return Promise.reject(new Error('not implemented'));
   },
@@ -274,7 +274,7 @@ const CloudPricingClientContext = React.createContext<CloudPricingClientProvider
   },
 });
 
-export const useCloudPricingClient = (): CloudPricingClientProvider => {
+export const useCloudPricingClient = (): TCloudPricingClient => {
   const client = useContext(CloudPricingClientContext);
   if (client === null) {
     throw new Error('useCloudPricingClient must be used within a CloudPricingClientContext');

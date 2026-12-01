@@ -1,4 +1,5 @@
 import type { AccountOwnerTypeEnum } from '@rbx/client-rights/v1';
+import type CreatorType from '@modules/miscellaneous/common/enums/Creator';
 
 const rootIpListingsKey = 'am_ipListings';
 export const IP_LISTINGS_QUERY_KEY = [rootIpListingsKey];
@@ -130,6 +131,12 @@ export const GET_ACCOUNT_OWNER_CREATOR_QUERY_KEY = (
   ownerId?: string,
   ownerType?: AccountOwnerTypeEnum,
 ) => [rootAccountOwnerCreatorKey, ownerId, ownerType] as const;
+
+const rootCreatorVerifiedBadgeKey = 'am_creatorVerifiedBadge';
+export const GET_CREATOR_VERIFIED_BADGE_QUERY_KEY = (
+  creatorType?: CreatorType,
+  creatorId?: number,
+) => [rootCreatorVerifiedBadgeKey, creatorType, creatorId] as const;
 
 const rootExperienceGuidelinesKey = 'am_experienceGuidelines';
 export const GET_EXPERIENCE_GUIDELINES_QUERY_KEY = (universeId: number) => [

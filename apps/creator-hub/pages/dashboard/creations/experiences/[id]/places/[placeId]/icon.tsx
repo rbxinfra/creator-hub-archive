@@ -14,5 +14,5 @@ Icon.getPageLayout = (page) =>
   getPlacePageLayout(page, {
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Icon' />,
   });
-Icon.loggerConfig = { rosId: RosTeams.CollaborativeTools };
+Icon.loggerConfig = { rosId: RosTeams.CollaborativeTools, priority: 'P1' };
 export default Icon;

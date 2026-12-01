@@ -17,6 +17,6 @@ const getPageLayout: NextGetPageLayout = (page) =>
   getFinanceLayout(page, { title: <TaxesPageTitle /> });
 
 Taxes.getPageLayout = getPageLayout;
-Taxes.loggerConfig = { rosId: RosTeams.CreatorBusiness, tags: ['tax-hub'] };
+Taxes.loggerConfig = { rosId: RosTeams.CreatorBusiness, tags: ['tax-hub'], priority: 'P1' };
 
 export default Taxes;

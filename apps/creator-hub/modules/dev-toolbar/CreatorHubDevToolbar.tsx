@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { useRouter } from 'next/router';
 import { DevToolbar } from '@rbx/dev-toolbar';
+import type { PagePriority } from '@rbx/unified-logger/react';
 import codeowners from '@generated/dev-toolbar/codeowners.json';
 
 const version = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content;
@@ -19,11 +20,13 @@ const environment = isGlobalBuild
   ? process.env.targetEnvironment
   : `Luobu ${process.env.targetEnvironment}`;
 
-const CreatorHubDevToolbar: FC = () => {
+// `priority` is the page's `loggerConfig.priority`; the toolbar shows P2 without one.
+const CreatorHubDevToolbar: FC<{ priority?: PagePriority }> = ({ priority }) => {
   const { pathname } = useRouter();
   return (
     <DevToolbar
       route={pathname}
+      priority={priority}
       version={version}
       codeowners={{ ownership: codeowners, pagesDir: 'apps/creator-hub/pages' }}
       vitals={{ baseUrl: telemetryApi, environment }}

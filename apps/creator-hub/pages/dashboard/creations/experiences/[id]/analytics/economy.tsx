@@ -9,6 +9,6 @@ const AnalyticsEconomyPage: NextLayoutPage = () => {
 
 AnalyticsEconomyPage.getPageLayout = (page) =>
   getAnalyticsPageLayout(page, { navigationItem: analyticsRecommendedEventsEconomyNavigationItem });
-AnalyticsEconomyPage.loggerConfig = { rosId: RosTeams.Analytics };
+AnalyticsEconomyPage.loggerConfig = { rosId: RosTeams.Analytics, priority: 'P1' };
 
 export default AnalyticsEconomyPage;

@@ -23,6 +23,6 @@ ServerDetailsRoute.getPageLayout = (page) => (
     })}
   </ServerTypeProvider>
 );
-ServerDetailsRoute.loggerConfig = { rosId: RosTeams.ServerManagement };
+ServerDetailsRoute.loggerConfig = { rosId: RosTeams.ServerManagement, priority: 'P0' };
 
 export default ServerDetailsRoute;

@@ -21,8 +21,6 @@ import {
   StatusIndicator,
 } from '@rbx/foundation-ui';
 import { useLocalStorage } from '@rbx/react-utilities';
-import { DemoBadge } from './DemoBadge';
-import { demoData } from './demoData';
 import FlagsPanel from './FlagsPanel';
 import {
   dockPosition,
@@ -119,6 +117,7 @@ function trackPointer(
 
 const DevToolbar: FC<DevToolbarProps> = ({
   route,
+  priority = 'P2',
   version,
   codeowners,
   vitals,
@@ -164,7 +163,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
       !worst || statusRank[metric.status] > statusRank[worst.status] ? metric : worst,
     undefined,
   );
-  const priorityVariant = priorityBadgeVariants[demoData.priority] ?? 'Neutral';
+  const priorityVariant = priorityBadgeVariants[priority];
 
   // Switching panels unmounts the control that had focus; land on the new heading instead.
   useEffect(() => {
@@ -237,7 +236,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
                         }}>
                         <ButtonContent>
                           <Badge
-                            label={demoData.priority}
+                            label={priority}
                             variant={priorityVariant}
                             size='XSmall'
                             shape='Box'
@@ -285,10 +284,6 @@ const DevToolbar: FC<DevToolbarProps> = ({
                     )}
                     <DockDivider />
                     <span className='flex items-center gap-xsmall padding-left-xsmall'>
-                      {/* The dock's priority has no source yet. */}
-                      <span className='flex max-medium:hidden'>
-                        <DemoBadge />
-                      </span>
                       {drag.position && (
                         <IconButton
                           size='XSmall'
@@ -326,10 +321,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
                       onClick={openSummary}
                     />
                   ) : (
-                    <>
-                      <Badge label={demoData.priority} variant={priorityVariant} shape='Box' />
-                      <DemoBadge />
-                    </>
+                    <Badge label={priority} variant={priorityVariant} shape='Box' />
                   )}
                   <h2 ref={headingRef} tabIndex={-1} className='text-title-large'>
                     {panel === 'flags' ? labels.flags : name}

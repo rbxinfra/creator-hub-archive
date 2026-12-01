@@ -14,6 +14,6 @@ Configure.getPageLayout = (page) =>
   getBadgeLayout(page, {
     title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Settings' />,
   });
-Configure.loggerConfig = { rosId: RosTeams.CreatorEconomy };
+Configure.loggerConfig = { rosId: RosTeams.CreatorEconomy, priority: 'P0' };
 
 export default Configure;
