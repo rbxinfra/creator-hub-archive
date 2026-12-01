@@ -4,8 +4,6 @@ import { ThemeOption, type ThemeMode } from '@rbx/settings';
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import type { LandingAction } from './onboardingLanding';
 import { OnboardingStepOrder, type OnboardingStep } from './onboardingSteps';
-import type { RobloxAppPlatform, SystemBrowserCandidateId } from './openInSystemBrowser';
-
 export const WALLET_TELEMETRY_TAG = 'roblox-wallet';
 
 const WALLET_LANDING_VIEWED_EVENT = 'roblox_wallet_landing_viewed';
@@ -43,7 +41,6 @@ export type WalletTelemetryContext = {
 
 export type WalletEligibility = 'eligible' | 'ineligible' | 'unknown';
 export type WalletNavEntryPoint = 'finance_rail' | 'overview_get_started' | 'overview_learn_more';
-export type WalletOpenInBrowserEntryPoint = 'finance_rail' | 'all_tools' | 'notice';
 export type WalletOnboardingStartReason = 'new' | 'resume';
 export type WalletStepDirection = 'initial' | 'next' | 'previous' | 'redirect';
 export type WalletOnboardingSegmentOutcome = 'completed' | 'exited' | 'blocked';
@@ -727,29 +724,5 @@ export const logWalletPersonaScreeningStatus = defineWalletEvent(
     ...toPersonaParameters(parameters),
     outcome,
     action,
-  }),
-);
-
-export const logWalletOpenInBrowserAttempt = defineWalletEvent(
-  'click',
-  'open_in_browser_attempt',
-  ({
-    entryPoint,
-    platform,
-    appMinorVersion,
-    candidate,
-    opened,
-  }: {
-    entryPoint: WalletOpenInBrowserEntryPoint;
-    platform: RobloxAppPlatform | 'unknown';
-    appMinorVersion: number | null;
-    candidate: SystemBrowserCandidateId | 'none';
-    opened: boolean;
-  }) => ({
-    entry_point: entryPoint,
-    platform,
-    app_minor_version: appMinorVersion === null ? 'unknown' : String(appMinorVersion),
-    candidate,
-    opened: String(opened),
   }),
 );

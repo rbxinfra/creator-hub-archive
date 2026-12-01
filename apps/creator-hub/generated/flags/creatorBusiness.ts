@@ -17,16 +17,6 @@ export const newCreatorWallets = defineFlag({
     name: 'newCreatorWallets',
     defaultValue: false,
   });
-export const walletOpenInBrowserAndroid = defineFlag({
-    namespace: 'creator-business',
-    name: 'walletOpenInBrowserAndroid',
-    defaultValue: false,
-  });
-export const walletOpenInBrowserIos = defineFlag({
-    namespace: 'creator-business',
-    name: 'walletOpenInBrowserIos',
-    defaultValue: false,
-  });
 export const newTransactionsFlag = defineFlag({
     namespace: 'creator-business',
     name: 'newTransactionsFlag',

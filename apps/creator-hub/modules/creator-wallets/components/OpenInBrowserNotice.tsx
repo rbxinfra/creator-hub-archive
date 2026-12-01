@@ -5,7 +5,6 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import { useOpenInSystemBrowser } from '../hooks/useOpenInSystemBrowser';
 
 // Shown before the keys are published, so the notice is never blank.
 const ENGLISH_FALLBACK = { fallbackToEnglishWhenMissing: true };
@@ -13,9 +12,7 @@ const ENGLISH_FALLBACK = { fallbackToEnglishWhenMissing: true };
 /** Shown instead of wallet setup inside the Roblox app, whose WebView blocks the legal links. */
 const OpenInBrowserNotice = () => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { openInSystemBrowser } = useOpenInSystemBrowser();
   const { asPath: path } = useRouter();
-  const [isOpening, setIsOpening] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const absoluteUrl =
     typeof window === 'undefined' ? path : new URL(path, window.location.origin).href;
@@ -31,13 +28,6 @@ const OpenInBrowserNotice = () => {
     'Roblox Wallet setup isn’t available in the Roblox app. Open Creator Hub in your web browser to continue.',
     'Explains why Roblox Wallet setup is not shown in the Roblox app and what to do instead.',
     translationKey('Description.ContinueWalletInBrowser', TranslationNamespace.Wallet),
-    undefined,
-    ENGLISH_FALLBACK,
-  );
-  const openLabel = tPendingTranslation(
-    'Open in browser',
-    'Button in the Roblox app that opens Roblox Wallet setup in the device web browser.',
-    translationKey('Action.OpenWalletInBrowser', TranslationNamespace.Wallet),
     undefined,
     ENGLISH_FALLBACK,
   );
@@ -65,19 +55,6 @@ const OpenInBrowserNotice = () => {
     }
   }, [absoluteUrl]);
 
-  const handleOpen = useCallback(async () => {
-    setIsOpening(true);
-    try {
-      const { opened } = await openInSystemBrowser(path, 'notice');
-      // Some app versions can't hand off to a browser, so the tap must still give the user the link.
-      if (!opened) {
-        await handleCopy();
-      }
-    } finally {
-      setIsOpening(false);
-    }
-  }, [handleCopy, openInSystemBrowser, path]);
-
   if (!ready) {
     return (
       <div className='flex justify-center padding-xlarge'>
@@ -97,27 +74,15 @@ const OpenInBrowserNotice = () => {
           <h1 className='text-heading-medium content-emphasis margin-none'>{title}</h1>
           <p className='text-body-large content-default margin-none'>{body}</p>
         </div>
-        <div className='flex wrap justify-center gap-medium'>
-          <Button
-            variant='Emphasis'
-            size='Large'
-            className='min-width-[168px]'
-            isLoading={isOpening}
-            onClick={() => {
-              handleOpen().catch(() => undefined);
-            }}>
-            {openLabel}
-          </Button>
-          <Button
-            variant='Standard'
-            size='Large'
-            className='min-width-[168px]'
-            onClick={() => {
-              handleCopy().catch(() => undefined);
-            }}>
-            {isCopied ? copiedLabel : copyLabel}
-          </Button>
-        </div>
+        <Button
+          variant='Emphasis'
+          size='Large'
+          className='min-width-[168px]'
+          onClick={() => {
+            handleCopy().catch(() => undefined);
+          }}>
+          {isCopied ? copiedLabel : copyLabel}
+        </Button>
         {/* Selectable so the link can still be copied by hand when the clipboard is unavailable. */}
         <p className='text-body-medium content-muted margin-none [overflow-wrap:anywhere] [user-select:all]'>
           {absoluteUrl}

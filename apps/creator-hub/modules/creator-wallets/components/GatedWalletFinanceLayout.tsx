@@ -4,7 +4,7 @@ import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import getFinanceLayout from '@modules/finance/getFinanceLayout';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
-import { useIsInRobloxApp } from '../hooks/useOpenInSystemBrowser';
+import { useIsInRobloxApp } from '../hooks/useIsInRobloxApp';
 import OpenInBrowserNotice from './OpenInBrowserNotice';
 
 export const WalletFlagGate: FunctionComponent<
