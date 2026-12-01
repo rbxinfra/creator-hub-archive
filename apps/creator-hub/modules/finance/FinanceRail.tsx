@@ -10,6 +10,7 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { RobloxWalletRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
+import { useOpenInSystemBrowser } from '@modules/creator-wallets/hooks/useOpenInSystemBrowser';
 import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
 import { logWalletNavClick } from '@modules/creator-wallets/utils/walletTelemetry';
 import { useTaxDocumentationAccess } from '@modules/devex/global/taxes/hooks/useTaxDocumentationAccess';
@@ -36,6 +37,7 @@ const FinanceRail: React.FC = () => {
     enabled: showCreatorWallets && !hasGroup,
   });
   const trackWalletEvent = useWalletTelemetry();
+  const { isInRobloxApp, openInSystemBrowser } = useOpenInSystemBrowser();
   const taxesLabel = tPendingTranslation(
     'Taxes',
     'Page title / navigation label for the DevEx taxes page.',
@@ -140,8 +142,13 @@ const FinanceRail: React.FC = () => {
         key: 'roblox-wallet',
         href: RobloxWalletRoute,
         label: walletLabel,
-        onClick: () =>
-          trackWalletEvent(logWalletNavClick, { entryPoint: 'finance_rail', hasWalletAccount }),
+        onClick: () => {
+          trackWalletEvent(logWalletNavClick, { entryPoint: 'finance_rail', hasWalletAccount });
+          // The link still opens the wallet route, which shows the open-in-browser notice in the app.
+          if (isInRobloxApp) {
+            openInSystemBrowser(RobloxWalletRoute, 'finance_rail').catch(() => undefined);
+          }
+        },
       });
     }
     bottomMenuItems.push({
@@ -158,6 +165,8 @@ const FinanceRail: React.FC = () => {
     hasGroup,
     hasWalletAccount,
     isGroupsFetched,
+    isInRobloxApp,
+    openInSystemBrowser,
     overviewLabel,
     revShareAgreementsEnabled,
     showCreatorWallets,

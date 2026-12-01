@@ -150,8 +150,9 @@ const ToolsList: React.FC<TToolsListProps> = ({ onToolSelect, tool, selectedKey 
         return;
       }
       onToolSelect(key);
+      tool.items?.find((item) => item.key === key)?.onClick?.();
     },
-    [onToolSelect],
+    [onToolSelect, tool.items],
   );
 
   const href = tool.href;

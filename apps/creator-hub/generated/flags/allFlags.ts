@@ -826,6 +826,26 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorBusinessFlags.walletOpenInBrowserAndroid,
+      metadata: {
+        namespace: 'creator-business',
+        name: 'walletOpenInBrowserAndroid',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: creatorBusinessFlags.walletOpenInBrowserIos,
+      metadata: {
+        namespace: 'creator-business',
+        name: 'walletOpenInBrowserIos',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorBusinessFlags.newTransactionsFlag,
       metadata: {
         namespace: 'creator-business',

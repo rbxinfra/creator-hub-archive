@@ -8,6 +8,8 @@ import { defaultNavigationDrawerState } from './useNavigationDrawerState';
 
 export type CreatorWalletsNavigationCapability = {
   visible: boolean;
+  /** Runs alongside navigation when the Roblox Wallet entry is clicked. */
+  onWalletClick?: () => void;
 };
 
 export type NavigationConfigsContextValue = NavigationDrawerState & {

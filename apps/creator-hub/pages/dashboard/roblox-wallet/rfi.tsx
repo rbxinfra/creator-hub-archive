@@ -46,7 +46,10 @@ const RobloxWalletRfi: NextLayoutPage = () => {
 };
 
 RobloxWalletRfi.getPageLayout = (page) =>
-  getGatedWalletFinanceLayout(page, { title: <TranslatedWalletRfiTitle /> });
+  getGatedWalletFinanceLayout(page, {
+    title: <TranslatedWalletRfiTitle />,
+    blockInRobloxApp: true,
+  });
 RobloxWalletRfi.loggerConfig = { rosId: RosTeams.CreatorEconomy, tags: ['roblox-wallet'] };
 
 export default RobloxWalletRfi;

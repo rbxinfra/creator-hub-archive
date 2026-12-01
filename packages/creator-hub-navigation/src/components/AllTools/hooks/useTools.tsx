@@ -13,6 +13,7 @@ type TToolItem = {
   href: string;
   adornment?: React.ReactNode;
   external?: boolean;
+  onClick?: () => void;
 };
 
 export type TTool = {
@@ -79,6 +80,7 @@ export const getCreatorWalletFinanceItems = (
           key: 'robloxWallet',
           label: labels.wallet,
           href: urls.robloxWallet,
+          ...(capability.onWalletClick ? { onClick: capability.onWalletClick } : {}),
         },
       }
     : {};

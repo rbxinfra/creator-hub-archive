@@ -497,10 +497,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             subFeatures: currentFeature.subFeatures.map(mapFeature),
           }
         : currentFeature;
-      const pinnedCategoryKey = isNavigationReorderEnabled
-        ? 'analyticsCategory'
-        : 'customDashboardsCategory';
-      if (feature.key === pinnedCategoryKey && feature.subFeatures) {
+      if (feature.key === 'customDashboardsCategory' && feature.subFeatures) {
         return {
           ...feature,
           subFeatures: feature.subFeatures.concat(pinnedDashboardFeatures),
@@ -541,11 +538,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     return topLevelFeatures.flatMap((currentFeature) => {
       let feature = mapFeature(currentFeature);
 
-      if (!isNavigationReorderEnabled && feature.key === 'configureCategory') {
+      if (feature.key === 'configureCategory') {
         feature = { ...feature, nameKey: 'Heading.Configurations' };
       }
 
-      if (isNavigationReorderEnabled || feature.key !== 'safetyCategory') {
+      if (feature.key !== 'safetyCategory') {
         return [feature];
       }
 
@@ -606,7 +603,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     groupPermissions?.canManageExperienceEvents,
     locale,
     allFeatures,
-    isNavigationReorderEnabled,
     launch,
     shouldHideSocialLinksSection,
     canGetSelectEligibilityData,

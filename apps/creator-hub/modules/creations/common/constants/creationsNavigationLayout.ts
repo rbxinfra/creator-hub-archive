@@ -1,120 +1,98 @@
-import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import type { NavigationLayoutEntry } from '../utils/buildNavigationLayout';
 
-// Source: proposed Creator Hub navigation layout, November 5, 2026.
+// Source: Creator Hub IA comparison sheet, "Donald" tab, December 3rd Release (columns D-F).
 // Move entries to change order or grouping. Strings reference existing feature keys;
 // objects define groups. Routes, badges, queries and permissions stay in the manager.
-// Every group key must be unique, including each category's independent More group.
-// Destinations outside the proposal are intentionally absent from this sidebar;
-// their page routes and the flag-off sidebar remain available.
+// Every group key must be unique. Flag-gated destinations the sheet omits keep their
+// current-layout position so they stay reachable when their flag is on.
 export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
   'overview',
   {
     key: 'settings',
-    nameKey: 'Title.Publish',
-    children: ['publishing', 'gameDetails', 'contentRating', 'gameJoin'],
-  },
-  {
-    key: 'teamAndAccessCategory',
-    nameKey: 'Heading.TeamAndAccess',
-    children: ['permissions', 'activityFeed'],
+    children: ['publishing', 'gameDetails', 'contentRating'],
   },
   {
     key: 'configureCategory',
     children: [
       'places',
-      'remoteConfigs',
-      {
-        key: 'matchmaking',
-        nameTranslation: {
-          namespace: TranslationNamespace.Matchmaking,
-          key: 'Heading.Matchmaking',
-        },
-      },
       'chat',
-      // Chat owns communication settings when enabled; retain the legacy link otherwise.
       'communication-settings',
-      {
-        key: 'configureMore',
-        nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
-        children: [
-          'experiments',
-          'secrets',
-          'computeFunctions',
-          'webhooks',
-          'leaderboard',
-          'extendedServicesUnlock',
-        ],
-      },
+      'environments',
+      'matchmaking',
+      'computeFunctions',
+      'permissions',
+      'remoteConfigs',
+      'experiments',
+      'alerts',
+      'secrets',
+      'webhooks',
+      'dataStoresManager',
+      'leaderboard',
+      'extendedServicesUnlock',
     ],
   },
   {
     key: 'analyticsCategory',
-    nameKey: 'Heading.Analyze',
     children: [
-      'explore',
       'retention',
       'engagement',
       'userAcquisition',
-      {
-        key: 'analyticsMore',
-        nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
-        children: [
-          'audience',
-          'economy',
-          'funnels',
-          { key: 'customDashboardsManage', nameKey: 'Heading.CustomDashboards' },
-        ],
-      },
-      // Pinned dashboards are inserted here at runtime, after More.
+      'audience',
+      'economy',
+      'funnels',
+      'journeys',
+      'explore',
+      'selectEligibility',
     ],
   },
   {
+    key: 'customDashboardsCategory',
+    // Pinned dashboards are inserted here at runtime, after Manage all.
+    children: ['customDashboardsManage'],
+  },
+  {
     key: 'monetizationCategory',
-    nameKey: 'Heading.Monetize',
     children: [
       'monetizationOverview',
-      'monetizationGamePasses',
-      'monetizationDevProduct',
-      'monetizationManagedPricing',
       'monetizationPersonalizedShop',
+      'monetizationManagedPricing',
+      'monetizationDevProduct',
+      'monetizationGamePasses',
+      'monetizationAvatarItems',
+      'monetizationCommerce',
+      'monetizationImmersiveAds',
+      'monetizationExperienceSubscriptions',
+      'monetizationBountyPayouts',
       'monetizationCreatorRewards',
-      {
-        key: 'monetizationMore',
-        nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
-        children: [
-          { key: 'monetizationAvatarItems', nameKey: 'Heading.AvatarItemCommissions' },
-          'monetizationCommerce',
-          { key: 'monetizationImmersiveAds', nameKey: 'Heading.AdRevenue' },
-          'monetizationExperienceSubscriptions',
-          // The sheet's Roblox Plus destination uses the existing payout route.
-          'monetizationBountyPayouts',
-          'monetizationAvatarCreationTokens',
-        ],
-      },
+      'monetizationAvatarCreationTokens',
     ],
   },
   {
     key: 'monitorCategory',
-    nameKey: 'Heading.Operate',
     children: [
-      // These routes are mutually exclusive under the Client Sessions flag.
-      'serverManagement',
-      'observabilityServerManagement',
       'performance',
       'errorReport',
       'crashes',
-      'alerts',
       {
-        key: 'operateMore',
-        nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
+        key: 'observabilityCategory',
         children: [
           'clientSessions',
+          // These routes are mutually exclusive under the Client Sessions flag.
+          'serverManagement',
+          'observabilityServerManagement',
+          'observabilityDataCaptures',
+        ],
+      },
+      {
+        key: 'monitorServices',
+        nameKey: 'Heading.Services',
+        children: [
           'dataStores',
           'memoryStores',
+          'queueService',
           'speechToText',
           'textToSpeech',
-          'httpServicce', // Existing feature key spelling; the route is unchanged.
+          'httpServicce',
           'messagingService',
           'videoService',
           'generativeAI',
@@ -122,29 +100,25 @@ export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
       },
     ],
   },
+  'activityFeed',
   {
-    key: 'playersCategory',
-    nameKey: 'Heading.Players',
+    key: 'audienceCategory',
+    children: ['feedback', 'playerSupport', 'localization', 'gameJoin'],
+  },
+  {
+    key: 'engagementCategory',
     children: [
-      'feedback',
       'eventsAndUpdates',
-      'localization',
+      'socialLinks',
+      'notifications',
       'badges',
-      {
-        key: 'playersMore',
-        nameTranslation: { namespace: TranslationNamespace.Controls, key: 'Action.More' },
-        children: [
-          'playerSupport',
-          'notifications',
-          'referralRewardDetails',
-          'recommendationService',
-        ],
-      },
+      'referralRewardDetails',
+      'recommendationService',
     ],
   },
   {
     key: 'safetyCategory',
-    children: ['safety', 'bans', 'antiCheat'],
+    children: ['safety', 'bans', 'antiCheat', 'safetyCollaborators', 'issuesAndAppeals'],
   },
   {
     key: 'promotionCategory',
