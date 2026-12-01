@@ -22,6 +22,8 @@ interface ImageInspectorProps {
   /** Called after a screenshot link is successfully copied to the clipboard. */
   onLinkCopied?: () => void;
   onClose: () => void;
+  /** Called with an image's key when its stage image or thumbnail fails to load, e.g. on an expired URL. */
+  onImageError?: (key: string) => void;
   /** Zero-based index of the image to display initially. Defaults to 0. */
   initialIndex?: number;
 }
@@ -96,6 +98,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
   getShareUrl,
   onLinkCopied,
   onClose,
+  onImageError,
   initialIndex,
 }) => {
   const translation = useTranslation();
@@ -419,6 +422,7 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
               src={activeImage.src}
               alt=''
               onLoad={recomputeImageInset}
+              onError={() => onImageError?.(activeImage.key)}
               data-testid='inspector-active-image'
             />
             {getShareUrl &&
@@ -504,7 +508,16 @@ const ImageInspector: FunctionComponent<ImageInspectorProps> = ({
                     aria-current={index === activeIndex}
                     onClick={() => setActiveIndex(index)}
                     data-testid='inspector-thumbnail'>
-                    <img className={THUMBNAIL_IMAGE_CLASS} src={image.src} alt='' />
+                    {/* Lazy, so a large gallery's strip only fetches the thumbnails near view. The
+                        stage image stays eager. */}
+                    <img
+                      className={THUMBNAIL_IMAGE_CLASS}
+                      src={image.src}
+                      alt=''
+                      loading='lazy'
+                      decoding='async'
+                      onError={() => onImageError?.(image.key)}
+                    />
                   </button>
                   {showLinkButton && (
                     // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration

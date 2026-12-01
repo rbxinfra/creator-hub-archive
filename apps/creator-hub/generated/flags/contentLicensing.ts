@@ -2,6 +2,16 @@ import { defineFlag } from '@rbx/flags';
 
 // oxlint-disable-next-line typescript-eslint/triple-slash-reference -- generated flags need registry augmentation in type-aware consumers
 /// <reference path='./registry.d.ts' />
+export const enableIpFamilyInventoryTab = defineFlag({
+    namespace: 'content-licensing',
+    name: 'enableIpFamilyInventoryTab',
+    defaultValue: false,
+  });
+export const enableIpFamilyLicensesTab = defineFlag({
+    namespace: 'content-licensing',
+    name: 'enableIpFamilyLicensesTab',
+    defaultValue: false,
+  });
 export const isUnifiedMatchesEnabled = defineFlag({
     namespace: 'content-licensing',
     name: 'isUnifiedMatchesEnabled',

@@ -5701,9 +5701,6 @@
 .\[grid-template-columns\:repeat\(auto-fill\2c 144px\)\] {
   grid-template-columns: repeat(auto-fill,144px);
 }
-.\[grid-template-columns\:repeat\(auto-fill\2c 184px\)\] {
-  grid-template-columns: repeat(auto-fill,184px);
-}
 .\[grid-template-columns\:repeat\(auto-fill\2c minmax\(min\(100\%\2c 150px\)\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fill,minmax(min(100%, 150px),1fr));
 }
@@ -6127,6 +6124,9 @@
 }
 .\[outline\:solid_3px\] {
   outline: solid 3px;
+}
+.\[overflow-anchor\:none\] {
+  overflow-anchor: none;
 }
 .\[overflow-wrap\:anywhere\] {
   overflow-wrap: anywhere;
