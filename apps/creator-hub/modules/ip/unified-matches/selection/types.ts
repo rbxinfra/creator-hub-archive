@@ -1,11 +1,18 @@
 export const MAX_ENFORCEMENT_SELECTIONS = 250;
 export const MAX_LICENSING_SELECTIONS = 10;
 
+export enum UnifiedMatchesSelectionThumbnailType {
+  Asset = 'asset',
+  Bundle = 'bundle',
+  GameIcon = 'game-icon',
+}
+
 export interface UnifiedMatchesSelectionItem {
   id: string;
   displayName: string;
   creatorDisplayName?: string;
   thumbnailTargetId?: number;
+  thumbnailType?: UnifiedMatchesSelectionThumbnailType;
   ipFamilyId?: string;
   isLicensingEligible: boolean;
   isEnforcementEligible: boolean;

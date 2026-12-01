@@ -1,5 +1,8 @@
 import type { AgreementCandidateResponse } from '@rbx/client-content-licensing-api/v1';
-import type { UnifiedMatchesSelectionItem } from '../selection/types';
+import {
+  type UnifiedMatchesSelectionItem,
+  UnifiedMatchesSelectionThumbnailType,
+} from '../selection/types';
 
 const mapUniverseCandidateToSelectionItem = (
   candidate: AgreementCandidateResponse,
@@ -16,6 +19,7 @@ const mapUniverseCandidateToSelectionItem = (
     displayName,
     ...(creatorDisplayName ? { creatorDisplayName } : {}),
     ...(Number.isFinite(thumbnailTargetId) ? { thumbnailTargetId } : {}),
+    thumbnailType: UnifiedMatchesSelectionThumbnailType.GameIcon,
     ipFamilyId: candidate.ipFamilyId ?? undefined,
     isLicensingEligible: !candidate.agreementId,
     // TODO - MUS-2849 - aquach - Map Games enforcement eligibility.

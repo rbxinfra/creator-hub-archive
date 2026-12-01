@@ -1,6 +1,10 @@
 import type { SearchContent } from '@rbx/client-rights/v1';
+import { SearchContentContentTypeEnum } from '@rbx/client-rights/v1';
 import type { SearchSource } from '../../rights/components/matches/SearchEnums';
-import type { UnifiedMatchesSelectionItem } from '../selection/types';
+import {
+  type UnifiedMatchesSelectionItem,
+  UnifiedMatchesSelectionThumbnailType,
+} from '../selection/types';
 
 export const getUnifiedMatchesSearchResultId = (
   source: SearchSource,
@@ -15,6 +19,10 @@ const mapUnifiedMatchesSearchResultToSelectionItem = (
   displayName: result.contentName ?? '',
   creatorDisplayName: result.creator?.displayName,
   thumbnailTargetId: Number(result.contentId) || undefined,
+  thumbnailType:
+    result.contentType === SearchContentContentTypeEnum.Bundle
+      ? UnifiedMatchesSelectionThumbnailType.Bundle
+      : UnifiedMatchesSelectionThumbnailType.Asset,
   isLicensingEligible: false,
   isEnforcementEligible: false,
 });

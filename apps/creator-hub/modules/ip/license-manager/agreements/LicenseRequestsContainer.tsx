@@ -7,7 +7,7 @@ import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../utils/logger';
 import IphManualMatchRequestDialog from './components/IphManualMatchRequestDialog';
-import ManualMatchesTable from './components/ManualMatchesTable';
+import LicenseRequestsTable from './components/LicenseRequestsTable';
 import { useManualMatchesQuery } from './hooks/useManualMatchesQuery';
 
 const LicenseRequestsContainer = () => {
@@ -73,7 +73,7 @@ const LicenseRequestsContainer = () => {
           )}
         </div>
       </div>
-      <ManualMatchesTable
+      <LicenseRequestsTable
         openDialog={shouldDisableManualScan ? undefined : handleOpenRequestDialog}
       />
       {isRequestDialogOpen ? (

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { IPContent, SearchContent, SearchQuery } from '@rbx/client-rights/v1';
 import { IPContentContentTypeEnum, IPContentStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -16,6 +16,7 @@ import UnifiedMatchesSearchState from './components/UnifiedMatchesSearchState';
 import useUnifiedMatchesSearchQuery from './hooks/useUnifiedMatchesSearchQuery';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
+import UnifiedMatchesSelectionReviewSheet from './selection/UnifiedMatchesSelectionReviewSheet';
 import { getUnifiedMatchesSearchResultId } from './utils/mapUnifiedMatchesSearchResultToSelectionItem';
 import mapUnifiedMatchesSearchResultToSelectionItem from './utils/mapUnifiedMatchesSearchResultToSelectionItem';
 
@@ -37,6 +38,15 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const [currentImage, setCurrentImage] = useState<IPContent>();
   const [category, setCategory] = useState('');
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
+  const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
+  const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
+  const [previousIsActive, setPreviousIsActive] = useState(isActive);
+  if (previousIsActive !== isActive) {
+    setPreviousIsActive(isActive);
+    if (!isActive) {
+      setIsSelectionReviewOpen(false);
+    }
+  }
 
   const ipFamiliesQuery = useIpFamiliesQuery();
   const ipFamilies = useMemo(
@@ -185,6 +195,44 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const handleClearImage = useCallback(() => {
     setCurrentImage(undefined);
   }, []);
+  const handleOpenSelectionReview = useCallback(() => {
+    setIsSelectionReviewOpen(true);
+  }, []);
+
+  const viewSelectionsLabel = tPendingTranslation(
+    'View selections',
+    'Button that opens a review of all items selected in the current Matches tab.',
+    translationKey('Action.ViewSelections', TranslationNamespace.AgreementsManager),
+  );
+  const offerLicensesLabel = tPendingTranslation(
+    'Offer licenses',
+    'Button that starts offering licenses to selected matches.',
+    translationKey('Action.OfferLicenses', TranslationNamespace.AgreementsManager),
+  );
+  const submitClaimsLabel = translation.translateWithNamespace(
+    TranslationNamespace.RightsPortal,
+    'Label.SubmitClaim',
+  );
+  const actionUnavailableLabel = tPendingTranslation(
+    'This action isn’t available yet.',
+    'Accessible explanation for why a disabled license-offer or claim action cannot be used yet.',
+    translationKey('Error.ActionUnavailable', TranslationNamespace.AgreementsManager),
+  );
+  const viewSelectionsAction = useMemo(
+    () => ({ label: viewSelectionsLabel, onClick: handleOpenSelectionReview }),
+    [handleOpenSelectionReview, viewSelectionsLabel],
+  );
+  const licensingReviewAction = useMemo(
+    () =>
+      source === SearchSource.Avatar
+        ? { label: offerLicensesLabel, disabledReason: actionUnavailableLabel }
+        : undefined,
+    [actionUnavailableLabel, offerLicensesLabel, source],
+  );
+  const enforcementReviewAction = useMemo(
+    () => ({ label: submitClaimsLabel, disabledReason: actionUnavailableLabel }),
+    [actionUnavailableLabel, submitClaimsLabel],
+  );
 
   if (!translationReady || !account) {
     return <UnifiedMatchesSearchState isLoading />;
@@ -307,8 +355,21 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
         onClearImage={handleClearImage}
         onCategoryChange={setCategory}
       />
-      <UnifiedMatchesSelectionBar hasTopMargin={false} />
+      <UnifiedMatchesSelectionBar
+        hasTopMargin={false}
+        viewSelectionsAction={viewSelectionsAction}
+        viewSelectionsButtonRef={viewSelectionsButtonRef}
+        licensingAction={licensingReviewAction}
+        enforcementAction={enforcementReviewAction}
+      />
       <span className='[display:contents]'>{resultContent}</span>
+      <UnifiedMatchesSelectionReviewSheet
+        isOpen={isSelectionReviewOpen}
+        licensingAction={licensingReviewAction}
+        enforcementAction={enforcementReviewAction}
+        returnFocusRef={viewSelectionsButtonRef}
+        onOpenChange={setIsSelectionReviewOpen}
+      />
       {isImageSelectorOpen ? (
         <UnifiedMatchesImageSelectorDialog
           isOpen

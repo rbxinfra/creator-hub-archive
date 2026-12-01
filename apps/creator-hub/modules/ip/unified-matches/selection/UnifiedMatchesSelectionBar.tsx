@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useCallback, useId, useState } from 'react';
 import {
   Button,
@@ -25,11 +25,17 @@ export interface UnifiedMatchesSelectionBarAction {
   onClick: () => void;
 }
 
-export interface UnifiedMatchesSelectionBarAvailabilityAction extends UnifiedMatchesSelectionBarAction {
+export interface UnifiedMatchesSelectionBarAvailabilityAction extends Omit<
+  UnifiedMatchesSelectionBarAction,
+  'onClick'
+> {
+  onClick?: () => void;
   disabledReason?: string;
 }
 
 interface UnifiedMatchesSelectionBarProps {
+  viewSelectionsAction?: UnifiedMatchesSelectionBarAction;
+  viewSelectionsButtonRef?: RefObject<HTMLButtonElement | null>;
   licensingAction?: UnifiedMatchesSelectionBarAvailabilityAction;
   enforcementAction?: UnifiedMatchesSelectionBarAvailabilityAction;
   ignoreAction?: UnifiedMatchesSelectionBarAction;
@@ -39,7 +45,7 @@ interface UnifiedMatchesSelectionBarProps {
 }
 
 interface SelectionActionButtonProps {
-  action: UnifiedMatchesSelectionBarAction;
+  action: UnifiedMatchesSelectionBarAvailabilityAction;
   availability: UnifiedMatchesActionAvailability;
   disabledReason?: string;
   variant: 'Emphasis' | 'Standard';
@@ -117,6 +123,8 @@ const SelectionOverflowMenu = ({
 };
 
 const UnifiedMatchesSelectionBar = ({
+  viewSelectionsAction,
+  viewSelectionsButtonRef,
   licensingAction,
   enforcementAction,
   ignoreAction,
@@ -234,11 +242,11 @@ const UnifiedMatchesSelectionBar = ({
     return undefined;
   })();
   const effectiveLicensingAvailability =
-    licensingAction?.disabledReason === undefined
+    licensingAction?.onClick !== undefined && licensingAction.disabledReason === undefined
       ? licensingAvailability
       : EXTERNALLY_DISABLED_AVAILABILITY;
   const effectiveEnforcementAvailability =
-    enforcementAction?.disabledReason === undefined
+    enforcementAction?.onClick !== undefined && enforcementAction.disabledReason === undefined
       ? enforcementAvailability
       : EXTERNALLY_DISABLED_AVAILABILITY;
 
@@ -264,6 +272,16 @@ const UnifiedMatchesSelectionBar = ({
           </Button>
         </div>
         <div className='flex [flex-wrap:wrap] items-center gap-xsmall medium:margin-left-auto'>
+          {viewSelectionsAction ? (
+            <Button
+              type='button'
+              ref={viewSelectionsButtonRef}
+              size='Small'
+              variant='Standard'
+              onClick={viewSelectionsAction.onClick}>
+              {viewSelectionsAction.label}
+            </Button>
+          ) : null}
           {licensingAction ? (
             <SelectionActionButton
               action={licensingAction}

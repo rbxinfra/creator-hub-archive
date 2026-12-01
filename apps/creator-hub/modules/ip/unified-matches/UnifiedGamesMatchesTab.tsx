@@ -24,9 +24,13 @@ import UnifiedGamesBulkOfferReviewSheet, {
 } from './components/UnifiedGamesBulkOfferReviewSheet';
 import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
 import UnifiedUniverseMatchesTable from './components/UnifiedUniverseMatchesTable';
-import { UnifiedMatchesOfferResultStatus } from './selection/types';
+import {
+  UnifiedMatchesActionDisabledReason,
+  UnifiedMatchesOfferResultStatus,
+} from './selection/types';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
+import UnifiedMatchesSelectionReviewSheet from './selection/UnifiedMatchesSelectionReviewSheet';
 import mapBatchOfferResults from './utils/mapBatchOfferResults';
 import mapUniverseCandidateToSelectionItem from './utils/mapUniverseCandidateToSelectionItem';
 
@@ -53,6 +57,8 @@ const UnifiedGamesMatchesTab = () => {
     toggleSelection,
   } = useUnifiedMatchesSelection();
   const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
+  const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
+  const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
   const [submittedTerms, setSubmittedTerms] = useState<UnifiedGamesBulkOfferTerms>();
   const [retryingSelectionIds, setRetryingSelectionIds] = useState<readonly string[]>([]);
   const [hasRetryError, setHasRetryError] = useState(false);
@@ -145,15 +151,67 @@ const UnifiedGamesMatchesTab = () => {
       ),
     );
   }
+  let licensingAvailabilityDisabledReason: string | undefined;
+  switch (licensingAvailability.disabledReason) {
+    case UnifiedMatchesActionDisabledReason.SelectionLimitExceeded:
+      licensingAvailabilityDisabledReason = tPendingTranslation(
+        'You can offer licenses to up to 10 matches at a time.',
+        'License offer limit shown when more than 10 matches are selected.',
+        translationKey(
+          'Error.UnifiedMatches.LicensingSelectionLimit',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.ContainsIneligibleItems:
+      licensingAvailabilityDisabledReason = tPendingTranslation(
+        'One or more selected matches cannot receive a license offer.',
+        'Reason bulk licensing is unavailable when a selected match is not eligible.',
+        translationKey(
+          'Error.UnifiedMatches.LicensingIneligible',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.MissingIpFamily:
+      licensingAvailabilityDisabledReason = tPendingTranslation(
+        'Every selected match must belong to an IP Family.',
+        'Reason bulk licensing is unavailable when a selected match has no IP Family.',
+        translationKey(
+          'Error.UnifiedMatches.MissingIpFamily',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.MixedIpFamilies:
+      licensingAvailabilityDisabledReason = tPendingTranslation(
+        'You can offer licenses to matches from one IP Family at a time.',
+        'License offer limit shown when selected matches use different IP Families.',
+        translationKey(
+          'Error.UnifiedMatches.MixedIpFamilies',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.NoSelection:
+    case undefined:
+      break;
+  }
   const offerLicensesLabel = tPendingTranslation(
     'Offer licenses',
-    'Button that reviews license offers for selected Games matches.',
-    translationKey(
-      'Action.UnifiedMatches.OfferGamesLicenses',
-      TranslationNamespace.AgreementsManager,
-    ),
+    'Button that starts offering licenses to selected matches.',
+    translationKey('Action.OfferLicenses', TranslationNamespace.AgreementsManager),
   );
+  const viewSelectionsLabel = tPendingTranslation(
+    'View selections',
+    'Button that opens a review of all items selected in the current Matches tab.',
+    translationKey('Action.ViewSelections', TranslationNamespace.AgreementsManager),
+  );
+  const handleOpenSelectionReview = useCallback(() => {
+    setIsSelectionReviewOpen(true);
+  }, []);
   const handleOpenBulkOfferReview = useCallback(() => {
+    setIsSelectionReviewOpen(false);
     resetBatchPromote();
     setIsBulkOfferReviewOpen(true);
   }, [resetBatchPromote]);
@@ -250,12 +308,26 @@ const UnifiedGamesMatchesTab = () => {
     () => ({
       label: offerLicensesLabel,
       onClick: handleOpenBulkOfferReview,
-      disabledReason: offerLicenseDisabledReason,
+      disabledReason: offerLicenseDisabledReason ?? licensingAvailabilityDisabledReason,
     }),
-    [handleOpenBulkOfferReview, offerLicenseDisabledReason, offerLicensesLabel],
+    [
+      handleOpenBulkOfferReview,
+      licensingAvailabilityDisabledReason,
+      offerLicenseDisabledReason,
+      offerLicensesLabel,
+    ],
+  );
+  const viewSelectionsAction = useMemo(
+    () => ({ label: viewSelectionsLabel, onClick: handleOpenSelectionReview }),
+    [handleOpenSelectionReview, viewSelectionsLabel],
   );
   const tableSelectionContent = licensingResults ? undefined : (
-    <UnifiedMatchesSelectionBar hasTopMargin={false} licensingAction={licensingAction} />
+    <UnifiedMatchesSelectionBar
+      hasTopMargin={false}
+      viewSelectionsAction={viewSelectionsAction}
+      viewSelectionsButtonRef={viewSelectionsButtonRef}
+      licensingAction={licensingAction}
+    />
   );
 
   return (
@@ -291,6 +363,12 @@ const UnifiedGamesMatchesTab = () => {
         hasSubmissionError={hasBatchPromoteError}
         onOpenChange={handleBulkOfferReviewOpenChange}
         onSubmit={handleSubmitBulkOffer}
+      />
+      <UnifiedMatchesSelectionReviewSheet
+        isOpen={isSelectionReviewOpen}
+        licensingAction={licensingAction}
+        returnFocusRef={viewSelectionsButtonRef}
+        onOpenChange={setIsSelectionReviewOpen}
       />
     </>
   );
