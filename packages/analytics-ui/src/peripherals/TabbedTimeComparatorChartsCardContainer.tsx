@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import React, { memo, useCallback, useMemo } from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
 import type { ChartCardProps } from './ChartCard';
@@ -11,15 +11,15 @@ type LabelOnlyTabSpec<TTabKey> = {
   abnormalState?: ChartPlaceholderProps;
 };
 
-type TabbedTimeComparatorChartsCardContainerProps<TTabKey> = Omit<
+interface TabbedTimeComparatorChartsCardContainerProps<TTabKey> extends Omit<
   ChartCardProps,
   'subTitle' | 'abnormalState'
-> & {
+> {
   tabSpecs: Array<LabelOnlyTabSpec<TTabKey>>;
-  subtitleComponent?: ReactNode;
+  subtitleComponent?: ReactElement | null;
   activeTabKey: TTabKey;
   onActiveTabChanged: (tabKey: TTabKey) => void;
-};
+}
 
 const TabbedTimeComparatorChartsCardContainer = <TTabKey extends string | number>({
   children,

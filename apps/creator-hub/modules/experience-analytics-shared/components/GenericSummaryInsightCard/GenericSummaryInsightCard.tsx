@@ -16,7 +16,7 @@ import useGenericSummaryInsightCardStyles from './GenericSummaryInsightCard.styl
 export type GenericSummaryInsightCardProps = {
   header: {
     text: FormattedText;
-    adornment?: React.ReactNode;
+    adornment?: React.ReactElement | null;
   };
   body: {
     content: React.ReactNode;

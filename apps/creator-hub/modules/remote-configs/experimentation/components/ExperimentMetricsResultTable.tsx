@@ -67,6 +67,7 @@ import {
   resultsMetricRaqiMetric,
 } from '../utils/resultsMetric';
 import { formatSampleSize, isPayingUsersSampleSize, totalSampleSize } from '../utils/sampleSize';
+import { getSegmentDimensionValues } from '../utils/segmentDimensionValues';
 import type { SegmentVariantResult } from '../utils/segmentedResults';
 import { getSegmentedResults } from '../utils/segmentedResults';
 import { sortBySegmentOrder } from '../utils/sortBySegmentOrder';
@@ -985,53 +986,64 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
         baselineVariant.label,
       );
 
-      const allSegmentRows = Array.from(segmentedResults.entries()).map(
-        ([segmentValue, resultsByVariantLabel]) => {
-          const resultsByVariantId = new Map<string, SegmentVariantResult>();
-          orderedExperimentVariants.forEach(({ variantId, label }) => {
-            const result = resultsByVariantLabel.get(label);
-            if (result) {
-              resultsByVariantId.set(variantId, result);
-            }
-          });
-          const baselineValue = resultsByVariantId.get(baselineVariant.variantId)?.value;
-          const comparisonValue = comparisonVariant
-            ? resultsByVariantId.get(comparisonVariant.variantId)?.value
-            : undefined;
-          const absoluteLift =
-            baselineValue !== undefined && baselineValue !== 0 && comparisonValue !== undefined
-              ? Math.abs((comparisonValue - baselineValue) / baselineValue)
-              : Number.NEGATIVE_INFINITY;
-          const segmentVariantSampleSizes = segmentedMetricVariantSampleSizes
-            ?.get(key)
-            ?.get(segmentValue);
+      // A segment with no results still gets a row, which reads N/A, so a dimension always lists
+      // its segments, such as both genders when only one has data. It's only for a metric that has
+      // some segments, as with none the whole response is missing and not just a segment.
+      const segmentValues = [
+        ...segmentedResults.keys(),
+        ...(segmentedResults.size > 0
+          ? getSegmentDimensionValues(segmentDimension).filter(
+              (segmentValue) => !segmentedResults.has(segmentValue),
+            )
+          : []),
+      ];
 
-          return {
-            label: getSingleDimensionBreakdownLabel(
-              { dimension: segmentDimension, value: segmentValue },
-              translationDependencies,
-            ).name,
-            segmentValue,
-            resultsByVariantId,
-            absoluteLift,
-            hasConfidenceInterval: orderedExperimentVariants.some(
-              (variant) =>
-                !variant.isBaseline &&
-                getRaqiConfidenceInterval(
-                  queryResponse,
-                  experimentMetricKey,
-                  variant.label,
-                  baselineVariant.label,
-                  { dimension: segmentDimension, value: segmentValue },
-                ) !== undefined,
-            ),
-            variantSampleSizes: segmentVariantSampleSizes,
-            sampleSize: segmentVariantSampleSizes
-              ? totalSampleSize(segmentVariantSampleSizes)
-              : undefined,
-          };
-        },
-      );
+      const allSegmentRows = segmentValues.map((segmentValue) => {
+        const resultsByVariantLabel = segmentedResults.get(segmentValue);
+        const resultsByVariantId = new Map<string, SegmentVariantResult>();
+        orderedExperimentVariants.forEach(({ variantId, label }) => {
+          const result = resultsByVariantLabel?.get(label);
+          if (result) {
+            resultsByVariantId.set(variantId, result);
+          }
+        });
+        const baselineValue = resultsByVariantId.get(baselineVariant.variantId)?.value;
+        const comparisonValue = comparisonVariant
+          ? resultsByVariantId.get(comparisonVariant.variantId)?.value
+          : undefined;
+        const absoluteLift =
+          baselineValue !== undefined && baselineValue !== 0 && comparisonValue !== undefined
+            ? Math.abs((comparisonValue - baselineValue) / baselineValue)
+            : Number.NEGATIVE_INFINITY;
+        const segmentVariantSampleSizes = segmentedMetricVariantSampleSizes
+          ?.get(key)
+          ?.get(segmentValue);
+
+        return {
+          label: getSingleDimensionBreakdownLabel(
+            { dimension: segmentDimension, value: segmentValue },
+            translationDependencies,
+          ).name,
+          segmentValue,
+          resultsByVariantId,
+          absoluteLift,
+          hasConfidenceInterval: orderedExperimentVariants.some(
+            (variant) =>
+              !variant.isBaseline &&
+              getRaqiConfidenceInterval(
+                queryResponse,
+                experimentMetricKey,
+                variant.label,
+                baselineVariant.label,
+                { dimension: segmentDimension, value: segmentValue },
+              ) !== undefined,
+          ),
+          variantSampleSizes: segmentVariantSampleSizes,
+          sampleSize: segmentVariantSampleSizes
+            ? totalSampleSize(segmentVariantSampleSizes)
+            : undefined,
+        };
+      });
 
       // If segments are cut off, keep the ones with the largest absolute lift (the most
       // interesting), then put them in the dimension's configured order, as when nothing is cut

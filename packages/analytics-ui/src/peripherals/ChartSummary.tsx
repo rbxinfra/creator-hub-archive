@@ -59,7 +59,7 @@ const ChartSummary: FC<ChartSummaryProps> = ({
   return (
     <span className='block min-width-0 max-width-full'>
       <span className='block text-body-medium content-default'>
-        {description}
+        <span>{description}</span>
         {tooltip && <InfoTooltipIcon tooltip={tooltip} size='Medium' />}
       </span>
       <span className={clsx('flex wrap items-center gap-y-xsmall', centered && 'justify-center')}>

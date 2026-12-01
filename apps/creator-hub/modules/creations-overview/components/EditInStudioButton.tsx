@@ -1,9 +1,9 @@
-import type { FC } from 'react';
+import type { FC, ReactElement } from 'react';
 import { useCallback } from 'react';
 import { Button } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
-import { useStudioEditPlaceLauncher } from '@modules/miscellaneous/hooks';
+import useStudioEditPlaceLauncher from '@modules/miscellaneous/hooks/useStudioEditPlaceLauncher';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 
@@ -27,7 +27,9 @@ const EditInStudioButton: FC<EditInStudioButtonProps> = ({
   disabled,
 }) => {
   const { translate } = useRAQIV2TranslationDependencies();
-  const { launch, dialog, isCompatible } = useStudioEditPlaceLauncher();
+  const studioLauncher = useStudioEditPlaceLauncher();
+  const { launch, isCompatible } = studioLauncher;
+  const dialog: ReactElement = studioLauncher.dialog;
 
   const launchStudio = useCallback(() => {
     if (onClick) {

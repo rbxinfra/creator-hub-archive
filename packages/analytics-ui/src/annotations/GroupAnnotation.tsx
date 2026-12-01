@@ -305,7 +305,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
 
   /** Curtain is for range annotations */
   const curtain = useMemo(() => {
-    const rangeAnnotationCurtains: React.ReactNode[] = [];
+    const rangeAnnotationCurtains: React.ReactElement[] = [];
     group.forEach((annotation) => {
       if (isRangeAnnotation(annotation) && annotation.rangeAnnotationConfig?.curtainStayOnChart) {
         rangeAnnotationCurtains.push(
