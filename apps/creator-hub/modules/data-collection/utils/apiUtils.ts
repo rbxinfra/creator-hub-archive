@@ -1,10 +1,10 @@
 /* oxlint-disable oxc/no-accumulating-spread -- pre-existing pattern in this file; batch-get reducers were authored as array spreads here. */
-/* oxlint-disable typescript-eslint/no-unsafe-type-assertion -- pre-existing pattern in this file; JSON responses are validated upstream by the develop client. */
 import type {
   V1UserUniversesGetLimitEnum,
   V1UserUniversesGetSortOrderEnum,
 } from '@rbx/client-develop/v1';
 import developClient, { type UniverseResponse } from '@modules/clients/develop';
+import groupsClient from '@modules/clients/groups';
 import type {
   DataSharingLicenseType,
   AssetConfiguration,
@@ -22,32 +22,17 @@ import { Asset } from '@modules/miscellaneous/common';
 import { arrayToChunks } from '@modules/miscellaneous/utils';
 
 const { universeApi } = ResourceSettingsClient;
-type TGroupsMembership = {
-  group: {
-    id: number;
-    name: string;
-    memberCount: number;
-    hasVerifiedBadge: boolean;
-  };
-  role: {
-    id: number;
-    name: string;
-    rank: number;
-  };
-};
 
+// Ownership comes from the group's owner, not the role rank: with the Groups owner-roleset
+// deprecation (GRPS-2162) owners may hold any role, so `role.rank === 255` misses them.
+// Only the v1 endpoint includes `group.owner`.
 export const getAllOwnedGroups = async (userId: number) => {
-  const res = await fetch(
-    `https://groups.${process.env.bedev1BaseDomain}/v2/users/${userId}/groups/roles`,
-    {
-      credentials: 'include',
-    },
+  const { data = [] } = await groupsClient.getUsersGroupRoles(userId);
+  return data.flatMap(({ group }) =>
+    group?.id !== undefined && group.owner?.userId === userId
+      ? [{ id: group.id, name: group.name ?? '' }]
+      : [],
   );
-  const { data } = (await res.json()) as {
-    data: TGroupsMembership[];
-  };
-  const parsedData = data.filter((group) => group.role.rank === 255).map((group) => group.group);
-  return parsedData;
 };
 
 const isExperienceNotPrivate = (
