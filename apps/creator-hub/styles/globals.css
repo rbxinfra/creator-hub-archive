@@ -6498,8 +6498,14 @@
 .\[width\:300px\] {
   width: 300px;
 }
+.\[width\:32\%\] {
+  width: 32%;
+}
 .\[width\:320px\] {
   width: 320px;
+}
+.\[width\:38\%\] {
+  width: 38%;
 }
 .\[width\:480px\] {
   width: 480px;

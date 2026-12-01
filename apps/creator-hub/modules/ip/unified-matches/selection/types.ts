@@ -13,6 +13,7 @@ export interface UnifiedMatchesSelectionItem {
   creatorDisplayName?: string;
   thumbnailTargetId?: number;
   thumbnailType?: UnifiedMatchesSelectionThumbnailType;
+  rootPlaceId?: number;
   ipFamilyId?: string;
   isLicensingEligible: boolean;
   isEnforcementEligible: boolean;

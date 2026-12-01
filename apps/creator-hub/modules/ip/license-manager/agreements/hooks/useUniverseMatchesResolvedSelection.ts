@@ -66,6 +66,7 @@ const useUniverseMatchesResolvedSelection = (
                   request.data.creator.name,
                 )
               : undefined,
+            rootPlaceId: request.data?.rootPlaceId ?? undefined,
           },
         ];
       }),

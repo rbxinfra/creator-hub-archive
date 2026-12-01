@@ -8,6 +8,7 @@ const mapUniverseCandidateToSelectionItem = (
   candidate: AgreementCandidateResponse,
   displayName: string,
   creatorDisplayName?: string,
+  rootPlaceId?: number,
 ): UnifiedMatchesSelectionItem | undefined => {
   if (!candidate.id) {
     return undefined;
@@ -20,10 +21,10 @@ const mapUniverseCandidateToSelectionItem = (
     ...(creatorDisplayName ? { creatorDisplayName } : {}),
     ...(Number.isFinite(thumbnailTargetId) ? { thumbnailTargetId } : {}),
     thumbnailType: UnifiedMatchesSelectionThumbnailType.GameIcon,
+    ...(Number.isSafeInteger(rootPlaceId) && (rootPlaceId ?? 0) > 0 ? { rootPlaceId } : {}),
     ipFamilyId: candidate.ipFamilyId ?? undefined,
     isLicensingEligible: !candidate.agreementId,
-    // TODO - MUS-2849 - aquach - Map Games enforcement eligibility.
-    isEnforcementEligible: false,
+    isEnforcementEligible: Number.isSafeInteger(rootPlaceId) && (rootPlaceId ?? 0) > 0,
   };
 };
 

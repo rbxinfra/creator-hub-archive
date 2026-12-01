@@ -140,7 +140,7 @@ const EmbeddedPreviewContent: FunctionComponent<EmbeddedPreviewContentProps> = (
               <AccordionItemTrigger>{translate('Title.Summary')}</AccordionItemTrigger>
               <SectionContent>
                 {preview ? (
-                  <IarcSummaryTable proposedPreview={preview} hasFixedWidthColumns />
+                  <IarcSummaryTable proposedPreview={preview} isEmbedded />
                 ) : (
                   <SectionSkeleton />
                 )}

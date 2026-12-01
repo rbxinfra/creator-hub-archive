@@ -13,8 +13,8 @@ import { clsx, Table, TableCell, TableHeaderCell } from '@rbx/foundation-ui';
  * clipping or crushing cell text. Wider containers still split the space evenly.
  *
  * `hasFixedWidthColumns` raises that minimum to Figma's 237px. The embedded preview sets it only on
- * tables of three or more columns, which then scroll once they don't fit; its two-column tables keep
- * splitting the width evenly.
+ * tables of three or more columns other than the Summary, which then scroll once they don't fit;
+ * its two-column tables keep splitting the width evenly.
  */
 // Cell text wraps instead of overflowing into the next column (or being clipped by the framed
 // wrapper) at narrow widths, high zoom, and in long translations, breaking between letters only

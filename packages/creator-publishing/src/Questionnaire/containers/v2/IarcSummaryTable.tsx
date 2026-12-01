@@ -4,6 +4,7 @@ import { TableBody, TableHeader, TableRow } from '@rbx/foundation-ui';
 import { useLocalization, useTranslationWithNamespace } from '@rbx/intl';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
 import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
+import ExpandableText from '../../components/shared/ExpandableText';
 import {
   QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME,
   QuestionnaireTable,
@@ -22,16 +23,16 @@ interface IarcSummaryTableProps {
   detailedGuidelines?: GetDetailedGuidelinesResponseV2;
   proposedPreview?: PreviewSubmissionsResponse;
   /**
-   * Equal columns of at least 237px, scrolling when narrower, instead of the 15/15/70% split.
-   * Descriptors wrap there instead of clamping to two lines.
+   * Fits Studio's embedded preview without scrolling: a 30/32/38% split instead of 15/15/70%, and
+   * descriptors clamped to three lines with Show more instead of two lines.
    */
-  hasFixedWidthColumns?: boolean;
+  isEmbedded?: boolean;
 }
 
 const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
   detailedGuidelines,
   proposedPreview,
-  hasFixedWidthColumns = false,
+  isEmbedded = false,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
   const { locale } = useLocalization();
@@ -132,14 +133,23 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
   const restrictedReasonLabel = translate('Label.OneRestrictedReason', {
     reason: restrictedDescriptors,
   });
-  // Two lines of the narrower fixed-width column would hide descriptors, with no tooltip.
-  const descriptorsClassName = hasFixedWidthColumns
-    ? QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME
-    : `${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`;
+  const clampedTextClassName = `${QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} ${SUMMARY_DESCRIPTORS_CLASS_NAME}`;
+  const renderDescriptors = (text: string) =>
+    isEmbedded ? (
+      <ExpandableText text={text} className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME} />
+    ) : (
+      <span className={clampedTextClassName}>{text}</span>
+    );
 
   return (
-    <QuestionnaireTable hasFixedWidthColumns={hasFixedWidthColumns}>
-      {!hasFixedWidthColumns && (
+    <QuestionnaireTable>
+      {isEmbedded ? (
+        <colgroup>
+          <col className='[width:30%]' />
+          <col className='[width:32%]' />
+          <col className='[width:38%]' />
+        </colgroup>
+      ) : (
         <colgroup>
           <col className='[width:15%]' />
           <col className='[width:15%]' />
@@ -165,9 +175,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
           <QuestionnaireTableCell>
             <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>{rating}</span>
           </QuestionnaireTableCell>
-          <QuestionnaireTableCell>
-            <span className={descriptorsClassName}>{descriptors}</span>
-          </QuestionnaireTableCell>
+          <QuestionnaireTableCell>{renderDescriptors(descriptors)}</QuestionnaireTableCell>
         </TableRow>
         {australiaIarcRating && (
           <TableRow>
@@ -180,19 +188,23 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
               </span>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell>
-              <div className='flex wrap items-center gap-small'>
+              {/* Embedded, the rating wraps beside its icon instead of dropping below it. */}
+              <div
+                className={
+                  isEmbedded ? 'flex items-start gap-small' : 'flex wrap items-center gap-small'
+                }>
                 {australiaIarcRating.ageRatingIconUrl && (
                   <img
                     src={australiaIarcRating.ageRatingIconUrl}
                     alt={australiaIarcRating.ageRatingShortText ?? ''}
-                    className='height-[32px] width-[32px] radius-small'
+                    className='height-[32px] width-[32px] radius-small shrink-0'
                   />
                 )}
                 <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>{australiaRating}</span>
               </div>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell>
-              <span className={descriptorsClassName}>{australiaDescriptors}</span>
+              {renderDescriptors(australiaDescriptors)}
             </QuestionnaireTableCell>
           </TableRow>
         )}
@@ -204,7 +216,10 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
               </span>
             </QuestionnaireTableCell>
             <QuestionnaireTableCell colSpan={2}>
-              <span className={descriptorsClassName}>{restrictedReasonLabel}</span>
+              <span
+                className={isEmbedded ? QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME : clampedTextClassName}>
+                {restrictedReasonLabel}
+              </span>
             </QuestionnaireTableCell>
           </TableRow>
         )}

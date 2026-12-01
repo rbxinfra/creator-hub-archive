@@ -147,14 +147,15 @@ const UnifiedUniverseMatchRow = ({
     ipFamilyName,
     isGameUnavailable,
     isPending,
+    rootPlaceId,
   } = useUniverseMatchRowData(match);
   const columnCount = (agreementStatusesColumn ? 7 : 6) + (bulkSelection ? 1 : 0);
   const displayName = resolvedDisplayName ?? translate('Label.Unknown');
   const handleToggleSelection = useCallback(() => {
     if (match.id) {
-      bulkSelection?.onToggle(match, displayName, creatorDisplayName);
+      bulkSelection?.onToggle(match, displayName, creatorDisplayName, rootPlaceId);
     }
-  }, [bulkSelection, creatorDisplayName, displayName, match]);
+  }, [bulkSelection, creatorDisplayName, displayName, match, rootPlaceId]);
   const handleSelectionCellClick = useCallback(
     (event: React.MouseEvent<HTMLTableCellElement>) => {
       event.stopPropagation();

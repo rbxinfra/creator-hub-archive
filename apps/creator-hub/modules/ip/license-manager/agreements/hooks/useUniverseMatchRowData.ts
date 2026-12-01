@@ -53,6 +53,7 @@ const useUniverseMatchRowData = (match: AgreementCandidateResponse) => {
     ipFamilyName: ipFamilyRequest.data?.name ?? translate('Label.Unknown'),
     isGameUnavailable,
     isPending,
+    rootPlaceId: gameData?.rootPlaceId ?? undefined,
   };
 };
 

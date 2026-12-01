@@ -25,7 +25,7 @@ const UnifiedMatchesContainer = () => {
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { account, features } = useCurrentAccountContext();
   const [queryParams, setQueryParams] = useQueryParams(UNIFIED_MATCHES_QUERY_PARAM_KEYS);
-  const [isExperienceWorkflowActive, setIsExperienceWorkflowActive] = useState(false);
+  const [isWorkflowActive, setIsWorkflowActive] = useState(false);
   const selectedTab = getUnifiedMatchesTab(queryParams.tab);
   const handleTabChange = useCallback(
     (value: string) => {
@@ -35,14 +35,14 @@ const UnifiedMatchesContainer = () => {
   );
   const renderGamesMatches = () => {
     if (features?.enableTopExperienceMatch) {
-      return <UnifiedExperienceMatchesTab onWorkflowActiveChange={setIsExperienceWorkflowActive} />;
+      return <UnifiedExperienceMatchesTab onWorkflowActiveChange={setIsWorkflowActive} />;
     }
-    return <UnifiedGamesMatchesTab />;
+    return <UnifiedGamesMatchesTab onWorkflowActiveChange={setIsWorkflowActive} />;
   };
 
   return (
     <>
-      {!isExperienceWorkflowActive ? (
+      {!isWorkflowActive ? (
         <p className='content-muted text-body-large margin-bottom-small'>
           {features?.enableClaimsAndDisputes
             ? tPendingTranslation(
@@ -69,7 +69,7 @@ const UnifiedMatchesContainer = () => {
         fitBehavior='Fit'
         size='Medium'
         variant='Inlined'>
-        {!isExperienceWorkflowActive ? (
+        {!isWorkflowActive ? (
           <>
             <TabsList aria-label={translate('Label.Matches')}>
               {UNIFIED_MATCHES_TABS.map(({ value, translationKey: tabTranslationKey }) => (

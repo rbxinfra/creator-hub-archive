@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import {
   AgreementCandidateType,
   type AgreementCandidateResponse,
 } from '@rbx/client-content-licensing-api/v1';
-import { UserRoleEnum } from '@rbx/client-rights/v1';
+import { AccountStatusEnum, UserRoleEnum } from '@rbx/client-rights/v1';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -19,6 +20,8 @@ import {
   useBatchPromoteAgreementCandidatesMutation,
   useLicenseByIpFamilyIdQuery,
 } from '../license-manager/agreements/hooks/agreements';
+import useScrollRef from '../rights/helpers/useScrollRef';
+import { ACCOUNTS_HREF, CLAIMS_HREF } from '../rights/urls';
 import UnifiedGamesBulkOfferReviewSheet, {
   type UnifiedGamesBulkOfferTerms,
 } from './components/UnifiedGamesBulkOfferReviewSheet';
@@ -27,10 +30,12 @@ import UnifiedUniverseMatchesTable from './components/UnifiedUniverseMatchesTabl
 import {
   UnifiedMatchesActionDisabledReason,
   UnifiedMatchesOfferResultStatus,
+  type UnifiedMatchesSelectionItem,
 } from './selection/types';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
 import UnifiedMatchesSelectionReviewSheet from './selection/UnifiedMatchesSelectionReviewSheet';
+import UnifiedGamesEnforcementBridge from './UnifiedGamesEnforcementBridge';
 import mapBatchOfferResults from './utils/mapBatchOfferResults';
 import mapUniverseCandidateToSelectionItem from './utils/mapUniverseCandidateToSelectionItem';
 
@@ -39,16 +44,24 @@ const mergeCandidateIds = (
   next: readonly string[],
 ): readonly string[] => Array.from(new Set([...(current ?? []), ...next]));
 
-const UnifiedGamesMatchesTab = () => {
+interface UnifiedGamesMatchesTabProps {
+  onWorkflowActiveChange: (isActive: boolean) => void;
+}
+
+const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesTabProps) => {
+  const router = useRouter();
   const translation = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const { features, user } = useCurrentAccountContext();
+  const { account, features, user } = useCurrentAccountContext();
+  const { scrollRef } = useScrollRef();
   const {
     selections,
     licensingResults,
     licensingAvailability,
+    enforcementAvailability,
     addSelections,
     clearSelections,
+    completeEnforcementSubmission,
     dismissLicensingResults,
     isSelected,
     mergeLicensingResults,
@@ -58,6 +71,8 @@ const UnifiedGamesMatchesTab = () => {
   } = useUnifiedMatchesSelection();
   const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
   const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
+  const [enforcementSnapshot, setEnforcementSnapshot] =
+    useState<readonly UnifiedMatchesSelectionItem[]>();
   const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
   const [submittedTerms, setSubmittedTerms] = useState<UnifiedGamesBulkOfferTerms>();
   const [retryingSelectionIds, setRetryingSelectionIds] = useState<readonly string[]>([]);
@@ -83,15 +98,22 @@ const UnifiedGamesMatchesTab = () => {
     return () => {
       isMountedRef.current = false;
       clearSelections();
+      onWorkflowActiveChange(false);
     };
-  }, [clearSelections]);
+  }, [clearSelections, onWorkflowActiveChange]);
 
   const handleToggle = useCallback(
-    (candidate: AgreementCandidateResponse, displayName: string, creatorDisplayName?: string) => {
+    (
+      candidate: AgreementCandidateResponse,
+      displayName: string,
+      creatorDisplayName?: string,
+      rootPlaceId?: number,
+    ) => {
       const selection = mapUniverseCandidateToSelectionItem(
         candidate,
         displayName,
         creatorDisplayName,
+        rootPlaceId,
       );
       if (selection) {
         toggleSelection(selection);
@@ -110,11 +132,12 @@ const UnifiedGamesMatchesTab = () => {
         return;
       }
       addSelections(
-        rows.flatMap(({ candidate, displayName, creatorDisplayName }) => {
+        rows.flatMap(({ candidate, displayName, creatorDisplayName, rootPlaceId }) => {
           const selection = mapUniverseCandidateToSelectionItem(
             candidate,
             displayName,
             creatorDisplayName,
+            rootPlaceId,
           );
           return selection ? [selection] : [];
         }),
@@ -197,6 +220,34 @@ const UnifiedGamesMatchesTab = () => {
     case undefined:
       break;
   }
+  let enforcementAvailabilityDisabledReason: string | undefined;
+  switch (enforcementAvailability.disabledReason) {
+    case UnifiedMatchesActionDisabledReason.SelectionLimitExceeded:
+      enforcementAvailabilityDisabledReason = tPendingTranslation(
+        'Select up to 250 matches to take action.',
+        'Reason bulk enforcement is unavailable when more than 250 matches are selected.',
+        translationKey(
+          'Error.UnifiedMatches.EnforcementSelectionLimit',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.ContainsIneligibleItems:
+      enforcementAvailabilityDisabledReason = tPendingTranslation(
+        'One or more selected matches are not eligible for this action.',
+        'Reason bulk enforcement is unavailable when a selected match is not eligible.',
+        translationKey(
+          'Error.UnifiedMatches.EnforcementIneligible',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.NoSelection:
+    case UnifiedMatchesActionDisabledReason.MissingIpFamily:
+    case UnifiedMatchesActionDisabledReason.MixedIpFamilies:
+    case undefined:
+      break;
+  }
   const offerLicensesLabel = tPendingTranslation(
     'Offer licenses',
     'Button that starts offering licenses to selected matches.',
@@ -207,6 +258,18 @@ const UnifiedGamesMatchesTab = () => {
     'Button that opens a review of all items selected in the current Matches tab.',
     translationKey('Action.ViewSelections', TranslationNamespace.AgreementsManager),
   );
+  const enforcementLabel = translation.translateWithNamespace(
+    TranslationNamespace.RightsPortal,
+    features?.enableClaimsAndDisputes ? 'Label.SubmitClaim' : 'Action.MatchRemoveExperiences',
+  );
+  const enforcementAccountDisabledReason =
+    account?.status === AccountStatusEnum.Verified
+      ? undefined
+      : tPendingTranslation(
+          'This action isn’t available yet.',
+          'Accessible explanation for why a disabled license-offer or claim action cannot be used yet.',
+          translationKey('Error.ActionUnavailable', TranslationNamespace.AgreementsManager),
+        );
   const handleOpenSelectionReview = useCallback(() => {
     setIsSelectionReviewOpen(true);
   }, []);
@@ -215,6 +278,28 @@ const UnifiedGamesMatchesTab = () => {
     resetBatchPromote();
     setIsBulkOfferReviewOpen(true);
   }, [resetBatchPromote]);
+  const handleOpenEnforcement = useCallback(() => {
+    setIsSelectionReviewOpen(false);
+    setEnforcementSnapshot([...selections]);
+    scrollRef?.scrollTo(0, 0);
+    onWorkflowActiveChange(true);
+  }, [onWorkflowActiveChange, scrollRef, selections]);
+  const handleEnforcementBack = useCallback(() => {
+    setEnforcementSnapshot(undefined);
+    scrollRef?.scrollTo(0, 0);
+    onWorkflowActiveChange(false);
+  }, [onWorkflowActiveChange, scrollRef]);
+  const handleEnforcementSuccess = useCallback(() => {
+    completeEnforcementSubmission(true);
+    setEnforcementSnapshot(undefined);
+    onWorkflowActiveChange(false);
+    void router.push(features?.enableClaimsAndDisputes ? CLAIMS_HREF : ACCOUNTS_HREF);
+  }, [
+    completeEnforcementSubmission,
+    features?.enableClaimsAndDisputes,
+    onWorkflowActiveChange,
+    router,
+  ]);
   const handleBulkOfferReviewOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
@@ -317,6 +402,19 @@ const UnifiedGamesMatchesTab = () => {
       offerLicensesLabel,
     ],
   );
+  const enforcementAction = useMemo(
+    () => ({
+      label: enforcementLabel,
+      onClick: handleOpenEnforcement,
+      disabledReason: enforcementAccountDisabledReason ?? enforcementAvailabilityDisabledReason,
+    }),
+    [
+      enforcementAccountDisabledReason,
+      enforcementAvailabilityDisabledReason,
+      enforcementLabel,
+      handleOpenEnforcement,
+    ],
+  );
   const viewSelectionsAction = useMemo(
     () => ({ label: viewSelectionsLabel, onClick: handleOpenSelectionReview }),
     [handleOpenSelectionReview, viewSelectionsLabel],
@@ -327,49 +425,61 @@ const UnifiedGamesMatchesTab = () => {
       viewSelectionsAction={viewSelectionsAction}
       viewSelectionsButtonRef={viewSelectionsButtonRef}
       licensingAction={licensingAction}
+      enforcementAction={enforcementAction}
     />
   );
 
   return (
     <>
-      <Matches
-        candidateType={AgreementCandidateType.Universe}
-        universeBulkSelection={licensingResults ? undefined : bulkSelection}
-        universeMatchesTableComponent={UnifiedUniverseMatchesTable}
-        offerLicenseDisabledReason={offerLicenseDisabledReason}
-        allowIgnoreMatch={user?.role !== UserRoleEnum.Viewer}
-        loadAgreementStatuses={features?.enableAgreements === true}
-        bulkPromotedCandidateIds={bulkPromotedCandidateIds}
-        hiddenCandidateIds={bulkPromotedCandidateIds}
-        tableSelectionBar={tableSelectionContent}
-      />
-      {licensingResults ? (
-        <UnifiedMatchesOfferSummary
-          results={licensingResults}
-          retryingSelectionIds={retryingSelectionIds}
-          hasRetryError={hasRetryError}
-          onRetry={handleRetryBulkOffers}
-          onDismiss={handleDismissLicensingResults}
+      <div className={enforcementSnapshot ? 'hidden' : undefined}>
+        <Matches
+          candidateType={AgreementCandidateType.Universe}
+          universeBulkSelection={licensingResults ? undefined : bulkSelection}
+          universeMatchesTableComponent={UnifiedUniverseMatchesTable}
+          offerLicenseDisabledReason={offerLicenseDisabledReason}
+          allowIgnoreMatch={user?.role !== UserRoleEnum.Viewer}
+          loadAgreementStatuses={features?.enableAgreements === true}
+          bulkPromotedCandidateIds={bulkPromotedCandidateIds}
+          hiddenCandidateIds={bulkPromotedCandidateIds}
+          tableSelectionBar={tableSelectionContent}
+        />
+        {licensingResults ? (
+          <UnifiedMatchesOfferSummary
+            results={licensingResults}
+            retryingSelectionIds={retryingSelectionIds}
+            hasRetryError={hasRetryError}
+            onRetry={handleRetryBulkOffers}
+            onDismiss={handleDismissLicensingResults}
+          />
+        ) : null}
+        <UnifiedGamesBulkOfferReviewSheet
+          isOpen={isBulkOfferReviewOpen}
+          selections={selections}
+          ipFamilyName={ipFamilyQuery.data?.name}
+          licenses={licensesQuery.data}
+          isLoadingLicenses={licensesQuery.isPending}
+          hasLicenseLoadError={licensesQuery.isError}
+          isSubmitting={isBatchPromotePending}
+          hasSubmissionError={hasBatchPromoteError}
+          onOpenChange={handleBulkOfferReviewOpenChange}
+          onSubmit={handleSubmitBulkOffer}
+        />
+        <UnifiedMatchesSelectionReviewSheet
+          isOpen={isSelectionReviewOpen}
+          licensingAction={licensingAction}
+          enforcementAction={enforcementAction}
+          returnFocusRef={viewSelectionsButtonRef}
+          onOpenChange={setIsSelectionReviewOpen}
+        />
+      </div>
+      {enforcementSnapshot ? (
+        <UnifiedGamesEnforcementBridge
+          selectionsSnapshot={enforcementSnapshot}
+          isClaimsAndDisputesEnabled={features?.enableClaimsAndDisputes === true}
+          onBack={handleEnforcementBack}
+          onSuccess={handleEnforcementSuccess}
         />
       ) : null}
-      <UnifiedGamesBulkOfferReviewSheet
-        isOpen={isBulkOfferReviewOpen}
-        selections={selections}
-        ipFamilyName={ipFamilyQuery.data?.name}
-        licenses={licensesQuery.data}
-        isLoadingLicenses={licensesQuery.isPending}
-        hasLicenseLoadError={licensesQuery.isError}
-        isSubmitting={isBatchPromotePending}
-        hasSubmissionError={hasBatchPromoteError}
-        onOpenChange={handleBulkOfferReviewOpenChange}
-        onSubmit={handleSubmitBulkOffer}
-      />
-      <UnifiedMatchesSelectionReviewSheet
-        isOpen={isSelectionReviewOpen}
-        licensingAction={licensingAction}
-        returnFocusRef={viewSelectionsButtonRef}
-        onOpenChange={setIsSelectionReviewOpen}
-      />
     </>
   );
 };
