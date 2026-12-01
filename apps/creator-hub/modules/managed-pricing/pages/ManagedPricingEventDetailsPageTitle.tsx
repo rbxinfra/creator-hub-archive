@@ -9,7 +9,9 @@ import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId'
 import PageTitle from '@modules/monetization-shared/title';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import EventStatusBadge from '../common/EventStatusBadge';
+import { EXPECTED_PRICE_TEST_DURATION_DAYS } from '../constants/durations';
 import { PriceExperimentTitleAction } from '../experiment-details/components/PriceExperimentTitleAction';
+import { MILLISECONDS_PER_DAY } from '../overview/constants';
 import { useGetManagedPricingEvent } from '../queries/useGetManagedPricingEvent';
 import type { ManagedPricingEvent } from '../types';
 
@@ -25,11 +27,29 @@ function formatDate(date: Date, locale: Locale | null): string {
   });
 }
 
-function formatEventDateRange(startTime: Date | null, endTime: Date | null, locale: Locale | null) {
+function getDisplayedEndTime(event: ManagedPricingEvent, startTime: Date): Date | null {
+  if (event.status === 'Cancelled') {
+    return null;
+  }
+
+  // The backend doesn't set an end time until the event completes
+  if (event.status === 'Upcoming' || event.status === 'Active') {
+    return (
+      event.endTime ??
+      new Date(startTime.getTime() + EXPECTED_PRICE_TEST_DURATION_DAYS * MILLISECONDS_PER_DAY)
+    );
+  }
+
+  return event.endTime;
+}
+
+function formatEventDateRange(event: ManagedPricingEvent, locale: Locale | null) {
+  const { startTime } = event;
   if (startTime === null) {
     return null;
   }
 
+  const endTime = getDisplayedEndTime(event, startTime);
   return endTime
     ? `${formatDate(startTime, locale)} - ${formatDate(endTime, locale)}`
     : formatDate(startTime, locale);
@@ -54,7 +74,7 @@ function ManagedPricingEventDetailsPageTitle() {
     return null;
   }
 
-  const dateRangeLabel = formatEventDateRange(event.startTime, event.endTime, locale);
+  const dateRangeLabel = formatEventDateRange(event, locale);
 
   return (
     <PageTitle
