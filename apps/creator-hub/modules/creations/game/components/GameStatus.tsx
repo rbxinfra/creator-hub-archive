@@ -85,7 +85,13 @@ const GameStatus = () => {
           </ListItemSecondaryAction>
         </ListItem>
       ) : (
-        isLoadingGame && <CircularProgress color='secondary' />
+        isLoadingGame && (
+          // As tall as the loaded row (a 32px avatar with 8px padding above and below). On its own
+          // the spinner sits on a line of text, 2.4px shorter, so the nav below moved when it loaded.
+          <li className='flex items-center height-1200'>
+            <CircularProgress color='secondary' />
+          </li>
+        )
       )}
     </List>
   );

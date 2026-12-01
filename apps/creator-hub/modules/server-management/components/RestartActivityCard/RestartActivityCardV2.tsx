@@ -1,8 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import type {
-  ListRestartStatusesResponse,
-  RestartStatus,
-} from '@rbx/client-server-management-service/v1';
+import React, { useState, useMemo } from 'react';
+import type { RestartStatus } from '@rbx/client-server-management-service/v1';
 import { ProgressBar } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -21,7 +18,7 @@ import type { TPageSettledOutcome } from '@rbx/unified-logger';
 import { usePageSettled } from '@rbx/unified-logger/react';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { UI_CONSTANTS, PAGINATION_CONSTANTS } from '../../constants';
-import useServerManagementV2 from '../../hooks/useServerManagementV2';
+import useRestartStatuses from '../../hooks/useRestartStatuses';
 import useUniversePlaces from '../../hooks/useUniversePlaces';
 import {
   getStatusDisplay,
@@ -55,12 +52,12 @@ const getIndicatorClass = (phase: 'inProgress' | 'completed' | 'unknown') => {
 };
 
 const RestartActivityCardV2: React.FC<RestartActivityCardV2Props> = () => {
-  const { handleListRestartStatuses } = useServerManagementV2();
-  const { isLoadingGame } = useCurrentGame();
+  const { data: updateStatus, isSuccess, isError } = useRestartStatuses({ pollWhileIdle: true });
+  const { gameDetails, isLoadingGame } = useCurrentGame();
+  const hasGameLoadFailed = !isLoadingGame && !gameDetails?.id;
   const { placesInfo } = useUniversePlaces();
   const { translate } = useTranslation();
 
-  const [updateStatus, setUpdateStatus] = useState<ListRestartStatusesResponse | null>(null);
   const [placeModalOpen, setPlaceModalOpen] = useState(false);
   const [selectedPlaces, setSelectedPlaces] = useState<
     Array<{ id: number; name: string; version: string }>
@@ -70,42 +67,10 @@ const RestartActivityCardV2: React.FC<RestartActivityCardV2Props> = () => {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  useEffect(() => {
-    const fetchUpdateStatus = async () => {
-      try {
-        const response = await handleListRestartStatuses();
-        setPageState((prev) => prev ?? 'ready');
-        if (response) {
-          setUpdateStatus((prevStatus) => {
-            const prevEntries = prevStatus?.restartStatuses;
-            const newEntries = response.restartStatuses;
-            if (
-              prevEntries &&
-              newEntries &&
-              Object.keys(prevEntries).length === Object.keys(newEntries).length &&
-              JSON.stringify(prevEntries) === JSON.stringify(newEntries)
-            ) {
-              return prevStatus;
-            }
-            return response;
-          });
-        }
-      } catch {
-        setPageState((prev) => prev ?? 'error');
-        // Do nothing on error
-      }
-    };
-
-    if (!isLoadingGame) {
-      void fetchUpdateStatus();
-
-      const interval = setInterval(() => fetchUpdateStatus(), 5000);
-
-      return () => clearInterval(interval);
-    }
-
-    return undefined;
-  }, [isLoadingGame, handleListRestartStatuses]);
+  // Keep the initial outcome stable when later polling succeeds or fails.
+  if (pageState === undefined && (hasGameLoadFailed || isSuccess || isError)) {
+    setPageState(!hasGameLoadFailed && isSuccess ? 'ready' : 'error');
+  }
 
   usePageSettled(pageState);
 

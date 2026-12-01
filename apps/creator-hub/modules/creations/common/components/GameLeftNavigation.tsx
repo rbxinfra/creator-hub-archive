@@ -28,6 +28,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { TransferCreatorType, TransferResourceType } from '@modules/clients/ownershipTransferApi';
+import type { UniversePermissions } from '@modules/clients/universePermissions';
 import useComputeFunctionsFlag from '@modules/compute-functions/hooks/useComputeFunctionsFlag';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { usePinnedDashboardsQuery } from '@modules/experience-analytics/custom-dashboards/hooks/usePinnedDashboardsQuery';
@@ -41,6 +42,7 @@ import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId'
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import Features from '@modules/navigation/leftNavigation/components/Features';
+import getCategoryItemId from '@modules/navigation/leftNavigation/utils/getCategoryItemId';
 import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreatorGameopsFlags';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -78,9 +80,62 @@ const ADS_MANAGER_ADORNMENT = (
 
 const EMPTY_PINNED_DASHBOARD_FEATURES: Feature<CreationsFeatureSettings>[] = [];
 
+// Every universe permission granted, for laying out the items they could show while they load.
+const ALL_UNIVERSE_PERMISSIONS: Required<UniversePermissions> = {
+  canEdit: true,
+  canPublish: true,
+  canMonetize: true,
+  canViewAnalytics: true,
+  canDeleteDataStoreEntries: true,
+  canDeleteDataStores: true,
+  canListDataStores: true,
+  canCreateSecrets: true,
+  canDeleteSecrets: true,
+  canEditSecrets: true,
+  canManageWebhooks: true,
+  canManageAlerts: true,
+  canManageBans: true,
+};
+
+const toPlaceholderFeature = (key: string): Feature<CreationsFeatureSettings> => ({
+  key: `placeholder-${key}`,
+  nameKey: '',
+  isPlaceholder: true,
+});
+
+// Lays out `features` in order, with a placeholder for each one missing from `shownFeatures`.
+// An expanded category shows its sub-features (the tree keeps a stored expanded id even for a
+// category that appears later), so they hold their slots the same way.
+const withPlaceholders = (
+  features: Feature<CreationsFeatureSettings>[],
+  shownFeatures: Feature<CreationsFeatureSettings>[],
+  expandedItemIds: ReadonlySet<string>,
+): Feature<CreationsFeatureSettings>[] =>
+  features.map((feature) => {
+    const shownFeature = shownFeatures.find(({ key }) => key === feature.key);
+    if (!feature.subFeatures || !expandedItemIds.has(getCategoryItemId(feature.key))) {
+      return shownFeature ?? toPlaceholderFeature(feature.key);
+    }
+    return {
+      ...(shownFeature ?? toPlaceholderFeature(feature.key)),
+      subFeatures: withPlaceholders(
+        feature.subFeatures,
+        shownFeature?.subFeatures ?? [],
+        expandedItemIds,
+      ),
+    };
+  });
+
+// About a column of top-level rows, shown until the navigation-reorder flag picks the layout.
+const NAVIGATION_LAYOUT_PLACEHOLDER_COUNT = 10;
+const NAVIGATION_LAYOUT_PLACEHOLDERS = Array.from(
+  { length: NAVIGATION_LAYOUT_PLACEHOLDER_COUNT },
+  (_, index) => toPlaceholderFeature(`layout-${index}`),
+);
+
 const filterDisabledItems = (
   features: Feature<CreationsFeatureSettings>[],
-  settings?: CreationsFeatureSettings,
+  settings: CreationsFeatureSettings,
 ) => {
   const filter = (feats: Feature<CreationsFeatureSettings>[]) => {
     return feats.reduce((accumulator, currentFeature) => {
@@ -163,9 +218,21 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   );
   const { locale } = useLocalization();
   const { dialog, isCompatible } = useStudio();
-  const { gameDetails, canConfigure, isLoadingGame } = useCurrentGame();
-  const { data: permissions } = useUniversePermissions(gameDetails?.id);
+  const {
+    gameDetails: currentGameDetails,
+    canConfigure: currentCanConfigure,
+    isLoadingGame,
+  } = useCurrentGame();
+  // The provider stays mounted between experience pages and keeps the previous experience's
+  // details and access until the next one loads. Read them as unknown until then, or that
+  // experience's items would show on the new one and then vanish.
+  const gameDetails = isLoadingGame ? null : currentGameDetails;
+  const canConfigure = isLoadingGame ? null : currentCanConfigure;
+  const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(
+    gameDetails?.id,
+  );
   const { status: authenticationStatus, user } = useAuthentication();
+  const userId = user?.id;
   const currentGroup = useCurrentGroup();
   const { permissions: groupPermissions } = useCurrentGroupPermissions();
   const {
@@ -181,18 +248,23 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     experienceHasNoInGameExperiment: _experienceHasNoInGameExperiment,
     ...analyticsUserPermissions
   } = useAnalyticsExperiencePermissions(gameDetails?.id ?? uninitializedUniverseId);
+  // The analytics query is disabled without a valid universe id (game not loaded, no game, or a
+  // restricted game's id 0) and then reports pending forever, so only wait on it when it can run.
+  const hasValidUniverseId = (gameDetails?.id ?? 0) > 0;
+  const isAwaitingAnalyticsExperiencePermissions =
+    hasValidUniverseId && isPendingAnalyticsExperiencePermissions;
   const shouldCheckTransferTarget =
     canConfigure === false && !analyticsUserPermissions.userCanViewAnalyticsForUniverse;
   // Overview only shows for a transfer to a group the viewer owns, and the transfer API rejects
   // viewers who are neither the owner nor a participant, so skip the lookup for viewers who own
   // no group. A failed group lookup falls back to checking the transfer.
-  const signedInUserId = authenticationStatus === 'success' ? user?.id : undefined;
+  const signedInUserId = authenticationStatus === 'success' ? userId : undefined;
   const ownsAnyGroupQuery = useOwnsAnyGroupQuery(
     shouldCheckTransferTarget ? signedInUserId : undefined,
   );
   // null: the group lookup failed.
   const mayOwnTransferTarget = ownsAnyGroupQuery.data === null || ownsAnyGroupQuery.data === true;
-  const { data: latestTransfer } = useGetLatestTransfer(
+  const { data: latestTransfer, isLoading: isLoadingLatestTransfer } = useGetLatestTransfer(
     TransferResourceType.Universe,
     shouldCheckTransferTarget && mayOwnTransferTarget ? gameDetails?.id : undefined,
   );
@@ -200,9 +272,14 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     latestTransfer?.targetCreator.creatorType === TransferCreatorType.Group &&
     (latestTransfer.holdState === HoldState.Pending ||
       latestTransfer.holdState === HoldState.Accepted);
-  const { data: transferTargetGroup } = useGetGroupInfo(
+  const { data: transferTargetGroup, isLoading: isLoadingTransferTargetGroup } = useGetGroupInfo(
     isPendingTransferToGroup ? latestTransfer.targetCreator.creatorId.toString() : undefined,
   );
+  // isLoading rather than isPending: these queries are skipped for most viewers, and a skipped
+  // query stays pending.
+  const isResolvingTransferTarget =
+    shouldCheckTransferTarget &&
+    (ownsAnyGroupQuery.isLoading || isLoadingLatestTransfer || isLoadingTransferTargetGroup);
   const { enablePlayerSupport } = useCreatorGameopsFlags('enablePlayerSupport', {
     universeId: gameDetails?.id ?? 0,
   });
@@ -282,61 +359,134 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   const { ready: isNavigationReorderReady, value: isNavigationReorderEnabled } = useFlag(
     isCreationsNavigationReorderEnabledFlag,
   );
+  // Until the game settles, universe-scoped flags are evaluated for universe 0/-1, which gives
+  // the flag's default or a local override, so their values can't be trusted before then.
+  const isGameSettled = !isLoadingGame;
+  // The provider keeps the previous experience's custom settings while it loads the next one's,
+  // so they're unknown until it settles.
+  const areCustomSettingsPending =
+    creationsCustomSettings.status === 'initial' || creationsCustomSettings.status === 'loading';
+  // Access checks that are still loading. The configuration call isn't one of them: once the game
+  // settles, a null canConfigure means the call failed and reads as "can't configure".
+  const isAnalyticsAccessPending = isLoadingGame || isAwaitingAnalyticsExperiencePermissions;
+  const areUniversePermissionsPending = isLoadingGame || isLoadingPermissions;
   const featureManager =
     isNavigationReorderReady && isNavigationReorderEnabled
       ? reorderedCreationsFeatureManager
       : creationsFeatureManager;
   const allFeatures = featureManager.getAllFeatures();
+
+  const [expandedItemsBySection, setExpandedItemsBySection] = useLocalStorage<
+    Record<string, string[]>
+  >('creator-hub:game-left-nav-expanded', {});
+  const expandedItemIds = useMemo(
+    () => new Set(Object.values(expandedItemsBySection).flat()),
+    [expandedItemsBySection],
+  );
+
   const enabledFeatures = useMemo(() => {
+    // Which layout to render is unknown until the reorder flag is ready, and rendering the legacy
+    // one first would swap the whole tree when it resolves.
+    if (!isNavigationReorderReady) {
+      return NAVIGATION_LAYOUT_PLACEHOLDERS;
+    }
+
     const isExperienceCreatedByCurrentUser =
-      gameDetails?.creator?.type === 'User' && gameDetails?.creator?.id === user?.id;
+      gameDetails?.creator?.type === 'User' && gameDetails?.creator?.id === userId;
     const isExperienceCreatedByCurrentGroup =
       gameDetails?.creator?.type === 'Group' && gameDetails?.creator?.id === currentGroup?.id;
     const canManageWebhooks = permissions?.canManageWebhooks === true;
-    const mergedSettings =
-      isPendingAnalyticsExperiencePermissions && canConfigure !== null
-        ? undefined
-        : {
-            ...creationsCustomSettings,
-            ...analyticsUserPermissions,
-            isAnalyticsAssistantChatEnabled:
-              isAnalyticsAssistantChatReady && isAnalyticsAssistantChatEnabledValue,
-            isLeaderboardConfigsEnabled:
-              isLeaderboardConfigsReady && isLeaderboardConfigsEnabledValue,
-            isPresetChatEnabled: isPresetChatReady && isPresetChatEnabledValue,
-            isJourneysEnabled: isJourneysReady && isJourneysEnabledValue,
-            isEnhancedAntiCheatEnabled: isEnhancedAntiCheatReady && isEnhancedAntiCheatEnabledValue,
-            canViewMonitoringNavigation:
-              analyticsUserPermissions.userCanViewAnalyticsForUniverse ||
-              (isLimitedAnalyticsAdminMonitoringNavigationReady &&
-                isLimitedAnalyticsAdminMonitoringNavigationEnabled),
-            isQueueServiceAnalyticsEnabled:
-              isQueueServiceAnalyticsReady && isQueueServiceAnalyticsEnabled,
-            isOwnershipTransferTarget: transferTargetGroup?.ownerId === user?.id,
-            showVideoServiceDashboard:
-              showVideoServiceDashboardReady && showVideoServiceDashboardValue,
-            isClientSessionsEnabled: isClientSessionsReady && isClientSessionsEnabledValue,
-            isObservabilityDataCapturesEnabled:
-              isObservabilityDataCapturesReady && isObservabilityDataCapturesEnabledValue,
-            enablePlayerSupport: enablePlayerSupport ?? false,
-            isComputeFunctionsEnabled,
-            isStudioCompatible: isCompatible,
-            canConfigure: canConfigure ?? false,
-            permissions: permissions ?? null,
-            canConfigureExperienceEvents:
-              isExperienceCreatedByCurrentUser ||
-              groupPermissions?.canManageExperienceEvents === true,
-            canManageWebhooks,
-            locale,
-            isExperienceCreatedByCurrentUserOrGroup:
-              isExperienceCreatedByCurrentUser || isExperienceCreatedByCurrentGroup,
-            shouldHideSocialLinksSection,
-            canGetSelectEligibilityData,
-            enableEnvironments: enableEnvironmentsReady && enableEnvironmentsValue,
-            isGameAppealsEnabled: gameAppealsParams.gameAppealsEnabled ?? false,
-            canEditGame: gameAppealsPermissions?.canEdit ?? false,
-          };
-    const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
+    // Every field reads as "no" while its source is pending, so nothing shows and then vanishes.
+    const mergedSettings = {
+      ...creationsCustomSettings,
+      // Set per experience, so a pending value can be the previous experience's.
+      isManagedPricingEnabled:
+        !areCustomSettingsPending && creationsCustomSettings.isManagedPricingEnabled,
+      ...analyticsUserPermissions,
+      isAnalyticsAssistantChatEnabled:
+        isAnalyticsAssistantChatReady && isAnalyticsAssistantChatEnabledValue,
+      isLeaderboardConfigsEnabled: isLeaderboardConfigsReady && isLeaderboardConfigsEnabledValue,
+      isPresetChatEnabled: isPresetChatReady ? isPresetChatEnabledValue : undefined,
+      isJourneysEnabled: isGameSettled && isJourneysReady && isJourneysEnabledValue,
+      isEnhancedAntiCheatEnabled: isEnhancedAntiCheatReady && isEnhancedAntiCheatEnabledValue,
+      canViewMonitoringNavigation:
+        analyticsUserPermissions.userCanViewAnalyticsForUniverse ||
+        (isLimitedAnalyticsAdminMonitoringNavigationReady &&
+          isLimitedAnalyticsAdminMonitoringNavigationEnabled),
+      isQueueServiceAnalyticsEnabled:
+        isQueueServiceAnalyticsReady && isQueueServiceAnalyticsEnabled,
+      // Without the user check, a missing user and a missing group would match.
+      isOwnershipTransferTarget: userId != null && transferTargetGroup?.ownerId === userId,
+      showVideoServiceDashboard: showVideoServiceDashboardReady && showVideoServiceDashboardValue,
+      isClientSessionsEnabled:
+        isGameSettled && isClientSessionsReady ? isClientSessionsEnabledValue : undefined,
+      isObservabilityDataCapturesEnabled:
+        isGameSettled &&
+        isObservabilityDataCapturesReady &&
+        isObservabilityDataCapturesEnabledValue,
+      enablePlayerSupport: isGameSettled && (enablePlayerSupport ?? false),
+      isComputeFunctionsEnabled: isGameSettled && isComputeFunctionsEnabled,
+      isStudioCompatible: isCompatible,
+      hasValidUniverseId,
+      canConfigure: canConfigure ?? false,
+      permissions: permissions ?? null,
+      canConfigureExperienceEvents:
+        isExperienceCreatedByCurrentUser || groupPermissions?.canManageExperienceEvents === true,
+      canManageWebhooks,
+      locale,
+      isExperienceCreatedByCurrentUserOrGroup:
+        isExperienceCreatedByCurrentUser || isExperienceCreatedByCurrentGroup,
+      shouldHideSocialLinksSection,
+      canGetSelectEligibilityData,
+      enableEnvironments: enableEnvironmentsReady && enableEnvironmentsValue,
+      isGameAppealsEnabled: gameAppealsParams.gameAppealsEnabled ?? false,
+      canEditGame: gameAppealsPermissions?.canEdit ?? false,
+    };
+    // mergedSettings with every pending access check granted: what could still show once they
+    // land. Most pending flags and settings read as off here too. They gate items that are usually
+    // off, and a slot held for one of those would be a gap that closes later and moves the rows
+    // below it up. The few whose items usually show read at their usual value instead.
+    const possibleAnalyticsUserPermissions: typeof analyticsUserPermissions =
+      isAnalyticsAccessPending
+        ? {
+            userCanViewAnalyticsForUniverse: true,
+            userCanManageAnalyticsAlertForUniverse: true,
+            canSaveCustomDashboards: true,
+            experienceHasInsightsAccess: true,
+          }
+        : analyticsUserPermissions;
+    const possibleSettings: typeof mergedSettings = {
+      ...mergedSettings,
+      ...possibleAnalyticsUserPermissions,
+      canViewMonitoringNavigation:
+        isAnalyticsAccessPending || mergedSettings.canViewMonitoringNavigation,
+      canConfigure: isLoadingGame || mergedSettings.canConfigure,
+      canConfigureExperienceEvents: isLoadingGame || mergedSettings.canConfigureExperienceEvents,
+      isExperienceCreatedByCurrentUserOrGroup:
+        isLoadingGame || mergedSettings.isExperienceCreatedByCurrentUserOrGroup,
+      hasValidUniverseId: isLoadingGame || mergedSettings.hasValidUniverseId,
+      permissions: areUniversePermissionsPending
+        ? ALL_UNIVERSE_PERMISSIONS
+        : mergedSettings.permissions,
+      canManageWebhooks: areUniversePermissionsPending || mergedSettings.canManageWebhooks,
+      isOwnershipTransferTarget:
+        isResolvingTransferTarget || mergedSettings.isOwnershipTransferTarget,
+      // Universe flags are read again once the game loads. Journeys is on for every universe by
+      // default, Client Sessions is off by default (which shows Server Management), and preset Chat
+      // is on everywhere.
+      isJourneysEnabled: !(isGameSettled && isJourneysReady) || mergedSettings.isJourneysEnabled,
+      isClientSessionsEnabled: mergedSettings.isClientSessionsEnabled ?? false,
+      isPresetChatEnabled: mergedSettings.isPresetChatEnabled ?? true,
+    };
+    const shownFeatures = filterDisabledItems(allFeatures, mergedSettings);
+    // A feature hidden now that could still show once its pending data lands holds its slot, so it
+    // replaces its placeholder instead of pushing the rows below it down. With nothing pending, the
+    // two lists match and there are no placeholders.
+    const topLevelFeatures = withPlaceholders(
+      filterDisabledItems(allFeatures, possibleSettings),
+      shownFeatures,
+      expandedItemIds,
+    );
 
     const mapFeature = (
       currentFeature: Feature<CreationsFeatureSettings>,
@@ -388,7 +538,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       }
     };
 
-    return filterFeatures.flatMap((currentFeature) => {
+    return topLevelFeatures.flatMap((currentFeature) => {
       let feature = mapFeature(currentFeature);
 
       if (!isNavigationReorderEnabled && feature.key === 'configureCategory') {
@@ -413,13 +563,21 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       ];
     });
   }, [
+    isNavigationReorderReady,
+    isAnalyticsAccessPending,
+    areUniversePermissionsPending,
+    isResolvingTransferTarget,
+    isLoadingGame,
+    expandedItemIds,
+    isGameSettled,
     gameDetails,
-    user?.id,
+    hasValidUniverseId,
+    userId,
     currentGroup?.id,
     canConfigure,
     creationsCustomSettings,
+    areCustomSettingsPending,
     analyticsUserPermissions,
-    isPendingAnalyticsExperiencePermissions,
     transferTargetGroup,
     isAnalyticsAssistantChatReady,
     isAnalyticsAssistantChatEnabledValue,
@@ -459,18 +617,22 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     gameAppealsPermissions?.canEdit,
   ]);
 
-  const activeFeature = useMemo(() => {
-    const enabledFeaturesFlatten = NavigationFeatureManager.flattenFeatures(enabledFeatures);
-    return enabledFeaturesFlatten.find(
-      (feature) =>
-        NavigationFeatureManager.matchFeaturePath(feature, router.pathname, router.query) ||
-        (feature.subPath && router.pathname.endsWith(feature.subPath)),
-    );
-  }, [enabledFeatures, router.pathname, router.query]);
-
-  const [expandedItemsBySection, setExpandedItemsBySection] = useLocalStorage<
-    Record<string, string[]>
-  >('creator-hub:game-left-nav-expanded', {});
+  const enabledFeaturesFlatten = useMemo(
+    () => NavigationFeatureManager.flattenFeatures(enabledFeatures),
+    [enabledFeatures],
+  );
+  const activeFeature = useMemo(
+    () =>
+      enabledFeaturesFlatten.find(
+        (feature) =>
+          !feature.isPlaceholder &&
+          (NavigationFeatureManager.matchFeaturePath(feature, router.pathname, router.query) ||
+            (feature.subPath && router.pathname.endsWith(feature.subPath))),
+      ),
+    [enabledFeaturesFlatten, router.pathname, router.query],
+  );
+  // Busy while rows are held for items that may still appear.
+  const isNavBusy = enabledFeaturesFlatten.some((feature) => feature.isPlaceholder);
 
   const handleExpandedItemsChange = useCallback(
     (sectionKey: string) => (_event: React.SyntheticEvent | null, itemIds: string[]) => {
@@ -479,45 +641,38 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     [setExpandedItemsBySection],
   );
 
-  // Wait for permissions before painting the feature tree so ungated
-  // items (Overview, Activity, Safety) don't flash before gated sections appear.
-  const isNavLoading =
-    isPendingAnalyticsExperiencePermissions ||
-    isLoadingGame ||
-    canConfigure === null ||
-    !isClientSessionsReady ||
-    !isObservabilityDataCapturesReady ||
-    !isNavigationReorderReady;
-
   return (
     <>
       <Grid item container direction='column'>
         <GameStatus />
         <Divider className='margin-y-[16px]' />
       </Grid>
-      {!isNavLoading &&
-        GameLeftNavigationSectionTitleKeys.map((titleKey) => {
-          const sectionKey = titleKey ?? 'default';
-          return (
-            enabledFeatures.some((feature) => feature.sectionTitleKey === titleKey) && (
-              <Grid key={`navigation-section-${sectionKey}`} item container direction='column'>
-                <Features
-                  key={`feature-${sectionKey}`}
-                  features={enabledFeatures.filter(
-                    (feature) => feature.sectionTitleKey === titleKey,
-                  )}
-                  activeFeature={activeFeature}
-                  title={titleKey && translate(titleKey)}
-                  name='game'
-                  getFeatureName={getFeatureName}
-                  useAnimatedIcons={isNavigationReorderEnabled}
-                  defaultExpanded={expandedItemsBySection[sectionKey]}
-                  onExpandedItemsChange={handleExpandedItemsChange(sectionKey)}
-                />
-              </Grid>
-            )
-          );
-        })}
+      {GameLeftNavigationSectionTitleKeys.map((titleKey) => {
+        const sectionKey = titleKey ?? 'default';
+        return (
+          enabledFeatures.some((feature) => feature.sectionTitleKey === titleKey) && (
+            <Grid
+              key={`navigation-section-${sectionKey}`}
+              item
+              container
+              direction='column'
+              aria-busy={isNavBusy || undefined}
+              data-testid={isNavBusy ? 'game-left-navigation-loading' : undefined}>
+              <Features
+                key={`feature-${sectionKey}`}
+                features={enabledFeatures.filter((feature) => feature.sectionTitleKey === titleKey)}
+                activeFeature={activeFeature}
+                title={titleKey && translate(titleKey)}
+                name='game'
+                getFeatureName={getFeatureName}
+                useAnimatedIcons={isNavigationReorderReady && isNavigationReorderEnabled}
+                defaultExpanded={expandedItemsBySection[sectionKey]}
+                onExpandedItemsChange={handleExpandedItemsChange(sectionKey)}
+              />
+            </Grid>
+          )
+        );
+      })}
       {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- useStudio's dialog is always a fragment of Studio dialogs, never text */}
       {dialog}
     </>

@@ -1,8 +1,10 @@
 import React from 'react';
 import { Typography, TreeItem, TreeView } from '@rbx/ui';
 import type { MenuItem } from '../interface/menuItem';
+import getCategoryItemId from '../utils/getCategoryItemId';
 import useLeftNavigationStyles from './LeftNavigation.styles';
 import LeftNavigationMenuLabel from './LeftNavigationMenuLabel';
+import LeftNavigationPlaceholder from './LeftNavigationPlaceholder';
 import LeftNavigationSubMenu from './LeftNavigationSubMenu';
 
 // TODO (mbae, 10/25/22): CRF-1647 Make usages of LeftNavigation MenuItem and its usages generic
@@ -47,12 +49,16 @@ const LeftNavigationMenu = <T,>({
         key={header}
         defaultExpandedItems={defaultExpanded ?? []}
         onExpandedItemsChange={onExpandedItemsChange}>
-        {items.map((item) => {
+        {items.map((item, index) => {
           const { title, key, subItems = null } = item;
+
+          if (item.isPlaceholder) {
+            return <LeftNavigationPlaceholder key={key} item={item} index={index} depth={0} />;
+          }
 
           return subItems && subItems.length > 0 ? (
             <LeftNavigationSubMenu
-              nodeId={`parent-${key}`}
+              nodeId={getCategoryItemId(key)}
               key={key}
               header={title}
               items={subItems}

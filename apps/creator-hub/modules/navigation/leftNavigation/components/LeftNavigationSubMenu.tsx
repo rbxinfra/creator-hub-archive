@@ -3,8 +3,10 @@ import { Icon } from '@rbx/foundation-ui';
 import type { TIconProps } from '@rbx/ui';
 import { TreeItem, Typography, Grid, ArrowDropDownRoundedIcon } from '@rbx/ui';
 import type { MenuItem } from '../interface/menuItem';
+import getCategoryItemId from '../utils/getCategoryItemId';
 import useLeftNavigationStyles from './LeftNavigation.styles';
 import LeftNavigationMenuLabel from './LeftNavigationMenuLabel';
+import LeftNavigationPlaceholder from './LeftNavigationPlaceholder';
 
 const AnimatedIcon: FunctionComponent = () => (
   <Icon
@@ -33,6 +35,8 @@ export interface FeaturesProps<T = unknown> {
   onSelectItem: (item: MenuItem<T>) => void;
   parentItem?: MenuItem<T>;
   useAnimatedIcons?: boolean;
+  /** How deep this category's items are: 1 for the children of a top-level category. */
+  depth?: number;
 }
 
 const LeftNavigationSubMenu = <T,>({
@@ -42,6 +46,7 @@ const LeftNavigationSubMenu = <T,>({
   onSelectItem,
   parentItem,
   useAnimatedIcons = false,
+  depth = 1,
 }: FeaturesProps<T>) => {
   const labelContent = parentItem ? (
     <Grid
@@ -74,16 +79,20 @@ const LeftNavigationSubMenu = <T,>({
       classes={{
         content: styles.treeParentItemContent,
       }}>
-      {items.map((item) => {
+      {items.map((item, index) => {
         const { title, key, subItems } = item;
+        if (item.isPlaceholder) {
+          return <LeftNavigationPlaceholder key={key} item={item} index={index} depth={depth} />;
+        }
         return subItems ? (
           <LeftNavigationSubMenu
-            nodeId={`parent-${key}`}
-            key={`parent-${key}`}
+            nodeId={getCategoryItemId(key)}
+            key={getCategoryItemId(key)}
             header={title}
             items={subItems}
             onSelectItem={onSelectItem}
             useAnimatedIcons={useAnimatedIcons}
+            depth={depth + 1}
           />
         ) : (
           <TreeItem

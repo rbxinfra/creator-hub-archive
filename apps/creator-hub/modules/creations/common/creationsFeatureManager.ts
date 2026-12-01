@@ -48,17 +48,21 @@ export type CreationsFeatureSettings = CreationsCustomSettings & {
   canConfigure: boolean;
   canConfigureExperienceEvents: boolean;
   isStudioCompatible: boolean;
+  // False until the game loads, and for a restricted game (id 0) or one whose details failed.
+  hasValidUniverseId: boolean;
   permissions: UniversePermissions | null;
   canManageWebhooks: boolean;
   locale: Locale | null;
   shouldHideSocialLinksSection: boolean;
   canGetSelectEligibilityData: boolean;
-  isClientSessionsEnabled: boolean;
+  // isClientSessionsEnabled and isPresetChatEnabled are undefined until their flags resolve. Items
+  // shown only when one is off must check `=== false`, or they'd show and then vanish.
+  isClientSessionsEnabled: boolean | undefined;
   isObservabilityDataCapturesEnabled: boolean;
   enablePlayerSupport: boolean;
   isAnalyticsAssistantChatEnabled: boolean;
   isLeaderboardConfigsEnabled: boolean;
-  isPresetChatEnabled: boolean;
+  isPresetChatEnabled: boolean | undefined;
   showVideoServiceDashboard: boolean;
   isJourneysEnabled: boolean;
   canViewMonitoringNavigation: boolean;
@@ -204,7 +208,7 @@ const communicationSettingsFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
-    !(settings?.isPresetChatEnabled ?? false),
+    settings?.isPresetChatEnabled === false,
 };
 
 const matchmakingFeature: Feature<CreationsFeatureSettings> = {
@@ -223,7 +227,7 @@ const serverManagementFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
-    !(settings?.isClientSessionsEnabled ?? false),
+    settings?.isClientSessionsEnabled === false,
 };
 
 const observabilityServerManagementFeature: Feature<CreationsFeatureSettings> = {
@@ -610,8 +614,11 @@ const sponsorLink: Feature<CreationsFeatureSettings> = {
   nameKey: 'Heading.Sponsor',
   path: '',
   sectionTitleKey: 'Heading.Advertisements',
+  // Its Ads Manager link needs the universe id.
   isEnabledOnSettings: (settings) =>
-    process.env.buildTarget !== 'luobu' && (settings?.canConfigure ?? false),
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    (settings?.hasValidUniverseId ?? false),
 };
 
 // Realtime Monitoring

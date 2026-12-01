@@ -31,7 +31,8 @@ const featureToMenuItem = <T,>(
   feature: Feature<T>,
   translate: (feature: Feature<T>) => string,
 ): MenuItem<Feature<T>> => {
-  const translatedName = translate(feature);
+  // A placeholder has no label to translate.
+  const translatedName = feature.isPlaceholder ? '' : translate(feature);
 
   return {
     icon: feature.icon,
@@ -41,6 +42,7 @@ const featureToMenuItem = <T,>(
     adornment: feature.adornment,
     subItems: feature.subFeatures?.map((subFeature) => featureToMenuItem(subFeature, translate)),
     content: feature,
+    isPlaceholder: feature.isPlaceholder,
   };
 };
 

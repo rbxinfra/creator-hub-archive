@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { StatusCodes } from '@rbx/core';
 import developClient from '@modules/clients/develop';
@@ -28,6 +29,7 @@ export const getUniverseConfigurationAccessQueryOptions = (universeId: number | 
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
+    retryOnMount: false,
   });
 
 /** Runs the access re-check once per mount. */
@@ -39,4 +41,24 @@ export default function useUniverseConfigurationAccessQuery(
     ...getUniverseConfigurationAccessQueryOptions(universeId),
     enabled: enabled && universeId != null,
   });
+}
+
+/** Waits for the visit's access re-check, allowing non-permission failures as before. */
+export async function hasRecheckedUniverseAccess(
+  queryClient: QueryClient,
+  universeId: number | undefined,
+): Promise<boolean> {
+  const options = getUniverseConfigurationAccessQueryOptions(universeId);
+  const { status, data } = queryClient.getQueryState(options.queryKey) ?? {};
+  if (status === 'success') {
+    return data ?? true;
+  }
+  if (status === 'error') {
+    return true;
+  }
+  try {
+    return await queryClient.fetchQuery(options);
+  } catch {
+    return true;
+  }
 }
