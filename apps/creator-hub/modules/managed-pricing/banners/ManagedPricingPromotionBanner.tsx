@@ -118,6 +118,7 @@ function ManagedPricingPromotionBanner({
           </NextLink>
         </Button>
       }
+      // TODO(CTA-A&B-150): the tracker asks for a text link; kept as the Utility button per design review until the PM decides.
       secondary={
         <Button asChild variant='Utility' size='Medium'>
           <NextLink

@@ -338,7 +338,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
         isOpen
         onClose={closeModal}
         onSubmit={handlePlacementCreate}
-        title={translate('Title.CreatePlacement')}
+        title={translate('Heading.CreatePlacement')}
         description={translate('Description.CreatePlacement')}
       />,
     );
@@ -925,7 +925,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
                   variant='contained'
                   disabled={isDisabled}
                   onClick={handleCreateClick}>
-                  {translate('Label.CreatePlacement')}
+                  {translate('Heading.CreatePlacement')}
                 </Button>
               </span>
             </Tooltip>
@@ -979,6 +979,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
           </TableContainer>
         </>
       )}
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- openModal only receives PlacementModal elements, never text */}
       {isModalOpen && modalContent}
       {isDisablePlacementModalOpen && (
         <DisablePlayWithRewardPlacementDialog

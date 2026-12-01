@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import {
@@ -20,6 +20,8 @@ import {
   Alert,
   AlertTitle,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CreatorContactType } from '@modules/clients/brandPlatform';
 import { TermsAcceptanceStatus } from '@modules/clients/commerce';
 import { userAgreementsClient, UserAgreementClientType } from '@modules/clients/userAgreements';
@@ -136,7 +138,9 @@ enum ModalType {
 type ModalState = { type: ModalType.None } | { type: ModalType.BusinessInfo };
 
 const CommerceEligibilityContent = () => {
-  const { translate, translateHTML } = useTranslation();
+  const translation = useTranslation();
+  const { translate, translateHTML } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { openModal, closeModal, getModalProps } = useModal();
   const { enqueueSnackbar } = useBottomSnackbar();
   const { fetchCommerceEligibilityQuery, eligibilityStatus } = useCommerce();
@@ -164,6 +168,7 @@ const CommerceEligibilityContent = () => {
   const legalInfo = useLatest(legalInfoData, () => legalInfoData !== undefined);
 
   const { control, watch } = useForm<{ termsAgreement: boolean }>();
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch() returns values the compiler cannot safely memoize
   const isTermsAgreementChecked = watch('termsAgreement');
 
   const [modalState, setModalState] = useState<ModalState>({ type: ModalType.None });
@@ -304,8 +309,8 @@ const CommerceEligibilityContent = () => {
         keys: {
           heading: 'Heading.Eligibility.IdVerification',
           description: 'Description.Eligibility.IdVerification',
-          buttonText: 'Label.Eligibility.IdVerification',
         },
+        buttonText: translate('Label.Eligibility.IdVerification'),
         isEligible:
           eligibilityStatus?.baselineEligibility.hasVerifiedId &&
           eligibilityStatus?.baselineEligibility.hasEligibleAge,
@@ -321,8 +326,8 @@ const CommerceEligibilityContent = () => {
         keys: {
           heading: 'Heading.Eligibility.EmailVerification',
           description: 'Description.Eligibility.EmailVerification',
-          buttonText: 'Label.Eligibility.EmailVerification',
         },
+        buttonText: translate('Label.Eligibility.EmailVerification'),
         isEligible: eligibilityStatus?.baselineEligibility.hasVerifiedEmail,
         recourse: {
           showExternalIcon: true,
@@ -336,8 +341,13 @@ const CommerceEligibilityContent = () => {
         keys: {
           heading: 'Heading.Eligibility.BusinessInfoVerification',
           description: 'Description.Eligibility.BusinessInfoVerification',
-          buttonText: 'Label.Eligibility.BusinessInfoVerification',
         },
+        // TODO(CTA-A&B-151): Creator-323 asks for "Add info" on this button; kept "Add business info" until the PMs agree.
+        buttonText: tPendingTranslation(
+          'Add business info',
+          'Button on the Commerce eligibility checklist that opens the business information form',
+          translationKey('Action.Eligibility.AddBusinessInfo', TranslationNamespace.Commerce),
+        ),
         isEligible: eligibilityStatus?.baselineEligibility.hasBusinessInfo,
         recourse: {
           showExternalIcon: false,
@@ -347,7 +357,7 @@ const CommerceEligibilityContent = () => {
         },
       },
     };
-  }, [eligibilityStatus?.baselineEligibility]);
+  }, [eligibilityStatus?.baselineEligibility, translate, tPendingTranslation]);
 
   useEffect(() => {
     const resetModalState = () => setModalState({ type: ModalType.None });
@@ -428,6 +438,7 @@ const CommerceEligibilityContent = () => {
         {Object.entries(eligibilityCheckConfigs).map(([key, config]) => {
           // Only display business info row if user has permissions to edit business info
           if (
+            // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- Object.entries widens enum keys to string
             key === EligibilityCheckType.BusinessInfoVerification &&
             !hasBusinessInfoPermissions
           ) {
@@ -442,7 +453,7 @@ const CommerceEligibilityContent = () => {
               icon={config.icon}
               headingText={translate(config.keys.heading)}
               descriptionText={translate(config.keys.description)}
-              buttonText={translate(config.keys.buttonText)}
+              buttonText={config.buttonText}
               onClick={config.recourse.onClick}
               showExternalIcon={config.recourse.showExternalIcon}
             />
