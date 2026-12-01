@@ -1,9 +1,8 @@
 import { useCallback } from 'react';
 import type { SearchContent } from '@rbx/client-rights/v1';
 import { SearchContentContentTypeEnum, SearchContentCreatorTypeEnum } from '@rbx/client-rights/v1';
-import { Checkbox, Link, clsx } from '@rbx/foundation-ui';
+import { Checkbox, clsx } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { Item } from '@modules/miscellaneous/common';
@@ -11,6 +10,7 @@ import Creator from '@modules/miscellaneous/common/enums/Creator';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getUrlForItemType } from '@modules/miscellaneous/urls';
 import { getCreatorUrl } from '@modules/miscellaneous/urls/www';
+import { CollectibleItemTile } from '../../license-manager/components/CollectibleItemTile';
 import { SearchSource } from '../../rights/components/matches/SearchEnums';
 
 interface UnifiedMatchesSearchResultTileProps {
@@ -67,86 +67,47 @@ const UnifiedMatchesSearchResultTile = ({
     { matchName: contentName },
   );
   const handleToggle = useCallback(() => onToggle(result), [onToggle, result]);
-  const stopPropagation = useCallback((event: React.SyntheticEvent) => {
-    event.stopPropagation();
-  }, []);
 
   return (
-    <article
-      className={clsx(
-        'relative flex height-full flex-col gap-xsmall radius-medium stroke-standard padding-small transition-colors',
-        isSelected
-          ? 'bg-shift-200 stroke-system-emphasis'
-          : 'bg-shift-100 stroke-default hover:bg-shift-200',
-      )}>
-      <div className='relative aspect-1-1 width-full clip radius-medium bg-shift-200'>
-        {/* oxlint-disable-next-line react/forbid-elements -- Foundation Button dimensions do not support a responsive image tile. */}
-        <button
-          type='button'
-          className='absolute inset-[0] width-full height-full stroke-none padding-none cursor-pointer bg-[transparent] focus-visible:outline-focus'
-          aria-label={selectLabel}
-          aria-pressed={isSelected}
-          onClick={handleToggle}>
-          <Thumbnail2d
-            targetId={Number(result.contentId) || 0}
-            type={
-              result.contentType === SearchContentContentTypeEnum.Bundle
-                ? ThumbnailTypes.bundleThumbnail
-                : ThumbnailTypes.assetThumbnail
-            }
-            alt=''
-            returnPolicy={ReturnPolicy.PlaceHolder}
-            skeletonVariant='square'
-            containerClass='absolute inset-[0] width-full height-full'
-            imgClassName='width-full height-full [object-fit:contain]'
+    <CollectibleItemTile
+      thumbnailTargetId={Number(result.contentId) || 0}
+      itemType={result.contentType === SearchContentContentTypeEnum.Bundle ? 'bundle' : 'asset'}
+      name={contentName}
+      thumbnailAlt=''
+      thumbnailOverlay={
+        <>
+          {/* oxlint-disable-next-line react/forbid-elements -- Foundation Button dimensions do not support a responsive image tile. */}
+          <button
+            type='button'
+            className='absolute inset-[0] width-full height-full stroke-none padding-none cursor-pointer bg-[transparent] focus-visible:outline-focus'
+            aria-label={selectLabel}
+            aria-pressed={isSelected}
+            onClick={handleToggle}
           />
-        </button>
-        <Checkbox
-          className='absolute top-[var(--size-100)] left-[var(--size-100)]'
-          size='Medium'
-          placement='Start'
-          aria-label={selectLabel}
-          tabIndex={-1}
-          isChecked={isSelected}
-          isDisabled={!result.contentId}
-          onCheckedChange={handleToggle}
-          onClick={stopPropagation}
-          onKeyDown={stopPropagation}
-        />
-      </div>
-      <div className='flex min-width-0 flex-col gap-xxsmall'>
-        {contentHref ? (
-          <Link
-            className='text-title-large content-emphasis text-no-wrap text-truncate-end'
-            href={contentHref}
-            target='_blank'
-            rel='noopener noreferrer'
-            underline='none'>
-            {contentName}
-          </Link>
-        ) : (
-          <span className='text-title-large content-emphasis text-no-wrap text-truncate-end'>
-            {contentName}
-          </span>
-        )}
-        {result.creator?.displayName ? (
-          creatorHref ? (
-            <Link
-              className='text-body-medium content-muted text-no-wrap text-truncate-end'
-              href={creatorHref}
-              target='_blank'
-              rel='noopener noreferrer'
-              underline='none'>
-              {`@${result.creator.displayName}`}
-            </Link>
-          ) : (
-            <span className='text-body-medium content-muted text-no-wrap text-truncate-end'>
-              {`@${result.creator.displayName}`}
-            </span>
-          )
-        ) : null}
-      </div>
-    </article>
+          <Checkbox
+            className='absolute top-[var(--size-100)] left-[var(--size-100)]'
+            size='Medium'
+            placement='Start'
+            aria-label={selectLabel}
+            tabIndex={-1}
+            isChecked={isSelected}
+            isDisabled={!result.contentId}
+            onCheckedChange={handleToggle}
+          />
+        </>
+      }
+      nameHref={contentHref}
+      creatorDisplayName={
+        result.creator?.displayName ? `@${result.creator.displayName}` : undefined
+      }
+      creatorHref={creatorHref}
+      showPrice={false}
+      interactionVariant='selectionOnHover'
+      className={clsx(
+        'group/collectible-tile block min-width-0 width-full height-full padding-small radius-medium transition-colors',
+        isSelected ? 'bg-shift-100' : 'bg-[transparent] hover:bg-shift-100',
+      )}
+    />
   );
 };
 

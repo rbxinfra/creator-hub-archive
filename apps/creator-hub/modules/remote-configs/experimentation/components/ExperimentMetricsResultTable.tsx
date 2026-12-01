@@ -87,6 +87,36 @@ const SECONDS_PER_MINUTE = 60;
 const MetricColumnKey = 'metric';
 const ActionColumnKey = 'action';
 
+/**
+ * The fill for a statistically significant treatment cell, green when it moved the metric in its
+ * good direction and red otherwise. The direction comes from the raw values rather than the
+ * comparison chip, since the chip is hidden when the baseline is zero or both values format the
+ * same. Without a baseline to compare against there is no direction, so the cell is not filled.
+ */
+const getSignificantCellBackground = ({
+  value,
+  baselineValue,
+  isPositiveGood,
+}: {
+  value: number;
+  baselineValue: number | undefined;
+  isPositiveGood: boolean;
+}): TableValueTypes[ColumnType.Number]['cellBackground'] => {
+  if (
+    baselineValue === undefined ||
+    !Number.isFinite(value) ||
+    !Number.isFinite(baselineValue) ||
+    value === baselineValue
+  ) {
+    return undefined;
+  }
+  const isGood = value > baselineValue ? isPositiveGood : !isPositiveGood;
+  return {
+    type: CellBackgroundType.ConstantFill,
+    color: isGood ? TableCellBackgroundColor.Positive : TableCellBackgroundColor.Negative,
+  };
+};
+
 const getViewConfidenceIntervalActionCell = (
   translate: TranslationKeyToFormattedText,
   actionOn: string,
@@ -589,7 +619,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     },
     [
       baselineVariant,
-      experimentVariantsResults?.variantResults,
+      experimentVariantsResults,
       isEarlyHarmAnalysisPeriod,
       metricVariantSampleSizes,
       onShowConfidenceInterval,
@@ -809,12 +839,11 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
                 const cellBackground =
                   statsSig && !isSRMDetected
-                    ? {
-                        type: CellBackgroundType.ConstantFill,
-                        color: comparisonChipSpec?.isGood
-                          ? TableCellBackgroundColor.Positive
-                          : TableCellBackgroundColor.Negative,
-                      }
+                    ? getSignificantCellBackground({
+                        value: cellData.value,
+                        baselineValue,
+                        isPositiveGood,
+                      })
                     : undefined;
                 const variantCellDataWithComparisonSpec: TableValueTypes[ColumnType.Number] = {
                   ...cellData,
@@ -1090,12 +1119,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
             })
           : undefined;
       const cellBackground = statsSig
-        ? {
-            type: CellBackgroundType.ConstantFill,
-            color: comparisonChipSpec?.isGood
-              ? TableCellBackgroundColor.Positive
-              : TableCellBackgroundColor.Negative,
-          }
+        ? getSignificantCellBackground({ value, baselineValue, isPositiveGood })
         : undefined;
 
       return { ...cellData, comparisonChipSpec, cellBackground };

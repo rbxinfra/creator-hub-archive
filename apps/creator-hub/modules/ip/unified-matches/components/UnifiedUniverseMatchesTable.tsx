@@ -9,6 +9,8 @@ import {
   Badge,
   Button,
   Checkbox,
+  clsx,
+  Icon,
   Skeleton,
   Table,
   TableBody,
@@ -114,6 +116,11 @@ const UnifiedMatchStatus = ({
 
 const selectionSkeleton = <Skeleton variant='Rectangle' width={24} height={24} />;
 const textSkeleton = <Skeleton variant='Text' width='50%' />;
+const noWrapCellClassName = 'text-no-wrap';
+const experienceColumnClassName = '[width:300px] [min-width:260px]';
+const experienceContentClassName = '[max-width:calc(300px_-_2*var(--padding-xlarge))]';
+const sortableHeaderClassName =
+  '[&>button]:width-fit [&>button]:padding-left-small [&>button]:padding-right-xsmall [&>button]:padding-y-xsmall [&>button]:[margin:calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-small)*-1)]';
 const selectionColumnClassName =
   'width-[56px] stroke-muted [border-right-style:solid] [border-right-width:1px]';
 const interactiveSelectionColumnClassName = `${selectionColumnClassName} cursor-pointer hover:bg-shift-100`;
@@ -162,9 +169,9 @@ const UnifiedUniverseMatchRow = ({
         {bulkSelection && (
           <TableCell className={selectionColumnClassName}>{selectionSkeleton}</TableCell>
         )}
-        <TableCell>
-          <div className='flex min-width-0 items-center gap-small'>
-            <Skeleton variant='Rectangle' width={42} height={42} />
+        <TableCell className={experienceColumnClassName}>
+          <div className='flex min-width-0 items-center gap-medium'>
+            <Skeleton variant='Rectangle' width={48} height={48} />
             <div className='flex min-width-0 grow-1 flex-col gap-xsmall'>
               {textSkeleton}
               {textSkeleton}
@@ -264,20 +271,27 @@ const UnifiedUniverseMatchRow = ({
           />
         </TableCell>
       )}
-      <TableCell className='relative min-width-[184px]'>
+      <TableCell className={`relative ${experienceColumnClassName}`}>
         {matchLink(displayName)}
-        <div className='flex min-width-0 items-center gap-small'>
+        <div className='flex min-width-0 items-center gap-medium'>
           <Thumbnail2d
             alt={gameName ?? ''}
             targetId={experienceId}
             size={AssetThumbnailSize._50x50}
             skeletonVariant='square'
-            containerClass='block size-[42px] shrink-0 padding-none'
+            containerClass='block size-1000 shrink-0 padding-none radius-medium clip'
             type={ThumbnailTypes.gameIcon}
           />
-          <div className='flex min-width-0 grow-1 flex-col gap-xsmall'>
-            <span className='text-body-medium content-default'>{gameName}</span>
-            <span className='text-body-small content-muted'>{creatorDisplayName}</span>
+          <div
+            className={`flex min-width-0 grow-1 flex-col gap-xsmall ${experienceContentClassName}`}>
+            <span
+              className='text-body-medium content-emphasis text-no-wrap text-truncate-split'
+              title={gameName}>
+              {gameName}
+            </span>
+            <span className='text-body-small content-muted text-no-wrap text-truncate-split'>
+              {creatorDisplayName}
+            </span>
           </div>
         </div>
       </TableCell>
@@ -350,10 +364,22 @@ const SortableHeader = ({
 
   return (
     <TableHeaderCell
-      sortDirection={direction}
+      aria-sort={direction}
+      className={clsx(noWrapCellClassName, sortableHeaderClassName)}
       onSort={onSort ? () => onSort(sortKey) : undefined}
       sortLabel={sortLabel}>
-      {label}
+      <span className='flex items-center gap-small'>
+        <span>{label}</span>
+        <Icon
+          className={clsx('shrink-0 content-emphasis', direction === 'none' && 'invisible')}
+          name={
+            direction === 'ascending'
+              ? 'icon-filled-arrow-medium-up'
+              : 'icon-filled-arrow-medium-down'
+          }
+          size='Medium'
+        />
+      </span>
     </TableHeaderCell>
   );
 };
@@ -410,9 +436,9 @@ const UnifiedUniverseMatchesTable = ({
   );
 
   return (
-    <div>
-      <div className='scroll-x'>
-        <Table size='Medium' variant='Divided' className='min-width-[900px] [table-layout:auto]'>
+    <div className='flex flex-col width-full min-width-0'>
+      <div className='width-full min-width-0 [&>div]:bg-none [&>div]:max-width-full [&>div]:!scroll-x'>
+        <Table size='Medium' variant='Framed' className='[min-width:1000px] [table-layout:auto]'>
           <TableHeader>
             <TableRow>
               {bulkSelection && (
@@ -433,12 +459,16 @@ const UnifiedUniverseMatchesTable = ({
                   />
                 </TableHeaderCell>
               )}
-              <TableHeaderCell className='min-width-[184px]'>
+              <TableHeaderCell className={`${experienceColumnClassName} ${noWrapCellClassName}`}>
                 {translate('Label.Experience')}
               </TableHeaderCell>
-              <TableHeaderCell>{translate('Label.IpFamily')}</TableHeaderCell>
+              <TableHeaderCell className={noWrapCellClassName}>
+                {translate('Label.IpFamily')}
+              </TableHeaderCell>
               {agreementStatusesColumn && (
-                <TableHeaderCell>{translate('Label.Status')}</TableHeaderCell>
+                <TableHeaderCell className={noWrapCellClassName}>
+                  {translate('Label.Status')}
+                </TableHeaderCell>
               )}
               <SortableHeader
                 label={translate('Label.DauRange')}

@@ -40,6 +40,7 @@ type TWorkplaceSelectorProps = {
   onWorkspaceSelect: (creator: TWorkspace) => void;
   onSortUpdate: (sort: TSorts) => void;
   onCreate: VoidFunction;
+  onMenuOpenChange?: (open: boolean) => void;
 };
 
 const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
@@ -50,6 +51,7 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
   onCreate,
   onSortUpdate,
   onWorkspaceSelect,
+  onMenuOpenChange,
 }) => {
   const { translate } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -81,17 +83,22 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
     setSearchText('');
     setIsSortMenuOpen(false);
     setIsMenuOpen(false);
-  }, []);
+    onMenuOpenChange?.(false);
+  }, [onMenuOpenChange]);
 
+  // Report before the menu mounts: its focus move runs before any effect would.
   const onOpen = useCallback(() => {
     setIsMenuOpen(true);
+    onMenuOpenChange?.(true);
     sendEvent(
       groupEntryImpressionEventModel({
         surfaceProduct: currentProduct,
         entrySource: GroupEntrySource.WorkplaceSelector,
       }),
     );
-  }, [currentProduct, sendEvent]);
+  }, [currentProduct, onMenuOpenChange, sendEvent]);
+
+  useEffect(() => () => onMenuOpenChange?.(false), [onMenuOpenChange]);
 
   const onPopoverOpenChange = useCallback(
     (open: boolean) => {

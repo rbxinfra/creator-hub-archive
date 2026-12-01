@@ -60,7 +60,7 @@ const UnifiedMatchesSearchResultGrid = ({
       hasMore={hasNextPage}
       loader={isFetchingNextPage ? loadingIndicator : undefined}
       scrollableTarget={SCROLL_CONTAINER_ID}>
-      <div className='grid gap-small [grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))]'>
+      <div className='grid width-full gap-large items-start [grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))] medium:[grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))]'>
         {results.map((result) => (
           <UnifiedMatchesSearchResultTile
             key={`${result.contentType ?? 'unknown'}:${result.contentId ?? 'unknown'}`}

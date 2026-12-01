@@ -11,9 +11,11 @@ const useStyles = makeStyles()(() => ({
 
 type TWorkplaceSelectorContainer = {
   collapsed: boolean;
+  onMenuOpenChange?: (open: boolean) => void;
 };
 const WorkplaceSelectorContainer: React.FunctionComponent<TWorkplaceSelectorContainer> = ({
   collapsed,
+  onMenuOpenChange,
 }) => {
   const {
     classes: { loading },
@@ -56,6 +58,7 @@ const WorkplaceSelectorContainer: React.FunctionComponent<TWorkplaceSelectorCont
       onSortUpdate={setSort}
       onCreate={onCreate}
       onWorkspaceSelect={setCurrentWorkspace}
+      onMenuOpenChange={onMenuOpenChange}
     />
   );
 };

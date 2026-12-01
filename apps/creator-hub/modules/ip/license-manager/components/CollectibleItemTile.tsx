@@ -62,8 +62,13 @@ export interface CollectibleItemTileProps {
   thumbnailTargetId: number;
   itemType: CollectibleItemTileType;
   name: string;
+  thumbnailAlt?: string;
+  thumbnailOverlay?: ReactNode;
+  nameHref?: string;
   creatorDisplayName?: string;
+  creatorHref?: string;
   price?: number | null;
+  showPrice?: boolean;
   limitedType?: CollectibleItemLimitedType;
   href?: string;
   onClick?: MouseEventHandler<HTMLElement>;
@@ -79,8 +84,13 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
   thumbnailTargetId,
   itemType,
   name,
+  thumbnailAlt = name,
+  thumbnailOverlay,
+  nameHref,
   creatorDisplayName,
+  creatorHref,
   price,
+  showPrice = true,
   limitedType,
   href,
   onClick,
@@ -134,7 +144,7 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
           usesSelectionHover && 'group-hover/collectible-tile:bg-shift-200',
         )}>
         <Thumbnail2d
-          alt={name}
+          alt={thumbnailAlt}
           targetId={thumbnailTargetId}
           containerClass='absolute inset-[0] width-full height-full'
           imgClassName={clsx(
@@ -148,20 +158,53 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
           returnPolicy={ReturnPolicy.PlaceHolder}
         />
         {limitedType != null && <CollectibleItemLimitedLabel limitedType={limitedType} />}
+        {thumbnailOverlay != null && <span className='[display:contents]'>{thumbnailOverlay}</span>}
       </div>
       <div className='flex flex-col gap-xxsmall min-width-0'>
-        <span
-          className='text-title-large content-emphasis clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:1]'
-          title={name}>
-          {name}
-        </span>
-        {creatorLabel != null && (
+        {nameHref != null ? (
+          <Link
+            className='text-title-large content-emphasis clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:1]'
+            href={nameHref}
+            target='_blank'
+            rel='noopener noreferrer'
+            title={name}
+            isExternal={false}
+            underline='none'>
+            {name}
+          </Link>
+        ) : (
           <span
-            className={clsx(metadataTextClassName, 'content-muted text-no-wrap text-truncate-end')}>
-            {creatorLabel}
+            className='text-title-large content-emphasis clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:1]'
+            title={name}>
+            {name}
           </span>
         )}
-        <span className={clsx(metadataTextClassName, 'content-default')}>{priceContent}</span>
+        {creatorLabel != null &&
+          (creatorHref != null ? (
+            <Link
+              className={clsx(
+                metadataTextClassName,
+                'content-muted text-no-wrap text-truncate-end',
+              )}
+              href={creatorHref}
+              target='_blank'
+              rel='noopener noreferrer'
+              isExternal={false}
+              underline='none'>
+              {creatorLabel}
+            </Link>
+          ) : (
+            <span
+              className={clsx(
+                metadataTextClassName,
+                'content-muted text-no-wrap text-truncate-end',
+              )}>
+              {creatorLabel}
+            </span>
+          ))}
+        {showPrice && (
+          <span className={clsx(metadataTextClassName, 'content-default')}>{priceContent}</span>
+        )}
       </div>
     </div>
   );

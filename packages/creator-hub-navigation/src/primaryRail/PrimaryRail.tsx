@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useRobloxAuthentication } from '@rbx/auth';
 import { Drawer, Grid, makeStyles, paperClasses } from '@rbx/ui';
@@ -95,6 +95,11 @@ type TPrimaryRailProps = {
   secondarySize?: 'small' | 'medium' | 'large' | 'experience';
 };
 
+// Focus enforcement is off only while the workspace menu is open, because that menu is portaled
+// outside the drawers and enforcement would pull focus back out of it. Otherwise Tab and Escape
+// stay contained inside the drawer.
+const SKIP_FOCUS_ENFORCEMENT = { disableEnforceFocus: true };
+
 export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
   pathname,
   secondarySize = 'small',
@@ -173,6 +178,9 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
     setHasSecondaryRail(hasChildren);
   }, [hasChildren, setHasSecondaryRail]);
 
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+  const focusEnforcementProps = workspaceMenuOpen ? SKIP_FOCUS_ENFORCEMENT : undefined;
+
   return (
     <Grid classes={{ root: container }}>
       <Drawer
@@ -180,6 +188,7 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
         variant={drawerVariant}
         onClose={() => setPrimaryRailOpen(false)}
         classes={{ docked }}
+        ModalProps={focusEnforcementProps}
         SlideProps={slideProps}
         PaperProps={{
           classes: { root: drawerPaper },
@@ -195,6 +204,7 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
               sendEvent={sendEvent}
               stickyFooter={enableCollapsedLabels}
               stickyHeader={enableCollapsedLabels}
+              onWorkspaceMenuOpenChange={setWorkspaceMenuOpen}
             />
           </Grid>
           {children && (
@@ -215,6 +225,7 @@ export const PrimaryRail: React.FC<PropsWithChildren<TPrimaryRailProps>> = ({
           open={allToolsOpen}
           onClose={closeTools}
           classes={{ root: drawer }}
+          ModalProps={focusEnforcementProps}
           SlideProps={innerSlideProps}
           PaperProps={{
             classes: { root: drawerPaper },

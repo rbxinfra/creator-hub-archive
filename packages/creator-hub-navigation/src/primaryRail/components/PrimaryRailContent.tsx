@@ -66,6 +66,7 @@ type TPrimaryRailContentProps = {
   isLoading: boolean;
   stickyFooter?: boolean;
   stickyHeader?: boolean;
+  onWorkspaceMenuOpenChange?: (open: boolean) => void;
 };
 
 export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
@@ -77,6 +78,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
   openStudio,
   sendEvent,
   login,
+  onWorkspaceMenuOpenChange,
 }) => {
   const {
     cx,
@@ -399,7 +401,9 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     ? REORDERED_PRIMARY_RAIL_ORDER
     : CURRENT_PRIMARY_RAIL_ORDER;
 
-  const workspace = isAuth ? <WorkplaceSelector collapsed={compact} /> : null;
+  const workspace = isAuth ? (
+    <WorkplaceSelector collapsed={compact} onMenuOpenChange={onWorkspaceMenuOpenChange} />
+  ) : null;
 
   const headerContent = (
     <>
