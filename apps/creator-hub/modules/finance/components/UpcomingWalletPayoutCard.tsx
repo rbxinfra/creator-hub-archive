@@ -184,9 +184,9 @@ const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
         </div>
         <span className='text-label-small content-muted'>
           {tPendingTranslation(
-            "You haven't earned any Robux yet since last payout.",
+            "You haven't earned any Robux yet since the last payout.",
             'Empty-state message when no Robux has been earned since the previous wallet payout',
-            translationKey('Description.NoRobuxSinceLastPayout', TranslationNamespace.Wallet),
+            translationKey('Description.NoRobuxSinceTheLastPayout', TranslationNamespace.Wallet),
           )}
         </span>
       </div>

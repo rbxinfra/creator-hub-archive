@@ -499,6 +499,19 @@ const OnboardingLandingPage = ({
             translationKey('Faq.MoneySafety.Answer', TranslationNamespace.Wallet),
           ),
         },
+        {
+          key: 'closeWallet',
+          question: tPendingTranslation(
+            'Can I close my Wallet in the future?',
+            'Frequently asked question about closing a Roblox Wallet.',
+            translationKey('Faq.CloseWallet.Question', TranslationNamespace.Wallet),
+          ),
+          answer: tPendingTranslation(
+            'Yes. Just reach out to support, and we can initiate a Wallet closure. We will require identity verification, and for you to have moved your funds to another place. With your Wallet closed, you will go back to earning Robux. However, please note that this earned Robux is not DevExable anymore.',
+            'Answer explaining how to close a Roblox Wallet and what happens to earnings afterwards.',
+            translationKey('Faq.CloseWallet.Answer', TranslationNamespace.Wallet),
+          ),
+        },
       ] satisfies FaqItem[],
       whatsNextTitle: tPendingTranslation(
         "What's next",
