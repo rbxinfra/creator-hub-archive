@@ -1,6 +1,5 @@
 import { createContext } from 'react';
 import type { VerifiedAgeResponse } from '@modules/clients/ageVerification';
-import type { CheckCreationAccessResponse } from '@modules/clients/marketplacesales';
 import type { UserSubscriptionResponse } from '@modules/clients/premiumfeatures';
 import type { Subscription } from '@modules/clients/subscriptions';
 import type { AgeBracketResponse } from '@modules/clients/users';
@@ -8,7 +7,6 @@ import type { AgeBracketResponse } from '@modules/clients/users';
 export interface VerificationMetadataContextValue {
   ageBracket: AgeBracketResponse | undefined;
   verifiedAgeData: VerifiedAgeResponse | undefined;
-  creationAccessMetadata: CheckCreationAccessResponse | undefined;
   userSubscription: UserSubscriptionResponse | undefined;
   blackbirdSubscription: Subscription | undefined;
 }
@@ -39,7 +37,6 @@ export function hasPremiumSubscription(
 const defaultDetails: VerificationMetadataContextValue = {
   ageBracket: undefined,
   verifiedAgeData: undefined,
-  creationAccessMetadata: undefined,
   userSubscription: undefined,
   blackbirdSubscription: undefined,
 };

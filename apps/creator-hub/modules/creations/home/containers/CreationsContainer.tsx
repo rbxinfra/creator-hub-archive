@@ -45,7 +45,6 @@ import type MenuState from '../../menu/interfaces/MenuState';
 import MomentsCreationsPanel from '../../moments/components/MomentsCreationsPanel';
 import useMomentsGate from '../../moments/hooks/useMomentsGate';
 import useShowcasesGate from '../../showcase/hooks/useShowcasesGate';
-import type { VerificationMetadataContextValue } from '../../verification/hooks/VerificationMetadataContext';
 import useCreationsStyles from '../components/Creations.styles';
 import useTextDocumentGate from '../hooks/useTextDocumentGate';
 
@@ -99,7 +98,6 @@ const UniversalAccessRequestsView = dynamic(
 );
 
 export interface CreationsContainerProps {
-  verificationMetadata: VerificationMetadataContextValue | undefined;
   currentGroup: TGroup | null;
   currentUser: TUser | null;
 }
@@ -116,7 +114,6 @@ function parseActiveTabQueryParam(value: string | string[] | undefined | null): 
 }
 
 const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsContainerProps>> = ({
-  verificationMetadata,
   currentGroup,
   currentUser,
 }) => {
@@ -439,11 +436,9 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
                 <CreationsIANavigationControls
                   menuState={validatedMenuState}
                   onMenuStateChange={onMenuStateChange}
-                  verificationMetadata={verificationMetadata}
                   group={currentGroup}
                 />
               )}
-              {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- assetsGridContainer always returns an element, never text */}
               {assetsGridContainer}
             </>
           )}

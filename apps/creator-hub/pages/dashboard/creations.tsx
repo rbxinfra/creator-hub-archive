@@ -7,7 +7,6 @@ import CreationsIALeftNav from '@modules/creations/common/components/CreationsIA
 import CreationsPageTitle from '@modules/creations/common/components/CreationsPageTitle';
 import CreatorContextResolutionContext from '@modules/creations/common/contexts/CreatorContextResolutionContext';
 import CreationsMetadataContainer from '@modules/creations/home/containers/CreationsMetadataContainer';
-import VerificationMetadataProvider from '@modules/creations/verification/hooks/VerificationMetadataProvider';
 import CreatorHubLayout from '@modules/creator-hub-layout/CreatorHubLayout';
 import useSyncCreatorContextFromQuery from '@modules/transactions/hooks/useSyncCreatorContextFromQuery';
 
@@ -40,16 +39,14 @@ const Creations: NextLayoutPage = () => {
 
   return (
     <Authenticated>
-      <VerificationMetadataProvider>
-        <AffiliateProgramProvider>
-          {/* Read by CreationsToolbar, which holds the publish settings modal shut until the switch
-              lands. Opening earlier would show the previous creator's values and let Save write them
-              as this creator's. */}
-          <CreatorContextResolutionContext.Provider value={creatorContextResolution}>
-            <CreationsMetadataContainer />
-          </CreatorContextResolutionContext.Provider>
-        </AffiliateProgramProvider>
-      </VerificationMetadataProvider>
+      <AffiliateProgramProvider>
+        {/* Read by CreationsToolbar, which holds the publish settings modal shut until the switch
+            lands. Opening earlier would show the previous creator's values and let Save write them
+            as this creator's. */}
+        <CreatorContextResolutionContext.Provider value={creatorContextResolution}>
+          <CreationsMetadataContainer />
+        </CreatorContextResolutionContext.Provider>
+      </AffiliateProgramProvider>
     </Authenticated>
   );
 };

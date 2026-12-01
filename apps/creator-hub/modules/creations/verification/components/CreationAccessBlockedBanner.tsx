@@ -1,12 +1,12 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
+import type { CheckCreationAccessResponse } from '@modules/clients/marketplacesales';
 import { MARKETPLACE_POLICY } from '@modules/miscellaneous/common/constants/linkConstants';
-import type { VerificationMetadataContextValue } from '../hooks/VerificationMetadataContext';
 import GenericVerificationAlert from './GenericVerificationAlert';
 
 interface CreationAccessBlockedBannerProps {
-  data: VerificationMetadataContextValue | undefined;
+  data: CheckCreationAccessResponse | undefined;
 }
 
 const CreationAccessBlockedBanner: FunctionComponent<
@@ -15,13 +15,13 @@ const CreationAccessBlockedBanner: FunctionComponent<
   const { translate } = useTranslation();
 
   // Check if user is creation banned
-  const isCreationBanned = data?.creationAccessMetadata?.accessAllowed === false;
+  const isCreationBanned = data?.accessAllowed === false;
 
   if (!isCreationBanned) {
     return null;
   }
 
-  const daysToUnblock = data?.creationAccessMetadata?.daysToUnblock ?? 0;
+  const daysToUnblock = data?.daysToUnblock ?? 0;
   const isPermanentlyBanned = isCreationBanned && daysToUnblock === -1;
 
   return (

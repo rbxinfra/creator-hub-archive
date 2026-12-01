@@ -4,8 +4,7 @@ import type { TGroup } from '@modules/authentication/types';
 import { Asset } from '@modules/miscellaneous/common';
 import MomentsCreationsToolbar from '../../moments/components/MomentsCreationsToolbar';
 import MomentsSubmenu from '../../moments/components/MomentsSubmenu';
-import CreationAccessBlockedBanner from '../../verification/components/CreationAccessBlockedBanner';
-import type { VerificationMetadataContextValue } from '../../verification/hooks/VerificationMetadataContext';
+import CreationAccessBlockedBannerContainer from '../../verification/components/CreationAccessBlockedBannerContainer';
 import CreationsSubmenu from '../components/CreationsSubmenu';
 import CreationsToolbar from '../components/CreationsToolbar';
 import type MenuState from '../interfaces/MenuState';
@@ -13,13 +12,12 @@ import type MenuState from '../interfaces/MenuState';
 export interface CreationsIANavigationControlsProps {
   menuState: MenuState;
   onMenuStateChange: (newState: MenuState) => void;
-  verificationMetadata: VerificationMetadataContextValue | undefined;
   group: TGroup | null;
 }
 
 const CreationsIANavigationControls: FunctionComponent<
   React.PropsWithChildren<CreationsIANavigationControlsProps>
-> = ({ menuState, onMenuStateChange, verificationMetadata, group }) => {
+> = ({ menuState, onMenuStateChange, group }) => {
   const eventItemTypes = [Asset.UpcomingEvent, Asset.PastEvent, Asset.DraftEvent];
   const isEventItem = menuState.submenuItem
     ? eventItemTypes.includes(menuState.submenuItem.type)
@@ -27,9 +25,7 @@ const CreationsIANavigationControls: FunctionComponent<
 
   return (
     <div className='flex justify-between padding-top-small'>
-      {menuState.menuItem.type === Asset.TShirt && (
-        <CreationAccessBlockedBanner data={verificationMetadata} />
-      )}
+      {menuState.menuItem.type === Asset.TShirt && <CreationAccessBlockedBannerContainer />}
       {!isEventItem && (
         <div className='flex width-full padding-bottom-large [align-content:flex-start] [row-gap:12px] justify-between flex-row items-center wrap'>
           {menuState.menuItem.type === Asset.Moments ? (
