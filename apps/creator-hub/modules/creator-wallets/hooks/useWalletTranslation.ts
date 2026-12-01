@@ -55,13 +55,13 @@ export const useWalletTranslation = () => {
         case 'Action.UnderReview':
           return tPendingTranslation(
             'Under review',
-            'Disabled wallet setup button shown while an application is under review.',
+            'Wallet setup status badge shown while an application is under review.',
             translationKey('Action.UnderReview', TranslationNamespace.Wallet),
           );
         case 'Action.WalletSetupComingSoon':
           return tPendingTranslation(
             'Coming soon',
-            'Disabled wallet setup button shown when the creator is not eligible for Roblox Wallet yet.',
+            'Wallet setup status badge shown when the creator is not eligible for Roblox Wallet yet.',
             translationKey('Action.WalletSetupComingSoon', TranslationNamespace.Wallet),
           );
         case 'Description.KycEmbeddingError':

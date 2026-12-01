@@ -1,4 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
@@ -52,9 +60,14 @@ export interface OnboardingLandingPageProps {
   onReload?: () => void;
   /** Turns both calls to action into links instead of starting setup. */
   primaryActionHref?: string;
+  /** Shows both calls to action as a status badge instead of a button. */
+  isPrimaryActionStatus?: boolean;
   /** Describes the creator's existing wallet instead of inviting them to apply. */
   hasWallet?: boolean;
-  /** Shows a Group Wallet coming soon hero instead of inviting the creator to apply. */
+  /**
+   * Shows a Group Wallet coming soon hero instead of inviting the creator to apply, under a banner
+   * linking to the eligibility FAQ.
+   */
   isGroupWallet?: boolean;
   /** Tells the creator their application was rejected and links them to support. */
   isRejected?: boolean;
@@ -100,6 +113,10 @@ type FutureCard = {
   body: string;
 };
 
+const EligibilityFaqKey = 'eligibility';
+
+export const ELIGIBILITY_FAQ_HASH = '#faq-eligibility';
+
 export const WALLET_ANNOUNCEMENT_URL =
   'https://devforum.roblox.com/t/introducing-roblox-wallet-and-card-get-paid-faster/4865505';
 
@@ -122,6 +139,7 @@ interface CallToActionPanelProps {
   primaryActionLoading: boolean;
   primaryActionVariant: TButtonVariant;
   primaryActionHref?: string;
+  isPrimaryActionStatus: boolean;
   onPrimaryAction: () => void;
   onPrimaryLinkClick?: () => void;
   announcementLabel: string;
@@ -138,6 +156,7 @@ const CallToActionPanel = ({
   primaryActionLoading,
   primaryActionVariant,
   primaryActionHref,
+  isPrimaryActionStatus,
   onPrimaryAction,
   onPrimaryLinkClick,
   announcementLabel,
@@ -151,8 +170,17 @@ const CallToActionPanel = ({
         </HeadingTag>
         {body !== undefined && <p className='text-body-large margin-none'>{body}</p>}
       </div>
+      {isPrimaryActionStatus && (
+        <Badge
+          label={primaryActionLabel}
+          icon='icon-filled-clock'
+          variant='Standard'
+          shape='Pill'
+          className='color-mode-dark'
+        />
+      )}
       <div className='color-mode-dark flex flex-col gap-small width-[280px] max-width-full'>
-        {primaryActionHref === undefined ? (
+        {!isPrimaryActionStatus && primaryActionHref === undefined && (
           <Button
             variant={primaryActionVariant}
             size='Medium'
@@ -162,7 +190,8 @@ const CallToActionPanel = ({
             isDisabled={primaryActionDisabled || primaryActionLoading}>
             {primaryActionLabel}
           </Button>
-        ) : (
+        )}
+        {!isPrimaryActionStatus && primaryActionHref !== undefined && (
           <Button asChild variant={primaryActionVariant} size='Medium' className='width-full'>
             <Link
               href={primaryActionHref}
@@ -172,7 +201,11 @@ const CallToActionPanel = ({
             </Link>
           </Button>
         )}
-        <Button asChild variant='Utility' size='Medium' className='width-full'>
+        <Button
+          asChild
+          variant={isPrimaryActionStatus ? 'Standard' : 'Utility'}
+          size='Medium'
+          className='width-full'>
           <a href={WALLET_ANNOUNCEMENT_URL} target='_blank' rel='noreferrer'>
             <span className='content-[var(--color-extended-white-100)]'>{announcementLabel}</span>
           </a>
@@ -191,6 +224,7 @@ const OnboardingLandingPage = ({
   primaryActionLoading = false,
   onReload,
   primaryActionHref,
+  isPrimaryActionStatus = false,
   hasWallet = false,
   isGroupWallet = false,
   isRejected = false,
@@ -255,6 +289,16 @@ const OnboardingLandingPage = ({
         "Your application is in review. We'll email you with updates, including if we need anything else from you.",
         'Explains what happens after a Roblox Wallet application is submitted.',
         translationKey('Description.WalletApplicationSubmitted', TranslationNamespace.Wallet),
+      ),
+      ineligibleBanner: tPendingTranslation(
+        'Groups and incorporated businesses, like LLCs, can’t open Roblox Wallet yet.',
+        'Banner on the Roblox Wallet landing page for groups and creators who cannot open a wallet yet.',
+        translationKey('Description.WalletGroupsIneligible', TranslationNamespace.Wallet),
+      ),
+      viewEligibility: tPendingTranslation(
+        'View eligibility',
+        'Link in the Roblox Wallet ineligible banner that opens the eligibility question in the FAQ.',
+        translationKey('Action.ViewWalletEligibility', TranslationNamespace.Wallet),
       ),
       contactSupport: tPendingTranslation(
         'Contact support',
@@ -435,7 +479,7 @@ const OnboardingLandingPage = ({
       ),
       faqItems: [
         {
-          key: 'eligibility',
+          key: EligibilityFaqKey,
           question: tPendingTranslation(
             'Who can open a Roblox Wallet today?',
             'Frequently asked question about Roblox Wallet eligibility.',
@@ -577,15 +621,63 @@ const OnboardingLandingPage = ({
     }),
     [tPendingTranslation],
   );
+  const [isEligibilityFaqOpen, setIsEligibilityFaqOpen] = useState(
+    () => window.location.hash === ELIGIBILITY_FAQ_HASH,
+  );
+  const eligibilityFaqRef = useRef<HTMLDivElement>(null);
+  const hasRevealedFromHashRef = useRef(false);
+  const revealEligibilityFaq = useCallback(
+    (wasOpen: boolean) => {
+      eligibilityFaqRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!wasOpen) {
+        trackAttempt(logWalletFaqToggle, { faqKey: EligibilityFaqKey, isExpanded: true });
+      }
+    },
+    [trackAttempt],
+  );
   const faqToggleHandlers = useMemo(
     () =>
       Object.fromEntries(
         copy.faqItems.map(({ key }) => [
           key,
-          (isExpanded: boolean) => trackAttempt(logWalletFaqToggle, { faqKey: key, isExpanded }),
+          (isExpanded: boolean) => {
+            if (key === EligibilityFaqKey) {
+              setIsEligibilityFaqOpen(isExpanded);
+            }
+            trackAttempt(logWalletFaqToggle, { faqKey: key, isExpanded });
+          },
         ]),
       ),
     [copy.faqItems, trackAttempt],
+  );
+  const handleViewEligibility = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      event.preventDefault();
+      window.history.replaceState(window.history.state, '', ELIGIBILITY_FAQ_HASH);
+      setIsEligibilityFaqOpen(true);
+      revealEligibilityFaq(isEligibilityFaqOpen);
+      eligibilityFaqRef.current?.querySelector('button')?.focus({ preventScroll: true });
+    },
+    [isEligibilityFaqOpen, revealEligibilityFaq],
+  );
+  useEffect(() => {
+    if (ready && !hasRevealedFromHashRef.current && window.location.hash === ELIGIBILITY_FAQ_HASH) {
+      hasRevealedFromHashRef.current = true;
+      revealEligibilityFaq(false);
+    }
+  }, [ready, revealEligibilityFaq]);
+  // The hash only opens the question for the visit it was set in, not when the landing page remounts.
+  useEffect(
+    () => () => {
+      if (window.location.hash === ELIGIBILITY_FAQ_HASH) {
+        const { pathname, search } = window.location;
+        window.history.replaceState(window.history.state, '', `${pathname}${search}`);
+      }
+    },
+    [],
   );
   const handleSetUp = () => {
     onPrimaryActionClick?.();
@@ -651,6 +743,26 @@ const OnboardingLandingPage = ({
           {copy.rejectedBanner}
         </ContextBanner>
       )}
+      {isGroupWallet && (
+        <ContextBanner
+          variant='Emphasis'
+          isAffixed
+          className={styles.draftBanner}
+          leading={<Icon name='icon-regular-circle-i' size='Medium' />}
+          trailing={
+            <FoundationLink
+              href={ELIGIBILITY_FAQ_HASH}
+              size='Medium'
+              color='Standard'
+              underline='always'
+              isExternal={false}
+              onClick={handleViewEligibility}>
+              {copy.viewEligibility}
+            </FoundationLink>
+          }>
+          {copy.ineligibleBanner}
+        </ContextBanner>
+      )}
       {isUnderReview && (
         <ContextBanner
           variant='Emphasis'
@@ -688,6 +800,7 @@ const OnboardingLandingPage = ({
         primaryActionLoading={primaryActionLoading}
         primaryActionVariant={primaryActionVariant}
         primaryActionHref={primaryActionHref}
+        isPrimaryActionStatus={isPrimaryActionStatus}
         onPrimaryAction={handleSetUp}
         onPrimaryLinkClick={onPrimaryActionClick}
         announcementLabel={copy.viewAnnouncement}
@@ -758,7 +871,11 @@ const OnboardingLandingPage = ({
             hasDivider
             className='radius-large clip stroke-standard stroke-emphasis'>
             {copy.faqItems.map((item) => (
-              <AccordionItem key={item.key} onOpenChange={faqToggleHandlers[item.key]}>
+              <AccordionItem
+                key={item.key}
+                ref={item.key === EligibilityFaqKey ? eligibilityFaqRef : undefined}
+                isOpen={item.key === EligibilityFaqKey ? isEligibilityFaqOpen : undefined}
+                onOpenChange={faqToggleHandlers[item.key]}>
                 <AccordionItemTrigger className='!min-height-1500 !padding-x-xxlarge !padding-y-xlarge'>
                   {item.question}
                 </AccordionItemTrigger>
@@ -798,6 +915,7 @@ const OnboardingLandingPage = ({
           primaryActionLoading={primaryActionLoading}
           primaryActionVariant={primaryActionVariant}
           primaryActionHref={primaryActionHref}
+          isPrimaryActionStatus={isPrimaryActionStatus}
           onPrimaryAction={handleSetUp}
           onPrimaryLinkClick={onPrimaryActionClick}
           announcementLabel={copy.viewAnnouncement}

@@ -81,13 +81,13 @@ const Copy: Record<string, TranslationDescriptor> = {
   UnderReview: {
     source: 'Under review',
     key: 'Action.UnderReview',
-    description: 'Disabled wallet setup button shown while an application is under review.',
+    description: 'Wallet setup status badge shown while an application is under review.',
   },
   ComingSoon: {
     source: 'Coming soon',
     key: 'Action.WalletSetupComingSoon',
     description:
-      'Disabled wallet setup button shown when the creator is not eligible for Roblox Wallet yet.',
+      'Wallet setup status badge shown when the creator is not eligible for Roblox Wallet yet.',
   },
   GoToWallet: {
     source: 'Go to wallet',
@@ -433,7 +433,7 @@ const WalletOnboardingExperience = () => {
         onStart={showLanding}
         onStartNewApplication={showLanding}
         primaryActionLabel={translateDescriptor(Copy.ComingSoon)}
-        primaryActionDisabled
+        isPrimaryActionStatus
       />
     );
   }
@@ -506,9 +506,8 @@ const WalletOnboardingExperience = () => {
       onStart={handleStart}
       onVerifyId={handleStart}
       primaryActionLabel={translateDescriptor(LandingActionCopy[action])}
-      primaryActionDisabled={
-        action === 'review' || action === 'rejected' || action === 'ineligible'
-      }
+      primaryActionDisabled={action === 'rejected'}
+      isPrimaryActionStatus={action === 'review' || action === 'ineligible'}
       primaryActionLoading={action === 'unknown' && onboardingState.isFetching}
       onReload={action === 'unknown' ? refreshState : undefined}
       primaryActionHref={action === 'wallet' ? FinanceOverviewRoute : undefined}
