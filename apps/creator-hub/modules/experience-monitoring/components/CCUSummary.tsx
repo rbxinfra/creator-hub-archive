@@ -5,7 +5,8 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import useAnalyticsPageSummaryStyles from '@modules/charts-generic/layout/AnalyticsPageSummary.styles';
 import { useUniversePerformanceRaqiClientProvider } from '@modules/experience-analytics-shared/context/UniversePerformanceRaqiClientProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
-import useLiveConcurrentPlayerStats from '@modules/experience-analytics-shared/hooks/useLiveConcurrentPlayerStats';
+import useLiveConcurrentPlayersByPlatform from '@modules/experience-analytics-shared/hooks/useLiveConcurrentPlayersByPlatform';
+import useLiveServerCount from '@modules/experience-analytics-shared/hooks/useLiveServerCount';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -34,10 +35,18 @@ const CCUSummary: FunctionComponent = () => {
     large: isLargeWidth,
   });
 
-  const { summary, serverCount, isLoading, hasError } = useLiveConcurrentPlayerStats(
-    universeId,
-    universePerformanceRaqiClient,
-  );
+  const {
+    summary,
+    isLoading: isSummaryLoading,
+    hasError: isSummaryError,
+  } = useLiveConcurrentPlayersByPlatform(universeId, universePerformanceRaqiClient);
+  const {
+    serverCount,
+    isLoading: isServerCountLoading,
+    hasError: isServerCountError,
+  } = useLiveServerCount(universeId, universePerformanceRaqiClient);
+  const isLoading = isSummaryLoading || isServerCountLoading;
+  const hasError = isSummaryError || isServerCountError;
 
   const CalculateBreakpoint = () => {
     if (containerRef.current === null || rowRef.current === null) {

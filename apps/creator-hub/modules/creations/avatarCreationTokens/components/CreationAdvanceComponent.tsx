@@ -98,8 +98,8 @@ const CreationAdvanceComponent: FC<React.PropsWithChildren<TCreationAdvanceCompo
               />
             </div>
           }
-          confirmText={translate('Action.Done')}
-          cancelText={translate('Action.LearnMore')}
+          confirmText={translate('Action.Ok')}
+          cancelText={translate('Action.ViewDetails')}
         />
       </Dialog>
     </div>

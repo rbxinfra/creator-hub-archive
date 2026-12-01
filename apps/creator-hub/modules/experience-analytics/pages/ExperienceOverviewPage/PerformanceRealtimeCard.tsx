@@ -39,7 +39,7 @@ import RAQIV2PredefinedSummaryItemConfig, {
 import { useUniversePerformanceRaqiClientProvider } from '@modules/experience-analytics-shared/context/UniversePerformanceRaqiClientProvider';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
-import useLiveConcurrentPlayerStats from '@modules/experience-analytics-shared/hooks/useLiveConcurrentPlayerStats';
+import useLiveConcurrentPlayersByPlatform from '@modules/experience-analytics-shared/hooks/useLiveConcurrentPlayersByPlatform';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { ChartLoggingContext } from '@modules/experience-analytics-shared/types/ChartEventLogger';
 import type { TChartEventLogging } from '@modules/experience-analytics-shared/types/ChartEventLogger';
@@ -117,7 +117,7 @@ const PerformanceRealtimeCard: FC = () => {
     [],
   );
 
-  const { summary, isLoading, latestUpdateTime } = useLiveConcurrentPlayerStats(
+  const { summary, isLoading, latestUpdateTime } = useLiveConcurrentPlayersByPlatform(
     universeId,
     universePerformanceRaqiClient,
   );

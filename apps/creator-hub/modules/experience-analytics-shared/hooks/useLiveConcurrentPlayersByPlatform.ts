@@ -67,7 +67,7 @@ const formatSummary = (response: QueryResponse): ResponseSummary | null => {
 
 const POLL_INTERVAL = 60_000;
 
-const useLiveConcurrentPlayerStats = (
+const useLiveConcurrentPlayersByPlatform = (
   universeId: number,
   universePerformanceRaqiClient: UniversePerformanceRaqiClient,
 ) => {
@@ -90,27 +90,6 @@ const useLiveConcurrentPlayerStats = (
     refetchInterval: POLL_INTERVAL,
   });
 
-  const {
-    data: serverCount,
-    isLoading: isServerCountLoading,
-    isError: isServerCountError,
-  } = useQuery({
-    queryKey: ['liveStatsServerCount', universeId],
-    queryFn: async () => {
-      const response = await universePerformanceRaqiClient.getLiveStatsTotal({
-        universeId,
-        metric: LiveStatsMetric.ActiveServers,
-        filters: null,
-      });
-      if (response.values?.length && response.values[0].datapoints?.length) {
-        return response.values[0].datapoints[0].value ?? 0;
-      }
-      return 0;
-    },
-    enabled: universeId >= 0,
-    refetchInterval: POLL_INTERVAL,
-  });
-
   const latestUpdateTime = useMemo(
     () => (summaryUpdatedAt ? new Date(summaryUpdatedAt) : null),
     [summaryUpdatedAt],
@@ -118,11 +97,10 @@ const useLiveConcurrentPlayerStats = (
 
   return {
     summary: summary ?? undefined,
-    serverCount: serverCount ?? 0,
-    isLoading: isSummaryLoading || isServerCountLoading,
-    hasError: isSummaryError || isServerCountError,
+    isLoading: isSummaryLoading,
+    hasError: isSummaryError,
     latestUpdateTime,
   };
 };
 
-export default useLiveConcurrentPlayerStats;
+export default useLiveConcurrentPlayersByPlatform;
