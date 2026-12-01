@@ -1,9 +1,16 @@
-import React, { type FunctionComponent, type ReactNode, useEffect } from 'react';
+import React, { type FunctionComponent, type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from '@rbx/intl';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
+import {
+  PublishingDontShowAgainTreatment,
+  type TPublishingDontShowAgainTreatment,
+} from '../../telemetry/publishingEvents';
+import { usePublishingTelemetry } from '../../telemetry/PublishingTelemetryContext';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import type { TAgeVerificationMethod } from '../age-verification/getAgeVerificationUrl';
 import { usePublishing, type TPublishingFlowState } from '../contexts/PublishingContext';
+import { usePublishingData } from '../contexts/PublishingDataContext';
+import { DontShowPublishingModalTreatment } from '../dontShowPublishingModalExperiment';
 import GameDetailsForm from '../game-details/GameDetailsForm';
 import useGameDetailsComplete from '../game-details/useGameDetailsComplete';
 import Invite from '../invite/Invite';
@@ -80,9 +87,22 @@ const getStudioPublishingTitle = (
 
 const StudioPublishingView: FunctionComponent = () => {
   const { translateWithNamespace } = useTranslation();
+  const { logDontShowAgainImpression } = usePublishingTelemetry();
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
+  const { dontShowPublishingModalTreatment, isDontShowPublishingModalTreatmentReady } =
+    usePublishingData();
+  const lastDontShowAgainImpressionTreatment = useRef<
+    TPublishingDontShowAgainTreatment | undefined
+  >(undefined);
   const gameDetailsFulfillment = useGameDetailsComplete();
-  const { onManageCollaborators, onTitleChanged, viewTransition, useStudioV2Layout } = host;
+  const {
+    doNotShowPublishingModalAgain,
+    onDoNotShowPublishingModalAgain,
+    onManageCollaborators,
+    onTitleChanged,
+    viewTransition,
+    useStudioV2Layout,
+  } = host;
   const destination = getStudioPublishingDestination(state, invite !== undefined);
   const title = getStudioPublishingTitle(
     destination,
@@ -90,10 +110,42 @@ const StudioPublishingView: FunctionComponent = () => {
     useStudioV2Layout,
     configuration.verificationMethod,
   );
+  const showDontShowPublishingModal =
+    dontShowPublishingModalTreatment === DontShowPublishingModalTreatment.ShowCheckbox &&
+    onDoNotShowPublishingModalAgain !== undefined;
+  const dontShowAgainImpressionTreatment =
+    dontShowPublishingModalTreatment === DontShowPublishingModalTreatment.ShowCheckbox
+      ? PublishingDontShowAgainTreatment.ShowCheckbox
+      : dontShowPublishingModalTreatment === DontShowPublishingModalTreatment.Control
+        ? PublishingDontShowAgainTreatment.Control
+        : undefined;
 
   useEffect(() => {
     onTitleChanged(title);
   }, [onTitleChanged, title]);
+
+  useEffect(() => {
+    if (destination !== 'status') {
+      lastDontShowAgainImpressionTreatment.current = undefined;
+      return;
+    }
+    if (
+      onDoNotShowPublishingModalAgain === undefined ||
+      !isDontShowPublishingModalTreatmentReady ||
+      dontShowAgainImpressionTreatment === undefined ||
+      lastDontShowAgainImpressionTreatment.current === dontShowAgainImpressionTreatment
+    ) {
+      return;
+    }
+    lastDontShowAgainImpressionTreatment.current = dontShowAgainImpressionTreatment;
+    logDontShowAgainImpression(dontShowAgainImpressionTreatment);
+  }, [
+    destination,
+    dontShowAgainImpressionTreatment,
+    isDontShowPublishingModalTreatmentReady,
+    logDontShowAgainImpression,
+    onDoNotShowPublishingModalAgain,
+  ]);
 
   let content: ReactNode;
   if (destination === 'gameDetails') {
@@ -156,6 +208,12 @@ const StudioPublishingView: FunctionComponent = () => {
         onReachPlayersUnder16={actions.reachPlayersUnder16}
         onManageReach={actions.manageReach}
         onPlaytest={actions.onPlaytest}
+        doNotShowPublishingModalAgain={
+          showDontShowPublishingModal ? doNotShowPublishingModalAgain : false
+        }
+        onDoNotShowPublishingModalAgain={
+          showDontShowPublishingModal ? onDoNotShowPublishingModalAgain : undefined
+        }
         gameDetailsFulfillment={gameDetailsFulfillment}
         isPublishing={configuration.isPublishing}
         publishErrorKey={configuration.publishErrorKey}

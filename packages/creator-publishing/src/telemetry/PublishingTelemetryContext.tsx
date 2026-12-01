@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import {
   logPublishingActionClicked,
+  logPublishingDontShowAgainImpression,
   logPublishingFlowCompleted,
   logPublishingFlowExited,
   logPublishingFlowStarted,
@@ -19,6 +20,7 @@ import {
   type PublishingTelemetryLogger,
   type TInviteOperationCounts,
   type TPublishingAction,
+  type TPublishingDontShowAgainTreatment,
   type TPublishingEventContext,
   type TPublishingOperation,
   type TPublishingOperationStatus,
@@ -37,6 +39,7 @@ type TQueuedEvent = (logger: PublishingTelemetryLogger, context: TPublishingEven
 type TPublishingTelemetry = {
   logFlowStarted: VoidFunction;
   logStepViewed: (properties: TPublishingStepViewedProperties) => void;
+  logDontShowAgainImpression: (treatment: TPublishingDontShowAgainTreatment) => void;
   logActionClicked: (action: TPublishingAction) => void;
   logOperationStarted: (operation: TPublishingOperation) => void;
   logOperationCompleted: (
@@ -101,6 +104,10 @@ export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetry
           logPublishingStepViewed(client, context, properties);
           stepPublishingWorkflow(client, properties);
         }),
+      logDontShowAgainImpression: (treatment) =>
+        logOrQueue((client, context) =>
+          logPublishingDontShowAgainImpression(client, context, treatment),
+        ),
       logActionClicked: (action) =>
         logOrQueue((client, context) => logPublishingActionClicked(client, context, action)),
       logOperationStarted: (operation) =>

@@ -54,6 +54,8 @@ export type TPublishingContainerProps = {
   onPromoteWithAds?: (groupId?: number) => void;
   onReachPlayersUnder16?: (groupId?: number) => void;
   onManageReach?: (groupId?: number) => void;
+  doNotShowPublishingModalAgain?: boolean;
+  onDoNotShowPublishingModalAgain?: (doNotShowPublishingModalAgain: boolean) => void;
   /** Creator Hub only: opens the host's access-management dialog. */
   onManageAccess?: (isGroupOwned: boolean, isUnrated: boolean) => void;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
@@ -84,6 +86,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onPromoteWithAds,
   onReachPlayersUnder16,
   onManageReach,
+  doNotShowPublishingModalAgain,
+  onDoNotShowPublishingModalAgain,
   onManageAccess,
   renderQuestionnaire,
   renderAudienceReach,
@@ -120,6 +124,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         onPromoteWithAds={onPromoteWithAds}
         onReachPlayersUnder16={onReachPlayersUnder16}
         onManageReach={onManageReach}
+        doNotShowPublishingModalAgain={doNotShowPublishingModalAgain}
+        onDoNotShowPublishingModalAgain={onDoNotShowPublishingModalAgain}
         onManageAccess={onManageAccess}
         renderQuestionnaire={renderQuestionnaire}
         renderAudienceReach={renderAudienceReach}

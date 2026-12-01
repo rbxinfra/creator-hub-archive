@@ -1,5 +1,5 @@
-import React, { type FunctionComponent } from 'react';
-import { Button, clsx, Link } from '@rbx/foundation-ui';
+import React, { type FunctionComponent, useCallback } from 'react';
+import { Button, Checkbox, clsx, Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { TGameDetailsFulfillment } from '../game-details/useGameDetailsComplete';
 import PublishingErrorAlert from '../PublishingErrorAlert';
@@ -56,6 +56,8 @@ export type TPublishStatusProps = {
   onReachPlayersUnder16: VoidFunction;
   onManageReach: VoidFunction;
   onPlaytest: (experienceUrl: string) => void;
+  doNotShowPublishingModalAgain?: boolean;
+  onDoNotShowPublishingModalAgain?: (doNotShowPublishingModalAgain: boolean) => void;
   useStudioV2Layout?: boolean;
   /**
    * Public status hides Edit details while this is pending or incomplete, and shows the improve
@@ -90,10 +92,19 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
   onReachPlayersUnder16,
   onManageReach,
   onPlaytest,
+  doNotShowPublishingModalAgain = false,
+  onDoNotShowPublishingModalAgain,
   useStudioV2Layout = false,
   gameDetailsFulfillment = 'complete',
 }) => {
   const { translateWithNamespace } = useTranslation();
+  const handleDoNotShowPublishingModalAgainChange = useCallback(
+    (isChecked: boolean | 'indeterminate') => {
+      const nextValue = isChecked === true;
+      onDoNotShowPublishingModalAgain?.(nextValue);
+    },
+    [onDoNotShowPublishingModalAgain],
+  );
 
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
@@ -148,6 +159,15 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
             ? '[.studio-webview_&]:padding-top-medium [.studio-webview_&]:padding-bottom-none'
             : '[.studio-webview_&]:padding-y-none',
         )}>
+        {onDoNotShowPublishingModalAgain !== undefined && (
+          <Checkbox
+            size='Small'
+            placement='Start'
+            label={translateWithNamespace(PublishingNamespace, 'Label.DontShowAgain')}
+            isChecked={doNotShowPublishingModalAgain}
+            onCheckedChange={handleDoNotShowPublishingModalAgainChange}
+          />
+        )}
         <div className='flex grow items-center'>
           {!isPrivate && (
             <Link

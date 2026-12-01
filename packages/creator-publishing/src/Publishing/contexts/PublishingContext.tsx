@@ -231,6 +231,8 @@ export type TPublishingFlow = {
   gameDetails: TGameDetailsEditor;
   invite: Pick<TInviteProps, 'universeId' | 'userId' | 'onFriendsAvailability'> | undefined;
   host: {
+    doNotShowPublishingModalAgain: boolean;
+    onDoNotShowPublishingModalAgain: ((doNotShowPublishingModalAgain: boolean) => void) | undefined;
     onManageCollaborators: VoidFunction | undefined;
     onManageAccess: ((isGroupOwned: boolean, isUnrated: boolean) => void) | undefined;
     onTitleChanged: (title: string) => void;
@@ -267,6 +269,8 @@ export type TPublishingProviderProps = PropsWithChildren<{
   onPromoteWithAds?: (groupId?: number) => void;
   onReachPlayersUnder16?: (groupId?: number) => void;
   onManageReach?: (groupId?: number) => void;
+  doNotShowPublishingModalAgain?: boolean;
+  onDoNotShowPublishingModalAgain?: (doNotShowPublishingModalAgain: boolean) => void;
   onManageAccess?: (isGroupOwned: boolean, isUnrated: boolean) => void;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
   renderAudienceReach?: TPublishingAudienceReachRenderer;
@@ -291,6 +295,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   onPromoteWithAds = noop,
   onReachPlayersUnder16 = noop,
   onManageReach = noop,
+  doNotShowPublishingModalAgain = false,
+  onDoNotShowPublishingModalAgain,
   onManageAccess,
   renderQuestionnaire,
   renderAudienceReach,
@@ -1292,6 +1298,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
               onFriendsAvailability: handlePlaytestersViewed,
             },
       host: {
+        doNotShowPublishingModalAgain,
+        onDoNotShowPublishingModalAgain,
         onManageCollaborators,
         onManageAccess,
         onTitleChanged,
@@ -1328,6 +1336,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       isWaitingForAgeVerification,
       onManageCollaborators,
       onManageAccess,
+      doNotShowPublishingModalAgain,
+      onDoNotShowPublishingModalAgain,
       onTitleChanged,
       platform,
       publishErrorKey,

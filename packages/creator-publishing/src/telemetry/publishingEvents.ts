@@ -101,8 +101,17 @@ export type TPublishingEventContext = {
 
 export type PublishingTelemetryLogger = Pick<UnifiedLogger, 'logClickEvent' | 'logImpressionEvent'>;
 
+export const PublishingDontShowAgainTreatment = {
+  Control: 'control',
+  ShowCheckbox: 'showCheckbox',
+} as const;
+
+export type TPublishingDontShowAgainTreatment =
+  (typeof PublishingDontShowAgainTreatment)[keyof typeof PublishingDontShowAgainTreatment];
+
 export const PUBLISHING_FLOW_STARTED_EVENT = 'PublishingFlowStarted';
 export const PUBLISHING_STEP_VIEWED_EVENT = 'PublishingStepViewed';
+export const PUBLISHING_DONT_SHOW_AGAIN_IMPRESSION_EVENT = 'PublishingDontShowAgainImpression';
 export const PUBLISHING_ACTION_CLICKED_EVENT = 'PublishingActionClicked';
 export const PUBLISHING_OPERATION_STARTED_EVENT = 'PublishingOperationStarted';
 export const PUBLISHING_OPERATION_COMPLETED_EVENT = 'PublishingOperationCompleted';
@@ -150,6 +159,20 @@ export const logPublishingStepViewed = (
   logger.logImpressionEvent({
     eventName: PUBLISHING_STEP_VIEWED_EVENT,
     parameters,
+  });
+};
+
+export const logPublishingDontShowAgainImpression = (
+  logger: PublishingTelemetryLogger,
+  context: TPublishingEventContext,
+  treatment: TPublishingDontShowAgainTreatment,
+): void => {
+  logger.logImpressionEvent({
+    eventName: PUBLISHING_DONT_SHOW_AGAIN_IMPRESSION_EVENT,
+    parameters: {
+      ...getCommonParameters(context),
+      treatment,
+    },
   });
 };
 

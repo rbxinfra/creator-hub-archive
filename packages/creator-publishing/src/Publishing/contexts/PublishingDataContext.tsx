@@ -46,10 +46,16 @@ import useAgeVerificationStatus, {
   type TAgeVerificationStatusResult,
 } from '../age-verification/useAgeVerificationStatus';
 import {
+  DontShowPublishingModalTreatment,
+  getDontShowPublishingModalTreatment,
+  type TDontShowPublishingModalTreatment,
+} from '../dontShowPublishingModalExperiment';
+import {
   getExperienceGenreSelection,
   type TExperienceGenre,
   type TExperienceSubgenre,
 } from '../game-details/experienceGenres';
+import useStudioAuthenticatedUser from '../hooks/useStudioAuthenticatedUser';
 import { PublishingAccessDeniedError } from '../PublishingAccessDeniedError';
 import type { TPublishStatusVariant } from '../status/PublishStatus';
 import {
@@ -98,6 +104,8 @@ export type TPublishingData = {
   /** Set when the status card cannot be shown. The checklist can still render. */
   statusSectionError?: TPublishingStatusSectionError;
   retryStatusSection?: () => Promise<void>;
+  dontShowPublishingModalTreatment?: TDontShowPublishingModalTreatment;
+  isDontShowPublishingModalTreatmentReady?: boolean;
 };
 
 export type TPublishingStatusSectionError = 'forbidden' | 'load';
@@ -258,6 +266,15 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   const [authenticatedUserQuery] = useSuspenseQueries({
     queries: authenticatedUserQueryOptions,
   });
+  const { data: authenticatedUser } = useStudioAuthenticatedUser(platform);
+  const dontShowPublishingModalTreatment =
+    platform !== PublishingPlatform.Studio
+      ? undefined
+      : authenticatedUser?.id === undefined
+        ? DontShowPublishingModalTreatment.Control
+        : getDontShowPublishingModalTreatment(authenticatedUser.id);
+  const isDontShowPublishingModalTreatmentReady =
+    platform === PublishingPlatform.Studio && authenticatedUser?.id !== undefined;
 
   // Playtesters stays non-suspense so Invite can read the rejection. Studio treats a failure as
   // no playtesters. Creator Hub reports it on the status section instead of guessing that state.
@@ -387,6 +404,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       hasContentRating,
       statusSectionError,
       retryStatusSection,
+      dontShowPublishingModalTreatment,
+      isDontShowPublishingModalTreatmentReady,
       isExperienceGenrePending,
       isExperienceGenreError,
     }),
@@ -394,6 +413,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       ageVerification,
       audienceReach,
       currentReleaseType,
+      dontShowPublishingModalTreatment,
+      isDontShowPublishingModalTreatmentReady,
       experience,
       experienceOwnerId,
       groupId,
