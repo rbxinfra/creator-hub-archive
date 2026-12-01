@@ -361,7 +361,9 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
             className='!bg-surface-0 !stroke-thin !stroke-emphasis'
             contentClassName='gap-medium'>
             {payoutPausedReason ? (
+              // Separate keys so the paused card's dialog state doesn't carry over to the active card.
               <UpcomingWalletPayoutCard
+                key='paused'
                 payout={PAUSED_PAYOUT}
                 pausedReason={payoutPausedReason}
                 canManageActions={canManageFinanceActions}
@@ -373,6 +375,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
               <Skeleton variant='Text' isAnimated className='width-full height-full' />
             ) : (
               <UpcomingWalletPayoutCard
+                key='active'
                 payout={upcomingPayout.data}
                 canManageActions={canManageFinanceActions}
                 isManageActionsLoading={isFinanceActionsPermissionLoading}

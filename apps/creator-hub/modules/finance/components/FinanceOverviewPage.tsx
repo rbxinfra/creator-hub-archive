@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import { useRouter } from 'next/router';
-import type { WalletCapabilityFlags } from '@rbx/creator-wallets/core';
+import { CreatorTaxRestrictionState, type WalletCapabilityFlags } from '@rbx/creator-wallets/core';
 import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -19,7 +19,10 @@ import {
   RobloxWalletRoute,
 } from '@modules/creator-wallets/consts/robloxWalletRoutes';
 import { isWalletSetupTaxSubmitted } from '@modules/creator-wallets/consts/walletSetupNavigation';
-import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
+import {
+  useOnboardingState,
+  useTaxRestrictionState,
+} from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import {
   getOnboardingStatus,
   isWalletAccountOpen,
@@ -72,6 +75,42 @@ export function isBuyRobuxLocked({
   return onboardingStatus !== 'verified' && !isTaxComplete;
 }
 
+type PayoutPausedInputs = {
+  /** Undefined while the restriction state is loading or unavailable. */
+  restrictionState: CreatorTaxRestrictionState | undefined;
+  isTaxActionRequired: boolean;
+  isTaxTreatyInfoRequired: boolean;
+  isTaxUnderReview: boolean;
+};
+
+/**
+ * Why the self wallet's payout is paused, if it is.
+ *
+ * Tax-service's restriction case decides whether payouts are paused; the tax onboarding status only
+ * picks the copy. Without a restriction state, the page falls back to the tax onboarding status.
+ */
+export function getPayoutPausedReason({
+  restrictionState,
+  isTaxActionRequired,
+  isTaxTreatyInfoRequired,
+  isTaxUnderReview,
+}: PayoutPausedInputs): PayoutPausedReason | undefined {
+  const isRestricted =
+    restrictionState === CreatorTaxRestrictionState.PaymentPaused ||
+    restrictionState === CreatorTaxRestrictionState.PaymentBlocked;
+  const isKnown = isRestricted || restrictionState === CreatorTaxRestrictionState.NotRestricted;
+  if (isTaxTreatyInfoRequired && (isRestricted || !isKnown)) {
+    return 'taxTreaty';
+  }
+  if (isTaxUnderReview) {
+    return 'taxUnderReview';
+  }
+  if (isRestricted || (!isKnown && isTaxActionRequired)) {
+    return 'taxIncomplete';
+  }
+  return undefined;
+}
+
 const FinanceOverviewPage: FunctionComponent = () => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const loadingLabel = tPendingTranslation(
@@ -113,6 +152,10 @@ const FinanceOverviewPage: FunctionComponent = () => {
 
   const isSelfOpenWallet = !walletTarget && isWalletAccountOpen(onboardingStatus);
   const setupStatus = useWalletSetupStatus({ enabled: isSelfOpenWallet });
+  const taxRestriction = useTaxRestrictionState({
+    enabled: isSelfOpenWallet,
+    refetchOnWindowFocus: 'always',
+  });
   const setupFlow = useWalletSetupFlow(setupStatus);
   const isSetupFinished = setupStatus.isSecurityOn && setupStatus.isTaxSubmitted;
   const isTaxReturnReady =
@@ -164,16 +207,14 @@ const FinanceOverviewPage: FunctionComponent = () => {
     showNewTransactionLinks: isTransactionsFlagReady && showNewTransactionLinks,
     walletTarget,
   };
-  const isTaxUnderReview =
-    isSelfOpenWallet && setupStatus.isTaxSubmitted && !setupStatus.isTaxComplete;
-  let payoutPausedReason: PayoutPausedReason | undefined;
-  if (isSelfOpenWallet && setupStatus.isTaxTreatyInfoRequired) {
-    payoutPausedReason = 'taxTreaty';
-  } else if (isSelfOpenWallet && setupStatus.isTaxActionRequired) {
-    payoutPausedReason = 'taxIncomplete';
-  } else if (isTaxUnderReview) {
-    payoutPausedReason = 'taxUnderReview';
-  }
+  const payoutPausedReason = isSelfOpenWallet
+    ? getPayoutPausedReason({
+        restrictionState: taxRestriction.data?.state,
+        isTaxActionRequired: setupStatus.isTaxActionRequired,
+        isTaxTreatyInfoRequired: setupStatus.isTaxTreatyInfoRequired,
+        isTaxUnderReview: setupStatus.isTaxSubmitted && !setupStatus.isTaxComplete,
+      })
+    : undefined;
 
   const isSecurityOff =
     isSelfOpenWallet && setupStatus.hasSecurityStatus && !setupStatus.isSecurityOn;

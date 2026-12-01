@@ -57,3 +57,8 @@ export const isCreatorAcceptLicenseOfferEnabled = defineFlag({
     name: 'isCreatorAcceptLicenseOfferEnabled',
     defaultValue: false,
   });
+export const isCreatorVerifiedBadgeEnabled = defineFlag({
+    namespace: 'content-licensing',
+    name: 'isCreatorVerifiedBadgeEnabled',
+    defaultValue: false,
+  });

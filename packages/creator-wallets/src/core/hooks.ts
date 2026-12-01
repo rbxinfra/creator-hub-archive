@@ -11,6 +11,7 @@ import type {
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetSanctionsScreeningResponse,
+  GetTaxRestrictionStateResponse,
   GetWalletBalanceResponse,
   InitializeBeneficiaryEmbeddingRequest,
   InitializeBeneficiaryEmbeddingResponse,
@@ -21,6 +22,8 @@ import type {
   InitiateWithdrawalRequest,
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
+  OptOutTaxRestrictionCaseRequest,
+  OptOutTaxRestrictionCaseResponse,
   SanctionsScreeningSession,
   SaveBeneficiaryRequest,
   SelectOnboardingAccountTypeRequest,
@@ -40,6 +43,7 @@ export const creatorWalletsKeys = {
     ['creatorWallets', 'onboardingState', groupId ?? 'self'] as const,
   onboardingRequirements: () => ['creatorWallets', 'onboardingRequirements', 'self'] as const,
   sanctionsScreening: () => ['creatorWallets', 'sanctionsScreening', 'self'] as const,
+  taxRestrictionState: () => ['creatorWallets', 'taxRestrictionState', 'self'] as const,
   walletBalance: (groupId?: string) =>
     ['creatorWallets', 'walletBalance', groupId ?? 'self'] as const,
   walletEarningsEstimate: (groupId?: string) =>
@@ -79,6 +83,11 @@ type OnboardingRequirementsQueryOptions = Omit<
 
 type SanctionsScreeningQueryOptions = Omit<
   UseQueryOptions<GetSanctionsScreeningResponse, CreatorWalletsApiError>,
+  'queryKey' | 'queryFn'
+>;
+
+type TaxRestrictionStateQueryOptions = Omit<
+  UseQueryOptions<GetTaxRestrictionStateResponse, CreatorWalletsApiError>,
   'queryKey' | 'queryFn'
 >;
 
@@ -124,6 +133,20 @@ export function useSanctionsScreening(options?: SanctionsScreeningQueryOptions) 
   return useQuery<GetSanctionsScreeningResponse, CreatorWalletsApiError>({
     queryKey: creatorWalletsKeys.sanctionsScreening(),
     queryFn: ({ signal }) => client.getSanctionsScreening({ signal }),
+    ...options,
+  });
+}
+
+/**
+ * The signed-in user's tax payment pause or block. Tax-service can open or close one at any
+ * time, so it is refetched on every mount.
+ */
+export function useTaxRestrictionState(options?: TaxRestrictionStateQueryOptions) {
+  const client = useCreatorWalletsClient();
+
+  return useQuery<GetTaxRestrictionStateResponse, CreatorWalletsApiError>({
+    queryKey: creatorWalletsKeys.taxRestrictionState(),
+    queryFn: ({ signal }) => client.getTaxRestrictionState({ signal }),
     ...options,
   });
 }
@@ -238,6 +261,15 @@ type SanctionsScreeningEmbeddingMutationOptions = Omit<
   'mutationFn'
 >;
 
+type OptOutTaxRestrictionCaseMutationOptions = Omit<
+  UseMutationOptions<
+    OptOutTaxRestrictionCaseResponse,
+    CreatorWalletsApiError,
+    OptOutTaxRestrictionCaseRequest
+  >,
+  'mutationFn'
+>;
+
 /** Creates the onboarding draft, or updates its account type when one exists. */
 export function useSelectOnboardingAccountType(
   options?: SelectOnboardingAccountTypeMutationOptions,
@@ -330,6 +362,35 @@ export function useStartSanctionsScreening(options?: StartSanctionsScreeningMuta
           queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingRequirements() }),
         ]),
       options?.onSuccess,
+    ),
+  });
+}
+
+/** Opts the creator out of their open tax payment pause. Payouts and estimates change with it. */
+export function useOptOutTaxRestrictionCase(options?: OptOutTaxRestrictionCaseMutationOptions) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    OptOutTaxRestrictionCaseResponse,
+    CreatorWalletsApiError,
+    OptOutTaxRestrictionCaseRequest
+  >({
+    ...options,
+    mutationFn: async (request) => {
+      const response = await client.optOutTaxRestrictionCase(request);
+      // Keeps the card off the closed pause even if the refetch below fails.
+      queryClient.setQueryData(creatorWalletsKeys.taxRestrictionState(), response);
+      return response;
+    },
+    onSuccess: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.all }),
+      options?.onSuccess,
+    ),
+    // A failed opt-out may mean the case changed, so re-read it before the caller decides what to do.
+    onError: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.taxRestrictionState() }),
+      options?.onError,
     ),
   });
 }

@@ -16,9 +16,11 @@ export {
   useInitializeKycRfiEmbedding,
   useInitializeSanctionsScreeningEmbedding,
   useOnboardingRequirements,
+  useOptOutTaxRestrictionCase,
   useSanctionsScreening,
   useSelectOnboardingAccountType,
   useStartSanctionsScreening,
+  useTaxRestrictionState,
   useWalletBalance,
 } from '@rbx/creator-wallets/react';
 

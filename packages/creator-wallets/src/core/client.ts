@@ -25,6 +25,7 @@ import type {
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetSanctionsScreeningResponse,
+  GetTaxRestrictionStateResponse,
   GetWalletBalanceResponse,
   GetWalletEarningsEstimateResponse,
   InitializeBeneficiaryEmbeddingRequest,
@@ -36,6 +37,8 @@ import type {
   InitiateWithdrawalRequest,
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
+  OptOutTaxRestrictionCaseRequest,
+  OptOutTaxRestrictionCaseResponse,
   SanctionsScreeningSession,
   SaveBeneficiaryRequest,
   SelectOnboardingAccountTypeRequest,
@@ -82,6 +85,12 @@ export interface CreatorWalletsClient {
   /** Starts screening only when the user has no decision and no screening in progress. */
   startSanctionsScreening(): Promise<StartSanctionsScreeningResponse>;
   initializeSanctionsScreeningEmbedding(): Promise<SanctionsScreeningSession>;
+  /** Tax restrictions exist only for the signed-in user's own wallet. Responses must not be cached. */
+  getTaxRestrictionState(init?: RequestInit): Promise<GetTaxRestrictionStateResponse>;
+  /** Only an open payment pause can be opted out of; retries must resend the identical request. */
+  optOutTaxRestrictionCase(
+    request: OptOutTaxRestrictionCaseRequest,
+  ): Promise<OptOutTaxRestrictionCaseResponse>;
   getWalletBalance(groupId?: string, init?: RequestInit): Promise<GetWalletBalanceResponse>;
   getWalletEarningsEstimate(
     groupId?: string,
@@ -243,6 +252,16 @@ export function createCreatorWalletsClient(
         }),
       );
       return narrowSanctionsScreeningSession(response);
+    },
+
+    getTaxRestrictionState(init) {
+      return wrapError(api.v1SelfTaxRestrictionGet(init));
+    },
+
+    optOutTaxRestrictionCase(request) {
+      return wrapError(
+        api.v1SelfTaxRestrictionCaseoptOutPost({ optOutTaxRestrictionCaseRequest: request }),
+      );
     },
 
     getWalletBalance(groupId, init) {

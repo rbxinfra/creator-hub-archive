@@ -336,6 +336,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.isCreatorVerifiedBadgeEnabled,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'isCreatorVerifiedBadgeEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentPublishingFlags.isPromotionalTextEnabled,
       metadata: {
         namespace: 'content-publishing',

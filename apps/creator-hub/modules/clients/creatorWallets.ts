@@ -11,6 +11,7 @@ import {
   type GetOnboardingRequirementsResponse,
   type GetOnboardingStateResponse,
   type GetSanctionsScreeningResponse,
+  type GetTaxRestrictionStateResponse,
   type GetWalletBalanceResponse,
   type GetWalletEarningsEstimateResponse,
   type InitializeBeneficiaryEmbeddingRequest,
@@ -23,6 +24,7 @@ import {
   type InitiateWithdrawalResponse,
   type ListBeneficiariesResponse,
   narrowSanctionsScreeningSession,
+  type OptOutTaxRestrictionCaseResponse,
   type SanctionsScreeningSession,
   type SaveBeneficiaryRequest,
   type SelectOnboardingAccountTypeResponse,
@@ -164,6 +166,16 @@ const creatorWalletsClient: CreatorWalletsClient = {
       }),
     );
     return narrowSanctionsScreeningSession(response);
+  },
+
+  getTaxRestrictionState(init): Promise<GetTaxRestrictionStateResponse> {
+    return wrapError(api.v1SelfTaxRestrictionGet(init));
+  },
+
+  optOutTaxRestrictionCase(request): Promise<OptOutTaxRestrictionCaseResponse> {
+    return wrapError(
+      api.v1SelfTaxRestrictionCaseoptOutPost({ optOutTaxRestrictionCaseRequest: request }),
+    );
   },
 
   getWalletBalance(groupId, init): Promise<GetWalletBalanceResponse> {
