@@ -13,7 +13,7 @@ const gamePassesDocLink = docs.getPassesMonetizationUrl();
 const getCreatePassLink = dashboard.getCreatePassUrl;
 
 function GamePassesPageTitle() {
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.Passes);
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Creations);
   const { universeId } = useUniverseId();
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
 
@@ -37,9 +37,7 @@ function GamePassesPageTitle() {
             size='Medium'
             isLoading={isLoadingPermissions}
             isDisabled={!permissions?.canMonetize}>
-            <NextLink href={getCreatePassLink(universeId)}>
-              {translate('Action.CreatePass')}
-            </NextLink>
+            <NextLink href={getCreatePassLink(universeId)}>{translate('Action.Create')}</NextLink>
           </Button>
 
           <PassesOptionsMenu universeId={universeId} />

@@ -1,7 +1,8 @@
-import NextLink from 'next/link';
 import { memo } from 'react';
-import { useTranslation } from '@rbx/intl';
+import NextLink from 'next/link';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { Button } from '@rbx/ui';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
 const getCreateDeveloperProductLink = dashboard.getCreateDeveloperProductUrl;
 
 function CreateDeveloperProductButton({ universeId, className }: Props) {
-  const { translate } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Creations);
 
   return (
     <Button
@@ -22,9 +23,7 @@ function CreateDeveloperProductButton({ universeId, className }: Props) {
       size='large'
       component={NextLink}
       href={getCreateDeveloperProductLink(universeId)}>
-      {translate('Button.CreateNewItem', {
-        itemType: translate('Label.DeveloperProduct'),
-      })}
+      {translate('Action.Create')}
     </Button>
   );
 }

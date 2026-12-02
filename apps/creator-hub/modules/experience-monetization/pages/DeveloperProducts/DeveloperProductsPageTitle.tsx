@@ -13,7 +13,7 @@ const developerProductsDocLink = docs.getDeveloperProductsMonetizationUrl();
 const getCreateDeveloperProductLink = dashboard.getCreateDeveloperProductUrl;
 
 function DeveloperProductsPageTitle() {
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperProducts);
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Creations);
   const { universeId } = useUniverseId();
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
 
@@ -38,7 +38,7 @@ function DeveloperProductsPageTitle() {
             isLoading={isLoadingPermissions}
             isDisabled={!permissions?.canMonetize}>
             <NextLink href={getCreateDeveloperProductLink(universeId)}>
-              {translate('Action.CreateDeveloperProduct')}
+              {translate('Action.Create')}
             </NextLink>
           </Button>
 

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import NextLink from 'next/link';
-import { useTranslation } from '@rbx/intl';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
@@ -12,9 +12,10 @@ const subscriptionsDocLink = '/docs/production/monetization/subscriptions';
 const createSubscriptionLink = dashboard.getCreateExperienceSubscriptionUrl;
 
 function SubscriptionsPageTitle() {
-  const { translate } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Creations);
   const { universeId } = useUniverseId();
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
+
   if (!universeId) {
     return null;
   }
@@ -33,7 +34,7 @@ function SubscriptionsPageTitle() {
         isDisabled: !permissions?.canMonetize,
         children: (
           <NextLink href={createSubscriptionLink(universeId)}>
-            {translate('Action.CreateSubscription')}
+            {translate('Action.Create')}
           </NextLink>
         ),
       }}

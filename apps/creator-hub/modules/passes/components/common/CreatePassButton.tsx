@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import NextLink from 'next/link';
-import { useTranslation } from '@rbx/intl';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { Button } from '@rbx/ui';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 
 type Props = {
@@ -11,8 +12,8 @@ type Props = {
 
 const getCreatePassLink = dashboard.getCreatePassUrl;
 
-function CreateDeveloperProductButton({ universeId, className }: Props) {
-  const { translate } = useTranslation();
+function CreatePassButton({ universeId, className }: Props) {
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Creations);
 
   return (
     <Button
@@ -22,10 +23,8 @@ function CreateDeveloperProductButton({ universeId, className }: Props) {
       size='large'
       component={NextLink}
       href={getCreatePassLink(universeId)}>
-      {translate('Button.CreateNewItem', {
-        itemType: translate('Label.GamePass'),
-      })}
+      {translate('Action.Create')}
     </Button>
   );
 }
-export default memo(CreateDeveloperProductButton);
+export default memo(CreatePassButton);

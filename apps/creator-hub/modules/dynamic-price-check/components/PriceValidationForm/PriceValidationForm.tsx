@@ -52,7 +52,7 @@ const SubmitButton = ({
       color={showDisable ? 'primary' : 'primaryBrand'}
       disabled={!!disabled || !isValid || isSubmitting}
       loading={isPollingStatus(initialStatus)}>
-      {showDisable ? translate('Action.Disable') : translate('Action.Enable')}
+      {showDisable ? translate('Action.TurnOff') : translate('Action.TurnOn')}
     </Button>
   );
 };
