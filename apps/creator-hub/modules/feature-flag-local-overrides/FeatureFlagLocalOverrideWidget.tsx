@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState, type FC } from 'react';
+import { useEffect, useState, type FC } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/router';
 import type { WidgetProps } from '@rbx/flags/widget';
 import { generatedFlags } from '@generated/flags/allFlags';
-import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { initFlagOverrides } from './initFlagOverrides';
+import { useFlagContexts } from './useFlagContexts';
 
 const FeatureFlagLocalOverrideWidgetLazy = dynamic<WidgetProps>(
   () => import('@rbx/flags/widget').then(({ FloatingDraggableWidget }) => FloatingDraggableWidget),
@@ -12,8 +11,6 @@ const FeatureFlagLocalOverrideWidgetLazy = dynamic<WidgetProps>(
 );
 
 const FeatureFlagLocalOverrideWidget: FC = () => {
-  const router = useRouter();
-  const currentGroup = useCurrentGroup();
   const [overridesEnabled, setOverridesEnabled] = useState(false);
 
   useEffect(() => {
@@ -39,15 +36,7 @@ const FeatureFlagLocalOverrideWidget: FC = () => {
     };
   }, []);
 
-  const contexts = useMemo(() => {
-    const { id } = router.query;
-    const parsedUniverseId = typeof id === 'string' ? parseInt(id, 10) : NaN;
-
-    return {
-      ...(Number.isNaN(parsedUniverseId) ? {} : { universeId: parsedUniverseId }),
-      ...(currentGroup ? { groupId: currentGroup.id } : {}),
-    };
-  }, [currentGroup, router.query]);
+  const contexts = useFlagContexts();
 
   return overridesEnabled ? (
     <FeatureFlagLocalOverrideWidgetLazy flags={generatedFlags} contexts={contexts} />

@@ -1,40 +1,75 @@
-import React, { useMemo, useState, type FC } from 'react';
-import { useForm, useFormContext, useWatch } from 'react-hook-form';
-import { Button, Chip, SearchInput } from '@rbx/foundation-ui';
-import { FlagToggle } from './FlagToggle';
+import React, { useDeferredValue, useEffect, useState, type FC } from 'react';
+import { Button, SearchInput } from '@rbx/foundation-ui';
+import { evaluateFlagItem, flagKey } from './flagItems';
+import { FlagOverrideRow } from './FlagOverrideRow';
 import { labels } from './labels';
-import type { ToolbarFlag, ToolbarForm } from './types';
-
-type FlagsPanelProps = { flags: readonly ToolbarFlag[] };
+import { formatLabel } from './status';
+import { SectionLabel } from './SummaryPanel';
+import type { ToolbarFlags } from './types';
+import { useRecentlyChangedFlags } from './useRecentlyChangedFlags';
 
 // Scrolls long lists so the panel's actions stay in view.
 const LIST_MAX_HEIGHT = 340;
+// How long the Copy JSON status stays visible.
+const COPY_STATUS_MS = 3000;
 
-const FlagsPanel: FC<FlagsPanelProps> = ({ flags }) => {
-  const form = useForm<{ search: string; namespace: string }>({
-    defaultValues: { search: '', namespace: '' },
-  });
-  const { search, namespace } = useWatch({ control: form.control });
-  const { getValues, reset } = useFormContext<ToolbarForm>();
+const FlagsPanel: FC<{ flags: ToolbarFlags }> = ({ flags }) => {
+  const { contexts } = flags;
+  const [query, setQuery] = useState('');
+  const search = useDeferredValue(query).trim().toLowerCase();
+  const { recentKeys, recordFlagChange, clearRecentlyChanged } = useRecentlyChangedFlags();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
-  const namespaces = useMemo(() => [...new Set(flags.map((flag) => flag.namespace))], [flags]);
-  const visibleFlags = useMemo(() => {
-    const query = search?.trim().toLowerCase() ?? '';
-    return flags.filter(
-      (flag) =>
-        (!namespace || namespace === flag.namespace) &&
-        `${flag.name} ${flag.namespace}`.toLowerCase().includes(query),
-    );
-  }, [flags, namespace, search]);
+  useEffect(() => {
+    if (copyState === 'idle') {
+      return undefined;
+    }
+    const timer = setTimeout(() => setCopyState('idle'), COPY_STATUS_MS);
+    return () => clearTimeout(timer);
+  }, [copyState]);
+
+  const items = [...flags.items].sort(
+    (a, b) =>
+      a.metadata.namespace.localeCompare(b.metadata.namespace) ||
+      a.metadata.name.localeCompare(b.metadata.name),
+  );
+  // Matching namespaces too finds a team's flags; the list is already grouped by namespace.
+  const visible = items.filter(
+    ({ metadata }) =>
+      metadata.name.toLowerCase().includes(search) ||
+      metadata.namespace.toLowerCase().includes(search),
+  );
+  // `Map.groupBy` needs Safari 17.4.
+  const byNamespace = new Map<string, typeof visible>();
+  visible.forEach((item) => {
+    const group = byNamespace.get(item.metadata.namespace);
+    if (group) {
+      group.push(item);
+    } else {
+      byNamespace.set(item.metadata.namespace, [item]);
+    }
+  });
+  const visibleByKey = new Map(visible.map((item) => [flagKey(item.metadata), item]));
+  const recentItems = recentKeys.flatMap((key) => visibleByKey.get(key) ?? []);
+  const context = [
+    contexts?.universeId === undefined
+      ? null
+      : formatLabel(labels.universeContext, { id: contexts.universeId }),
+    contexts?.groupId === undefined
+      ? null
+      : formatLabel(labels.groupContext, { id: contexts.groupId }),
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
 
   const copyFlags = async () => {
+    // Clear the previous status so a repeated copy is announced again.
+    setCopyState('idle');
     try {
-      const values = getValues('flags');
-      const snapshot = flags.map((flag) => ({
-        namespace: flag.namespace,
-        name: flag.name,
-        value: values[flag.id],
-      }));
+      const values = await Promise.all(items.map((item) => evaluateFlagItem(item, contexts)));
+      const snapshot: Record<string, Record<string, unknown>> = {};
+      items.forEach(({ metadata }, index) => {
+        (snapshot[metadata.namespace] ??= {})[metadata.name] = values[index];
+      });
       await navigator.clipboard.writeText(JSON.stringify(snapshot, null, 2));
       setCopyState('copied');
     } catch {
@@ -44,51 +79,65 @@ const FlagsPanel: FC<FlagsPanelProps> = ({ flags }) => {
 
   return (
     <div className='flex flex-col gap-medium'>
+      <span className='text-caption-small content-muted'>
+        {context ? formatLabel(labels.flagContext, { context }) : labels.noFlagContext}
+      </span>
       <SearchInput
         size='Small'
         aria-label={labels.search}
         placeholder={labels.search}
-        {...form.register('search')}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
       />
-      <div className='flex wrap gap-xsmall'>
-        {[
-          ['', labels.allNamespaces] as const,
-          ...namespaces.map((name) => [name, name] as const),
-        ].map(([value, text]) => (
-          <Chip
-            key={value || text}
-            size='Small'
-            text={text}
-            isChecked={namespace === value}
-            onCheckedChange={() => form.setValue('namespace', value)}
-          />
-        ))}
-      </div>
-      <div data-dev-toolbar-flag-list className='scroll-y' style={{ maxHeight: LIST_MAX_HEIGHT }}>
-        {visibleFlags.length ? (
-          visibleFlags.map((flag, index) => (
-            <FlagToggle key={flag.id} flag={flag} showNamespace divided={index > 0} />
-          ))
-        ) : (
+      <div
+        data-dev-toolbar-flag-list
+        className='flex flex-col gap-medium scroll-y'
+        style={{ maxHeight: LIST_MAX_HEIGHT }}>
+        {recentItems.length > 0 && (
+          <div className='flex flex-col'>
+            <div className='flex items-center justify-between gap-small'>
+              <SectionLabel>{labels.recentlyChanged}</SectionLabel>
+              <Button size='XSmall' variant='Link' onClick={clearRecentlyChanged}>
+                {labels.clearRecent}
+              </Button>
+            </div>
+            {recentItems.map((item, index) => (
+              <FlagOverrideRow
+                key={`recent-${flagKey(item.metadata)}`}
+                divided={index > 0}
+                item={item}
+                contexts={contexts}
+                onOverrideChange={recordFlagChange}
+              />
+            ))}
+          </div>
+        )}
+        {visible.length === 0 ? (
           <p className='text-body-small content-muted padding-y-large'>{labels.empty}</p>
+        ) : (
+          [...byNamespace].map(([group, groupItems]) => (
+            <div key={group} className='flex flex-col'>
+              <SectionLabel>{group}</SectionLabel>
+              {groupItems.map((item, index) => (
+                <FlagOverrideRow
+                  key={flagKey(item.metadata)}
+                  divided={index > 0}
+                  item={item}
+                  contexts={contexts}
+                  onOverrideChange={recordFlagChange}
+                />
+              ))}
+            </div>
+          ))
         )}
       </div>
       <div className='flex items-center justify-between gap-small'>
-        <Button
-          size='Small'
-          variant='Standard'
-          onClick={() =>
-            reset({ flags: Object.fromEntries(flags.map((flag) => [flag.id, flag.enabled])) })
-          }>
-          {labels.reset}
+        <Button size='Small' variant='Standard' onClick={() => window.rbxFlags.clear()}>
+          {labels.resetAll}
         </Button>
         <div className='flex items-center gap-small'>
           <output className='text-caption-small content-muted'>
-            {copyState === 'copied'
-              ? labels.copied
-              : copyState === 'error'
-                ? labels.copyFailed
-                : ''}
+            {labels.copyStatus[copyState]}
           </output>
           <Button size='Small' variant='Standard' onClick={copyFlags}>
             {labels.copy}

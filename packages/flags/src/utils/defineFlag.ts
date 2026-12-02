@@ -21,6 +21,23 @@ function resolveLocalFlag<T>(
     : Promise.resolve(defaultValue);
 }
 
+/**
+ * Resolves a flag's value without caching or reporting it: a local override, then the default for a
+ * context ID of 0 or less, then the server.
+ */
+export function evaluateFlag<T>(
+  { namespace, name, defaultValue }: { namespace: string; name: string; defaultValue: T },
+  context?: TFlagContext,
+): PromiseLike<T> {
+  const override = isOverridesEnabled() ? getOverride(namespace, name) : undefined;
+  // Contexts have exactly one key.
+  const contextValue = context ? Object.values(context).pop() : undefined;
+  return (
+    resolveLocalFlag(override, defaultValue, contextValue) ??
+    fetchFlag<T>(namespace, name, context).catch(() => defaultValue)
+  );
+}
+
 export default function defineFlag<
   N extends Extract<keyof TFlagRegistry, string>,
   K extends Extract<keyof TFlagRegistry[N], string>,
@@ -52,9 +69,7 @@ export default function defineFlag<
     if (cached === null || override !== cachedOverride || contextValue !== cachedContextValue) {
       cachedOverride = override;
       cachedContextValue = contextValue;
-      cached =
-        resolveLocalFlag(override, defaultValue, contextValue) ??
-        fetchFlag<T>(namespace, name, context).catch(() => defaultValue);
+      cached = evaluateFlag<T>({ namespace, name, defaultValue }, context);
     }
 
     const result = cached;

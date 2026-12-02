@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useFlag } from '@rbx/flags';
 import { isCustomDashboardsLocalStorageEnabled as isCustomDashboardsLocalStorageEnabledFlag } from '@generated/flags/creatorAnalytics';
+import { parseExperienceUniverseIdFromRouter } from '@modules/providers/game/parseExperienceUniverseIdFromRouter';
 import {
   type DashboardCapabilities,
   DENIED_DASHBOARD_CAPABILITIES,
@@ -18,7 +19,6 @@ import {
   type DashboardCapabilitiesState,
   useDashboardCapabilitiesQuery,
 } from '../hooks/useDashboardCapabilitiesQuery';
-import { parseExperienceUniverseIdFromRouter } from '../utils/parseExperienceUniverseIdFromRouter';
 import ApiCustomDashboardService from './ApiCustomDashboardService';
 import { createDefaultCustomDashboardsApiClient } from './customDashboardsApiClient';
 import type { CustomDashboardService } from './CustomDashboardService';

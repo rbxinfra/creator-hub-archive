@@ -7,7 +7,7 @@ import React, {
   type FC,
   type RefObject,
 } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import type { TFlagItem } from '@rbx/flags/overrides';
 import {
   Badge,
   Button,
@@ -21,6 +21,7 @@ import {
   StatusIndicator,
 } from '@rbx/foundation-ui';
 import { useLocalStorage } from '@rbx/react-utilities';
+import { useOverriddenItems } from './flagHooks';
 import FlagsPanel from './FlagsPanel';
 import {
   dockPosition,
@@ -35,13 +36,13 @@ import {
 import { labels } from './labels';
 import { formatLabel, priorityBadgeVariants, statusIndicatorColors, statusRank } from './status';
 import { SummaryPanel } from './SummaryPanel';
-import type { DevToolbarProps, ToolbarFlag, ToolbarForm, ToolbarMetric } from './types';
+import type { DevToolbarProps, ToolbarMetric } from './types';
 import { useDockDrag } from './useDockDrag';
 import { VerticalDivider } from './VerticalDivider';
 import { usePageTelemetry, vitalMetrics } from './vitals';
 
 const MINIMIZED_KEY = 'rbx-dev-toolbar:minimized';
-const NO_FLAGS: readonly ToolbarFlag[] = [];
+const NO_FLAG_ITEMS: readonly TFlagItem[] = [];
 // Dock view counts read like 48.2K.
 const compactNumberFormatter = new Intl.NumberFormat(undefined, {
   notation: 'compact',
@@ -121,15 +122,14 @@ const DevToolbar: FC<DevToolbarProps> = ({
   version,
   codeowners,
   vitals,
-  flags = NO_FLAGS,
+  flags,
 }) => {
+  const flagItems = flags?.items ?? NO_FLAG_ITEMS;
+  const overridden = useOverriddenItems(flagItems);
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<'summary' | 'flags'>('summary');
   // Starts compact, as just the Roblox mark, until the user expands it; the choice is saved.
   const [minimized, setMinimized] = useLocalStorage(MINIMIZED_KEY, true);
-  const form = useForm<ToolbarForm>({
-    defaultValues: { flags: Object.fromEntries(flags.map((flag) => [flag.id, flag.enabled])) },
-  });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const expandableId = useId();
   const dockRef = useRef<HTMLDivElement>(null);
@@ -186,188 +186,189 @@ const DevToolbar: FC<DevToolbarProps> = ({
   const openSummary = () => showPanel('summary');
 
   return (
-    <FormProvider {...form}>
-      <Popover open={open} onOpenChange={setOpen}>
-        <div
-          ref={dockRef}
-          data-dev-toolbar-dock
-          className='fixed'
-          style={drag.position ? dockPosition(drag.position) : dockStyle}>
-          <PopoverAnchor asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <div
+        ref={dockRef}
+        data-dev-toolbar-dock
+        className='fixed'
+        style={drag.position ? dockPosition(drag.position) : dockStyle}>
+        <PopoverAnchor asChild>
+          <div
+            className='flex items-center padding-xsmall select-none shadow-transient-high bg-surface-100 radius-large stroke-thin stroke-default content-emphasis'
+            style={toolbarStyle}
+            role='toolbar'
+            aria-label={labels.toolbar}
+            onPointerDown={drag.onPointerDown}
+            onClickCapture={drag.onClickCapture}>
+            <Button
+              size='Small'
+              variant='Utility'
+              aria-label={minimized ? labels.restore : labels.minimize}
+              aria-expanded={!minimized}
+              aria-controls={expandableId}
+              aria-description={labels.move}
+              aria-keyshortcuts='ArrowUp ArrowDown ArrowLeft ArrowRight Home'
+              style={markStyle}
+              onKeyDown={drag.onMoveKeyDown}
+              onClick={() => changeMinimized(!minimized)}>
+              <RobloxMark />
+            </Button>
+            {/* Stays mounted so it can animate; `inert` keeps it out of focus and the a11y tree. */}
             <div
-              className='flex items-center padding-xsmall select-none shadow-transient-high bg-surface-100 radius-large stroke-thin stroke-default content-emphasis'
-              style={toolbarStyle}
-              role='toolbar'
-              aria-label={labels.toolbar}
-              onPointerDown={drag.onPointerDown}
-              onClickCapture={drag.onClickCapture}>
-              <Button
-                size='Small'
-                variant='Utility'
-                aria-label={minimized ? labels.restore : labels.minimize}
-                aria-expanded={!minimized}
-                aria-controls={expandableId}
-                aria-description={labels.move}
-                aria-keyshortcuts='ArrowUp ArrowDown ArrowLeft ArrowRight Home'
-                style={markStyle}
-                onKeyDown={drag.onMoveKeyDown}
-                onClick={() => changeMinimized(!minimized)}>
-                <RobloxMark />
-              </Button>
-              {/* Stays mounted so it can animate; `inert` keeps it out of focus and the a11y tree. */}
-              <div
-                id={expandableId}
-                className='grid transition-all duration-200 ease-standard-out motion-reduce:transition-none'
-                style={expandableStyle(!minimized)}
-                inert={minimized}>
-                <div className='min-width-0 clip'>
-                  <div className='flex items-center gap-xxsmall padding-left-xsmall'>
-                    <DockDivider />
-                    <PopoverTrigger asChild>
+              id={expandableId}
+              className='grid transition-all duration-200 ease-standard-out motion-reduce:transition-none'
+              style={expandableStyle(!minimized)}
+              inert={minimized}>
+              <div className='min-width-0 clip'>
+                <div className='flex items-center gap-xxsmall padding-left-xsmall'>
+                  <DockDivider />
+                  <PopoverTrigger asChild>
+                    <Button
+                      size='Small'
+                      variant='Utility'
+                      onClick={(event) => {
+                        // From the Flags panel, switch to the summary instead of toggling closed.
+                        if (open && panel === 'flags') {
+                          event.preventDefault();
+                        }
+                        showPanel('summary');
+                      }}>
+                      <ButtonContent>
+                        <Badge
+                          label={priority}
+                          variant={priorityVariant}
+                          size='XSmall'
+                          shape='Box'
+                        />
+                        <span>{name}</span>
+                      </ButtonContent>
+                    </Button>
+                  </PopoverTrigger>
+                  {headline && (
+                    <span className='flex items-center gap-xxsmall max-medium:hidden'>
+                      <DockDivider />
+                      <span className='flex items-center gap-xsmall padding-x-small text-label-small'>
+                        <StatusIndicator
+                          color={statusIndicatorColors[headline.status]}
+                          size='Small'
+                        />
+                        <span className='content-muted'>{headline.name}</span>
+                        <span>{headline.value}</span>
+                      </span>
+                      <DockDivider />
+                      <span className='flex items-center gap-xsmall padding-x-small'>
+                        <span className='text-label-small'>{visits}</span>
+                        <span className='text-caption-small content-muted'>{labels.visits}</span>
+                      </span>
+                    </span>
+                  )}
+                  {flagItems.length > 0 && (
+                    <>
+                      <DockDivider />
                       <Button
                         size='Small'
                         variant='Utility'
-                        onClick={(event) => {
-                          // From the Flags panel, switch to the summary instead of toggling closed.
-                          if (open && panel === 'flags') {
-                            event.preventDefault();
-                          }
-                          showPanel('summary');
-                        }}>
+                        icon='icon-filled-flag'
+                        onClick={openFlags}>
                         <ButtonContent>
-                          <Badge
-                            label={priority}
-                            variant={priorityVariant}
-                            size='XSmall'
-                            shape='Box'
-                          />
-                          <span>{name}</span>
-                        </ButtonContent>
-                      </Button>
-                    </PopoverTrigger>
-                    {headline && (
-                      <span className='flex items-center gap-xxsmall max-medium:hidden'>
-                        <DockDivider />
-                        <span className='flex items-center gap-xsmall padding-x-small text-label-small'>
-                          <StatusIndicator
-                            color={statusIndicatorColors[headline.status]}
-                            size='Small'
-                          />
-                          <span className='content-muted'>{headline.name}</span>
-                          <span>{headline.value}</span>
-                        </span>
-                        <DockDivider />
-                        <span className='flex items-center gap-xsmall padding-x-small'>
-                          <span className='text-label-small'>{visits}</span>
-                          <span className='text-caption-small content-muted'>{labels.visits}</span>
-                        </span>
-                      </span>
-                    )}
-                    {flags.length > 0 && (
-                      <>
-                        <DockDivider />
-                        <Button
-                          size='Small'
-                          variant='Utility'
-                          icon='icon-filled-flag'
-                          onClick={openFlags}>
-                          <ButtonContent>
-                            <span>{labels.flags}</span>
+                          <span>{labels.flags}</span>
+                          {/* The dock counts what you changed; the panel shows the catalog size. */}
+                          {overridden.length > 0 && (
                             <Badge
-                              label={flags.length.toLocaleString()}
-                              variant='Neutral'
+                              label={overridden.length.toLocaleString()}
+                              variant='Warning'
                               size='XSmall'
                             />
-                          </ButtonContent>
-                        </Button>
-                      </>
+                          )}
+                        </ButtonContent>
+                      </Button>
+                    </>
+                  )}
+                  <DockDivider />
+                  <span className='flex items-center gap-xsmall padding-left-xsmall'>
+                    {drag.position && (
+                      <IconButton
+                        size='XSmall'
+                        variant='Utility'
+                        icon='icon-regular-arrow-spin-counter-clockwise'
+                        ariaLabel={labels.resetPosition}
+                        onClick={drag.reset}
+                      />
                     )}
-                    <DockDivider />
-                    <span className='flex items-center gap-xsmall padding-left-xsmall'>
-                      {drag.position && (
-                        <IconButton
-                          size='XSmall'
-                          variant='Utility'
-                          icon='icon-regular-arrow-spin-counter-clockwise'
-                          ariaLabel={labels.resetPosition}
-                          onClick={drag.reset}
-                        />
-                      )}
-                    </span>
-                  </div>
+                  </span>
                 </div>
               </div>
             </div>
-          </PopoverAnchor>
-        </div>
-        <PopoverContent
-          side='top'
-          align='center'
-          sideOffset={14}
-          collisionPadding={16}
-          ariaLabel={panel === 'flags' ? labels.flags : labels.summary}>
-          <div ref={popoverRef} className='relative'>
-            <section
-              className='flex flex-col gap-medium padding-large scroll-y shadow-transient-high bg-surface-100 content-emphasis radius-large stroke-thin stroke-default'
-              style={panelStyle}>
-              <div className='flex items-center justify-between gap-medium'>
-                <div className='flex items-center gap-small min-width-0'>
-                  {panel === 'flags' ? (
-                    <IconButton
-                      icon='icon-regular-chevron-large-left'
-                      size='XSmall'
-                      variant='Utility'
-                      ariaLabel={labels.back}
-                      onClick={openSummary}
-                    />
-                  ) : (
-                    <Badge label={priority} variant={priorityVariant} shape='Box' />
-                  )}
-                  <h2 ref={headingRef} tabIndex={-1} className='text-title-large'>
-                    {panel === 'flags' ? labels.flags : name}
-                  </h2>
-                  {panel === 'flags' && (
-                    <Badge label={flags.length.toLocaleString()} variant='Neutral' size='XSmall' />
-                  )}
-                </div>
-                <PopoverClose asChild>
+          </div>
+        </PopoverAnchor>
+      </div>
+      <PopoverContent
+        side='top'
+        align='center'
+        sideOffset={14}
+        collisionPadding={16}
+        ariaLabel={panel === 'flags' ? labels.flags : labels.summary}>
+        <div ref={popoverRef} className='relative'>
+          <section
+            className='flex flex-col gap-medium padding-large scroll-y shadow-transient-high bg-surface-100 content-emphasis radius-large stroke-thin stroke-default'
+            style={panelStyle}>
+            <div className='flex items-center justify-between gap-medium'>
+              <div className='flex items-center gap-small min-width-0'>
+                {panel === 'flags' ? (
                   <IconButton
-                    icon='icon-regular-x-small'
+                    icon='icon-regular-chevron-large-left'
                     size='XSmall'
                     variant='Utility'
-                    ariaLabel={labels.close}
+                    ariaLabel={labels.back}
+                    onClick={openSummary}
                   />
-                </PopoverClose>
+                ) : (
+                  <Badge label={priority} variant={priorityVariant} shape='Box' />
+                )}
+                <h2 ref={headingRef} tabIndex={-1} className='text-title-large'>
+                  {panel === 'flags' ? labels.flags : name}
+                </h2>
+                {panel === 'flags' && (
+                  <Badge
+                    label={flagItems.length.toLocaleString()}
+                    variant='Neutral'
+                    size='XSmall'
+                  />
+                )}
               </div>
-              {panel === 'flags' && (
-                <div className='flex items-center gap-small text-caption-medium content-default'>
-                  <Icon
-                    name='icon-regular-circle-i'
-                    size='Small'
-                    className='content-system-warning'
-                  />
-                  <span>{labels.flagsHint}</span>
-                </div>
-              )}
-              {panel === 'summary' ? (
-                <SummaryPanel
-                  route={route}
-                  version={version}
-                  codeowners={codeowners}
-                  metrics={metrics}
-                  metricsSource={metricsSource}
-                  flags={flags}
-                  onOpenFlags={openFlags}
+              <PopoverClose asChild>
+                <IconButton
+                  icon='icon-regular-x-small'
+                  size='XSmall'
+                  variant='Utility'
+                  ariaLabel={labels.close}
                 />
-              ) : (
-                <FlagsPanel flags={flags} />
-              )}
-            </section>
-            <span ref={pointerRef} aria-hidden='true' style={pointerStyle} />
-          </div>
-        </PopoverContent>
-      </Popover>
-    </FormProvider>
+              </PopoverClose>
+            </div>
+            {panel === 'flags' && (
+              <div className='flex items-center gap-small text-caption-medium content-default'>
+                <Icon name='icon-regular-circle-i' size='Small' className='content-muted' />
+                <span>{labels.flagsHint}</span>
+              </div>
+            )}
+            {panel === 'summary' && (
+              <SummaryPanel
+                route={route}
+                version={version}
+                codeowners={codeowners}
+                metrics={metrics}
+                metricsSource={metricsSource}
+                flags={flags}
+                overridden={overridden}
+                onOpenFlags={openFlags}
+              />
+            )}
+            {panel === 'flags' && flags && <FlagsPanel flags={flags} />}
+          </section>
+          <span ref={pointerRef} aria-hidden='true' style={pointerStyle} />
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 };
 

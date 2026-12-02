@@ -1,5 +1,5 @@
 import type { NextRouter } from 'next/router';
-import { uninitializedUniverseId } from '@modules/miscellaneous/common';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common/constants/commonConstants';
 
 type RouterUniverseIdSource = Pick<NextRouter, 'pathname' | 'query'>;
 

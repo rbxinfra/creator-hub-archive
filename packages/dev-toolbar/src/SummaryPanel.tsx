@@ -1,17 +1,16 @@
 import React, { useId, type FC, type ReactNode } from 'react';
-import { useWatch } from 'react-hook-form';
+import type { TFlagItem } from '@rbx/flags/overrides';
 import { Button, Divider, Icon, StatusIndicator } from '@rbx/foundation-ui';
 import { DemoBadge } from './DemoBadge';
 import { demoData } from './demoData';
-import { FlagToggle } from './FlagToggle';
+import { flagKey } from './flagItems';
+import { FlagOverrideRow } from './FlagOverrideRow';
 import { monoStyle, threeColumns } from './inlineStyles';
 import { labels } from './labels';
 import { formatLabel, statusContentClasses, statusRank } from './status';
-import type { DevToolbarProps, ToolbarFlag, ToolbarForm, ToolbarMetric } from './types';
+import type { DevToolbarProps, ToolbarFlags, ToolbarMetric } from './types';
+import { useRecentlyChangedFlags } from './useRecentlyChangedFlags';
 import { VerticalDivider } from './VerticalDivider';
-
-// Flags previewed in the summary; the rest are a click away in the Flags panel.
-const PREVIEW_FLAGS = 2;
 
 const segmentClasses = ['bg-system-success', 'bg-system-warning', 'bg-system-alert'] as const;
 
@@ -81,10 +80,48 @@ const Fact: FC<{ label: string; demo?: boolean; children: ReactNode }> = ({
   </div>
 );
 
-type SummaryPanelProps = Pick<DevToolbarProps, 'route' | 'version' | 'codeowners'> & {
+// Enough to answer "what have I changed here?" without crowding the summary.
+const MAX_SUMMARY_FLAGS = 3;
+
+const OverriddenFlags: FC<{
+  flags: ToolbarFlags;
+  overridden: readonly TFlagItem[];
+  onOpenFlags: () => void;
+}> = ({ flags, overridden, onOpenFlags }) => {
+  const { recordFlagChange } = useRecentlyChangedFlags();
+  return (
+    <div className='flex flex-col gap-xsmall'>
+      <div className='flex items-center justify-between gap-small'>
+        <SectionLabel>
+          {formatLabel(labels.flagsSection, { count: overridden.length })}
+        </SectionLabel>
+        <Button size='XSmall' variant='Link' onClick={onOpenFlags}>
+          {formatLabel(labels.allFlags, { count: flags.items.length })}
+        </Button>
+      </div>
+      {overridden.length === 0 ? (
+        <span className='text-body-small content-muted'>{labels.noOverrides}</span>
+      ) : (
+        <div>
+          {overridden.slice(0, MAX_SUMMARY_FLAGS).map((item, index) => (
+            <FlagOverrideRow
+              key={flagKey(item.metadata)}
+              divided={index > 0}
+              item={item}
+              contexts={flags.contexts}
+              onOverrideChange={recordFlagChange}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+type SummaryPanelProps = Pick<DevToolbarProps, 'route' | 'version' | 'codeowners' | 'flags'> & {
   metrics: readonly ToolbarMetric[];
   metricsSource: string;
-  flags: readonly ToolbarFlag[];
+  overridden: readonly TFlagItem[];
   onOpenFlags: () => void;
 };
 
@@ -95,11 +132,10 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
   metrics,
   metricsSource,
   flags,
+  overridden,
   onOpenFlags,
 }) => {
   const pendingId = useId();
-  const values = useWatch<ToolbarForm, 'flags'>({ name: 'flags' });
-  const enabled = flags.filter((flag) => values[flag.id]).length;
   const ownership = pageOwnership(route, codeowners);
 
   return (
@@ -133,22 +169,8 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
           <span>{formatLabel(labels.running, { count: demoData.experiments })}</span>
         </Fact>
       </div>
-      {flags.length > 0 && (
-        <div className='flex flex-col gap-xsmall'>
-          <div className='flex items-center justify-between gap-small'>
-            <SectionLabel>
-              {formatLabel(labels.flagsSection, { enabled, count: flags.length })}
-            </SectionLabel>
-            <Button size='XSmall' variant='Link' onClick={onOpenFlags}>
-              {formatLabel(labels.allFlags, { count: flags.length })}
-            </Button>
-          </div>
-          <div>
-            {flags.slice(0, PREVIEW_FLAGS).map((flag, index) => (
-              <FlagToggle key={flag.id} flag={flag} divided={index > 0} />
-            ))}
-          </div>
-        </div>
+      {flags && flags.items.length > 0 && (
+        <OverriddenFlags flags={flags} overridden={overridden} onOpenFlags={onOpenFlags} />
       )}
       <div className='flex flex-col gap-xsmall'>
         <SectionLabel>{labels.codeowners}</SectionLabel>

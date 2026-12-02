@@ -85,9 +85,6 @@ export const pointerSideStyles: Record<'top' | 'bottom', Partial<CSSStyleDeclara
 
 export const threeColumns: CSSProperties = { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' };
 
-/** Separates consecutive flag rows. */
-export const rowDividerStyle: CSSProperties = { borderTop: '1px solid var(--color-stroke-muted)' };
-
 /** Inline, so it also wins over the `font` shorthand in `text-*` utilities. */
 export const monoStyle: CSSProperties = {
   overflowWrap: 'anywhere',
