@@ -16,7 +16,7 @@ import {
   type TBadgeProps,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { AssetThumbnailSize, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
+import { Thumbnail2d } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -25,6 +25,7 @@ import {
   UnifiedMatchesOfferResultStatus,
   type UnifiedMatchesOfferResult,
 } from '../selection/types';
+import getUnifiedMatchesSelectionThumbnailProps from '../utils/getUnifiedMatchesSelectionThumbnailProps';
 
 interface UnifiedMatchesOfferSummaryProps {
   results: readonly UnifiedMatchesOfferResult[];
@@ -32,6 +33,7 @@ interface UnifiedMatchesOfferSummaryProps {
   hasRetryError: boolean;
   onRetry: (selectionIds: readonly string[]) => void;
   onDismiss: () => void;
+  getErrorLabel?: (result: UnifiedMatchesOfferResult) => string | undefined;
 }
 
 const statusBadgeVariant: Record<UnifiedMatchesOfferResultStatus, TBadgeProps['variant']> = {
@@ -47,15 +49,18 @@ const UnifiedMatchesOfferResultRow = ({
   isRetryPending,
   isRetrying,
   onRetry,
+  getErrorLabel,
 }: {
   result: UnifiedMatchesOfferResult;
   isRetryPending: boolean;
   isRetrying: boolean;
   onRetry: (selectionIds: readonly string[]) => void;
+  getErrorLabel?: (result: UnifiedMatchesOfferResult) => string | undefined;
 }) => {
   const translation = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { selection, status, agreementId, errorCode, isRetryable } = result;
+  const thumbnailProps = getUnifiedMatchesSelectionThumbnailProps(selection);
   const handleRetry = useCallback(() => {
     onRetry([selection.id]);
   }, [onRetry, selection.id]);
@@ -65,63 +70,68 @@ const UnifiedMatchesOfferResultRow = ({
       : status === UnifiedMatchesOfferResultStatus.Indeterminate
         ? translation.translate('Label.Unknown')
         : translation.translate('Label.NoOfferSent');
-  const errorLabel = (() => {
-    switch (errorCode) {
-      case 'TARGET_NOT_FOUND_OR_INACCESSIBLE':
-        return tPendingTranslation(
-          'This game is no longer available.',
-          'Reason a selected game could not receive a license offer.',
-          translationKey(
-            'Error.GameUnavailableForLicenseOffer',
-            TranslationNamespace.AgreementsManager,
-          ),
-        );
-      case 'TARGET_NOT_ELIGIBLE':
-        return tPendingTranslation(
-          'This game can’t receive a license offer.',
-          'Reason a selected game is not eligible for a license offer.',
-          translationKey(
-            'Error.GameIneligibleForLicenseOffer',
-            TranslationNamespace.AgreementsManager,
-          ),
-        );
-      case 'AGREEMENT_CONFLICT':
-        return tPendingTranslation(
-          'This game already has a different license offer.',
-          'Reason a selected game could not receive another license offer.',
-          translationKey('Error.GameLicenseOfferConflict', TranslationNamespace.AgreementsManager),
-        );
-      case 'WRITE_OUTCOME_UNKNOWN':
-        return tPendingTranslation(
-          'We couldn’t confirm whether this offer was sent. Try again.',
-          'Message shown when a license offer result could not be confirmed.',
-          translationKey('Error.OfferOutcomeUnknown', TranslationNamespace.AgreementsManager),
-        );
-      case 'BATCH_STOPPED':
-        return tPendingTranslation(
-          'We couldn’t finish an earlier offer, so this one wasn’t sent. Try again.',
-          'Message shown when a license offer was not attempted after an earlier offer stopped the request.',
-          translationKey('Error.OfferNotAttempted', TranslationNamespace.AgreementsManager),
-        );
-      case 'DEPENDENCY_UNAVAILABLE':
-      case 'CONCURRENCY_CONFLICT':
-      case 'INTERNAL_ERROR':
-        return tPendingTranslation(
-          'We couldn’t send this offer. Try again.',
-          'Message shown when a license offer can be retried.',
-          translationKey('Error.OfferRetryable', TranslationNamespace.AgreementsManager),
-        );
-      case undefined:
-      default:
-        return status === UnifiedMatchesOfferResultStatus.Succeeded
-          ? undefined
-          : tPendingTranslation(
-              'We couldn’t confirm the result. Try again.',
-              'Fallback message shown when a license offer result is unknown.',
-              translationKey('Error.OfferResultUnknown', TranslationNamespace.AgreementsManager),
-            );
-    }
-  })();
+  const errorLabel =
+    getErrorLabel?.(result) ??
+    (() => {
+      switch (errorCode) {
+        case 'TARGET_NOT_FOUND_OR_INACCESSIBLE':
+          return tPendingTranslation(
+            'This game is no longer available.',
+            'Reason a selected game could not receive a license offer.',
+            translationKey(
+              'Error.GameUnavailableForLicenseOffer',
+              TranslationNamespace.AgreementsManager,
+            ),
+          );
+        case 'TARGET_NOT_ELIGIBLE':
+          return tPendingTranslation(
+            'This game can’t receive a license offer.',
+            'Reason a selected game is not eligible for a license offer.',
+            translationKey(
+              'Error.GameIneligibleForLicenseOffer',
+              TranslationNamespace.AgreementsManager,
+            ),
+          );
+        case 'AGREEMENT_CONFLICT':
+          return tPendingTranslation(
+            'This game already has a different license offer.',
+            'Reason a selected game could not receive another license offer.',
+            translationKey(
+              'Error.GameLicenseOfferConflict',
+              TranslationNamespace.AgreementsManager,
+            ),
+          );
+        case 'WRITE_OUTCOME_UNKNOWN':
+          return tPendingTranslation(
+            'We couldn’t confirm whether this offer was sent. Try again.',
+            'Message shown when a license offer result could not be confirmed.',
+            translationKey('Error.OfferOutcomeUnknown', TranslationNamespace.AgreementsManager),
+          );
+        case 'BATCH_STOPPED':
+          return tPendingTranslation(
+            'We couldn’t finish an earlier offer, so this one wasn’t sent. Try again.',
+            'Message shown when a license offer was not attempted after an earlier offer stopped the request.',
+            translationKey('Error.OfferNotAttempted', TranslationNamespace.AgreementsManager),
+          );
+        case 'DEPENDENCY_UNAVAILABLE':
+        case 'CONCURRENCY_CONFLICT':
+        case 'INTERNAL_ERROR':
+          return tPendingTranslation(
+            'We couldn’t send this offer. Try again.',
+            'Message shown when a license offer can be retried.',
+            translationKey('Error.OfferRetryable', TranslationNamespace.AgreementsManager),
+          );
+        case undefined:
+        default:
+          return status === UnifiedMatchesOfferResultStatus.Succeeded
+            ? undefined
+            : tPendingTranslation(
+                'We couldn’t confirm the result. Try again.',
+                'Fallback message shown when a license offer result is unknown.',
+                translationKey('Error.OfferResultUnknown', TranslationNamespace.AgreementsManager),
+              );
+      }
+    })();
   const tryAgainLabel = tPendingTranslation(
     'Try again',
     'Button that retries one license offer.',
@@ -150,10 +160,10 @@ const UnifiedMatchesOfferResultRow = ({
           <Thumbnail2d
             alt=''
             targetId={selection.thumbnailTargetId}
-            size={AssetThumbnailSize._50x50}
+            size={thumbnailProps.size}
             skeletonVariant='square'
             containerClass='block size-[42px] shrink-0 padding-none'
-            type={ThumbnailTypes.gameIcon}
+            type={thumbnailProps.type}
           />
         ) : null}
         <div className='flex min-width-0 grow-1 flex-col gap-xsmall'>
@@ -243,6 +253,7 @@ const UnifiedMatchesOfferSummary = ({
   hasRetryError,
   onRetry,
   onDismiss,
+  getErrorLabel,
 }: UnifiedMatchesOfferSummaryProps) => {
   const translation = useTranslation();
   const { translate } = translation;
@@ -320,6 +331,7 @@ const UnifiedMatchesOfferSummary = ({
                 isRetryPending={isRetryPending}
                 isRetrying={retryingSelectionIdSet.has(result.selection.id)}
                 onRetry={onRetry}
+                getErrorLabel={getErrorLabel}
               />
             ))}
           </ul>

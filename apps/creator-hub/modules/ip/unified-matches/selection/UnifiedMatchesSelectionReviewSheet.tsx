@@ -14,17 +14,12 @@ import {
   VisuallyHidden,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import {
-  AssetThumbnailSize,
-  BundleThumbnailSize,
-  ReturnPolicy,
-  Thumbnail2d,
-  ThumbnailTypes,
-} from '@rbx/thumbnails';
+import { ReturnPolicy, Thumbnail2d } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { type UnifiedMatchesSelectionItem, UnifiedMatchesSelectionThumbnailType } from './types';
+import getUnifiedMatchesSelectionThumbnailProps from '../utils/getUnifiedMatchesSelectionThumbnailProps';
+import type { UnifiedMatchesSelectionItem } from './types';
 import { useUnifiedMatchesSelection } from './UnifiedMatchesSelectionProvider';
 
 export interface UnifiedMatchesSelectionReviewAction {
@@ -80,28 +75,6 @@ const ReviewActionButton = ({
   );
 };
 
-const getThumbnailProps = (selection: UnifiedMatchesSelectionItem) => {
-  switch (selection.thumbnailType) {
-    case UnifiedMatchesSelectionThumbnailType.Bundle:
-      return {
-        type: ThumbnailTypes.bundleThumbnail,
-        size: BundleThumbnailSize._150x150,
-      };
-    case UnifiedMatchesSelectionThumbnailType.GameIcon:
-      return {
-        type: ThumbnailTypes.gameIcon,
-        size: AssetThumbnailSize._50x50,
-      };
-    case UnifiedMatchesSelectionThumbnailType.Asset:
-    case undefined:
-    default:
-      return {
-        type: ThumbnailTypes.assetThumbnail,
-        size: AssetThumbnailSize._150x150,
-      };
-  }
-};
-
 const SelectionReviewRow = ({
   selection,
   onRemove,
@@ -111,7 +84,7 @@ const SelectionReviewRow = ({
 }) => {
   const translation = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const thumbnailProps = getThumbnailProps(selection);
+  const thumbnailProps = getUnifiedMatchesSelectionThumbnailProps(selection);
   const handleRemove = useCallback(() => {
     onRemove(selection.id);
   }, [onRemove, selection.id]);

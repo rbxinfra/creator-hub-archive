@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useState } from 'react';
-import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
+import { LicenseType, type LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import {
   Alert,
   Button,
@@ -17,7 +17,7 @@ import {
   SheetTitle,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { AssetThumbnailSize, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
+import { Thumbnail2d } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -25,13 +25,16 @@ import LicenseSelect from '../../license-manager/agreements/components/LicenseSe
 import { foundationRadioLabel } from '../../license-manager/agreements/utils/foundationRadioLabel';
 import getEligibleAgreementCandidateLicenses from '../../license-manager/agreements/utils/getEligibleAgreementCandidateLicenses';
 import type { UnifiedMatchesSelectionItem } from '../selection/types';
+import getUnifiedMatchesSelectionThumbnailProps from '../utils/getUnifiedMatchesSelectionThumbnailProps';
 
-export interface UnifiedGamesBulkOfferTerms {
+export interface UnifiedMatchesBulkOfferTerms {
   licenseId: string;
   enableMonetization: boolean;
 }
 
-interface UnifiedGamesBulkOfferReviewSheetProps {
+export type UnifiedGamesBulkOfferTerms = UnifiedMatchesBulkOfferTerms;
+
+export interface UnifiedGamesBulkOfferReviewSheetProps {
   isOpen: boolean;
   selections: readonly UnifiedMatchesSelectionItem[];
   ipFamilyName?: string;
@@ -44,6 +47,12 @@ interface UnifiedGamesBulkOfferReviewSheetProps {
   onSubmit: (terms: UnifiedGamesBulkOfferTerms) => void;
 }
 
+interface UnifiedMatchesBulkOfferReviewSheetProps extends UnifiedGamesBulkOfferReviewSheetProps {
+  applicableLicenseType: LicenseType;
+  showAdditionalOfferTerms: boolean;
+  noLicensesLabel?: string;
+}
+
 enum MonetizationTiming {
   OnActivation = 'on-activation',
   Later = 'later',
@@ -54,7 +63,7 @@ const MONETIZATION_TIMING_BY_VALUE: Record<string, MonetizationTiming> = {
   [MonetizationTiming.Later]: MonetizationTiming.Later,
 };
 
-const UnifiedGamesBulkOfferReviewSheet = ({
+export const UnifiedMatchesBulkOfferReviewSheet = ({
   isOpen,
   selections,
   ipFamilyName,
@@ -65,7 +74,10 @@ const UnifiedGamesBulkOfferReviewSheet = ({
   hasSubmissionError = false,
   onOpenChange,
   onSubmit,
-}: UnifiedGamesBulkOfferReviewSheetProps) => {
+  applicableLicenseType,
+  showAdditionalOfferTerms,
+  noLicensesLabel: noLicensesLabelOverride,
+}: UnifiedMatchesBulkOfferReviewSheetProps) => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -83,8 +95,8 @@ const UnifiedGamesBulkOfferReviewSheet = ({
     }
   }
   const eligibleLicenses = useMemo(
-    () => getEligibleAgreementCandidateLicenses(licenses),
-    [licenses],
+    () => getEligibleAgreementCandidateLicenses(licenses, applicableLicenseType),
+    [applicableLicenseType, licenses],
   );
   const selectedLicense = eligibleLicenses.find(({ id }) => id === selectedLicenseId);
   const hasEligibleLicenses = eligibleLicenses.length > 0;
@@ -193,6 +205,7 @@ const UnifiedGamesBulkOfferReviewSheet = ({
       TranslationNamespace.AgreementsManager,
     ),
   );
+  const effectiveNoLicensesLabel = noLicensesLabelOverride ?? noLicensesLabel;
   const submissionErrorLabel = tPendingTranslation(
     'The offers could not be submitted. Your selections have been preserved.',
     'Error shown when bulk Games license offer submission fails.',
@@ -234,38 +247,42 @@ const UnifiedGamesBulkOfferReviewSheet = ({
               {selectedMatchesHeading}
             </h2>
             <ul className='margin-none flex max-height-[240px] flex-col [overflow-y:auto] padding-none stroke-standard stroke-default radius-medium'>
-              {selections.map(({ id, displayName, creatorDisplayName, thumbnailTargetId }) => (
-                <li
-                  key={id}
-                  className='flex min-height-[66px] items-center gap-small padding-x-medium padding-y-small stroke-standard stroke-muted'>
-                  {thumbnailTargetId !== undefined ? (
-                    <Thumbnail2d
-                      alt=''
-                      targetId={thumbnailTargetId}
-                      size={AssetThumbnailSize._50x50}
-                      skeletonVariant='square'
-                      containerClass='block size-[42px] shrink-0 padding-none'
-                      type={ThumbnailTypes.gameIcon}
-                    />
-                  ) : null}
-                  <div className='flex min-width-0 grow-1 flex-col gap-xsmall'>
-                    <span className='text-body-medium content-default'>{displayName}</span>
-                    {creatorDisplayName ? (
-                      <span className='text-body-small content-muted'>
-                        {tPendingTranslation(
-                          'By {creatorName}',
-                          'Creator attribution shown below a collectible item name.',
-                          translationKey(
-                            'Description.ByCreator',
-                            TranslationNamespace.AgreementsManager,
-                          ),
-                          { creatorName: creatorDisplayName },
-                        )}
-                      </span>
+              {selections.map((selection) => {
+                const { id, displayName, creatorDisplayName, thumbnailTargetId } = selection;
+                const thumbnailProps = getUnifiedMatchesSelectionThumbnailProps(selection);
+                return (
+                  <li
+                    key={id}
+                    className='flex min-height-[66px] items-center gap-small padding-x-medium padding-y-small stroke-standard stroke-muted'>
+                    {thumbnailTargetId !== undefined ? (
+                      <Thumbnail2d
+                        alt=''
+                        targetId={thumbnailTargetId}
+                        size={thumbnailProps.size}
+                        skeletonVariant='square'
+                        containerClass='block size-[42px] shrink-0 padding-none'
+                        type={thumbnailProps.type}
+                      />
                     ) : null}
-                  </div>
-                </li>
-              ))}
+                    <div className='flex min-width-0 grow-1 flex-col gap-xsmall'>
+                      <span className='text-body-medium content-default'>{displayName}</span>
+                      {creatorDisplayName ? (
+                        <span className='text-body-small content-muted'>
+                          {tPendingTranslation(
+                            'By {creatorName}',
+                            'Creator attribution shown below a collectible item name.',
+                            translationKey(
+                              'Description.ByCreator',
+                              TranslationNamespace.AgreementsManager,
+                            ),
+                            { creatorName: creatorDisplayName },
+                          )}
+                        </span>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </section>
 
@@ -318,12 +335,12 @@ const UnifiedGamesBulkOfferReviewSheet = ({
                 onChange={handleLicenseChange}
                 disabled={!hasEligibleLicenses || isSubmitting}
                 error={!hasEligibleLicenses}
-                helperText={!hasEligibleLicenses ? noLicensesLabel : undefined}
+                helperText={!hasEligibleLicenses ? effectiveNoLicensesLabel : undefined}
                 fullWidth
                 useFoundationUiComponents
               />
 
-              {selectedLicense && selectedLicense.royaltyRate !== 0 ? (
+              {showAdditionalOfferTerms && selectedLicense && selectedLicense.royaltyRate !== 0 ? (
                 <div className='flex flex-col gap-small'>
                   <h2 className='margin-none text-title-medium content-emphasis'>
                     {translate('Heading.RevenueSharingOptions')}
@@ -362,7 +379,7 @@ const UnifiedGamesBulkOfferReviewSheet = ({
                 </div>
               ) : null}
 
-              {selectedLicense ? (
+              {showAdditionalOfferTerms && selectedLicense ? (
                 <div className='flex flex-col gap-xsmall'>
                   <h2 className='margin-none text-title-medium content-emphasis'>
                     {translate('Label.ChangeRequests')}
@@ -392,6 +409,14 @@ const UnifiedGamesBulkOfferReviewSheet = ({
     </SheetRoot>
   );
 };
+
+const UnifiedGamesBulkOfferReviewSheet = (props: UnifiedGamesBulkOfferReviewSheetProps) => (
+  <UnifiedMatchesBulkOfferReviewSheet
+    {...props}
+    applicableLicenseType={LicenseType.FullExperience}
+    showAdditionalOfferTerms
+  />
+);
 
 export default withTranslation(UnifiedGamesBulkOfferReviewSheet, [
   TranslationNamespace.AgreementsManager,
