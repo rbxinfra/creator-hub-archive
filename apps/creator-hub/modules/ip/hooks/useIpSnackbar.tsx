@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { TSnackbarProps } from '@rbx/ui';
 import { Alert, useSnackbar } from '@rbx/ui';
@@ -9,6 +9,32 @@ const defaults: TSnackbarProps = {
   autoHide: true,
   autoHideDuration: toastDurationTime,
 };
+
+// Standard alerts use a translucent fill. @rbx/ui only paints the snackbar's
+// opaque background on its default content slot, which is skipped when
+// `children` is set, so page content shows through the toast. This surface
+// restores that backing. The shadow matches light `elevation.overlay`.
+const OPAQUE_SNACKBAR_SURFACE_CLASS =
+  'bg-surface-0 radius-medium width-fit clip [box-shadow:0px_6px_20px_0px_rgba(0,0,0,0.08),0px_4px_16px_0px_rgba(0,0,0,0.04)]';
+
+type OpaqueSnackbarSurfaceProps = HTMLAttributes<HTMLDivElement> & {
+  children: ReactNode;
+};
+
+// Snackbar's Grow transition attaches a ref and enter styles to its child.
+const OpaqueSnackbarSurface = React.forwardRef<HTMLDivElement, OpaqueSnackbarSurfaceProps>(
+  ({ children, className, ...props }, ref) => (
+    <div
+      {...props}
+      ref={ref}
+      className={
+        className ? `${OPAQUE_SNACKBAR_SURFACE_CLASS} ${className}` : OPAQUE_SNACKBAR_SURFACE_CLASS
+      }>
+      {children}
+    </div>
+  ),
+);
+OpaqueSnackbarSurface.displayName = 'OpaqueSnackbarSurface';
 
 const NEUTRAL_SNACKBAR_CLASS =
   '[background-color:#fff] [color:#1b1b1f] radius-medium padding-y-medium padding-x-large text-body-medium text-align-x-center [box-shadow:0px_6px_16px_rgba(0,0,0,0.24)]';
@@ -45,7 +71,11 @@ const useIpSnackbar = () => {
   const enqueueErrorSnackbar = useCallback(
     (errorKey = 'Error.LoadingData') => {
       enqueue({
-        children: <Alert severity='error'>{translate(errorKey)}</Alert>,
+        children: (
+          <OpaqueSnackbarSurface>
+            <Alert severity='error'>{translate(errorKey)}</Alert>
+          </OpaqueSnackbarSurface>
+        ),
         ...defaults,
       });
     },
@@ -56,7 +86,9 @@ const useIpSnackbar = () => {
     (successKey: string, vars?: Record<string, string>, translatedMessage?: string) => {
       enqueue({
         children: (
-          <Alert severity='success'>{translatedMessage ?? translate(successKey, vars)}</Alert>
+          <OpaqueSnackbarSurface>
+            <Alert severity='success'>{translatedMessage ?? translate(successKey, vars)}</Alert>
+          </OpaqueSnackbarSurface>
         ),
         ...defaults,
       });
@@ -66,7 +98,17 @@ const useIpSnackbar = () => {
 
   const enqueueWithDefaults: typeof enqueue = useCallback(
     (props) => {
-      enqueue({ ...defaults, ...props });
+      if (!props || props.children == null) {
+        enqueue({ ...defaults, ...props });
+        return;
+      }
+
+      const { children, ...rest } = props;
+      enqueue({
+        ...defaults,
+        ...rest,
+        children: <OpaqueSnackbarSurface>{children}</OpaqueSnackbarSurface>,
+      });
     },
     [enqueue],
   );
