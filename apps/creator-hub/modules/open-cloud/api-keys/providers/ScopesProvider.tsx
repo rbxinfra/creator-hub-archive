@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   Scope,
   ScopeType,
@@ -24,7 +24,14 @@ export interface ScopeContextValue {
   targetPartsMap?: { [name: string]: TargetPart };
   targetTypesMap?: { [name: string]: TargetType };
   productsMap?: { [name: string]: Product };
+  /** Status of the request for the current `groupId`. The maps keep the last successful catalog while it loads. */
+  status?: 'loading' | 'ready' | 'error';
+  /** The `groupId` of the catalog in the maps. */
+  loadedGroupId?: number;
+  retry?: () => void;
 }
+
+type ScopeMaps = Omit<ScopeContextValue, 'status' | 'loadedGroupId' | 'retry'>;
 
 export const ScopesContext = createContext<ScopeContextValue>({
   scopes: undefined,
@@ -44,31 +51,60 @@ function buildNameMap<T extends { name?: string }>(items?: T[]): { [name: string
   }, {});
 }
 
-const ScopesProvider = ({ groupId, children }: React.PropsWithChildren<ScopesProviderProps>) => {
-  const [value, setValue] = useState<ScopeContextValue>({});
+export const buildScopeSystem = (config: GetScopesResponse): ScopeMaps => ({
+  scopes: config.scopes ?? [],
+  scopeTypesMap: buildNameMap(config.scopeTypes),
+  targetTypesMap: buildNameMap(config.targetTypes),
+  targetPartsMap: buildNameMap(config.targetParts),
+  productsMap: buildNameMap(config.products),
+});
 
-  const buildScopeSystem = (config: GetScopesResponse) => {
-    setValue({
-      scopes: config.scopes ?? [],
-      scopeTypesMap: buildNameMap(config.scopeTypes),
-      targetTypesMap: buildNameMap(config.targetTypes),
-      targetPartsMap: buildNameMap(config.targetParts),
-      productsMap: buildNameMap(config.products),
-    });
-  };
+const ScopesProvider = ({ groupId, children }: React.PropsWithChildren<ScopesProviderProps>) => {
+  const [maps, setMaps] = useState<ScopeMaps>({});
+  const [loadedGroupId, setLoadedGroupId] = useState<number>();
+  const [attempt, setAttempt] = useState(0);
+  // The last finished request. Status is derived from it so that a new request reads as loading immediately.
+  const [finished, setFinished] = useState<{
+    groupId?: number;
+    attempt: number;
+    result: 'ready' | 'error';
+  }>();
 
   useEffect(() => {
+    let didCancel = false;
     const getScopes = async () => {
       try {
         const config = await cloudAuthClient.getScopes(groupId);
-        buildScopeSystem(config);
+        // Ignore a response for a group the user has since switched away from
+        if (!didCancel) {
+          setMaps(buildScopeSystem(config));
+          setLoadedGroupId(groupId);
+          setFinished({ groupId, attempt, result: 'ready' });
+        }
       } catch {
         console.warn('There was an error fetching the scopes');
+        if (!didCancel) {
+          setFinished({ groupId, attempt, result: 'error' });
+        }
       }
     };
 
     void getScopes();
-  }, [groupId]);
+    return () => {
+      didCancel = true;
+    };
+  }, [groupId, attempt]);
+
+  const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
+  const status =
+    finished !== undefined && finished.groupId === groupId && finished.attempt === attempt
+      ? finished.result
+      : 'loading';
+
+  const value = useMemo(
+    (): ScopeContextValue => ({ ...maps, status, loadedGroupId, retry }),
+    [maps, status, loadedGroupId, retry],
+  );
 
   return <ScopesContext.Provider value={value}>{children}</ScopesContext.Provider>;
 };

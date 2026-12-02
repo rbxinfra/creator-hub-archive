@@ -1,4 +1,4 @@
-import { Fragment, useState, useCallback, useMemo, useEffect, useReducer } from 'react';
+import { useState, useCallback, useMemo, useEffect, useReducer } from 'react';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography, CircularProgress, Link } from '@rbx/ui';
@@ -23,6 +23,8 @@ import createFormReducer, {
   CreateActionTypes,
 } from '../../reducers/createFormReducer';
 import { buildCreateDialogControls } from '../../utils/dialogControlBuilders';
+import type { PrefillPicks, PrefillPlan } from '../../utils/prefillLink';
+import { completePrefill, isPrefillPlanEmpty } from '../../utils/prefillLink';
 import extractTranslationKey from '../../utils/translationKeyRegex';
 import shouldShowWildcardWarning from '../../utils/wildcardWarningUtil';
 import AccessPermissionsForm from '../AccessPermissionsForm';
@@ -34,6 +36,8 @@ import ExpirationDatePickerForm from './ExpirationDatePickerForm';
 import FormAccordion from './FormAccordion';
 import GroupApiKeyInfoBanner from './GroupApiKeyInfoBanner';
 import IpAddressForm from './IpAddressForm';
+import PrefillNotice from './PrefillNotice';
+import PrefillTargetChoice from './PrefillTargetChoice';
 import StepperHeading from './StepperHeading';
 
 interface CreateApiKeyFormProps {
@@ -43,6 +47,11 @@ interface CreateApiKeyFormProps {
   creatorType: SearchCreatorType;
   creatorTargetId?: number;
   onHideForm?: () => void;
+  /** Permissions from a setup link. Never combined with `id`. */
+  prefill?: PrefillPlan;
+  onCreated?: () => void;
+  /** Called when the user skips every remaining setup-link permission. */
+  onPrefillEmpty?: (plan: PrefillPlan) => void;
 }
 
 const CreateApiKeyForm = ({
@@ -52,6 +61,9 @@ const CreateApiKeyForm = ({
   creatorType,
   creatorTargetId,
   onHideForm,
+  prefill,
+  onCreated,
+  onPrefillEmpty,
 }: CreateApiKeyFormProps) => {
   const {
     classes: { bottomActionBtns, learnMoreLink },
@@ -59,24 +71,40 @@ const CreateApiKeyForm = ({
   const { getValidScopeInfos } = useScopeFormState();
   const { translate } = useTranslation();
   const { showSnackbar } = useSnackbar();
-  const { areScopesLoaded, isScopeInfoValid, getNthSharedTargetPart, getScopeTypeProductName } =
-    useScopeSystem();
-  const [
-    {
-      apiKeyName,
-      apiKeyDescription,
-      acceptedIps,
-      expirationTime,
-      apiSecretString,
-      cloudAuthId,
-      loadError,
-      isValid,
-      isPreCreate,
-      isDirty,
-    },
-    dispatch,
-  ] = useReducer(createFormReducer, initialCreateFormState);
-  const [initialScopeInfos, setInitialScopeInfos] = useState<ScopeInfo[] | undefined>();
+  const {
+    areScopesLoaded,
+    isScopeInfoValid,
+    getNthSharedTargetPart,
+    getScopeTypeProductName,
+    formatTargetValue,
+    getScopeTypesByProduct,
+    getScopeTypeOperations,
+    getScopeTypeTargetParts,
+  } = useScopeSystem();
+  const [formState, dispatch] = useReducer(
+    createFormReducer,
+    prefill ? { ...initialCreateFormState, isDirty: true } : initialCreateFormState,
+  );
+  const {
+    apiKeyName,
+    apiKeyDescription,
+    acceptedIps,
+    expirationTime,
+    apiSecretString,
+    cloudAuthId,
+    loadError,
+    isValid,
+    isPreCreate,
+    isDirty,
+  } = formState;
+  const [plan, setPlan] = useState(prefill);
+  const isPrefillChoicePending = !!plan && plan.pending.length > 0;
+  // A setup link seeds the editor once, when no target choice is left. Seeding later would let an empty product
+  // default to all resources first.
+  const [initialScopeInfos, setInitialScopeInfos] = useState<ScopeInfo[] | undefined>(() =>
+    prefill && prefill.pending.length === 0 ? prefill.ready : undefined,
+  );
+  const [hasSelectedScopes, setHasSelectedScopes] = useState(false);
   const [dialogMode, setDialogMode] = useState<CreateDialogMode>();
   const [loading, setIsLoading] = useState<boolean>(false); // used for the initial loading state when the form populates
 
@@ -116,6 +144,7 @@ const CreateApiKeyForm = ({
         }
       } catch (e) {
         const response = getResponseFromError(e);
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint for API key prefill
         const responseBody = (await response?.json()) as CloudAuthResponseErrorType;
         // Extract potential translation keys of the form "[SomeWord].[SomeWord]"
         const translationKey = extractTranslationKey(responseBody.message);
@@ -176,6 +205,10 @@ const CreateApiKeyForm = ({
   const createApiKeyHandler = useCallback(async () => {
     // fetch the scope info array from the scope system form state
     const validScopeInfos = getValidScopeInfos();
+    // A setup link must never create a key with no permissions or with choices left, including after a warning dialog
+    if (prefill && (isPrefillChoicePending || validScopeInfos.length === 0)) {
+      return;
+    }
 
     try {
       const response: CreateApiKeyResponse = await cloudAuthClient.createApiKey(
@@ -193,8 +226,10 @@ const CreateApiKeyForm = ({
       setInitialScopeInfos(validScopeInfos);
       dispatch({ type: CreateActionTypes.CreatedKey, payload: response });
       showSnackbar('success', '', translate('Message.CreateKeySuccess'));
+      onCreated?.();
     } catch (e) {
       const response = getResponseFromError(e);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint for API key prefill
       const responseBody = (await response?.json()) as CloudAuthResponseErrorType;
       // Extract potential translation keys of the form "[SomeWord].[SomeWord]"
       const translationKey = extractTranslationKey(responseBody.message);
@@ -215,9 +250,21 @@ const CreateApiKeyForm = ({
     creatorType,
     expirationTime,
     getValidScopeInfos,
+    isPrefillChoicePending,
+    onCreated,
+    prefill,
     showSnackbar,
     translate,
   ]);
+
+  // The scope tree lives in a ref outside React state. Recheck it after the seed or an edit has committed: every edit
+  // dispatches SetDirty, which replaces formState.
+  useEffect(() => {
+    if (prefill) {
+      // oxlint-disable-next-line react/set-state-in-effect -- syncs from the mutable scope tree after child effects commit
+      setHasSelectedScopes(getValidScopeInfos().length > 0);
+    }
+  }, [formState, getValidScopeInfos, initialScopeInfos, prefill]);
 
   // logic to determine whether to enable or disable the submit button
   const isSubmitBtnActive = useMemo(() => {
@@ -231,8 +278,45 @@ const CreateApiKeyForm = ({
       enableSubmit = true;
     }
 
+    if (prefill && isPreCreate && (isPrefillChoicePending || !hasSelectedScopes)) {
+      // a setup-link form needs completed target choices and at least one permission to create a key
+      enableSubmit = false;
+    }
+
     return enableSubmit;
-  }, [isValid, isPreCreate, isDirty]);
+  }, [isValid, isPreCreate, isDirty, prefill, isPrefillChoicePending, hasSelectedScopes]);
+
+  const onPrefillChoicesComplete = useCallback(
+    (picks: PrefillPicks) => {
+      if (!plan) {
+        return;
+      }
+      const result = completePrefill(plan, picks, {
+        isScopeInfoValid,
+        formatTargetValue,
+        getScopeTypeProductName,
+        getScopeTypesByProduct,
+        getScopeTypeOperations,
+        getScopeTypeTargetParts,
+      });
+      if (isPrefillPlanEmpty(result)) {
+        onPrefillEmpty?.(result);
+        return;
+      }
+      setPlan(result);
+      setInitialScopeInfos(result.ready);
+    },
+    [
+      formatTargetValue,
+      getScopeTypeOperations,
+      getScopeTypeProductName,
+      getScopeTypeTargetParts,
+      getScopeTypesByProduct,
+      isScopeInfoValid,
+      onPrefillEmpty,
+      plan,
+    ],
+  );
 
   const onFormCloseHandler = useCallback(() => {
     // Always redirect if not dirty, different modals for preCreate dirty, post create valid dirty, post create, invalid dirty
@@ -251,11 +335,12 @@ const CreateApiKeyForm = ({
   }, [isPreCreate, isDirty, isValid, openConfirmationDialog, onHideForm]);
 
   const submitHandler = async () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- pre-existing; surfaced by CI whole-file lint for API key prefill
     const submit = () => {
       if (isPreCreate) {
-        createApiKeyHandler();
+        void createApiKeyHandler();
       } else {
-        updateApiKeyHandler();
+        void updateApiKeyHandler();
       }
     };
 
@@ -372,7 +457,7 @@ const CreateApiKeyForm = ({
         }
       };
 
-      fetchAllCloudAuthDetails();
+      void fetchAllCloudAuthDetails();
     }
   }, [id, translate, isScopeInfoValid]);
 
@@ -421,8 +506,10 @@ const CreateApiKeyForm = ({
         onSubmit={submitHandler}
         onClose={onFormCloseHandler}
       />
-      {loadingOrErrorPlaceholder || (
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- pre-existing; surfaced by CI whole-file lint for API key prefill */}
+      {loadingOrErrorPlaceholder ?? (
         <>
+          {plan && <PrefillNotice kind='review' skipped={plan.skipped} />}
           {creatorType === SearchCreatorType.Group && (
             <GroupApiKeyInfoBanner
               severity='warning'
@@ -451,13 +538,21 @@ const CreateApiKeyForm = ({
 
           <FormAccordion
             header={<StepperHeading heading={translate('Heading.AccessPermissions')} step='2' />}>
-            <AccessPermissionsForm
-              creatorType={creatorType}
-              creatorTargetId={creatorTargetId}
-              compact={compact}
-              setIsDirty={setIsDirtyHelper}
-              scopeInfos={initialScopeInfos}
-            />
+            {plan && isPrefillChoicePending ? (
+              <PrefillTargetChoice
+                pending={plan.pending}
+                creatorTargetId={creatorTargetId}
+                onComplete={onPrefillChoicesComplete}
+              />
+            ) : (
+              <AccessPermissionsForm
+                creatorType={creatorType}
+                creatorTargetId={creatorTargetId}
+                compact={compact}
+                setIsDirty={setIsDirtyHelper}
+                scopeInfos={initialScopeInfos}
+              />
+            )}
           </FormAccordion>
 
           <FormAccordion

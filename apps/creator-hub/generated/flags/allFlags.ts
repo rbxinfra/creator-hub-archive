@@ -29,6 +29,7 @@ import * as leaderboardsFlags from './leaderboards';
 import * as localizationFlags from './localization';
 import * as matchmakingFlags from './matchmaking';
 import * as monetizationFlags from './monetization';
+import * as openCloudFlags from './openCloud';
 import * as payoutsFlags from './payouts';
 import * as presetChatFlags from './presetChat';
 import * as talentHubFlags from './talentHub';
@@ -1420,6 +1421,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'monetization',
         name: 'mockShopItemsExternalEligibility',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: openCloudFlags.isApiKeyPrefillEnabled,
+      metadata: {
+        namespace: 'open-cloud',
+        name: 'isApiKeyPrefillEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

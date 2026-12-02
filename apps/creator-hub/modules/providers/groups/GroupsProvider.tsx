@@ -36,6 +36,8 @@ export type TGroupsContext = {
   isOwner?: boolean;
   groups: TGroup[] | null;
   isFetched: boolean;
+  /** A successful query supplied the list; cached fallback data cannot prove a group is absent. */
+  isGroupListAuthoritative?: boolean;
   groupData: GroupData;
   currentGroup: TGroup | null;
   refreshGroups: ReturnType<typeof useGetGroupsList>['refetch'];
@@ -70,7 +72,7 @@ export const MockedGroupsProvider: FunctionComponent<React.PropsWithChildren<TGr
 export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
   const { user } = useAuthentication();
   const permissionFetchers = useGroupPermissionFetchers();
-  const { data, isLoading, refetch } = useGetGroupsList();
+  const { data, isLoading, isSuccess, refetch } = useGetGroupsList();
   const [cachedGroups, setCachedGroups] = useLocalStorage<TGroup[] | string | null>(
     `creatorHubGroups.${user?.id}`,
     null,
@@ -139,6 +141,7 @@ export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ chi
 
   const selectedGroupId = currentGroup?.id;
   const userId = user?.id;
+  const isGroupListAuthoritative = isSuccess && Array.isArray(data?.groups) && Boolean(userId);
   const {
     data: permissions,
     error: permissionsError,
@@ -170,6 +173,7 @@ export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ chi
       currentGroup,
       groupData,
       isFetched: !isLoading && Boolean(userId),
+      isGroupListAuthoritative,
       refreshGroups: refetch,
       setCurrentGroup,
       ...permissionFetchers,
@@ -183,6 +187,7 @@ export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ chi
       currentGroup,
       groupData,
       groups,
+      isGroupListAuthoritative,
       isLoading,
       isOwnershipPending,
       isPermissionsPending,

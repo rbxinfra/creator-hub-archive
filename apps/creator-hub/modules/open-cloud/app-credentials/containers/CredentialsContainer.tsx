@@ -1,4 +1,4 @@
-import { useReducer, useCallback, useMemo } from 'react';
+import { useReducer, useCallback, useState } from 'react';
 import { useRouter } from 'next/router';
 import { HubMeta } from '@rbx/creator-hub-history';
 import { withTranslation, useTranslation } from '@rbx/intl';
@@ -10,12 +10,14 @@ import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import GroupApiKeyInfoBanner from '../../api-keys/components/v1/GroupApiKeyInfoBanner';
 import useGroupApiKeyInfoBannerStyles from '../../api-keys/components/v1/GroupApiKeyInfoBanner.styles';
 import ApiKeysContainer from '../../api-keys/containers/ApiKeysContainer';
+import usePrefillLinkSource, { noPrefillSource } from '../../api-keys/hooks/usePrefillLinkSource';
 import type FormModeState from '../../api-keys/interfaces/FormModeState';
 import ToastProvider from '../../common/providers/ToastProvider';
 import OAuthContainer from '../../oauth2/containers/OAuthContainer';
 import type OAuthFormModeState from '../../oauth2/interfaces/OAuthFormModeState';
 import useOAuthMetadata from '../../oauth2/OAuthMetadataContext';
 import CredentialsTabsStates from '../enums/CredentialsTabsStates';
+import useCredentialsTab from '../hooks/useCredentialsTab';
 import formModeReducer, {
   FormActionTypes,
   initialFormModeState,
@@ -54,15 +56,11 @@ const CredentialsContainer = () => {
   }, []);
 
   const router = useRouter();
-  const activeTabState = useMemo(() => {
-    const { activeTab } = router.query;
-    const tabValues: string[] = Object.values(CredentialsTabsStates);
-    if (typeof activeTab !== 'string' || !tabValues.includes(activeTab)) {
-      return CredentialsTabsStates.ApiKeysTab;
-    }
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowed by includes() above
-    return activeTab as CredentialsTabsStates;
-  }, [router]);
+  const linkSource = usePrefillLinkSource();
+  // A setup link applies once per page visit. The API Keys tab unmounts on the OAuth tab, so the latch lives here.
+  const [isPrefillConsumed, setIsPrefillConsumed] = useState(false);
+  const onPrefillConsumed = useCallback(() => setIsPrefillConsumed(true), []);
+  const activeTabState = useCredentialsTab(router.query);
   const { translate, translateHTML } = useTranslation();
 
   const TranslateList = {
@@ -162,6 +160,8 @@ const CredentialsContainer = () => {
             <ApiKeysContainer
               formModeState={apiKeyFormState}
               setFormModeState={setApiKeyFormStateHelper}
+              prefillSource={isPrefillConsumed ? noPrefillSource : linkSource}
+              onPrefillConsumed={onPrefillConsumed}
             />
           )}
           {activeTabState === CredentialsTabsStates.OAuthTab && (

@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import React, { useEffect, useState } from 'react';
 import Router from 'next/router';
 import { captureException } from '@sentry/nextjs';
+import type { TLoginArgs } from '@rbx/auth';
 import { useRobloxAuthentication } from '@rbx/auth';
 import { usePolyfills } from '@rbx/polyfills/deferred';
 import { getWebViewLoadingStyles } from '@rbx/studio-webview';
@@ -38,7 +39,17 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-const Authenticated: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
+interface AuthenticatedProps {
+  /**
+   * Page-specific sign-in arguments, read when sign-in starts. Pass a stable function; other pages keep the default.
+   */
+  getLoginArgs?: () => TLoginArgs | undefined;
+}
+
+const Authenticated: FunctionComponent<React.PropsWithChildren<AuthenticatedProps>> = ({
+  children,
+  getLoginArgs,
+}) => {
   const {
     classes: { loading, content, background },
   } = useStyles();
@@ -54,7 +65,7 @@ const Authenticated: FunctionComponent<React.PropsWithChildren> = ({ children })
     }
 
     if (status === 'unauthenticated') {
-      login().catch((error: unknown) => {
+      login(getLoginArgs?.()).catch((error: unknown) => {
         captureException(error);
         setLoginFailed(true);
       });
@@ -63,7 +74,7 @@ const Authenticated: FunctionComponent<React.PropsWithChildren> = ({ children })
     if (status === 'logged-out') {
       void Router.push(creatorHub.getUrl());
     }
-  }, [login, status]);
+  }, [getLoginArgs, login, status]);
 
   const loadingState = (
     <div className={background}>

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
 import {
   Grid,
@@ -9,7 +10,6 @@ import {
   OpenInNewIcon,
   WarningIcon,
 } from '@rbx/ui';
-import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import useSnackbar from '../../common/hooks/useSnackbar';
 import { WildcardTargetPart } from '../constants/openCloudConstants';
 import TargetPartNames from '../enums/TargetPartNames';
@@ -27,6 +27,7 @@ import useSingleLevelOperationsFormStyles from './SingleLevelOperationsForm.styl
 interface SingleLevelOperationsFormProps {
   className: string;
   productName: string;
+  creatorType: SearchCreatorType;
   targetPartValues?: string[];
   onDelete?: (targetPartValue?: number) => void;
   setIsDirty?: () => void;
@@ -35,6 +36,7 @@ interface SingleLevelOperationsFormProps {
 
 const SingleLevelOperationsForm = ({
   productName,
+  creatorType,
   targetPartValues,
   onDelete,
   setIsDirty,
@@ -49,7 +51,6 @@ const SingleLevelOperationsForm = ({
   const { translateTargetPartName, getNthSharedTargetPart, getTargetTypeLength } = useScopeSystem();
   const { getResource, getAllSelectedOperationsAtPath } = useScopeFormState();
   const { showSnackbar } = useSnackbar();
-  const currentGroup = useCurrentGroup();
   const [targetValuesFriendlyString, setTargetValuesFriendlyString] = useState<string[]>(
     targetPartValues ?? [],
   );
@@ -155,6 +156,7 @@ const SingleLevelOperationsForm = ({
 
   useEffect(() => {
     if (targetPartValues?.includes(WildcardTargetPart)) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: syncs wildcard display alongside async friendly-name lookup
       setTargetValuesFriendlyString(targetPartValues);
       return;
     }
@@ -204,8 +206,7 @@ const SingleLevelOperationsForm = ({
     // Don't show buttons on group API key pages for creator targets
     if (
       currentTargetPartName === (TargetPartNames.Creator as string) &&
-      currentGroup !== null &&
-      currentGroup !== undefined
+      creatorType === SearchCreatorType.Group
     ) {
       return null;
     }

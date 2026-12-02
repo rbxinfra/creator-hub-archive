@@ -280,6 +280,25 @@ function useScopeSystem() {
   );
 
   /**
+   * Returns the required and optional target part names of a scope type. A targetless scope type has empty lists.
+   * @param scopeTypeName the scope type name
+   * @returns the target part names, or undefined if the scope type is not in the catalog
+   */
+  const getScopeTypeTargetParts = useCallback(
+    (scopeTypeName: string): { required: string[]; optional: string[] } | undefined => {
+      if (typeof scopeTypesMap === 'undefined' || !Object.hasOwn(scopeTypesMap, scopeTypeName)) {
+        return undefined;
+      }
+      const targetType = targetTypesMap?.[targetTypeByScopeType[scopeTypeName] ?? ''];
+      return {
+        required: targetType?.requiredParts ?? [],
+        optional: targetType?.optionalParts ?? [],
+      };
+    },
+    [scopeTypesMap, targetTypeByScopeType, targetTypesMap],
+  );
+
+  /**
    * This method validates the incoming scopeInfo object against the scope type it should be checked against
    * @param scopeTypeName the scope type to validate the scope info object against
    * @param scopeInfo the scopeInfo object we wish to validate
@@ -357,6 +376,7 @@ function useScopeSystem() {
     friendlyFormatTargetValue,
     getTargetTypeLength,
     formatTargetValue,
+    getScopeTypeTargetParts,
   };
 }
 

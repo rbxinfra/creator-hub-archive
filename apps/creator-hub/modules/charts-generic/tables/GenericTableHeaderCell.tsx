@@ -149,7 +149,7 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
       className='bg-none relative !text-align-y-center !padding-y-large [&>div]:text-label-medium [&>div]:![font-weight:var(--font-weight-700)] [&>div]:content-default [&>div]:items-start [&>div>span]:no-clip [&>div>span]:width-full'
       align={alignment}
       key={config.columnKey}
-      ref={ref}
+      ref={isReorderable ? ref : undefined}
       data-table-column-key={String(config.columnKey)}
       data-table-reorder-header
       onMouseEnter={() => setIsDragHandleVisible(true)}

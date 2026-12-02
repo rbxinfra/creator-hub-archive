@@ -299,56 +299,53 @@ const ProductForm = ({
           <Typography variant='body1'>{translate('Message.SelectScopesPerResource')}</Typography>
         </>
       )}
-      {(() => {
-        if (selectScopesPerResource) {
-          return (
-            <>
-              {firstTargets.length > 0 ? (
-                firstTargets.map((target, idx) => (
-                  <SingleLevelOperationsForm
-                    className={firstScopeTargetSubLevel}
-                    key={target}
-                    productName={productName}
-                    targetPartValues={[target]}
-                    onDelete={() => handleOnDeleteTargetPart(idx)}
-                    setIsDirty={setIsDirty}
-                    staleUniverseIds={staleUniverseIds}
-                  />
-                ))
-              ) : (
-                <>
-                  <br />
-                  <Typography color='primary' variant='body1'>
-                    {translate('Message.NoTargetPartsAdded')}
-                  </Typography>
-                </>
-              )}
-            </>
-          );
-        }
-        return (
-          <>
-            {firstTargets.length > 0 ? (
+      {selectScopesPerResource ? (
+        <>
+          {firstTargets.length > 0 ? (
+            firstTargets.map((target, idx) => (
               <SingleLevelOperationsForm
                 className={firstScopeTargetSubLevel}
+                key={target}
                 productName={productName}
-                targetPartValues={firstTargets}
-                onDelete={handleOnDeleteTargetPart}
+                creatorType={creatorType}
+                targetPartValues={[target]}
+                onDelete={() => handleOnDeleteTargetPart(idx)}
                 setIsDirty={setIsDirty}
                 staleUniverseIds={staleUniverseIds}
               />
-            ) : (
+            ))
+          ) : (
+            <>
+              <br />
               <Typography color='primary' variant='body1'>
-                {translate(
-                  firstTargetPartName === (TargetPartNames.Creator as string)
-                    ? 'Message.NoCreatorsAdded'
-                    : 'Message.NoTargetPartsAdded',
-                )}
+                {translate('Message.NoTargetPartsAdded')}
               </Typography>
-            )}
-          </>
-        );
-      })()}
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {firstTargets.length > 0 ? (
+            <SingleLevelOperationsForm
+              className={firstScopeTargetSubLevel}
+              productName={productName}
+              creatorType={creatorType}
+              targetPartValues={firstTargets}
+              onDelete={handleOnDeleteTargetPart}
+              setIsDirty={setIsDirty}
+              staleUniverseIds={staleUniverseIds}
+            />
+          ) : (
+            <Typography color='primary' variant='body1'>
+              {translate(
+                firstTargetPartName === (TargetPartNames.Creator as string)
+                  ? 'Message.NoCreatorsAdded'
+                  : 'Message.NoTargetPartsAdded',
+              )}
+            </Typography>
+          )}
+        </>
+      )}
       <DeleteConfirmDialog
         {...partialDeleteConfirmDialogProps}
         content={<BuildDeleteDialogBody {...buildDeleteDialogBodyProps} />}
