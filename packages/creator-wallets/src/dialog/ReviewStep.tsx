@@ -2,6 +2,7 @@ import type { FunctionComponent, ReactNode } from 'react';
 import type { MoneyAttos } from '../core/types';
 import type { WalletTransferCopy } from './copy';
 import { formatExpectedArrival } from './expectedArrival';
+import { getTransferMethodLabel } from './transferMethod';
 import type { WalletTransferRecipientAccount, WalletTransferSourceWallet } from './transferTypes';
 
 const ReviewRow: FunctionComponent<{
@@ -68,51 +69,60 @@ export const ReviewStep: FunctionComponent<ReviewStepProps> = ({
   account,
   initiatedAt,
   onTermsOpen,
-}) => (
-  <div className='flex flex-col' style={{ gap: 16, paddingTop: 20, width: '100%' }}>
-    <div className='flex flex-col' style={{ width: '100%' }}>
-      <ReviewRow label={copy.totalAmountLabel} value={copy.formatMoney(amount)} emphasized />
-      <ReviewRow label={copy.transferFeeLabel} value={copy.formatMoney(fee)} />
-      <ReviewRow
-        label={copy.recipientGetsLabel}
-        value={copy.formatMoney(recipientAmount)}
-        divider
-      />
-      <ReviewRow
-        label={copy.fromLabel}
-        value={
-          sourceWallet.last4 ? `${sourceWallet.label} - ${sourceWallet.last4}` : sourceWallet.label
-        }
-        emphasized
-        divider
-      />
-      <ReviewRow label={copy.toLabel} value={account.label} emphasized divider />
-      <ReviewRow
-        label={copy.initiationDateLabel}
-        value={copy.formatDate(initiatedAt)}
-        emphasized
-        divider
-      />
-      <ReviewRow
-        label={copy.estimatedArrivalLabel}
-        value={formatExpectedArrival(account.beneficiary.expectedArrival, copy)}
-        emphasized
-      />
+}) => {
+  const transferMethod = getTransferMethodLabel(account.beneficiary, copy);
+
+  return (
+    <div className='flex flex-col' style={{ gap: 16, paddingTop: 20, width: '100%' }}>
+      <div className='flex flex-col' style={{ width: '100%' }}>
+        <ReviewRow label={copy.totalAmountLabel} value={copy.formatMoney(amount)} emphasized />
+        <ReviewRow label={copy.transferFeeLabel} value={copy.formatMoney(fee)} />
+        <ReviewRow
+          label={copy.recipientGetsLabel}
+          value={copy.formatMoney(recipientAmount)}
+          divider
+        />
+        <ReviewRow
+          label={copy.fromLabel}
+          value={
+            sourceWallet.last4
+              ? `${sourceWallet.label} - ${sourceWallet.last4}`
+              : sourceWallet.label
+          }
+          emphasized
+          divider
+        />
+        <ReviewRow label={copy.toLabel} value={account.label} emphasized divider />
+        {transferMethod ? (
+          <ReviewRow label={copy.transferMethodLabel} value={transferMethod} emphasized divider />
+        ) : null}
+        <ReviewRow
+          label={copy.initiationDateLabel}
+          value={copy.formatDate(initiatedAt)}
+          emphasized
+          divider
+        />
+        <ReviewRow
+          label={copy.estimatedArrivalLabel}
+          value={formatExpectedArrival(account.beneficiary.expectedArrival, copy)}
+          emphasized
+        />
+      </div>
+      <p className='text-body-medium content-default margin-none'>
+        {copy.reviewLegal((label) =>
+          onTermsOpen ? (
+            <button
+              type='button'
+              className='content-link'
+              style={legalLinkStyle}
+              onClick={onTermsOpen}>
+              {label}
+            </button>
+          ) : (
+            label
+          ),
+        )}
+      </p>
     </div>
-    <p className='text-body-medium content-default margin-none'>
-      {copy.reviewLegal((label) =>
-        onTermsOpen ? (
-          <button
-            type='button'
-            className='content-link'
-            style={legalLinkStyle}
-            onClick={onTermsOpen}>
-            {label}
-          </button>
-        ) : (
-          label
-        ),
-      )}
-    </p>
-  </div>
-);
+  );
+};

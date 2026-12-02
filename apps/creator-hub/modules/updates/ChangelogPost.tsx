@@ -1,19 +1,16 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { getPrettifiedNumber } from '@rbx/core';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import type { CreatorUpdatesChangelogPost } from '@modules/clients/creatorUpdatesApi';
+import LazyGfmMarkdown from '@modules/miscellaneous/components/LazyGfmMarkdown';
 import { useConversionTracker } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useChangelogPostStyles from './ChangelogPost.styles';
 import { CHANGELOG_TAG_VALUES } from './ChangelogTags';
 import { captureUpdatesPageEvent, EUpdatesPageSection } from './eventUtils';
-
-const REMARK_PLUGINS = [remarkGfm];
 
 type ChangelogPostProps = {
   announcement: CreatorUpdatesChangelogPost;
@@ -97,7 +94,7 @@ const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({ announcement, po
           <div className={classes.takeaways}>
             {shouldShowTakeaways && (
               <div className={cx(classes.takeawaysContent, classes.takeawaysContentRich)}>
-                <ReactMarkdown remarkPlugins={REMARK_PLUGINS}>{takeawaysContent}</ReactMarkdown>
+                <LazyGfmMarkdown>{takeawaysContent}</LazyGfmMarkdown>
               </div>
             )}
             {imageUrl && (
@@ -145,4 +142,7 @@ const ChangelogPost: FunctionComponent<ChangelogPostProps> = ({ announcement, po
   );
 };
 
-export default withTranslation(ChangelogPost, [TranslationNamespace.Home]);
+export default withTranslation(ChangelogPost, [
+  TranslationNamespace.Home,
+  TranslationNamespace.Error,
+]);

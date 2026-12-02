@@ -8,6 +8,7 @@ import { Icon, type TIconProps } from '@rbx/foundation-ui';
 import type { MoneyAttos } from '../core/types';
 import type { WalletTransferCopy } from './copy';
 import { InfoTooltip } from './InfoTooltip';
+import { getTransferMethodLabel } from './transferMethod';
 import type { WalletTransferRecipientAccount, WalletTransferSourceWallet } from './transferTypes';
 
 interface ChooseAccountStepProps {
@@ -27,6 +28,7 @@ interface AccountRowProps extends Omit<ComponentPropsWithoutRef<'button'>, 'titl
   trailing?: ReactNode;
   titleTone?: 'emphasis' | 'default';
   interactive?: boolean;
+  wrapSubtitle?: boolean;
 }
 
 export const AccountRow = forwardRef<HTMLButtonElement, AccountRowProps>(
@@ -38,6 +40,7 @@ export const AccountRow = forwardRef<HTMLButtonElement, AccountRowProps>(
       trailing,
       titleTone = 'emphasis',
       interactive,
+      wrapSubtitle = false,
       onClick,
       style,
       ...rest
@@ -86,9 +89,13 @@ export const AccountRow = forwardRef<HTMLButtonElement, AccountRowProps>(
                 fontSize: 14,
                 fontWeight: 400,
                 lineHeight: '140%',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
+                ...(wrapSubtitle
+                  ? { overflowWrap: 'anywhere' as const }
+                  : {
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap' as const,
+                    }),
               }}>
               {subtitle}
             </span>
@@ -117,6 +124,24 @@ export const AccountRow = forwardRef<HTMLButtonElement, AccountRowProps>(
 );
 AccountRow.displayName = 'AccountRow';
 
+const getRecipientSubtitle = (
+  copy: WalletTransferCopy,
+  account: WalletTransferRecipientAccount | null,
+): string | undefined => {
+  if (!account) {
+    return undefined;
+  }
+  const transferMethod = getTransferMethodLabel(account.beneficiary, copy);
+  const { transferFee } = account.beneficiary;
+  if (!transferFee) {
+    return transferMethod;
+  }
+  const formattedFee = copy.formatMoney(transferFee);
+  return transferMethod
+    ? copy.recipientAccountSummary(transferMethod, formattedFee)
+    : copy.transferFeeSummary(formattedFee);
+};
+
 const SectionLabel: FunctionComponent<{ children: ReactNode }> = ({ children }) => (
   <span className='text-title-medium content-emphasis' style={{ display: 'block' }}>
     {children}
@@ -137,7 +162,6 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
   const balanceText = copy.availableBalance(
     balance ? copy.formatMoney(balance) : copy.unavailableAmount,
   );
-  const transferFee = selectedAccount?.beneficiary.transferFee;
 
   return (
     <div className='flex flex-col' style={{ gap: 16, paddingTop: 16, width: '100%' }}>
@@ -159,11 +183,10 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
         <SectionLabel>{copy.toLabel}</SectionLabel>
         <AccountRow
           interactive
+          wrapSubtitle
           icon={selectedAccount ? 'icon-regular-building-bank' : 'icon-filled-plus-small'}
           title={selectedAccount?.label ?? copy.addRecipientAction}
-          subtitle={
-            transferFee ? copy.transferFeeSummary(copy.formatMoney(transferFee)) : undefined
-          }
+          subtitle={getRecipientSubtitle(copy, selectedAccount)}
           onClick={onSelectRecipient}
           trailing={
             <Icon

@@ -38,6 +38,8 @@ import type { DevelopmentItemContextMenuPosition } from './DevelopmentItemContex
 import DevelopmentItemPackageBadge from './DevelopmentItemPackageBadge';
 import DevelopmentItemsPagination from './DevelopmentItemsPagination';
 import type { DevelopmentItemsPaginationProps } from './DevelopmentItemsPagination';
+import DevelopmentItemVersionLabel from './DevelopmentItemVersionLabel';
+import type { DevelopmentItemVersionLabels } from './DevelopmentItemVersionLabel';
 
 export type DevelopmentItemsListLabels = {
   actions: string;
@@ -45,11 +47,13 @@ export type DevelopmentItemsListLabels = {
   assetIdCopied: string;
   assetIdWithValue: (assetId: number) => string;
   assetType: string;
+  creator: string;
   dateCreated: string;
   lastUpdated: string;
   name: string;
   package: string;
   source: string;
+  version: string;
 };
 
 export type DevelopmentItemsListSorting = {
@@ -63,6 +67,11 @@ export type DevelopmentItemsListProps = {
   /** Adds an asset type column with these translated labels. Omitted hides the column. */
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
+  /**
+   * Adds a creator column at the end and moves the source column next to it, after the dates, to
+   * match Asset Manager. Omitted hides the column and keeps the source before the dates.
+   */
+  getCreatorName?: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   items: readonly DevelopmentItemsInventoryItem[];
@@ -76,15 +85,20 @@ export type DevelopmentItemsListProps = {
   sorting?: DevelopmentItemsListSorting;
   thumbnailUrls: ReadonlyMap<number, string>;
   toolboxIdsByAssetId: ReadonlyMap<number, DevelopmentItemToolboxIds>;
+  /** Adds a version column after the asset type column. Omitted hides the column. */
+  versionLabels?: DevelopmentItemVersionLabels;
 };
 
 const NO_WRAP_CELL_CLASS = 'text-no-wrap';
 // Table cells ignore max-width, so the name link is capped to the column width minus cell padding.
 const NAME_COLUMN_WIDTH_CLASS = '[width:300px] [min-width:250px]';
 const NAME_CONTENT_MAX_WIDTH_CLASS = '[max-width:calc(300px_-_2*var(--padding-xlarge))]';
-// Fits "Models & Packages", so the column keeps its width as sorting changes the rows.
+// Fixed so the column keeps its width as sorting changes the rows, with room for longer translations.
 const ASSET_TYPE_COLUMN_WIDTH_CLASS = '[width:168px]';
 const ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS = '[max-width:calc(168px_-_2*var(--padding-xlarge))]';
+// Group names can run to 50 characters, so long creator names truncate instead of widening the
+// table.
+const CREATOR_CONTENT_MAX_WIDTH_CLASS = '[max-width:200px]';
 // Pads the hover background around the label, and pulls it back by the same amount so the label
 // stays lined up with the column. The right side is smaller because the arrow glyph already has
 // space inside its icon box.
@@ -140,6 +154,7 @@ const STICKY_ACTIONS_CELL_CLASS =
 type DevelopmentItemsListRowProps = {
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
+  getCreatorName?: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
@@ -153,12 +168,14 @@ type DevelopmentItemsListRowProps = {
   position: number;
   thumbnailUrl?: string;
   toolboxIds?: DevelopmentItemToolboxIds;
+  versionLabels?: DevelopmentItemVersionLabels;
 };
 
 const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> = memo(
   ({
     getAssetTypeLabel,
     getConfigureAssetUrl,
+    getCreatorName,
     getSourceLabel,
     getItemUrl,
     isArchivable,
@@ -172,6 +189,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
     position,
     thumbnailUrl,
     toolboxIds,
+    versionLabels,
   }) => {
     const [contextMenuPosition, setContextMenuPosition] =
       useState<DevelopmentItemContextMenuPosition>();
@@ -252,6 +270,19 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
     const handleCloseContextMenu = useCallback(() => {
       setContextMenuPosition(undefined);
     }, []);
+    const showsSourceWithCreator = getCreatorName != null;
+    const sourceCell = (
+      <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+        <a
+          aria-hidden
+          className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+          href={getItemUrl(item)}
+          onClick={handleItemLinkClick}
+          tabIndex={-1}
+        />
+        {getSourceLabel(item)}
+      </TableCell>
+    );
 
     return (
       <TableRow
@@ -298,22 +329,6 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             </span>
           </a>
         </TableCell>
-        {getAssetTypeLabel != null && (
-          <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
-            <a
-              aria-hidden
-              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-              href={getItemUrl(item)}
-              onClick={handleItemLinkClick}
-              tabIndex={-1}
-            />
-            <span
-              className={clsx('block text-truncate-split', ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS)}
-              title={getAssetTypeLabel(item.assetType)}>
-              {getAssetTypeLabel(item.assetType)}
-            </span>
-          </TableCell>
-        )}
         <TableCell className={NO_WRAP_CELL_CLASS} onClick={handleNonNavigatingCellClick}>
           <Link
             aria-label={labels.assetIdWithValue(item.assetId)}
@@ -327,16 +342,35 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             {item.assetId}
           </Link>
         </TableCell>
-        <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
-          <a
-            aria-hidden
-            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-            href={getItemUrl(item)}
-            onClick={handleItemLinkClick}
-            tabIndex={-1}
-          />
-          {getSourceLabel(item)}
-        </TableCell>
+        {getAssetTypeLabel != null && (
+          <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+            {/* The overlay link covers the label, so it carries the hover tooltip. */}
+            <a
+              aria-hidden
+              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+              href={getItemUrl(item)}
+              onClick={handleItemLinkClick}
+              tabIndex={-1}
+              title={getAssetTypeLabel(item.assetType)}
+            />
+            <span className={clsx('block text-truncate-split', ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS)}>
+              {getAssetTypeLabel(item.assetType)}
+            </span>
+          </TableCell>
+        )}
+        {versionLabels != null && (
+          <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+            <a
+              aria-hidden
+              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+              href={getItemUrl(item)}
+              onClick={handleItemLinkClick}
+              tabIndex={-1}
+            />
+            <DevelopmentItemVersionLabel item={item} labels={versionLabels} />
+          </TableCell>
+        )}
+        {!showsSourceWithCreator && sourceCell}
         <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
           <a
             aria-hidden
@@ -361,6 +395,23 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             <span>{getInternationalizedFormattedDate(item.updated)}</span>
           )}
         </TableCell>
+        {showsSourceWithCreator && sourceCell}
+        {getCreatorName != null && (
+          <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+            {/* The overlay link covers the name, so it carries the hover tooltip. */}
+            <a
+              aria-hidden
+              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+              href={getItemUrl(item)}
+              onClick={handleItemLinkClick}
+              tabIndex={-1}
+              title={getCreatorName(item)}
+            />
+            <span className={clsx('block text-truncate-split', CREATOR_CONTENT_MAX_WIDTH_CLASS)}>
+              {getCreatorName(item)}
+            </span>
+          </TableCell>
+        )}
         <TableCell
           align='end'
           className={STICKY_ACTIONS_CELL_CLASS}
@@ -394,6 +445,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   archivableAssetIds,
   getAssetTypeLabel,
   getConfigureAssetUrl,
+  getCreatorName,
   getSourceLabel,
   getItemUrl,
   items,
@@ -405,67 +457,85 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   sorting,
   thumbnailUrls,
   toolboxIdsByAssetId,
-}) => (
-  <div className='flex flex-col width-full min-width-0'>
-    <div className='width-full min-width-0 [&>div]:bg-none [&>div]:max-width-full [&>div]:!scroll-x'>
-      <Table
-        className='[min-width:1000px] [&_th:first-child]:[min-width:260px] [&_td:first-child]:[min-width:260px]'
-        size='Medium'
-        variant='Framed'>
-        <TableHeader>
-          <TableRow>
-            <TableHeaderCell
-              className={clsx(NO_WRAP_CELL_CLASS, limitsNameWidth && NAME_COLUMN_WIDTH_CLASS)}>
-              {labels.name}
-            </TableHeaderCell>
-            {getAssetTypeLabel != null && (
-              <TableHeaderCell className={clsx(NO_WRAP_CELL_CLASS, ASSET_TYPE_COLUMN_WIDTH_CLASS)}>
-                {labels.assetType}
+  versionLabels,
+}) => {
+  const showsSourceWithCreator = getCreatorName != null;
+  const sourceHeader = (
+    <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.source}</TableHeaderCell>
+  );
+
+  return (
+    <div className='flex flex-col width-full min-width-0'>
+      <div className='width-full min-width-0 [&>div]:bg-none [&>div]:max-width-full [&>div]:!scroll-x'>
+        <Table
+          className='[min-width:1000px] [&_th:first-child]:[min-width:260px] [&_td:first-child]:[min-width:260px]'
+          size='Medium'
+          variant='Framed'>
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell
+                className={clsx(NO_WRAP_CELL_CLASS, limitsNameWidth && NAME_COLUMN_WIDTH_CLASS)}>
+                {labels.name}
               </TableHeaderCell>
-            )}
-            <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetId}</TableHeaderCell>
-            <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.source}</TableHeaderCell>
-            <DevelopmentItemsSortableHeaderCell
-              column='created'
-              label={labels.dateCreated}
-              sorting={sorting}
-            />
-            <DevelopmentItemsSortableHeaderCell
-              column='updated'
-              label={labels.lastUpdated}
-              sorting={sorting}
-            />
-            <TableHeaderCell className={STICKY_ACTIONS_HEADER_CLASS}>
-              <VisuallyHidden>{labels.actions}</VisuallyHidden>
-            </TableHeaderCell>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item, index) => (
-            <DevelopmentItemsListRow
-              getAssetTypeLabel={getAssetTypeLabel}
-              getConfigureAssetUrl={getConfigureAssetUrl}
-              getSourceLabel={getSourceLabel}
-              getItemUrl={getItemUrl}
-              isArchivable={archivableAssetIds.has(item.assetId)}
-              item={item}
-              key={item.id}
-              labels={labels}
-              limitsNameWidth={limitsNameWidth}
-              onArchiveStateChange={onArchiveStateChange}
-              onSelectItem={onSelectItem}
-              pageNumber={pagination.page + 1}
-              pageSize={pagination.pageSize}
-              position={pagination.page * pagination.pageSize + index + 1}
-              thumbnailUrl={thumbnailUrls.get(item.assetId)}
-              toolboxIds={toolboxIdsByAssetId.get(item.assetId)}
-            />
-          ))}
-        </TableBody>
-      </Table>
+              <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetId}</TableHeaderCell>
+              {getAssetTypeLabel != null && (
+                <TableHeaderCell
+                  className={clsx(NO_WRAP_CELL_CLASS, ASSET_TYPE_COLUMN_WIDTH_CLASS)}>
+                  {labels.assetType}
+                </TableHeaderCell>
+              )}
+              {versionLabels != null && (
+                <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.version}</TableHeaderCell>
+              )}
+              {!showsSourceWithCreator && sourceHeader}
+              <DevelopmentItemsSortableHeaderCell
+                column='created'
+                label={labels.dateCreated}
+                sorting={sorting}
+              />
+              <DevelopmentItemsSortableHeaderCell
+                column='updated'
+                label={labels.lastUpdated}
+                sorting={sorting}
+              />
+              {showsSourceWithCreator && sourceHeader}
+              {getCreatorName != null && (
+                <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.creator}</TableHeaderCell>
+              )}
+              <TableHeaderCell className={STICKY_ACTIONS_HEADER_CLASS}>
+                <VisuallyHidden>{labels.actions}</VisuallyHidden>
+              </TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item, index) => (
+              <DevelopmentItemsListRow
+                getAssetTypeLabel={getAssetTypeLabel}
+                getConfigureAssetUrl={getConfigureAssetUrl}
+                getCreatorName={getCreatorName}
+                getSourceLabel={getSourceLabel}
+                getItemUrl={getItemUrl}
+                isArchivable={archivableAssetIds.has(item.assetId)}
+                item={item}
+                key={item.id}
+                labels={labels}
+                limitsNameWidth={limitsNameWidth}
+                onArchiveStateChange={onArchiveStateChange}
+                onSelectItem={onSelectItem}
+                pageNumber={pagination.page + 1}
+                pageSize={pagination.pageSize}
+                position={pagination.page * pagination.pageSize + index + 1}
+                thumbnailUrl={thumbnailUrls.get(item.assetId)}
+                toolboxIds={toolboxIdsByAssetId.get(item.assetId)}
+                versionLabels={versionLabels}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <DevelopmentItemsPagination {...pagination} />
     </div>
-    <DevelopmentItemsPagination {...pagination} />
-  </div>
-);
+  );
+};
 
 export default DevelopmentItemsList;

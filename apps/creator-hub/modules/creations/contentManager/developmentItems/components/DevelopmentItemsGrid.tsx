@@ -18,6 +18,8 @@ import DevelopmentItemActionsMenu, {
 import DevelopmentItemContextMenu from './DevelopmentItemContextMenu';
 import type { DevelopmentItemContextMenuPosition } from './DevelopmentItemContextMenu';
 import DevelopmentItemPackageBadge from './DevelopmentItemPackageBadge';
+import DevelopmentItemVersionLabel from './DevelopmentItemVersionLabel';
+import type { DevelopmentItemVersionLabels } from './DevelopmentItemVersionLabel';
 
 export type DevelopmentItemsGridProps = {
   archivableAssetIds: ReadonlySet<number>;
@@ -33,6 +35,8 @@ export type DevelopmentItemsGridProps = {
   pageSize: number;
   thumbnailUrls: ReadonlyMap<number, string>;
   toolboxIdsByAssetId: ReadonlyMap<number, DevelopmentItemToolboxIds>;
+  /** Shows each item's version and draft state after its asset type. Omitted hides them. */
+  versionLabels?: DevelopmentItemVersionLabels;
 };
 
 type DevelopmentItemsGridItemProps = {
@@ -49,6 +53,7 @@ type DevelopmentItemsGridItemProps = {
   position: number;
   thumbnailUrl?: string;
   toolboxIds?: DevelopmentItemToolboxIds;
+  versionLabels?: DevelopmentItemVersionLabels;
 };
 
 const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps> = memo(
@@ -66,6 +71,7 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
     position,
     thumbnailUrl,
     toolboxIds,
+    versionLabels,
   }) => {
     const timestamp = item.updated ?? item.created;
     const [contextMenuPosition, setContextMenuPosition] =
@@ -142,12 +148,33 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
             <span className='text-body-medium content-emphasis text-no-wrap text-truncate-split width-full'>
               {item.name}
             </span>
-            {getAssetTypeLabel != null && (
+            {getAssetTypeLabel != null && versionLabels == null && (
               <span
                 className='text-body-small content-default text-no-wrap text-truncate-split width-full'
                 title={getAssetTypeLabel(item.assetType)}>
                 {getAssetTypeLabel(item.assetType)}
               </span>
+            )}
+            {getAssetTypeLabel != null && versionLabels != null && (
+              <span className='flex items-center gap-xsmall min-width-0 width-full text-body-small content-default'>
+                <span
+                  className='min-width-0 text-no-wrap text-truncate-split'
+                  title={getAssetTypeLabel(item.assetType)}>
+                  {getAssetTypeLabel(item.assetType)}
+                </span>
+                <DevelopmentItemVersionLabel
+                  className='shrink-0'
+                  item={item}
+                  labels={versionLabels}
+                />
+              </span>
+            )}
+            {getAssetTypeLabel == null && versionLabels != null && (
+              <DevelopmentItemVersionLabel
+                className='text-body-small content-default'
+                item={item}
+                labels={versionLabels}
+              />
             )}
             {timestamp != null && (
               <span className='text-body-small content-default text-no-wrap text-truncate-split width-full'>
@@ -195,6 +222,7 @@ const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
   pageSize,
   thumbnailUrls,
   toolboxIdsByAssetId,
+  versionLabels,
 }) => (
   <div className='grid gap-large width-full min-width-0 [grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))]'>
     {items.map((item, index) => (
@@ -213,6 +241,7 @@ const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
         position={(pageNumber - 1) * pageSize + index + 1}
         thumbnailUrl={thumbnailUrls.get(item.assetId)}
         toolboxIds={toolboxIdsByAssetId.get(item.assetId)}
+        versionLabels={versionLabels}
       />
     ))}
   </div>

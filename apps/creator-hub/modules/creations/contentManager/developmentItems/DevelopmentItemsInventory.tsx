@@ -39,6 +39,7 @@ import type {
 } from './components/DevelopmentItemsScopedSearch';
 import DevelopmentItemsSortControl from './components/DevelopmentItemsSortControl';
 import DevelopmentItemsToolbar from './components/DevelopmentItemsToolbar';
+import type { DevelopmentItemVersionLabels } from './components/DevelopmentItemVersionLabel';
 import InventoryFilterDropdown from './components/InventoryFilterDropdown';
 import {
   logDevelopmentItemsAssetTypeChange,
@@ -125,6 +126,19 @@ const assetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
   [CreatorInventoryAssetType.Video]: 'Label.Videos',
 };
 
+const itemAssetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
+  [CreatorInventoryAssetType.Animation]: 'Label.Animation',
+  [CreatorInventoryAssetType.Audio]: 'Label.Audio',
+  [CreatorInventoryAssetType.Decal]: 'Label.Decal',
+  [CreatorInventoryAssetType.Image]: 'Label.Image',
+  [CreatorInventoryAssetType.Mesh]: 'Label.Mesh',
+  [CreatorInventoryAssetType.MeshPart]: 'Label.MeshPart',
+  [CreatorInventoryAssetType.Model]: 'Label.Model',
+  [CreatorInventoryAssetType.Plugin]: 'Label.Plugin',
+  [CreatorInventoryAssetType.TextDocument]: 'Label.Text',
+  [CreatorInventoryAssetType.Video]: 'Label.Video',
+};
+
 const LEGACY_ASSET_TYPE_DROPDOWN_CLASS = '[width:192px]';
 const EMPTY_ARCHIVABLE_ASSET_IDS: ReadonlySet<number> = new Set();
 const EMPTY_ASSET_TYPES: DevelopmentItemsAssetTypesSelection = [];
@@ -192,11 +206,13 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       }),
       assetIdWithValue: translations.assetIdWithValue,
       assetType: translations.assetType,
+      creator: translations.creator,
       dateCreated: translations.dateCreated,
       lastUpdated: translations.lastUpdated,
       name: translations.name,
       package: translations.package,
       source: translations.inventorySource,
+      version: translations.version,
     }),
     [
       translate,
@@ -204,11 +220,31 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       translations.assetId,
       translations.assetIdWithValue,
       translations.assetType,
+      translations.creator,
       translations.dateCreated,
       translations.inventorySource,
       translations.lastUpdated,
       translations.name,
       translations.package,
+      translations.version,
+    ],
+  );
+  const versionLabels = useMemo<DevelopmentItemVersionLabels>(
+    () => ({
+      draft: translations.draft,
+      learnMore: translations.learnMore,
+      restrictedContent: translations.restrictedContent,
+      restrictedContentDescription: translations.restrictedContentDescription,
+      versionNumber: translations.versionNumber,
+      violation: translations.violation,
+    }),
+    [
+      translations.draft,
+      translations.learnMore,
+      translations.restrictedContent,
+      translations.restrictedContentDescription,
+      translations.versionNumber,
+      translations.violation,
     ],
   );
   const sourceLabels = useMemo<Record<DevelopmentItemsSourceSelection, string>>(
@@ -617,8 +653,20 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       value == null ? translate('Label.Unknown') : translate(assetTypeLabelKeys[value]),
     [translate],
   );
-  const getMixedResultsAssetTypeLabel = selectedAssetType == null ? getAssetTypeLabel : undefined;
-  const getListAssetTypeLabel = isMultiAssetSearchEnabled ? getAssetTypeLabel : undefined;
+  const getItemAssetTypeLabel = useCallback(
+    (value: CreatorInventoryAssetType | undefined) =>
+      value == null ? translate('Label.Unknown') : translate(itemAssetTypeLabelKeys[value]),
+    [translate],
+  );
+  const getMixedResultsAssetTypeLabel =
+    selectedAssetType == null ? getItemAssetTypeLabel : undefined;
+  const getListAssetTypeLabel = isMultiAssetSearchEnabled ? getItemAssetTypeLabel : undefined;
+  const getCreatorName = useCallback(
+    (item: DevelopmentItemsInventoryItem) => item.creatorName ?? translate('Label.Unknown'),
+    [translate],
+  );
+  const getListCreatorName = isMultiAssetSearchEnabled ? getCreatorName : undefined;
+  const itemVersionLabels = isMultiAssetSearchEnabled ? versionLabels : undefined;
   const assetTypeOptions = useMemo(
     () => [
       {
@@ -1069,6 +1117,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           pageSize={effectivePageSize}
           thumbnailUrls={thumbnailUrls}
           toolboxIdsByAssetId={toolboxIdsByAssetId}
+          versionLabels={itemVersionLabels}
         />
       )}
 
@@ -1076,6 +1125,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         <DevelopmentItemsList
           archivableAssetIds={archivableAssetIds}
           getAssetTypeLabel={getListAssetTypeLabel}
+          getCreatorName={getListCreatorName}
           getSourceLabel={getSourceLabel}
           getConfigureAssetUrl={getConfigureAssetUrl}
           getItemUrl={getItemUrl}
@@ -1088,6 +1138,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           sorting={listSorting}
           thumbnailUrls={thumbnailUrls}
           toolboxIdsByAssetId={toolboxIdsByAssetId}
+          versionLabels={itemVersionLabels}
         />
       )}
 

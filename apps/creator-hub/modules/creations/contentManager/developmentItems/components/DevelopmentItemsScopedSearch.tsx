@@ -195,7 +195,7 @@ const DevelopmentItemsScopedSearch: FunctionComponent<DevelopmentItemsScopedSear
               isCircular
               onClick={onClear}
               onMouseDown={preventMouseDownDefault}
-              size='Small'
+              size='XSmall'
               variant='Utility'
             />
           ) : undefined

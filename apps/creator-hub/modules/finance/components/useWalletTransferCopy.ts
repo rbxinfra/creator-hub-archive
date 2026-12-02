@@ -236,6 +236,28 @@ export const useWalletTransferCopy = (): {
           translationKey('Label.TransferFeeSummary', TranslationNamespace.Wallet),
           { feeAmount: formattedFee },
         ),
+      recipientAccountSummary: (transferMethod, formattedFee) =>
+        tPendingTranslation(
+          '{transferMethod} · Transfer fee: {feeAmount}',
+          'Subtitle under the selected recipient account showing how money is sent and its transfer fee. transferMethod is a localized transfer method name, e.g. ACH. feeAmount is a formatted currency amount, e.g. $2.99.',
+          translationKey('Label.RecipientAccountSummary', TranslationNamespace.Wallet),
+          { transferMethod, feeAmount: formattedFee },
+        ),
+      transferMethodLabel: tPendingTranslation(
+        'Transfer method',
+        'Label on the transfer review for how money is sent to the recipient bank account, e.g. ACH.',
+        translationKey('Label.TransferMethod', TranslationNamespace.Wallet),
+      ),
+      achTransferMethod: tPendingTranslation(
+        'ACH',
+        'Name of the US ACH (Automated Clearing House) bank transfer method used to send money to the recipient account. Usually kept as the acronym ACH.',
+        translationKey('Value.TransferMethodAch', TranslationNamespace.Wallet),
+      ),
+      wireTransferMethod: tPendingTranslation(
+        'Wire',
+        'Name of the US Fedwire wire transfer method used to send money to the recipient account.',
+        translationKey('Value.TransferMethodWire', TranslationNamespace.Wallet),
+      ),
       newAccountLimitNotice: tPendingTranslation(
         'New bank accounts share a {limitAmount} daily withdrawal limit.',
         'Notice under the recipient account when choosing transfer accounts. limitAmount is a formatted currency amount, e.g. $500.',

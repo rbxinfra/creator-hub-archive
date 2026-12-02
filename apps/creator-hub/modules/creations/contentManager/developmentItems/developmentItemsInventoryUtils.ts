@@ -1,5 +1,7 @@
 import {
   AssetType as CreatorInventoryApiAssetType,
+  AssetVersionStatus as CreatorInventoryApiAssetVersionStatus,
+  ModerationState as CreatorInventoryApiModerationState,
   State as CreatorInventoryApiState,
 } from '@rbx/client-creator-inventory-api/v1';
 import type {
@@ -40,7 +42,7 @@ export enum DevelopmentItemsSort {
   UpdatedOldest = 'updated_asc',
 }
 
-export const DEFAULT_DEVELOPMENT_ITEMS_SORT = DevelopmentItemsSort.UpdatedNewest;
+export const DEFAULT_DEVELOPMENT_ITEMS_SORT = DevelopmentItemsSort.CreatedNewest;
 
 export const developmentItemsSortOptions = [
   DevelopmentItemsSort.UpdatedNewest,
@@ -49,8 +51,6 @@ export const developmentItemsSortOptions = [
   DevelopmentItemsSort.CreatedOldest,
 ] as const;
 
-// The default sort is omitted because the API's browse order without orderBy is already newest
-// update first.
 const sortToOrderBy: Record<DevelopmentItemsSort, CreatorInventoryOrderBy | undefined> = {
   [DevelopmentItemsSort.CreatedNewest]: 'createTime desc',
   [DevelopmentItemsSort.CreatedOldest]: 'createTime',
@@ -115,11 +115,15 @@ export type DevelopmentItemsInventoryItem = {
   assetId: number;
   assetType?: CreatorInventoryAssetType;
   created?: Date;
+  creatorName?: string;
   isPackage: boolean;
+  moderationState?: 'Approved' | 'Rejected' | 'Reviewing';
   name: string;
   sources: DevelopmentItemsInventorySource[];
   state?: 'Active' | 'Archived';
   updated?: Date;
+  version?: number;
+  versionStatus?: 'Draft' | 'Published';
 };
 
 const ungatedDevelopmentItemsAssetTypes = [
@@ -490,13 +494,24 @@ export const mapCreatorInventoryItem = (
     return undefined;
   }
   const displayName = asset.displayName?.trim();
+  const creatorName = asset.creationContext?.creator?.name?.trim();
+  // creator-inventory fills revisionId with the latest version number.
+  const version = Number.parseInt(asset.revisionId ?? '', 10);
+  const moderationState = asset.moderationResult?.moderationState;
 
   return {
     id: item.path ?? assetId.toString(),
     assetId,
     assetType: normalizeAssetType(asset.assetType),
     created: parseDate(asset.createTime),
+    creatorName: creatorName == null || creatorName.length === 0 ? undefined : creatorName,
     isPackage: item.assetItem?.isPackage === true,
+    moderationState:
+      moderationState === CreatorInventoryApiModerationState.Approved ||
+      moderationState === CreatorInventoryApiModerationState.Rejected ||
+      moderationState === CreatorInventoryApiModerationState.Reviewing
+        ? moderationState
+        : undefined,
     name: displayName == null || displayName.length === 0 ? assetId.toString() : displayName,
     sources: getSources(item.assetItem?.sources),
     state:
@@ -505,5 +520,11 @@ export const mapCreatorInventoryItem = (
         ? asset.state
         : undefined,
     updated: parseDate(asset.updateTime),
+    version: Number.isNaN(version) || version <= 0 ? undefined : version,
+    versionStatus:
+      asset.versionStatus === CreatorInventoryApiAssetVersionStatus.Draft ||
+      asset.versionStatus === CreatorInventoryApiAssetVersionStatus.Published
+        ? asset.versionStatus
+        : undefined,
   };
 };

@@ -57,6 +57,16 @@ const useDevelopmentItemsInventoryTranslations = () => {
       ),
     [tPendingTranslation],
   );
+  const versionNumber = useCallback(
+    (version: number) =>
+      tPendingTranslation(
+        'v{version}',
+        'Short label for the latest version number of a Development Items asset, such as v2.',
+        translationKey('Label.DevelopmentItems.VersionNumber', TranslationNamespace.Creations),
+        { version: version.toString() },
+      ),
+    [tPendingTranslation],
+  );
   return {
     actions: tPendingTranslation(
       'Actions',
@@ -86,10 +96,20 @@ const useDevelopmentItemsInventoryTranslations = () => {
       'Accessible label for the page path shown above the Development Items page.',
       translationKey('Label.DevelopmentItems.Breadcrumbs', TranslationNamespace.Creations),
     ),
+    creator: tPendingTranslation(
+      'Creator',
+      'Development Items table column showing the user or group that created an asset.',
+      translationKey('Label.DevelopmentItems.Creator', TranslationNamespace.Creations),
+    ),
     dateCreated: tPendingTranslation(
       'Date created',
       'Development Items table column showing when an asset was created.',
       translationKey('Label.DevelopmentItems.DateCreated', TranslationNamespace.Creations),
+    ),
+    draft: tPendingTranslation(
+      'Draft',
+      'Muted label after a Development Items version number when that version is not published yet.',
+      translationKey('Label.DevelopmentItems.Draft', TranslationNamespace.Creations),
     ),
     clearFilter,
     clearSearch: tPendingTranslation(
@@ -120,6 +140,7 @@ const useDevelopmentItemsInventoryTranslations = () => {
       translationKey('Action.DevelopmentItems.LastPage', TranslationNamespace.Creations),
     ),
     lastUpdated: translate('Label.LastUpdated'),
+    learnMore: translate('Label.LearnMore'),
     list: tPendingTranslation(
       'List',
       'Accessible label for the Development Items list view.',
@@ -177,6 +198,19 @@ const useDevelopmentItemsInventoryTranslations = () => {
       'Previous page',
       'Accessible label for the Development Items pagination previous-page button.',
       translationKey('Action.DevelopmentItems.PreviousPage', TranslationNamespace.Creations),
+    ),
+    restrictedContent: tPendingTranslation(
+      'Restricted content',
+      'Title of the popover that explains the warning on a Development Items asset rejected by moderation.',
+      translationKey('Heading.DevelopmentItems.RestrictedContent', TranslationNamespace.Creations),
+    ),
+    restrictedContentDescription: tPendingTranslation(
+      "This asset is against Roblox Community Standards and can't be used. The author can request an appeal.",
+      'Body of the popover that explains the warning on a Development Items asset rejected by moderation.',
+      translationKey(
+        'Description.DevelopmentItems.RestrictedContent',
+        TranslationNamespace.Creations,
+      ),
     ),
     retry: translate('Action.Retry'),
     rowsPerPage: translate('Label.RowsPerPage'),
@@ -258,6 +292,17 @@ const useDevelopmentItemsInventoryTranslations = () => {
       'Uploaded',
       'Source filter option for Development Items uploaded by the current creator.',
       translationKey('Label.DevelopmentItems.UploadedByMe', TranslationNamespace.Creations),
+    ),
+    version: tPendingTranslation(
+      'Version',
+      'Development Items table column showing the latest version of an asset and whether it is a draft.',
+      translationKey('Label.DevelopmentItems.Version', TranslationNamespace.Creations),
+    ),
+    versionNumber,
+    violation: tPendingTranslation(
+      'Violation',
+      'Tooltip and accessible label for the warning on a Development Items asset rejected by moderation. Clicking it explains the rejection.',
+      translationKey('Label.DevelopmentItems.Violation', TranslationNamespace.Creations),
     ),
   };
 };

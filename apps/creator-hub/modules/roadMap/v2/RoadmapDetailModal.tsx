@@ -1,5 +1,3 @@
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { getPrettifiedNumber } from '@rbx/core';
 import {
   Button,
@@ -13,6 +11,7 @@ import {
   SheetTitle,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import LazyGfmMarkdown from '@modules/miscellaneous/components/LazyGfmMarkdown';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import RoadmapDetailFeedback from './RoadmapDetailFeedback';
 import type { RoadmapItem } from './types';
@@ -67,7 +66,7 @@ function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
                 )}
                 {item.category.map((name) => (
                   <span key={name} className='text-body-small content-default'>
-                    #{name.toLowerCase().replaceAll(/\s+/g, '-')}
+                    {`#${name.toLowerCase().replaceAll(/\s+/g, '-')}`}
                   </span>
                 ))}
               </div>
@@ -86,7 +85,7 @@ function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
               </div>
               <div className='flex grow flex-col items-start gap-large self-stretch bg-surface-200 radius-medium padding-y-xxlarge padding-x-large margin-bottom-small'>
                 <div className={cx('text-body-medium content-default', styles.markdownContent)}>
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.description}</ReactMarkdown>
+                  <LazyGfmMarkdown>{item.description}</LazyGfmMarkdown>
                 </div>
                 {item.media && (
                   <Media
@@ -130,4 +129,7 @@ function RoadmapDetailModal({ item, onClose }: RoadmapDetailModalProps) {
   );
 }
 
-export default withTranslation(RoadmapDetailModal, [TranslationNamespace.RoadMap]);
+export default withTranslation(RoadmapDetailModal, [
+  TranslationNamespace.RoadMap,
+  TranslationNamespace.Error,
+]);
