@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useForm, useWatch } from 'react-hook-form';
+import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import {
@@ -29,7 +30,11 @@ import type { AdSettingsFormData } from './interfaces';
 import type { SettingsStatusType } from './SettingsStatusMessage';
 import TranslatedSettingsStatusMessage from './SettingsStatusMessage';
 
-const AD_SERVING_NOT_ENABLED_STATUS_CODE = 400;
+// Accept both responses for missing settings while the API transitions from 400 to 404.
+const MISSING_AD_SETTINGS_STATUS_CODES: readonly number[] = [
+  StatusCodes.BAD_REQUEST,
+  StatusCodes.NOT_FOUND,
+];
 const AD_TYPE_INFO_BANNER_STORAGE_KEY = 'showRewardedAdsAdTypeInfoBanner';
 
 const AdsSettingsTabContent = () => {
@@ -85,7 +90,7 @@ const AdsSettingsTabContent = () => {
   }, [status]);
 
   const hasChanges = isDirty;
-  const hasSettingsFetchError = isError && errorStatus !== AD_SERVING_NOT_ENABLED_STATUS_CODE;
+  const hasSettingsFetchError = isError && !MISSING_AD_SETTINGS_STATUS_CODES.includes(errorStatus);
   const areSettingsDisabled = !isEligibilityFetched || !isUniverseEligible || hasSettingsFetchError;
 
   const eligibilityTabHref = useMemo(() => {
