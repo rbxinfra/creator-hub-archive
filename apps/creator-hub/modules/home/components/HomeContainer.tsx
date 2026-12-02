@@ -1,14 +1,17 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import Router from 'next/router';
+import { captureException } from '@sentry/nextjs';
+import { useTranslation, withTranslation } from '@rbx/intl';
 import { LinearProgress, makeStyles } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
-import getHomePageAnalyticsSectionProviders from '@modules/experience-analytics-shared/pages/getHomePageAnalyticsSectionProviders';
+import LoadError from '@modules/miscellaneous/error/LoadError';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import useGetUserScreen from '@modules/react-query/creatorHome/useGetUserScreen';
-import { CreatorProvider } from '../providers/CreatorProvider';
-import { BannerProvider } from './banners/BannerProvider';
-import Home from './Home';
 
 const useStyles = makeStyles()((theme) => ({
   loading: {
@@ -40,11 +43,53 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
+const HomeLoadingIndicatorContent: FunctionComponent = () => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const {
+    classes: { loading },
+  } = useStyles();
+  const loadingClasses = useMemo(() => ({ root: loading }), [loading]);
+
+  return (
+    <LinearProgress
+      classes={loadingClasses}
+      title={tPendingTranslation(
+        'Loading',
+        'Aria label for loading states',
+        translationKey('Label.Loading', TranslationNamespace.Creations),
+        undefined,
+        { fallbackToEnglishWhenMissing: true },
+      )}
+    />
+  );
+};
+
+const HomeLoadingIndicator = withTranslation(HomeLoadingIndicatorContent, [
+  TranslationNamespace.Creations,
+]);
+
+const HomeLoadError: FunctionComponent<{ error: unknown }> = ({ error }) => {
+  useEffect(() => {
+    captureException(error, {
+      tags: { module: 'home', operation: 'loadAuthenticatedHome' },
+    });
+  }, [error]);
+
+  return <LoadError onReload={Router.reload} />;
+};
+
+// Loaded on demand so logged-out traffic on `/` can redirect to /landing without
+// first downloading the authenticated Home feature graph.
+const AuthenticatedHome = dynamic(() => import('./AuthenticatedHome'), {
+  ssr: false,
+  loading: ({ error }) => (error ? <HomeLoadError error={error} /> : <HomeLoadingIndicator />),
+});
+
 const HomeContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { groups } = useGroups();
   const { user, status } = useAuthentication();
   const {
-    classes: { background, content, loading },
+    classes: { background, content },
   } = useStyles();
   const { data: userScreen } = useGetUserScreen();
 
@@ -72,8 +117,7 @@ const HomeContainer: FunctionComponent<React.PropsWithChildren> = () => {
     return (
       <div className={background}>
         <div className={content}>
-          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string - pre-existing loading title, out of scope for this PR */}
-          <LinearProgress classes={{ root: loading }} title='loading' />
+          <HomeLoadingIndicator />
         </div>
       </div>
     );
@@ -83,12 +127,9 @@ const HomeContainer: FunctionComponent<React.PropsWithChildren> = () => {
     <div className={background}>
       <div className={content}>
         {user !== null && groups !== null ? (
-          <CreatorProvider user={user}>
-            <BannerProvider>{getHomePageAnalyticsSectionProviders(<Home />)}</BannerProvider>
-          </CreatorProvider>
+          <AuthenticatedHome user={user} />
         ) : (
-          // oxlint-disable-next-line rbx/no-hardcoded-translation-string - pre-existing loading title, out of scope for this PR
-          <LinearProgress classes={{ root: loading }} title='loading' />
+          <HomeLoadingIndicator />
         )}
       </div>
     </div>
