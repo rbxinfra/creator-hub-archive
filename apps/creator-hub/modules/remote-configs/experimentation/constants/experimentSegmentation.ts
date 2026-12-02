@@ -19,8 +19,8 @@ export const ExperimentSegmentationDimensions = [
   // RAQIV2Dimension.UserSegmentationAccountAge,
   RAQIV2Dimension.IsNewUser,
   RAQIV2Dimension.UserSegmentationPayerStatus,
-  RAQIV2Dimension.UserSegmentationActivationStatus,
-  RAQIV2Dimension.UserSegmentationEngagementLevel,
+  // RAQIV2Dimension.UserSegmentationActivationStatus,
+  // RAQIV2Dimension.UserSegmentationEngagementLevel,
   RAQIV2Dimension.UserSegmentationPlatformSpenderStatus,
   // RAQIV2Dimension.UserSegmentationPlatformActivationStatus,
 ];

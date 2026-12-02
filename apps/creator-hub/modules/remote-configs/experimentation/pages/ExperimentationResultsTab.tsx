@@ -82,6 +82,7 @@ import {
   resultsMetricSampleSizeMetric,
   totalSampleSize,
 } from '../utils/sampleSize';
+import { getTargetedSegmentationDimensions } from '../utils/targetedSegmentationDimensions';
 
 const emptyArray: never[] = [];
 
@@ -554,7 +555,21 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     !isEarlyHarmAnalysisPeriod &&
     !isSRMDetected &&
     segmentedMetricKeys.length > 0;
-  const activeSegmentationDimension = areSegmentsAvailable ? segmentationDimension : undefined;
+  // A dimension the experiment targets has one segment, since all its players are in it, so it's
+  // not offered as a breakdown.
+  const segmentationDimensionOptions = useMemo(() => {
+    const targetedDimensions = getTargetedSegmentationDimensions(experiment?.targetingCriteria);
+    return ExperimentSegmentationDimensions.filter(
+      (dimension) => !targetedDimensions.has(dimension),
+    );
+  }, [experiment?.targetingCriteria]);
+  const selectedSegmentationDimension =
+    segmentationDimension && segmentationDimensionOptions.includes(segmentationDimension)
+      ? segmentationDimension
+      : undefined;
+  const activeSegmentationDimension = areSegmentsAvailable
+    ? selectedSegmentationDimension
+    : undefined;
   const areSegmentedRequestsEnabled =
     areRaqiRequestsEnabled && activeSegmentationDimension !== undefined;
 
@@ -829,14 +844,14 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
                 placeholder={translate(
                   translationKey('Label.None', TranslationNamespace.Analytics),
                 )}
-                value={segmentationDimension ?? NoExperimentSegmentationValue}
+                value={selectedSegmentationDimension ?? NoExperimentSegmentationValue}
                 onValueChange={onSegmentationDimensionChange}>
                 <Menu>
                   <MenuItem
                     value={NoExperimentSegmentationValue}
                     title={translate(translationKey('Label.None', TranslationNamespace.Analytics))}
                   />
-                  {ExperimentSegmentationDimensions.map((dimension) => (
+                  {segmentationDimensionOptions.map((dimension) => (
                     <MenuItem
                       key={dimension}
                       value={dimension}
