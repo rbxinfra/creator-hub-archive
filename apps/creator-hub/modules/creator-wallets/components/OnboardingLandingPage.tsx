@@ -69,6 +69,8 @@ export interface OnboardingLandingPageProps {
    * linking to the eligibility FAQ.
    */
   isGroupWallet?: boolean;
+  /** Tells a creator who can't apply yet that Roblox Wallet is rolling out in waves. */
+  isIneligible?: boolean;
   /** Tells the creator their application was rejected and links them to support. */
   isRejected?: boolean;
   /** Tells the creator their application is in review. */
@@ -227,6 +229,7 @@ const OnboardingLandingPage = ({
   isPrimaryActionStatus = false,
   hasWallet = false,
   isGroupWallet = false,
+  isIneligible = false,
   isRejected = false,
   isUnderReview = false,
   hasApplicationInProgress = false,
@@ -290,10 +293,15 @@ const OnboardingLandingPage = ({
         'Explains what happens after a Roblox Wallet application is submitted.',
         translationKey('Description.WalletApplicationSubmitted', TranslationNamespace.Wallet),
       ),
-      ineligibleBanner: tPendingTranslation(
-        'Groups and incorporated businesses, like LLCs, can’t open Roblox Wallet yet.',
-        'Banner on the Roblox Wallet landing page for groups and creators who cannot open a wallet yet.',
+      groupsIneligibleBanner: tPendingTranslation(
+        'Groups and businesses, like LLCs, can’t open Roblox Wallet yet.',
+        'Banner on the Roblox Wallet landing page for groups and businesses, which cannot open a wallet yet.',
         translationKey('Description.WalletGroupsIneligible', TranslationNamespace.Wallet),
+      ),
+      creatorIneligibleBanner: tPendingTranslation(
+        'Roblox Wallet isn’t open to everyone yet. We’re rolling out in waves.',
+        'Banner on the Roblox Wallet landing page for individual creators who cannot open a wallet yet.',
+        translationKey('Description.WalletNotOpenToEveryone', TranslationNamespace.Wallet),
       ),
       viewEligibility: tPendingTranslation(
         'View eligibility',
@@ -743,7 +751,7 @@ const OnboardingLandingPage = ({
           {copy.rejectedBanner}
         </ContextBanner>
       )}
-      {isGroupWallet && (
+      {(isGroupWallet || isIneligible) && (
         <ContextBanner
           variant='Emphasis'
           isAffixed
@@ -760,7 +768,7 @@ const OnboardingLandingPage = ({
               {copy.viewEligibility}
             </FoundationLink>
           }>
-          {copy.ineligibleBanner}
+          {isGroupWallet ? copy.groupsIneligibleBanner : copy.creatorIneligibleBanner}
         </ContextBanner>
       )}
       {isUnderReview && (

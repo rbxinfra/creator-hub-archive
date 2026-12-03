@@ -512,6 +512,7 @@ const WalletOnboardingExperience = () => {
       onReload={action === 'unknown' ? refreshState : undefined}
       primaryActionHref={action === 'wallet' ? FinanceOverviewRoute : undefined}
       hasWallet={action === 'wallet' || (action === 'identityRfi' && isWalletAccountOpen(status))}
+      isIneligible={action === 'ineligible'}
       isRejected={action === 'rejected'}
       isUnderReview={action === 'review'}
       hasApplicationInProgress={
