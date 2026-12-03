@@ -230,6 +230,29 @@ export const centerHorizontalBlocksInTracks = (chart: Chart): void => {
   }
 };
 
+// When multiple horizontal block tracks share a start `x`, Highcharts' shared/split hover
+// collects every same-`x` point into `chart.hoverPoints`, leaving sibling tracks undimmed even
+// though the tooltip only shows the hovered block. Isolate `hoverPoints` to the hovered block so
+// sibling tracks turn inactive like every other unhovered series.
+function isolateHoveredHorizontalBlock(this: Point): void {
+  const { chart } = this.series;
+  const { hoverPoints } = chart;
+  if (!hoverPoints || (hoverPoints.length === 1 && hoverPoints[0] === this)) {
+    return;
+  }
+  for (const point of hoverPoints) {
+    if (point !== this) {
+      point.setState('');
+    }
+  }
+  hoverPoints.splice(0, hoverPoints.length, this);
+  for (const series of chart.series) {
+    if (series !== this.series) {
+      series.setState('inactive', true);
+    }
+  }
+}
+
 const buildSeriesHorizontalBlocksOptions = <X extends number, BlockMeta = unknown>({
   horizontalBlocks,
   theme,
@@ -302,11 +325,10 @@ const buildSeriesHorizontalBlocksOptions = <X extends number, BlockMeta = unknow
       tooltip: {
         pointFormatter: blockFormatter,
       },
-      ...(onBlockClick && {
-        cursor: 'pointer',
-        className: HORIZONTAL_BLOCK_CLICKABLE_CLASS_NAME,
-        point: {
-          events: {
+      point: {
+        events: {
+          mouseOver: isolateHoveredHorizontalBlock,
+          ...(onBlockClick && {
             click(this: Point & { x2?: number; options?: { custom?: { blockMeta?: BlockMeta } } }) {
               if (this.x2 === undefined) {
                 return;
@@ -319,8 +341,12 @@ const buildSeriesHorizontalBlocksOptions = <X extends number, BlockMeta = unknow
                 custom: this.options?.custom?.blockMeta,
               });
             },
-          },
+          }),
         },
+      },
+      ...(onBlockClick && {
+        cursor: 'pointer',
+        className: HORIZONTAL_BLOCK_CLICKABLE_CLASS_NAME,
       }),
     };
 

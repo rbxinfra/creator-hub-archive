@@ -4,9 +4,17 @@ import coreContentClient from '@modules/clients/coreContent';
 export const audienceReachQueryKey = (universeId: number) =>
   ['coreContent', 'audienceReach', universeId] as const;
 
-export const useUniverseAudienceReach = (universeId: number) =>
+type TUseUniverseAudienceReachOptions = {
+  /** Lets a caller defer the request until the audience reach is needed. */
+  enabled?: boolean;
+};
+
+export const useUniverseAudienceReach = (
+  universeId: number,
+  { enabled = true }: TUseUniverseAudienceReachOptions = {},
+) =>
   useQuery({
     queryKey: audienceReachQueryKey(universeId),
     queryFn: () => coreContentClient.coreContentGetUniverseAudienceReach({ universeId }),
-    enabled: universeId !== 0,
+    enabled: enabled && universeId !== 0,
   });

@@ -1,12 +1,14 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import type {
+  ChartCardHeaderAction,
   NonCategoricalSingleColumnSeries,
   SingleChartCardContainerProps,
   YAxisConfig,
 } from '@rbx/analytics-ui';
 import {
   ChartAbnormalStatus,
+  ChartCardHeaderActions,
   ChartColor,
   ChartStyleMode,
   ColumnChart,
@@ -17,9 +19,11 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import useSnackbarAlert from '@modules/miscellaneous/hooks/useSnackbarAlert';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CARD_GRID_CARD_CONTENT_HEIGHT_PX } from '../card-grid/utils/cardGridLayout';
 import useClientSessionMicroprofilerDump from '../hooks/useClientSessionMicroprofilerDump';
+import useDownloadClientSessionMicroprofilerCapture from '../hooks/useDownloadClientSessionMicroprofilerCapture';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
 const LINEAR_X_AXIS_TYPE = { type: 'linear' } as const;
@@ -36,9 +40,12 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
   sessionId,
   titleLabel,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
+  const showSnackbarMessage = useSnackbarAlert();
   const {
     data: frames,
+    captureId,
+    captureStartTimeMs,
     isAvailable,
     isError,
     isPending,
@@ -46,6 +53,8 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     universeId,
     sessionId,
   });
+  const { mutate: downloadCapture, isPending: isDownloadingCapture } =
+    useDownloadClientSessionMicroprofilerCapture({ universeId, sessionId });
 
   const frameTimeLabel = tPendingTranslation(
     'Frame time',
@@ -92,6 +101,61 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     }
     return undefined;
   }, [frames, isAvailable, isError, isPending, loadErrorLabel, noFramesLabel, notCapturedLabel]);
+
+  const moreOptionsLabel = translate(
+    translationKey('Action.ExploreMode.MoreOptions', TranslationNamespace.Analytics),
+  );
+  const downloadCaptureLabel = translate(
+    translationKey('Action.DownloadDataCapture', TranslationNamespace.AnalyticsObservability),
+  );
+  const downloadErrorLabel = translate(
+    translationKey(
+      'Description.DataCaptureDownloadFailed',
+      TranslationNamespace.AnalyticsObservability,
+    ),
+  );
+
+  const handleDownloadCapture = useCallback(() => {
+    if (!captureId) {
+      return;
+    }
+    downloadCapture(
+      { captureId, captureStartTimeMs },
+      {
+        onError: () => {
+          showSnackbarMessage('error', downloadErrorLabel);
+        },
+      },
+    );
+  }, [captureId, captureStartTimeMs, downloadCapture, downloadErrorLabel, showSnackbarMessage]);
+
+  const headerActionItems = useMemo<readonly ChartCardHeaderAction[]>(
+    () => [
+      {
+        id: 'microprofiler-more-options',
+        kind: 'menu',
+        label: moreOptionsLabel,
+        disabled: abnormalState !== undefined || captureId === undefined,
+        items: [
+          {
+            id: 'download-microprofiler',
+            kind: 'button',
+            label: downloadCaptureLabel,
+            onClick: handleDownloadCapture,
+            disabled: isDownloadingCapture,
+          },
+        ],
+      },
+    ],
+    [
+      abnormalState,
+      captureId,
+      downloadCaptureLabel,
+      handleDownloadCapture,
+      isDownloadingCapture,
+      moreOptionsLabel,
+    ],
+  );
 
   const data = useMemo(
     () => ({
@@ -150,6 +214,7 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     <SingleChartCardContainer
       abnormalState={abnormalState}
       chartSummarySpecs={NO_CHART_SUMMARIES}
+      headerActions={<ChartCardHeaderActions actions={headerActionItems} />}
       titleLabel={titleLabel}>
       <ColumnChart
         chartStyleMode={ChartStyleMode.Normal}
@@ -167,5 +232,7 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
 };
 
 export default withNamespaceSwitchedTranslation(ClientSessionMicroprofilerDumpChart, [
+  TranslationNamespace.Analytics,
+  TranslationNamespace.AnalyticsObservability,
   TranslationNamespace.ServerManagement,
 ]);

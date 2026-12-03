@@ -206,6 +206,8 @@ type ClientSessionTimelineProps = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
   readonly side: SessionDetailsSide;
+  /** Optional UTC Unix epoch ms from the URL (`?timestamp=`) to position the scrubber on load. */
+  readonly initialTimestampMs?: number;
 };
 
 /**
@@ -226,7 +228,12 @@ export const snapBlockStartToTimelineStep = (
   return Math.min(stepped, max);
 };
 
-const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, sessionId, side }) => {
+const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({
+  universeId,
+  sessionId,
+  side,
+  initialTimestampMs,
+}) => {
   const { locale } = useLocalization();
   const { selectTimestamp, selection } = useClientSessionTimeline();
   // Follow only the positions something else on the page set. Reading its own publications back
@@ -259,8 +266,24 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
   const selectedTimestampMs = selection?.timestampMs;
   const timelineStartMs = timelineBounds?.[0];
   const timelineEndMs = timelineBounds?.[1];
+  const appliedInitialTimestampRef = useRef<number | undefined>(undefined);
+  const clampedInitialTimestampMs =
+    initialTimestampMs !== undefined && timelineStartMs !== undefined && timelineEndMs !== undefined
+      ? Math.min(Math.max(initialTimestampMs, timelineStartMs), timelineEndMs)
+      : undefined;
   useEffect(() => {
     if (timelineStartMs === undefined || timelineEndMs === undefined) {
+      return;
+    }
+    // Apply a URL `?timestamp=` once per distinct value only after the session span is known,
+    // clamping into `[timelineStartMs, timelineEndMs]` so out-of-range user edits never leak
+    // unclamped timestamps into the scrubber, logs table, or dump queries.
+    if (
+      clampedInitialTimestampMs !== undefined &&
+      initialTimestampMs !== appliedInitialTimestampRef.current
+    ) {
+      appliedInitialTimestampRef.current = initialTimestampMs;
+      selectTimestamp({ phase: 'commit', source: 'url', timestampMs: clampedInitialTimestampMs });
       return;
     }
     if (selectedTimestampMs === undefined) {
@@ -276,7 +299,15 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
     if (timestampWithinSpanMs !== selectedTimestampMs) {
       selectTimestamp({ phase: 'commit', source: 'timeline', timestampMs: timestampWithinSpanMs });
     }
-  }, [openingTimestampMs, selectTimestamp, selectedTimestampMs, timelineEndMs, timelineStartMs]);
+  }, [
+    clampedInitialTimestampMs,
+    initialTimestampMs,
+    openingTimestampMs,
+    selectTimestamp,
+    selectedTimestampMs,
+    timelineEndMs,
+    timelineStartMs,
+  ]);
   const { data: clientDumpRanges } = useClientSessionDumpRanges({ universeId, sessionId });
   // Dumps are captured on the client, so the server's timeline has none to mark.
   const dumpRanges = side === SessionDetailsSide.Client ? clientDumpRanges : undefined;
@@ -400,7 +431,12 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
         // A session is read from its beginning, so the page describes the start of the session
         // until a reader moves somewhere else, or opens on the moment carried over from the other
         // side. Read only when the chart loads.
-        defaultValue={selectedTimestampMs ?? openingTimestampMs ?? timelineBounds[0]}
+        defaultValue={
+          selectedTimestampMs ??
+          clampedInitialTimestampMs ??
+          openingTimestampMs ??
+          timelineBounds[0]
+        }
         formatValue={formatTimelineValue}
         max={timelineBounds[1]}
         min={timelineBounds[0]}

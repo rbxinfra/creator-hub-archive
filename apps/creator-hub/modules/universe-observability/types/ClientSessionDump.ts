@@ -55,6 +55,7 @@ export type ClientSessionSceneAnalysisDump = {
 export type ClientSessionDumpResult<TData> = {
   readonly data: TData | undefined;
   readonly captureId: string | undefined;
+  readonly captureStartTimeMs?: number;
   readonly sceneAnalysisQuery?: ClientSessionSceneAnalysisQuery;
   /** Whether a capture of this type covers the selected second. */
   readonly isAvailable: boolean;

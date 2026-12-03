@@ -2,7 +2,13 @@ import type { FC, PropsWithChildren } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 /** Which component last moved the session's position in time. */
-export type ClientSessionTimelineSource = 'timeline' | 'logs' | 'serverLogs' | 'controls' | 'block';
+export type ClientSessionTimelineSource =
+  | 'timeline'
+  | 'logs'
+  | 'serverLogs'
+  | 'controls'
+  | 'block'
+  | 'url';
 
 /**
  * `change` reports a position an interaction is still passing through, such as a scrubber drag.

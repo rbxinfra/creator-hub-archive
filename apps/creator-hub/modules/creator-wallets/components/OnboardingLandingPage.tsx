@@ -107,6 +107,11 @@ type FaqItem = {
   key: string;
   question: string;
   answer: string;
+  list?: {
+    intro: string;
+    items: { key: string; text: string }[];
+  };
+  closing?: string;
 };
 
 type FutureCard = {
@@ -539,16 +544,54 @@ const OnboardingLandingPage = ({
           ),
         },
         {
-          key: 'moneySafety',
+          key: 'identityInfo',
           question: tPendingTranslation(
-            'Is my money safe?',
-            'Frequently asked question about the safety of money in a Roblox Wallet.',
-            translationKey('Faq.MoneySafety.Question', TranslationNamespace.Wallet),
+            'What information do I need to provide to apply for a Wallet?',
+            'Frequently asked question about the identity information needed to apply for a Roblox Wallet.',
+            translationKey('Faq.IdentityInfo.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            'Your Wallet is provided by our financial partner, Airwallex US, LLC, a licensed money transmitter. To protect your balance, 2-step verification has to be on before you can get paid or withdraw, and risky withdrawals trigger an extra security check. If your Roblox account is ever suspended or banned, money in your balances stays available for you to withdraw.',
-            'Answer explaining how money in a Roblox Wallet is protected.',
-            translationKey('Faq.MoneySafety.Answer', TranslationNamespace.Wallet),
+            'Our financial partners require information to confirm your identity before you open a Wallet. This helps make sure the Wallet is set up in your name.',
+            'First paragraph of the answer explaining why identity information is needed to apply for a Roblox Wallet.',
+            translationKey('Faq.IdentityInfo.Answer', TranslationNamespace.Wallet),
+          ),
+          list: {
+            intro: tPendingTranslation(
+              'Depending on your situation, they may ask for:',
+              'Introduces the bulleted list of identity information the financial partners may ask for in the Roblox Wallet FAQ.',
+              translationKey('Faq.IdentityInfo.ListIntro', TranslationNamespace.Wallet),
+            ),
+            items: [
+              {
+                key: 'photoId',
+                text: tPendingTranslation(
+                  'A government-issued photo ID',
+                  'Bulleted item in the Roblox Wallet FAQ listing identity information the financial partners may ask for.',
+                  translationKey('Faq.IdentityInfo.PhotoId', TranslationNamespace.Wallet),
+                ),
+              },
+              {
+                key: 'personalDetails',
+                text: tPendingTranslation(
+                  'Your legal name, date of birth, address, and nationality',
+                  'Bulleted item in the Roblox Wallet FAQ listing identity information the financial partners may ask for.',
+                  translationKey('Faq.IdentityInfo.PersonalDetails', TranslationNamespace.Wallet),
+                ),
+              },
+              {
+                key: 'idNumber',
+                text: tPendingTranslation(
+                  'Your Social Security number (SSN) or another government-issued identification number',
+                  'Bulleted item in the Roblox Wallet FAQ listing identity information the financial partners may ask for.',
+                  translationKey('Faq.IdentityInfo.IdNumber', TranslationNamespace.Wallet),
+                ),
+              },
+            ],
+          },
+          closing: tPendingTranslation(
+            'Your information is handled by our financial partners in line with their privacy and security practices and used only for identity verification.',
+            'Last paragraph of the answer explaining how identity information for a Roblox Wallet is handled.',
+            translationKey('Faq.IdentityInfo.Privacy', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -562,6 +605,19 @@ const OnboardingLandingPage = ({
             'Yes. Just reach out to support, and we can initiate a Wallet closure. We will require identity verification, and for you to have moved your funds to another place. With your Wallet closed, you will go back to earning Robux. However, please note that this earned Robux is not DevExable anymore.',
             'Answer explaining how to close a Roblox Wallet and what happens to earnings afterwards.',
             translationKey('Faq.CloseWallet.Answer', TranslationNamespace.Wallet),
+          ),
+        },
+        {
+          key: 'moneySafety',
+          question: tPendingTranslation(
+            'Is my money safe?',
+            'Frequently asked question about the safety of money in a Roblox Wallet.',
+            translationKey('Faq.MoneySafety.Question', TranslationNamespace.Wallet),
+          ),
+          answer: tPendingTranslation(
+            'Your Wallet is provided by our financial partner, Airwallex US, LLC, a licensed money transmitter. To protect your balance, 2-step verification has to be on before you can get paid or withdraw, and risky withdrawals trigger an extra security check. If your Roblox account is ever suspended or banned, money in your balances stays available for you to withdraw.',
+            'Answer explaining how money in a Roblox Wallet is protected.',
+            translationKey('Faq.MoneySafety.Answer', TranslationNamespace.Wallet),
           ),
         },
       ] satisfies FaqItem[],
@@ -888,7 +944,20 @@ const OnboardingLandingPage = ({
                   {item.question}
                 </AccordionItemTrigger>
                 <AccordionItemContent className='padding-x-xxlarge'>
-                  <p className='text-body-medium content-default margin-none'>{item.answer}</p>
+                  <div className='flex flex-col gap-large text-body-medium content-default'>
+                    <p className='margin-none'>{item.answer}</p>
+                    {item.list && (
+                      <div>
+                        <p className='margin-none'>{item.list.intro}</p>
+                        <ul className='margin-none padding-left-xlarge [list-style-type:disc]'>
+                          {item.list.items.map((listItem) => (
+                            <li key={listItem.key}>{listItem.text}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {item.closing && <p className='margin-none'>{item.closing}</p>}
+                  </div>
                 </AccordionItemContent>
               </AccordionItem>
             ))}

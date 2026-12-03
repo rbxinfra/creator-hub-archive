@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Divider, Icon } from '@rbx/foundation-ui';
+import { Alert, Divider, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -32,18 +32,23 @@ const PreparationStep = ({ onBack, onContinue, onCancel }: PreparationStepProps)
         'Introduces the information a creator needs before Roblox Wallet identity verification.',
         translationKey('Description.SoleProprietorPreparation', TranslationNamespace.Wallet),
       ),
+      identityVerificationNotice: tPendingTranslation(
+        'Our financial partners use this information for identity verification. Please ensure the name you enter matches that of your government ID.',
+        'Notice on the Roblox Wallet preparation step that the information is used for identity verification and the name must match the government ID.',
+        translationKey('Message.PrepareIdentityVerification', TranslationNamespace.Wallet),
+      ),
       items: [
         {
           key: 'taxIdentifier',
           title: tPendingTranslation(
-            'Your SSN or ITIN',
-            'Tax identifier a sole proprietor needs for Roblox Wallet setup.',
-            translationKey('Label.PrepareTaxIdentifier', TranslationNamespace.Wallet),
+            'Your SSN',
+            'Social Security Number a sole proprietor needs for Roblox Wallet setup.',
+            translationKey('Label.PrepareSsn', TranslationNamespace.Wallet),
           ),
           description: tPendingTranslation(
-            "Regulation requires we validate you with either your Social Security Number, or Individual Taxpayer Identification Number. If you are a US Resident, you will have a SSN. If you're not eligible for an SSN, you will need to apply for an ITIN.",
-            'Explains why a Social Security Number or ITIN is needed for Roblox Wallet setup.',
-            translationKey('Description.PrepareTaxIdentifier', TranslationNamespace.Wallet),
+            'Regulation requires we validate you with your Social Security Number. If you are a US Resident, you will have a SSN.',
+            'Explains why a Social Security Number is needed for Roblox Wallet setup.',
+            translationKey('Description.PrepareSsn', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -82,6 +87,9 @@ const PreparationStep = ({ onBack, onContinue, onCancel }: PreparationStepProps)
       onBack={onBack}
       onContinue={onContinue}
       onCancel={onCancel}>
+      <Alert variant='Feedback' severity='Info' hasCloseAffordance={false}>
+        {copy.identityVerificationNotice}
+      </Alert>
       <ul className='flex flex-col gap-medium padding-xlarge margin-none radius-medium stroke-standard stroke-emphasis'>
         {copy.items.map((item, index) => (
           <li key={item.key} className='flex flex-col gap-medium'>

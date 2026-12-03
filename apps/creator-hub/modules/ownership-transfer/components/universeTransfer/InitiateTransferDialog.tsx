@@ -24,11 +24,13 @@ import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLo
 import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import OwnershipEvents from '../../constants/OwnershipEvents';
+import ExpeditedFeeRefundAlert from './ExpeditedFeeRefundAlert';
 import experienceNamesMatch from './experienceNamesMatch';
 import InitiateTransferOwnerSelectionContent from './InitiateTransferOwnerSelectionContent';
 import TransferDisclaimerContent from './TransferDisclaimerContent';
 import TransferEligibilityContent from './TransferEligibilityContent';
 import type { InitiateTransferDialogStage } from './types';
+import useExpeditedFeeRefund from './useExpeditedFeeRefund';
 import useExperienceTransferEligibility from './useExperienceTransferEligibility';
 
 export type InitiateTransferDialogProps = {
@@ -75,6 +77,9 @@ const InitiateTransferDialog: FunctionComponent<
     isLoading: isLoadingEligibility,
     isIneligible,
   } = useExperienceTransferEligibility(gameDetails?.id, dialogOpen);
+
+  // Requested as soon as the dialog opens so the refund note is ready by the owner selection stage.
+  const expeditedFeeRefund = useExpeditedFeeRefund(gameDetails?.id, dialogOpen);
 
   const displayedTransferDialogStage =
     isIneligible && transferDialogStage === 'Disclaimer' ? 'Eligibility' : transferDialogStage;
@@ -261,6 +266,9 @@ const InitiateTransferDialog: FunctionComponent<
       <>
         <DialogTitle>{translate('Title.TransferDetails')}</DialogTitle>
         <DialogContent dividers>
+          {expeditedFeeRefund && (
+            <ExpeditedFeeRefundAlert refundAvailableAt={expeditedFeeRefund.refundAvailableAt} />
+          )}
           <InitiateTransferOwnerSelectionContent
             targetGroupId={targetGroupId}
             setTargetGroupId={setTargetGroupId}
@@ -311,6 +319,7 @@ const InitiateTransferDialog: FunctionComponent<
   }, [
     translate,
     gameDetails,
+    expeditedFeeRefund,
     nameVerificationText,
     targetGroupId,
     submitInitiateTransferRequest,

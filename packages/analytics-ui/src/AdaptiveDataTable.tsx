@@ -1648,6 +1648,29 @@ const AdaptiveDataTable = <
     () => ({ ...StateCellStyle, width: scrollViewportWidth ?? '100%' }),
     [scrollViewportWidth],
   );
+  // When a caller gives an infinite table an explicit `height` (e.g. inside a fixed-height card),
+  // size the empty/loading/error state cell to fill the table area so the message or spinner sits
+  // vertically centered instead of pinned near the top.
+  const fullTableStateHeight =
+    isInfinite && height !== undefined
+      ? columnBlueprints.length === 0
+        ? height
+        : infiniteBodyMaxHeight
+      : undefined;
+  const fullTableStateBodyStyle = useMemo<CSSProperties>(
+    () =>
+      fullTableStateHeight !== undefined
+        ? { ...infiniteBodyStyle, maxHeight: fullTableStateHeight }
+        : infiniteBodyStyle,
+    [fullTableStateHeight, infiniteBodyStyle],
+  );
+  const fullTableStateCellStyle = useMemo<CSSProperties>(
+    () =>
+      fullTableStateHeight !== undefined
+        ? { ...stateCellStyle, minHeight: fullTableStateHeight }
+        : stateCellStyle,
+    [fullTableStateHeight, stateCellStyle],
+  );
   const renderState = () => {
     if (isTableError) {
       return labels.error;
@@ -1727,8 +1750,8 @@ const AdaptiveDataTable = <
                   onTouchStart={isInfinite ? cancelPendingAlignmentForUserInput : undefined}
                   onWheel={isInfinite ? cancelPendingAlignmentForUserInput : undefined}
                   ref={isInfinite ? infiniteBodyRef : undefined}
-                  style={isInfinite ? infiniteBodyStyle : BodyStyle}>
-                  <StateRow cellStyle={stateCellStyle} columnCount={columnCount}>
+                  style={isInfinite ? fullTableStateBodyStyle : BodyStyle}>
+                  <StateRow cellStyle={fullTableStateCellStyle} columnCount={columnCount}>
                     {state}
                   </StateRow>
                 </TableBody>

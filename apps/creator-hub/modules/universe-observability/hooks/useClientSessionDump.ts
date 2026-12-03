@@ -47,6 +47,21 @@ const isSecondWithinRange = (
   startTime.getTime() < secondStartMs + MILLISECONDS_PER_SECOND &&
   endTime.getTime() > secondStartMs;
 
+const getNextCapture = (
+  typeRanges: readonly ClientSessionDumpRange[] | undefined,
+  captureId: string | undefined,
+  secondStartMs: number | undefined,
+): ClientSessionDumpRange | undefined => {
+  if (secondStartMs === undefined || !typeRanges?.length) {
+    return undefined;
+  }
+  if (captureId !== undefined) {
+    const currentIndex = typeRanges.findIndex((range) => range.captureId === captureId);
+    return currentIndex >= 0 ? typeRanges[currentIndex + 1] : undefined;
+  }
+  return typeRanges.find((range) => range.startTime.getTime() >= secondStartMs);
+};
+
 /**
  * Loads the capture of `type` covering the selected second of the session.
  *
@@ -95,17 +110,9 @@ const useClientSessionDump = <TData>({
   });
 
   // Pick at most one upcoming capture along the timeline to prefetch (the capture after the
-  // current one, or the first upcoming capture when sitting in a gap).
-  const nextCapture = useMemo(() => {
-    if (secondStartMs === undefined || !typeRanges?.length) {
-      return undefined;
-    }
-    if (captureId !== undefined) {
-      const currentIndex = typeRanges.findIndex((range) => range.captureId === captureId);
-      return currentIndex >= 0 ? typeRanges[currentIndex + 1] : undefined;
-    }
-    return typeRanges.find((range) => range.startTime.getTime() >= secondStartMs);
-  }, [captureId, secondStartMs, typeRanges]);
+  // current one, or the first upcoming capture when sitting in a gap). Because `typeRanges` is
+  // memoized, the returned range keeps a stable reference across renders.
+  const nextCapture = getNextCapture(typeRanges, captureId, secondStartMs);
 
   // Wait until the active capture is neither loading nor errored before prefetching the next one:
   // avoids competing for bandwidth with the visible capture or piling on requests during outages.
@@ -176,6 +183,7 @@ const useClientSessionDump = <TData>({
   return {
     data: query.data,
     captureId: captureRange.captureId,
+    captureStartTimeMs: captureRange.startTime.getTime(),
     sceneAnalysisQuery: captureRange.sceneAnalysisQuery,
     isAvailable: true,
     isError: query.isError,
