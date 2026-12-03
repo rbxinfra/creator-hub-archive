@@ -366,13 +366,6 @@ export const analyticsNotificationsNavigationItem = {
   title: translationKey('Heading.Notifications', TranslationNamespace.Navigation),
 } as const satisfies AnalyticsNavigationItem;
 
-export const analyticsExperienceSubscriptionsNavigationItem = {
-  path: '/experience-subscriptions',
-  pathPattern: /\/experience-subscriptions/,
-  title: translationKey('Heading.Subscriptions', TranslationNamespace.Navigation),
-  group: analyticsMonetizationNavigationItem,
-} as const satisfies AnalyticsNavigationItem;
-
 export const analyticsGenerativeAINavigationItem = {
   path: '/analytics/generative-ai',
   pathPattern: /\/analytics\/generative-ai/,
@@ -446,7 +439,6 @@ const allNavigationItems: AnalyticsNavigationItem[] = [
   analyticsRecommendationServiceNavigationItem,
   analyticsThumbnailsNavigationItem,
   analyticsNotificationsNavigationItem,
-  analyticsExperienceSubscriptionsNavigationItem,
   analyticsAlertCreationNavigationItem,
   analyticsAlertConfifurationNavigationItem,
   analyticsAlertsNavigationItem,

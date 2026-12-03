@@ -10,7 +10,6 @@ export enum CreatorDashboardParameters {
   ShowMemoryStoresDashboard = 'showMemoryStoresDashboard',
   ShowAdvancedSettingsPage = 'showAdvancedSettingsPage',
   EnableIA = 'enableIA',
-  EnableSubscriptionActivationTest = 'enableSubscriptionActivationTest',
   EnableDevexEarnedRobux = 'enableDevexEarnedRobux',
   EnableExperienceGenre = 'enableExperienceGenre',
   EnablePlayerFeedbackTranslationsWeb = 'EnablePlayerFeedbackTranslationsWeb',
@@ -26,7 +25,6 @@ export type CreatorDashboardParameterResults = {
   [CreatorDashboardParameters.ShowMemoryStoresDashboard]: boolean | null;
   [CreatorDashboardParameters.ShowAdvancedSettingsPage]: boolean | null;
   [CreatorDashboardParameters.EnableIA]: boolean | null;
-  [CreatorDashboardParameters.EnableSubscriptionActivationTest]: boolean | null;
   [CreatorDashboardParameters.EnableDevexEarnedRobux]: boolean | null;
   [CreatorDashboardParameters.EnableExperienceGenre]: boolean | null;
   [CreatorDashboardParameters.EnablePlayerFeedbackTranslationsWeb]: boolean | null;
@@ -211,14 +209,12 @@ export enum IXPUniverseLayers {
 
 enum CreatorDashboardUniversesParameters {
   ShowMemoryStoresDashboard = 'showMemoryStoresDashboard',
-  EnableSubscriptionActivationTest = 'enableSubscriptionActivationTest',
   ShowSecrets = 'showSecrets',
   ShowQualitySignalCards = 'showQualitySignalCards',
 }
 
 export type CreatorDashboardUniversesParameterResults = {
   [CreatorDashboardUniversesParameters.ShowMemoryStoresDashboard]: boolean | null;
-  [CreatorDashboardUniversesParameters.EnableSubscriptionActivationTest]: boolean | null;
   [CreatorDashboardUniversesParameters.ShowSecrets]: boolean | null;
   [CreatorDashboardUniversesParameters.ShowQualitySignalCards]: boolean | null;
 };
