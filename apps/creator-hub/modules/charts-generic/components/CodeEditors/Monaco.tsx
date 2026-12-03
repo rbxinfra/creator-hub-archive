@@ -4,6 +4,11 @@ import dynamic from 'next/dynamic';
 import { CircularProgress } from '@rbx/ui';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 
+// NOTE(shumingxu, 2025-04-29): 0.52 has bug with unmounting diff editor. See https://github.com/microsoft/monaco-editor/issues/4779
+// Served from the vendored copy in public/assets/monaco/; read docs/MONACO.md before upgrading
+// and keep this version in sync with the `monaco-editor` pin in package.json.
+export const MONACO_VERSION = '0.49.0';
+
 let monacoImportPromise: Promise<typeof import('@monaco-editor/react')> | undefined;
 
 // Both editor components and inline highlighting use the same lazy setup.
@@ -12,8 +17,7 @@ export const importMonaco = () => {
     const { loader } = mod;
     loader.config({
       paths: {
-        // NOTE(shumingxu, 2025-04-29): 0.52 has bug with unmounting diff editor. See https://github.com/microsoft/monaco-editor/issues/4779
-        vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.49.0/min/vs',
+        vs: `${process.env.assetPathPrefix}/monaco/${MONACO_VERSION}/vs`,
       },
     });
 
