@@ -16,7 +16,10 @@ import {
   useGetGroupAssetDraftStatusEnabled,
   useGetGroupAssetPrivacyDefault,
 } from '@modules/react-query/assetPermissions';
-import { useGetGroupDetails, useGetGroupSocialLinks } from '@modules/react-query/groups';
+import {
+  useGetGroupDetails,
+  useGetGroupSocialLinks,
+} from '@modules/react-query/groups/groupQueries';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
 import ConfigureGroupForm from '../components/profile/ConfigureGroupForm';
 import GroupOwnershipTransferAlert from '../components/profile/GroupOwnershipTransferAlert';

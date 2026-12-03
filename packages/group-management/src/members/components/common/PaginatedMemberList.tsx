@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import React from 'react';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -10,10 +10,10 @@ export type PaginatedMemberListProps<TItem> = {
   isLoading: boolean;
   isFetching: boolean;
   isError: boolean;
-  emptyState?: ReactNode;
+  emptyState?: ReactElement;
   onRetry?: () => void;
   hideResults?: boolean;
-  renderItem: (item: TItem) => ReactNode;
+  renderItem: (item: TItem) => ReactElement;
   page: number;
   onPreviousPage: () => void;
   onNextPage: () => void;
@@ -67,7 +67,7 @@ const PaginatedMemberList = <TItem,>({
 
   return (
     <div className='flex flex-col gap-medium width-full'>
-      {items.map(renderItem)}
+      {items.map((item) => renderItem(item))}
       <div className='flex justify-center padding-medium'>
         <Pagination
           nextProps={{

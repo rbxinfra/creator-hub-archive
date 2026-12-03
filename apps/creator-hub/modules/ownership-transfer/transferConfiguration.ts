@@ -16,8 +16,8 @@ import type {
   TOwnershipTransferActions,
   TOwnershipTransferStageInfo,
   TMutationStates,
+  TModalStageComponentProps,
 } from './types';
-import { type TModalStageComponentProps } from './types';
 
 export type TModalFlows = {
   [resource in TSupportedOwnershipTransferResourceTypes]?: {

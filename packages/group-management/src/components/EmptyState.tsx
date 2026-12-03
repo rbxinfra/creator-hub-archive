@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import React from 'react';
 import StatePanel from './StatePanel';
 import ThemedImage from './ThemedImage';
@@ -12,7 +12,7 @@ export type EmptyStateProps = {
   illustration: EmptyStateIllustration;
   title: ReactNode;
   description?: ReactNode;
-  action?: ReactNode;
+  action?: ReactElement;
   className?: string;
 };
 

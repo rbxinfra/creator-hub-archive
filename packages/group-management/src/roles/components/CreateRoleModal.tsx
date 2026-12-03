@@ -104,7 +104,7 @@ const CreateRoleModal: FunctionComponent<CreateRoleModalProps> = ({
                 onChange={onNameChanged}
               />
               <span className='block text-caption-medium text-align-x-end'>
-                {name.length}/{nameMaxLength}
+                {`${name.length}/${nameMaxLength}`}
               </span>
             </div>
             {canSetVisibility && (

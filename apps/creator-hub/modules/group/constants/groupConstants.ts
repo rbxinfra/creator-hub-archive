@@ -117,11 +117,6 @@ enum GroupActivityHistoryFilterCategories {
   AssetModerated = 'AssetModerated',
 }
 
-enum GroupMembersMenuState {
-  Members = 'Members',
-  Invited = 'Invited',
-}
-
 const GroupActivityHistoryFilterOptionsToTranslationKey: Record<
   GroupActivityHistoryFilterDimensions | GroupActivityHistoryFilterCategories,
   string
@@ -290,7 +285,6 @@ export {
   InviteQueryKey,
   NewGroupPrice,
   GroupNameChangeCost,
-  GroupMembersMenuState,
   GroupActivityHistoryFilterDimensions,
   GroupActivityHistoryFilterCategories,
   GroupActivityHistoryFilterOptionsToTranslationKey,

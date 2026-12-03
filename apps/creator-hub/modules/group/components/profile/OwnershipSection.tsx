@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import React, { useEffect } from 'react';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
@@ -25,13 +26,14 @@ const OwnershipSection: React.FC<TOwnershipSectionProps> = ({
 
   const {
     open,
-    dialog,
+    dialog: ownershipTransferDialog,
     targetCreator,
     hasPendingTransfer,
     showCancelledTransfer,
     showExpiredTransfer,
     isGroupTransferOnCooldown,
   } = useGroupOwnershipTransfer(groupConfiguration);
+  const dialog: ReactElement = ownershipTransferDialog;
 
   const { data: targetUser } = useGetUserById(targetCreator?.creatorId);
 

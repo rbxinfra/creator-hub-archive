@@ -34,7 +34,7 @@ const RoleIdCopyRow: FunctionComponent<RoleIdCopyRowProps> = ({ roleId }) => {
   return (
     <Grid container item XSmall={12} alignItems='center' gap={1}>
       <span className='text-caption-medium content-emphasis'>
-        {translateWithNamespace(TranslationNamespace.GroupManagement, 'Label.RoleId')}: {roleId}
+        {`${translateWithNamespace(TranslationNamespace.GroupManagement, 'Label.RoleId')}: ${roleId}`}
       </span>
       <Tooltip title={copyRoleIdLabel}>
         <IconButton

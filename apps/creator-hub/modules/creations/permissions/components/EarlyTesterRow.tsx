@@ -19,7 +19,7 @@ const EarlyTesterRow: FC<EarlyTesterRowProps> = ({ profile, onRemove, isDisabled
       </TableCell>
       <TableCell className='width-full !padding-x-none'>
         <p className='margin-none content-emphasis text-title-medium'>{profile.displayName}</p>
-        <p className='margin-none'>@{profile.username}</p>
+        <p className='margin-none'>{`@${profile.username}`}</p>
       </TableCell>
       <TableCell>
         <IconButton

@@ -51,7 +51,7 @@ const renderCreatorHeaderLabel = (creator: CreatorDetails) => (
         size='Small'
       />
     )}
-    {creator.name}
+    <span>{creator.name}</span>
   </span>
 );
 

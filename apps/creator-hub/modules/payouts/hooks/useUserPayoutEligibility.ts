@@ -1,13 +1,17 @@
 import { useCallback, useMemo } from 'react';
 import economyClient from '@modules/clients/economy';
 import { useCachedBatchFetcher } from '@modules/miscellaneous/hooks';
+import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { EconomyEligibilityMaxPageSize } from '../constants/payoutsConstants';
 
-export type UserPayoutEligibilityStatus =
-  | 'Eligible'
-  | 'NotInGroup'
-  | 'PayoutRestricted'
-  | 'Undefined';
+const userPayoutEligibilityStatuses = [
+  'Eligible',
+  'NotInGroup',
+  'PayoutRestricted',
+  'Undefined',
+] as const;
+
+export type UserPayoutEligibilityStatus = (typeof userPayoutEligibilityStatuses)[number];
 
 export type TUseUserPayoutEligibilityOptions = {
   groupId: string;
@@ -29,7 +33,12 @@ const useUserPayoutEligibility = ({ groupId }: TUseUserPayoutEligibilityOptions)
         Object.entries(response.usersGroupPayoutEligibility ?? []).forEach(
           ([userIdString, eligibilityStatus]) => {
             const userId = Number.parseInt(userIdString, 10);
-            eligibilityMap.set(userId, eligibilityStatus as UserPayoutEligibilityStatus);
+            eligibilityMap.set(
+              userId,
+              isValidArrayEnumValue(userPayoutEligibilityStatuses, eligibilityStatus)
+                ? eligibilityStatus
+                : 'Undefined',
+            );
           },
         );
 

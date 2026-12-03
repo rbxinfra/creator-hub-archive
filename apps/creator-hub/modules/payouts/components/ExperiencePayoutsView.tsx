@@ -1,5 +1,4 @@
 import type { FunctionComponent } from 'react';
-import { Fragment } from 'react';
 import { Surface } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { CircularProgress, Grid, Typography, makeStyles } from '@rbx/ui';
@@ -73,7 +72,7 @@ const ExperiencePayoutsView: FunctionComponent<ExperiencePayoutsViewProps> = ({
       {!isUserForbidden && !isResponseFailed && (
         <>
           {mostRecentExperiencesData?.data?.length !== 0 ? (
-            <Fragment>
+            <>
               {mostRecentExperiencesData?.data
                 ?.filter((e) => !!e.id)
                 .map((experience) => (
@@ -91,15 +90,15 @@ const ExperiencePayoutsView: FunctionComponent<ExperiencePayoutsViewProps> = ({
                   <GenericTablePagination {...pagination} />
                 </Grid>
               )}
-            </Fragment>
+            </>
           ) : (
-            <Fragment>
+            <>
               {!isDataLoading && (
                 <Grid container justifyContent='center'>
                   <Typography>{translate('Message.NoExperiences')}</Typography>
                 </Grid>
               )}
-            </Fragment>
+            </>
           )}
         </>
       )}

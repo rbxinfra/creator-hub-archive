@@ -19,10 +19,11 @@ import RoleIcon from './common/RoleIcon';
 const OVERFLOW_AFFORDANCE_WIDTH = 56;
 const CHIP_GAP_WIDTH = 8;
 
+const widthWithGap = (chip: HTMLElement) => chip.offsetWidth + CHIP_GAP_WIDTH;
+
 const measureVisibleChips = (container: HTMLElement): number => {
   const available = container.clientWidth;
   const chips = [...container.querySelectorAll<HTMLElement>('[data-role-chip]')];
-  const widthWithGap = (chip: HTMLElement) => chip.offsetWidth + CHIP_GAP_WIDTH;
 
   const affordanceWidth =
     container.querySelector<HTMLElement>('[data-role-affordance]')?.offsetWidth ?? 0;
@@ -128,7 +129,7 @@ const GroupMemberRoleChips: FunctionComponent<GroupMemberRoleChipsProps> = ({
 
   return (
     <div ref={containerRef} className='flex items-center gap-small min-width-0 grow-1'>
-      {chipRoles.slice(0, renderedCount).map(renderChip)}
+      {chipRoles.slice(0, renderedCount).map((role) => renderChip(role))}
 
       {(overflowCount > 0 || assignableRoles.length > 0) && (
         <Popover>

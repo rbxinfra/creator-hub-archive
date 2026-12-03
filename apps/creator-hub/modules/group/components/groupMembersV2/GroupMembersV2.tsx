@@ -8,6 +8,7 @@ import {
   GroupManagementProvider,
   GroupManagementSurface,
   GroupMembersMenu as UnifiedGroupMembersMenu,
+  GroupMembersMenuState,
   GroupMembersTable as UnifiedGroupMembersTable,
 } from '@rbx/group-management';
 import { useTranslation } from '@rbx/intl';
@@ -16,7 +17,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
-import { GroupMembersMenuState, InviteQueryKey } from '../../constants/groupConstants';
+import { InviteQueryKey } from '../../constants/groupConstants';
 import useCurrentGroup from '../../hooks/useCurrentGroup';
 import MaintenanceBanner from '../MaintenanceBanner';
 

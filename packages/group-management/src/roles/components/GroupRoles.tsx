@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -171,7 +171,7 @@ const renderRoleIcon = (role: GroupRoleMetadata, size: 'Small' | 'Medium', palet
 const renderRoleHeaderLabel = (role: GroupRoleMetadata, paletteMode: string) => (
   <span className='inline-flex items-center gap-small'>
     {renderRoleIcon(role, 'Small', paletteMode)}
-    {role.name}
+    <span>{role.name}</span>
   </span>
 );
 
@@ -220,7 +220,7 @@ const useGroupRolesStyles = makeStyles()((theme) => ({
 
 export type GroupRolesProps = {
   disabled?: boolean;
-  permissionDeniedContent?: ReactNode;
+  permissionDeniedContent?: ReactElement;
   showLowestRoleWarning?: boolean;
 };
 

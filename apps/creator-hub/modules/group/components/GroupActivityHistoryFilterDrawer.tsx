@@ -3,8 +3,12 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import {
+  brandPretranslatedText,
+  brandUntranslatableText,
+} from '@modules/analytics-translations/wrapperFunctions';
 import FilterDrawerButton from '@modules/charts-generic/components/FilterDrawer/FilterDrawerButton';
-import FilterDrawerGroup from '@modules/charts-generic/components/FilterDrawer/FilterDrawerGroup';
+import { FilterDrawerGroup } from '@modules/charts-generic/components/FilterDrawer/FilterDrawerGroup';
 import getAppLayoutContentContainerElement from '@modules/navigation/utils/getAppLayoutContentContainerElement';
 import type {
   FilterDrawerChoicesType,
@@ -30,6 +34,10 @@ type GroupActivityHistoryFilterColumnChoiceProps = {
   multiple?: boolean;
 };
 
+const getEnumOptions = (dimension: GroupActivityHistoryFilterDimensions) => {
+  return GroupActivityHistoryFilterOptionsMapping[dimension];
+};
+
 const GroupActivityHistoryFilterColumnChoice: FC<GroupActivityHistoryFilterColumnChoiceProps> = ({
   name,
   filters,
@@ -39,13 +47,9 @@ const GroupActivityHistoryFilterColumnChoice: FC<GroupActivityHistoryFilterColum
 }) => {
   const { translate } = useTranslation();
 
-  const getEnumOptions = (dimension: GroupActivityHistoryFilterDimensions) => {
-    return GroupActivityHistoryFilterOptionsMapping[dimension];
-  };
-
   const formatOption = useCallback(
     (option: GroupActivityHistoryFilterCategories) =>
-      translate(GroupActivityHistoryFilterOptionsToTranslationKey[option]) as FormattedText,
+      brandPretranslatedText(translate(GroupActivityHistoryFilterOptionsToTranslationKey[option])),
     [translate],
   );
 
@@ -117,16 +121,15 @@ const GroupActivityHistoryFilterDrawer: FC<GroupActivityHistoryFilterDrawerProps
   const { translate } = useTranslation();
 
   const filterDrawerContent = useMemo(() => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- index not required
-    return Array.from(filterDimensions.entries()).map(([_, eventDimension]) => {
-      const groupName = translate(
-        GroupActivityHistoryFilterOptionsToTranslationKey[eventDimension],
-      ) as FormattedText;
+    return filterDimensions.map((eventDimension) => {
+      const groupName = brandPretranslatedText(
+        translate(GroupActivityHistoryFilterOptionsToTranslationKey[eventDimension]),
+      );
       if (eventDimension === GroupActivityHistoryFilterDimensions.Creator) {
         return (
           <FilterDrawerGroup name={groupName} key={groupName}>
             <GroupActivityHistoryFilterDropdownChoice
-              name={'' as FormattedText}
+              name={brandUntranslatableText('')}
               allUsernames={allUsernames}
               usernames={usernames}
               setUsernames={setUsernames}
@@ -142,11 +145,9 @@ const GroupActivityHistoryFilterDrawer: FC<GroupActivityHistoryFilterDrawerProps
             {subDimensions.map((subDimension) => (
               <GroupActivityHistoryFilterColumnChoice
                 key={subDimension}
-                name={
-                  translate(
-                    GroupActivityHistoryFilterOptionsToTranslationKey[subDimension],
-                  ) as FormattedText
-                }
+                name={brandPretranslatedText(
+                  translate(GroupActivityHistoryFilterOptionsToTranslationKey[subDimension]),
+                )}
                 eventDimension={subDimension}
                 filters={filters}
                 onFilterChange={onFilterChange}
@@ -159,7 +160,7 @@ const GroupActivityHistoryFilterDrawer: FC<GroupActivityHistoryFilterDrawerProps
       return (
         <FilterDrawerGroup name={groupName} key={groupName}>
           <GroupActivityHistoryFilterColumnChoice
-            name={'' as FormattedText}
+            name={brandUntranslatableText('')}
             eventDimension={eventDimension}
             filters={filters}
             onFilterChange={onFilterChange}
@@ -174,8 +175,8 @@ const GroupActivityHistoryFilterDrawer: FC<GroupActivityHistoryFilterDrawerProps
     <Grid item className={controlBarFilter}>
       <FilterDrawerButton
         getDrawerContainer={getAppLayoutContentContainerElement}
-        buttonLabel={translate('Action.FilterBy') as FormattedText}
-        drawerTitle={translate('Label.FilterByCategory') as FormattedText}
+        buttonLabel={brandPretranslatedText(translate('Action.FilterBy'))}
+        drawerTitle={brandPretranslatedText(translate('Label.FilterByCategory'))}
         filterDrawerContent={filterDrawerContent}
       />
     </Grid>

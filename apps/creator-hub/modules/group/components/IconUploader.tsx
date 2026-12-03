@@ -1,5 +1,5 @@
 import type { ChangeEvent, FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes } from '@rbx/thumbnails';
 import {
@@ -118,10 +118,10 @@ const IconUploader: FunctionComponent<React.PropsWithChildren<IconUploaderProps>
       const reader = new FileReader();
 
       reader.addEventListener('load', (e) => {
-        onSelectImage({
-          src: e.target?.result as string,
-          file,
-        });
+        const result = e.target?.result;
+        if (typeof result === 'string') {
+          onSelectImage({ src: result, file });
+        }
       });
 
       reader.addEventListener('loadend', () => {
@@ -142,11 +142,11 @@ const IconUploader: FunctionComponent<React.PropsWithChildren<IconUploaderProps>
               <CircularProgress color='inherit' />
             </Grid>
           ) : (
-            <Fragment>
+            <>
               {value?.src ? (
                 <img alt='group icon' src={value?.src} className={image} />
               ) : (
-                <Fragment>
+                <>
                   {groupId ? (
                     <ThumbnailImage targetId={groupId} targetType={ThumbnailTypes.groupIcon} />
                   ) : (
@@ -158,9 +158,9 @@ const IconUploader: FunctionComponent<React.PropsWithChildren<IconUploaderProps>
                       <ImageIcon fontSize='large' />
                     </Grid>
                   )}
-                </Fragment>
+                </>
               )}
-            </Fragment>
+            </>
           )}
 
           <Grid className={cx(iconOverlay, { [editIconOnHover]: !disabled })}>
@@ -193,6 +193,7 @@ const IconUploader: FunctionComponent<React.PropsWithChildren<IconUploaderProps>
           </Typography>
         </Grid>
       )}
+      {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
       <input
         data-testid='file-input'
         className={inputStyle}

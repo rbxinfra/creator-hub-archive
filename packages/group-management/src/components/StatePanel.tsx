@@ -1,13 +1,13 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import React from 'react';
 import { clsx } from '@rbx/foundation-ui';
 
 export type StatePanelProps = {
-  illustration?: ReactNode;
+  illustration?: ReactElement;
   title: ReactNode;
   titleClassName?: string;
   description?: ReactNode;
-  action?: ReactNode;
+  action?: ReactElement;
   className?: string;
   testId?: string;
 };

@@ -269,7 +269,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
           <span
             className='block text-caption-medium text-align-x-end'
             style={{ opacity: disabled ? 0.5 : undefined }}>
-            {name.length}/{nameMaxLength}
+            {`${name.length}/${nameMaxLength}`}
           </span>
         </div>
         {showRoleDescription && (
@@ -285,7 +285,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
             <span
               className='block text-caption-medium text-align-x-end'
               style={{ opacity: disabled ? 0.5 : undefined }}>
-              {description.length}/{descriptionMaxLength}
+              {`${description.length}/${descriptionMaxLength}`}
             </span>
           </div>
         )}

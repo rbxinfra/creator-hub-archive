@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles, Tooltip } from '@rbx/ui';
@@ -23,7 +23,7 @@ export interface OwnershipRowProps {
   userToDisplay: User;
   hasPendingTransfer?: boolean;
   isGroupTransferOnCooldown?: boolean;
-  deactivateButton?: ReactNode;
+  deactivateButton?: ReactElement;
   onClick: () => void;
 }
 

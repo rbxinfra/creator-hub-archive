@@ -1,5 +1,5 @@
-import Papa from 'papaparse';
 import { useCallback, useState } from 'react';
+import Papa from 'papaparse';
 import { useTranslation } from '@rbx/intl';
 import type { ValidatedUser } from '@modules/clients/typeGuards';
 import { isValidUser } from '@modules/clients/typeGuards';
@@ -144,13 +144,14 @@ function usePayoutCsvUpload({
       const ineligibleUserIds = new Set<number>();
       const eligiblePayouts: OneTimePayoutBase[] = [];
 
-      validUserIds.forEach((userId) => {
+      validUsersById.forEach((user, userId) => {
         const eligibility = eligibilityMap.get(userId);
         switch (eligibility) {
           case 'Eligible': {
-            const user = validUsersById.get(userId)!;
-            const amount = payoutAmountByUserId.get(userId)!;
-            eligiblePayouts.push({ user, amount: amount.toString() });
+            const amount = payoutAmountByUserId.get(userId);
+            if (amount !== undefined) {
+              eligiblePayouts.push({ user, amount: amount.toString() });
+            }
             break;
           }
           case 'PayoutRestricted':
@@ -159,6 +160,7 @@ function usePayoutCsvUpload({
           case 'NotInGroup':
             nonMemberUserIds.add(userId);
             break;
+          case undefined:
           default:
             nonMemberUserIds.add(userId);
             break;
@@ -260,7 +262,7 @@ function usePayoutCsvUpload({
 
       try {
         // Validate headers
-        const headers = parsedCsvResult.meta.fields || [];
+        const headers = parsedCsvResult.meta.fields ?? [];
         const headerError = validateCsvHeaders(headers);
         if (headerError) {
           newCsvErrors.push(headerError);

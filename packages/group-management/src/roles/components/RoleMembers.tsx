@@ -32,6 +32,7 @@ const EarlyTesterRoleBanner: FunctionComponent<EarlyTesterRoleBannerProps> = ({ 
 
   return (
     <Grid container item>
+      {/* oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration */}
       <FeedbackBanner
         className='width-full'
         layout='Stacked'

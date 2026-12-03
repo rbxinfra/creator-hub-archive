@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Dropdown, Icon, Menu, MenuItem, MenuSection, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -34,7 +34,7 @@ export type GroupMembersTableProps = {
   isRoleMembersPage?: boolean;
   toolbarStart?: ReactNode;
   toolbarEnd?: ReactNode;
-  emptyStateAction?: ReactNode;
+  emptyStateAction?: ReactElement;
 };
 
 /**

@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Router, { useRouter } from 'next/router';
 import { withTranslation } from '@rbx/intl';
@@ -13,7 +13,7 @@ import InviteActionedDialog from '../components/InviteActionedDialog';
 import { InviteQueryKey } from '../constants/groupConstants';
 import OrganizationContext from './OrganizationContext';
 
-const OrganizationProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
+const OrganizationProvider: FunctionComponent<{ children?: ReactElement }> = ({ children }) => {
   const router = useRouter();
   const { user } = useAuthentication();
   const currentGroup = useCurrentGroup();
@@ -118,7 +118,7 @@ const OrganizationProvider: FunctionComponent<React.PropsWithChildren> = ({ chil
   }, [organization, refreshOrganization, isOrganizationRefreshRequired, isOrganizationLoading]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- initial fetch sets the loading state before starting its asynchronous request
+    // oxlint-disable-next-line react/set-state-in-effect -- a fetch, not derived state: it sets the loading state as the request starts; moving the organization fetch to react-query would remove the effect
     void getOrganization();
   }, [getOrganization]);
 

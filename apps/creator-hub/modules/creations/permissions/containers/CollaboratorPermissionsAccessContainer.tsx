@@ -5,6 +5,7 @@ import { StatusCodes } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import { Alert } from '@rbx/foundation-ui';
 import {
+  CreatorTypes as GroupManagementCreatorTypes,
   EntityTypes as GroupManagementEntityTypes,
   GroupManagementProvider,
   GroupManagementSurface,
@@ -165,10 +166,17 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
     type: GroupManagementEntityTypes.UNIVERSE,
   };
 
-  const creatorFilter =
-    gameDetails.creator?.type === CreatorType.Group
-      ? [CreatorTypes.ROLE, CreatorTypes.USER]
-      : [CreatorTypes.ROLE, CreatorTypes.USER, CreatorTypes.LEGACY_ROLE];
+  const isGroupOwned = gameDetails.creator?.type === CreatorType.Group;
+  const creatorFilter = isGroupOwned
+    ? [CreatorTypes.ROLE, CreatorTypes.USER]
+    : [CreatorTypes.ROLE, CreatorTypes.USER, CreatorTypes.LEGACY_ROLE];
+  const unifiedCreatorFilter = isGroupOwned
+    ? [GroupManagementCreatorTypes.ROLE, GroupManagementCreatorTypes.USER]
+    : [
+        GroupManagementCreatorTypes.ROLE,
+        GroupManagementCreatorTypes.USER,
+        GroupManagementCreatorTypes.LEGACY_ROLE,
+      ];
 
   if (hasGroupManagementContext) {
     return (
@@ -185,7 +193,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
         retryOwnerAgeVerification={retryOwnerAgeVerification}>
         <UnifiedPermissionsContainer
           entity={unifiedEntity}
-          creatorFilter={creatorFilter}
+          creatorFilter={unifiedCreatorFilter}
           uiConfig={uiConfig}
         />
       </GroupManagementProvider>

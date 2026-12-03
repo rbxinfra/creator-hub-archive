@@ -117,7 +117,7 @@ const GroupPayouts: FunctionComponent<GroupPayoutsProps> = ({
   }, [organization]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- existing asynchronous funds fetch updates state after the response
+    // oxlint-disable-next-line react/set-state-in-effect -- a fetch, not derived state: it stores the funds once the response arrives; moving it to react-query would remove the effect
     void fetchGroupFunds();
   }, [fetchGroupFunds]);
 
@@ -142,19 +142,27 @@ const GroupPayouts: FunctionComponent<GroupPayoutsProps> = ({
               {translate('Title.GroupPayoutsRestricted')}
             </AlertTitle>
             {!canUseOneTimePayout && !canUseRecurringPayout ? (
-              translate('Message.AllPayoutRestrictions', {
-                groupName: currentGroup?.name ?? translate('Label.TheGroup'),
-              })
+              <span>
+                {translate('Message.AllPayoutRestrictions', {
+                  groupName: currentGroup?.name ?? translate('Label.TheGroup'),
+                })}
+              </span>
             ) : (
               <>
-                {!canUseOneTimePayout &&
-                  translate('Message.OneTimePayoutRestriction', {
-                    groupName: currentGroup?.name ?? translate('Label.TheGroup'),
-                  })}
-                {!canUseRecurringPayout &&
-                  translate('Message.RecurringPayoutRestriction', {
-                    groupName: currentGroup?.name ?? translate('Label.TheGroup'),
-                  })}
+                {!canUseOneTimePayout && (
+                  <span>
+                    {translate('Message.OneTimePayoutRestriction', {
+                      groupName: currentGroup?.name ?? translate('Label.TheGroup'),
+                    })}
+                  </span>
+                )}
+                {!canUseRecurringPayout && (
+                  <span>
+                    {translate('Message.RecurringPayoutRestriction', {
+                      groupName: currentGroup?.name ?? translate('Label.TheGroup'),
+                    })}
+                  </span>
+                )}
               </>
             )}
           </Alert>

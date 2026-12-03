@@ -21,6 +21,12 @@ type TUseUserOptionsForGroupMembersEligibleForPayoutOptions =
     organizationId: string;
   };
 
+// The base group-member statuses carry no metadata, so only their category and disabled state carry over.
+const toPayoutStatusMap = (userStatus: Map<number, UserStatus>) =>
+  new Map<number, UserStatus<PayoutMetadata>>(
+    Array.from(userStatus, ([userId, { category, disabled }]) => [userId, { category, disabled }]),
+  );
+
 const setPayoutMetadata = (
   statusMap: Map<number, UserStatus<PayoutMetadata>>,
   userId: number,
@@ -117,7 +123,7 @@ const useUserOptionsForGroupMembersEligibleForPayout = ({
 
       if (allUserOptions.length === 0 && suggestedUserIds.length === 0) {
         if (!isCancelled) {
-          setUserStatus(baseProps.userStatus as Map<number, UserStatus<PayoutMetadata>>);
+          setUserStatus(toPayoutStatusMap(baseProps.userStatus));
           setUserOptions([]);
           setIsProcessing(false);
         }
@@ -127,7 +133,7 @@ const useUserOptionsForGroupMembersEligibleForPayout = ({
       setIsProcessing(true);
 
       const suggestedUsersSet = new Set(suggestedUserIds);
-      const statusMap = new Map(baseProps.userStatus as Map<number, UserStatus<PayoutMetadata>>);
+      const statusMap = toPayoutStatusMap(baseProps.userStatus);
 
       // Add suggestion metadata to status map
       suggestedPayoutsMap.forEach((metadata, userId) => {
@@ -212,7 +218,7 @@ const useUserOptionsForGroupMembersEligibleForPayout = ({
       }
     };
 
-    processUsers();
+    void processUsers();
 
     return () => {
       isCancelled = true;

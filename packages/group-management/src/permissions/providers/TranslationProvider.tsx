@@ -91,7 +91,7 @@ const PermissionsTranslationProviderWithoutTranslation: FunctionComponent<
         opening: 'studioLinkStart',
         closing: 'studioLinkEnd',
         content(chunks: React.ReactNode) {
-          return openStudio ? <Button onClick={openStudio}>{chunks}</Button> : <>{chunks}</>;
+          return openStudio ? <Button onClick={openStudio}>{chunks}</Button> : chunks;
         },
       },
       {
@@ -101,7 +101,7 @@ const PermissionsTranslationProviderWithoutTranslation: FunctionComponent<
           if (selectedCreator?.type === CreatorTypes.ROLE && navigateToRole) {
             return <Link onClick={() => navigateToRole(selectedCreator.id)}>{chunks}</Link>;
           }
-          return <>{chunks}</>;
+          return chunks;
         },
       },
     ];

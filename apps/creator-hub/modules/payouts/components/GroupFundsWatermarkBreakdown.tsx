@@ -9,7 +9,8 @@ import { RATE_DIVISOR, devexHelpUrl } from '../constants/payoutsConstants';
 const formatRateTooltip = (rate: number) => (
   <span className='items-center gap-xsmall inline-flex'>
     <RobuxIcon className='size-350' />
-    {`${RATE_DIVISOR.toLocaleString()} = $${Math.round(rate * RATE_DIVISOR)} USD`}
+    {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
+    <span>{`${RATE_DIVISOR.toLocaleString()} = $${Math.round(rate * RATE_DIVISOR)} USD`}</span>
   </span>
 );
 
