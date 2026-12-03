@@ -5,7 +5,6 @@ import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { ArrowBackIcon, Button, Divider, Grid } from '@rbx/ui';
 import { isAssetDependenciesViewerEnabled } from '@generated/flags/contentAccessAndInventory';
-import Creator from '@modules/miscellaneous/common/enums/Creator';
 import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import Features from '@modules/navigation/leftNavigation/components/Features';
@@ -19,6 +18,7 @@ import VERSION_HISTORY_ASSETS, {
   DEPENDENCIES_ASSETS,
   MARKETPLACE_LINK_EXCLUDED_ASSETS,
 } from '../../constants';
+import { getBackToCreationsPageLink } from '../common';
 import { useCurrentDeveloperItem } from '../DeveloperItemProvider';
 import {
   publishAttribtuionEnabledAssetTypes,
@@ -122,15 +122,7 @@ const DeveloperItemLeftNavigation: FunctionComponent<React.PropsWithChildren> = 
       return preservedReturnUrl;
     }
 
-    let url = '/dashboard/creations';
-    if (developerItemDetails?.type) {
-      if (developerItemDetails.creator.type === Creator.Group) {
-        url += `?activeTab=${developerItemDetails.type}&groupId=${developerItemDetails.creator.id}`;
-      } else {
-        url += `?activeTab=${developerItemDetails.type}`;
-      }
-    }
-    return url;
+    return getBackToCreationsPageLink(developerItemDetails);
   }, [developerItemDetails, publishingConsolidationReturnTo]);
 
   return (

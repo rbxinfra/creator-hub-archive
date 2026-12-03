@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/router';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { buildBreadcrumb, buildTitle, HubMeta } from '@rbx/creator-hub-history';
 import { ProgressCircle } from '@rbx/foundation-ui';
@@ -21,6 +22,7 @@ import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import PlusGrantLapseBanner from '@modules/roblox-plus/components/PlusGrantLapseBanner';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
 import useTaxonomyCategories from '../../avatarItem/hooks/useTaxonomyCategories';
+import { isAvatarItemsTab } from '../../avatarItem/utils/avatarItemsTabs';
 import {
   getLegacyAvatarItemsTab,
   mapLegacyAvatarItemsTab,
@@ -30,12 +32,20 @@ import {
   AVATAR_ITEMS_ACTIVE_TAB,
   buildTaxonomyActiveTab,
   getTaxonomyHostAsset,
-  isAvatarItemsTab,
   isRecentsActiveTab,
   isTaxonomyActiveTab,
 } from '../../avatarItem/utils/taxonomyRoutingUtils';
 import CreatorContextResolutionContext from '../../common/contexts/CreatorContextResolutionContext';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
+import type { TCreationsQuery } from '../../common/utils/creationsSectionRoutes';
+import {
+  buildCreationsUrl,
+  CreationsSection,
+  creationsSectionPaths,
+  getCreationsSectionDefaultActiveTab,
+  getCreationsSectionDefaultQuery,
+  getCreationsSectionForActiveTab,
+} from '../../common/utils/creationsSectionRoutes';
 import { isDevelopmentItemAsset } from '../../contentManager/developmentItems/developmentItemsInventoryUtils';
 import { isPrimitiveAssetType } from '../../developerItem/primitives/types';
 import menuItems from '../../menu/constants/MenuConstants';
@@ -98,6 +108,8 @@ const UniversalAccessRequestsView = dynamic(
 );
 
 export interface CreationsContainerProps {
+  /** The Creations section whose page is rendering this container. */
+  creationsSection?: CreationsSection;
   currentGroup: TGroup | null;
   currentUser: TUser | null;
 }
@@ -114,10 +126,63 @@ function parseActiveTabQueryParam(value: string | string[] | undefined | null): 
 }
 
 const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsContainerProps>> = ({
+  creationsSection = CreationsSection.Experiences,
   currentGroup,
   currentUser,
 }) => {
-  const [query, setQueryParams] = useQueryParams(['activeTab', 'filterIndex']);
+  const router = useRouter();
+  const [rawQuery, setQueryParams] = useQueryParams(['activeTab', 'filterIndex']);
+  // Share Links, Moments, and Requests need no tab in the URL; their page alone selects them.
+  const query = useMemo(
+    () => ({
+      ...rawQuery,
+      activeTab: rawQuery.activeTab ?? getCreationsSectionDefaultActiveTab(creationsSection),
+    }),
+    [rawQuery, creationsSection],
+  );
+
+  // A link can name a tab that lives in another section, such as an older
+  // `/dashboard/creations?activeTab=Model` bookmark. Send it to that section's page, keeping the
+  // query. A bare Avatar Items or Development Items URL is filled in with its default tab, which
+  // those views read straight from the URL.
+  const activeTabSection = getCreationsSectionForActiveTab(rawQuery.activeTab);
+  const redirectTarget = useMemo(() => {
+    if (activeTabSection !== undefined && activeTabSection !== creationsSection) {
+      return { pathname: creationsSectionPaths[activeTabSection], query: router.query };
+    }
+    const defaultQuery = getCreationsSectionDefaultQuery(creationsSection);
+    if (rawQuery.activeTab == null && defaultQuery.activeTab !== undefined) {
+      return {
+        pathname: creationsSectionPaths[creationsSection],
+        query: { ...defaultQuery, ...router.query },
+      };
+    }
+    return undefined;
+  }, [activeTabSection, rawQuery.activeTab, router.query, creationsSection]);
+  const isRedirecting = redirectTarget !== undefined;
+
+  useEffect(() => {
+    if (redirectTarget) {
+      void router.replace(redirectTarget);
+    }
+  }, [redirectTarget, router]);
+
+  /**
+   * Opens a tab. Tabs in this section only update the query; a tab in another section opens that
+   * section's page, carrying the active group but not this section's filters.
+   */
+  const navigateToTab = useCallback(
+    (params: { activeTab: string; filterIndex?: number }) => {
+      const targetSection = getCreationsSectionForActiveTab(params.activeTab) ?? creationsSection;
+      if (targetSection === creationsSection) {
+        setQueryParams(params);
+        return;
+      }
+      const groupId = readQueryValue(router.query.groupId);
+      void router.push(buildCreationsUrl({ ...params, groupId } satisfies TCreationsQuery));
+    },
+    [router, creationsSection, setQueryParams],
+  );
   const { resetAllFilters } = useCreationsFilters();
   const { isFetched: areGroupsReady } = useGroups();
   const { isResolving: isResolvingCreatorContext } = useContext(CreatorContextResolutionContext);
@@ -159,10 +224,10 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   // dropdown. Migrate any legacy `?activeTab=Recents` deep link there at filterIndex 0 so it
   // resolves to Recents.
   useEffect(() => {
-    if (isRecentsActiveTab(query.activeTab)) {
+    if (!isRedirecting && isRecentsActiveTab(query.activeTab)) {
       setQueryParams({ activeTab: buildTaxonomyActiveTab(ALL_ASSET_TYPES_L1_KEY), filterIndex: 0 });
     }
-  }, [query.activeTab, setQueryParams]);
+  }, [isRedirecting, query.activeTab, setQueryParams]);
 
   // Replaces rather than pushes, so Back does not return to the legacy URL and redirect again.
   const {
@@ -175,6 +240,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     // Without the tree every legacy URL would map to the default tab, so a failed load keeps
     // the URL and offers a reload rather than losing what it pointed at.
     if (
+      isRedirecting ||
       legacyAvatarItemsTab === undefined ||
       areTaxonomyCategoriesLoading ||
       hasTaxonomyLoadFailed
@@ -196,6 +262,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     hasTaxonomyLoadFailed,
     taxonomyCategories,
     query.filterIndex,
+    isRedirecting,
     setQueryParams,
   ]);
 
@@ -217,12 +284,12 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       const nextAssetType = creationsMenuManager.getAssetType(state);
       // Entering Avatar Items opens the default tab (All Asset Types) rather than its first menu entry.
       if (menuState.menuItem !== state.menuItem && isAvatarItemsTab(nextAssetType)) {
-        setQueryParams({ activeTab: AVATAR_ITEMS_ACTIVE_TAB, filterIndex: 0 });
+        navigateToTab({ activeTab: AVATAR_ITEMS_ACTIVE_TAB, filterIndex: 0 });
         return;
       }
-      setQueryParams({ activeTab: nextAssetType, filterIndex: undefined });
+      navigateToTab({ activeTab: nextAssetType, filterIndex: undefined });
     },
-    [menuState.menuItem, menuState.submenuItem, setQueryParams],
+    [menuState.menuItem, menuState.submenuItem, navigateToTab],
   );
 
   const validatedMenuState = useMemo(() => {
@@ -234,7 +301,8 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       (isMomentsTabEnabled === undefined && activeTab === Asset.Moments) ||
       (isShowcasesEnabled === undefined && activeTab === Asset.Showcase);
 
-    if (isGateResolvingForActiveTab) {
+    // Leave the URL alone while the page is being swapped for the right section's.
+    if (isGateResolvingForActiveTab || isRedirecting) {
       return menuState;
     }
 
@@ -261,7 +329,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       if (!isTaxonomyTab) {
         const validAssetType = creationsMenuManager.getAssetType(validMenuState);
         // Avatar Items' menu entries are item-type tabs that would only redirect again.
-        setQueryParams(
+        navigateToTab(
           isAvatarItemsTab(validAssetType)
             ? { activeTab: AVATAR_ITEMS_ACTIVE_TAB, filterIndex: 0 }
             : { activeTab: validAssetType, filterIndex: undefined },
@@ -279,7 +347,8 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     isMomentsTabEnabled,
     isTextDocumentEnabled,
     isShowcasesEnabled,
-    setQueryParams,
+    isRedirecting,
+    navigateToTab,
   ]);
 
   const assetType = useMemo(() => {
@@ -419,10 +488,11 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
           <PlusGrantLapseBanner />
           <AgeVerificationUpsellBanner trackingPage={AgeVerificationUpsellPage.Creations} />
           {/* Until the redirect lands, the host tab would show chips and items for a selection the
-              URL did not ask for, so wait rather than flash them. */}
-          {legacyAvatarItemsTab !== undefined && hasTaxonomyLoadFailed ? (
+              URL did not ask for, so wait rather than flash them. The same goes for a link that is
+              being moved to another section's page. */}
+          {legacyAvatarItemsTab !== undefined && hasTaxonomyLoadFailed && !isRedirecting ? (
             <LoadError onReload={refetchTaxonomyCategories} />
-          ) : legacyAvatarItemsTab !== undefined ? (
+          ) : legacyAvatarItemsTab !== undefined || isRedirecting ? (
             <div className='flex justify-center items-center padding-y-xxlarge'>
               <ProgressCircle
                 ariaLabel={translate('Label.Loading')}

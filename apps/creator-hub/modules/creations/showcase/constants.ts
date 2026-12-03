@@ -11,7 +11,7 @@ export const ITEM_PICKER_PAGE_SIZE = 10;
 export const CREATE_SHOWCASE_ROUTE = '/dashboard/creations/showcases/create';
 
 /** Deep link back to the Showcases pill on the Creations page. */
-export const SHOWCASES_LIST_ROUTE = '/dashboard/creations?activeTab=Showcase';
+export const SHOWCASES_LIST_ROUTE = '/dashboard/creations/avatar-items?activeTab=Showcase';
 
 /** Read-only detail page for a published showcase. */
 export const buildManageShowcaseRoute = (showcaseId: string): string =>

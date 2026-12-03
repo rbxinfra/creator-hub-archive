@@ -73,9 +73,14 @@ const ShareLinksTabContent: FunctionComponent = () => {
       undefined,
       'ShareLink',
     );
-    return subTab === ShareLinksSubTab.MarketplaceLinks
-      ? `${manageShareLinksHref}&${AnalyticsQueryParams.ShareLinksTab}=${subTab}`
-      : manageShareLinksHref;
+    if (subTab !== ShareLinksSubTab.MarketplaceLinks) {
+      return manageShareLinksHref;
+    }
+    // The manage URL has no query at all without a group, so merge rather than append.
+    const [path, search] = manageShareLinksHref.split('?');
+    const params = new URLSearchParams(search);
+    params.set(AnalyticsQueryParams.ShareLinksTab, subTab);
+    return `${path}?${params.toString()}`;
   };
 
   // Without the Marketplace links UI, a Marketplace link type in the URL still shows experience links.

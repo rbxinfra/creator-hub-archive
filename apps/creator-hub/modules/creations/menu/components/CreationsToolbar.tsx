@@ -26,7 +26,8 @@ import { normalizeSingleQueryParam } from '@modules/miscellaneous/hooks/useQuery
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import useTaxonomySelection from '../../avatarItem/hooks/useTaxonomySelection';
 import useTaxonomyView from '../../avatarItem/hooks/useTaxonomyView';
-import { isAvatarItemsTab, TAXONOMY_HOST_ASSET } from '../../avatarItem/utils/taxonomyRoutingUtils';
+import { isAvatarItemsTab } from '../../avatarItem/utils/avatarItemsTabs';
+import { TAXONOMY_HOST_ASSET } from '../../avatarItem/utils/taxonomyRoutingUtils';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import useIsCreatorContextResolving from '../../common/hooks/useIsCreatorContextResolving';
 import { getSortForAssetType } from '../../common/interfaces/CreationsFilters';

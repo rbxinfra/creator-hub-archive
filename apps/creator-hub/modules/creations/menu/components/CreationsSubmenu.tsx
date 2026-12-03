@@ -5,7 +5,7 @@ import { useTranslation } from '@rbx/intl';
 import type { TGroup } from '@modules/authentication/types';
 import { Asset } from '@modules/miscellaneous/common';
 import TaxonomyL1Chips from '../../avatarItem/components/TaxonomyL1Chips';
-import { isAvatarItemsTab } from '../../avatarItem/utils/taxonomyRoutingUtils';
+import { isAvatarItemsTab } from '../../avatarItem/utils/avatarItemsTabs';
 import useEnabledSubmenuItems from '../hooks/useEnabledSubmenuItems';
 import creationsMenuManager from '../implementations/CreationsMenuManager';
 import type MenuItem from '../interfaces/MenuItem';

@@ -59,8 +59,19 @@ const isGroupPath = (pathname: string | undefined): boolean => {
   return !!pathname && pathname.startsWith('/dashboard/group/');
 };
 
-const workspaceSelectAcceptedPaths = new Set([
+// Each Creations section is its own page. Kept as literals (mirrors the app's
+// creationsSectionPaths) to avoid an app→package dependency.
+const CREATIONS_SECTION_PATHS = [
   CREATIONS_PATH,
+  `${CREATIONS_PATH}/share-links`,
+  `${CREATIONS_PATH}/avatar-items`,
+  `${CREATIONS_PATH}/development-items`,
+  `${CREATIONS_PATH}/moments`,
+  `${CREATIONS_PATH}/requests`,
+];
+
+const workspaceSelectAcceptedPaths = new Set([
+  ...CREATIONS_SECTION_PATHS,
   CREDENTIALS_PATH,
   CREATIONS_UPLOAD_PATH,
   HOME_PATH,

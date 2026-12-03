@@ -5,22 +5,21 @@ import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { isAssetAccessRequestsEnabled } from '@generated/flags/contentAccessAndInventory';
 import { Asset } from '@modules/miscellaneous/common';
-import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import LeftNavigationMenuV2, {
   type TMenuItem,
 } from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import {
-  AVATAR_ITEMS_ACTIVE_TAB,
-  isRecentsActiveTab,
-  isTaxonomyActiveTab,
-  TAXONOMY_HOST_ASSET,
-} from '../../avatarItem/utils/taxonomyRoutingUtils';
-import { DevelopmentItemsAssetTypeFilter } from '../../contentManager/developmentItems/developmentItemsInventoryUtils';
 import menuItems from '../../menu/constants/MenuConstants';
 import creationsMenuManager from '../../menu/implementations/CreationsMenuManager';
 import useMomentsGate from '../../moments/hooks/useMomentsGate';
+import {
+  CreationsSection,
+  creationsSectionMenuItemTypes,
+  getCreationsSectionForMenuItemType,
+  getCreationsSectionForPathname,
+  getCreationsSectionHref,
+} from '../utils/creationsSectionRoutes';
 
 const CREATION_MENU_ITEM_PREFIX = 'creation-';
 
@@ -30,11 +29,6 @@ const creationMenuLabelKeys: Partial<Record<Asset, string>> = {
   [Asset.TShirt]: 'Label.AvatarItems',
   [Asset.Decal]: 'Label.DevelopmentItems',
   [Asset.Moments]: 'Label.Moments',
-};
-
-const parseActiveTabQueryParam = (value: string | string[] | undefined): Asset | undefined => {
-  const raw = readQueryValue(value);
-  return raw !== undefined && isValidEnumValue(Asset, raw) ? raw : undefined;
 };
 
 const DEVELOPMENT_ITEMS_MENU_KEY = `${CREATION_MENU_ITEM_PREFIX}${Asset.Decal}`;
@@ -51,30 +45,7 @@ export function useCreationsNavigation(): {
   const currentGroup = useCurrentGroup();
   const isMomentsTabEnabled = useMomentsGate();
   const { value: isAAREnabled } = useFlag(isAssetAccessRequestsEnabled);
-  const creationHref = useMemo(
-    () =>
-      (activeTab?: Asset | string, filterIndex?: number, inventoryAssetTypes?: string): string => {
-        const params = new URLSearchParams();
-        const groupId = readQueryValue(router.query.groupId);
-
-        if (groupId) {
-          params.set('groupId', groupId);
-        }
-        if (activeTab) {
-          params.set('activeTab', activeTab);
-        }
-        if (inventoryAssetTypes) {
-          params.set('inventoryAssetTypes', inventoryAssetTypes);
-        }
-        if (filterIndex !== undefined) {
-          params.set('filterIndex', String(filterIndex));
-        }
-
-        const queryString = params.toString();
-        return queryString ? `/dashboard/creations?${queryString}` : '/dashboard/creations';
-      },
-    [router.query.groupId],
-  );
+  const groupId = readQueryValue(router.query.groupId);
 
   const items = useMemo<TMenuItem[]>(() => {
     return menuItems
@@ -89,36 +60,21 @@ export function useCreationsNavigation(): {
         ),
       )
       .map((menuItem) => {
-        const isDevelopmentItems = menuItem.type === Asset.Decal;
-        const activeTab = menuItem.submenuItems?.[0]?.type ?? menuItem.type;
         const labelKey = creationMenuLabelKeys[menuItem.type];
-        const isAvatarItems = menuItem.type === Asset.TShirt;
-        // Avatar Items opens straight into the category view, so the landing URL does not have to be
-        // redirected after the fact. Every other entry is left untouched.
         return {
           key: `${CREATION_MENU_ITEM_PREFIX}${menuItem.type}`,
           label: labelKey ? translate(labelKey) : translate(menuItem.nameKey),
-          href:
-            menuItem.type === Asset.Place
-              ? creationHref()
-              : creationHref(
-                  isAvatarItems ? AVATAR_ITEMS_ACTIVE_TAB : activeTab,
-                  isAvatarItems ? 0 : undefined,
-                  isDevelopmentItems ? DevelopmentItemsAssetTypeFilter.All : undefined,
-                ),
+          // Each section is its own page. Avatar Items and Development Items open on their default
+          // tab, so the landing URL does not have to be filled in after the fact.
+          href: getCreationsSectionHref(getCreationsSectionForMenuItemType(menuItem.type), groupId),
         };
       });
-  }, [creationHref, currentGroup, isAAREnabled, isMomentsTabEnabled, translate]);
+  }, [currentGroup, groupId, isAAREnabled, isMomentsTabEnabled, translate]);
 
   const activeKey = useMemo(() => {
-    const isHostedTab =
-      isTaxonomyActiveTab(router.query.activeTab) || isRecentsActiveTab(router.query.activeTab);
-    const activeMenuState = creationsMenuManager.getMenuState(
-      isHostedTab ? TAXONOMY_HOST_ASSET : parseActiveTabQueryParam(router.query.activeTab),
-      [],
-    );
-    return `${CREATION_MENU_ITEM_PREFIX}${activeMenuState.menuItem.type}`;
-  }, [router.query.activeTab]);
+    const section = getCreationsSectionForPathname(router.pathname) ?? CreationsSection.Experiences;
+    return `${CREATION_MENU_ITEM_PREFIX}${creationsSectionMenuItemTypes[section]}`;
+  }, [router.pathname]);
 
   const activeItem = useMemo(
     () => items.find((item) => item.key === activeKey),
@@ -128,7 +84,7 @@ export function useCreationsNavigation(): {
   return {
     activeItem,
     activeKey,
-    homeHref: creationHref(),
+    homeHref: getCreationsSectionHref(CreationsSection.Experiences, groupId),
     isDevelopmentItemsActive: activeKey === DEVELOPMENT_ITEMS_MENU_KEY,
     items,
   };

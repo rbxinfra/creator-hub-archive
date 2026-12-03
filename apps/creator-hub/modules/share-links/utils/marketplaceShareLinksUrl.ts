@@ -32,5 +32,13 @@ export const getMarketplaceShareLinksUrl = (
     [AnalyticsQueryParams.ShareLinksTab]: ShareLinksSubTab.MarketplaceLinks,
     ...target,
   });
-  return `${dashboard.getUrl(groupId === undefined ? undefined : String(groupId), undefined, 'ShareLink')}&${params.toString()}`;
+  const shareLinksUrl = dashboard.getUrl(
+    groupId === undefined ? undefined : String(groupId),
+    undefined,
+    'ShareLink',
+  );
+  const [path, query] = shareLinksUrl.split('?');
+  const mergedParams = new URLSearchParams(query);
+  params.forEach((value, key) => mergedParams.set(key, value));
+  return `${path}?${mergedParams.toString()}`;
 };

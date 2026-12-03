@@ -35,6 +35,7 @@ import { setAudioAttestation } from '@modules/clients/musicDiscovery';
 import publishClient from '@modules/clients/publish';
 import { getResponseFromError } from '@modules/clients/utils';
 import AttestationSection from '@modules/creations/common/components/AttestationSection/AttestationSection';
+import { buildCreationsUrl } from '@modules/creations/common/utils/creationsSectionRoutes';
 import { cacheDevelopmentItemUpload } from '@modules/creations/common/utils/developmentItemsInventoryCache';
 import { uploadAudioThumbnail } from '@modules/creations/developerItem/media/utils/audioThumbnailHelper';
 import useTextDocumentGate from '@modules/creations/home/hooks/useTextDocumentGate';
@@ -345,12 +346,9 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   );
 
   const redirectBack = useCallback(() => {
-    let queryParams = `activeTab=${selectAssetType}`;
-    const groupId = getGroupId();
-    if (groupId) {
-      queryParams += `&groupId=${groupId}`;
-    }
-    void router.push(`/dashboard/creations?${queryParams}`);
+    void router.push(
+      buildCreationsUrl({ activeTab: selectAssetType, groupId: getGroupId() ?? undefined }),
+    );
   }, [router, selectAssetType, getGroupId]);
 
   const getTranslatedVideoErrorMessages = (msg: string, defaultMessage: string) => {

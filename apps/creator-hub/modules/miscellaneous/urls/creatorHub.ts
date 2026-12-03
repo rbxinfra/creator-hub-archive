@@ -1,4 +1,5 @@
 import { CategoryType } from '@rbx/client-toolbox-service/v1';
+import { buildCreationsUrl } from '@modules/creations/common/utils/creationsSectionRoutes';
 import type { ManagedPricingTab } from '@modules/managed-pricing/types';
 import type { PersonalizedShopsTab } from '@modules/shops/types';
 import Asset from '../common/enums/Asset';
@@ -65,15 +66,13 @@ export const decodeDataCaptureKeyPathSegment = (segment: string): string =>
   ESCAPED_PERIOD_ONLY_SEGMENT.test(segment) ? segment.replaceAll(/%2E/gi, '.') : segment;
 
 export const dashboard = {
-  getUrl: (groupId?: string, assetType?: Exclude<Asset, 'Place' | 'Event'>, activeTab?: string) => {
-    const params: Record<string, string> = {
-      ...(groupId ? { groupId } : {}),
-      ...(assetType ? { assetType } : {}),
-      ...(activeTab ? { activeTab } : {}),
-    };
-    const parsedParams = new URLSearchParams(params).toString();
-    return `/dashboard/creations${parsedParams.length > 0 ? '?' : ''}${parsedParams}`;
-  },
+  // Lands on the page of the section `activeTab` belongs to, or on Experiences without one.
+  getUrl: (groupId?: string, assetType?: Exclude<Asset, 'Place' | 'Event'>, activeTab?: string) =>
+    buildCreationsUrl({
+      groupId: groupId || undefined,
+      assetType,
+      activeTab: activeTab || undefined,
+    }),
   getConfigureItemUrl: (id: number, itemType: TConfigurableItem) => {
     switch (itemType) {
       case Item.Game:

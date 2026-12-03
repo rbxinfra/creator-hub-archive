@@ -7,6 +7,7 @@ import {
 } from '../../itemConfiguration/utils/pricingCalculatorCategoryUtils';
 import type { AvatarItemDropdown } from '../constants/avatarItemConstants';
 import { AvatarMenuMap } from '../constants/avatarItemConstants';
+import { isAvatarItemsTab } from './avatarItemsTabs';
 import { isValidIndex } from './avatarMenuMapUtils';
 import type { ProcessedCategory } from './taxonomyCategoriesUtils';
 import { buildTaxonomyL2Options } from './taxonomyCategoriesUtils';
@@ -15,7 +16,6 @@ import {
   AVATAR_ITEMS_ACTIVE_TAB,
   AVATAR_LOOKS_L1_KEY,
   buildTaxonomyActiveTab,
-  isAvatarItemsTab,
 } from './taxonomyRoutingUtils';
 
 /** The `activeTab` + `filterIndex` pair that addresses an Avatar Items selection. */

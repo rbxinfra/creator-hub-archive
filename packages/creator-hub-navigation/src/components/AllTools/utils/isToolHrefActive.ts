@@ -39,10 +39,10 @@ const getHrefSpecificity = (href: string): { pathLength: number; queryCount: num
  * Whether an All Tools link should show the selected (current page) state.
  *
  * Matches pathname equality or nested prefix (`/analytics` → `/analytics/foo`).
- * Query params on the href must all be present on the current path. A bare
- * pathname (no query) does not match when the current path has query params on
- * the same pathname — so Experiences (`/dashboard/creations`) stays unselected
- * while Avatar Items (`?activeTab=AvatarItems`) is selected.
+ * Query params on the href must all be present on the current path; extra
+ * query params on the current path are ignored, so a section page stays selected
+ * on any of its tabs. When a bare pathname and a query-specific href both match,
+ * {@link getMostSpecificActiveToolKey} prefers the one with more query params.
  */
 const isToolHrefActive = (href: string, asPath: string): boolean => {
   try {
@@ -69,14 +69,6 @@ const isToolHrefActive = (href: string, asPath: string): boolean => {
       if (current.searchParams.get(key) !== value) {
         return false;
       }
-    }
-
-    if (
-      currentPath === targetPath &&
-      target.searchParams.toString() === '' &&
-      current.searchParams.toString() !== ''
-    ) {
-      return false;
     }
 
     return true;

@@ -45,7 +45,7 @@ export const nextStepsTopics: TNextStepsTopic[] = [
     id: '2',
     title: 'Heading.AvatarItems',
     description: 'Description.AvatarItems',
-    url: `${process.env.baseUrl}/dashboard/creations?activeTab=AvatarItems`,
+    url: `${process.env.baseUrl}/dashboard/creations/avatar-items?activeTab=AvatarItems`,
     IconComponent: LocalMallIcon,
     openInNewTab: false,
   },

@@ -1,9 +1,10 @@
 import { Asset } from '@modules/miscellaneous/common';
 import Look from '@modules/miscellaneous/common/enums/Look';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { CreationsSection, creationsSectionPaths } from '../../common/utils/creationsSectionRoutes';
 import { AvatarMenuMap, BundleType } from '../constants/avatarItemConstants';
 
-const creationsBasePath = '/dashboard/creations';
+const creationsBasePath = creationsSectionPaths[CreationsSection.AvatarItems];
 const defaultActiveTab = Asset.HairAccessory;
 
 function getCreationsRouteString(activeTab?: string, filterIndex?: number, groupId?: number) {

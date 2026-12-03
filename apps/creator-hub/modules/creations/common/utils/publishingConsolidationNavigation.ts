@@ -1,4 +1,5 @@
-const CREATIONS_PATH = '/dashboard/creations';
+import { getCreationsSectionForPathname } from './creationsSectionRoutes';
+
 // Reserved parsing base for rooted relative URLs; it is never used as a navigation destination.
 const RELATIVE_URL_BASE = 'https://relative.invalid';
 
@@ -26,7 +27,10 @@ export const getPublishingConsolidationReturnTo = (
 
   try {
     const parsedReturnTo = new URL(returnTo, RELATIVE_URL_BASE);
-    if (parsedReturnTo.origin !== RELATIVE_URL_BASE || parsedReturnTo.pathname !== CREATIONS_PATH) {
+    if (
+      parsedReturnTo.origin !== RELATIVE_URL_BASE ||
+      getCreationsSectionForPathname(parsedReturnTo.pathname) === undefined
+    ) {
       return undefined;
     }
 

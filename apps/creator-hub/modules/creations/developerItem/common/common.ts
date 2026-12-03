@@ -11,6 +11,8 @@ import gamesClient from '@modules/clients/games';
 import type { DeveloperItemDistributionQuota } from '@modules/clients/publish';
 import publishClient, { QuotaDuration } from '@modules/clients/publish';
 import Creator from '@modules/miscellaneous/common/enums/Creator';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { buildCreationsUrl } from '../../common/utils/creationsSectionRoutes';
 import type { DefaultDeveloperItemRequest, PermissionAllowedUniverseDetailsType } from './types';
 import type { DeveloperItemDetails } from './types';
 
@@ -23,7 +25,9 @@ export const postDeveloperItemDetails = (
   });
 };
 
-export const getDeveloperItemDistributionQuota = async (assetType: string) => {
+export const getDeveloperItemDistributionQuota = async (
+  assetType: string,
+): Promise<DeveloperItemDistributionQuota> => {
   const response = await publishClient.getAssetQuotas(
     'RateLimitCreatorMarketplaceDistribute',
     assetType,
@@ -34,15 +38,14 @@ export const getDeveloperItemDistributionQuota = async (assetType: string) => {
     typeof quota.usage !== 'undefined' &&
     typeof quota.capacity !== 'undefined' &&
     typeof quota.duration !== 'undefined' &&
-    quota.duration in QuotaDuration
+    isValidEnumValue(QuotaDuration, quota.duration)
   ) {
     return {
       capacity: quota.capacity,
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: API client types don't narrow QuotaDuration
-      duration: quota.duration as QuotaDuration,
+      duration: quota.duration,
       expirationTime: quota.expirationTime ? new Date(quota.expirationTime) : undefined,
       usage: quota.usage,
-    } as DeveloperItemDistributionQuota;
+    };
   }
   throw new Error('empty quota');
 };
@@ -120,16 +123,17 @@ export const getExperienceDetails = async (universeIds: number[]) => {
   return null;
 };
 
-export const getBackToCreationsPageLink = (developerItemDetails: DeveloperItemDetails) => {
-  let url = '/dashboard/creations';
-  if (developerItemDetails?.type) {
-    if (developerItemDetails?.creator.type === Creator.Group) {
-      url += `?activeTab=${developerItemDetails.type}&groupId=${developerItemDetails.creator.id}`;
-    } else {
-      url += `?activeTab=${developerItemDetails.type}`;
-    }
+export const getBackToCreationsPageLink = (developerItemDetails: DeveloperItemDetails | null) => {
+  if (!developerItemDetails?.type) {
+    return buildCreationsUrl();
   }
-  return url;
+  return buildCreationsUrl({
+    activeTab: developerItemDetails.type,
+    groupId:
+      developerItemDetails.creator.type === Creator.Group
+        ? developerItemDetails.creator.id
+        : undefined,
+  });
 };
 
 export enum DistributionErrorState {
