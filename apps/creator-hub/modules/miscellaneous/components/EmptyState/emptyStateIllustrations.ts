@@ -10,6 +10,8 @@ import barGraphDark from '@rbx/foundation-images/pictograms/bar_graph_dark.svg';
 import barGraphLight from '@rbx/foundation-images/pictograms/bar_graph_light.svg';
 import collaboratorsDark from '@rbx/foundation-images/pictograms/collaborators_dark.svg';
 import collaboratorsLight from '@rbx/foundation-images/pictograms/collaborators_light.svg';
+import cubeDark from '@rbx/foundation-images/pictograms/cube_dark.svg';
+import cubeLight from '@rbx/foundation-images/pictograms/cube_light.svg';
 import decalsDark from '@rbx/foundation-images/pictograms/decals_dark.svg';
 import decalsLight from '@rbx/foundation-images/pictograms/decals_light.svg';
 import textDocumentsDark from '@rbx/foundation-images/pictograms/envelope_dark.svg';
@@ -18,6 +20,8 @@ import eventsAndUpdatesDark from '@rbx/foundation-images/pictograms/event_calend
 import eventsAndUpdatesLight from '@rbx/foundation-images/pictograms/event_calendar_light.svg';
 import findPeopleDark from '@rbx/foundation-images/pictograms/find_people_dark.svg';
 import findPeopleLight from '@rbx/foundation-images/pictograms/find_people_light.svg';
+import gamepassDark from '@rbx/foundation-images/pictograms/gamepass_dark.svg';
+import gamepassLight from '@rbx/foundation-images/pictograms/gamepass_light.svg';
 import imagesDark from '@rbx/foundation-images/pictograms/image_dark.svg';
 import imagesLight from '@rbx/foundation-images/pictograms/image_light.svg';
 import leaderboardDark from '@rbx/foundation-images/pictograms/leaderboard_dark.svg';
@@ -195,6 +199,14 @@ const emptyStateIllustrations = {
   trialGamepass: {
     light: trialGamepassLight,
     dark: trialGamepassDark,
+  },
+  cube: {
+    light: cubeLight,
+    dark: cubeDark,
+  },
+  gamepass: {
+    light: gamepassLight,
+    dark: gamepassDark,
   },
 };
 
