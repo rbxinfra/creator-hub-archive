@@ -28,6 +28,14 @@ export const CaptureSurface = {
 
 export type CaptureSurface = (typeof CaptureSurface)[keyof typeof CaptureSurface];
 
+/** `Full` is the whole capture file. `FrameTimes` is a MicroProfiler capture's small per-frame JSON. */
+export const CaptureFileVariant = {
+  Full: 'Full',
+  FrameTimes: 'FrameTimes',
+} as const;
+
+export type CaptureFileVariant = (typeof CaptureFileVariant)[keyof typeof CaptureFileVariant];
+
 export const CaptureSceneQuery = {
   ScriptMemory: 'ScriptMemory',
   InstanceComposition: 'InstanceComposition',
@@ -38,6 +46,16 @@ export const CaptureSceneQuery = {
 } as const;
 
 export type CaptureSceneQuery = (typeof CaptureSceneQuery)[keyof typeof CaptureSceneQuery];
+
+export const CaptureServerType = {
+  Public: 'Public',
+  Private: 'Private',
+  Reserved: 'Reserved',
+  TeamCreate: 'TeamCreate',
+  TeamTest: 'TeamTest',
+} as const;
+
+export type CaptureServerType = (typeof CaptureServerType)[keyof typeof CaptureServerType];
 
 export type RangeFilter = {
   min?: number;
@@ -50,6 +68,7 @@ export type PercentageRangeFilter = {
 };
 
 export type ClientMetadata = {
+  clientVersion?: string;
   memoryCapacityMb?: number;
   memoryUsagePercentage?: number;
   sessionDurationSeconds?: number;
@@ -59,6 +78,7 @@ export type ClientMetadata = {
 };
 
 export type ServerMetadata = {
+  serverType?: CaptureServerType;
   memoryUsagePercentage?: number;
   aggFps?: number;
   targetingHighMemorySignal?: boolean;
@@ -75,6 +95,7 @@ export type ClientMetadataFilter = {
 };
 
 export type ServerMetadataFilter = {
+  serverTypes?: CaptureServerType[];
   memoryUsagePercentage?: PercentageRangeFilter;
   aggFps?: RangeFilter;
   targetingHighMemorySignal?: boolean;
@@ -93,23 +114,21 @@ export type CaptureQueryRequest = {
   serverMetadata?: ServerMetadataFilter;
 };
 
-export type CaptureObject = {
+type CaptureObjectBase = {
   captureId: string;
   resourceType: CaptureResourceType;
   resourceId: string;
   dataSource: CaptureDataSource;
   captureTrigger: CaptureTrigger;
   captureRequestKey?: string;
-  surface: CaptureSurface;
   placeId: number;
   placeVersion: number;
-  jobId?: string;
-  sessionId?: string;
-  engineVersion: string;
+  /** Always set on server captures. A client capture has one only when the engine reported it. */
+  engineVersion?: string;
   collectedAt: Date;
   microProfiler?: {
-    frameCount: number;
-    durationMs: number;
+    frameCount?: number;
+    durationMs?: number;
   };
   sceneAnalysis?: {
     queries: CaptureSceneQuery[];
@@ -117,3 +136,23 @@ export type CaptureObject = {
   clientMetadata?: ClientMetadata;
   serverMetadata?: ServerMetadata;
 };
+
+/** A client capture always names the client session it came from. */
+export type ClientCaptureObject = CaptureObjectBase & {
+  surface: typeof CaptureSurface.Client;
+  sessionId: string;
+  jobId?: string;
+};
+
+/** A server capture always names the game server it came from. */
+export type ServerCaptureObject = CaptureObjectBase & {
+  surface: typeof CaptureSurface.Server;
+  jobId: string;
+  sessionId?: string;
+};
+
+/**
+ * A capture the page can open. The API leaves both ids optional, so a capture without the id its
+ * surface needs is dropped when it is read (see `fromApiCaptureObject`) instead of reaching here.
+ */
+export type CaptureObject = ClientCaptureObject | ServerCaptureObject;

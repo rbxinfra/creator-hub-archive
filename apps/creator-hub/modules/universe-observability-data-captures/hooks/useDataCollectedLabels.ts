@@ -7,13 +7,20 @@ import {
   MAX_MEMORY_USAGE_PERCENTAGE,
   MIN_MEMORY_USAGE_PERCENTAGE,
 } from '../constants/dataCaptureFormConstants';
-import { CaptureSceneQuery } from '../types/dataCapture';
+import { CaptureSceneQuery, CaptureServerType } from '../types/dataCapture';
 
 const useDataCollectedLabels = () => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const numberRangeError = (min: number, max: number) =>
+      tPendingTranslation(
+        'Enter a number from {min} to {max}.',
+        'Validation message when a number is outside its allowed range. {min} and {max} are the smallest and largest allowed values, already formatted.',
+        translationKey('Error.NumberOutOfRange', TranslationNamespace.Analytics),
+        { min: String(min), max: String(max) },
+      );
+    return {
       surfaceGroup: tPendingTranslation(
         'Client or server captures',
         'Accessible name for the Client and Server chips on the Data collected tab.',
@@ -155,6 +162,19 @@ const useDataCollectedLabels = () => {
         'Button that opens the client session or game server a collected capture came from.',
         translationKey('Action.ViewDataCapture', TranslationNamespace.AnalyticsObservability),
       ),
+      download: tPendingTranslation(
+        'Download',
+        'Button that downloads the file of a collected capture.',
+        translationKey('Action.DownloadDataCapture', TranslationNamespace.AnalyticsObservability),
+      ),
+      downloadError: tPendingTranslation(
+        'Could not download the capture, please try again later.',
+        'Message shown when downloading the file of a collected capture fails.',
+        translationKey(
+          'Description.DataCaptureDownloadFailed',
+          TranslationNamespace.AnalyticsObservability,
+        ),
+      ),
       noData: translate(translationKey('Label.NoData', TranslationNamespace.Analytics)),
       metric: translate(translationKey('Label.Metric', TranslationNamespace.Analytics)),
       memoryCapacity: translate(
@@ -192,18 +212,50 @@ const useDataCollectedLabels = () => {
           TranslationNamespace.AnalyticsObservability,
         ),
       ),
+      serverType: translate(
+        translationKey('ServerListTable.Filter.ServerType', TranslationNamespace.ServerManagement),
+      ),
+      // A player's private server is the server list's VIP server.
+      serverTypes: {
+        [CaptureServerType.Public]: translate(
+          translationKey(
+            'ServerListTable.Filter.ServerType.Public',
+            TranslationNamespace.ServerManagement,
+          ),
+        ),
+        [CaptureServerType.Private]: translate(
+          translationKey(
+            'ServerListTable.Filter.ServerType.Vip',
+            TranslationNamespace.ServerManagement,
+          ),
+        ),
+        [CaptureServerType.Reserved]: translate(
+          translationKey(
+            'ServerListTable.Filter.ServerType.Reserved',
+            TranslationNamespace.ServerManagement,
+          ),
+        ),
+        [CaptureServerType.TeamCreate]: translate(
+          translationKey(
+            'ServerListTable.Filter.ServerType.TeamCreate',
+            TranslationNamespace.ServerManagement,
+          ),
+        ),
+        [CaptureServerType.TeamTest]: translate(
+          translationKey(
+            'ServerListTable.Filter.ServerType.TeamTest',
+            TranslationNamespace.ServerManagement,
+          ),
+        ),
+      },
       selectOption: translate(
         translationKey(
           'ServerListTable.Filter.Dropdown.Placeholder',
           TranslationNamespace.ServerManagement,
         ),
       ),
-      memoryUsageError: tPendingTranslation(
-        'Enter a number from {min} to {max}.',
-        'Validation message when a number is outside its allowed range. {min} and {max} are the smallest and largest allowed values, already formatted.',
-        translationKey('Error.NumberOutOfRange', TranslationNamespace.Analytics),
-        { min: String(MIN_MEMORY_USAGE_PERCENTAGE), max: String(MAX_MEMORY_USAGE_PERCENTAGE) },
-      ),
+      numberRangeError,
+      memoryUsageError: numberRangeError(MIN_MEMORY_USAGE_PERCENTAGE, MAX_MEMORY_USAGE_PERCENTAGE),
       minutesSuffix: translate(translationKey('Label.MinsSuffix', TranslationNamespace.Analytics)),
       megabytesSuffix: translate(
         translationKey('Label.MegabytesSuffix', TranslationNamespace.Analytics),
@@ -244,9 +296,8 @@ const useDataCollectedLabels = () => {
         ),
       ),
       percentSuffix: '%',
-    }),
-    [tPendingTranslation, translate],
-  );
+    };
+  }, [tPendingTranslation, translate]);
 };
 
 export type DataCollectedLabels = ReturnType<typeof useDataCollectedLabels>;

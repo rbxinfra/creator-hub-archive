@@ -30,6 +30,10 @@ export type SessionBrowserTimeRangeControlProps = {
   readonly className?: string;
   /** Presets shown above Custom. Defaults to the session browser set, which includes All. */
   readonly presetOptions?: readonly SessionBrowserTimeRangePreset[];
+  /** Overrides the retention floor. Data collected uses the capture query's 30-day window. */
+  readonly minDateTime?: Date;
+  /** When false, a custom range must end after it starts. */
+  readonly allowEqualEndpoints?: boolean;
 };
 
 const PRESET_LABEL_KEYS = {
@@ -52,6 +56,8 @@ const SessionBrowserTimeRangeControl: FC<SessionBrowserTimeRangeControlProps> = 
   label,
   className,
   presetOptions = DEFAULT_PRESET_OPTIONS,
+  minDateTime,
+  allowEqualEndpoints = true,
 }) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const translateServerManagement = useCallback(
@@ -60,7 +66,8 @@ const SessionBrowserTimeRangeControl: FC<SessionBrowserTimeRangeControlProps> = 
     [translate],
   );
   const resolvedLabel = label ?? translateServerManagement('ServerDetailsPage.Logs.DateRangeLabel');
-  const minDateTime = useMemo(() => getRetentionMinDateTime(getCurrentDate()), []);
+  const retentionMinDateTime = useMemo(() => getRetentionMinDateTime(getCurrentDate()), []);
+  const resolvedMinDateTime = minDateTime ?? retentionMinDateTime;
 
   const presets = useMemo(
     () =>
@@ -113,8 +120,9 @@ const SessionBrowserTimeRangeControl: FC<SessionBrowserTimeRangeControlProps> = 
       labels={labels}
       value={value}
       onChange={handleChange}
+      allowEqualEndpoints={allowEqualEndpoints}
       allowPartial={false}
-      minDateTime={minDateTime}
+      minDateTime={resolvedMinDateTime}
       className={className ?? 'min-width-[220px]'}
     />
   );

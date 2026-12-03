@@ -80,6 +80,7 @@ const DataCollectedFilterChips: FC<DataCollectedFilterChipsProps> = ({
           serverUptimeLabel: labels.serverUptime,
           highMemorySignalLabel: labels.highMemorySignal,
           engineVersionLabel: labels.engineVersion,
+          serverTypeLabel: labels.serverType,
           requestKeyLabel: labels.requestKey,
           formatPlaceIds: (placeIds) =>
             formatMappedList(placeIds, (placeId) =>
@@ -98,6 +99,8 @@ const DataCollectedFilterChips: FC<DataCollectedFilterChipsProps> = ({
               formatClientSessionOperatingSystem(operatingSystem, translationDependencies),
             ),
           formatEngineVersions: (engineVersions) => engineVersions.join(', '),
+          formatServerTypes: (serverTypes) =>
+            formatMappedList(serverTypes, (serverType) => labels.serverTypes[serverType]),
         },
         requestKey,
       ),
@@ -105,6 +108,8 @@ const DataCollectedFilterChips: FC<DataCollectedFilterChipsProps> = ({
       filters,
       labels.engineVersion,
       labels.requestKey,
+      labels.serverType,
+      labels.serverTypes,
       labels.aggFps,
       labels.highMemorySignal,
       labels.memoryCapacity,

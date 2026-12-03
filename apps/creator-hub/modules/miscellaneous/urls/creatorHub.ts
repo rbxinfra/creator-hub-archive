@@ -327,8 +327,18 @@ export const dashboard = {
       ? path
       : `${path}?filter_ExitReason=${encodeURIComponent(exitReason)}`;
   },
-  getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>
-    `/dashboard/creations/experiences/${universeId}/observability/client-sessions/${sessionId}`,
+  getClientSessionDetailsUrl: (universeId: number, sessionId: string, timestampMs?: number) => {
+    const path = `/dashboard/creations/experiences/${universeId}/observability/client-sessions/${sessionId}`;
+    return timestampMs === undefined ? path : `${path}?timestamp=${timestampMs}`;
+  },
+  /**
+   * The server job a capture came from. The page is not built yet; the collected-data table links
+   * here so the destination is settled before that page exists.
+   */
+  getObservabilityServerJobUrl: (universeId: number, jobId: string, timestampMs?: number) => {
+    const path = `/dashboard/creations/experiences/${universeId}/observability/server-jobs/${jobId}`;
+    return timestampMs === undefined ? path : `${path}?timestamp=${timestampMs}`;
+  },
   getObservabilityDataCapturesUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/observability/data-captures`,
   getObservabilityDataCaptureCreateUrl: (universeId: number) =>

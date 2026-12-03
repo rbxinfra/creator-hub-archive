@@ -6,6 +6,7 @@ import {
   formatRangeChip,
   formatScalarChip,
 } from '@modules/universe-observability/utils/filterChipFormatters';
+import type { CaptureServerType } from '../types/dataCapture';
 import {
   DataCollectedFilterFormSchema,
   dataCollectedFiltersToFormValues,
@@ -28,7 +29,8 @@ export type DataCollectedFilterChipKey =
   | 'memoryUsagePercentage'
   | 'uptimeMinutes'
   | 'targetingHighMemorySignal'
-  | 'engineVersions';
+  | 'engineVersions'
+  | 'serverTypes';
 
 export type DataCollectedFilterChipLabels = {
   readonly placeLabel: string;
@@ -42,12 +44,14 @@ export type DataCollectedFilterChipLabels = {
   readonly serverUptimeLabel: string;
   readonly highMemorySignalLabel: string;
   readonly engineVersionLabel: string;
+  readonly serverTypeLabel: string;
   readonly requestKeyLabel: string;
   readonly formatPlaceIds: (placeIds: readonly string[]) => string;
   readonly formatPlaceVersions: (placeVersions: readonly number[]) => string;
   readonly formatPlatforms: (platforms: readonly Platform[]) => string;
   readonly formatOperatingSystems: (operatingSystems: readonly OperatingSystem[]) => string;
   readonly formatEngineVersions: (engineVersions: readonly string[]) => string;
+  readonly formatServerTypes: (serverTypes: readonly CaptureServerType[]) => string;
 };
 
 export type DataCollectedFilterFieldChipKey = Exclude<DataCollectedFilterChipKey, 'requestKey'>;
@@ -95,6 +99,10 @@ export const getDataCollectedFilterChips = (
     );
     return chips;
   }
+  push(
+    'serverTypes',
+    formatListChip(labels.serverTypeLabel, filters.serverTypes, labels.formatServerTypes),
+  );
   push('uptimeMinutes', formatRangeChip(labels.serverUptimeLabel, filters.uptimeMinutes));
   if (filters.targetingHighMemorySignal === true) {
     chips.push({ key: 'targetingHighMemorySignal', label: labels.highMemorySignalLabel });
@@ -122,6 +130,8 @@ export const clearDataCollectedFilterChip = (
     formValues.operatingSystems = [];
   } else if (chipKey === 'engineVersions') {
     formValues.engineVersions = [];
+  } else if (chipKey === 'serverTypes') {
+    formValues.serverTypes = [];
   } else if (chipKey === 'targetingHighMemorySignal') {
     formValues.targetingHighMemorySignal = false;
   } else if (chipKey === 'memoryCapacityMb') {

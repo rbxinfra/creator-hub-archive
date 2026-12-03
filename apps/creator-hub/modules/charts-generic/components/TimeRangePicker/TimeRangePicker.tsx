@@ -84,6 +84,8 @@ export type TimeRangePickerProps<TPreset extends string> = {
   clearedSelection?: TimeRangeSelection<TPreset>;
   minDateTime?: Date;
   maxDateTime?: Date;
+  /** When false, Apply stays disabled until the end is strictly after the start. */
+  allowEqualEndpoints?: boolean;
   className?: string;
 };
 
@@ -99,6 +101,7 @@ const TimeRangePicker = <TPreset extends string>({
   clearedSelection,
   minDateTime,
   maxDateTime,
+  allowEqualEndpoints = true,
   className,
 }: TimeRangePickerProps<TPreset>) => {
   const { locale } = useLocalization();
@@ -155,7 +158,12 @@ const TimeRangePicker = <TPreset extends string>({
   }, [customLabel, customPreset, formatCustomDate, labels, presets, value]);
 
   const bothCleared = !draftStart && !draftEnd;
-  const boundsAreOrdered = !draftStart || !draftEnd || draftStart.getTime() <= draftEnd.getTime();
+  const boundsAreOrdered =
+    !draftStart ||
+    !draftEnd ||
+    (allowEqualEndpoints
+      ? draftStart.getTime() <= draftEnd.getTime()
+      : draftStart.getTime() < draftEnd.getTime());
   const hasRequiredBounds = allowPartial || (!!draftStart && !!draftEnd);
   const canClearToPreset =
     allowPartial &&
@@ -164,6 +172,8 @@ const TimeRangePicker = <TPreset extends string>({
     value.preset === customPreset;
   const canApply = bothCleared ? canClearToPreset : boundsAreOrdered && hasRequiredBounds;
 
+  // The upper bound is the current time when the caller does not pass one.
+  // oxlint-disable-next-line react/purity -- read when the picker renders so the bound stays current
   const nowPickerDate = toPickerDate(maxDateTime ?? new Date()) ?? undefined;
   const minPickerDate = toPickerDate(minDateTime) ?? undefined;
   const draftStartPickerDate = toPickerDate(draftStart);

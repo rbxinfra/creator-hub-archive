@@ -15,17 +15,32 @@ import { OperatingSystem } from '@modules/universe-observability/types/Operating
 import { Platform } from '@modules/universe-observability/types/Platform';
 import { getDateRangeBounds } from '@modules/universe-observability/utils/filterUtils';
 import {
+  isOptionalDurationMinutesRange,
   isOptionalPercentageRange,
+  isOptionalUInt32IntegerRange,
   minutesToSecondsRange,
 } from '../utils/dataCaptureFormValidation';
-import { CaptureSurface, type CaptureQueryRequest } from './dataCapture';
+import { CaptureServerType, CaptureSurface, type CaptureQueryRequest } from './dataCapture';
 import { DataCaptureSurface } from './dataCaptureRequestFormValues';
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 
+/** The management API rejects a window longer than this, and a start that is not before the end. */
+export const CAPTURE_QUERY_MAX_WINDOW_MS = 30 * MILLISECONDS_PER_DAY;
+
 const percentageRangeSchema = NormalizedSessionFilterNumericRangeSchema.refine(
   (range) => range === undefined || isOptionalPercentageRange(range),
   { message: 'memory usage percentage must be from 0 to 100' },
+);
+
+const uint32RangeSchema = NormalizedSessionFilterNumericRangeSchema.refine(
+  (range) => range === undefined || isOptionalUInt32IntegerRange(range),
+  { message: 'value must be an unsigned 32-bit integer' },
+);
+
+const durationMinutesSchema = NormalizedSessionFilterNumericRangeSchema.refine(
+  (range) => range === undefined || isOptionalDurationMinutesRange(range),
+  { message: 'duration in seconds must fit an unsigned 32-bit integer' },
 );
 
 export const DataCollectedFilterFormSchema = z
@@ -34,16 +49,17 @@ export const DataCollectedFilterFormSchema = z
     placeVersions: optionalSingle(z.number()),
     platforms: optionalArray(z.enum(Platform)),
     operatingSystems: optionalArray(z.enum(OperatingSystem)),
-    memoryCapacityMb: NormalizedSessionFilterNumericRangeSchema,
-    sessionDurationMinutes: NormalizedSessionFilterNumericRangeSchema,
-    aggFps: NormalizedSessionFilterNumericRangeSchema,
+    memoryCapacityMb: uint32RangeSchema,
+    sessionDurationMinutes: durationMinutesSchema,
+    aggFps: uint32RangeSchema,
     memoryUsagePercentage: percentageRangeSchema,
-    uptimeMinutes: NormalizedSessionFilterNumericRangeSchema,
+    uptimeMinutes: durationMinutesSchema,
     targetingHighMemorySignal: z
       .boolean()
       .optional()
       .transform((value) => (value === true ? true : undefined)),
     engineVersions: optionalArray(z.string()),
+    serverTypes: optionalArray(z.enum(CaptureServerType)),
   })
   .transform((filters) =>
     omitUndefined({
@@ -58,6 +74,7 @@ export const DataCollectedFilterFormSchema = z
       uptimeMinutes: filters.uptimeMinutes,
       targetingHighMemorySignal: filters.targetingHighMemorySignal,
       engineVersions: filters.engineVersions,
+      serverTypes: filters.serverTypes,
     }),
   );
 
@@ -78,6 +95,7 @@ export const DEFAULT_DATA_COLLECTED_FILTER_FORM_VALUES: DataCollectedFilterFormV
   uptimeMinutes: EMPTY_RANGE,
   targetingHighMemorySignal: false,
   engineVersions: [],
+  serverTypes: [],
 };
 
 export const dataCollectedFiltersToFormValues = (
@@ -106,6 +124,30 @@ const toPlaceIds = (placeIds: string[] | undefined): number[] | undefined => {
   return parsedPlaceIds.length > 0 ? parsedPlaceIds : undefined;
 };
 
+/** Earliest start the picker can offer without exceeding the capture query window. */
+export const earliestCaptureQueryTime = (now: Date = new Date()): Date =>
+  new Date(now.getTime() - CAPTURE_QUERY_MAX_WINDOW_MS);
+
+/**
+ * A custom range the management API would reject. Relative presets are shorter than the window.
+ * An equal start and end fails `startTime must be before endTime`, and a span past 30 days fails
+ * the window limit.
+ */
+export const isSupportedCaptureDateRange = (
+  dateRange: DateRangeSelection,
+  now: Date = new Date(),
+): boolean => {
+  if (dateRange.preset !== DateRangePreset.Custom) {
+    return true;
+  }
+  const spanMs = dateRange.customEnd.getTime() - dateRange.customStart.getTime();
+  return (
+    spanMs > 0 &&
+    spanMs <= CAPTURE_QUERY_MAX_WINDOW_MS &&
+    dateRange.customStart.getTime() <= now.getTime()
+  );
+};
+
 /** `All` is the capture query's longest window. A shorter preset uses that preset's bounds. */
 export const captureCollectedAtBounds = (
   dateRange: DateRangeSelection,
@@ -129,8 +171,13 @@ export const toCaptureQueryRequest = (
   captureRequestKey?: string,
 ): CaptureQueryRequest => {
   const placeIds = toPlaceIds(filters.placeIds);
+  const { startTime, endTime } = captureCollectedAtBounds(dateRange, now);
   const shared = {
-    ...captureCollectedAtBounds(dateRange, now),
+    startTime,
+    // Relative presets end at "now". Sending the browser clock as `endTime` drops captures the
+    // server has already stored when that clock lags, and it changes the query key on every read.
+    // The API uses server time when `endTime` is omitted. A custom range keeps its chosen end.
+    endTime: dateRange.preset === DateRangePreset.Custom ? endTime : undefined,
     surfaces: [
       surface === DataCaptureSurface.Client ? CaptureSurface.Client : CaptureSurface.Server,
     ],
@@ -155,6 +202,7 @@ export const toCaptureQueryRequest = (
     ...shared,
     engineVersions: filters.engineVersions,
     serverMetadata: definedMetadata({
+      serverTypes: filters.serverTypes,
       uptimeSeconds: minutesToSecondsRange(filters.uptimeMinutes ?? {}),
       targetingHighMemorySignal: filters.targetingHighMemorySignal,
       aggFps: filters.aggFps,

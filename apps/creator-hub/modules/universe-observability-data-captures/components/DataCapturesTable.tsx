@@ -1,7 +1,8 @@
 /* oxlint-disable typescript/no-deprecated -- Data collected explicitly opts into evaluating the experimental AdaptiveDataTable. */
 
-import { useMemo, type FC } from 'react';
+import { useCallback, useMemo, type FC } from 'react';
 import NextLink from 'next/link';
+import { useRouter } from 'next/router';
 import type { AdaptiveDataTableNavigation, AdaptiveDataTableValueCell } from '@rbx/analytics-ui';
 import { AdaptiveDataTable } from '@rbx/analytics-ui';
 import { Button } from '@rbx/foundation-ui';
@@ -19,10 +20,6 @@ import useObservabilityPlaceOptions from '@modules/universe-observability/hooks/
 import { formatPlaceLabel } from '@modules/universe-observability/utils/clientSessionFormatters';
 import useDataCollectedLabels from '../hooks/useDataCollectedLabels';
 import { CaptureSurface, type CaptureObject } from '../types/dataCapture';
-import {
-  DataCaptureSurface,
-  type DataCaptureSurface as DataCaptureSurfaceValue,
-} from '../types/dataCaptureRequestFormValues';
 import { formatCaptureDataType, formatCaptureMeasurement } from '../utils/formatCapture';
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -35,13 +32,14 @@ type DataCaptureRow = {
   readonly place: AdaptiveDataTableValueCell<string>;
   readonly aggFps: AdaptiveDataTableValueCell<string>;
   readonly memoryUsage: AdaptiveDataTableValueCell<string>;
-  readonly view: AdaptiveDataTableValueCell<string>;
+  readonly actions: AdaptiveDataTableValueCell<string>;
 };
 
 type DataCapturesTableProps = {
   readonly captures: readonly CaptureObject[];
-  readonly surface: DataCaptureSurfaceValue;
   readonly universeId: number;
+  readonly downloadingCaptureId?: string;
+  readonly onDownload: (capture: CaptureObject) => void;
 };
 
 const textCell = (header: string, value: string): AdaptiveDataTableValueCell<string> => ({
@@ -51,32 +49,23 @@ const textCell = (header: string, value: string): AdaptiveDataTableValueCell<str
   sortable: false,
 });
 
-const detailHref = (
-  universeId: number,
-  surface: DataCaptureSurfaceValue,
-  capture: CaptureObject,
-): string | undefined => {
-  if (surface === DataCaptureSurface.Client && capture.sessionId !== undefined) {
-    return creatorHub.dashboard.getClientSessionDetailsUrl(universeId, capture.sessionId);
-  }
-  if (
-    surface === DataCaptureSurface.Server &&
-    capture.surface === CaptureSurface.Server &&
-    capture.jobId !== undefined
-  ) {
-    return creatorHub.dashboard.getServerManagementDetailsUrl(
-      universeId,
-      String(capture.placeId),
-      capture.jobId,
-      true,
-    );
-  }
-  return undefined;
+/** The client session or server job a capture came from, at the time it was collected. */
+const getDetailsPath = (universeId: number, capture: CaptureObject): string => {
+  const timestampMs = capture.collectedAt.getTime();
+  return capture.surface === CaptureSurface.Client
+    ? creatorHub.dashboard.getClientSessionDetailsUrl(universeId, capture.sessionId, timestampMs)
+    : creatorHub.dashboard.getObservabilityServerJobUrl(universeId, capture.jobId, timestampMs);
 };
 
-const getRowId = (row: DataCaptureRow): string => row.view.value;
+const getRowId = (row: DataCaptureRow): string => row.actions.value;
 
-const DataCapturesTable: FC<DataCapturesTableProps> = ({ captures, surface, universeId }) => {
+const DataCapturesTable: FC<DataCapturesTableProps> = ({
+  captures,
+  universeId,
+  downloadingCaptureId,
+  onDownload,
+}) => {
+  const router = useRouter();
   const { translate } = useTranslationWrapper(useTranslation());
   const labels = useDataCollectedLabels();
   const translationDependencies = useRAQIV2TranslationDependencies();
@@ -98,11 +87,41 @@ const DataCapturesTable: FC<DataCapturesTableProps> = ({ captures, surface, univ
     hasPrevious,
   } = useLocalPaginatedAdapter(captureList, DEFAULT_PAGE_SIZE);
 
+  const detailsPathByCaptureId = useMemo(
+    () =>
+      new Map(
+        paginatedData.map((capture) => [capture.captureId, getDetailsPath(universeId, capture)]),
+      ),
+    [paginatedData, universeId],
+  );
+  const getDetailsPathForRow = useCallback(
+    (row: DataCaptureRow) => detailsPathByCaptureId.get(getRowId(row)),
+    [detailsPathByCaptureId],
+  );
+  // The browser opens a row's link as is, so it carries the base path that `router.push` adds.
+  const getRowHref = useCallback(
+    (row: DataCaptureRow) => {
+      const path = getDetailsPathForRow(row);
+      return path === undefined ? undefined : `${router.basePath}${path}`;
+    },
+    [getDetailsPathForRow, router.basePath],
+  );
+  // The row is also a link to the same page, so Ctrl/Cmd-click and middle-click still open it in
+  // a new tab; a plain click navigates client-side.
+  const handleRowClick = useCallback(
+    (row: DataCaptureRow) => {
+      const path = getDetailsPathForRow(row);
+      if (path !== undefined) {
+        void router.push(path);
+      }
+    },
+    [getDetailsPathForRow, router],
+  );
+
   const rows = useMemo<DataCaptureRow[]>(
     () =>
       paginatedData.map((capture) => {
         const place = places[String(capture.placeId)];
-        const href = detailHref(universeId, surface, capture);
         const aggFps =
           capture.surface === CaptureSurface.Client
             ? capture.clientMetadata?.aggFps
@@ -134,23 +153,38 @@ const DataCapturesTable: FC<DataCapturesTableProps> = ({ captures, surface, univ
             labels.memoryUsageAtCapture,
             formatCaptureMeasurement(memoryUsage, PERCENT_SUFFIX, labels.noData),
           ),
-          view: {
+          actions: {
             type: 'value',
             header: '',
             value: capture.captureId,
             sortable: false,
-            renderContainer: () =>
-              href === undefined ? (
-                labels.noData
-              ) : (
+            renderContainer: () => (
+              <div className='relative inline-flex items-center gap-small [z-index:1]'>
                 <Button asChild size='Small' variant='Standard'>
-                  <NextLink href={href}>{labels.view}</NextLink>
+                  <NextLink href={getDetailsPath(universeId, capture)}>{labels.view}</NextLink>
                 </Button>
-              ),
+                <Button
+                  size='Small'
+                  variant='Standard'
+                  isLoading={downloadingCaptureId === capture.captureId}
+                  isDisabled={downloadingCaptureId === capture.captureId}
+                  onClick={() => onDownload(capture)}>
+                  {labels.download}
+                </Button>
+              </div>
+            ),
           },
         };
       }),
-    [labels, paginatedData, places, surface, translationDependencies, universeId],
+    [
+      downloadingCaptureId,
+      labels,
+      onDownload,
+      paginatedData,
+      places,
+      translationDependencies,
+      universeId,
+    ],
   );
 
   const navigation = useMemo<AdaptiveDataTableNavigation>(
@@ -171,11 +205,13 @@ const DataCapturesTable: FC<DataCapturesTableProps> = ({ captures, surface, univ
 
   return (
     <AdaptiveDataTable
+      getRowHref={getRowHref}
       getRowId={getRowId}
       isError={false}
       isLoading={false}
       labels={tableLabels}
       navigation={navigation}
+      onRowClick={handleRowClick}
       rows={rows}
     />
   );

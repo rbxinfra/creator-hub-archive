@@ -2,6 +2,7 @@ import {
   CaptureDataSource,
   CaptureResourceType,
   CaptureSceneQuery,
+  CaptureServerType,
   CaptureSurface,
   CaptureTrigger,
   type CaptureObject,
@@ -82,6 +83,7 @@ export const mockDataCaptures: readonly CaptureObject[] = [
       queries: [CaptureSceneQuery.ScriptMemory, CaptureSceneQuery.UnparentedInstances],
     },
     serverMetadata: {
+      serverType: CaptureServerType.Public,
       memoryUsagePercentage: 88,
       aggFps: 18,
       targetingHighMemorySignal: true,
@@ -105,6 +107,7 @@ export const mockDataCaptures: readonly CaptureObject[] = [
       queries: [CaptureSceneQuery.ScriptMemory, CaptureSceneQuery.UnparentedInstances],
     },
     serverMetadata: {
+      serverType: CaptureServerType.Private,
       memoryUsagePercentage: 70,
       aggFps: 12,
       targetingHighMemorySignal: true,
@@ -128,6 +131,7 @@ export const mockDataCaptures: readonly CaptureObject[] = [
       queries: [CaptureSceneQuery.ScriptMemory, CaptureSceneQuery.UnparentedInstances],
     },
     serverMetadata: {
+      serverType: CaptureServerType.Public,
       memoryUsagePercentage: 55,
       aggFps: 30,
       targetingHighMemorySignal: true,
@@ -151,6 +155,7 @@ export const mockDataCaptures: readonly CaptureObject[] = [
       queries: [CaptureSceneQuery.ScriptMemory, CaptureSceneQuery.UnparentedInstances],
     },
     serverMetadata: {
+      serverType: CaptureServerType.TeamTest,
       memoryUsagePercentage: 90,
       aggFps: 25,
       targetingHighMemorySignal: true,
@@ -161,5 +166,9 @@ export const mockDataCaptures: readonly CaptureObject[] = [
 
 /** Engine versions on the sample captures, newest first. */
 export const mockEngineVersions: readonly string[] = [
-  ...new Set(mockDataCaptures.map((capture) => capture.engineVersion)),
+  ...new Set(
+    mockDataCaptures.flatMap((capture) =>
+      capture.engineVersion === undefined ? [] : [capture.engineVersion],
+    ),
+  ),
 ].sort((left, right) => right.localeCompare(left, undefined, { numeric: true }));

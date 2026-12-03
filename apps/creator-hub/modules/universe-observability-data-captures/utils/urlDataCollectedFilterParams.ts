@@ -29,9 +29,11 @@ import {
   writeBooleanQuery,
   writeNumericRangeQuery,
 } from '@modules/universe-observability/utils/urlFilterFields';
+import { CaptureServerType } from '../types/dataCapture';
 import {
   DataCollectedFilterFormSchema,
   dataCollectedFiltersToFormValues,
+  isSupportedCaptureDateRange,
   type DataCollectedFilters,
 } from '../types/dataCaptureFilters';
 import { DataCaptureSurface } from '../types/dataCaptureRequestFormValues';
@@ -54,6 +56,7 @@ const UPTIME_MIN_QUERY_KEY = 'filter_UptimeMin';
 const UPTIME_MAX_QUERY_KEY = 'filter_UptimeMax';
 const HIGH_MEMORY_QUERY_KEY = 'filter_HighMemory';
 const ENGINE_VERSION_QUERY_KEY = 'filter_EngineVersion';
+const SERVER_TYPE_QUERY_KEY = 'filter_ServerType';
 
 const FILTER_QUERY_KEYS = [
   PLACE_QUERY_KEY,
@@ -72,6 +75,7 @@ const FILTER_QUERY_KEYS = [
   UPTIME_MAX_QUERY_KEY,
   HIGH_MEMORY_QUERY_KEY,
   ENGINE_VERSION_QUERY_KEY,
+  SERVER_TYPE_QUERY_KEY,
 ] as const;
 
 export const DATA_COLLECTED_MANAGED_QUERY_KEYS = [
@@ -129,6 +133,10 @@ const readFilters = (query: QueryRecord, surface: DataCaptureSurface): DataColle
           uptimeMinutes: readNumericRangeQuery(query, UPTIME_MIN_QUERY_KEY, UPTIME_MAX_QUERY_KEY),
           targetingHighMemorySignal: readBooleanQuery(query, HIGH_MEMORY_QUERY_KEY),
           engineVersions: parseNonEmptyStrings(getQueryStrings(query, ENGINE_VERSION_QUERY_KEY)),
+          serverTypes: parseEnumList(
+            getQueryStrings(query, SERVER_TYPE_QUERY_KEY),
+            CaptureServerType,
+          ),
         };
   const parsed = DataCollectedFilterFormSchema.safeParse(candidate);
   return parsed.success ? parsed.data : DataCollectedFilterFormSchema.parse({});
@@ -188,6 +196,7 @@ const filtersToQueryParams = (
     writeBooleanQuery(queryParams, HIGH_MEMORY_QUERY_KEY, true);
   }
   writeList(queryParams, ENGINE_VERSION_QUERY_KEY, filters.engineVersions);
+  writeList(queryParams, SERVER_TYPE_QUERY_KEY, filters.serverTypes);
   return queryParams;
 };
 
@@ -206,10 +215,12 @@ export type DataCollectedUrlState = {
 
 const readDateRange = (query: QueryRecord): DateRangeSelection => {
   const dateRange = urlParamsToDateRange(query);
-  // All is not one of this view's presets, so a link that carries it opens on the last day.
-  return dateRange.preset === DateRangePreset.All
-    ? { preset: DateRangePreset.Last1Day }
-    : dateRange;
+  // All is not one of this view's presets. A saved custom range the query would reject, such as
+  // equal endpoints or a span past 30 days, also opens on the last day instead of failing to load.
+  if (dateRange.preset === DateRangePreset.All || !isSupportedCaptureDateRange(dateRange)) {
+    return { preset: DateRangePreset.Last1Day };
+  }
+  return dateRange;
 };
 
 export const urlParamsToDataCollectedState = (query: QueryRecord): DataCollectedUrlState => {

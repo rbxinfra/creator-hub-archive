@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type FC } from 'react';
-import { Chip } from '@rbx/foundation-ui';
+import { Chip, Snackbar } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -12,8 +12,9 @@ import { useGetDataCaptureRequests } from '../hooks/useDataCaptureClientRequests
 import useDataCaptures from '../hooks/useDataCaptures';
 import useDataCollectedFilters from '../hooks/useDataCollectedFilters';
 import useDataCollectedLabels from '../hooks/useDataCollectedLabels';
+import useDownloadCapture from '../hooks/useDownloadCapture';
 import { dataCaptureSurfaceForConfig } from '../types/dataCaptureConfig';
-import { toCaptureQueryRequest } from '../types/dataCaptureFilters';
+import { earliestCaptureQueryTime, isSupportedCaptureDateRange } from '../types/dataCaptureFilters';
 import { DataCaptureSurface } from '../types/dataCaptureRequestFormValues';
 import DataCapturesTable from './DataCapturesTable';
 import DataCollectedFilterChips from './DataCollectedFilterChips';
@@ -60,16 +61,30 @@ const DataCollectedTab: FC<DataCollectedTabProps> = ({ universeId }) => {
   const isLinkedRequestMissing =
     requestKey !== undefined && requests.isSuccess && linkedRequest === undefined;
   const isLinkedRequestKnown = !isLinkedRequestFailed && !isLinkedRequestMissing;
-  const request = useMemo(
-    () => toCaptureQueryRequest(activeSurface, filters, dateRange, undefined, requestKey),
+  const earliestCaptureTime = useMemo(() => earliestCaptureQueryTime(), []);
+  const capturesQuery = useMemo(
+    () => ({
+      surface: activeSurface,
+      filters,
+      dateRange,
+      captureRequestKey: requestKey,
+    }),
     [activeSurface, dateRange, filters, requestKey],
   );
   const captures = useDataCaptures(
     universeId,
-    request,
+    capturesQuery,
     isUrlReady && !isLinkedRequestPending && isLinkedRequestKnown,
   );
   const { data, isError, isPending, refetch } = captures;
+  const {
+    mutate: downloadCapture,
+    variables: downloadingCapture,
+    isPending: isDownloading,
+    isError: isDownloadError,
+    reset: resetDownload,
+  } = useDownloadCapture(universeId);
+  const closeDownloadError = useCallback(() => resetDownload(), [resetDownload]);
   const chipLabels = {
     [DataCaptureSurface.Client]: labels.clientChip,
     [DataCaptureSurface.Server]: labels.serverChip,
@@ -83,6 +98,9 @@ const DataCollectedTab: FC<DataCollectedTabProps> = ({ universeId }) => {
   }, [refetchRequests]);
   const handleDateRangeChange = useCallback(
     (nextDateRange: typeof dateRange) => {
+      if (!isSupportedCaptureDateRange(nextDateRange)) {
+        return;
+      }
       updateDateRange(nextDateRange, activeSurface);
     },
     [activeSurface, updateDateRange],
@@ -99,6 +117,9 @@ const DataCollectedTab: FC<DataCollectedTabProps> = ({ universeId }) => {
 
   return (
     <div className='flex flex-col gap-medium padding-top-small'>
+      {isDownloadError ? (
+        <Snackbar title={labels.downloadError} shouldAutoDismiss onClose={closeDownloadError} />
+      ) : null}
       <div className='flex gap-medium' aria-label={labels.surfaceGroup}>
         {SURFACES.map((option) => (
           <Chip
@@ -118,6 +139,8 @@ const DataCollectedTab: FC<DataCollectedTabProps> = ({ universeId }) => {
         <>
           <div className='flex flex-col gap-medium width-full large:flex-row large:items-end'>
             <SessionBrowserTimeRangeControl
+              allowEqualEndpoints={false}
+              minDateTime={earliestCaptureTime}
               value={dateRange}
               onChange={handleDateRangeChange}
               presetOptions={TIME_RANGE_PRESETS}
@@ -179,7 +202,12 @@ const DataCollectedTab: FC<DataCollectedTabProps> = ({ universeId }) => {
         />
       ) : null}
       {isLinkedRequestKnown && !isPending && !isError && (data?.length ?? 0) > 0 ? (
-        <DataCapturesTable universeId={universeId} surface={activeSurface} captures={data ?? []} />
+        <DataCapturesTable
+          universeId={universeId}
+          captures={data ?? []}
+          downloadingCaptureId={isDownloading ? downloadingCapture?.captureId : undefined}
+          onDownload={downloadCapture}
+        />
       ) : null}
     </div>
   );

@@ -28,8 +28,15 @@ import {
   DataCaptureSurface,
   type DataCaptureSurface as DataCaptureSurfaceValue,
 } from '../types/dataCaptureRequestFormValues';
-import { isOptionalPercentageRange } from '../utils/dataCaptureFormValidation';
+import {
+  isOptionalDurationMinutesRange,
+  isOptionalPercentageRange,
+  isOptionalUInt32IntegerRange,
+  MAX_DURATION_MINUTES,
+  MAX_UINT32_BOUND,
+} from '../utils/dataCaptureFormValidation';
 import EngineVersionFilterField from './EngineVersionFilterField';
+import ServerTypeFilterField from './ServerTypeFilterField';
 
 const FILTER_SECTION_STORAGE_KEY = 'creator-hub:data-collected-filter-section-open-state';
 const FILTER_SECTION_ID = {
@@ -61,9 +68,25 @@ const DataCollectedFilterFields: FC<DataCollectedFilterFieldsProps> = ({ surface
     DataCollectedFilters
   >();
   const memoryUsage = useWatch({ control, name: 'memoryUsagePercentage' });
+  const memoryCapacity = useWatch({ control, name: 'memoryCapacityMb' });
+  const sessionDuration = useWatch({ control, name: 'sessionDurationMinutes' });
+  const uptime = useWatch({ control, name: 'uptimeMinutes' });
+  const frameRate = useWatch({ control, name: 'aggFps' });
   const memoryUsageError = isOptionalPercentageRange(memoryUsage ?? {})
     ? undefined
     : labels.memoryUsageError;
+  const memoryCapacityError = isOptionalUInt32IntegerRange(memoryCapacity ?? {})
+    ? undefined
+    : labels.numberRangeError(0, MAX_UINT32_BOUND);
+  const sessionDurationError = isOptionalDurationMinutesRange(sessionDuration ?? {})
+    ? undefined
+    : labels.numberRangeError(0, MAX_DURATION_MINUTES);
+  const uptimeError = isOptionalDurationMinutesRange(uptime ?? {})
+    ? undefined
+    : labels.numberRangeError(0, MAX_DURATION_MINUTES);
+  const frameRateError = isOptionalUInt32IntegerRange(frameRate ?? {})
+    ? undefined
+    : labels.numberRangeError(0, MAX_UINT32_BOUND);
   const rangePlaceholders = {
     minPlaceholder: labels.minPlaceholder,
     maxPlaceholder: labels.maxPlaceholder,
@@ -81,6 +104,7 @@ const DataCollectedFilterFields: FC<DataCollectedFilterFieldsProps> = ({ surface
           placeIdsName='placeIds'
           placeVersionsName='placeVersions'
         />
+        {isClient ? null : <ServerTypeFilterField control={control} />}
         {isClient ? null : <EngineVersionFilterField control={control} universeId={universeId} />}
         {isClient ? (
           <>
@@ -106,6 +130,7 @@ const DataCollectedFilterFields: FC<DataCollectedFilterFieldsProps> = ({ surface
               label={labels.memoryCapacity}
               unitSuffix={labels.megabytesSuffix}
               maxDecimalPlaces={INTEGER_DECIMAL_PLACES}
+              error={memoryCapacityError}
               {...rangePlaceholders}
             />
             <NumericRangeFilterField
@@ -113,6 +138,7 @@ const DataCollectedFilterFields: FC<DataCollectedFilterFieldsProps> = ({ surface
               name='sessionDurationMinutes'
               label={labels.sessionDuration}
               unitSuffix={labels.minutesSuffix}
+              error={sessionDurationError}
               {...rangePlaceholders}
             />
           </>
@@ -123,6 +149,7 @@ const DataCollectedFilterFields: FC<DataCollectedFilterFieldsProps> = ({ surface
               name='uptimeMinutes'
               label={labels.serverUptime}
               unitSuffix={labels.minutesSuffix}
+              error={uptimeError}
               {...rangePlaceholders}
             />
             <Controller
@@ -147,6 +174,7 @@ const DataCollectedFilterFields: FC<DataCollectedFilterFieldsProps> = ({ surface
           name='aggFps'
           label={labels.aggFps}
           maxDecimalPlaces={INTEGER_DECIMAL_PLACES}
+          error={frameRateError}
           {...rangePlaceholders}
         />
         <NumericRangeFilterField

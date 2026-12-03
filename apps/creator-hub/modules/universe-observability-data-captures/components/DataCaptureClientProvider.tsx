@@ -5,7 +5,7 @@ import {
   type CreatorConfigsPublicApiConfigRepositoryValues,
 } from '@modules/clients/creatorConfigsPublicApi';
 import type { DataCaptureApiClient } from '../clients/dataCaptureApiClient';
-import type { CaptureObject, CaptureQueryRequest } from '../types/dataCapture';
+import type { CaptureFileVariant, CaptureObject, CaptureQueryRequest } from '../types/dataCapture';
 import type { DataCaptureConfig } from '../types/dataCaptureConfig';
 import type { DataCaptureRequestRow, SaveDataCaptureRequest } from '../types/dataCaptureRequest';
 import { parseDataCaptureRepository } from '../utils/parseDataCaptureRepository';
@@ -17,8 +17,8 @@ export const DATA_CAPTURES_QUERY_KEY = ['data-captures'] as const;
 export const dataCaptureRequestsQueryKey = (universeId: number) =>
   [...DATA_CAPTURE_REQUESTS_QUERY_KEY, universeId] as const;
 
-export const dataCapturesQueryKey = (universeId: number, request: CaptureQueryRequest) =>
-  [...DATA_CAPTURES_QUERY_KEY, universeId, request] as const;
+export const dataCapturesQueryKey = <TQuery,>(universeId: number, query: TQuery) =>
+  [...DATA_CAPTURES_QUERY_KEY, universeId, query] as const;
 
 export const DATA_CAPTURE_ENGINE_VERSIONS_QUERY_KEY = ['data-capture-engine-versions'] as const;
 
@@ -70,7 +70,16 @@ export type DataCaptureClient = {
   deleteRequest: (universeId: number, requestKey: string) => Promise<void>;
   startCollection: (universeId: number, requestKey: string) => Promise<void>;
   stopCollection: (universeId: number, requestKey: string) => Promise<void>;
-  queryCaptures: (universeId: number, request: CaptureQueryRequest) => Promise<CaptureObject[]>;
+  queryCaptures: (
+    universeId: number,
+    request: CaptureQueryRequest,
+    signal?: AbortSignal,
+  ) => Promise<CaptureObject[]>;
+  downloadCapture: (
+    universeId: number,
+    captureId: string,
+    fileVariant: CaptureFileVariant,
+  ) => Promise<Blob>;
   listEngineVersions: (universeId: number, placeId: number) => Promise<string[]>;
 };
 
@@ -245,11 +254,25 @@ const DataCaptureClientProvider: FunctionComponent<DataCaptureClientProviderProp
   );
 
   const queryCaptures = useCallback(
-    (universeId: number, request: CaptureQueryRequest): Promise<CaptureObject[]> => {
+    (
+      universeId: number,
+      request: CaptureQueryRequest,
+      signal?: AbortSignal,
+    ): Promise<CaptureObject[]> => {
       if (!isUniverseId(universeId)) {
         return Promise.resolve([]);
       }
-      return client.queryCaptures(universeId, request);
+      return client.queryCaptures(universeId, request, signal);
+    },
+    [client],
+  );
+
+  const downloadCapture = useCallback(
+    (universeId: number, captureId: string, fileVariant: CaptureFileVariant): Promise<Blob> => {
+      if (!isUniverseId(universeId)) {
+        return Promise.reject(new Error('A universe is required to download a capture'));
+      }
+      return client.downloadCapture(universeId, captureId, fileVariant);
     },
     [client],
   );
@@ -273,6 +296,7 @@ const DataCaptureClientProvider: FunctionComponent<DataCaptureClientProviderProp
       startCollection,
       stopCollection,
       queryCaptures,
+      downloadCapture,
       listEngineVersions,
     }),
     [
@@ -283,6 +307,7 @@ const DataCaptureClientProvider: FunctionComponent<DataCaptureClientProviderProp
       startCollection,
       stopCollection,
       queryCaptures,
+      downloadCapture,
       listEngineVersions,
     ],
   );

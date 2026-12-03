@@ -67,6 +67,7 @@ const matchesServerMetadata = (
     return false;
   }
   return (
+    matchesList(metadata?.serverType, filter.serverTypes) &&
     matchesRange(metadata?.memoryUsagePercentage, filter.memoryUsagePercentage) &&
     matchesRange(metadata?.aggFps, filter.aggFps) &&
     matchesRange(metadata?.uptimeSeconds, filter.uptimeSeconds)

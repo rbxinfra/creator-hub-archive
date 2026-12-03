@@ -127,6 +127,22 @@ const isBoundUpTo = (value: number | undefined, max: number): boolean =>
 export const isOptionalUInt32Range = (value: NumericRangeValue): boolean =>
   isBoundUpTo(value.min, MAX_UINT32_BOUND) && isBoundUpTo(value.max, MAX_UINT32_BOUND);
 
+const isUInt32Integer = (value: number | undefined): boolean =>
+  value === undefined || (Number.isInteger(value) && value >= 0 && value <= MAX_UINT32_BOUND);
+
+/** A query bound the management API binds as an unsigned 32-bit integer. */
+export const isOptionalUInt32IntegerRange = (value: NumericRangeValue): boolean =>
+  isUInt32Integer(value.min) && isUInt32Integer(value.max);
+
+/**
+ * Duration and uptime are entered in minutes and sent as whole seconds. The seconds have to fit
+ * an unsigned 32-bit integer, which a large minute value does not.
+ */
+export const isOptionalDurationMinutesRange = (value: NumericRangeValue): boolean => {
+  const seconds = minutesToSecondsRange(value);
+  return seconds === undefined || (isUInt32Integer(seconds.min) && isUInt32Integer(seconds.max));
+};
+
 /** The form collects a duration in minutes. The config stores whole seconds. */
 export const minutesToSecondsRange = (
   value: NumericRangeValue,
