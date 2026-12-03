@@ -137,13 +137,6 @@ export function mapAssetTypeToString(
   }
 }
 
-export enum Availability {
-  NonLimited = 0,
-  Limited = 1,
-}
-
-export const BodySuitDisplayName = 'Body Suit';
-
 export const PUBLISHING_ADVANCE_THRESHOLD = 0.3;
 
 export const DefaultMaxCollectiblePrice = 999999999;

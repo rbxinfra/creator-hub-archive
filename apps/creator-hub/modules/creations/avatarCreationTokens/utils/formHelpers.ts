@@ -90,12 +90,6 @@ export function getItemTypesToCreate(
   return [displayInformation.itemType];
 }
 
-export function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
 type AssetTypeEnum = NonNullable<AvatarCreationTokenItemType['assetType']>;
 type BundleTypeEnum = NonNullable<AvatarCreationTokenItemType['bundleType']>;
 
@@ -130,7 +124,7 @@ const BUNDLE_TO_OC: Partial<Record<BundleType, BundleTypeEnum>> = {
 const OC_TO_ASSET: Partial<Record<AssetTypeEnum, Asset>> = Object.fromEntries(
   Object.entries(ASSET_TO_OC).map(([asset, oc]) => [
     oc,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `Asset` is a string enum so the entry key is by construction an Asset member value
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- `Asset` is a string enum so the entry key is by construction an Asset member value
     asset as Asset,
   ]),
 );
