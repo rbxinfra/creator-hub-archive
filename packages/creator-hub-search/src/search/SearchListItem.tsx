@@ -323,7 +323,8 @@ export const SearchListItemLink = React.memo<SearchListItemLinkWrapperProps>(
     };
 
     return (
-      <div ref={linkRef}>
+      // The search quality tracker reads the results' order shown from data-search-result-url.
+      <div ref={linkRef} data-search-result-url={item.resultRef?.url ?? item.path}>
         <DynamicallyRouted.Link
           tabIndex={-1}
           href={item.path ?? ''}

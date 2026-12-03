@@ -97,6 +97,8 @@ const NUM_RESULTS_TO_GET = 20;
 
 // Module-level cache for search results
 const searchCache: Record<string, TSearchResult[]> = {};
+// Whether each cached search was semantic: a response's, so known even with no results.
+const semanticCache: Record<string, boolean> = {};
 
 const getSavedResultsKey = (
   query: string,
@@ -197,7 +199,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
   const locale = userLocale ?? Locale.English;
   const { classes: listItemClasses } = useSearchListItemStyles({});
   const { setSearchDialogOpenWithEvent } = useNavigationSearch();
-  const { currentProduct, eventLogger } = useSearchConfig();
+  const { currentProduct, eventLogger, searchQuality } = useSearchConfig();
   const creatorSearchClient = useDocSiteSearchClient();
 
   // Get display filter state from context
@@ -229,13 +231,16 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
   const debouncedInputQuery = useDebounce<string>(inputQuery, SEARCH_DEBOUNCE_TIMER);
   const [instantQuery, setInstantQuery] = useState<string | null>(null);
   const [lastSearchedQuery, setLastSearchedQuery] = useState<string>('');
+  // The query and filter the docs results are for (getSavedResultsKey), and whether that search
+  // was semantic, for search quality.
+  const [lastSearched, setLastSearched] = useState({ key: '', isSemantic: false });
   const [isSearchLoading, setIsSearchLoading] = useState<boolean>(false);
   const [isRecommended, setIsRecommended] = useState<boolean>(false);
   const [isError, setIsError] = useState<boolean>(false);
   const [searchResults, setSearchResults] = useState<TSearchResult[]>([]);
   // Store (toolbox) results live in their own slice — they don't flow through
   // docSiteSearch's content-type pipeline.
-  const { storeResults, isStoreLoading } = useStoreSearch({
+  const { storeResults, isStoreLoading, storeResultsQuery } = useStoreSearch({
     query: (instantQuery ?? debouncedInputQuery).trim(),
     isContentTypeFilterDefault: filter === DEFAULT_SEARCH_CATEGORY,
     isDisplayFilterDefault,
@@ -346,6 +351,53 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
     return [...docResults, ...storeRefs];
   }, [resultsByContentType, storeResults, displayFilter]);
 
+  // Search quality: the results on screen, in the order shown, once they're this query's and
+  // filter's (until then, the last ones stay up). Clicks and closing come from the events above.
+  const isShowingResults =
+    (displayFilter === SearchDisplayCategory.Store
+      ? storeResultsQuery === query
+      : lastSearched.key === getSavedResultsKey(query, effectiveDocumentationType)) &&
+    (searchContentType === SearchContentType.Items ||
+      searchContentType === SearchContentType.EmptyResults);
+  // The grouped view is all results, even where its display filter defaults to Learn (/docs).
+  const viewFilter = isFilterDefault ? SearchDisplayCategory.All : effectiveCategory;
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    if (inputQuery.length === 0 || query.length === 0) {
+      searchQuality?.clearQuery();
+    } else if (isShowingResults) {
+      const byUrl = new Map(searchResultsFromCategorized.map((result) => [result.url, result]));
+      const rows = resultsContainerRef.current?.querySelectorAll('[data-search-result-url]') ?? [];
+      const shown = Array.from(rows).flatMap((row) => {
+        const result = byUrl.get(row.getAttribute('data-search-result-url') ?? '');
+        return result ? [result] : [];
+      });
+      searchQuality?.showResults({
+        query,
+        typeFilter: viewFilter,
+        isRecommended,
+        results: shown,
+        // The Store-only view shows the Store's keyword search, not the docs search.
+        isSemantic: displayFilter !== SearchDisplayCategory.Store && lastSearched.isSemantic,
+        isError,
+      });
+    }
+  }, [
+    searchQuality,
+    open,
+    inputQuery,
+    query,
+    isShowingResults,
+    viewFilter,
+    isRecommended,
+    isError,
+    displayFilter,
+    lastSearched.isSemantic,
+    searchResultsFromCategorized,
+  ]);
+
   useEffect(() => {
     if (open) {
       presetFilters();
@@ -397,6 +449,10 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
         React.startTransition(() => {
           setSearchResults(results);
           setLastSearchedQuery(query);
+          setLastSearched({
+            key: savedResultsKey,
+            isSemantic: semanticCache[savedResultsKey] ?? false,
+          });
           setIsSearchLoading(false);
         });
         return;
@@ -449,6 +505,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
         React.startTransition(() => {
           setSearchResults([]);
           setLastSearchedQuery(query);
+          setLastSearched({ key: savedResultsKey, isSemantic: false });
           setIsSearchLoading(false);
         });
         return;
@@ -459,12 +516,14 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
         setIsError(creatorSearchResponse.isError);
         setSearchResults(processedResponse);
         setLastSearchedQuery(query);
+        setLastSearched({ key: savedResultsKey, isSemantic: !!creatorSearchResponse.isSemantic });
         setIsSearchLoading(false);
       });
 
       // we shouldn't save error results
       if (!creatorSearchResponse.isError) {
         searchCache[savedResultsKey] = processedResponse;
+        semanticCache[savedResultsKey] = !!creatorSearchResponse.isSemantic;
       }
     };
 
@@ -874,6 +933,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
               fullWidth
               autoComplete='off'
               id={SEARCH_INPUT_ID}
+              // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- English fallback when the translation is unavailable
               placeholder={translate('Label.Search') || 'Search'}
               value={inputQuery}
               onChange={onSearchInput}

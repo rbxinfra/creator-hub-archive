@@ -24,6 +24,8 @@ export interface UseStoreSearchOptions {
 export interface UseStoreSearchReturn {
   storeResults: TSearchListItem[];
   isStoreLoading: boolean;
+  /** The query storeResults are for: until a new query's arrive, the last query's stay. */
+  storeResultsQuery: string;
 }
 
 export function useStoreSearch({
@@ -39,6 +41,7 @@ export function useStoreSearch({
   const { eventLogger, currentProduct } = useSearchConfig();
   const [storeResults, setStoreResults] = useState<TSearchListItem[]>([]);
   const [isStoreLoading, setIsStoreLoading] = useState(false);
+  const [storeResultsQuery, setStoreResultsQuery] = useState('');
   // Per-session cache of mapped results keyed by query. Toggling the display
   // filter (All <-> Store, or drilling into Hub/Learn and back) re-runs this
   // effect with an unchanged query; without a cache that would re-issue the
@@ -50,6 +53,7 @@ export function useStoreSearch({
   useEffect(() => {
     if (query.length === 0) {
       setStoreResults([]);
+      setStoreResultsQuery('');
       setIsStoreLoading(false);
       return undefined;
     }
@@ -60,6 +64,7 @@ export function useStoreSearch({
 
     if (!shouldFetchStore) {
       setStoreResults([]);
+      setStoreResultsQuery(query);
       setIsStoreLoading(false);
       return undefined;
     }
@@ -69,6 +74,7 @@ export function useStoreSearch({
     // array is a valid cache hit, so check presence via `has`.)
     if (resultCacheRef.current.has(query)) {
       setStoreResults(resultCacheRef.current.get(query) ?? []);
+      setStoreResultsQuery(query);
       setIsStoreLoading(false);
       return undefined;
     }
@@ -92,6 +98,7 @@ export function useStoreSearch({
           translate,
         );
         setStoreResults(items);
+        setStoreResultsQuery(query);
         setIsStoreLoading(false);
         // Don't cache (or log) error responses so a later trigger can retry.
         if (!response.isError) {
@@ -119,6 +126,7 @@ export function useStoreSearch({
           `useStoreSearch: failed to fetch Store search results ${e instanceof Error ? e.message : String(e)}`,
         );
         setStoreResults([]);
+        setStoreResultsQuery(query);
         setIsStoreLoading(false);
       }
     };
@@ -131,5 +139,5 @@ export function useStoreSearch({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, isContentTypeFilterDefault, isDisplayFilterDefault, displayFilter]);
 
-  return { storeResults, isStoreLoading };
+  return { storeResults, isStoreLoading, storeResultsQuery };
 }

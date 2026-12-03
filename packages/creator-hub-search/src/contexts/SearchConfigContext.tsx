@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import { createSearchEventLogger } from '../eventStream/implementations/unifiedLoggerClient';
+import { SearchQualityTracker } from '../search/analytics/searchQuality';
 import {
   DEFAULT_CREATOR_HUB_SEARCH_VERSION,
   type CreatorHubSearchIxpParams,
@@ -33,6 +34,9 @@ export interface SearchConfig {
    * Wired from navigation when using Creator Hub shell.
    */
   creatorHubSearchIxpParams: CreatorHubSearchIxpParams;
+
+  /** Search quality events, derived from `eventLogger`'s search events; only under the provider. */
+  searchQuality?: SearchQualityTracker;
 }
 
 const defaultConfig: SearchConfig = {
@@ -86,6 +90,11 @@ export function SearchConfigProvider({
   children,
 }: SearchConfigProviderProps) {
   const eventLogger = useMemo(() => createSearchEventLogger(robloxSiteDomain), [robloxSiteDomain]);
+  const searchQuality = useMemo(() => new SearchQualityTracker(eventLogger), [eventLogger]);
+  useEffect(() => searchQuality.attach(), [searchQuality]);
+  useEffect(() => {
+    searchQuality.setSearchVersion(creatorHubSearchIxpParams ?? DEFAULT_CREATOR_HUB_SEARCH_VERSION);
+  }, [searchQuality, creatorHubSearchIxpParams]);
 
   const config = useMemo<SearchConfig>(
     () => ({
@@ -93,8 +102,9 @@ export function SearchConfigProvider({
       eventLogger,
       currentProduct,
       creatorHubSearchIxpParams,
+      searchQuality,
     }),
-    [robloxSiteDomain, eventLogger, currentProduct, creatorHubSearchIxpParams],
+    [robloxSiteDomain, eventLogger, currentProduct, creatorHubSearchIxpParams, searchQuality],
   );
 
   return <SearchConfigContext.Provider value={config}>{children}</SearchConfigContext.Provider>;
