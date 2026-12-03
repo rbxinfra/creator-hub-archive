@@ -44,10 +44,14 @@ type BuyRobuxLockInputs = {
   onboardingStatus: ReturnType<typeof getOnboardingStatus>;
   walletCapabilityFlags: WalletCapabilityFlags | undefined;
   isTaxComplete: boolean;
+  isSecurityOff: boolean;
 };
 
 /**
  * Whether Buy Robux is unavailable for a self wallet.
+ *
+ * Account security gates Robux only, not every wallet purchase, so it is checked here rather
+ * than in the Financial Policies verdict. Payments enforces the same rule at checkout.
  *
  * The wallet backend evaluates the purchase against Financial Policies. The field is
  * optional in the contract so presence survives the wire: absent means this build did not
@@ -59,9 +63,13 @@ export function isBuyRobuxLocked({
   onboardingStatus,
   walletCapabilityFlags: flags,
   isTaxComplete,
+  isSecurityOff,
 }: BuyRobuxLockInputs): boolean {
   if (!isSelfOpenWallet) {
     return false;
+  }
+  if (isSecurityOff) {
+    return true;
   }
   const purchaseVerdict = flags?.evaluateWalletPurchaseEligibility;
   if (purchaseVerdict !== undefined) {
@@ -164,12 +172,15 @@ const FinanceOverviewPage: FunctionComponent = () => {
   const dismissTaxReturn = useCallback(() => {
     router.replace(FinanceOverviewRoute, undefined, { shallow: true }).catch(() => undefined);
   }, [router]);
+  const isSecurityOff =
+    isSelfOpenWallet && setupStatus.hasSecurityStatus && !setupStatus.isSecurityOn;
   const walletCapabilityFlags = onboardingState.data?.walletCapabilityFlags;
   const buyRobuxLocked = isBuyRobuxLocked({
     isSelfOpenWallet,
     onboardingStatus,
     walletCapabilityFlags,
     isTaxComplete: setupStatus.isTaxComplete,
+    isSecurityOff,
   });
   const activeSetup = useMemo<ActiveOverviewSetup | undefined>(
     () =>
@@ -221,9 +232,6 @@ const FinanceOverviewPage: FunctionComponent = () => {
   // dialog in a loop. A failure cached from an earlier visit has no data, so it waits for a new read.
   const isPayoutStatusLoading =
     isSelfOpenWallet && taxRestriction.data === undefined && !taxRestriction.isFetchedAfterMount;
-
-  const isSecurityOff =
-    isSelfOpenWallet && setupStatus.hasSecurityStatus && !setupStatus.isSecurityOn;
 
   let view: ReactElement;
   if (onboardingStatus === 'verified') {
