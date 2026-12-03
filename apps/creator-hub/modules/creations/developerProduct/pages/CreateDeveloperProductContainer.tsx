@@ -56,6 +56,7 @@ function CreateDeveloperProductContainer({ universeId }: Props) {
 }
 
 export default withTranslation(CreateDeveloperProductContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Creations,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.DeveloperProducts,

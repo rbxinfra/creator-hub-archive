@@ -111,20 +111,30 @@ const OTHER_NODE_NAME = 'Other';
  * "Other" for its grandparent.
  */
 export const pruneRedundantOtherNodes = (chartData: TreemapPoint[]): TreemapPoint[] => {
+  const existingIds = new Set(chartData.map((p) => p.id));
   const childrenByParent = new Map<string, TreemapPoint[]>();
   chartData.forEach((p) => {
     if (p.parent !== undefined) {
-      if (!childrenByParent.has(p.parent)) {
-        childrenByParent.set(p.parent, []);
+      const siblings = childrenByParent.get(p.parent);
+      if (siblings) {
+        siblings.push(p);
+      } else {
+        childrenByParent.set(p.parent, [p]);
       }
-      childrenByParent.get(p.parent)!.push(p);
     }
   });
 
   const toRemove = new Set<string>();
 
-  childrenByParent.forEach((children) => {
-    if (children.length === 1 && children[0].name === OTHER_NODE_NAME) {
+  childrenByParent.forEach((children, parentId) => {
+    // Only prune a sole "Other" child when its parent is itself rendered in `chartData`;
+    // if the parent was stripped (e.g. a single root whose direct children all collapsed),
+    // removing "Other" would leave the treemap blank.
+    if (
+      existingIds.has(parentId) &&
+      children.length === 1 &&
+      children[0].name === OTHER_NODE_NAME
+    ) {
       toRemove.add(children[0].id);
     }
   });
@@ -170,10 +180,12 @@ export const collapseNodesBelowPercentage = (
     const byParent = new Map<string, TreemapPoint[]>();
     nodesAtDepth.forEach((p) => {
       const parentId = p.parent ?? '';
-      if (!byParent.has(parentId)) {
-        byParent.set(parentId, []);
+      const siblings = byParent.get(parentId);
+      if (siblings) {
+        siblings.push(p);
+      } else {
+        byParent.set(parentId, [p]);
       }
-      byParent.get(parentId)!.push(p);
     });
 
     const toRemove = new Set<string>();
@@ -195,7 +207,7 @@ export const collapseNodesBelowPercentage = (
     });
 
     // Remove orphans: any node whose parent was just removed (so we don't leave e.g. other-a when parent 'a' is collapsed)
-    for (let prev = 0; prev !== toRemove.size; ) {
+    for (let prev = 0; prev !== toRemove.size;) {
       prev = toRemove.size;
       current.forEach((p) => {
         if (p.parent !== undefined && toRemove.has(p.parent)) {

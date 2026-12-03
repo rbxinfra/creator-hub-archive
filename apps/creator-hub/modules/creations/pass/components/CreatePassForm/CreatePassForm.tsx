@@ -7,6 +7,7 @@ import { Button, Divider, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Alert, AlertTitle } from '@rbx/ui';
 import PriceCheckProductCreationWarning from '@modules/dynamic-price-check/components/PriceCheckProductCreationWarning';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs, dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
 import { Link } from '@modules/monetization-shared/link';
@@ -44,7 +45,7 @@ function CreatePassForm({
   shopId,
   availableCategories = EMPTY_CATEGORIES,
 }: Props) {
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
 
   const router = useRouter();
 
@@ -158,7 +159,6 @@ function CreatePassForm({
         control={control}
         onChange={handleFileChange}
         imageAssetId={defaultIconId}
-        changeLabel={translate('Label.Change')}
         className='margin-bottom-large'
       />
 
@@ -182,15 +182,7 @@ function CreatePassForm({
 
       <Divider className='margin-bottom-medium' />
 
-      <div className='flex flex-col-reverse gap-medium padding-top-small medium:flex-row'>
-        <ButtonLink
-          variant='Standard'
-          size='Large'
-          className='padding-x-xlarge'
-          href={passesLink}
-          isDisabled={isSubmitting}>
-          {translate('Action.Cancel')}
-        </ButtonLink>
+      <div className='flex flex-col gap-medium padding-top-small medium:flex-row'>
         <Button
           type='submit'
           variant='Emphasis'
@@ -198,8 +190,16 @@ function CreatePassForm({
           className='padding-x-xlarge'
           isDisabled={!isValid || isAllPending}
           isLoading={isAllPending}>
-          {translate('Action.CreatePass')}
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
         </Button>
+        <ButtonLink
+          variant='Standard'
+          size='Large'
+          className='padding-x-xlarge'
+          href={passesLink}
+          isDisabled={isSubmitting}>
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
+        </ButtonLink>
       </div>
 
       {errorMessage && (

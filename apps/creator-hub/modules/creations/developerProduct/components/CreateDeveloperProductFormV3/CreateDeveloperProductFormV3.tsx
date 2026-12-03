@@ -11,6 +11,7 @@ import PriceCheckProductCreationWarning from '@modules/dynamic-price-check/compo
 import { withManagedPricingSubmitGuard } from '@modules/managed-pricing/dialogs/withManagedPricingSubmitGuard';
 import type { ManagedPricingOnboardingStatus } from '@modules/managed-pricing/types';
 import { DEVELOPER_PRODUCT_LEARN_MORE_URL } from '@modules/miscellaneous/common/constants/linkConstants';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
 import { Link } from '@modules/monetization-shared/link';
@@ -49,7 +50,7 @@ function CreateDeveloperProductFormV3({
   shopId,
   availableCategories = EMPTY_CATEGORIES,
 }: Props) {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const router = useRouter();
 
   const {
@@ -298,16 +299,7 @@ function CreateDeveloperProductFormV3({
         </div>
 
         <div className='flex flex-col gap-small'>
-          <div className='flex flex-col-reverse gap-medium padding-top-small medium:flex-row'>
-            <ButtonLink
-              variant='Standard'
-              size='Large'
-              className='padding-x-xlarge'
-              href={developerProductsUrl}
-              isDisabled={isSubmitting}>
-              {translate('Action.Cancel')}
-            </ButtonLink>
-
+          <div className='flex flex-col gap-medium padding-top-small medium:flex-row'>
             <Button
               type='submit'
               variant='Emphasis'
@@ -315,8 +307,17 @@ function CreateDeveloperProductFormV3({
               className='padding-x-xlarge'
               isDisabled={!isDirty || !isValid || isCreating}
               isLoading={isCreating}>
-              {translate('Action.SaveChanges')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
             </Button>
+
+            <ButtonLink
+              variant='Standard'
+              size='Large'
+              className='padding-x-xlarge'
+              href={developerProductsUrl}
+              isDisabled={isSubmitting}>
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
+            </ButtonLink>
           </div>
 
           {errorMessage && (

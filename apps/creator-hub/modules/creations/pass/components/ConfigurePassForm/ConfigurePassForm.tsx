@@ -3,6 +3,7 @@ import type { SubmitHandler } from 'react-hook-form';
 import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { Button, Divider } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
@@ -45,7 +46,7 @@ function ConfigurePassForm({
   isArchiveEnabled,
   isInActivePriceOptimizationExperiment,
 }: FormProps) {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
 
   const {
     control,
@@ -115,14 +116,6 @@ function ConfigurePassForm({
 
   const formActions = (
     <>
-      <ButtonLink
-        variant='Standard'
-        size='Large'
-        className='padding-x-xlarge'
-        href={passesLink}
-        isDisabled={isSubmitting}>
-        {translate('Action.Cancel')}
-      </ButtonLink>
       <Button
         type='submit'
         variant='Emphasis'
@@ -130,8 +123,16 @@ function ConfigurePassForm({
         className='padding-x-xlarge'
         isDisabled={isArchived || !isDirty || !isValid || isAllPending}
         isLoading={isAllPending}>
-        {translate('Action.ConfigurePass')}
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
       </Button>
+      <ButtonLink
+        variant='Standard'
+        size='Large'
+        className='padding-x-xlarge'
+        href={passesLink}
+        isDisabled={isSubmitting}>
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
+      </ButtonLink>
     </>
   );
 
@@ -173,7 +174,7 @@ function ConfigurePassForm({
 
       {isArchiveEnabled ? (
         <div className='flex flex-col gap-medium medium:flex-row medium:items-center medium:justify-between padding-top-small'>
-          <div className='flex flex-col-reverse gap-medium medium:flex-row'>{formActions}</div>
+          <div className='flex flex-col gap-medium medium:flex-row'>{formActions}</div>
           <GamePassArchiveButton
             universeId={universeId}
             passId={passId}
@@ -182,7 +183,7 @@ function ConfigurePassForm({
           />
         </div>
       ) : (
-        <div className='flex flex-col-reverse gap-medium padding-top-small medium:flex-row'>
+        <div className='flex flex-col gap-medium padding-top-small medium:flex-row'>
           {formActions}
         </div>
       )}

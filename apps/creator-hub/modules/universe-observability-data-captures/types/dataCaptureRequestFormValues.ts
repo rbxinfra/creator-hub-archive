@@ -14,6 +14,7 @@ export type DataCaptureDataType = (typeof DataCaptureDataType)[keyof typeof Data
 
 export const ClientSceneQuery = {
   ScriptMemory: 'scriptMemory',
+  InstanceComposition: 'instanceComposition',
   TriangleComposition: 'triangleComposition',
   AnimationMemory: 'animationMemory',
   AudioMemory: 'audioMemory',
@@ -23,6 +24,7 @@ export type ClientSceneQuery = (typeof ClientSceneQuery)[keyof typeof ClientScen
 
 export const ServerSceneQuery = {
   ScriptMemory: 'scriptMemory',
+  InstanceComposition: 'instanceComposition',
   UnparentedInstances: 'unparentedInstances',
 } as const;
 

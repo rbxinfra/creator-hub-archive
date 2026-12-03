@@ -39,11 +39,7 @@ import {
   mapSaleLocationToType,
 } from '../helper/UnifiedFeeSystemConstants';
 import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
-import {
-  getConfigurePageUrl,
-  getIsDurableType,
-  getIsRentableType,
-} from '../helper/UnifiedFeeSystemHelper';
+import { getConfigurePageUrl, getIsDurableType } from '../helper/UnifiedFeeSystemHelper';
 import { useGetCollectiblePublishingFees } from '../hooks/useGetCollectiblePublishingFees';
 
 const formatPublishingFees = (fees: number | undefined) => {
@@ -118,7 +114,6 @@ interface PublishPanelProps {
   scheduledEndDate: Date | null;
   optOutFromRegionalPricing: boolean;
   wearTime?: DurationOptionsEnum;
-  isRentableOptIn: boolean | undefined;
   priceFloor: number;
   itemDetails?: RobloxItemConfigurationApiGetItemResponse;
   agreementId?: string;
@@ -160,7 +155,6 @@ function PublishPanel(props: PublishPanelProps) {
     scheduledEndDate,
     optOutFromRegionalPricing,
     wearTime,
-    isRentableOptIn,
     priceFloor,
     itemDetails,
     agreementId,
@@ -205,12 +199,8 @@ function PublishPanel(props: PublishPanelProps) {
   const { translate, translateHTML } = useTranslation();
   const showSnackbarMessage = useSnackbarAlert();
 
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- itemType is the mapped Asset/BundleType display string used throughout UFS */
+  /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- itemType is the mapped Asset/BundleType display string used throughout UFS */
   const isDurableType = getIsDurableType(
-    itemType as Asset,
-    itemType as RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
-  );
-  const isRentableType = getIsRentableType(
     itemType as Asset,
     itemType as RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
   );
@@ -361,7 +351,6 @@ function PublishPanel(props: PublishPanelProps) {
         scheduledStartDate,
         scheduledEndDate,
         optOutFromRegionalPricing,
-        isRentableOptIn,
         agreementId,
       );
       showSuccessToast();
@@ -496,7 +485,6 @@ function PublishPanel(props: PublishPanelProps) {
     scheduledStartDate,
     scheduledEndDate,
     optOutFromRegionalPricing,
-    isRentableOptIn,
     agreementId,
     showSuccessToast,
     navigateToConfigurePage,
@@ -585,11 +573,6 @@ function PublishPanel(props: PublishPanelProps) {
                 translate('Label.ItemType'),
                 translate(isLimited ? 'Label.Limited' : 'Label.NonLimited'),
               )}
-              {isRentableType &&
-                renderDetailRow(
-                  translate('Title.TimedOptions'),
-                  translate(isRentableOptIn ? 'Label.Enabled' : 'Label.Disabled'),
-                )}
               {isDurableType &&
                 renderDetailRow(translate('Label.Duration'), translate(`Action.${wearTime}`))}
               {isLimited && renderDetailRow(translate('Label.Quantity'), quantity)}

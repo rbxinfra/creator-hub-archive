@@ -3,11 +3,7 @@ import { useRouter } from 'next/router';
 import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
 import { CreatorType, ResellingPermission } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
-import type {
-  RobloxItemConfigurationApiGetItemResponse,
-  RobloxItemConfigurationApiRentalOption,
-  RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice,
-} from '@rbx/client-itemconfiguration/v1';
+import type { RobloxItemConfigurationApiGetItemResponse } from '@rbx/client-itemconfiguration/v1';
 import {
   RobloxItemConfigurationApiBundleDetailsBundleTypeEnum,
   RobloxItemConfigurationApiAssetDetailsAssetTypeEnum,
@@ -20,10 +16,8 @@ import { Divider } from '@rbx/foundation-ui';
 import developClient from '@modules/clients/develop';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
-import TimedOptionsDialog from '../../itemConfiguration/components/TimedOptionsDialog';
 import ClassicItemVerificationAlert from '../../verification/components/ClassicItemVerificationAlert';
 import {
-  getValidTimedOptionsTypes,
   getValidWearTimeTypes,
   mapAssetTypeToString,
   mapBundleTypeToString,
@@ -36,7 +30,6 @@ import {
   getAgreementWindow,
   getEffectiveAgreementWindow,
   getIsDurableType,
-  getIsRentableType,
   isAgreementQuotaExceeded,
   isAgreementSaleBlocked,
   isImmediateOnSaleAllowed,
@@ -126,7 +119,9 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   const [originalIsResellable, setOriginalIsResellable] = useState(false);
   const [priceOffset, setPriceOffset] = useState<number>();
   const [optionalPriceFloor, setOptionalPriceFloor] = useState<number>();
-  const [saleLocation, setSaleLocation] = useState<SaleLocationEnum>(1);
+  const [saleLocation, setSaleLocation] = useState<SaleLocationEnum>(
+    SaleLocationEnum.MarketplaceAndAllExperiences,
+  );
   const [selectedPlaces, setSelectedPlaces] = useState<string[]>([]);
   const [availablePlaces, setAvailablePlaces] = useState<string[]>([]);
   const [isOnSale, setIsOnSale] = useState(true);
@@ -369,43 +364,18 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   const [priceFloorDisplayName, setPriceFloorDisplayName] = useState<string>('');
 
   const [wearTime, setWearTime] = useState<DurationOptionsEnum>(getDefaultWearTime()); // TODO @mryumae: durables - replace with itemDetails?.item?.wearTime once BE is ready
-  const [showTimedOptionsDialog, setShowTimedOptionsDialog] = useState<boolean>(false);
 
   const isDurableType = getIsDurableType(
     itemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType,
     itemDetails?.item?.marketplaceItemDetails?.bundleDetails?.bundleType,
   );
-  const isRentableType = getIsRentableType(
-    itemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType,
-    itemDetails?.item?.marketplaceItemDetails?.bundleDetails?.bundleType,
-  );
-
-  const [isRentableOptIn, setIsRentableOptIn] = useState<boolean | undefined>(
-    isRentableType ? itemDetails?.item?.isRentalOptIn : undefined,
-  );
-  const [rentalPricingData, setRentalPricingData] = useState<
-    RobloxItemConfigurationApiRentalOption[]
-  >([]);
-  const [regionalRentalPricingData, setRegionalRentalPricingData] = useState<
-    RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice[]
-  >([]);
 
   const router = useRouter();
   const isPublishPage = router.pathname.includes('/publish');
 
   useEffect(() => {
     void getValidWearTimeTypes();
-    void getValidTimedOptionsTypes();
   }, []);
-
-  useEffect(() => {
-    if (isLimited) {
-      // oxlint-disable-next-line react/set-state-in-effect -- synchronize rental eligibility when the item type changes
-      setIsRentableOptIn(undefined);
-    } else if (isRentableType && itemDetails?.item?.isRentalOptIn !== undefined) {
-      setIsRentableOptIn(itemDetails.item.isRentalOptIn);
-    }
-  }, [isLimited, isRentableType, itemDetails?.item?.isRentalOptIn]);
 
   useEffect(() => {
     const saleChanged =
@@ -601,37 +571,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   // Fee debouncing is handled by useRestockState hook.
 
-  useEffect(() => {
-    const fetchRentalPricingPreview = async () => {
-      if (!isRentableOptIn) {
-        return;
-      }
-
-      const response = await itemconfigurationClient.getRentalPricingPreview(
-        isBundle,
-        targetId,
-        isLimited,
-        optionalPriceFloor ?? priceFloor,
-        priceOffset ?? 0,
-        true,
-      );
-
-      setRegionalRentalPricingData(response.regionalRentalPrices ?? []);
-      setRentalPricingData(response.rentalPrices ?? []);
-    };
-
-    void fetchRentalPricingPreview();
-  }, [
-    isRentableOptIn,
-    isBundle,
-    targetId,
-    isLimited,
-    optionalPriceFloor,
-    priceFloor,
-    priceOffset,
-    isOptOutRegionalPricing,
-  ]);
-
   const enableItemAttributes = useMemo(() => {
     return (
       (!isCollectible && scheduledSaleChanged) ||
@@ -707,9 +646,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 usedWearTimes={usedWearTimes}
                 isDurableType={isDurableType}
                 isCollectible={isCollectible}
-                isRentableType={isRentableType}
-                isRentableOptIn={isRentableOptIn}
-                setIsRentableOptIn={setIsRentableOptIn}
               />
             ) : (
               <ItemAttributesPostPublish
@@ -741,9 +677,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 maxRestockQuantityPerOp={maxRestockQuantityPerOp}
                 resaleUnlockTime={resaleUnlockTime}
                 restockingFee={restockingFee}
-                isRentableType={isRentableType}
-                isRentableOptIn={isRentableOptIn}
-                setIsRentableOptIn={setIsRentableOptIn}
               />
             )}
             <Divider className='margin-y-[40px]' />
@@ -772,10 +705,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             targetId={targetId}
             itemDetails={itemDetails}
             name={name}
-            isRentableOptIn={isRentableOptIn}
-            rentalPricingData={rentalPricingData}
-            regionalRentalPricingData={regionalRentalPricingData}
-            setShowTimedOptionsDialog={setShowTimedOptionsDialog}
           />
           <Divider className='margin-y-[40px]' />
           <SaleLocationAndRevenue
@@ -820,7 +749,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             scheduledEndDate={scheduledEndDate}
             optOutFromRegionalPricing={isOptOutRegionalPricing}
             wearTime={wearTime}
-            isRentableOptIn={isRentableOptIn}
             priceFloor={priceFloor}
             itemDetails={itemDetails}
             agreementId={relevantAgreement?.id ?? undefined}
@@ -859,7 +787,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             setPreSaveScheduledStartDate={setPreSaveScheduledStartDate}
             setPreSaveScheduledEndDate={setPreSaveScheduledEndDate}
             optOutFromRegionalPricing={isOptOutRegionalPricing}
-            isRentableOptIn={isRentableOptIn}
             displayInfoChanged={displayInfoChanged}
             quantity={quantity}
             originalQuantity={originalQuantity}
@@ -870,12 +797,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             maxRestockQuantityPerOp={maxRestockQuantityPerOp}
           />
         )}
-
-        <TimedOptionsDialog
-          showTimedOptionsDialog={showTimedOptionsDialog}
-          setShowTimedOptionsDialog={setShowTimedOptionsDialog}
-          rentalPricingData={rentalPricingData}
-        />
       </div>
     );
   }, [
@@ -897,8 +818,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     collectiblesMetadata,
     wearTime,
     usedWearTimes,
-    isRentableType,
-    isRentableOptIn,
     initialLimit,
     originalIsResellable,
     targetId,
@@ -909,8 +828,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     itemType,
     priceFloor,
     priceFloorDisplayName,
-    rentalPricingData,
-    regionalRentalPricingData,
     saleLocation,
     selectedPlaces,
     availablePlaces,
@@ -922,7 +839,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     collectibleItemId,
     isSaveDisabled,
     scheduledSaleChanged,
-    showTimedOptionsDialog,
     originalQuantity,
     hasBeenRestocked,
     restockingFee,

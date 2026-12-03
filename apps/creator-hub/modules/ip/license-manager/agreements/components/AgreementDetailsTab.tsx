@@ -11,9 +11,11 @@ import {
   LicenseType,
 } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
+import { useFlag } from '@rbx/flags';
 import { Icon } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
+import { isCreatorVerifiedBadgeEnabled } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
@@ -29,13 +31,15 @@ import BadgeOnlyLicenseDetails from '../../badgeOnlyAgreements/components/BadgeO
 import AgreementCreatorLink from '../../components/AgreementCreatorLink';
 import AmDivider from '../../components/AmDivider';
 import { ContentTile, ContentType } from '../../components/ContentTile';
+import CreatorName from '../../components/CreatorName';
 import GuidelinesAndRestrictionsSummaryModal from '../../components/GuidelinesAndRestrictionsSummaryModal';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import OverviewCard from '../../components/OverviewCard';
 import { useContentBadgeOverlays } from '../../contentBadges/useContentBadgeOverlays';
+import { useCreatorVerifiedBadgeQuery } from '../../hooks/useCreatorVerifiedBadgeQuery';
 import { EXTERNAL_EXPERIENCE_HREF, IP_LISTING_DETAILS_HREF } from '../../urls';
 import type { AgreementCreator } from '../../utils/agreementCreator';
-import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
+import { normalizeCreatorType } from '../../utils/creatorName';
 import {
   getDauLicenseLabelFromEnum,
   getCreationDauRangeLabelFromEnum,
@@ -61,13 +65,6 @@ interface AgreementDetailsTabProps {
   transactionsCard: React.ReactElement | null;
 }
 
-function getUniverseCreatorName(universe: RobloxApiDevelopModelsUniverseModel | undefined): string {
-  if (universe?.creatorName) {
-    return getCreatorDisplayName(normalizeCreatorType(universe.creatorType), universe.creatorName);
-  }
-  return '';
-}
-
 const CreationDetails: React.FC<{
   universe?: RobloxApiDevelopModelsUniverseModel;
   effectiveLicenseType: LicenseType;
@@ -78,13 +75,28 @@ const CreationDetails: React.FC<{
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { ready: isVerifiedBadgeFlagReady, value: isVerifiedBadgeEnabled } = useFlag(
+    isCreatorVerifiedBadgeEnabled,
+  );
 
   const universeDisplayName = universe?.name ?? '';
-  const universeCreatorName = getUniverseCreatorName(universe);
+  const universeCreatorType = normalizeCreatorType(universe?.creatorType);
+  const verifiedBadgeQuery = useCreatorVerifiedBadgeQuery({
+    creatorType: universeCreatorType,
+    creatorId: universe?.creatorTargetId,
+    enabled:
+      isVerifiedBadgeFlagReady &&
+      isVerifiedBadgeEnabled &&
+      (universe?.creatorName?.length ?? 0) > 0,
+  });
   const universeNumericId = universe?.id ?? 0;
   const universeExperienceHref =
     universe?.rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(universe.rootPlaceId) : undefined;
-  const badgeOverlays = useContentBadgeOverlays({ agreement, universeId: universe?.id });
+  const badgeOverlays = useContentBadgeOverlays({
+    agreement,
+    licenseType: effectiveLicenseType,
+    universeId: universe?.id,
+  });
 
   const isMarketplaceSaleLicense = effectiveLicenseType === LicenseType.MarketplaceSale;
   const isInternalLicenseAvatarItem =
@@ -110,7 +122,17 @@ const CreationDetails: React.FC<{
       {universe && (
         <ContentTile
           header={universeDisplayName}
-          subheader={universeCreatorName}
+          subheader={
+            universe.creatorName ? (
+              <CreatorName
+                creatorName={universe.creatorName}
+                creatorType={universe.creatorType}
+                hasVerifiedBadge={verifiedBadgeQuery.data === true}
+              />
+            ) : (
+              ''
+            )
+          }
           thumbnailTargetId={universeNumericId}
           type={ContentType.Universe}
           link={universeExperienceHref}

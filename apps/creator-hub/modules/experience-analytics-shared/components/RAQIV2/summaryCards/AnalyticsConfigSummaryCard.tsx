@@ -6,6 +6,7 @@ import type { AnalyticsSummaryCardConfig } from '../../../constants/RAQIV2Predef
 import { RAQIV2SummaryCardType } from '../../../constants/RAQIV2SummaryCardType';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import computeRAQIV2SpecOverride from '../../../utils/computeRAQIV2SpecOverride';
+import GenericRAQIV2BreakdownExtremeSummaryCard from './GenericRAQIV2BreakdownExtremeSummaryCard';
 import GenericRAQIV2ItemSummaryCard from './GenericRAQIV2ItemSummaryCard';
 import GenericRAQIV2MetricSummaryCard from './GenericRAQIV2MetricSummaryCard';
 import GenericRAQIV2TopBreakdownSummaryCard from './GenericRAQIV2TopBreakdownSummaryCard';
@@ -29,6 +30,7 @@ const AnalyticsConfigSummaryCard: FC<RAQIV2PredefinedSummaryCardProps> = ({
     fullWidth,
     truncateLabelWithTooltip,
     unavailableValue,
+    breakdownExtreme,
   } = config;
 
   const chartSpec = useMemo(() => {
@@ -49,6 +51,20 @@ const AnalyticsConfigSummaryCard: FC<RAQIV2PredefinedSummaryCardProps> = ({
       );
     }
     case RAQIV2SummaryCardType.Metric:
+      if (breakdownExtreme !== undefined) {
+        return (
+          <GenericRAQIV2BreakdownExtremeSummaryCard
+            spec={chartSpec}
+            summaryType={summaryType}
+            label={label}
+            labelText={labelText}
+            truncateLabelWithTooltip={truncateLabelWithTooltip}
+            fullWidth={fullWidth}
+            unavailableValue={unavailableValue}
+            extreme={breakdownExtreme}
+          />
+        );
+      }
       return (
         <GenericRAQIV2MetricSummaryCard
           spec={chartSpec}

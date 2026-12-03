@@ -19,7 +19,7 @@ import ClientSessionTimelineControls from './ClientSessionTimelineControls';
  * The timeline and logs share the timeline context so scrubbing and scrolling stay in step. Which
  * cards appear, in what order and at what widths, comes from the cards context. The source picker
  * that edits it sits in the page title, outside this tree, and stays in step through the stored
- * layout both read. Dump charts use mocked data until their client session endpoints are connected.
+ * layout both read. Dump charts load real client captures from the data capture read API.
  *
  * The Client/Server toggle switches which side of the session the page describes. Client spans the
  * session and marks its client dumps; Server spans the lifetime of the game server the session ran

@@ -4,7 +4,6 @@ import { Thumbnail2d, ThumbnailTypes, UniverseThumbnailSize } from '@rbx/thumbna
 import { Typography } from '@rbx/ui';
 import type { CreatorType } from '@modules/miscellaneous/common';
 import CreatorName from '../../components/CreatorName';
-import { getCreatorDisplayName } from '../../utils/creatorName';
 import useSharedAgreementRowStyles from './SharedAgreementRow.styles';
 
 interface CreationCellProps {
@@ -49,7 +48,8 @@ const CreationCell: FunctionComponent<CreationCellProps> = ({
         </Typography>
         <Typography variant='body2' color='primary' component='div'>
           <CreatorName
-            name={getCreatorDisplayName(creatorType, creatorName)}
+            creatorName={creatorName}
+            creatorType={creatorType}
             hasVerifiedBadge={hasVerifiedBadge}
           />
         </Typography>

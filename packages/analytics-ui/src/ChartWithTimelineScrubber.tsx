@@ -14,6 +14,7 @@ import Highcharts from 'highcharts';
 import { useStableCallback } from '@rbx/react-utilities';
 import { timelineScrubberZIndex } from './annotations/z-index';
 import { ChartColor, getChartThemedColors, OrderedChartColors } from './color';
+import { HORIZONTAL_BLOCK_CLICKABLE_CLASS_NAME } from './highchart-options/seriesHorizontalBlocksOptions';
 import useChartTheme from './theme/useChartTheme';
 import prefersReducedMotion from './utils/prefersReducedMotion';
 
@@ -33,9 +34,12 @@ const AXIS_TICK_WIDTH = 1;
 // stream of updates — a reader scrolling a linked table — stays close behind the reader.
 const FOLLOW_ANIMATION_DURATION_MS = 250;
 
-// Highcharts controls, including reset zoom, must not seek the timeline when clicked.
-const isEventOnChartButton = (event: PointerEvent): boolean =>
-  event.target instanceof Element && event.target.closest(`.${CHART_BUTTON_CLASS_NAME}`) !== null;
+// Highcharts controls (reset zoom) and clickable horizontal blocks handle their own clicks and
+// must not trigger the generic plot-click timeline seek.
+const isEventOnInteractiveChartElement = (event: PointerEvent): boolean =>
+  event.target instanceof Element &&
+  (event.target.closest(`.${CHART_BUTTON_CLASS_NAME}`) !== null ||
+    event.target.closest(`.${HORIZONTAL_BLOCK_CLICKABLE_CLASS_NAME}`) !== null);
 
 const easeOutCubic = (progress: number): number => 1 - (1 - progress) ** 3;
 
@@ -539,7 +543,11 @@ const createChartWithTimelineScrubber = ({
     }
   };
   const handleChartPointerDown: EventListener = (event) => {
-    if (!(event instanceof PointerEvent) || event.button !== 0 || isEventOnChartButton(event)) {
+    if (
+      !(event instanceof PointerEvent) ||
+      event.button !== 0 ||
+      isEventOnInteractiveChartElement(event)
+    ) {
       return;
     }
     chartPointerDownPosition = getChartPointerPosition(event);
@@ -548,7 +556,7 @@ const createChartWithTimelineScrubber = ({
     if (!(event instanceof PointerEvent) || !chartPointerDownPosition) {
       return;
     }
-    if (isEventOnChartButton(event)) {
+    if (isEventOnInteractiveChartElement(event)) {
       chartPointerDownPosition = undefined;
       return;
     }

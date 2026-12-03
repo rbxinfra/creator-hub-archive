@@ -2,7 +2,7 @@ import type { FC, PropsWithChildren } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 /** Which component last moved the session's position in time. */
-export type ClientSessionTimelineSource = 'timeline' | 'logs' | 'serverLogs' | 'controls';
+export type ClientSessionTimelineSource = 'timeline' | 'logs' | 'serverLogs' | 'controls' | 'block';
 
 /**
  * `change` reports a position an interaction is still passing through, such as a scrubber drag.
@@ -15,6 +15,8 @@ export type ClientSessionTimelineUpdate = {
   readonly timestampMs: number;
   readonly source: ClientSessionTimelineSource;
   readonly phase: ClientSessionTimelinePhase;
+  /** Optional capture chosen directly (e.g. clicking a horizontal block) when captures overlap. */
+  readonly captureId?: string;
 };
 
 export type ClientSessionTimelineSelection = {
@@ -27,6 +29,8 @@ export type ClientSessionTimelineContextValue = {
   readonly selection: ClientSessionTimelineSelection | undefined;
   /** The last position an interaction came to rest at. */
   readonly committedTimestampMs: number | undefined;
+  /** Capture explicitly picked at the committed timestamp (e.g. clicking one of overlapping blocks). */
+  readonly selectedCaptureId: string | undefined;
   readonly selectTimestamp: (update: ClientSessionTimelineUpdate) => void;
   /** Whether the timeline controls are stepping the position forward on their own. */
   readonly isPlaying: boolean;
@@ -46,17 +50,18 @@ const ClientSessionTimelineContext = createContext<ClientSessionTimelineContextV
  * somewhere else on the page set.
  *
  * While playing, the playback owns the position. A reader who moves it themselves — by taking hold
- * of the timeline scrubber or by scrolling the logs table — pauses the playback, since the two
- * would otherwise pull the position between them. Neither publishes while it is only following
- * the playback, so only a reader's own move reaches here.
+ * of the timeline scrubber, clicking a capture block, or scrolling the logs table — pauses the
+ * playback, since the two would otherwise pull the position between them. Neither publishes while
+ * it is only following the playback, so only a reader's own move reaches here.
  */
 export const ClientSessionTimelineProvider: FC<PropsWithChildren> = ({ children }) => {
   const [selection, setSelection] = useState<ClientSessionTimelineSelection>();
   const [committedTimestampMs, setCommittedTimestampMs] = useState<number>();
+  const [selectedCaptureId, setSelectedCaptureId] = useState<string>();
   const [isPlaying, setIsPlaying] = useState(false);
 
   const selectTimestamp = useCallback(
-    ({ phase, source, timestampMs }: ClientSessionTimelineUpdate) => {
+    ({ captureId, phase, source, timestampMs }: ClientSessionTimelineUpdate) => {
       if (isPlaying && source !== 'controls') {
         setIsPlaying(false);
       }
@@ -67,6 +72,7 @@ export const ClientSessionTimelineProvider: FC<PropsWithChildren> = ({ children 
       );
       if (phase === 'commit') {
         setCommittedTimestampMs(timestampMs);
+        setSelectedCaptureId(captureId);
       }
     },
     [isPlaying],
@@ -76,11 +82,12 @@ export const ClientSessionTimelineProvider: FC<PropsWithChildren> = ({ children 
     () => ({
       committedTimestampMs,
       isPlaying,
+      selectedCaptureId,
       selectTimestamp,
       selection,
       setIsPlaying,
     }),
-    [committedTimestampMs, isPlaying, selectTimestamp, selection],
+    [committedTimestampMs, isPlaying, selectedCaptureId, selectTimestamp, selection],
   );
 
   return (

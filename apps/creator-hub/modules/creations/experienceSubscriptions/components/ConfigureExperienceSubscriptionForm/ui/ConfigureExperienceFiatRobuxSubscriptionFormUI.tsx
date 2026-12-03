@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { Control, FieldErrors, SubmitHandler } from 'react-hook-form';
 import type { Money } from '@rbx/client-developer-subscriptions-api/v1';
+import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes } from '@rbx/thumbnails';
 import {
   Alert,
@@ -14,6 +15,7 @@ import {
 } from '@rbx/ui';
 import type { GetExperienceSubscriptionResponse } from '@modules/clients/experienceSubscriptions';
 import ThumbnailImageUploader from '@modules/miscellaneous/components/uploaders/components/ThumbnailImageUploader';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { CreateSubscriptionFormType } from '../../../constants/CreateSubscriptionRegisterConstants';
 import { ImageDimension } from '../../../constants/CreateSubscriptionRegisterConstants';
 import CreateSubscriptionCurrencyTypeSelect from '../../CreateExperienceSubscriptionForm/ui/CreateSubscriptionCurrencyTypeSelect';
@@ -120,6 +122,12 @@ function ConfigureExperienceFiatRobuxSubscriptionFormUI({
   onRobuxPriceChange,
   canAccessExperienceSubscription,
 }: ConfigureExperienceFiatRobuxSubscriptionFormUIProps) {
+  const { translateWithNamespace } = useTranslation();
+  const uploadImageLabel = translateWithNamespace(
+    TranslationNamespace.Controls,
+    'Action.UploadImage',
+  );
+
   return (
     <>
       <Grid container item direction='column' classes={{ root: formContainer }}>
@@ -164,6 +172,10 @@ function ConfigureExperienceFiatRobuxSubscriptionFormUI({
         <Grid container item direction='row' XSmall={12}>
           <ThumbnailImageUploader
             onChange={handleFileChange}
+            uploadText={uploadImageLabel}
+            changeText={uploadImageLabel}
+            uploadAriaLabel={uploadImageLabel}
+            changeAriaLabel={uploadImageLabel}
             imageType={['jpg', 'png', 'bmp']}
             imageDimensionWidth={ImageDimension}
             imageDimensionHeight={ImageDimension}
@@ -228,15 +240,7 @@ function ConfigureExperienceFiatRobuxSubscriptionFormUI({
             <Divider />
           </Grid>
           <Grid item XSmall={12} classes={{ root: buttonContainerStyle }}>
-            <Grid container direction={isCompactView ? 'column' : 'row'}>
-              <Button
-                variant='outlined'
-                color='primary'
-                size='large'
-                onClick={handleFormCancel}
-                disabled={isSubmitting}>
-                {translate('Action.Cancel')}
-              </Button>
+            <Grid container direction={isCompactView ? 'column' : 'row'} gap={1}>
               <Button
                 classes={{ root: createButton }}
                 data-testid='save-changes-button'
@@ -245,7 +249,15 @@ function ConfigureExperienceFiatRobuxSubscriptionFormUI({
                 disabled={(!isValidating && !isValid) || !isDirty}
                 onClick={() => setIsConfigureDialogShown(true)}
                 loading={isSubmitting}>
-                {translate('Action.SaveChanges')}
+                {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
+              </Button>
+              <Button
+                variant='outlined'
+                color='primary'
+                size='large'
+                onClick={handleFormCancel}
+                disabled={isSubmitting}>
+                {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
               </Button>
             </Grid>
             <ExperienceSubscriptionFormErrorText

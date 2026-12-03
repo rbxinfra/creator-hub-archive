@@ -21,6 +21,7 @@ import { getDataCaptureProfile, minutesToSecondsRange } from './dataCaptureFormV
 
 const CLIENT_SCENE_QUERY_TO_CONFIG = {
   [ClientSceneQuery.ScriptMemory]: SceneQuery.ScriptMemory,
+  [ClientSceneQuery.InstanceComposition]: SceneQuery.InstanceComposition,
   [ClientSceneQuery.TriangleComposition]: SceneQuery.TriangleComposition,
   [ClientSceneQuery.AnimationMemory]: SceneQuery.AnimationMemory,
   [ClientSceneQuery.AudioMemory]: SceneQuery.AudioMemory,
@@ -28,6 +29,7 @@ const CLIENT_SCENE_QUERY_TO_CONFIG = {
 
 const SERVER_SCENE_QUERY_TO_CONFIG = {
   [ServerSceneQuery.ScriptMemory]: SceneQuery.ScriptMemory,
+  [ServerSceneQuery.InstanceComposition]: SceneQuery.InstanceComposition,
   [ServerSceneQuery.UnparentedInstances]: SceneQuery.UnparentedInstances,
 } as const satisfies Record<ServerSceneQuery, SceneQuery>;
 
@@ -35,6 +37,7 @@ const SERVER_SCENE_QUERY_TO_CONFIG = {
 // `getDataCaptureBranch` can return and needs no fallback.
 const CONFIG_TO_CLIENT_SCENE_QUERY = {
   [SceneQuery.ScriptMemory]: ClientSceneQuery.ScriptMemory,
+  [SceneQuery.InstanceComposition]: ClientSceneQuery.InstanceComposition,
   [SceneQuery.TriangleComposition]: ClientSceneQuery.TriangleComposition,
   [SceneQuery.AnimationMemory]: ClientSceneQuery.AnimationMemory,
   [SceneQuery.AudioMemory]: ClientSceneQuery.AudioMemory,
@@ -42,6 +45,7 @@ const CONFIG_TO_CLIENT_SCENE_QUERY = {
 
 const CONFIG_TO_SERVER_SCENE_QUERY = {
   [SceneQuery.ScriptMemory]: ServerSceneQuery.ScriptMemory,
+  [SceneQuery.InstanceComposition]: ServerSceneQuery.InstanceComposition,
   [SceneQuery.UnparentedInstances]: ServerSceneQuery.UnparentedInstances,
 } as const;
 

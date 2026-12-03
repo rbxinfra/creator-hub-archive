@@ -67,7 +67,7 @@ export const SceneQuery = {
 
 export type SceneQuery = (typeof SceneQuery)[keyof typeof SceneQuery];
 
-// The config API accepts a SceneQuery as its proto enum number (client queries [1, 6]), its full
+// The config API accepts a SceneQuery as its proto enum number (1 through 6), its full
 // name, or the part of its name after the last underscore (`INSTANCES`), and returns it as written.
 // The numbers follow `SceneQuery` in data_capture_config.proto, and are read as the names the form
 // works with.
@@ -121,6 +121,7 @@ const ClientSceneQuerySchema = z.preprocess(
   sceneQueryName,
   z.enum([
     SceneQuery.ScriptMemory,
+    SceneQuery.InstanceComposition,
     SceneQuery.TriangleComposition,
     SceneQuery.AnimationMemory,
     SceneQuery.AudioMemory,
@@ -129,7 +130,7 @@ const ClientSceneQuerySchema = z.preprocess(
 
 const ServerSceneQuerySchema = z.preprocess(
   sceneQueryName,
-  z.enum([SceneQuery.ScriptMemory, SceneQuery.UnparentedInstances]),
+  z.enum([SceneQuery.ScriptMemory, SceneQuery.InstanceComposition, SceneQuery.UnparentedInstances]),
 );
 
 const stringListSchema = z.array(z.string()).refine(uniqueItems);

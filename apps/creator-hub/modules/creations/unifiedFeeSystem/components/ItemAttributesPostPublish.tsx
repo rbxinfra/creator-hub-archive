@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Button, Icon, Radio, RadioGroup, TextInput, Toggle } from '@rbx/foundation-ui';
+import { Button, Icon, Radio, RadioGroup, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -37,9 +37,6 @@ interface ItemAttributesPostPublishProps {
   maxRestockQuantityPerOp?: number;
   resaleUnlockTime?: string;
   restockingFee?: number;
-  isRentableType: boolean;
-  isRentableOptIn: boolean | undefined;
-  setIsRentableOptIn: (isRentableOptIn: boolean) => void;
   /** License picker props; rendered as the first row when present. Null when licensing is off. */
   licensePickerProps?: LicensePickerProps | null;
   /** True for 2D/Classic assets (TShirt/Shirt/Pants) — only the License Picker row applies. */
@@ -71,9 +68,6 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
     restockIneligibilityReason,
     maxRestockQuantityPerOp,
     resaleUnlockTime,
-    isRentableType,
-    isRentableOptIn,
-    setIsRentableOptIn,
     licensePickerProps,
     is2dAsset = false,
     resaleDisallowedByAgreement = false,
@@ -90,7 +84,9 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
   // True while the post-restock resale lock is still active (resaleUnlockTime > now).
   // resaleUnlockTime is derived from lastRestockedTime + duration, so it being defined
   // already implies the item has been restocked — no need to check hasBeenRestocked separately.
-  const resaleLocked = resaleUnlockTime !== undefined && new Date(resaleUnlockTime) > new Date();
+  const [mountedAt] = useState(() => Date.now());
+  const resaleLocked =
+    resaleUnlockTime !== undefined && new Date(resaleUnlockTime).getTime() > mountedAt;
 
   const helperText = useMemo(() => {
     if (limit !== undefined && initialLimit !== undefined && limit < initialLimit) {
@@ -156,28 +152,6 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                 {isLimited ? translate('Label.Limited') : translate('Label.NonLimited')}
               </div>
             </div>
-
-            {isRentableType && !isLimited && (
-              <div
-                className={`grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr] ${isLimited ? 'content-muted' : ''} ${enableItemAttributes ? '' : 'opacity-[0.24]'}`}>
-                <div className='flex flex-col gap-xsmall'>
-                  <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
-                  <div className='text-body-medium content-muted'>
-                    {translate('Description.TimedOptions')}
-                  </div>
-                </div>
-                <div>
-                  <Toggle
-                    label=''
-                    size='Medium'
-                    placement='Start'
-                    isChecked={isRentableOptIn ?? false}
-                    onCheckedChange={setIsRentableOptIn}
-                    aria-label='rentable toggle'
-                  />
-                </div>
-              </div>
-            )}
 
             {isDurableType && !isLimited && (
               <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
@@ -366,9 +340,11 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                             size='Small'
                             className='margin-right-[5px]'
                           />
-                          {translate('Message.ResaleLockedUntil', {
-                            unlockAt: new Date(resaleUnlockTime ?? '').toLocaleString(),
-                          })}
+                          <span>
+                            {translate('Message.ResaleLockedUntil', {
+                              unlockAt: new Date(resaleUnlockTime ?? '').toLocaleString(),
+                            })}
+                          </span>
                         </div>
                       )}
                     {!resaleDisallowedByAgreement &&
@@ -383,7 +359,7 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                             size='Small'
                             className='margin-right-[5px]'
                           />
-                          {translate('Message.ResaleWarningLosesRestock')}
+                          <span>{translate('Message.ResaleWarningLosesRestock')}</span>
                         </div>
                       )}
                   </div>

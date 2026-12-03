@@ -1,5 +1,6 @@
 import { useTranslation } from '@rbx/intl';
 import { Grid, Divider, Button, useMediaQuery } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ExperienceSubscriptionFormErrorText from '../../ExperienceSubscriptionFormErrorText';
 
 type TCreateSubscriptionFormFooterProps = {
@@ -29,7 +30,7 @@ function CreateSubscriptionFormFooter({
   communityStandardsLink,
   isFiatBlockedByVerification = false,
 }: TCreateSubscriptionFormFooterProps) {
-  const { translate } = useTranslation();
+  const { translateWithNamespace } = useTranslation();
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
 
   return (
@@ -47,7 +48,7 @@ function CreateSubscriptionFormFooter({
             disabled={(!isValidating && !isValid) || isFiatBlockedByVerification}
             onClick={onCreateClick}
             loading={isSubmitting}>
-            {translate('Action.Create')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
           </Button>
           <Button
             variant='outlined'
@@ -55,7 +56,7 @@ function CreateSubscriptionFormFooter({
             size='large'
             onClick={onCancel}
             disabled={isSubmitting}>
-            {translate('Action.Cancel')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
           </Button>
         </Grid>
         <ExperienceSubscriptionFormErrorText

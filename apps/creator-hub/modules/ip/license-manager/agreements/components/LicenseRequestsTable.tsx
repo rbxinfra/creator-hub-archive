@@ -39,8 +39,8 @@ import CellError from '../../../components/error/CellError';
 import IpLoadError from '../../../components/error/IpLoadError';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { IP_FAMILIES_HREF } from '../../../ipFamilies/urls';
+import CreatorName from '../../components/CreatorName';
 import { IPH_AGREEMENT_DETAILS_HREF } from '../../urls';
-import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import {
   LicenseManagerClickEvent,
   LicenseManagerImpressionEvent,
@@ -370,12 +370,13 @@ const LicenseRequestRow = ({
               title={gameName}>
               {gameName}
             </span>
-            <span className='text-body-small content-muted text-no-wrap text-truncate-split'>
-              {getCreatorDisplayName(
-                normalizeCreatorType(gameRequest.data?.creator?.type),
-                creatorName,
-              )}
-            </span>
+            <CreatorName
+              creatorName={creatorName}
+              creatorType={gameRequest.data?.creator?.type}
+              hasVerifiedBadge={gameRequest.data?.creator?.hasVerifiedBadge === true}
+              className='text-body-small content-muted'
+              textClassName='text-no-wrap'
+            />
           </div>
         </div>
       </TableCell>

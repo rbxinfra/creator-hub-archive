@@ -11,6 +11,7 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import CreatorName from './CreatorName';
 
 export type CollectibleItemTileType = 'asset' | 'bundle';
 export type CollectibleItemLimitedType = 'limited' | 'limitedUnique';
@@ -66,6 +67,7 @@ export interface CollectibleItemTileProps {
   thumbnailOverlay?: ReactNode;
   nameHref?: string;
   creatorDisplayName?: string;
+  creatorHasVerifiedBadge?: boolean;
   creatorHref?: string;
   price?: number | null;
   showPrice?: boolean;
@@ -88,6 +90,7 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
   thumbnailOverlay,
   nameHref,
   creatorDisplayName,
+  creatorHasVerifiedBadge,
   creatorHref,
   price,
   showPrice = true,
@@ -182,25 +185,30 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
         {creatorLabel != null &&
           (creatorHref != null ? (
             <Link
-              className={clsx(
-                metadataTextClassName,
-                'content-muted text-no-wrap text-truncate-end',
-              )}
+              className='min-width-0 max-width-full'
               href={creatorHref}
               target='_blank'
               rel='noopener noreferrer'
               isExternal={false}
               underline='none'>
-              {creatorLabel}
+              <CreatorName
+                creatorName={creatorLabel}
+                hasVerifiedBadge={creatorHasVerifiedBadge}
+                textClassName={clsx(
+                  metadataTextClassName,
+                  'content-muted text-no-wrap text-truncate-end',
+                )}
+              />
             </Link>
           ) : (
-            <span
-              className={clsx(
+            <CreatorName
+              creatorName={creatorLabel}
+              hasVerifiedBadge={creatorHasVerifiedBadge}
+              textClassName={clsx(
                 metadataTextClassName,
                 'content-muted text-no-wrap text-truncate-end',
-              )}>
-              {creatorLabel}
-            </span>
+              )}
+            />
           ))}
         {showPrice && (
           <span className={clsx(metadataTextClassName, 'content-default')}>{priceContent}</span>

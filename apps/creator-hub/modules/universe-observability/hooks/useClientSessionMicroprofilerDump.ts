@@ -1,28 +1,53 @@
+import { useCallback } from 'react';
+import { ResourceType } from '@rbx/client-analytics-data-capture-management-api/v1';
+import { captureDownloadApi } from '../clients/analyticsDataCaptureApi';
 import {
   ClientSessionDumpType,
+  type ClientSessionDumpRange,
   type ClientSessionDumpResult,
   type ClientSessionMicroprofilerFrame,
 } from '../types/ClientSessionDump';
-import { fetchMockMicroprofilerFrames } from '../utils/mockClientSessionDumps';
+import { parseMicroprofilerFrameTimes, readBlobAsJson } from '../utils/clientSessionDumpParsers';
 import useClientSessionDump from './useClientSessionDump';
+
+const FILE_VARIANT_FRAME_TIMES = 'FrameTimes';
 
 type UseClientSessionMicroprofilerDumpParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
 };
 
-// TODO: Query the session's MicroProfiler dump endpoint once it is available.
 const useClientSessionMicroprofilerDump = ({
   universeId,
   sessionId,
 }: UseClientSessionMicroprofilerDumpParams): ClientSessionDumpResult<
   readonly ClientSessionMicroprofilerFrame[]
-> =>
-  useClientSessionDump({
+> => {
+  const fetchDump = useCallback(
+    async ({ captureId }: ClientSessionDumpRange, signal: AbortSignal) => {
+      if (universeId == null) {
+        throw new Error('A universe ID is required to download a MicroProfiler dump.');
+      }
+      const blob = await captureDownloadApi.captureDownloadDownloadCapture(
+        {
+          resourceType: ResourceType.Universe,
+          resourceId: String(universeId),
+          captureId,
+          fileVariant: FILE_VARIANT_FRAME_TIMES,
+        },
+        { signal },
+      );
+      return parseMicroprofilerFrameTimes(await readBlobAsJson(blob));
+    },
+    [universeId],
+  );
+
+  return useClientSessionDump({
     universeId,
     sessionId,
     type: ClientSessionDumpType.Microprofiler,
-    fetchDump: fetchMockMicroprofilerFrames,
+    fetchDump,
   });
+};
 
 export default useClientSessionMicroprofilerDump;

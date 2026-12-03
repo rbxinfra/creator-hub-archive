@@ -206,6 +206,14 @@ const DataCaptureDefineStep: FC<DataCaptureDefineStepProps> = ({
         'Scene analysis query for script memory.',
         translationKey('Label.DataCapture.Query.ScriptMemory', TranslationNamespace.Analytics),
       ),
+      [ClientSceneQuery.InstanceComposition]: tPendingTranslation(
+        'Instance composition',
+        'Scene analysis query for instance composition.',
+        translationKey(
+          'Label.DataCapture.Query.InstanceComposition',
+          TranslationNamespace.Analytics,
+        ),
+      ),
       [ClientSceneQuery.TriangleComposition]: tPendingTranslation(
         'Triangle composition',
         'Scene analysis query for triangle composition.',

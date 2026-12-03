@@ -47,6 +47,7 @@ const CreatePassContainer = ({ universeId }: Props) => {
 };
 
 export default withTranslation(CreatePassContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.Passes,
   TranslationNamespace.Error,

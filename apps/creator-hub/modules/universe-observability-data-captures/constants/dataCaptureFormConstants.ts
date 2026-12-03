@@ -31,6 +31,7 @@ export const MAX_FRAME_COUNT = 256;
 
 export const CLIENT_SCENE_QUERY_OPTIONS = [
   ClientSceneQuery.ScriptMemory,
+  ClientSceneQuery.InstanceComposition,
   ClientSceneQuery.TriangleComposition,
   ClientSceneQuery.AnimationMemory,
   ClientSceneQuery.AudioMemory,
@@ -38,6 +39,7 @@ export const CLIENT_SCENE_QUERY_OPTIONS = [
 
 export const SERVER_SCENE_QUERY_OPTIONS = [
   ServerSceneQuery.ScriptMemory,
+  ServerSceneQuery.InstanceComposition,
   ServerSceneQuery.UnparentedInstances,
 ] as const;
 

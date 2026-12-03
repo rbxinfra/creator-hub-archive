@@ -49,9 +49,31 @@ export type AnalyticsSummaryCardConfig = {
   | {
       cardType: RAQIV2SummaryCardType.Item;
       getItemMetadata: (breakdown: RAQIV2BreakdownValue[]) => Promise<ItemMetadata>;
+      breakdownExtreme?: undefined;
     }
   | {
-      cardType: Exclude<RAQIV2SummaryCardType, RAQIV2SummaryCardType.Item>;
+      cardType: RAQIV2SummaryCardType.TopBreakdown;
       getItemMetadata?: undefined;
+      breakdownExtreme?: undefined;
+    }
+  | {
+      cardType: RAQIV2SummaryCardType.Metric;
+      getItemMetadata?: undefined;
+      breakdownExtreme?: undefined;
+    }
+  | {
+      cardType: RAQIV2SummaryCardType.Metric;
+      getItemMetadata?: undefined;
+      /**
+       * Read the card value from the per-breakdown series instead of a separate
+       * aggregate query. `min` keeps the smallest breakdown value and `max` the
+       * largest. The request then matches a table column with the same metric
+       * and breakdown, so the gateway client serves both from one query.
+       *
+       * Only valid on `Metric` cards, and `overrides` must set a breakdown or
+       * the adapter throws at render time. Comparison chips are not supported.
+       */
+      breakdownExtreme: 'min' | 'max';
+      showComparisonChip?: false;
     }
 );

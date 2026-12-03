@@ -12,17 +12,20 @@ import {
   SingleChartCardContainer,
   TreemapChart,
 } from '@rbx/analytics-ui';
-import { useTranslation } from '@rbx/intl';
+import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CARD_GRID_CARD_CONTENT_HEIGHT_PX } from '../card-grid/utils/cardGridLayout';
 import useClientSessionMemoryDump from '../hooks/useClientSessionMemoryDump';
-import { FRESH_DUMP_CLASS_NAME, STALE_DUMP_CLASS_NAME } from '../utils/clientSessionDumpStaleness';
-import ClientSessionDumpLoadingIndicator from './ClientSessionDumpLoadingIndicator';
+import { ClientSessionSceneAnalysisUnit } from '../types/ClientSessionDump';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
+const SCENE_ANALYSIS_ROOT_ID = '__scene_analysis_root__';
+// Collapses tiny leaves (e.g. hundreds of 1–5 KB ModuleScripts) into an "Other" tile per parent.
+const MIN_DISPLAY_PERCENTAGE = 0.5;
+const PERCENT_MULTIPLIER = 100;
 
 type ClientSessionMemoryDumpChartProps = {
   readonly universeId: number | undefined;
@@ -35,37 +38,55 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
   sessionId,
   titleLabel,
 }) => {
+  const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
-    data: sections,
+    data: dump,
+    sceneAnalysisQuery,
     isAvailable,
     isError,
     isPending,
-    isStale,
   } = useClientSessionMemoryDump({
     universeId,
     sessionId,
   });
 
-  const memorySnapshotLabel = tPendingTranslation(
-    'Memory snapshot',
-    'Root label for a client session memory dump treemap.',
-    translationKey('Label.ClientSessionMemorySnapshot', TranslationNamespace.ServerManagement),
+  const activeQuery = dump?.query ?? sceneAnalysisQuery;
+  const cardTitle = activeQuery ? `${titleLabel} (${activeQuery})` : titleLabel;
+  const nodes = dump?.nodes;
+  const unit = dump?.unit ?? ClientSessionSceneAnalysisUnit.Megabytes;
+
+  const sceneAnalysisRootLabel = tPendingTranslation(
+    'Scene analysis',
+    'Root label for a client session Scene Analysis treemap.',
+    translationKey(
+      'Label.ClientSessionSceneAnalysisSnapshot',
+      TranslationNamespace.ServerManagement,
+    ),
   );
   const notCapturedLabel = tPendingTranslation(
-    'No memory dump was captured during this second.',
-    'Empty state for a client session memory dump when the selected second falls outside every captured range.',
-    translationKey('Message.ClientSessionMemoryNotCaptured', TranslationNamespace.ServerManagement),
+    'No Scene Analysis was captured during this second.',
+    'Empty state for a client session Scene Analysis chart when the selected second falls outside every captured range.',
+    translationKey(
+      'Message.ClientSessionSceneAnalysisNotCaptured',
+      TranslationNamespace.ServerManagement,
+    ),
   );
   const noSectionsLabel = tPendingTranslation(
-    'No memory was reported during this second.',
-    'Empty state for a client session memory dump when the selected second has no memory sections.',
-    translationKey('Message.ClientSessionMemoryNoSections', TranslationNamespace.ServerManagement),
+    'No Scene Analysis data was reported during this second.',
+    'Empty state for a client session Scene Analysis chart when the selected second has no nodes.',
+    translationKey(
+      'Message.ClientSessionSceneAnalysisNoData',
+      TranslationNamespace.ServerManagement,
+    ),
   );
   const loadErrorLabel = tPendingTranslation(
-    'Memory dump could not be loaded.',
-    'Error shown when a client session memory dump fails to load.',
-    translationKey('Message.ClientSessionMemoryLoadError', TranslationNamespace.ServerManagement),
+    'Scene Analysis could not be loaded.',
+    'Error shown when a client session Scene Analysis capture fails to load.',
+    translationKey(
+      'Message.ClientSessionSceneAnalysisLoadError',
+      TranslationNamespace.ServerManagement,
+    ),
   );
 
   const abnormalState = useMemo<SingleChartCardContainerProps['abnormalState']>(() => {
@@ -78,54 +99,118 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
     if (!isAvailable) {
       return { status: ChartAbnormalStatus.NoData, description: notCapturedLabel };
     }
-    if (!sections?.length) {
+    if (!nodes?.length) {
       return { status: ChartAbnormalStatus.NoData, description: noSectionsLabel };
     }
     return undefined;
-  }, [
-    isAvailable,
-    isError,
-    isPending,
-    loadErrorLabel,
-    noSectionsLabel,
-    notCapturedLabel,
-    sections,
-  ]);
+  }, [isAvailable, isError, isPending, loadErrorLabel, noSectionsLabel, nodes, notCapturedLabel]);
 
-  // Top-level sections have no parent, so the treemap adds a root named after `rootName`.
-  const data = useMemo<SingleTreemapSeries>(
-    () =>
-      (sections ?? []).map(({ id, megabytes, name, parentId }) => ({
+  // A Scene Analysis capture holds a single query tree whose root node names the query (e.g.
+  // `AudioMemory`). `TreemapChart` strips a single root cleanly for its top breadcrumb; only wrap
+  // under a synthetic root when the tree has a lone root with no children (which would otherwise
+  // leave the canvas empty) or multiple roots (which would duplicate the breadcrumb).
+  const data = useMemo<SingleTreemapSeries>(() => {
+    if (!nodes?.length) {
+      return [];
+    }
+    const roots = nodes.filter((node) => node.parentId === undefined);
+    if (roots.length === 1 && nodes.length > 1) {
+      return nodes.map(({ id, name, parentId, value }) => ({
         id,
         name,
-        value: megabytes,
+        value,
         parent: parentId,
+      }));
+    }
+    const rootName = activeQuery ?? sceneAnalysisRootLabel;
+    const totalValue = roots.reduce((sum, { value }) => sum + value, 0);
+    return [
+      { id: SCENE_ANALYSIS_ROOT_ID, name: rootName, value: totalValue },
+      ...nodes.map(({ id, name, parentId, value }) => ({
+        id,
+        name,
+        value,
+        parent: parentId ?? SCENE_ANALYSIS_ROOT_ID,
       })),
-    [sections],
+    ];
+  }, [activeQuery, nodes, sceneAnalysisRootLabel]);
+
+  const integerFormatter = useMemo(
+    () => new Intl.NumberFormat(locale ?? Locale.English, { maximumFractionDigits: 0 }),
+    [locale],
+  );
+  const decimalFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale ?? Locale.English, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [locale],
+  );
+  const formatMetricValue = useCallback(
+    (value: number) => {
+      if (unit === ClientSessionSceneAnalysisUnit.Instances) {
+        return tPendingTranslation(
+          '{count} instances',
+          'Instance count shown in a Scene Analysis treemap tile and tooltip.',
+          translationKey(
+            'Label.ClientSessionSceneAnalysisInstances',
+            TranslationNamespace.ServerManagement,
+          ),
+          { count: integerFormatter.format(Math.round(value)) },
+        );
+      }
+      if (unit === ClientSessionSceneAnalysisUnit.Triangles) {
+        return tPendingTranslation(
+          '{count} triangles',
+          'Triangle count shown in a Scene Analysis treemap tile and tooltip.',
+          translationKey(
+            'Label.ClientSessionSceneAnalysisTriangles',
+            TranslationNamespace.ServerManagement,
+          ),
+          { count: integerFormatter.format(Math.round(value)) },
+        );
+      }
+      return tPendingTranslation(
+        '{value} MB',
+        'Memory size in megabytes shown in a Scene Analysis treemap tile and tooltip.',
+        translationKey(
+          'Label.ClientSessionSceneAnalysisMegabytes',
+          TranslationNamespace.ServerManagement,
+        ),
+        { value: decimalFormatter.format(value) },
+      );
+    },
+    [decimalFormatter, integerFormatter, tPendingTranslation, unit],
   );
 
-  const formatTooltip = useCallback(({ name, percentage, value }: TreemapTooltipContext) => {
-    const percentageLabel = percentage === undefined ? '' : ` (${percentage.toFixed(1)}%)`;
-    return `<strong>${name}</strong><br/>${value.toFixed(2)} MB${percentageLabel}`;
-  }, []);
-  const formatDataLabel = useCallback<DataLabelsFormatter>(({ y }) => `${y.toFixed(2)} MB`, []);
+  const formatTooltip = useCallback(
+    ({ name, percentage, value }: TreemapTooltipContext) => {
+      const percentageLabel =
+        percentage === undefined ? '' : ` (${(percentage * PERCENT_MULTIPLIER).toFixed(1)}%)`;
+      return `<strong>${name}</strong><br/>${formatMetricValue(value)}${percentageLabel}`;
+    },
+    [formatMetricValue],
+  );
+  const formatDataLabel = useCallback<DataLabelsFormatter>(
+    ({ y }) => formatMetricValue(y),
+    [formatMetricValue],
+  );
 
   return (
     <SingleChartCardContainer
       abnormalState={abnormalState}
       chartSummarySpecs={NO_CHART_SUMMARIES}
-      headerActions={isStale ? <ClientSessionDumpLoadingIndicator /> : undefined}
-      titleLabel={titleLabel}>
-      <div aria-busy={isStale} className={isStale ? STALE_DUMP_CLASS_NAME : FRESH_DUMP_CLASS_NAME}>
-        <TreemapChart
-          chartStyleMode={ChartStyleMode.Normal}
-          data={data}
-          formatDataLabel={formatDataLabel}
-          height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
-          rootName={memorySnapshotLabel}
-          tooltipFormatter={formatTooltip}
-        />
-      </div>
+      titleLabel={cardTitle}>
+      <TreemapChart
+        chartStyleMode={ChartStyleMode.Normal}
+        data={data}
+        formatDataLabel={formatDataLabel}
+        height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
+        minDisplayPercentage={MIN_DISPLAY_PERCENTAGE}
+        rootName={activeQuery ?? sceneAnalysisRootLabel}
+        tooltipFormatter={formatTooltip}
+      />
     </SingleChartCardContainer>
   );
 };

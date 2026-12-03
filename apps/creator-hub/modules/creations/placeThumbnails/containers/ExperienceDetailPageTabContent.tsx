@@ -49,10 +49,16 @@ const ExperienceDetailPageTabContent: FC<ExperienceDetailPageTabContentProps> = 
   } = useStyles();
   const { translate } = useTranslationWrapper(useTranslation());
 
-  const { hasExceededMaxThumbnails, isAuthorizedToConfigure, isLoading, isPlaceMediaLoading } =
-    usePlaceMediaUploadControls(placeId, userId, universeId);
+  const {
+    hasExceededMaxThumbnails,
+    isAuthorizedToConfigure,
+    isLoading,
+    isPlaceMediaLoading,
+    isPlaceMediaLoadingError,
+  } = usePlaceMediaUploadControls(placeId, userId);
 
-  const buttonDisabled = isPlaceMediaLoading || hasExceededMaxThumbnails;
+  const buttonDisabled =
+    isPlaceMediaLoading || isPlaceMediaLoadingError || hasExceededMaxThumbnails;
 
   const buttonTooltip = useMemo<FormattedText | undefined>(() => {
     if (!hasExceededMaxThumbnails) {
@@ -72,7 +78,10 @@ const ExperienceDetailPageTabContent: FC<ExperienceDetailPageTabContentProps> = 
   // Although Video upload is in a separate page, we still fetch the videoPreview to preserve the video as the
   // first entry in the media list for the place after any re-ordering of the thumbnails in useReorderThumbnailsForPlaceMutation.
   const isReadyToFetchGamePreviewVideo =
-    !isLoading && canConfigurePlace === true && isAuthorizedToConfigure === true;
+    !isLoading &&
+    !isPlaceMediaLoadingError &&
+    canConfigurePlace === true &&
+    isAuthorizedToConfigure === true;
 
   const { data: gamePreviewVideo, isPending: isGamePreviewVideoPending } =
     useGamePreviewVideoForPlaceQuery(placeId, undefined, {
@@ -94,13 +103,13 @@ const ExperienceDetailPageTabContent: FC<ExperienceDetailPageTabContentProps> = 
 
   return (
     <Container disableGutters maxWidth={false}>
-      {universeId && (
+      {universeId ? (
         <UploadVideoInVideosTabBanner
           placeId={placeId}
           universeId={universeId}
           className={videoBanner}
         />
-      )}
+      ) : null}
       <Flex classes={{ root: buttonsContainer }} gap={8} flexWrap='wrap'>
         <ThumbnailUploadButton
           placeId={placeId}

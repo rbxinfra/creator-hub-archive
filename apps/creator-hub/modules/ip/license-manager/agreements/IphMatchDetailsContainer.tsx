@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@rbx/ui';
 import {
+  isCreatorVerifiedBadgeEnabled,
   isExperiencePreviewEnabled as isExperiencePreviewEnabledFlag,
   isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag,
 } from '@generated/flags/contentLicensing';
@@ -27,8 +28,10 @@ import IpLoadError from '../../components/error/IpLoadError';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
 import AmDivider from '../components/AmDivider';
 import { ContentTile, ContentType } from '../components/ContentTile';
+import CreatorName from '../components/CreatorName';
+import { useCreatorVerifiedBadgeQuery } from '../hooks/useCreatorVerifiedBadgeQuery';
 import { EXTERNAL_EXPERIENCE_HREF, IP_MATCHES_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../urls';
-import { getCreatorDisplayName, normalizeCreatorType } from '../utils/creatorName';
+import { normalizeCreatorType } from '../utils/creatorName';
 import {
   LicenseManagerClickEvent,
   LicenseManagerImpressionEvent,
@@ -105,6 +108,16 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
   const universeQuery = useUniverseDetailsQuery(experienceId);
   const universe = universeQuery.data;
   const gameName = universe?.name?.trim() ? universe.name : '';
+  const creatorType = normalizeCreatorType(universe?.creatorType);
+  const { ready: isVerifiedBadgeFlagReady, value: isVerifiedBadgeEnabled } = useFlag(
+    isCreatorVerifiedBadgeEnabled,
+  );
+  const verifiedBadgeQuery = useCreatorVerifiedBadgeQuery({
+    creatorType,
+    creatorId: universe?.creatorTargetId,
+    enabled: isVerifiedBadgeFlagReady && isVerifiedBadgeEnabled && !!universe?.creatorName,
+  });
+  const hasVerifiedBadge = verifiedBadgeQuery.data === true;
 
   const agreementId = candidate?.agreementId ?? undefined;
   const statusQueryEnabled = !!agreementId;
@@ -298,15 +311,23 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
     return <IpLoadError error={candidateQuery.error ?? universeQuery.error} />;
   }
 
-  const creatorName = universe.creatorName
-    ? getCreatorDisplayName(normalizeCreatorType(universe.creatorType), universe.creatorName)
-    : '';
+  const creatorName = universe.creatorName ?? '';
   const rootPlaceId =
     universe.rootPlaceId != null && universe.rootPlaceId > 0 ? universe.rootPlaceId : undefined;
   const creationTile = (
     <ContentTile
       header={gameName}
-      subheader={creatorName}
+      subheader={
+        creatorName ? (
+          <CreatorName
+            creatorName={creatorName}
+            creatorType={creatorType}
+            hasVerifiedBadge={hasVerifiedBadge}
+          />
+        ) : (
+          ''
+        )
+      }
       thumbnailTargetId={experienceId}
       type={ContentType.Universe}
       link={rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(rootPlaceId) : undefined}
@@ -375,8 +396,12 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
             </Typography>
             <div className='flex items-center gap-small'>
               {creatorName && (
-                <Typography variant='body1' color='secondary'>
-                  {creatorName}
+                <Typography variant='body1' color='secondary' component='div'>
+                  <CreatorName
+                    creatorName={creatorName}
+                    creatorType={creatorType}
+                    hasVerifiedBadge={hasVerifiedBadge}
+                  />
                 </Typography>
               )}
               {creatorName && rootPlaceId != null && (

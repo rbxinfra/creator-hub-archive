@@ -5,11 +5,15 @@ import {
   ResaleRestriction,
 } from '@rbx/client-marketplace-items-api/v1';
 import { AssetThumbnailSize, BundleThumbnailSize, ThumbnailTypes } from '@rbx/thumbnails';
+import type { CreatorType } from '@modules/miscellaneous/common';
 import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import type { CollectibleMatchItemDetails } from '../hooks/useCollectibleMatchItemDetails';
 
 export interface CollectibleMatchPresentation {
+  creatorName: string;
+  creatorType?: CreatorType;
   creatorDisplayName: string;
+  creatorHasVerifiedBadge: boolean;
   description?: string;
   isBundle: boolean;
   isLimited: boolean;
@@ -99,7 +103,11 @@ export const getCollectibleMatchPresentation = (
   const targetId = collectible.itemTargetId ?? catalogItem?.id;
 
   return {
+    creatorName,
+    creatorType,
     creatorDisplayName: getCreatorDisplayName(creatorType, creatorName),
+    creatorHasVerifiedBadge:
+      collectible.creatorHasVerifiedBadge ?? catalogItem?.creatorHasVerifiedBadge ?? false,
     description: catalogItem?.description,
     isBundle,
     isLimited: collectible.itemType === CollectibleItemType.NUMBER_1,

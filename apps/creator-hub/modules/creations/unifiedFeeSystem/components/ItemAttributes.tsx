@@ -1,13 +1,5 @@
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import {
-  Icon,
-  Link,
-  OptionSelector,
-  Radio,
-  RadioGroup,
-  TextInput,
-  Toggle,
-} from '@rbx/foundation-ui';
+import { Icon, Link, OptionSelector, Radio, RadioGroup, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -40,9 +32,6 @@ interface ItemAttributesProps {
   usedWearTimes: DurationOptionsEnum[];
   isDurableType: boolean;
   isCollectible: boolean;
-  isRentableType: boolean;
-  isRentableOptIn: boolean | undefined;
-  setIsRentableOptIn: (isRentableOptIn: boolean) => void;
   /** License picker props; rendered as the first row when present. Null when licensing is off. */
   licensePickerProps?: LicensePickerProps | null;
   /** True for 2D/Classic assets (TShirt/Shirt/Pants) — only the License Picker row applies. */
@@ -72,9 +61,6 @@ function ItemAttributes(props: ItemAttributesProps) {
     usedWearTimes,
     isDurableType,
     isCollectible,
-    isRentableType,
-    isRentableOptIn,
-    setIsRentableOptIn,
     licensePickerProps,
     is2dAsset = false,
     resaleDisallowedByAgreement = false,
@@ -148,28 +134,6 @@ function ItemAttributes(props: ItemAttributesProps) {
                 </div>
               )}
             </div>
-
-            {isRentableType && !isLimited && (
-              <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-                <div className='flex flex-col gap-xsmall'>
-                  <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
-                  <div className='text-body-medium content-muted'>
-                    {translate('Description.TimedOptions')}
-                  </div>
-                </div>
-                <div>
-                  <Toggle
-                    label=''
-                    size='Medium'
-                    placement='Start'
-                    isChecked={isRentableOptIn ?? false}
-                    onCheckedChange={setIsRentableOptIn}
-                    aria-label='rentable toggle'
-                    isDisabled={isLimited}
-                  />
-                </div>
-              </div>
-            )}
 
             {isDurableType && (
               <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>

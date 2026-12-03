@@ -15,7 +15,6 @@ import useLeftNavigationStyles from '@modules/navigation/leftNavigation/componen
 import getRouteToAvatarItemCreationsPage from '../../avatarItem/utils/avatarMenuNavigationUtils';
 import useCurrentItem from '../../itemConfiguration/hooks/useCurrentItem';
 import {
-  getValidTimedOptionsTypes,
   getValidWearTimeTypes,
   mapBundleTypeToString,
 } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
@@ -29,7 +28,6 @@ const BundleLeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
 
   useEffect(() => {
     void getValidWearTimeTypes();
-    void getValidTimedOptionsTypes();
   }, []);
 
   const allFeatures = bundleFeatureManager.getAllFeatures();

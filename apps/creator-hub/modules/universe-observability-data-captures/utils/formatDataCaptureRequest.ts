@@ -17,6 +17,7 @@ export type DataCaptureDisplayLabels = {
     Extract<
       SceneQuery,
       | 'SCENE_QUERY_SCRIPT_MEMORY'
+      | 'SCENE_QUERY_INSTANCE_COMPOSITION'
       | 'SCENE_QUERY_TRIANGLE_COMPOSITION'
       | 'SCENE_QUERY_ANIMATION_MEMORY'
       | 'SCENE_QUERY_AUDIO_MEMORY'

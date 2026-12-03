@@ -41,7 +41,8 @@ const AgreementBadgeButton: FunctionComponent<AgreementBadgeButtonProps> = ({
   const { enqueueErrorSnackbar } = useIpSnackbar();
   const isContentBadgesEnabled = useContentBadgesEnabled();
   const agreementId = agreement.id ?? undefined;
-  const isBadgeable = isContentBadgesEnabled && canBadgeAgreement(agreement.status);
+  const isBadgeable =
+    isContentBadgesEnabled && canBadgeAgreement(agreement.status, agreement.license?.licenseType);
   const coversAvatarItems =
     agreement.license?.licenseType === LicenseType.MarketplaceSale ||
     (agreement.license?.licenseType === LicenseType.InternalLicense && !universeId);

@@ -723,7 +723,7 @@ export const generatedFlags = [
         name: 'isExperimentSegmentationEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'static',
+        contextType: 'universe',
       },
     },
     {

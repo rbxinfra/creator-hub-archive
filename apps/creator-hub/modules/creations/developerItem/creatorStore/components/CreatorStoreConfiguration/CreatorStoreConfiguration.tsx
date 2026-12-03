@@ -2,7 +2,7 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SubmitHandler, FormState } from 'react-hook-form';
-import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { FormProvider, useController, useForm, useWatch } from 'react-hook-form';
 import { ModerationState, AssetType } from '@rbx/client-assets-upload-api/v1';
 import { Restriction } from '@rbx/client-marketplace-publishing-requirements-api/v1';
 import { useFlag } from '@rbx/flags';
@@ -79,6 +79,8 @@ import usePreviews from '../../hooks/usePreviews';
 import type { SocialLinkWithType } from '../../hooks/useSocialLinks';
 import useSocialLinks from '../../hooks/useSocialLinks';
 import useVideoUploadProgress from '../../hooks/useVideoUploadProgress';
+import getImageDimensions from '../../utils/getImageDimensions';
+import type { ImageDimensions } from '../../utils/getImageDimensions';
 import DistributionFormShard from '../DistributionFormShard/DistributionFormShard';
 import SocialLinksFormShard from '../SocialLinksFormShard/SocialLinksFormShard';
 import {
@@ -433,6 +435,37 @@ const CreatorStoreConfiguration: FunctionComponent<
     methods.setValue('removeCustomThumbnail', true, { shouldDirty: true });
     methods.setValue('file', null);
   }, [methods]);
+
+  // react-hook-form re-runs every rule when any field changes; cache so the image is decoded once.
+  const thumbnailDimensionsRef = useRef(new WeakMap<File, Promise<ImageDimensions | null>>());
+
+  // Model icons are rejected by the backend unless width === height.
+  // Files the browser can't decode (e.g. TGA) are left for the backend to validate.
+  const validateThumbnailFile = useCallback(
+    async (file: File | null) => {
+      if (!file || assetType !== Asset.Model) {
+        return true;
+      }
+      let dimensionsPromise = thumbnailDimensionsRef.current.get(file);
+      if (!dimensionsPromise) {
+        dimensionsPromise = getImageDimensions(file);
+        thumbnailDimensionsRef.current.set(file, dimensionsPromise);
+      }
+      const dimensions = await dimensionsPromise;
+      if (dimensions && dimensions.width !== dimensions.height) {
+        return translate('Error.IconMustBeSquare');
+      }
+      return true;
+    },
+    [assetType, translate],
+  );
+  const {
+    fieldState: { error: thumbnailFileError },
+  } = useController({
+    control: methods.control,
+    name: 'file',
+    rules: { validate: validateThumbnailFile },
+  });
 
   const configureDataSharing = useCallback(
     async (data: CreatorStoreConfigurationType) => {
@@ -832,7 +865,12 @@ const CreatorStoreConfiguration: FunctionComponent<
     <FormProvider {...methods}>
       <Grid container item classes={{ root: pageContainer }}>
         {isConfiguringThumbnailEnabled && (
-          <Grid container item XSmall={12} classes={{ root: imageUploaderContainer }}>
+          <Grid
+            container
+            item
+            XSmall={12}
+            classes={{ root: imageUploaderContainer }}
+            data-testid='thumbnail-upload-container'>
             <ThumbnailImageUploader
               ariaDescribedBy='thumbnail-aria-description'
               enableRemovingExistingThumbnail={isRemovingThumbnailEnabled}
@@ -841,22 +879,30 @@ const CreatorStoreConfiguration: FunctionComponent<
               imageAltText={translate('Label.PluginIcon')}
               infoSection1={
                 <span>
+                  {assetType === Asset.Model && (
+                    <>
+                      <span className='text-label-small content-emphasis'>
+                        {translate('Message.AspectRatioLimitText', { aspectRatio: '1:1' })}
+                      </span>
+                      <br />
+                    </>
+                  )}
                   <span>
                     {`${translate('Label.Format')} ${ThumbnailImageTypes.map(
                       (type) => `*.${type}`,
                     ).join(', ')}`}
                   </span>
-                  {assetType === Asset.Model && (
-                    <>
-                      <br />
-                      <span>
-                        {translate('Message.AspectRatioLimitText', { aspectRatio: '1:1' })}
-                      </span>
-                    </>
-                  )}
                 </span>
               }
-              infoSection2={translate('Message.Moderation')}
+              infoSection2={
+                thumbnailFileError?.message ? (
+                  <span className='content-system-alert' role='alert'>
+                    {thumbnailFileError.message}
+                  </span>
+                ) : (
+                  translate('Message.Moderation')
+                )
+              }
               onChange={handleFileChange}
               onRemoveExistingThumbnail={handleRemoveExistingThumbnail}
               ref={uploaderRef}

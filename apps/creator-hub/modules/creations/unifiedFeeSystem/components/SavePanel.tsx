@@ -56,7 +56,6 @@ interface SavePanelProps {
   setPreSaveScheduledStartDate?: (originalStartDate: Date | null) => void;
   setPreSaveScheduledEndDate?: (originalEndDate: Date | null) => void;
   optOutFromRegionalPricing: boolean;
-  isRentableOptIn: boolean | undefined;
   displayInfoChanged: boolean;
   quantity?: number;
   originalQuantity?: number;
@@ -97,7 +96,6 @@ function SavePanel(props: SavePanelProps) {
     setPreSaveScheduledStartDate,
     setPreSaveScheduledEndDate,
     optOutFromRegionalPricing,
-    isRentableOptIn,
     displayInfoChanged,
     quantity,
     originalQuantity,
@@ -215,7 +213,6 @@ function SavePanel(props: SavePanelProps) {
         scheduledStartDate,
         scheduledEndDate,
         optOutFromRegionalPricing,
-        isRentableOptIn,
       );
       if (setOriginalSaleStatus) {
         setOriginalSaleStatus(isOnSale);

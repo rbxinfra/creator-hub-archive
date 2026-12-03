@@ -33,13 +33,13 @@ import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useNeutralIpSnackbar } from '../../../hooks/useIpSnackbar';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { ContentTile, ContentType } from '../../components/ContentTile';
+import CreatorName from '../../components/CreatorName';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import {
   EXTERNAL_EXPERIENCE_HREF,
   IPH_AGREEMENT_DETAILS_HREF,
   IPH_MATCH_DETAILS_TAB_HREF,
 } from '../../urls';
-import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import {
   getCreationDauRangeLabelFromEnum,
   getLifetimeVisitsRangeLabelFromEnum,
@@ -608,9 +608,15 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     <ContentTile
       header={game.name ?? ''}
       subheader={
-        game.creator?.name
-          ? getCreatorDisplayName(normalizeCreatorType(game.creator.type), game.creator.name)
-          : ''
+        game.creator?.name ? (
+          <CreatorName
+            creatorName={game.creator.name}
+            creatorType={game.creator.type}
+            hasVerifiedBadge={game.creator.hasVerifiedBadge === true}
+          />
+        ) : (
+          ''
+        )
       }
       thumbnailTargetId={game.id ?? experienceId}
       type={ContentType.Universe}

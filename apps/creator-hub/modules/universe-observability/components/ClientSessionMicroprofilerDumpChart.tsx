@@ -20,15 +20,10 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CARD_GRID_CARD_CONTENT_HEIGHT_PX } from '../card-grid/utils/cardGridLayout';
 import useClientSessionMicroprofilerDump from '../hooks/useClientSessionMicroprofilerDump';
-import { CLIENT_SESSION_MAX_FRAMES_PER_SECOND } from '../types/ClientSessionDump';
-import { FRESH_DUMP_CLASS_NAME, STALE_DUMP_CLASS_NAME } from '../utils/clientSessionDumpStaleness';
-import ClientSessionDumpLoadingIndicator from './ClientSessionDumpLoadingIndicator';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
 const LINEAR_X_AXIS_TYPE = { type: 'linear' } as const;
-// Pinned to a full second of frames so seconds with fewer frames read as visibly sparser, with
-// half a slot of padding so the first and last columns are not clipped.
-const X_AXIS_BOUNDS: [number, number] = [0.5, CLIENT_SESSION_MAX_FRAMES_PER_SECOND + 0.5];
+const X_AXIS_HALF_SLOT_PADDING = 0.5;
 
 type ClientSessionMicroprofilerDumpChartProps = {
   readonly universeId: number | undefined;
@@ -47,7 +42,6 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     isAvailable,
     isError,
     isPending,
-    isStale,
   } = useClientSessionMicroprofilerDump({
     universeId,
     sessionId,
@@ -108,13 +102,23 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
           color: ChartColor.Blue,
           type: SeriesDataTypes.Normal,
           dataPoints: (frames ?? []).map(
-            ({ durationMilliseconds, frameNumber }) =>
-              [frameNumber, durationMilliseconds] satisfies [number, number],
+            ({ cpuMilliseconds, frameNumber }) =>
+              [frameNumber, cpuMilliseconds] satisfies [number, number],
           ),
         },
       ] satisfies Array<NonCategoricalSingleColumnSeries<number, number>>,
     }),
     [frameTimeLabel, frames],
+  );
+
+  // Pad both ends by half a slot so the first and last bars are not clipped, across any capture
+  // length (1–256 frames).
+  const xAxisBounds = useMemo<[number, number] | undefined>(
+    () =>
+      frames?.length
+        ? [X_AXIS_HALF_SLOT_PADDING, frames.length + X_AXIS_HALF_SLOT_PADDING]
+        : undefined,
+    [frames],
   );
 
   // The axis is padded by half a frame, so only whole frame numbers get a label.
@@ -146,21 +150,18 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     <SingleChartCardContainer
       abnormalState={abnormalState}
       chartSummarySpecs={NO_CHART_SUMMARIES}
-      headerActions={isStale ? <ClientSessionDumpLoadingIndicator /> : undefined}
       titleLabel={titleLabel}>
-      <div aria-busy={isStale} className={isStale ? STALE_DUMP_CLASS_NAME : FRESH_DUMP_CLASS_NAME}>
-        <ColumnChart
-          chartStyleMode={ChartStyleMode.Normal}
-          data={data}
-          height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
-          stacking={false}
-          tooltipFormatters={tooltipFormatters}
-          xAxisBounds={X_AXIS_BOUNDS}
-          xAxisFormatter={formatXAxis}
-          xAxisType={LINEAR_X_AXIS_TYPE}
-          yAxisConfig={yAxisConfig}
-        />
-      </div>
+      <ColumnChart
+        chartStyleMode={ChartStyleMode.Normal}
+        data={data}
+        height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
+        stacking={false}
+        tooltipFormatters={tooltipFormatters}
+        xAxisBounds={xAxisBounds}
+        xAxisFormatter={formatXAxis}
+        xAxisType={LINEAR_X_AXIS_TYPE}
+        yAxisConfig={yAxisConfig}
+      />
     </SingleChartCardContainer>
   );
 };

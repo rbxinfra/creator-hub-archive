@@ -279,6 +279,7 @@ export class ItemConfigurationClient {
     idempotencyKey: string,
     groupId: number | undefined,
     assetTypeIds: RobloxItemConfigurationApiModelsRequestCollectiblesBulkUpdateTargetsAssetTypeEnum[],
+    /** @deprecated Timed options are sunset. `isRentalOptIn` is deprecated and should not be set. */
     isRentalOptIn?: boolean,
   ) {
     const request: V1CollectiblesBulkUpdatePatchRequest = {
@@ -289,6 +290,7 @@ export class ItemConfigurationClient {
           assetType: assetTypeIds,
         },
         updatePayload: {
+          // oxlint-disable-next-line typescript/no-deprecated -- this method forwards the sunset field until the backend removes it
           rentalOptIn: isRentalOptIn,
         },
       },
@@ -317,7 +319,6 @@ export class ItemConfigurationClient {
     onSaleTime?: Date | null,
     offSaleTime?: Date | null,
     optOutFromRegionalPricing?: boolean,
-    isRentalOptIn?: boolean,
     agreementId?: string,
   ) {
     const publishRequest: RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequest = {
@@ -347,7 +348,6 @@ export class ItemConfigurationClient {
       onSaleTime: onSaleTime ?? undefined,
       offSaleTime: offSaleTime ?? undefined,
       optOutFromRegionalPricing: optOutFromRegionalPricing ?? false,
-      isRentalOptIn: isRentalOptIn ?? false,
       agreementId,
     };
 
@@ -370,7 +370,6 @@ export class ItemConfigurationClient {
     onSaleTime?: Date | null,
     offSaleTime?: Date | null,
     optOutFromRegionalPricing?: boolean,
-    isRentalOptIn?: boolean,
   ) {
     const updateCollectibleItemRequest: RobloxItemConfigurationApiModelsRequestUpdateCollectibleItemRequest =
       {
@@ -388,7 +387,6 @@ export class ItemConfigurationClient {
         onSaleTime: onSaleTime ?? undefined,
         offSaleTime: offSaleTime ?? undefined,
         optOutFromRegionalPricing: optOutFromRegionalPricing ?? false,
-        isRentalOptIn,
       };
     const request: V1CollectiblesCollectibleItemIdPatchRequest = {
       collectibleItemId,

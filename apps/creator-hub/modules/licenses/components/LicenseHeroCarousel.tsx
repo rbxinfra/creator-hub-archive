@@ -59,7 +59,31 @@ type RenderedSlide = {
   position: RenderedSlidePosition;
 };
 
-const HERO_THUMBNAIL_SIZE = AssetThumbnailSize._768x432;
+type ThumbnailSource = {
+  imageUrl: string;
+  width: number;
+};
+
+type SlideThumbnail = {
+  src: string;
+  srcSet: string;
+};
+
+const HERO_THUMBNAIL_WIDTH = 768;
+const HERO_THUMBNAIL_HEIGHT = 432;
+const COMPACT_HERO_THUMBNAIL_WIDTH = 576;
+const TWO_SLIDE_COUNT = 2;
+// Each logical slide needs two instances so either peek can become active without remounting.
+const TWO_SLIDE_INSTANCE_COUNT = 4;
+
+// The compact rendition serves narrow 1x viewports; larger artwork preserves cover sharpness.
+const HERO_THUMBNAIL_SOURCES = [
+  { size: AssetThumbnailSize._576x324, width: COMPACT_HERO_THUMBNAIL_WIDTH },
+  { size: AssetThumbnailSize._768x432, width: HERO_THUMBNAIL_WIDTH },
+];
+
+// Cover scales 16:9 artwork to the 336px desktop height or the mobile rail's 12:7 ratio.
+const HERO_IMAGE_SIZES = '(max-width: 720px) 104vw, 598px';
 
 const carouselClasses = {
   root: 'width-full',
@@ -98,7 +122,7 @@ const carouselClasses = {
   inactiveMediaFrame: 'max-[720px]:height-full max-[720px]:width-full',
   mediaLink:
     'block height-full min-width-0 [color:inherit] [text-decoration:none] hover:[text-decoration:none] max-[720px]:height-full',
-  inactiveMediaLink: 'max-[720px]:height-full max-[720px]:width-full',
+  inactiveMediaLink: 'pointer-events-none max-[720px]:height-full max-[720px]:width-full',
   media:
     'relative [z-index:0] height-full min-width-0 min-height-[180px] [overflow:hidden] bg-surface-200 max-[720px]:height-full max-[720px]:[min-height:0] max-[720px]:stroke-standard max-[720px]:stroke-default max-[720px]:radius-large',
   inactiveMedia: 'max-[720px]:height-full max-[720px]:width-full',
@@ -129,12 +153,14 @@ function normalizeIndex(index: number, count: number): number {
   return ((index % count) + count) % count;
 }
 
-function getRenderedSlideKey(slide: LicenseHeroCarouselSlide, position: RenderedSlidePosition) {
-  return `${slide.id}-${position}`;
+function getRenderedSlideKey(slide: LicenseHeroCarouselSlide, instanceIndex: number) {
+  return `${slide.id}-${instanceIndex}`;
 }
 
-function useThumbnailUrls(slides: LicenseHeroCarouselSlide[]): Record<number, string> {
-  const [thumbnailUrlsByAssetId, setThumbnailUrlsByAssetId] = useState<Record<number, string>>({});
+function useThumbnails(slides: LicenseHeroCarouselSlide[]): Record<number, SlideThumbnail> {
+  const [thumbnailsByAssetId, setThumbnailsByAssetId] = useState<Record<number, SlideThumbnail>>(
+    {},
+  );
 
   const assetIds = useMemo(
     () => [
@@ -150,56 +176,96 @@ function useThumbnailUrls(slides: LicenseHeroCarouselSlide[]): Record<number, st
   useEffect(() => {
     let isCancelled = false;
 
-    const loadThumbnailUrls = async () => {
-      const thumbnailResults = await Promise.all(
-        assetIds.map(async (assetId) => {
+    const publishThumbnail = (assetId: number, thumbnail: SlideThumbnail) => {
+      if (!isCancelled) {
+        // New slide objects can repeat an asset request; keep its first published sources stable.
+        setThumbnailsByAssetId((current) =>
+          assetId in current ? current : { ...current, [assetId]: thumbnail },
+        );
+      }
+    };
+
+    const loadThumbnail = async (assetId: number) => {
+      const [compactSourcePromise, heroSourcePromise] = HERO_THUMBNAIL_SOURCES.map(
+        async ({ size, width }) => {
           try {
             const { imageUrl } = await ThumbnailClient.getThumbnailImage(
               ThumbnailTypes.assetThumbnail,
               assetId,
               ReturnPolicy.PlaceHolder,
               ThumbnailFormat.png,
-              HERO_THUMBNAIL_SIZE,
+              size,
             );
-            return [assetId, imageUrl ?? ''] as const;
+            return { imageUrl: imageUrl ?? '', width };
           } catch {
-            return [assetId, ''] as const;
+            return { imageUrl: '', width };
           }
-        }),
+        },
       );
 
-      if (!isCancelled) {
-        setThumbnailUrlsByAssetId(Object.fromEntries(thumbnailResults));
+      let compactSource: ThumbnailSource | undefined;
+      void compactSourcePromise.then((source) => {
+        compactSource = source;
+      });
+
+      // Publish once: wait only for the main rendition, or the compact fallback if it fails.
+      // Adding a late candidate after an image has painted can trigger a second download.
+      const heroSource = await heroSourcePromise;
+      if (heroSource.imageUrl === '') {
+        compactSource = await compactSourcePromise;
+      }
+      const sources = compactSource != null ? [compactSource, heroSource] : [heroSource];
+      const resolvedSources = sources.filter((source) => source.imageUrl !== '');
+      const widestSource = resolvedSources[resolvedSources.length - 1];
+
+      if (widestSource != null) {
+        publishThumbnail(assetId, {
+          // Browsers that ignore srcSet still get the largest available hero artwork.
+          src: widestSource.imageUrl,
+          srcSet: resolvedSources.map(({ imageUrl, width }) => `${imageUrl} ${width}w`).join(', '),
+        });
       }
     };
 
-    if (assetIds.length > 0) {
-      void loadThumbnailUrls();
-    }
+    assetIds.forEach((assetId) => {
+      void loadThumbnail(assetId);
+    });
 
     return () => {
       isCancelled = true;
     };
   }, [assetIds]);
 
-  return thumbnailUrlsByAssetId;
+  return thumbnailsByAssetId;
 }
 
 function SlideMedia({
   slide,
-  thumbnailUrl,
+  thumbnail,
   isActive,
   mobileControls,
 }: {
   slide: LicenseHeroCarouselSlide;
-  thumbnailUrl: string;
+  thumbnail?: SlideThumbnail;
   isActive: boolean;
   mobileControls?: ReactNode;
 }) {
   const mediaContent = (
     <div className={cx(carouselClasses.media, !isActive ? carouselClasses.inactiveMedia : '')}>
-      {thumbnailUrl !== '' ? (
-        <img src={thumbnailUrl} alt={slide.imageAlt ?? ''} className={carouselClasses.image} />
+      {thumbnail != null && thumbnail.src !== '' ? (
+        <img
+          src={thumbnail.src}
+          srcSet={thumbnail.srcSet}
+          sizes={HERO_IMAGE_SIZES}
+          width={HERO_THUMBNAIL_WIDTH}
+          height={HERO_THUMBNAIL_HEIGHT}
+          alt={slide.imageAlt ?? ''}
+          className={carouselClasses.image}
+          // Only the active slide is the LCP candidate; the peeks must not compete with it.
+          loading={isActive ? 'eager' : 'lazy'}
+          fetchPriority={isActive ? 'high' : 'low'}
+          decoding={isActive ? 'auto' : 'async'}
+        />
       ) : null}
     </div>
   );
@@ -209,7 +275,11 @@ function SlideMedia({
       href={slide.mediaHref}
       className={cx(carouselClasses.mediaLink, !isActive ? carouselClasses.inactiveMediaLink : '')}
       aria-label={slide.mediaAriaLabel}
-      onClick={slide.onMediaClick}>
+      aria-hidden={!isActive || undefined}
+      inert={!isActive || undefined}
+      tabIndex={isActive ? undefined : -1}
+      prefetch={isActive ? undefined : false}
+      onClick={isActive ? slide.onMediaClick : undefined}>
       {mediaContent}
     </Link>
   ) : (
@@ -282,12 +352,22 @@ function LicenseHeroCarousel({
   preservePeekSpacing = false,
 }: LicenseHeroCarouselProps) {
   const [isInteracting, setIsInteracting] = useState(false);
-  const thumbnailUrlsByAssetId = useThumbnailUrls(slides);
+  const thumbnailsByAssetId = useThumbnails(slides);
   const slideCount = slides.length;
   const hasSlides = slideCount > 0;
   const normalizedActiveIndex = hasSlides ? normalizeIndex(activeIndex, slideCount) : 0;
   const canNavigate = slideCount > 1;
   const shouldUsePeekLayout = canNavigate || preservePeekSpacing;
+  const [twoSlideTransition, setTwoSlideTransition] = useState(() => ({
+    fromPhase: 0,
+    targetIndex: normalizeIndex(normalizedActiveIndex + 1, TWO_SLIDE_COUNT),
+    targetPhase: 1,
+  }));
+  // A navigation request must not move cards until the parent commits the controlled index.
+  const twoSlidePhase =
+    normalizedActiveIndex === twoSlideTransition.targetIndex
+      ? twoSlideTransition.targetPhase
+      : twoSlideTransition.fromPhase;
 
   const renderedSlides = useMemo<RenderedSlide[]>(() => {
     if (!hasSlides) {
@@ -307,19 +387,33 @@ function LicenseHeroCarousel({
     return [
       {
         key: hasDuplicatePeekSlide
-          ? getRenderedSlideKey(previousSlide, 'previous')
+          ? getRenderedSlideKey(
+              previousSlide,
+              normalizeIndex(twoSlidePhase - 1, TWO_SLIDE_INSTANCE_COUNT),
+            )
           : previousSlide.id,
         slide: previousSlide,
         position: 'previous',
       },
-      { key: activeSlide.id, slide: activeSlide, position: 'active' },
       {
-        key: hasDuplicatePeekSlide ? getRenderedSlideKey(nextSlide, 'next') : nextSlide.id,
+        key: hasDuplicatePeekSlide
+          ? getRenderedSlideKey(activeSlide, twoSlidePhase)
+          : activeSlide.id,
+        slide: activeSlide,
+        position: 'active',
+      },
+      {
+        key: hasDuplicatePeekSlide
+          ? getRenderedSlideKey(
+              nextSlide,
+              normalizeIndex(twoSlidePhase + 1, TWO_SLIDE_INSTANCE_COUNT),
+            )
+          : nextSlide.id,
         slide: nextSlide,
         position: 'next',
       },
     ];
-  }, [canNavigate, hasSlides, normalizedActiveIndex, slideCount, slides]);
+  }, [canNavigate, hasSlides, normalizedActiveIndex, slideCount, slides, twoSlidePhase]);
 
   const handleInteractionStart = useCallback(() => {
     setIsInteracting(true);
@@ -331,20 +425,36 @@ function LicenseHeroCarousel({
     onInteractionEnd?.();
   }, [onInteractionEnd]);
 
+  const handleSelectIndex = useCallback(
+    (index: number, source: LicenseHeroCarouselNavigationSource) => {
+      const targetIndex = normalizeIndex(index, TWO_SLIDE_COUNT);
+      if (slideCount === TWO_SLIDE_COUNT && targetIndex !== normalizedActiveIndex) {
+        const direction = source === 'previous_control' ? -1 : 1;
+        setTwoSlideTransition({
+          fromPhase: twoSlidePhase,
+          targetIndex,
+          targetPhase: normalizeIndex(twoSlidePhase + direction, TWO_SLIDE_INSTANCE_COUNT),
+        });
+      }
+      onSelectIndex(index, source);
+    },
+    [normalizedActiveIndex, onSelectIndex, slideCount, twoSlidePhase],
+  );
+
   const handlePrevious = useCallback(() => {
-    onSelectIndex(normalizedActiveIndex - 1, 'previous_control');
-  }, [normalizedActiveIndex, onSelectIndex]);
+    handleSelectIndex(normalizedActiveIndex - 1, 'previous_control');
+  }, [handleSelectIndex, normalizedActiveIndex]);
 
   const handleNext = useCallback(() => {
-    onSelectIndex(normalizedActiveIndex + 1, 'next_control');
-  }, [normalizedActiveIndex, onSelectIndex]);
+    handleSelectIndex(normalizedActiveIndex + 1, 'next_control');
+  }, [handleSelectIndex, normalizedActiveIndex]);
 
   const handleDotClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const index = Number(event.currentTarget.dataset.index);
-      onSelectIndex(index, 'position_control');
+      handleSelectIndex(index, 'position_control');
     },
-    [onSelectIndex],
+    [handleSelectIndex],
   );
 
   useEffect(() => {
@@ -353,14 +463,14 @@ function LicenseHeroCarousel({
     }
 
     const timer = window.setTimeout(() => {
-      onSelectIndex(normalizedActiveIndex + 1, 'auto');
+      handleSelectIndex(normalizedActiveIndex + 1, 'auto');
     }, autoAdvanceIntervalMs);
 
     // eslint-disable-next-line consistent-return -- auto-advance timer cleanup
     return () => {
       window.clearTimeout(timer);
     };
-  }, [autoAdvanceIntervalMs, canNavigate, isInteracting, normalizedActiveIndex, onSelectIndex]);
+  }, [autoAdvanceIntervalMs, canNavigate, handleSelectIndex, isInteracting, normalizedActiveIndex]);
 
   if (!hasSlides) {
     return null;
@@ -382,8 +492,10 @@ function LicenseHeroCarousel({
         <SlideContent slide={activeSlide} className={carouselClasses.mobileContent} />
         <div className={carouselClasses.slideLayer}>
           {renderedSlides.map(({ key, slide, position }) => {
-            const thumbnailUrl =
-              slide.thumbnailAssetId != null ? thumbnailUrlsByAssetId[slide.thumbnailAssetId] : '';
+            const thumbnail =
+              slide.thumbnailAssetId != null
+                ? thumbnailsByAssetId[slide.thumbnailAssetId]
+                : undefined;
             const isActiveSlide = position === 'active';
 
             return (
@@ -401,8 +513,8 @@ function LicenseHeroCarousel({
                 ) : null}
                 {!isActiveSlide ? <div className={carouselClasses.inactiveContent} /> : null}
                 <SlideMedia
-                  slide={isActiveSlide ? slide : { ...slide, mediaHref: undefined }}
-                  thumbnailUrl={thumbnailUrl}
+                  slide={slide}
+                  thumbnail={thumbnail}
                   isActive={isActiveSlide}
                   mobileControls={
                     isActiveSlide && canNavigate ? (

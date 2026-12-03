@@ -127,6 +127,14 @@ const DataCaptureRequestsTable: FC<DataCaptureRequestsTableProps> = ({ universeI
           'Scene analysis query for script memory.',
           translationKey('Label.DataCapture.Query.ScriptMemory', TranslationNamespace.Analytics),
         ),
+        [SceneQuery.InstanceComposition]: tPendingTranslation(
+          'Instance composition',
+          'Scene analysis query for instance composition.',
+          translationKey(
+            'Label.DataCapture.Query.InstanceComposition',
+            TranslationNamespace.Analytics,
+          ),
+        ),
         [SceneQuery.TriangleComposition]: tPendingTranslation(
           'Triangle composition',
           'Scene analysis query for triangle composition.',

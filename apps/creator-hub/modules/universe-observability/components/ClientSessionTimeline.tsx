@@ -29,14 +29,20 @@ import {
 } from '../context/ClientSessionTimelineContext';
 import useClientSessionDumpRanges from '../hooks/useClientSessionDumpRanges';
 import useClientSessionTimelineBounds from '../hooks/useClientSessionTimelineBounds';
-import { ClientSessionDumpType, type ClientSessionDumpRange } from '../types/ClientSessionDump';
+import {
+  ClientSessionDumpType,
+  ClientSessionSceneAnalysisQuery,
+  type ClientSessionDumpRange,
+} from '../types/ClientSessionDump';
 import { SessionDetailsSide } from '../types/SessionDetailsSide';
-import { MILLISECONDS_PER_MINUTE } from '../utils/clientSessionFormatters';
+import { MILLISECONDS_PER_MINUTE, MILLISECONDS_PER_SECOND } from '../utils/clientSessionFormatters';
 
 // Just above the 150px `maxHeight` responsive rule, which would fold each dump range's tooltip into
 // one shared tooltip, with room left over for the legend `ChartStyleMode.Normal` renders below.
-const CHART_HEIGHT = 151;
-const MILLISECONDS_PER_SECOND = 1000;
+const CHART_MIN_HEIGHT_PX = 151;
+// Reserved vertical space for the top time axis and bottom legend before adding per-track rows.
+const CHART_CHROME_HEIGHT_PX = 100;
+const TIMELINE_TRACK_HEIGHT_PX = 20;
 // The axis is ruled in minutes; the scrubber snaps per second so a drag can land between ticks.
 const TIMELINE_STEP_MS = MILLISECONDS_PER_SECOND;
 // Wide enough for a localized time label such as "10:07 AM", with room to spare on either side.
@@ -70,12 +76,22 @@ const TIMELINE_PLACEHOLDER_SERIES: SingleLineSeries<number, number> = {
 };
 
 const TIMELINE_SERIES = [TIMELINE_PLACEHOLDER_SERIES];
-const DUMP_RANGE_COLORS: Record<ClientSessionDumpType, ChartColor> = {
-  [ClientSessionDumpType.Microprofiler]: ChartColor.Orange,
-  [ClientSessionDumpType.Memory]: ChartColor.Green,
+const MICROPROFILER_TRACK_COLOR = ChartColor.Orange;
+// Distinct colors per Scene Analysis query (reserving Yellow for the scrubber and Orange for
+// MicroProfiler) so `multi_tracks` gives each query its own non-overlapping lane.
+const SCENE_ANALYSIS_QUERY_COLORS: Readonly<Record<ClientSessionSceneAnalysisQuery, ChartColor>> = {
+  [ClientSessionSceneAnalysisQuery.AudioMemory]: ChartColor.Green,
+  [ClientSessionSceneAnalysisQuery.ScriptMemory]: ChartColor.Blue,
+  [ClientSessionSceneAnalysisQuery.AnimationMemory]: ChartColor.Purple,
+  [ClientSessionSceneAnalysisQuery.InstanceComposition]: ChartColor.Cyan,
+  [ClientSessionSceneAnalysisQuery.UnparentedInstances]: ChartColor.Red,
+  [ClientSessionSceneAnalysisQuery.TriangleComposition]: ChartColor.Purple2,
 };
 const TIMELINE_X_AXIS_TYPE = { type: 'datetime', granularity: XAxisGranularity.Minute } as const;
 const HIDDEN_Y_AXIS_CONFIGS = [{ visible: false }] satisfies YAxisConfig[];
+
+export const getTimelineChartHeight = (trackCount: number): number =>
+  Math.max(CHART_MIN_HEIGHT_PX, CHART_CHROME_HEIGHT_PX + trackCount * TIMELINE_TRACK_HEIGHT_PX);
 
 /**
  * Ticks stay a whole number of minutes apart, widening past a single minute only as far as it
@@ -106,31 +122,108 @@ export const getTimelineTickPositions = (
   return positions;
 };
 
-// A dump type with no ranges stays out of the legend rather than announcing data it lacks.
-const getDumpRangeBlocks = (
+export type ClientSessionTimelineBlockMeta = {
+  readonly captureId: string;
+  readonly sceneAnalysisQuery?: ClientSessionSceneAnalysisQuery;
+};
+
+const isTimelineBlockMeta = (value: unknown): value is ClientSessionTimelineBlockMeta =>
+  typeof value === 'object' &&
+  value !== null &&
+  'captureId' in value &&
+  typeof value.captureId === 'string';
+
+const toBlockDataPoints = (ranges: readonly ClientSessionDumpRange[], bounds?: [number, number]) =>
+  ranges
+    .map((range) => {
+      const start = bounds
+        ? Math.max(range.startTime.getTime(), bounds[0])
+        : range.startTime.getTime();
+      const end = bounds ? Math.min(range.endTime.getTime(), bounds[1]) : range.endTime.getTime();
+      return {
+        start,
+        end,
+        custom: {
+          captureId: range.captureId,
+          ...(range.sceneAnalysisQuery !== undefined && {
+            sceneAnalysisQuery: range.sceneAnalysisQuery,
+          }),
+        } satisfies ClientSessionTimelineBlockMeta,
+      };
+    })
+    .filter(({ start, end }) => end > start);
+
+/**
+ * Builds one horizontal block track for MicroProfiler and one track per present Scene Analysis
+ * query, each with its own color so same-timestamp Scene Analysis queries stack vertically in
+ * separate clickable lanes. Categories with no ranges stay out of the legend and tracks.
+ */
+export const getDumpRangeBlocks = (
   dumpRanges: readonly ClientSessionDumpRange[],
-  namesByType: Record<ClientSessionDumpType, string>,
-): Array<HorizontalBlock<number>> =>
-  Object.values(ClientSessionDumpType).flatMap((type) => {
-    const dataPoints = dumpRanges
-      .filter((range) => range.type === type)
-      .map(({ startTime, endTime }): [number, number] => [startTime.getTime(), endTime.getTime()]);
-    return dataPoints.length === 0
-      ? []
-      : [
-          {
-            id: `${type}-ranges`,
-            name: namesByType[type],
-            color: DUMP_RANGE_COLORS[type],
-            dataPoints,
-          },
-        ];
-  });
+  labels: {
+    readonly microprofilerAvailable: string;
+    readonly sceneAnalysisPrefix: string;
+  },
+  bounds?: [number, number],
+): Array<HorizontalBlock<number, ClientSessionTimelineBlockMeta>> => {
+  const blocks: Array<HorizontalBlock<number, ClientSessionTimelineBlockMeta>> = [];
+
+  const microprofilerDataPoints = toBlockDataPoints(
+    dumpRanges.filter((range) => range.type === ClientSessionDumpType.Microprofiler),
+    bounds,
+  );
+  if (microprofilerDataPoints.length > 0) {
+    blocks.push({
+      id: `${ClientSessionDumpType.Microprofiler}-ranges`,
+      name: labels.microprofilerAvailable,
+      color: MICROPROFILER_TRACK_COLOR,
+      dataPoints: microprofilerDataPoints,
+    });
+  }
+
+  for (const query of Object.values(ClientSessionSceneAnalysisQuery)) {
+    const queryDataPoints = toBlockDataPoints(
+      dumpRanges.filter(
+        (range) =>
+          range.type === ClientSessionDumpType.Memory && range.sceneAnalysisQuery === query,
+      ),
+      bounds,
+    );
+    if (queryDataPoints.length > 0) {
+      blocks.push({
+        id: `sceneAnalysis-${query}-ranges`,
+        name: `${labels.sceneAnalysisPrefix} - ${query}`,
+        color: SCENE_ANALYSIS_QUERY_COLORS[query],
+        dataPoints: queryDataPoints,
+      });
+    }
+  }
+
+  return blocks;
+};
 
 type ClientSessionTimelineProps = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
   readonly side: SessionDetailsSide;
+};
+
+/**
+ * Snaps a clicked block's `start` timestamp onto the scrubber's 1 s step grid (`min + k * step`)
+ * using `Math.ceil` so the committed selection matches the scrubber's rounded position and remains
+ * inside any capture range of at least `TIMELINE_STEP_MS`.
+ */
+export const snapBlockStartToTimelineStep = (
+  start: number,
+  timelineBounds: readonly [number, number] | undefined,
+): number => {
+  if (!timelineBounds) {
+    return start;
+  }
+  const [min, max] = timelineBounds;
+  const clampedStart = Math.min(Math.max(start, min), max);
+  const stepped = Math.ceil((clampedStart - min) / TIMELINE_STEP_MS) * TIMELINE_STEP_MS + min;
+  return Math.min(stepped, max);
 };
 
 const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, sessionId, side }) => {
@@ -211,16 +304,6 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
     ({ value }: { value: string | number }) => axisTimeFormatter.format(Number(value)),
     [axisTimeFormatter],
   );
-  // `LineChart` requires these even though an empty chart has no points to describe.
-  const tooltipFormatters = useMemo(
-    () => ({
-      formatSeriesKeyForPoint: ({ seriesName }: { seriesName: string }) => seriesName,
-      formatSeriesValueForPoint: ({ y }: { y: number }) => y.toString(),
-      formatXForPoint: (x: string | number) => scrubberTimeFormatter.format(Number(x)),
-    }),
-    [scrubberTimeFormatter],
-  );
-
   const timelinePositionLabel = tPendingTranslation(
     'Session timeline position',
     'Accessible label for the draggable time marker on the client session timeline.',
@@ -239,38 +322,72 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
       TranslationNamespace.ServerManagement,
     ),
   );
-  const memoryDumpAvailableLabel = tPendingTranslation(
-    'Memory dump available',
-    'Legend label for the stretches of a client session timeline a memory dump was captured over.',
+  const sceneAnalysisPrefix = tPendingTranslation(
+    'Scene analysis',
+    'Prefix for a Scene Analysis capture track and tooltip on the client session timeline.',
     translationKey(
-      'Label.ClientSessionTimelineMemoryDumpAvailable',
+      'Label.ClientSessionTimelineSceneAnalysis',
       TranslationNamespace.ServerManagement,
     ),
   );
+
+  const handleHorizontalBlockClick = useCallback(
+    ({ custom, start }: { custom?: unknown; start: number }) => {
+      const captureId = isTimelineBlockMeta(custom) ? custom.captureId : undefined;
+      selectTimestamp({
+        phase: 'commit',
+        source: 'block',
+        timestampMs: snapBlockStartToTimelineStep(start, timelineBounds),
+        captureId,
+      });
+    },
+    [selectTimestamp, timelineBounds],
+  );
+
+  // `LineChart` requires series formatters even though an empty chart has no line points.
+  const tooltipFormatters = useMemo(
+    () => ({
+      formatSeriesKeyForPoint: ({ seriesName }: { seriesName: string }) => seriesName,
+      formatSeriesValueForPoint: ({ y }: { y: number }) => y.toString(),
+      formatXForPoint: (x: string | number) => scrubberTimeFormatter.format(Number(x)),
+    }),
+    [scrubberTimeFormatter],
+  );
+
+  const dumpRangeBlocks = useMemo(
+    () =>
+      getDumpRangeBlocks(
+        dumpRanges ?? [],
+        {
+          microprofilerAvailable: microprofilerDumpAvailableLabel,
+          sceneAnalysisPrefix,
+        },
+        timelineBounds,
+      ),
+    [dumpRanges, microprofilerDumpAvailableLabel, sceneAnalysisPrefix, timelineBounds],
+  );
+  const chartHeight = getTimelineChartHeight(dumpRangeBlocks.length);
 
   // Memoized rather than built inline in the JSX: a fresh object each render defeats `LineChart`'s
   // memo, and the chart would run a full `chart.update` for every value the scrubber emits.
   const timelineData = useMemo(
     () => ({
       series: TIMELINE_SERIES,
-      // Each dump type gets its own track, so a memory dump captured during a MicroProfiler
-      // range stays visible instead of hiding behind it.
+      // Each dump type / Scene Analysis query gets its own colored track so captures taken at the
+      // same timestamp stack vertically and stay individually clickable.
       horizontalBlocks: {
         type: 'multi_tracks',
-        blocks: getDumpRangeBlocks(dumpRanges ?? [], {
-          [ClientSessionDumpType.Microprofiler]: microprofilerDumpAvailableLabel,
-          [ClientSessionDumpType.Memory]: memoryDumpAvailableLabel,
-        }),
-      } satisfies HorizontalBlocks<number>,
+        blocks: dumpRangeBlocks,
+      } satisfies HorizontalBlocks<number, ClientSessionTimelineBlockMeta>,
     }),
-    [dumpRanges, memoryDumpAvailableLabel, microprofilerDumpAvailableLabel],
+    [dumpRangeBlocks],
   );
 
   let timeline: ReactNode;
   if (isError) {
     timeline = <p className='text-body-medium content-muted margin-none'>{timelineErrorLabel}</p>;
   } else if (isPending || !timelineBounds || !timelineTickPositions) {
-    timeline = <EmptyChart height={CHART_HEIGHT} />;
+    timeline = <EmptyChart height={CHART_MIN_HEIGHT_PX} />;
   } else {
     timeline = (
       // Keyed by side so switching opens the scrubber afresh on the span it now describes, at the
@@ -294,8 +411,9 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
         <LineChart
           chartStyleMode={ChartStyleMode.Normal}
           data={timelineData}
-          height={CHART_HEIGHT}
+          height={chartHeight}
           legendAlign='left'
+          onHorizontalBlockClick={handleHorizontalBlockClick}
           tooltipFormatters={tooltipFormatters}
           xAxisBounds={timelineBounds}
           xAxisFormatter={formatTimelineAxisValue}

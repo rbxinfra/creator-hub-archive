@@ -8,8 +8,15 @@ import type {
 import Highcharts from 'highcharts';
 import { getChartColorHexString } from '../color';
 import type { ChartTheme } from '../theme/chartTheme';
-import type { HorizontalBlock, HorizontalBlocks } from '../types/LineChart';
+import type {
+  HorizontalBlock,
+  HorizontalBlockDataPoint,
+  HorizontalBlocks,
+  OnHorizontalBlockClick,
+} from '../types/LineChart';
 import { horizontalBlocksYAxisId } from './yAxisOptions';
+
+export const HORIZONTAL_BLOCK_CLICKABLE_CLASS_NAME = 'highcharts-horizontal-block-clickable';
 
 // Block height as a fraction of the plot height, capped so tall charts don't get
 // chunky bars. Highcharts derives the height from `pointRange` on the lane axis.
@@ -18,7 +25,7 @@ const BlockMaxHeightPx = 14;
 
 // Blocks shorter than this on screen are widened evenly about their center, so a
 // block lasting a moment of a long range is still wide enough to hover or click.
-const BlockMinWidthPx = 8;
+const BlockMinWidthPx = 12;
 
 // Clearance between the bottom of a single track's blocks and the x-axis.
 // Highcharts centers a block on its `y`, so the lane sits half a block above
@@ -34,8 +41,13 @@ const TrackRowFraction = 0.15;
 // Clearance between the x-axis and the line under the first row.
 const TrackAxisGapFraction = 0.01;
 
-const hasDrawableBlock = <X>({ dataPoints }: HorizontalBlock<X>): boolean =>
-  dataPoints.some(([, end]) => end !== null);
+const normalizeBlockDataPoint = <X, BlockMeta>(
+  point: HorizontalBlockDataPoint<X, BlockMeta>,
+): { start: X; end: X | null; custom?: BlockMeta } =>
+  Array.isArray(point) ? { start: point[0], end: point[1] } : point;
+
+const hasDrawableBlock = <X, BlockMeta>({ dataPoints }: HorizontalBlock<X, BlockMeta>): boolean =>
+  dataPoints.some((point) => normalizeBlockDataPoint(point).end !== null);
 
 /**
  * The track each category is drawn on, counted up from the x-axis. Multiple
@@ -43,15 +55,15 @@ const hasDrawableBlock = <X>({ dataPoints }: HorizontalBlock<X>): boolean =>
  * color is painted from the chart palette, so it never shares a track. A
  * category with nothing to draw takes no track, so it leaves no empty row.
  */
-const getTrackIndexes = <X>({
+const getTrackIndexes = <X, BlockMeta>({
   type,
   blocks,
-}: HorizontalBlocks<X>): { trackIndexes: number[]; trackCount: number } => {
+}: HorizontalBlocks<X, BlockMeta>): { trackIndexes: number[]; trackCount: number } => {
   if (type === 'single_track') {
     return { trackIndexes: blocks.map(() => 0), trackCount: 1 };
   }
 
-  const trackIndexByColor = new Map<HorizontalBlock<X>['color'], number>();
+  const trackIndexByColor = new Map<HorizontalBlock<X, BlockMeta>['color'], number>();
   let trackCount = 0;
   const trackIndexes = blocks.map((category) => {
     const { color } = category;
@@ -77,8 +89,8 @@ const getTrackIndexes = <X>({
  * Where each category's blocks sit on the lane axis, which spans the plot
  * height from 0 to 1, and where the lines between multiple tracks fall.
  */
-const getTrackLayout = <X>(
-  horizontalBlocks: HorizontalBlocks<X>,
+const getTrackLayout = <X, BlockMeta>(
+  horizontalBlocks: HorizontalBlocks<X, BlockMeta>,
 ): {
   trackIndexes: number[];
   blockHeight: number;
@@ -120,8 +132,8 @@ const getTrackLayout = <X>(
  * each track reads as its own row. A single track is left unruled, as it always
  * has been.
  */
-export const getHorizontalBlocksTrackBoundaries = <X>(
-  horizontalBlocks: HorizontalBlocks<X>,
+export const getHorizontalBlocksTrackBoundaries = <X, BlockMeta>(
+  horizontalBlocks: HorizontalBlocks<X, BlockMeta>,
 ): number[] => getTrackLayout(horizontalBlocks).boundaries;
 
 // An xrange point draws its block as a `rect` inside the point's group.
@@ -131,10 +143,23 @@ const getBlockShape = ({ graphic }: Point): Highcharts.SVGElement | undefined =>
 };
 
 // A 1px grid line is drawn through the middle of a pixel row, at `row + 0.5`.
+// Ask the axis for the destination path rather than reading `gridLine.element.getAttribute('d')`:
+// Highcharts animates existing grid lines (`gridLine.animate({ d })`) on redraws such as "Reset
+// zoom", leaving the DOM `d` attribute at its pre-animation y when `render` fires.
 const getGridLineRow = (axis: Highcharts.Axis, position: number): number | undefined => {
-  const path = axis.ticks[position]?.gridLine?.element.getAttribute('d') ?? '';
-  const [, y] = path.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-  return y === undefined ? undefined : Math.floor(y);
+  const gridLine = axis.ticks[position]?.gridLine;
+  if (!gridLine) {
+    return undefined;
+  }
+  const path = axis.getPlotLinePath({
+    value: position,
+    lineWidth: gridLine.strokeWidth(),
+    force: 'pass',
+    acrossPanes: false,
+  });
+  const firstSegment = path?.[0];
+  const y = firstSegment?.[0] === 'M' ? firstSegment[2] : undefined;
+  return typeof y === 'number' ? Math.floor(y) : undefined;
 };
 
 /**
@@ -205,14 +230,16 @@ export const centerHorizontalBlocksInTracks = (chart: Chart): void => {
   }
 };
 
-const buildSeriesHorizontalBlocksOptions = <X extends number>({
+const buildSeriesHorizontalBlocksOptions = <X extends number, BlockMeta = unknown>({
   horizontalBlocks,
   theme,
   blockFormatter,
+  onBlockClick,
 }: {
-  horizontalBlocks: HorizontalBlocks<X>;
+  horizontalBlocks: HorizontalBlocks<X, BlockMeta>;
   theme: ChartTheme;
   blockFormatter?: FormatterCallbackFunction<Point>;
+  onBlockClick?: OnHorizontalBlockClick<BlockMeta>;
 }): SeriesXrangeOptions[] => {
   const results: Array<SeriesXrangeOptions> = [];
   const longestBlockBySeries = new Map<SeriesXrangeOptions, number>();
@@ -220,25 +247,27 @@ const buildSeriesHorizontalBlocksOptions = <X extends number>({
 
   for (const [categoryIndex, horizontalBlock] of horizontalBlocks.blocks.entries()) {
     const { id, name, color, dataPoints } = horizontalBlock;
-    const blocks: Array<{ start: X; end: X }> = [];
+    const blocks: Array<{ start: X; end: X; custom?: BlockMeta }> = [];
     const trackY = getTrackY(trackIndexes[categoryIndex] ?? 0);
 
-    for (const [start, end] of dataPoints) {
+    for (const point of dataPoints) {
+      const { start, end, custom } = normalizeBlockDataPoint(point);
       if (end === null) {
         continue;
       }
 
-      blocks.push({ start, end });
+      blocks.push({ start, end, custom });
     }
 
     // Highcharts paints a series' points in data order, so drawing the longest
     // blocks first keeps them from covering shorter ones in the same category.
     blocks.sort((a, b) => b.end - b.start - (a.end - a.start));
 
-    const data: XrangePointOptionsObject[] = blocks.map(({ start, end }) => ({
+    const data: XrangePointOptionsObject[] = blocks.map(({ start, end, custom }) => ({
       x: start,
       x2: end,
       y: trackY,
+      ...(custom !== undefined && { custom: { blockMeta: custom } }),
     }));
 
     const result: SeriesXrangeOptions = {
@@ -273,6 +302,26 @@ const buildSeriesHorizontalBlocksOptions = <X extends number>({
       tooltip: {
         pointFormatter: blockFormatter,
       },
+      ...(onBlockClick && {
+        cursor: 'pointer',
+        className: HORIZONTAL_BLOCK_CLICKABLE_CLASS_NAME,
+        point: {
+          events: {
+            click(this: Point & { x2?: number; options?: { custom?: { blockMeta?: BlockMeta } } }) {
+              if (this.x2 === undefined) {
+                return;
+              }
+              onBlockClick({
+                seriesName: this.series.name,
+                seriesId: this.series.options?.id,
+                start: this.x,
+                end: this.x2,
+                custom: this.options?.custom?.blockMeta,
+              });
+            },
+          },
+        },
+      }),
     };
 
     results.push(result);

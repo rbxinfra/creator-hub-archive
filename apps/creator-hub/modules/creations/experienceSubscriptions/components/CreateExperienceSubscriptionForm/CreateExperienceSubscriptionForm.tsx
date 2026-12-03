@@ -440,6 +440,7 @@ function CreateExperienceSubscriptionForm({
 }
 
 export default withTranslation(CreateExperienceSubscriptionForm, [
+  TranslationNamespace.Controls,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.ExperienceSubscriptions,
   TranslationNamespace.Error,

@@ -1,37 +1,43 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useClientSessionTimeline } from '../context/ClientSessionTimelineContext';
 import type {
   ClientSessionDumpRange,
   ClientSessionDumpResult,
   ClientSessionDumpType,
+  ClientSessionSceneAnalysisQuery,
 } from '../types/ClientSessionDump';
-import { MILLISECONDS_PER_SECOND } from '../utils/clientSessionFormatters';
+import { MILLISECONDS_PER_MINUTE, MILLISECONDS_PER_SECOND } from '../utils/clientSessionFormatters';
 import useClientSessionDumpRanges from './useClientSessionDumpRanges';
 import useClientSessionDumpSecond from './useClientSessionDumpSecond';
+
+// Capture downloads stream files from object storage (often multi-MB for Scene Analysis) and are
+// immutable once indexed. Extending `gcTime` past React Query's 5-minute default keeps downloads
+// warm across timeline scrubbing and Client/Server tab switches (which unmount client cards).
+const DUMP_CACHE_GC_TIME_MS = 30 * MILLISECONDS_PER_MINUTE;
 
 type UseClientSessionDumpParams<TData> = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
   readonly type: ClientSessionDumpType;
-  readonly fetchDump: (secondStartMs: number, signal: AbortSignal) => Promise<TData>;
+  readonly fetchDump: (capture: ClientSessionDumpRange, signal: AbortSignal) => Promise<TData>;
 };
 
 const getClientSessionDumpQueryKey = ({
   universeId,
-  sessionId,
   type,
-  secondStartMs,
+  captureId,
+  sceneAnalysisQuery,
 }: {
   readonly universeId: number | undefined;
-  readonly sessionId: string | undefined;
   readonly type: ClientSessionDumpType;
-  readonly secondStartMs: number | undefined;
+  readonly captureId: string | undefined;
+  readonly sceneAnalysisQuery?: ClientSessionSceneAnalysisQuery;
 }) =>
   [
     'universe-observability',
     'client-session-dump',
-    { universeId, sessionId, type, secondStartMs },
+    { universeId, type, captureId, sceneAnalysisQuery },
   ] as const;
 
 const isSecondWithinRange = (
@@ -42,8 +48,14 @@ const isSecondWithinRange = (
   endTime.getTime() > secondStartMs;
 
 /**
- * The dump of `type` for the second of the session a dump chart describes. Only seconds inside a
- * range that type was captured over have a dump to load.
+ * Loads the capture of `type` covering the selected second of the session.
+ *
+ * Performance optimizations for the slower `:download` endpoint:
+ * 1. Keyed by `captureId` with `staleTime: Infinity` and 30-min `gcTime`: immutable capture files
+ *    are downloaded once and reused while scrubbing within a capture or returning to it later.
+ * 2. Single-capture look-ahead prefetch: warms the next upcoming capture in the background once
+ *    the active capture is settled, so scrubbing or playing into it feels instant without flooding
+ *    the download endpoint. Because this lives in the chart's hook, hidden cards never prefetch.
  */
 const useClientSessionDump = <TData>({
   universeId,
@@ -51,65 +63,103 @@ const useClientSessionDump = <TData>({
   type,
   fetchDump,
 }: UseClientSessionDumpParams<TData>): ClientSessionDumpResult<TData> => {
-  const { isPlaying } = useClientSessionTimeline();
+  const queryClient = useQueryClient();
+  const { selectedCaptureId } = useClientSessionTimeline();
   const dumpSecond = useClientSessionDumpSecond({ universeId, sessionId });
   const dumpRanges = useClientSessionDumpRanges({ universeId, sessionId });
   const { secondStartMs } = dumpSecond;
-  const findCaptureRange = (timestampMs: number | undefined) =>
-    timestampMs === undefined
+  const typeRanges = useMemo(
+    () => dumpRanges.data?.filter((range) => range.type === type),
+    [dumpRanges.data, type],
+  );
+  const matchingRanges =
+    secondStartMs === undefined
       ? undefined
-      : dumpRanges.data?.find(
-          (range) => range.type === type && isSecondWithinRange(timestampMs, range),
-        );
-  const captureRange = findCaptureRange(secondStartMs);
-
-  // Playback moves on every second while a dump takes several to arrive, and moving the query on
-  // would cancel each fetch before it lands, so nothing would ever show. While playing, stay on the
-  // second being fetched until it lands, then catch up with wherever the playhead has got to, so
-  // the card refreshes as fast as dumps arrive. A reader's own move is followed at once.
-  const [pacedSecondMs, setPacedSecondMs] = useState(secondStartMs);
-  const querySecondMs = isPlaying ? pacedSecondMs : secondStartMs;
-  const queryCaptureRange = findCaptureRange(querySecondMs);
+      : typeRanges?.filter((range) => isSecondWithinRange(secondStartMs, range));
+  const captureRange =
+    matchingRanges?.find((range) => range.captureId === selectedCaptureId) ?? matchingRanges?.[0];
+  const captureId = captureRange?.captureId;
+  const sceneAnalysisQuery = captureRange?.sceneAnalysisQuery;
 
   const query = useQuery({
-    queryKey: getClientSessionDumpQueryKey({
-      universeId,
-      sessionId,
-      type,
-      secondStartMs: querySecondMs,
-    }),
-    queryFn: async ({ signal }) => {
-      if (querySecondMs === undefined) {
-        throw new Error('A second of the session is required to load its dump.');
+    queryKey: getClientSessionDumpQueryKey({ universeId, type, captureId, sceneAnalysisQuery }),
+    queryFn: ({ signal }) => {
+      if (!captureRange) {
+        throw new Error('A capture is required to download a client session dump.');
       }
-
-      return { secondStartMs: querySecondMs, dump: await fetchDump(querySecondMs, signal) };
+      return fetchDump(captureRange, signal);
     },
-    enabled: queryCaptureRange !== undefined,
-    // Moving within a range keeps the previous dump on screen while the next loads rather than
-    // flashing the loading state. A dump from another range describes a different capture, so
-    // loading shows plainly instead.
-    placeholderData: (previous) =>
-      previous &&
-      queryCaptureRange &&
-      isSecondWithinRange(previous.secondStartMs, queryCaptureRange)
-        ? previous
-        : undefined,
+    enabled: universeId != null && universeId > 0 && captureRange !== undefined,
+    staleTime: Infinity,
+    gcTime: DUMP_CACHE_GC_TIME_MS,
   });
 
-  if (pacedSecondMs !== secondStartMs && (!isPlaying || !query.isFetching)) {
-    setPacedSecondMs(secondStartMs);
-  }
+  // Pick at most one upcoming capture along the timeline to prefetch (the capture after the
+  // current one, or the first upcoming capture when sitting in a gap).
+  const nextCapture = useMemo(() => {
+    if (secondStartMs === undefined || !typeRanges?.length) {
+      return undefined;
+    }
+    if (captureId !== undefined) {
+      const currentIndex = typeRanges.findIndex((range) => range.captureId === captureId);
+      return currentIndex >= 0 ? typeRanges[currentIndex + 1] : undefined;
+    }
+    return typeRanges.find((range) => range.startTime.getTime() >= secondStartMs);
+  }, [captureId, secondStartMs, typeRanges]);
+
+  // Wait until the active capture is neither loading nor errored before prefetching the next one:
+  // avoids competing for bandwidth with the visible capture or piling on requests during outages.
+  const shouldDeferPrefetch =
+    captureId !== undefined && (query.isPending || query.isFetching || query.isError);
+
+  useEffect(() => {
+    if (universeId == null || universeId <= 0 || nextCapture === undefined || shouldDeferPrefetch) {
+      return;
+    }
+
+    const nextQueryKey = getClientSessionDumpQueryKey({
+      universeId,
+      type,
+      captureId: nextCapture.captureId,
+      sceneAnalysisQuery: nextCapture.sceneAnalysisQuery,
+    });
+    // Skip if already cached, currently in flight, or failed in a prior background prefetch
+    // (a previously cancelled pending entry can still be prefetched, and `useQuery` will still
+    // retry explicitly if the user navigates to an errored capture).
+    const existingState = queryClient.getQueryState(nextQueryKey);
+    if (
+      existingState &&
+      (existingState.data !== undefined ||
+        existingState.fetchStatus === 'fetching' ||
+        existingState.status === 'error')
+    ) {
+      return;
+    }
+
+    // Shares the same query key as `useQuery`, so jumping onto `nextCapture` while the prefetch
+    // is still in flight seamlessly joins the existing request instead of downloading twice.
+    void queryClient.prefetchQuery({
+      queryKey: nextQueryKey,
+      queryFn: ({ signal }) => fetchDump(nextCapture, signal),
+      staleTime: Infinity,
+      gcTime: DUMP_CACHE_GC_TIME_MS,
+    });
+  }, [fetchDump, nextCapture, queryClient, shouldDeferPrefetch, type, universeId]);
 
   if (secondStartMs === undefined) {
-    return { ...dumpSecond, data: undefined, isAvailable: false, isStale: false };
+    return {
+      data: undefined,
+      captureId: undefined,
+      isAvailable: false,
+      isError: dumpSecond.isError,
+      isPending: dumpSecond.isPending,
+    };
   }
   if (!dumpRanges.data) {
     return {
       data: undefined,
-      secondStartMs,
+      captureId: undefined,
       isAvailable: false,
-      isStale: false,
       isError: dumpRanges.isError,
       isPending: dumpRanges.isPending,
     };
@@ -117,20 +167,17 @@ const useClientSessionDump = <TData>({
   if (!captureRange) {
     return {
       data: undefined,
-      secondStartMs,
+      captureId: undefined,
       isAvailable: false,
-      isStale: false,
       isError: false,
       isPending: false,
     };
   }
   return {
-    data: query.data?.dump,
-    secondStartMs: query.data?.secondStartMs,
+    data: query.data,
+    captureId: captureRange.captureId,
+    sceneAnalysisQuery: captureRange.sceneAnalysisQuery,
     isAvailable: true,
-    // Covers both an earlier second shown as placeholder data, which leaves `isPending` false, and
-    // a dump playback is still catching up from.
-    isStale: query.data !== undefined && query.data.secondStartMs !== secondStartMs,
     isError: query.isError,
     isPending: query.isPending,
   };

@@ -87,16 +87,10 @@ const CLIENT_SESSION_DETAILS_CARD_SPECS: Readonly<
       defaultEnabled: true,
       title: (tPendingTranslation) =>
         tPendingTranslation(
-          'Client memory dump',
-          'Heading for a chart showing client session memory data.',
-          translationKey('Heading.ClientSessionMemoryDump', TranslationNamespace.ServerManagement),
-        ),
-      source: (tPendingTranslation) =>
-        tPendingTranslation(
-          'Memory dump',
-          'Source-picker label for client session memory data.',
+          'Scene analysis',
+          'Heading and source-picker label for client session Scene Analysis data.',
           translationKey(
-            'Label.ClientSessionMemoryDumpSource',
+            'Heading.ClientSessionSceneAnalysis',
             TranslationNamespace.ServerManagement,
           ),
         ),

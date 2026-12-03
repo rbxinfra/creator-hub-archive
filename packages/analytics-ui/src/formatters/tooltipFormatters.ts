@@ -567,28 +567,49 @@ export const getRangePointFormatter = <RangeTag, X>({
   return tooltipFormatter;
 };
 
+export type HorizontalBlockTooltipFormatter<BlockMeta = unknown> = (params: {
+  seriesName: string;
+  seriesId?: string;
+  start: number;
+  end: number;
+  custom?: BlockMeta;
+}) => { key: string; value?: string };
+
 /**
  * Horizontal blocks describe an interval rather than a value at an x, so their
  * tooltip pairs the category name with the block's formatted start and end.
  */
-export const getHorizontalBlockPointFormatter = ({
+export const getHorizontalBlockPointFormatter = <BlockMeta = unknown>({
   formatX,
+  formatHorizontalBlock,
   theme,
 }: {
   formatX: (x: string | number) => string;
+  formatHorizontalBlock?: HorizontalBlockTooltipFormatter<BlockMeta>;
   theme: ChartTheme;
 }): FormatterCallbackFunction<Point> => {
-  function horizontalBlockPointFormatter(this: Point & { x2?: number }) {
-    const { x, x2, color, series } = this;
+  function horizontalBlockPointFormatter(
+    this: Point & { x2?: number; options?: { custom?: { blockMeta?: BlockMeta } } },
+  ) {
+    const { x, x2, color, series, options } = this;
     if (x2 === undefined) {
       return highchartsSkipTooltipToken;
     }
 
     const { WhiteSpace, EnDash } = UnicodeTokensForChartFormatters;
     const formatXForBlock = escapeHtmlFn(formatX);
+    const defaultValue = `${formatXForBlock(x)}${WhiteSpace}${EnDash}${WhiteSpace}${formatXForBlock(x2)}`;
+    const formatted = formatHorizontalBlock?.({
+      seriesName: series.name,
+      seriesId: series.options?.id,
+      start: x,
+      end: x2,
+      custom: options?.custom?.blockMeta,
+    });
+
     return perSeriesHTML({
-      key: escapeHtmlString(series.name),
-      value: `${formatXForBlock(x)}${WhiteSpace}${EnDash}${WhiteSpace}${formatXForBlock(x2)}`,
+      key: escapeHtmlString(formatted?.key ?? series.name),
+      value: formatted?.value !== undefined ? escapeHtmlString(formatted.value) : defaultValue,
       shouldRenderDot: true,
       theme,
       color,

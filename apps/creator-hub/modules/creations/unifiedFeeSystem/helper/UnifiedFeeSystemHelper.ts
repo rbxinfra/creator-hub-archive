@@ -10,12 +10,7 @@ import type { Item as ItemType } from '@modules/miscellaneous/common';
 import { Asset, itemTypeToPath } from '@modules/miscellaneous/common';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { BundleType } from '../../avatarItem/constants/avatarItemConstants';
-import {
-  ValidTimedOptionsAssetTypes,
-  ValidTimedOptionsBundleTypes,
-  ValidWearTimeAssetTypes,
-  ValidWearTimeBundleTypes,
-} from './UnifiedFeeSystemConstants';
+import { ValidWearTimeAssetTypes, ValidWearTimeBundleTypes } from './UnifiedFeeSystemConstants';
 
 export function getConfigurePageUrl(itemType: ItemType, itemId: string | number | undefined) {
   return `/dashboard/creations/${itemTypeToPath[itemType]}/${itemId}/configure`;
@@ -304,47 +299,6 @@ export function getIsDurableType(
     }
     if (isValidEnumValue(BundleType, bundleType)) {
       return ValidWearTimeBundleTypes.includes(bundleType);
-    }
-    return false;
-  }
-  return false;
-}
-
-export function getIsRentableType(
-  assetType: Asset | RobloxItemConfigurationApiAssetDetailsAssetTypeEnum | undefined,
-  bundleType:
-    | BundleType
-    | RobloxItemConfigurationApiBundleDetailsBundleTypeEnum
-    | RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum
-    | undefined,
-) {
-  if (assetType !== undefined) {
-    if (typeof assetType === 'number') {
-      const asset = translateAssetTypeToAsset(assetType);
-      if (asset) {
-        return ValidTimedOptionsAssetTypes.includes(asset);
-      }
-      return false;
-    }
-    return ValidTimedOptionsAssetTypes.includes(assetType);
-  }
-
-  if (bundleType !== undefined) {
-    if (isValidEnumValue(RobloxItemConfigurationApiBundleDetailsBundleTypeEnum, bundleType)) {
-      return ValidTimedOptionsBundleTypes.includes(
-        translateBundleDetailsTypeToBundleType(bundleType),
-      );
-    }
-    if (
-      isValidEnumValue(
-        RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
-        bundleType,
-      )
-    ) {
-      return ValidTimedOptionsBundleTypes.includes(translateBundleInfoTypeToBundleType(bundleType));
-    }
-    if (isValidEnumValue(BundleType, bundleType)) {
-      return ValidTimedOptionsBundleTypes.includes(bundleType);
     }
     return false;
   }

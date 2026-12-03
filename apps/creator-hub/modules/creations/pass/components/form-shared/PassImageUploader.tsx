@@ -2,10 +2,10 @@ import { memo } from 'react';
 import type { Control } from 'react-hook-form';
 import { useController } from 'react-hook-form';
 import { VisuallyHidden } from '@rbx/foundation-ui';
-import { useTranslationWithNamespace } from '@rbx/intl';
+import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import ThumbnailImageUploader from '@modules/miscellaneous/components/uploaders/components/ThumbnailImageUploader';
-import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { configurePassMetadataSchema } from './schemas';
 import type { ConfigurePassMetadataFormValues } from './types';
 
@@ -13,7 +13,6 @@ export type PassImageUploaderProps = {
   control: Control<ConfigurePassMetadataFormValues>;
   imageAssetId?: number;
   onChange: (file: File | null) => void;
-  changeLabel?: string;
   disabled?: boolean;
   className?: string;
 };
@@ -22,15 +21,8 @@ const MAX_IMAGE_SIZE_MB = 5;
 const ARIA_DESCRIPTION_ID = 'thumbnail-aria-description';
 
 export const PassImageUploader = memo(
-  ({
-    control,
-    imageAssetId,
-    onChange,
-    changeLabel,
-    disabled,
-    className,
-  }: PassImageUploaderProps) => {
-    const { translate } = useTranslationWithNamespace(TranslationNamespace.ConfigureItem);
+  ({ control, imageAssetId, onChange, disabled, className }: PassImageUploaderProps) => {
+    const { translateWithNamespace } = useTranslation();
     const { field } = useController({
       control,
       name: 'file',
@@ -38,14 +30,25 @@ export const PassImageUploader = memo(
       disabled,
     });
 
+    const uploadImageLabel = translateWithNamespace(
+      TranslationNamespace.Controls,
+      'Action.UploadImage',
+    );
+
     return (
       <div className={className}>
         <ThumbnailImageUploader
           targetReturnPolicy={ReturnPolicy.PlaceHolder}
           targetId={imageAssetId}
           targetType={ThumbnailTypes.assetThumbnail}
-          changeText={changeLabel}
-          imageAltText={translate('Label.ItemImage')}
+          uploadText={uploadImageLabel}
+          changeText={uploadImageLabel}
+          uploadAriaLabel={uploadImageLabel}
+          changeAriaLabel={uploadImageLabel}
+          imageAltText={translateWithNamespace(
+            TranslationNamespace.ConfigureItem,
+            'Label.ItemImage',
+          )}
           ariaDescribedBy={ARIA_DESCRIPTION_ID}
           onChange={onChange}
           imageType={['jpg', 'png', 'bmp']}
@@ -55,8 +58,10 @@ export const PassImageUploader = memo(
         />
         <VisuallyHidden id={ARIA_DESCRIPTION_ID} aria-live='polite'>
           {field.value?.name
-            ? translate('Label.SelectedFile', { fileName: field.value.name })
-            : translate('Label.NoImageUploaded')}
+            ? translateWithNamespace(TranslationNamespace.ConfigureItem, 'Label.SelectedFile', {
+                fileName: field.value.name,
+              })
+            : translateWithNamespace(TranslationNamespace.ConfigureItem, 'Label.NoImageUploaded')}
         </VisuallyHidden>
       </div>
     );

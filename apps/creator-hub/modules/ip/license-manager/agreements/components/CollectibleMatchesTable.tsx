@@ -29,6 +29,7 @@ import CellError from '../../../components/error/CellError';
 import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
 import { CollectibleItemLimitedLabel } from '../../components/CollectibleItemTile';
+import CreatorName from '../../components/CreatorName';
 import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
 import useCollectibleMatchItemDetails, {
   type CollectibleMatchItemDetails,
@@ -145,7 +146,13 @@ const CollectibleMatchRow = ({
               color='secondary'
               className='[margin-top:4px]'
               component='div'>
-              {presentation.creatorDisplayName}
+              {presentation.creatorName ? (
+                <CreatorName
+                  creatorName={presentation.creatorName}
+                  creatorType={presentation.creatorType}
+                  hasVerifiedBadge={presentation.creatorHasVerifiedBadge}
+                />
+              ) : null}
             </Typography>
           </div>
         </div>

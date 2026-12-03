@@ -15,6 +15,7 @@ type UsePlaceMediaUploadControlsResult = {
   isExperiencePrivate: boolean;
   isLoading: boolean;
   isPlaceMediaLoading: boolean;
+  isPlaceMediaLoadingError: boolean;
 };
 
 const usePlaceMediaUploadControls = (
@@ -47,18 +48,15 @@ const usePlaceMediaUploadControls = (
     data: medias,
     failureReason,
     isPending: isPlaceMediaPending,
+    isLoadingError: isPlaceMediaLoadingError,
   } = useGetPlaceMediaQuery(placeId ?? 0, userId ?? 0);
 
   const isPlaceMediaLoading = hasPlaceMediaParams ? isPlaceMediaPending : false;
   const [isAuthorizedToConfigure, setIsAuthorizedToConfigure] = useState<boolean | undefined>();
 
   useEffect(() => {
-    if (!hasPlaceMediaParams) {
-      setIsAuthorizedToConfigure(undefined);
-      return;
-    }
-
-    if (isPlaceMediaLoading) {
+    if (!hasPlaceMediaParams || isPlaceMediaLoading) {
+      // oxlint-disable-next-line react/set-state-in-effect -- Clear the previous authorization before parsing the next settled media response.
       setIsAuthorizedToConfigure(undefined);
       return;
     }
@@ -84,6 +82,7 @@ const usePlaceMediaUploadControls = (
     isAuthorizedToConfigure,
     isExperiencePrivate,
     isPlaceMediaLoading,
+    isPlaceMediaLoadingError,
     isLoading: isPlaceMediaLoading || isPrivacyLoading || isAuthorizationLoading,
   };
 };

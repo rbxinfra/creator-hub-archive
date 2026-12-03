@@ -2,10 +2,10 @@ import { memo } from 'react';
 import type { Control } from 'react-hook-form';
 import { useController } from 'react-hook-form';
 import { VisuallyHidden } from '@rbx/foundation-ui';
-import { useTranslationWithNamespace } from '@rbx/intl';
+import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import ThumbnailImageUploader from '@modules/miscellaneous/components/uploaders/components/ThumbnailImageUploader';
-import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ConfigureDeveloperProductFormV2Values } from '../../types';
 import { configureDeveloperProductSchema } from './schemas';
 
@@ -22,13 +22,18 @@ const ARIA_DESCRIPTION_ID = 'thumbnail-aria-description';
 
 export const ProductImageUploader = memo(
   ({ control, onChange, imageAssetId, disabled, className }: ProductImageUploaderProps) => {
-    const { translate } = useTranslationWithNamespace(TranslationNamespace.ConfigureItem);
+    const { translateWithNamespace } = useTranslation();
     const { field } = useController({
       control,
       name: 'file',
       rules: configureDeveloperProductSchema.file,
       disabled,
     });
+
+    const uploadImageLabel = translateWithNamespace(
+      TranslationNamespace.Controls,
+      'Action.UploadImage',
+    );
 
     return (
       <div className={className}>
@@ -39,14 +44,23 @@ export const ProductImageUploader = memo(
           targetReturnPolicy={ReturnPolicy.PlaceHolder}
           imageType={['jpg', 'png', 'bmp']}
           maxImageSizeMB={MAX_IMAGE_SIZE_MB}
-          imageAltText={translate('Label.ItemImage')}
+          uploadText={uploadImageLabel}
+          changeText={uploadImageLabel}
+          uploadAriaLabel={uploadImageLabel}
+          changeAriaLabel={uploadImageLabel}
+          imageAltText={translateWithNamespace(
+            TranslationNamespace.ConfigureItem,
+            'Label.ItemImage',
+          )}
           ariaDescribedBy={ARIA_DESCRIPTION_ID}
           disabled={field.disabled}
         />
         <VisuallyHidden id={ARIA_DESCRIPTION_ID} aria-live='polite'>
           {field.value?.name
-            ? translate('Label.SelectedFile', { fileName: field.value.name })
-            : translate('Label.NoImageUploaded')}
+            ? translateWithNamespace(TranslationNamespace.ConfigureItem, 'Label.SelectedFile', {
+                fileName: field.value.name,
+              })
+            : translateWithNamespace(TranslationNamespace.ConfigureItem, 'Label.NoImageUploaded')}
         </VisuallyHidden>
       </div>
     );

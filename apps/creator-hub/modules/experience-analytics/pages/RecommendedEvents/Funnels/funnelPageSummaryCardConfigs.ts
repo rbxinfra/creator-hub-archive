@@ -23,6 +23,8 @@ export const summaryCardConfigBiggestFunnelStepUserDrop = {
   type: AnalyticsComponentType.SummaryCard,
   summaryKey: FunnelSummaryKeys.BiggestFunnelStepUserDrop,
   cardType: RAQIV2SummaryCardType.TopBreakdown,
+  // Same query as the progression table's churn column. The card shows the
+  // step with the highest churn from that response.
   metric: RAQIV2Metric.FunnelUserChurnRate,
   summaryType: { type: RAQIV2SummaryType.Total },
   overrides: {
@@ -45,7 +47,13 @@ export const summaryCardConfigTotalFunnelUsers = {
   cardType: RAQIV2SummaryCardType.Metric,
   metric: RAQIV2Metric.FunnelUserTotalCount,
   summaryType: { type: RAQIV2SummaryType.Total },
+  // Same query as the progression table's user-count column. The card shows
+  // the largest per-step count, which is step 1 in a normal funnel.
+  breakdownExtreme: 'max',
   overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.FunnelStep],
+    },
     granularity: {
       override: RAQIV2MetricGranularity.None,
     },
@@ -62,7 +70,13 @@ export const summaryCardConfigTotalFunnelSessions = {
   cardType: RAQIV2SummaryCardType.Metric,
   metric: RAQIV2Metric.FunnelStepTotalCount,
   summaryType: { type: RAQIV2SummaryType.Total },
+  // Same query as the progression table's session-count column. The card shows
+  // the largest per-step count, which is step 1 in a normal funnel.
+  breakdownExtreme: 'max',
   overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.FunnelStep],
+    },
     granularity: {
       override: RAQIV2MetricGranularity.None,
     },
@@ -79,7 +93,13 @@ export const summaryCardConfigTotalUserConversion = {
   cardType: RAQIV2SummaryCardType.Metric,
   metric: RAQIV2Metric.FunnelUserOverallCompletionRate,
   summaryType: { type: RAQIV2SummaryType.Total },
+  // Same query as the progression table's overall-completion column. The card
+  // shows the minimum of those per-step values, which is the total conversion.
+  breakdownExtreme: 'min',
   overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.FunnelStep],
+    },
     granularity: {
       override: RAQIV2MetricGranularity.None,
     },
@@ -96,7 +116,13 @@ export const summaryCardConfigTotalSessionConversion = {
   cardType: RAQIV2SummaryCardType.Metric,
   metric: RAQIV2Metric.FunnelStepOverallCompletionRate,
   summaryType: { type: RAQIV2SummaryType.Total },
+  // Same query as the progression table's overall-completion column. The card
+  // shows the minimum of those per-step values, which is the total conversion.
+  breakdownExtreme: 'min',
   overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.FunnelStep],
+    },
     granularity: {
       override: RAQIV2MetricGranularity.None,
     },
@@ -111,6 +137,8 @@ export const summaryCardConfigBiggestFunnelStepSessionDrop = {
   type: AnalyticsComponentType.SummaryCard,
   summaryKey: FunnelSummaryKeys.BiggestFunnelStepSessionDrop,
   cardType: RAQIV2SummaryCardType.TopBreakdown,
+  // Same query as the progression table's churn column. The card shows the
+  // step with the highest churn from that response.
   metric: RAQIV2Metric.FunnelStepChurnRate,
   summaryType: { type: RAQIV2SummaryType.Total },
   overrides: {

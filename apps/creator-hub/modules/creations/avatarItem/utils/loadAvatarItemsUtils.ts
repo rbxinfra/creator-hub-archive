@@ -179,7 +179,11 @@ export async function loadCreationsByCreator(
           ? mapNumericAssetTypeToAsset(itemAssetTypeNum)
           : assetTypeFound;
         const resolvedBundleType = isMixedTypes
-          ? translateBundleType(itemBundleTypeNum)
+          ? translateBundleType(
+              itemBundleTypeNum !== undefined && isValidEnumValue(BundleType, itemBundleTypeNum)
+                ? itemBundleTypeNum
+                : undefined,
+            )
           : bundleType;
         const resolvedItemType = isMixedTypes
           ? itemIsBundle
@@ -221,8 +225,6 @@ export async function loadCreationsByCreator(
           isCollectible: item.collectibleItemType !== 0,
           collectibleItemId: item.collectibleDetails?.collectibleItemId,
           wearTime: DurationOptionsEnum.Permanent, // TODO @mryumae: durables - replace with item.wearTime once the BE is ready
-          isRentalOptIn: item.isRentalOptIn,
-          rentalOptions: item.rentalOptions,
           userId,
         };
       });

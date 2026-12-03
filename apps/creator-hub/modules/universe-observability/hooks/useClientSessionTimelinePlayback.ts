@@ -47,7 +47,7 @@ const useClientSessionTimelinePlayback = (
     const [start, end] = bounds;
     const intervalId = window.setInterval(() => {
       const nextMs = Math.min(
-        Math.max(positionMsRef.current ?? start, start) + PLAYBACK_TICK_MS,
+        Math.max(positionMsRef.current ?? openingTimestampMs ?? start, start) + PLAYBACK_TICK_MS,
         end,
       );
       moveTo(nextMs);
@@ -58,7 +58,7 @@ const useClientSessionTimelinePlayback = (
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [bounds, isPlaying, moveTo, setIsPlaying]);
+  }, [bounds, isPlaying, moveTo, openingTimestampMs, setIsPlaying]);
 
   const togglePlayback = useCallback(() => {
     if (isPlaying) {

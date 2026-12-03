@@ -115,6 +115,7 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
 };
 
 export default withTranslation(ConfigurePassContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Creations,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.Passes,

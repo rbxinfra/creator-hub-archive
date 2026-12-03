@@ -36,6 +36,7 @@ import BadgeOnlyLicenseDetails from '../../badgeOnlyAgreements/components/BadgeO
 import AgreementCreatorLink from '../../components/AgreementCreatorLink';
 import AmDivider from '../../components/AmDivider';
 import { ContentTile, ContentType } from '../../components/ContentTile';
+import CreatorName from '../../components/CreatorName';
 import GuidelinesAndRestrictionsSummaryModal from '../../components/GuidelinesAndRestrictionsSummaryModal';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import OverviewCard from '../../components/OverviewCard';
@@ -45,7 +46,6 @@ import {
   ROBLOX_CREATOR_DOCS_REVIEW_LICENSE_OFFER_HREF,
 } from '../../urls';
 import type { AgreementCreator } from '../../utils/agreementCreator';
-import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import { getDauLicenseLabelFromEnum, getCreationDauRangeLabelFromEnum } from '../../utils/dauEnum';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { getMaturityRatingLabel } from '../../utils/maturityRating';
@@ -92,7 +92,11 @@ const CreationDetails: React.FC<{
   const universeNumericId = universe?.id ?? 0;
   const universeExperienceHref =
     universe?.rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(universe.rootPlaceId) : undefined;
-  const badgeOverlays = useContentBadgeOverlays({ agreement, universeId: universe?.id });
+  const badgeOverlays = useContentBadgeOverlays({
+    agreement,
+    licenseType: effectiveLicenseType,
+    universeId: universe?.id,
+  });
 
   const isMarketplaceSaleLicense = effectiveLicenseType === LicenseType.MarketplaceSale;
   const isInternalLicenseAvatarItem =
@@ -119,12 +123,15 @@ const CreationDetails: React.FC<{
         <ContentTile
           header={universeDisplayName}
           subheader={
-            universe.creator?.name
-              ? getCreatorDisplayName(
-                  normalizeCreatorType(universe.creator.type),
-                  universe.creator.name,
-                )
-              : ''
+            universe.creator?.name ? (
+              <CreatorName
+                creatorName={universe.creator.name}
+                creatorType={universe.creator.type}
+                hasVerifiedBadge={universe.creator.hasVerifiedBadge === true}
+              />
+            ) : (
+              ''
+            )
           }
           thumbnailTargetId={universeNumericId ?? 0}
           type={ContentType.Universe}

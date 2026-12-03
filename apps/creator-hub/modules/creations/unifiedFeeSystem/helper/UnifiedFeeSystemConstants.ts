@@ -208,8 +208,6 @@ export function mapDurationToString(wearTime: DurationOptionsEnum): string {
 
 export const ValidWearTimeAssetTypes: Asset[] = [];
 export const ValidWearTimeBundleTypes: BundleType[] = [];
-export const ValidTimedOptionsAssetTypes: Asset[] = [];
-export const ValidTimedOptionsBundleTypes: BundleType[] = [];
 
 export async function getValidWearTimeTypes() {
   // Early out if we already fetched the wear time types
@@ -227,7 +225,7 @@ export async function getValidWearTimeTypes() {
 
   if (response.allowedAssetTypes) {
     response.allowedAssetTypes.forEach((assetType) => {
-      // eslint-disable-next-line typescript/no-unsafe-type-assertion -- API returns asset-type strings that map to the Asset enum
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- API returns asset-type strings that map to the Asset enum
       ValidWearTimeAssetTypes.push(assetType as Asset);
     });
   }
@@ -235,38 +233,6 @@ export async function getValidWearTimeTypes() {
   if (response.allowedBundleTypes) {
     response.allowedBundleTypes.forEach((bundleType) => {
       ValidWearTimeBundleTypes.push(getBundleTypeToBundleTypeString(bundleType));
-    });
-  }
-}
-
-export async function getValidTimedOptionsTypes() {
-  // Early out if we already fetched the timed option types for rentables
-  if (ValidTimedOptionsAssetTypes.length > 0 && ValidTimedOptionsBundleTypes.length > 0) {
-    return;
-  }
-
-  const response = await itemconfigurationClient.getAllowedAssetTypes(
-    V1PermissionsItemTypesGetActionEnum.NUMBER_5, // PublishRentable
-    [
-      V1PermissionsItemTypesGetTargetTypesEnum.NUMBER_0,
-      V1PermissionsItemTypesGetTargetTypesEnum.NUMBER_1,
-    ], // Fetch for both asset = 0 and bundle = 1
-  );
-
-  if (response.allowedAssetTypes) {
-    response.allowedAssetTypes.forEach((assetType) => {
-      let parsedAssetType = assetType;
-      if (assetType === 'TshirtAccessory') {
-        parsedAssetType = 'TShirtAccessory';
-      }
-      // eslint-disable-next-line typescript/no-unsafe-type-assertion -- API returns asset-type strings that map to the Asset enum
-      ValidTimedOptionsAssetTypes.push(parsedAssetType as Asset);
-    });
-  }
-
-  if (response.allowedBundleTypes) {
-    response.allowedBundleTypes.forEach((bundleType) => {
-      ValidTimedOptionsBundleTypes.push(getBundleTypeToBundleTypeString(bundleType));
     });
   }
 }

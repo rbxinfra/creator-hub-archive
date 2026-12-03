@@ -77,6 +77,7 @@ const CollectibleMatchesGrid = ({
           itemType={presentation.isBundle ? 'bundle' : 'asset'}
           name={presentation.name ?? translate('Label.Unknown')}
           creatorDisplayName={presentation.creatorDisplayName}
+          creatorHasVerifiedBadge={presentation.creatorHasVerifiedBadge}
           price={presentation.price}
           limitedType={presentation.isLimited ? 'limited' : undefined}
           isSelected={match.id != null && match.id === selectedMatchId}

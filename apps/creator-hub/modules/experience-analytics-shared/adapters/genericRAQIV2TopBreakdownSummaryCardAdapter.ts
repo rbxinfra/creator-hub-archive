@@ -16,6 +16,11 @@ type GenericRAQIV2TopBreakdownSummaryCardAdapterProps = {
   summaryType: RAQIV2CompoundSingleMetricSummaryType;
   translationDependencies: RAQIV2TranslationDependencies;
   granularity: RAQIV2MetricGranularity;
+  /**
+   * Which per-step value to keep. `max` is the biggest drop (highest churn).
+   * `min` is the total conversion (lowest overall completion).
+   */
+  extreme?: 'min' | 'max';
 };
 
 const genericRAQIV2TopBreakdownSummaryCardAdapter = ({
@@ -24,6 +29,7 @@ const genericRAQIV2TopBreakdownSummaryCardAdapter = ({
   summaryType,
   translationDependencies,
   granularity,
+  extreme = 'max',
 }: GenericRAQIV2TopBreakdownSummaryCardAdapterProps): {
   summary: NumericChartSummaryItemSpec | null;
 } => {
@@ -40,8 +46,23 @@ const genericRAQIV2TopBreakdownSummaryCardAdapter = ({
 
   const { response } = combineRAQIV2QueryResponses(responses);
 
+  // Drop breakdown series with no finite data point before ingestion. Ingestion
+  // zero-pads empty series and summarizing coerces null points to 0, which would
+  // fabricate a 0 that always wins a `min`. This mirrors SQL MIN/MAX ignoring NULLs
+  // while keeping genuine 0 values.
+  const filteredResponse = response?.values
+    ? {
+        ...response,
+        values: response.values.filter((metricValue) =>
+          metricValue.dataPoints?.some(
+            (dataPoint) => typeof dataPoint.value === 'number' && Number.isFinite(dataPoint.value),
+          ),
+        ),
+      }
+    : response;
+
   const { series } = ingestAllRaqiV2Series({
-    response,
+    response: filteredResponse,
     translationDependencies,
     granularity,
     spec,
@@ -61,13 +82,18 @@ const genericRAQIV2TopBreakdownSummaryCardAdapter = ({
     ),
   );
 
-  if (!summary.length) {
+  const finiteSummary = summary.filter((item) => Number.isFinite(item.value));
+  if (!finiteSummary.length) {
     return { summary: null };
   }
 
-  const topSummary = summary.reduce((prev, current) =>
-    prev && prev.value > current.value ? prev : current,
-  );
+  const topSummary = finiteSummary.reduce((prev, current) => {
+    if (!prev) {
+      return current;
+    }
+    const prevWins = extreme === 'min' ? prev.value < current.value : prev.value > current.value;
+    return prevWins ? prev : current;
+  });
   return { summary: topSummary };
 };
 

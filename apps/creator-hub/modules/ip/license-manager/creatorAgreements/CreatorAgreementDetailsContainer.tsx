@@ -305,6 +305,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
           creatorId: universe.creator.id,
           creatorName: universe.creator.name,
           creatorType: universeCreatorType,
+          hasVerifiedBadge: universe.creator.hasVerifiedBadge === true,
         }
       : creator;
   const activityLog = agreement.activityLog ?? [];

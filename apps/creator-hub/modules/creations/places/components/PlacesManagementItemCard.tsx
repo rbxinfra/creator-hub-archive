@@ -1,13 +1,14 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Button, CheckIcon, FormHelperText, Grid, Typography } from '@rbx/ui';
 import GenericBEDEV1Error from '@modules/clients/errors/GenericBEDEV1Error';
 import universesClient from '@modules/clients/universes';
-import UniverseAPIErrorCodes from '@modules/creations/common/enums/UniverseAPIErrorCodes';
-import type CreationData from '@modules/creations/common/interfaces/CreationData';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import UniverseAPIErrorCodes from '../../common/enums/UniverseAPIErrorCodes';
+import type CreationData from '../../common/interfaces/CreationData';
+import resolveUniversesApiErrorMessage from '../../common/utils/resolveUniversesApiErrorMessage';
 import usePlacesManagementItemCardStyles from './PlacesManagementItemCard.styles';
 import PlacesManagementItemCardTitle from './PlacesManagementItemCardTitle';
 
@@ -36,16 +37,7 @@ const PlacesManagementItemCard: FunctionComponent<
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [isButtonLoading, setIsButtonLoading] = useState<boolean>(false);
 
-  const isPlaceAdded = useMemo(() => {
-    // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-    // responsible for triaging issue.
-    // eslint-disable-next-line valid-typeof -- legacy typeof check; triage tracked with @rbx/ui upgrade
-    const isAdded = typeof item.universeId !== undefined && item.universeId === gameDetails?.id;
-    if (isAdded) {
-      setErrorMsg('');
-    }
-    return isAdded;
-  }, [gameDetails?.id, item.universeId]);
+  const isPlaceAdded = item.universeId !== undefined && item.universeId === gameDetails?.id;
 
   const handleAddPlace = useCallback(async () => {
     setIsButtonLoading(true);
@@ -62,20 +54,11 @@ const PlacesManagementItemCard: FunctionComponent<
       await universesClient.addPlaceToUniverse(request);
       updateItem({ ...item, name: gameDetails?.name, universeId: gameDetails?.id });
     } catch (error) {
-      if (
-        error instanceof GenericBEDEV1Error &&
-        Object.values(UniverseAPIErrorCodes).includes(error.code)
-      ) {
-        const errorCode = error.code as UniverseAPIErrorCodes;
-        const nameOfError = UniverseAPIErrorCodes[errorCode];
-        setErrorMsg(translate(`Error.${nameOfError}`));
-      } else {
-        setErrorMsg(translate('Response.UnknownError'));
-      }
+      setErrorMsg(resolveUniversesApiErrorMessage(error, translate));
     } finally {
       setIsButtonLoading(false);
     }
-  }, [gameDetails?.id, gameDetails?.name, item, translate, updateItem]);
+  }, [gameDetails, item, translate, updateItem]);
 
   return (
     <Grid
@@ -119,7 +102,7 @@ const PlacesManagementItemCard: FunctionComponent<
             {translate('Error.startPlace')}
           </FormHelperText>
         )}
-        {errorMsg && (
+        {errorMsg && !isPlaceAdded && (
           <FormHelperText error classes={{ root: errorMessage }}>
             {errorMsg}
           </FormHelperText>

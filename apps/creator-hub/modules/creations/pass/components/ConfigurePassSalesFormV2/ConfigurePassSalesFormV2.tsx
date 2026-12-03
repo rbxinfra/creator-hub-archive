@@ -5,6 +5,7 @@ import { Button, clsx, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { withManagedPricingSubmitGuard } from '@modules/managed-pricing/dialogs/withManagedPricingSubmitGuard';
 import type { ManagedPricingOnboardingStatus } from '@modules/managed-pricing/types';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
 import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
@@ -50,7 +51,7 @@ const ConfigureSalesForm = ({
   isArchiveEnabled,
   isGamePassSessionUnchecked,
 }: Props) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { warnings: priceOptimizationWarnings } = usePriceOptimizationAlerts({
     universeId,
     isInActivePriceOptimizationExperiment,
@@ -186,14 +187,6 @@ const ConfigureSalesForm = ({
 
   const formActions = (
     <>
-      <ButtonLink
-        variant='Standard'
-        size='Large'
-        className='padding-x-xlarge'
-        href={passesLink}
-        isDisabled={isAllPending}>
-        {translate('Action.Cancel')}
-      </ButtonLink>
       <Button
         type='submit'
         variant='Emphasis'
@@ -201,8 +194,16 @@ const ConfigureSalesForm = ({
         className='padding-x-xlarge'
         isDisabled={isSubmitDisabled || isAllPending}
         isLoading={isAllPending}>
-        {translate('Action.ConfigurePass')}
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
       </Button>
+      <ButtonLink
+        variant='Standard'
+        size='Large'
+        className='padding-x-xlarge'
+        href={passesLink}
+        isDisabled={isAllPending}>
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
+      </ButtonLink>
     </>
   );
 
@@ -325,7 +326,7 @@ const ConfigureSalesForm = ({
 
       {isArchiveEnabled ? (
         <div className='flex flex-col gap-medium medium:flex-row medium:items-center medium:justify-between'>
-          <div className='flex flex-col-reverse gap-medium medium:flex-row'>{formActions}</div>
+          <div className='flex flex-col gap-medium medium:flex-row'>{formActions}</div>
           <GamePassArchiveButton
             universeId={universeId}
             passId={passId}
@@ -334,7 +335,7 @@ const ConfigureSalesForm = ({
           />
         </div>
       ) : (
-        <div className='flex flex-col-reverse gap-medium medium:flex-row'>{formActions}</div>
+        <div className='flex flex-col gap-medium medium:flex-row'>{formActions}</div>
       )}
 
       {errorMessage && (

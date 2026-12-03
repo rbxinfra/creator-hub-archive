@@ -1,25 +1,37 @@
-import { useCallback, useMemo } from 'react';
-import type { QueryClient } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo } from 'react';
+import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { throwIfAborted } from '@rbx/analytics-query-gateway-helpers';
 import { StatusCodes } from '@rbx/core';
 import { getResponseFromError } from '@modules/clients/utils';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { ExperimentResultsSource } from '../../api/universeExperimentationClientEnums';
+import type { ValidExperimentVariantsResults } from '../../api/validExperimentationTypes';
 import { useCreatorExperimentationClient } from '../../CreatorExperimentationClientProvider';
 
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
-// Use a shorter interval in test environment for faster tests
-const interval = process.env.NODE_ENV === 'test' ? 0 : 2000; // 2 seconds in production, instant in tests
+// Use a shorter interval in test environment for faster tests.
+// react-query ignores a refetchInterval of 0, so tests use the smallest polling interval instead.
+const interval = process.env.NODE_ENV === 'test' ? 1 : 2000; // 2 seconds in production
 const maxAttempts = 20;
+const queryKeyPrefix = 'experiment-variants-results';
+
+type PolledExperimentVariantsResults = {
+  experimentResults: ValidExperimentVariantsResults | undefined;
+  pendingStreak: number;
+};
+
+class MaxPollingAttemptsError extends Error {
+  constructor() {
+    super('Error: reached out max number of attempts');
+    this.name = 'MaxPollingAttemptsError';
+  }
+}
 
 const getExperimentVariantsResultsQueryKey = (
   experimentId: string,
   universeId: number,
   resultsSource: ExperimentResultsSource,
-) => ['experiment-variants-results', experimentId, universeId, resultsSource];
+) => [queryKeyPrefix, experimentId, universeId, resultsSource];
 
 export const refreshExperimentVariantsResults = ({
   experimentId,
@@ -31,7 +43,7 @@ export const refreshExperimentVariantsResults = ({
   queryClient: QueryClient;
 }) => {
   void queryClient.invalidateQueries({
-    queryKey: ['experiment-variants-results', experimentId, universeId],
+    queryKey: [queryKeyPrefix, experimentId, universeId],
   });
 };
 
@@ -46,59 +58,103 @@ const useExperimentVariantsResultsFromSource = ({
 }) => {
   const { id: universeId, isLoading: isUniverseLoading } = useUniverseResource();
   const client = useCreatorExperimentationClient();
+  const queryClient = useQueryClient();
 
   const fetchExperimentVariantsResults = useCallback(
-    () =>
-      client.v1UniversesUniverseIdExperimentExperimentIdResultsGet({
+    async ({ signal }: QueryFunctionContext) => {
+      const response = await client.v1UniversesUniverseIdExperimentExperimentIdResultsGet({
         universeId,
         experimentId,
         resultsSource,
-      }),
-    [client, universeId, experimentId, resultsSource],
-  );
+      });
+      // The validated client cannot abort the transport; discard abandoned query responses.
+      throwIfAborted(signal);
 
-  const pollExperimentVariantsResults = useCallback(async () => {
-    let response = await fetchExperimentVariantsResults();
+      if (response.done) {
+        if (response.isError) {
+          // oxlint-disable-next-line typescript/only-throw-error
+          throw response.error;
+        }
 
-    let attempts = 1;
-    while (!response.done) {
-      if (attempts > maxAttempts) {
-        throw new Error('Error: reached out max number of attempts');
+        return { experimentResults: response.experimentResults, pendingStreak: 0 };
       }
 
-      await sleep(interval);
-      response = await fetchExperimentVariantsResults();
+      // Share the unfinished-response count across observers and retain completed results while
+      // refreshing. A completed or failed window resets the budget for the next refresh.
+      const queryKey = getExperimentVariantsResultsQueryKey(
+        experimentId,
+        universeId,
+        resultsSource,
+      );
+      const previous = queryClient.getQueryState<PolledExperimentVariantsResults>(queryKey);
+      const previousStreak =
+        previous?.status === 'success' ? (previous.data?.pendingStreak ?? 0) : 0;
+      const pendingStreak = previousStreak + 1;
+      if (pendingStreak >= maxAttempts) {
+        throw new MaxPollingAttemptsError();
+      }
 
-      attempts += 1;
-    }
-
-    if (response.isError) {
-      // oxlint-disable-next-line typescript/only-throw-error
-      throw response.error;
-    }
-
-    return response.experimentResults;
-  }, [fetchExperimentVariantsResults]);
+      return {
+        experimentResults: previous?.data?.experimentResults,
+        pendingStreak,
+      } satisfies PolledExperimentVariantsResults;
+    },
+    [client, queryClient, universeId, experimentId, resultsSource],
+  );
 
   const retry = useCallback((failureCount: number, error: Error) => {
+    // The results are simply not ready yet, so nothing about repeating the request would help.
+    if (error instanceof MaxPollingAttemptsError) {
+      return false;
+    }
+
     return failureCount < 3 && getResponseFromError(error)?.status !== StatusCodes.FORBIDDEN;
   }, []);
 
-  const { data, isPending, error } = useQuery({
+  const { data, isPending, fetchStatus, error } = useQuery({
     queryKey: getExperimentVariantsResultsQueryKey(experimentId, universeId, resultsSource),
-    queryFn: pollExperimentVariantsResults,
+    queryFn: fetchExperimentVariantsResults,
     enabled: !disabled && !isUniverseLoading,
     retry,
+    // One request per query attempt: the query polls itself while the results are unfinished,
+    // instead of the query function looping until it either succeeds or exhausts its attempts.
+    refetchIntervalInBackground: true,
+    refetchInterval: ({ state }) =>
+      state.status === 'success' && (state.data?.pendingStreak ?? 0) > 0 ? interval : false,
   });
+
+  useEffect(
+    () =>
+      queryClient.getQueryCache().subscribe((event) => {
+        const queryKey: unknown = event.query.queryKey;
+        if (
+          event.type === 'observerRemoved' &&
+          Array.isArray(queryKey) &&
+          queryKey[0] === queryKeyPrefix &&
+          event.query.getObserversCount() === 0
+        ) {
+          // A later visit gets a fresh shared budget without discarding completed results.
+          queryClient.setQueryData<PolledExperimentVariantsResults>(queryKey, (previous) =>
+            previous && previous.pendingStreak > 0 ? { ...previous, pendingStreak: 0 } : undefined,
+          );
+        }
+      }),
+    [queryClient],
+  );
+
+  const experimentVariantsResults = data?.experimentResults;
+  const isAwaitingFirstResults =
+    experimentVariantsResults === undefined &&
+    (fetchStatus !== 'idle' || (error === null && (data?.pendingStreak ?? 0) > 0));
 
   return useMemo(
     () => ({
-      experimentVariantsResults: data,
+      experimentVariantsResults,
       resultsSource,
-      isLoading: isPending,
+      isLoading: isPending || isAwaitingFirstResults,
       error,
     }),
-    [data, resultsSource, isPending, error],
+    [experimentVariantsResults, resultsSource, isPending, isAwaitingFirstResults, error],
   );
 };
 
@@ -106,7 +162,7 @@ const useExperimentVariantsResultsFromSource = ({
  * Get ExperimentVariantResults
  * @param resultsSource - Primary ResultsSource to fetch results from
  * @param fallbackResultsSource - Secondary ResultsSource to fetech from.
- *        Only invoked if primary request **succeeds** with empty results
+ *        Invoked when cached primary results are empty, including during a failed refresh.
  */
 const useExperimentVariantsResults = ({
   experimentId,
@@ -129,7 +185,6 @@ const useExperimentVariantsResults = ({
     fallbackResultsSource !== undefined &&
     fallbackResultsSource !== resultsSource &&
     !primary.isLoading &&
-    !primary.error &&
     primary.experimentVariantsResults?.variantResults.size === 0;
 
   const fallback = useExperimentVariantsResultsFromSource({

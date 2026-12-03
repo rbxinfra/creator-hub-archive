@@ -30,16 +30,10 @@ import { isAvatarItemsTab, TAXONOMY_HOST_ASSET } from '../../avatarItem/utils/ta
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import useIsCreatorContextResolving from '../../common/hooks/useIsCreatorContextResolving';
 import { getSortForAssetType } from '../../common/interfaces/CreationsFilters';
-import {
-  getValidTimedOptionsTypes,
-  ValidTimedOptionsAssetTypes,
-  ValidTimedOptionsBundleTypes,
-} from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
 import { eventSortTranslationKeys, universeSortTranslationKeys } from '../constants/MenuConstants';
 import creationsMenuManager from '../implementations/CreationsMenuManager';
 import type MenuState from '../interfaces/MenuState';
 import StudioPublishSettingsModal from './StudioPublishSettingsModal';
-import TimedOptionsBulkUpdate from './TimedOptionsBulkUpdate';
 
 export type CreationsToolbarProps = { menuState: MenuState };
 
@@ -64,18 +58,10 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
   );
   const { isFetched: isGroupContextFetched } = useGroups();
 
-  const [isTimedOptionsDialogOpen, setIsTimedOptionsDialogOpen] = useState(false);
   const [isPublishSettingsOpen, setIsPublishSettingsOpen] = useState(false);
   const [publishSettingsKey, setPublishSettingsKey] = useState(0);
   const [hasDismissedUrlPublishSettings, setHasDismissedUrlPublishSettings] = useState(false);
-  const [timedOptionsTypesLoaded, setTimedOptionsTypesLoaded] = useState(false);
   const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
-
-  useEffect(() => {
-    void getValidTimedOptionsTypes().then(() => {
-      setTimedOptionsTypesLoaded(true);
-    });
-  }, []);
 
   const {
     sort,
@@ -216,10 +202,6 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
     setSortOrder((prev) => (prev === SortOrder.Asc ? SortOrder.Desc : SortOrder.Asc));
   }, [setSortOrder]);
 
-  const handleTimedOptionsClick = useCallback(() => {
-    setIsTimedOptionsDialogOpen(true);
-  }, []);
-
   const handleImpactedFilterChange = useCallback(() => {
     const newValueIsEnabled = !isAgeRestrictedCollaboration;
     unifiedLogger.logClickEvent({
@@ -253,12 +235,6 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
     [isSearchSortParameter, sort, assetType],
   );
 
-  // The bulk update applies to every rentable type the creator has, not just the open tab's.
-  const hasTimedOptionsTypes =
-    isAvatarItemsSection &&
-    timedOptionsTypesLoaded &&
-    (ValidTimedOptionsAssetTypes.length > 0 || ValidTimedOptionsBundleTypes.length > 0);
-
   if (isToolbarHidden) {
     return null;
   }
@@ -274,7 +250,7 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
 
   const shouldShowOnCreatorStoreToggle = assetType === Asset.Decal || assetType === Asset.MeshPart;
 
-  const shouldShowSettingsMenu = !!isAvatarItemSettings || hasTimedOptionsTypes;
+  const shouldShowSettingsMenu = !!isAvatarItemSettings;
 
   const isShowingExperienceFilters =
     !shouldShowSettingsMenu &&
@@ -344,16 +320,6 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
                 <PopoverContent side='bottom' align='end' ariaLabel={translate('Label.Settings')}>
                   <Menu size='Medium'>
                     <MenuSection>
-                      {hasTimedOptionsTypes && (
-                        <MenuItem
-                          value='timed-options'
-                          title={translate('Action.TimedOptions')}
-                          onSelect={() => {
-                            setIsSettingsMenuOpen(false);
-                            handleTimedOptionsClick();
-                          }}
-                        />
-                      )}
                       {isAvatarItemSettings && (
                         <MenuItem
                           value='publish-settings'
@@ -416,10 +382,6 @@ const CreationsToolbar: FunctionComponent<React.PropsWithChildren<CreationsToolb
           />
         </div>
       )}
-      <TimedOptionsBulkUpdate
-        open={isTimedOptionsDialogOpen}
-        onClose={() => setIsTimedOptionsDialogOpen(false)}
-      />
       <StudioPublishSettingsModal
         key={publishSettingsKey}
         open={isPublishSettingsOpen || isPublishSettingsRequestedByUrl}

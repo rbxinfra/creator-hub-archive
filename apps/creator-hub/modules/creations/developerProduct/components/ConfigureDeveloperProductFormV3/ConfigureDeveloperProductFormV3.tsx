@@ -189,15 +189,6 @@ function ConfigureDeveloperProductFormV3({
 
   const formActions = (
     <>
-      <ButtonLink
-        variant='Standard'
-        size='Large'
-        className='padding-x-xlarge'
-        href={developerProductsUrl}
-        isDisabled={isSubmitting}>
-        {translate('Action.Cancel')}
-      </ButtonLink>
-
       <Button
         type='submit'
         variant='Emphasis'
@@ -205,8 +196,17 @@ function ConfigureDeveloperProductFormV3({
         className='padding-x-xlarge'
         isDisabled={!isDirty || !isValid || isAllPending || isReadOnly}
         isLoading={isAllPending}>
-        {translate('Action.SaveChanges')}
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
       </Button>
+
+      <ButtonLink
+        variant='Standard'
+        size='Large'
+        className='padding-x-xlarge'
+        href={developerProductsUrl}
+        isDisabled={isSubmitting}>
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
+      </ButtonLink>
     </>
   );
 
@@ -337,7 +337,7 @@ function ConfigureDeveloperProductFormV3({
         <div className='flex flex-col gap-small'>
           {isArchiveActionVisible ? (
             <div className='flex flex-col gap-medium medium:flex-row medium:items-center medium:justify-between padding-top-small'>
-              <div className='flex flex-col-reverse gap-medium medium:flex-row'>{formActions}</div>
+              <div className='flex flex-col gap-medium medium:flex-row'>{formActions}</div>
               <Button
                 type='button'
                 variant='Standard'
@@ -357,7 +357,7 @@ function ConfigureDeveloperProductFormV3({
               </Button>
             </div>
           ) : (
-            <div className='flex flex-col-reverse gap-medium padding-top-small medium:flex-row'>
+            <div className='flex flex-col gap-medium padding-top-small medium:flex-row'>
               {formActions}
             </div>
           )}

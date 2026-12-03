@@ -6,6 +6,7 @@ import { useTranslation } from '@rbx/intl';
 import { Button, makeStyles, Tooltip } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getGameDetailsUrl } from '@modules/miscellaneous/urls/www';
@@ -41,9 +42,19 @@ const PlaceMediaList: FC<PlaceMediaListProps> = ({
   const {
     classes: { actions },
   } = useStyles();
-  const { translate, translateHTML } = useTranslationWrapper(useTranslation());
+  const { translate, translateHTML, translateWithNamespace } =
+    useTranslationWrapper(useTranslation());
 
-  const { data: queriedPreviews, isPending, isError } = useGetPlaceMediaQuery(placeId, userId);
+  // The parent tab loads place media and only renders this list once that request has settled, so
+  // reuse its result instead of fetching again on mount. Refetching a failed request here put the tab
+  // back into its loading state, which unmounted this list and refetched again when it remounted.
+  const {
+    data: queriedPreviews,
+    isPending,
+    isError,
+    isLoadingError,
+    refetch,
+  } = useGetPlaceMediaQuery(placeId, userId, { refetchOnMount: false, retryOnMount: false });
   const itemsOriginalOrder = useMemo(
     () => queriedPreviews?.map((preview) => preview.id),
     [queriedPreviews],
@@ -76,6 +87,20 @@ const PlaceMediaList: FC<PlaceMediaListProps> = ({
   const onReorderCancel = useCallback(() => {
     setMediaItems(queriedPreviews ?? []);
   }, [queriedPreviews]);
+  const onReload = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+
+  if (isLoadingError) {
+    return (
+      <FailureView
+        title={translateWithNamespace(TranslationNamespace.Error, 'Heading.FailedToLoadPage')}
+        message={translateWithNamespace(TranslationNamespace.Error, 'Message.FailedToLoadPage')}
+        buttonText={translateWithNamespace(TranslationNamespace.Error, 'Action.FailedToLoadPage')}
+        onReload={onReload}
+      />
+    );
+  }
 
   return (
     <>

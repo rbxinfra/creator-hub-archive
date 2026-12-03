@@ -276,7 +276,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({
       {showBadgeColumn && (
         <TableCell className='relative'>
           {agreementLink()}
-          <AgreementBadgeCell agreement={{ ...agreement, revenueTargetCounts }} />
+          <AgreementBadgeCell agreement={{ ...agreement, license, revenueTargetCounts }} />
         </TableCell>
       )}
     </IpTableRow>

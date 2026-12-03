@@ -148,6 +148,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
                 itemType={presentation.isBundle ? 'bundle' : 'asset'}
                 name={presentation.name ?? translation.translate('Label.Unknown')}
                 creatorDisplayName={presentation.creatorDisplayName}
+                creatorHasVerifiedBadge={presentation.creatorHasVerifiedBadge}
                 price={presentation.price}
                 limitedType={presentation.isLimited ? 'limited' : undefined}
                 metadataTextSize='large'

@@ -127,17 +127,7 @@ export const RecentsDropdownOption: AvatarItemDropdown = {
   isRecents: true,
 };
 
-/**
- * TShirtAccessory (64), PantsAccessory (66), SweaterAccessory (68). When these are the only
- * allowed rentable types, Timed Options uses the classic Turn All On/Off flow (backward compatible).
- */
-export const ORIGINAL_TIMED_OPTIONS_ASSET_TYPES = new Set<Asset>([
-  Asset.TShirtAccessory,
-  Asset.PantsAccessory,
-  Asset.SweaterAccessory,
-]);
-
-/** 3D clothing rows under the T-shirt menu (Timed Options bulk UI). */
+/** 3D clothing asset types grouped for avatar creation tokens. */
 export const CLOTHING_ASSET_TYPES: Asset[] = [
   Asset.TShirtAccessory,
   Asset.ShirtAccessory,
@@ -148,7 +138,7 @@ export const CLOTHING_ASSET_TYPES: Asset[] = [
   Asset.DressSkirtAccessory,
 ];
 
-/** Makeup and related avatar rows (Timed Options bulk UI). */
+/** Makeup and related avatar asset types grouped for avatar creation tokens. */
 export const MAKEUP_ASSET_TYPES: Asset[] = [
   Asset.EyeMakeup,
   Asset.LipMakeup,
@@ -157,7 +147,7 @@ export const MAKEUP_ASSET_TYPES: Asset[] = [
   Asset.EyelashAccessory,
 ];
 
-/** Classic accessories under the hat menu (Timed Options bulk UI). */
+/** Classic accessory asset types grouped for avatar creation tokens. */
 export const ACCESSORY_ASSET_TYPES: Asset[] = [
   Asset.Hat,
   Asset.HairAccessory,

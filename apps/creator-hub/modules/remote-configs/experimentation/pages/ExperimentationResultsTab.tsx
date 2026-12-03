@@ -136,7 +136,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   const {
     ready: isExperimentationSegmentationEnabledFlagReady,
     value: isExperimentationSegmentationEnabledFlagValue,
-  } = useFlag(isExperimentSegmentationEnabledFlag);
+  } = useFlag(isExperimentSegmentationEnabledFlag, { universeId: resource.id });
   const isExperimentSegmentationEnabled =
     isExperimentationSegmentationEnabledFlagReady &&
     (isExperimentationSegmentationEnabledFlagValue ?? false);

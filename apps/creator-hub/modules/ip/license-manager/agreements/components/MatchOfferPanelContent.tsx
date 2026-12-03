@@ -38,9 +38,9 @@ import {
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { ContentTile, ContentType } from '../../components/ContentTile';
+import CreatorName from '../../components/CreatorName';
 import { MAX_IPH_CONDITIONAL_OFFER_FEEDBACK_LENGTH } from '../../constants';
 import { IPH_AGREEMENT_DETAILS_HREF, EXTERNAL_EXPERIENCE_HREF, IP_LISTINGS_HREF } from '../../urls';
-import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import {
   LicenseManagerClickEvent,
   LicenseManagerImpressionEvent,
@@ -742,12 +742,15 @@ const MatchOfferPanelContent = ({
               <ContentTile
                 header={game.name ?? ''}
                 subheader={
-                  game.creator?.name
-                    ? getCreatorDisplayName(
-                        normalizeCreatorType(game.creator.type),
-                        game.creator.name,
-                      )
-                    : ''
+                  game.creator?.name ? (
+                    <CreatorName
+                      creatorName={game.creator.name}
+                      creatorType={game.creator.type}
+                      hasVerifiedBadge={game.creator.hasVerifiedBadge === true}
+                    />
+                  ) : (
+                    ''
+                  )
                 }
                 thumbnailTargetId={game.id ?? 0}
                 type={ContentType.Universe}

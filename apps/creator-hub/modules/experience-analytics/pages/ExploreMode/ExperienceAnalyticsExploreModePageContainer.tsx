@@ -15,6 +15,7 @@ import {
   TextFilterProvider,
   type TextFilterFn,
 } from '@modules/experience-analytics-shared/text-filter/TextFilterContext';
+import ExploreModePageSkeleton from './components/ExploreModePageSkeleton';
 import type { ExploreModeLaunchIntent } from './useExploreModeLaunchIntent';
 import useExploreModeLaunchIntent from './useExploreModeLaunchIntent';
 
@@ -37,7 +38,7 @@ const ExperienceAnalyticsExploreModePageContent: FC<{
   const launchIntent: ExploreModeLaunchIntent = useExploreModeLaunchIntent();
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ExploreModePageSkeleton />}>
       <ExploreModeSidebarPage allowedMetrics={allowedMetrics} launchIntent={launchIntent} />
     </Suspense>
   );
@@ -80,9 +81,10 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
   // Do not initialize URL-backed configurator state against the default flag
   // values. Otherwise a gated metric can be treated as unavailable during the
   // first render and replaced by the user's last selected metric before its
-  // flag resolves.
+  // flag resolves. The skeleton holds the route's shape in the meantime, so
+  // keeping the real tree unmounted no longer costs a blank paint.
   if (!featureFlagsFetched) {
-    return null;
+    return <ExploreModePageSkeleton />;
   }
 
   return (
@@ -102,9 +104,10 @@ const ExperienceAnalyticsExploreModePageContainer: FC = () => {
   // Contextual flags must not be evaluated with the placeholder universe ID.
   // Mounting the flag-consuming component only after the resource resolves also
   // ensures URL-backed configurator state is initialized exactly once against
-  // the final universe-scoped allowlist.
+  // the final universe-scoped allowlist. The skeleton evaluates no flag, so it
+  // can cover this window as well as the one below.
   if (isUniverseLoading) {
-    return null;
+    return <ExploreModePageSkeleton />;
   }
 
   return <ExperienceAnalyticsExploreModePageWithFlags universeId={universeId} />;

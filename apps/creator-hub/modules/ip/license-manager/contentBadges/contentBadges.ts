@@ -18,15 +18,25 @@ const sortBadges = (badges: Iterable<Badge>): Badge[] => {
   return BADGE_ORDER.filter((badge) => included.has(badge));
 };
 
-/** Badges can be changed only while the agreement is active. */
-export const canBadgeAgreement = (status: AgreementStatus | null | undefined) =>
-  status === AgreementStatus.Active;
+/** In-game sales cover passes and dev products rather than the experience, so badges don't apply yet. */
+export const licenseSupportsBadges = (licenseType: LicenseType | null | undefined) =>
+  licenseType !== LicenseType.CollaborationInExperienceSale;
+
+/** Badges can be changed only while an eligible agreement is active. */
+export const canBadgeAgreement = (
+  status: AgreementStatus | null | undefined,
+  licenseType?: LicenseType | null,
+) => status === AgreementStatus.Active && licenseSupportsBadges(licenseType);
 
 /** Agreements pending activation list the badges they'll show once active, so offers show what's included. */
-export const listsAgreementBadges = (status: AgreementStatus | null | undefined) =>
-  canBadgeAgreement(status) ||
-  status === AgreementStatus.Pending ||
-  status === AgreementStatus.Accepted;
+export const listsAgreementBadges = (
+  status: AgreementStatus | null | undefined,
+  licenseType?: LicenseType | null,
+) =>
+  licenseSupportsBadges(licenseType) &&
+  (canBadgeAgreement(status, licenseType) ||
+    status === AgreementStatus.Pending ||
+    status === AgreementStatus.Accepted);
 
 /** Badges don't apply to requests yet, so that tab leaves out the Badge column. */
 export const hasBadgeColumn = (tab: string | undefined) => tab !== AgreementFilterKeys.Requests;
@@ -74,6 +84,10 @@ export const getAgreementBadgeCounts = (
     'license' | 'revenueTargetCounts' | 'contentBadgeCounts'
   >,
 ): AgreementBadgeCount[] | undefined => {
+  if (!licenseSupportsBadges(agreement.license?.licenseType)) {
+    return undefined;
+  }
+
   const { contentBadgeCounts } = agreement;
   const isMarketplaceSale = agreement.license?.licenseType === LicenseType.MarketplaceSale;
   const avatarItemCount = agreement.revenueTargetCounts?.revenueTargetsCount;

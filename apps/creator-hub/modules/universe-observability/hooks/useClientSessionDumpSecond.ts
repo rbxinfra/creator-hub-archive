@@ -8,9 +8,9 @@ type UseClientSessionDumpSecondParams = {
 };
 
 /**
- * The second of the session a dump chart describes. Dumps are fetched per second, so they follow
- * only where an interaction comes to rest, not every position a scrubber drag passes through, and
- * describe the start of the session until a reader moves elsewhere.
+ * The second of the session a dump chart describes. Dumps follow only where an interaction comes
+ * to rest, not every position a scrubber drag passes through, and describe the start of the
+ * session until a reader moves elsewhere.
  */
 const useClientSessionDumpSecond = ({
   universeId,

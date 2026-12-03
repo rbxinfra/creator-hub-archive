@@ -6,10 +6,16 @@ import { isCreatorVerifiedBadgeEnabled } from '@generated/flags/contentLicensing
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { getCreatorDisplayName, normalizeCreatorType } from '../utils/creatorName';
 
 export interface CreatorNameProps {
-  /** Already formatted display name, including an @ prefix for users. */
-  name: string;
+  /** Raw creator name, without an @ prefix. */
+  creatorName: string;
+  /**
+   * User, Group, or the raw API value. Users render as `@name`. A missing type leaves the name
+   * unprefixed, which covers translated fallbacks such as "Unknown".
+   */
+  creatorType?: string | number;
   /** The caller decides this from data it already has, or from its own badge lookup. */
   hasVerifiedBadge?: boolean;
   className?: string;
@@ -20,7 +26,8 @@ export interface CreatorNameProps {
  * Creator attribution with the verification badge beside the name.
  */
 const CreatorName: FunctionComponent<CreatorNameProps> = ({
-  name,
+  creatorName,
+  creatorType,
   hasVerifiedBadge = false,
   className,
   textClassName,
@@ -29,6 +36,7 @@ const CreatorName: FunctionComponent<CreatorNameProps> = ({
   const { ready: isVerifiedBadgeFlagReady, value: isVerifiedBadgeEnabled } = useFlag(
     isCreatorVerifiedBadgeEnabled,
   );
+  const name = getCreatorDisplayName(normalizeCreatorType(creatorType), creatorName);
 
   if (name.length === 0) {
     return null;
@@ -45,7 +53,13 @@ const CreatorName: FunctionComponent<CreatorNameProps> = ({
       <span className={clsx('min-width-0 text-truncate-end', textClassName)}>{name}</span>
       {showVerifiedBadge && (
         <>
-          <Icon name='icon-filled-verified-mono' size='Small' className='content-link' />
+          <Icon
+            name='icon-filled-verified-mono'
+            size='Small'
+            // The glyph is a mask filled from currentColor, so a parent link's
+            // color replaces the badge blue. Pin the fill to the link token.
+            className='!content-link ![background-color:var(--color-content-link)]'
+          />
           <VisuallyHidden>{verifiedLabel}</VisuallyHidden>
         </>
       )}

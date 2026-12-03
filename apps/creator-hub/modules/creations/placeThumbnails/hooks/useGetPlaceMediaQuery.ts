@@ -23,9 +23,13 @@ function isGamePreviewVideo(placeMediaItem: RobloxApiDevelopModelsResponsePlaceM
   return placeMediaItem.assetType === AssetType.GamePreviewVideo;
 }
 
-type QueryOptions = { enabled?: boolean };
+type QueryOptions = { enabled?: boolean; refetchOnMount?: boolean; retryOnMount?: boolean };
 
-const useGetPlaceMediaQuery = (placeId: number, userId: number, options?: QueryOptions) => {
+const useGetPlaceMediaQuery = (
+  placeId: number,
+  userId: number,
+  { enabled = true, ...mountOptions }: QueryOptions = {},
+) => {
   const select = useCallback(
     ({
       validMediaItems,
@@ -107,7 +111,8 @@ const useGetPlaceMediaQuery = (placeId: number, userId: number, options?: QueryO
       return { validMediaItems, assetPermissionChecks };
     },
     select,
-    enabled: !!placeId && !!userId && (options?.enabled ?? true),
+    enabled: !!placeId && !!userId && enabled,
+    ...mountOptions,
   });
 };
 

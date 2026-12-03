@@ -49,7 +49,6 @@ function NonSellableSavePanel(props: NonSellableSavePanelProps) {
             isSaveDisabled={false}
             collectiblesMetadata={undefined}
             optOutFromRegionalPricing={false}
-            isRentableOptIn={false}
             displayInfoChanged={displayInfoChanged}
           />
         </div>

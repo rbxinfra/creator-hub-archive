@@ -22,6 +22,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getBundleUrl, getCatalogUrl } from '@modules/miscellaneous/urls/www';
+import CreatorName from '../../components/CreatorName';
 import useCollectibleMatchItemDetails, {
   type CollectibleMatchItemDetails,
 } from '../hooks/useCollectibleMatchItemDetails';
@@ -378,9 +379,11 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
                         </Link>
                       )}
                       {creatorLabel != null && (
-                        <span className='text-body-medium content-muted text-truncate-end'>
-                          {creatorLabel}
-                        </span>
+                        <CreatorName
+                          creatorName={creatorLabel}
+                          hasVerifiedBadge={presentation?.creatorHasVerifiedBadge === true}
+                          textClassName='text-body-medium content-muted text-truncate-end'
+                        />
                       )}
                     </div>
                   </div>

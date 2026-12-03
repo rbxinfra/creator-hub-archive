@@ -61,7 +61,7 @@ const SettingsRow: FunctionComponent<SettingsRowProps> = ({
   <>
     <div className={className ?? ROW_GRID}>
       <span className={`text-label-large ${labelClassName ?? ''}`}>{label}</span>
-      {children}
+      <span className='[display:contents]'>{children}</span>
     </div>
     <Divider />
   </>
@@ -160,10 +160,6 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  // isRentalOptIn defaults to false per the preferences contract, so a creator who never touches
-  // this switch must not be opted into timed options. Only the first-save default is affected:
-  // loading an existing record overwrites this from prefs.isRentalOptIn below.
-  const [isTimedOption, setIsTimedOption] = useState(false);
   const [priceOffset, setPriceOffset] = useState('');
   const [priceFloorMinimum, setPriceFloorMinimum] = useState('');
   const [enableRegionalPricing, setEnableRegionalPricing] = useState(true);
@@ -182,7 +178,6 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
         setPriceOffset(String(prefs.priceOffset));
         setPriceFloorMinimum(prefs.priceInRobux > 0 ? String(prefs.priceInRobux) : '');
         setEnableRegionalPricing(prefs.enableRegionalPricing);
-        setIsTimedOption(prefs.isRentalOptIn);
         const parsed = parseSaleLocationType(prefs.saleLocationType);
         setSellInMarketplace(parsed.sellInMarketplace);
         setSellInExperiences(parsed.sellInExperiences);
@@ -238,7 +233,9 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
         priceOffset: Number(priceOffset),
         isFree: false,
         enableRegionalPricing,
-        isRentalOptIn: isTimedOption,
+        // Timed options are sunset. Keep sending false so a saved preference cannot opt new
+        // publishes back in.
+        isRentalOptIn: false,
         autoPublishEnabled: true,
       });
 
@@ -278,7 +275,6 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
     priceFloorMinimum,
     priceOffset,
     enableRegionalPricing,
-    isTimedOption,
     enqueue,
     onClose,
     translate,
@@ -371,14 +367,6 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
           <span className='text-label-large [margin-left:12px]'>
             {translate('Label.NonLimited')}
           </span>
-        </SettingsRow>
-
-        <SettingsRow label={translate('Label.TimedOption')}>
-          <Switch
-            checked={isTimedOption}
-            onChange={() => setIsTimedOption((prev) => !prev)}
-            aria-label='Timed Option'
-          />
         </SettingsRow>
 
         <SettingsRow
@@ -499,8 +487,9 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
                     fullWidth
                   />
                   <Typography variant='caption' className='[opacity:0.6] block [margin-top:4px]'>
-                    {placeIds ? placeIds.split(',').filter(Boolean).length : 0}/{MAX_PLACES}{' '}
-                    {translate('Label.ExperiencesCount')}
+                    <span>
+                      {`${placeIds ? placeIds.split(',').filter(Boolean).length : 0}/${MAX_PLACES} ${translate('Label.ExperiencesCount')}`}
+                    </span>
                   </Typography>
                 </div>
               )}

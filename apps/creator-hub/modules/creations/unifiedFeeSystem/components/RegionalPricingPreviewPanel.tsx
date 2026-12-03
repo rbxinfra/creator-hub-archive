@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type {
   RobloxItemConfigurationApiGetItemResponse,
   RobloxItemConfigurationApiGetRegionalpricingPreviewResponse,
-  RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice,
 } from '@rbx/client-itemconfiguration/v1';
 import { RobloxItemConfigurationApiAssetDetailsAssetTypeEnum } from '@rbx/client-itemconfiguration/v1';
 import {
@@ -13,9 +12,6 @@ import {
   DialogFooter,
   DialogTitle,
   SearchInput,
-  Tabs,
-  TabsList,
-  TabsTrigger,
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
@@ -34,12 +30,7 @@ import type {
   RegionalPriceDisplayInfo,
 } from '@modules/regional-pricing/types';
 import ItemThumbnail from '../../common/components/ItemThumbnail';
-import {
-  DurationOptionsEnum,
-  mapAssetTypeToString,
-  mapDurationToEnum,
-  mapDurationToString,
-} from '../helper/UnifiedFeeSystemConstants';
+import { mapAssetTypeToString } from '../helper/UnifiedFeeSystemConstants';
 
 // Mirror the (working) ItemDetails thumbnail sizing: an inline-block sized container capped by a
 // maxWidth/maxHeight wrapper below.
@@ -56,8 +47,6 @@ interface RegionalPricingPreviewPanelProps {
   itemDetails?: RobloxItemConfigurationApiGetItemResponse;
   name: string;
   isLimited: boolean;
-  isRentableOptIn?: boolean;
-  regionalRentalPricingData?: RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice[];
 }
 
 function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
@@ -71,21 +60,13 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
     itemDetails,
     name,
     isLimited,
-    isRentableOptIn,
-    regionalRentalPricingData,
   } = props;
   const { translate } = useTranslation();
 
   const [allCountriesData, setAllCountriesData] = useState<AllCountriesDisplayInfo[]>([]);
   const [topCountriesData, setTopCountriesData] = useState<RegionalPriceDisplayInfo[]>([]);
-  const [topCountriesTimedOptionsData, setTopCountriesTimedOptionsData] = useState<
-    AllCountriesDisplayInfo[]
-  >([]);
-  const [activeTab, setActiveTab] = useState(0);
 
   const locale = useLocalization().locale ?? Locale.English;
-
-  const isRentablesTab = isRentableOptIn && activeTab === 1;
 
   useEffect(() => {
     const regionNames = new Intl.DisplayNames(locale, {
@@ -93,54 +74,9 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
       fallback: 'code',
     });
 
-    async function getCountryTimedOptionPrices(): Promise<
-      Partial<Record<DurationOptionsEnum, RegionalPriceDisplayInfo[]>>
-    > {
-      const regionalRentalPrices: Partial<Record<DurationOptionsEnum, RegionalPriceDisplayInfo[]>> =
-        {};
-      regionalRentalPricingData?.forEach(
-        (
-          regionalRentalPrice: RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice,
-        ) => {
-          regionalRentalPrice.rentalPrices?.forEach((rentalPrice) => {
-            const duration = rentalPrice.rentalDays;
-            if (duration !== undefined) {
-              const durationKey = mapDurationToEnum(duration);
-              regionalRentalPrices[durationKey] ??= [];
-              regionalRentalPrices[durationKey]?.push({
-                country:
-                  regionNames.of(regionalRentalPrice.countryIso2Code?.toUpperCase() ?? '') ?? '',
-                displayPrice: rentalPrice.priceInRobux?.toString() ?? minimumPrice.toString(),
-              });
-            }
-          });
-        },
-      );
-      return regionalRentalPrices;
-    }
-
     async function getCountryData(
       getRegionalPricingPreviewData: RobloxItemConfigurationApiGetRegionalpricingPreviewResponse,
     ): Promise<AllCountriesDisplayInfo[]> {
-      if (isRentablesTab) {
-        // {
-        // [3Days: [ { country: 'United States', displayPrice: '100' }, { country: 'United Kingdom', displayPrice: '100' }, ... ] ],
-        // [7Days: [ { country: 'United States', displayPrice: '100' }, { country: 'United Kingdom', displayPrice: '100' }, ... ] ],
-        // [14Days: [ { country: 'United States', displayPrice: '100' }, { country: 'United Kingdom', displayPrice: '100' }, ... ] ],
-        // [Permanent: [ { country: 'United States', displayPrice: '100' }, { country: 'United Kingdom', displayPrice: '100' }, ... ] ]
-        // }
-        const allCountriesRegionalRentalPrices = await getCountryTimedOptionPrices();
-
-        return Object.values(DurationOptionsEnum)
-          .filter((duration) => duration !== DurationOptionsEnum.Permanent)
-          .map((duration) => ({
-            displayHeader: translate(`Action.${mapDurationToString(duration)}`),
-            allCountriesDisplayInfo: (allCountriesRegionalRentalPrices[duration] ?? []).sort(
-              (a, b) => a.country.localeCompare(b.country),
-            ),
-          }));
-      }
-
       const regionalPriceDisplayInfo: RegionalPriceDisplayInfo[] =
         getRegionalPricingPreviewData.regionalPrices?.map(
           (regionalPrice): RegionalPriceDisplayInfo => {
@@ -162,49 +98,28 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
     }
 
     async function setTopCountriesInfo(
-      countryData: AllCountriesDisplayInfo[],
       getRegionalPricingPreviewData: RobloxItemConfigurationApiGetRegionalpricingPreviewResponse,
     ) {
       const representativeCountriesResponse =
         await itemconfigurationClient.getRepresentativeCountries();
 
-      if (isRentablesTab) {
-        const representativeCountryNames =
-          representativeCountriesResponse.countryIso2Codes
-            ?.map((code) => regionNames.of(code.toUpperCase()) ?? '')
-            .filter((countryName) => countryName !== '') ?? [];
-
-        const filteredTimedOptionsData = countryData.map((durationData) => ({
-          displayHeader: durationData.displayHeader,
-          allCountriesDisplayInfo: representativeCountryNames
-            .map((countryName) =>
-              durationData.allCountriesDisplayInfo.find(
-                (countryInfo) => countryInfo.country === countryName,
-              ),
-            )
-            .filter((info): info is RegionalPriceDisplayInfo => info !== undefined),
-        }));
-
-        setTopCountriesTimedOptionsData(filteredTimedOptionsData);
-      } else {
-        const filteredTopCountriesData =
-          representativeCountriesResponse.countryIso2Codes
-            ?.map((country): RegionalPriceDisplayInfo | null => {
-              const foundRegionalPrice = getRegionalPricingPreviewData.regionalPrices?.find(
-                (regionalPrice) => regionalPrice.countryIso2Code === country,
-              );
-              if (foundRegionalPrice) {
-                return {
-                  country: regionNames.of(country.toUpperCase()) ?? '',
-                  displayPrice:
-                    foundRegionalPrice.priceInRobux?.toString() ?? minimumPrice.toString(),
-                };
-              }
-              return null;
-            })
-            .filter((data): data is RegionalPriceDisplayInfo => data !== null) ?? [];
-        setTopCountriesData(filteredTopCountriesData);
-      }
+      const filteredTopCountriesData =
+        representativeCountriesResponse.countryIso2Codes
+          ?.map((country): RegionalPriceDisplayInfo | null => {
+            const foundRegionalPrice = getRegionalPricingPreviewData.regionalPrices?.find(
+              (regionalPrice) => regionalPrice.countryIso2Code === country,
+            );
+            if (foundRegionalPrice) {
+              return {
+                country: regionNames.of(country.toUpperCase()) ?? '',
+                displayPrice:
+                  foundRegionalPrice.priceInRobux?.toString() ?? minimumPrice.toString(),
+              };
+            }
+            return null;
+          })
+          .filter((data): data is RegionalPriceDisplayInfo => data !== null) ?? [];
+      setTopCountriesData(filteredTopCountriesData);
     }
 
     async function fetchRegionalPricingData() {
@@ -221,23 +136,11 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
 
       setAllCountriesData(countryData);
 
-      void setTopCountriesInfo(countryData, getRegionalPricingPreviewData);
+      void setTopCountriesInfo(getRegionalPricingPreviewData);
     }
 
     void fetchRegionalPricingData();
-  }, [
-    activeTab,
-    isBundle,
-    isLimited,
-    isRentableOptIn,
-    locale,
-    minimumPrice,
-    priceOffset,
-    targetId,
-    translate,
-    isRentablesTab,
-    regionalRentalPricingData,
-  ]);
+  }, [isBundle, isLimited, locale, minimumPrice, priceOffset, targetId, translate]);
 
   const [viewAllCountries, setViewAllCountries] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -253,16 +156,6 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
     : assetTypeToItemType[assetType];
 
   const filteredCountriesData = useMemo(() => {
-    // Verify the data structure matches the current tab
-    // For rentables, there should be 3 price columns (excluding the infinite duration)
-    const expectedColumns = isRentablesTab ? Object.values(DurationOptionsEnum).length - 1 : 1;
-
-    // Only return filtered data if it matches the expected structure for the current tab
-    // Otherwise, multiple price columns will incorrectly be displayed for the permanent pricing tab
-    if (allCountriesData.length !== expectedColumns) {
-      return [];
-    }
-
     return allCountriesData.map<AllCountriesDisplayInfo>((displayCol) => {
       return {
         displayHeader: displayCol.displayHeader,
@@ -271,13 +164,7 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
         ),
       };
     });
-  }, [allCountriesData, searchTerm, isRentablesTab]);
-
-  const rentablesTableHeaderClasses = isRentablesTab
-    ? {
-        tableHeaderCell: 'min-w-[100px]',
-      }
-    : undefined;
+  }, [allCountriesData, searchTerm]);
 
   const itemThumbnail = (
     <ItemThumbnail
@@ -324,19 +211,6 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
               </div>
             </div>
 
-            {isRentableOptIn && (
-              <div className='width-full margin-top-[16px]'>
-                <Tabs
-                  value={activeTab === 1 ? 'timed' : 'permanent'}
-                  onValueChange={(value) => setActiveTab(value === 'timed' ? 1 : 0)}>
-                  <TabsList>
-                    <TabsTrigger value='permanent'>{translate('Action.Permanent')}</TabsTrigger>
-                    <TabsTrigger value='timed'>{translate('Label.TimedOptionPrices')}</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </div>
-            )}
-
             <div className='width-full margin-top-[16px]'>
               {viewAllCountries ? (
                 <div className='flex flex-col gap-medium'>
@@ -352,35 +226,19 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
                   />
                   {/* Scroll the (potentially long) country list instead of growing the dialog. */}
                   <div className='[max-height:50vh] [overflow-y:auto]'>
-                    <AllCountriesTable
-                      countriesData={filteredCountriesData}
-                      classes={rentablesTableHeaderClasses}
-                    />
+                    <AllCountriesTable countriesData={filteredCountriesData} />
                   </div>
                 </div>
               ) : (
                 <div className='[max-height:50vh] [overflow-y:auto]'>
-                  {isRentablesTab ? (
-                    // Use AllCountriesTable which supports multiple price columns
-                    <AllCountriesTable
-                      countriesData={topCountriesTimedOptionsData}
-                      showViewAllButton
-                      onViewAllCountries={() => {
-                        setViewAllCountries(true);
-                      }}
-                      disableViewAllCountries={false}
-                      classes={rentablesTableHeaderClasses}
-                    />
-                  ) : (
-                    <TopCountriesTable
-                      topCountriesData={topCountriesData}
-                      onViewAllCountries={() => {
-                        setViewAllCountries(true);
-                      }}
-                      disableViewAllCountries={false}
-                      isForSale
-                    />
-                  )}
+                  <TopCountriesTable
+                    topCountriesData={topCountriesData}
+                    onViewAllCountries={() => {
+                      setViewAllCountries(true);
+                    }}
+                    disableViewAllCountries={false}
+                    isForSale
+                  />
                 </div>
               )}
             </div>

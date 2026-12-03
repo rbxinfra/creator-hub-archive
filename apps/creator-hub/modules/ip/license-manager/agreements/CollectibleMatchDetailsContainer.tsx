@@ -38,6 +38,7 @@ import {
   CollectibleItemLimitedLabel,
   CollectibleItemTile,
 } from '../components/CollectibleItemTile';
+import CreatorName from '../components/CreatorName';
 import { KeyValuePair, KeyValuePairContainer } from '../components/KeyValuePair';
 import { IP_MATCHES_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../urls';
 import {
@@ -344,6 +345,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
         itemType={presentation.isBundle ? 'bundle' : 'asset'}
         name={presentation.name ?? translate('Label.Unknown')}
         creatorDisplayName={presentation.creatorDisplayName}
+        creatorHasVerifiedBadge={presentation.creatorHasVerifiedBadge}
         price={presentation.price}
         limitedType={presentation.isLimited ? 'limited' : undefined}
         metadataTextSize='large'
@@ -408,9 +410,13 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
               {itemName}
             </Typography>
             <div className='flex items-center gap-small'>
-              {presentation.creatorDisplayName && (
-                <Typography variant='body1' color='secondary'>
-                  {presentation.creatorDisplayName}
+              {presentation.creatorName && (
+                <Typography variant='body1' color='secondary' component='div'>
+                  <CreatorName
+                    creatorName={presentation.creatorName}
+                    creatorType={presentation.creatorType}
+                    hasVerifiedBadge={presentation.creatorHasVerifiedBadge}
+                  />
                 </Typography>
               )}
               {presentation.creatorDisplayName && itemHref && (

@@ -7,7 +7,6 @@ import type { CreatorType } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CellError from '../../../components/error/CellError';
 import CreatorName from '../../components/CreatorName';
-import { getCreatorDisplayName } from '../../utils/creatorName';
 
 interface MarketplaceAgreementAssetCountProps {
   assetCount?: number;
@@ -67,7 +66,8 @@ const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAsse
       {creatorName && (
         <Typography variant='body2' color='secondary' component='div'>
           <CreatorName
-            name={getCreatorDisplayName(creatorType, creatorName)}
+            creatorName={creatorName}
+            creatorType={creatorType}
             hasVerifiedBadge={hasVerifiedBadge}
           />
         </Typography>

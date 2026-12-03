@@ -1,4 +1,4 @@
-export const MaxCustomCategories = 3;
+export const MaxCustomCategories = 4;
 
 export const DefaultPresetsPerCategory = 5;
 
@@ -38,7 +38,7 @@ export const isCategoryEmpty = (category: {
 
 export const DEFAULT_MIN_PRESETS_PER_CATEGORY = 3;
 
-export const DEFAULT_MAX_PRESETS_PER_CATEGORY = 10;
+export const DEFAULT_MAX_PRESETS_PER_CATEGORY = 12;
 
 export const PUBLISH_POLL_INTERVAL_MS = 10_000;
 

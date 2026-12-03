@@ -1,48 +1,63 @@
-/** The client caps rendering at 60 frames per second. */
-export const CLIENT_SESSION_MAX_FRAMES_PER_SECOND = 60;
-
-/** One frame the client rendered, numbered from 1 within the second it belongs to. */
-export type ClientSessionMicroprofilerFrame = {
-  readonly frameNumber: number;
-  readonly durationMilliseconds: number;
-};
-
-/**
- * One memory category the client reported. Sections with children report the sum of their
- * children, so a flat list can be laid out as a hierarchy.
- */
-export type ClientSessionMemorySection = {
-  readonly id: string;
-  readonly name: string;
-  readonly megabytes: number;
-  readonly parentId?: string;
-};
-
 export enum ClientSessionDumpType {
   Microprofiler = 'microprofilerDump',
   Memory = 'memoryDump',
 }
 
-/** A stretch of the session that dumps of `type` were captured over. */
+/** The Scene Analysis queries the frontend knows how to parse and display. */
+export enum ClientSessionSceneAnalysisQuery {
+  AudioMemory = 'AudioMemory',
+  AnimationMemory = 'AnimationMemory',
+  ScriptMemory = 'ScriptMemory',
+  InstanceComposition = 'InstanceComposition',
+  UnparentedInstances = 'UnparentedInstances',
+  TriangleComposition = 'TriangleComposition',
+}
+
+export enum ClientSessionSceneAnalysisUnit {
+  Megabytes = 'megabytes',
+  Instances = 'instances',
+  Triangles = 'triangles',
+}
+
+/** A capture of `type` taken during the session, with the span it covers on the timeline. */
 export type ClientSessionDumpRange = {
+  readonly captureId: string;
   readonly type: ClientSessionDumpType;
   readonly startTime: Date;
   readonly endTime: Date;
+  /** Present on Scene Analysis captures: the validated query held by this capture. */
+  readonly sceneAnalysisQuery?: ClientSessionSceneAnalysisQuery;
 };
 
-/** Mirrors the query result the real dump endpoints will return. */
+/** One frame from a MicroProfiler capture's `FrameTimes` file, numbered from 1. */
+export type ClientSessionMicroprofilerFrame = {
+  readonly frameNumber: number;
+  readonly cpuMilliseconds: number;
+  readonly gpuMilliseconds: number | null;
+};
+
+/** One node from a Scene Analysis capture's flattened query tree. */
+export type ClientSessionSceneAnalysisNode = {
+  readonly id: string;
+  readonly name: string;
+  readonly value: number;
+  readonly parentId?: string;
+};
+
+/** Parsed Scene Analysis tree for a single query, paired with its display unit. */
+export type ClientSessionSceneAnalysisDump = {
+  readonly query: ClientSessionSceneAnalysisQuery;
+  readonly unit: ClientSessionSceneAnalysisUnit;
+  readonly nodes: readonly ClientSessionSceneAnalysisNode[];
+};
+
+/** Result of loading the capture covering the selected second of the session. */
 export type ClientSessionDumpResult<TData> = {
   readonly data: TData | undefined;
-  /** Start of the second the dump describes. */
-  readonly secondStartMs: number | undefined;
-  /** Whether a dump was captured during the second, since most seconds fall outside every range. */
+  readonly captureId: string | undefined;
+  readonly sceneAnalysisQuery?: ClientSessionSceneAnalysisQuery;
+  /** Whether a capture of this type covers the selected second. */
   readonly isAvailable: boolean;
-  /**
-   * Whether `data` still describes an earlier second of the same capture while the selected second
-   * loads. The previous dump stays on screen rather than flashing the loading state, but it no
-   * longer matches the timeline, so a chart should say so.
-   */
-  readonly isStale: boolean;
   readonly isPending: boolean;
   readonly isError: boolean;
 };

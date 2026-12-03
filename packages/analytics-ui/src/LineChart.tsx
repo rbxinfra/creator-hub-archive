@@ -13,6 +13,7 @@ import WithAnnotations from './annotations/WithAnnnotations';
 import { createSeriesColorAssigner, useChartColors } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type {
+  HorizontalBlockTooltipFormatter,
   RangePointFormatterFn,
   SeriesDetailForPointFormatter,
   SeriesKeyForPointFormatter,
@@ -62,7 +63,7 @@ import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
 import type { ChartDependencyStatus, ChartLegendAlign, ChartUpdatePolicy } from './types/BaseChart';
-import type { SingleLineSeries, HorizontalBlocks } from './types/LineChart';
+import type { SingleLineSeries, HorizontalBlocks, OnHorizontalBlockClick } from './types/LineChart';
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
 import type { SelectionCallback } from './useOnSelectChartRegion';
@@ -71,6 +72,10 @@ import type { SelectionCallback } from './useOnSelectChartRegion';
 // `hasRangeFormatter` keeps it from being used. Its type is what the hook infers its own type
 // from, so it has to be a full range formatter.
 const formatNoRange: RangePointFormatterFn<unknown, unknown> = () => ({ rangeValue: '' });
+const formatNoHorizontalBlock: HorizontalBlockTooltipFormatter = ({ seriesName }) => ({
+  key: seriesName,
+});
+const handleNoHorizontalBlockClick: OnHorizontalBlockClick = () => {};
 
 const ProjectedPointMarkerLineWidth = 2;
 
@@ -94,10 +99,10 @@ const linkedRangeHoverEvents: Pick<SeriesSplineOptions, 'events'> = {
   },
 };
 
-type LineChartProps<X extends number, Y extends number, RangeTag> = {
+type LineChartProps<X extends number, Y extends number, RangeTag = unknown, BlockMeta = unknown> = {
   data: {
     series: Array<SingleLineSeries<X, Y, RangeTag>>;
-    horizontalBlocks?: HorizontalBlocks<X>;
+    horizontalBlocks?: HorizontalBlocks<X, BlockMeta>;
   };
 
   /**
@@ -112,6 +117,7 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
     formatSeriesDetailForPoint?: SeriesDetailForPointFormatter<Y, X>;
     formatXForPoint: (x: number | string) => string;
     formatRange?: RangePointFormatterFn<RangeTag, X>;
+    formatHorizontalBlock?: HorizontalBlockTooltipFormatter<BlockMeta>;
     /**
      * Text, optionally a link, at the bottom of the tooltip. When given, the tooltip lists
      * every series in one label however many there are, and stays open while the pointer
@@ -138,13 +144,14 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
   height?: number;
 
   onSelectChartRegion?: SelectionCallback<X>;
+  onHorizontalBlockClick?: OnHorizontalBlockClick<BlockMeta>;
   onChartLoad?: () => void;
   onChartRender?: () => void;
   onChartDependencyStatus?: (status: ChartDependencyStatus) => void;
   chartUpdatePolicy?: ChartUpdatePolicy;
 } & AnnotationProps;
 
-const LineChart = <X extends number, Y extends number, RangeTag>({
+const LineChart = <X extends number, Y extends number, RangeTag = unknown, BlockMeta = unknown>({
   data,
   xAxisFormatter,
   xAxisTickPositions,
@@ -152,6 +159,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   xAxisBounds,
   yAxisConfigs,
   onSelectChartRegion,
+  onHorizontalBlockClick: givenOnHorizontalBlockClick,
   onChartLoad,
   onChartRender: onChartRenderCallback,
   onChartDependencyStatus,
@@ -163,7 +171,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   legendAlign,
   chartStyleMode = ChartStyleMode.Normal,
   chartUpdatePolicy,
-}: LineChartProps<X, Y, RangeTag>) => {
+}: LineChartProps<X, Y, RangeTag, BlockMeta>) => {
   const theme = useChartTheme();
   const palette = useChartColors();
   const isChartInAbnormalState = useChartIsInAbnormalState();
@@ -176,6 +184,14 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   const formatXForPoint = useStableCallback(tooltipFormatters.formatXForPoint);
   const hasRangeFormatter = tooltipFormatters.formatRange !== undefined;
   const formatRange = useStableCallback(tooltipFormatters.formatRange ?? formatNoRange);
+  const hasHorizontalBlockFormatter = tooltipFormatters.formatHorizontalBlock !== undefined;
+  const formatHorizontalBlock = useStableCallback(
+    tooltipFormatters.formatHorizontalBlock ?? formatNoHorizontalBlock,
+  );
+  const hasHorizontalBlockClick = givenOnHorizontalBlockClick !== undefined;
+  const onHorizontalBlockClick = useStableCallback(
+    givenOnHorizontalBlockClick ?? handleNoHorizontalBlockClick,
+  );
 
   const { series: givenSeries, horizontalBlocks } = data;
   const {
@@ -379,8 +395,10 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         theme,
         blockFormatter: getHorizontalBlockPointFormatter({
           formatX: formatXForPoint,
+          formatHorizontalBlock: hasHorizontalBlockFormatter ? formatHorizontalBlock : undefined,
           theme,
         }),
+        onBlockClick: hasHorizontalBlockClick ? onHorizontalBlockClick : undefined,
       });
       results.push(
         ...(pinsColors
@@ -397,12 +415,16 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
       minYAxisOverride: minDataPoint !== Infinity && minDataPoint < 0 ? minDataPoint : undefined,
     };
   }, [
+    formatHorizontalBlock,
     formatRange,
     formatXForPoint,
     givenSeries,
+    hasHorizontalBlockClick,
+    hasHorizontalBlockFormatter,
     hasRangeFormatter,
     horizontalBlocks,
     isChartInAbnormalState,
+    onHorizontalBlockClick,
     palette,
     perSeriesPointFormatter,
     theme,

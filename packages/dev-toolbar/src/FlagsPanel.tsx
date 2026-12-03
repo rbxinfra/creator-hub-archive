@@ -1,10 +1,9 @@
-import React, { useDeferredValue, useEffect, useState, type FC } from 'react';
+import React, { useDeferredValue, useEffect, useState, type FC, type ReactElement } from 'react';
 import { Button, SearchInput } from '@rbx/foundation-ui';
 import { evaluateFlagItem, flagKey } from './flagItems';
 import { FlagOverrideRow } from './FlagOverrideRow';
 import { labels } from './labels';
 import { formatLabel } from './status';
-import { SectionLabel } from './SummaryPanel';
 import type { ToolbarFlags } from './types';
 import { useRecentlyChangedFlags } from './useRecentlyChangedFlags';
 
@@ -12,6 +11,24 @@ import { useRecentlyChangedFlags } from './useRecentlyChangedFlags';
 const LIST_MAX_HEIGHT = 340;
 // How long the Copy JSON status stays visible.
 const COPY_STATUS_MS = 3000;
+
+/**
+ * A list section's header. It sticks to the top of the list while its own section scrolls under
+ * it, so the next section's header pushes it out.
+ */
+const SectionHeader: FC<{ title: string; count: number; action?: ReactElement }> = ({
+  title,
+  count,
+  action,
+}) => (
+  <div className='sticky top-[0px] [z-index:1] flex items-center justify-between gap-small padding-y-xsmall bg-surface-100 stroke-default [border-bottom-style:solid] [border-bottom-width:var(--stroke-thin)]'>
+    <span className='text-label-small content-emphasis'>{title}</span>
+    <span className='flex items-center gap-small'>
+      <span className='text-caption-small content-muted'>{count.toLocaleString()}</span>
+      {action}
+    </span>
+  </div>
+);
 
 const FlagsPanel: FC<{ flags: ToolbarFlags }> = ({ flags }) => {
   const { contexts } = flags;
@@ -95,12 +112,15 @@ const FlagsPanel: FC<{ flags: ToolbarFlags }> = ({ flags }) => {
         style={{ maxHeight: LIST_MAX_HEIGHT }}>
         {recentItems.length > 0 && (
           <div className='flex flex-col'>
-            <div className='flex items-center justify-between gap-small'>
-              <SectionLabel>{labels.recentlyChanged}</SectionLabel>
-              <Button size='XSmall' variant='Link' onClick={clearRecentlyChanged}>
-                {labels.clearRecent}
-              </Button>
-            </div>
+            <SectionHeader
+              title={labels.recentlyChanged}
+              count={recentItems.length}
+              action={
+                <Button size='XSmall' variant='Link' onClick={clearRecentlyChanged}>
+                  {labels.clearRecent}
+                </Button>
+              }
+            />
             {recentItems.map((item, index) => (
               <FlagOverrideRow
                 key={`recent-${flagKey(item.metadata)}`}
@@ -117,7 +137,7 @@ const FlagsPanel: FC<{ flags: ToolbarFlags }> = ({ flags }) => {
         ) : (
           [...byNamespace].map(([group, groupItems]) => (
             <div key={group} className='flex flex-col'>
-              <SectionLabel>{group}</SectionLabel>
+              <SectionHeader title={group} count={groupItems.length} />
               {groupItems.map((item, index) => (
                 <FlagOverrideRow
                   key={flagKey(item.metadata)}

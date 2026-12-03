@@ -13,11 +13,11 @@ type CollapseNuxResult = {
   handleExpandSidebar: () => void;
 };
 
+export const useExploreModeSidebarCollapsed = () =>
+  useLocalStorage('exploreModeSidebarCollapsed', false);
+
 const useCollapseNux = (): CollapseNuxResult => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useLocalStorage(
-    'exploreModeSidebarCollapsed',
-    false,
-  );
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useExploreModeSidebarCollapsed();
   const [hasSeenCollapseNux, setHasSeenCollapseNux] = useLocalStorage(
     'exploreModeSidebarCollapseNuxSeen',
     false,

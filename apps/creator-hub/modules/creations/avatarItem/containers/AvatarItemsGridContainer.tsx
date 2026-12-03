@@ -25,10 +25,7 @@ import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import type CreationData from '../../common/interfaces/CreationData';
 import type { AssetSorts } from '../../common/interfaces/CreationsFilters';
 import useCreationsGridContainerStyles from '../../home/containers/CreationsGridContainer.styles';
-import {
-  getValidTimedOptionsTypes,
-  getValidWearTimeTypes,
-} from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
+import { getValidWearTimeTypes } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemConstants';
 import AvatarItemsFolderDropdown from '../components/AvatarItemsFolderDropdown';
 import CreateFolderButton from '../components/CreateFolderButton';
 import FolderActionsMenu from '../components/FolderActionsMenu';
@@ -137,7 +134,6 @@ const AvatarItemsGridContainer: FunctionComponent<
   useEffect(() => {
     // NOTE (dlevine, 11/03/2022): We need to keep a set date when querying upcoming/past events, so set it once on container load
     void getValidWearTimeTypes();
-    void getValidTimedOptionsTypes();
   }, []);
 
   const handleSelectL2 = useCallback(

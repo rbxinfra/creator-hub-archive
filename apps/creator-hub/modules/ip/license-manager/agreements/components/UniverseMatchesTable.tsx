@@ -23,6 +23,7 @@ import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
 import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
+import CreatorName from '../../components/CreatorName';
 import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
 import {
   getCreationDauRangeLabelFromEnum,
@@ -107,7 +108,9 @@ const MatchRow: React.FC<MatchRowProps> = ({
   const { locale } = useLocalization();
   const {
     contentMaturity,
-    creatorDisplayName,
+    creatorName,
+    creatorType,
+    creatorHasVerifiedBadge,
     displayName: resolvedDisplayName,
     experienceId,
     gameName,
@@ -262,7 +265,13 @@ const MatchRow: React.FC<MatchRowProps> = ({
               color='secondary'
               className={classes.authorName}
               component='div'>
-              {creatorDisplayName}
+              {creatorName ? (
+                <CreatorName
+                  creatorName={creatorName}
+                  creatorType={creatorType}
+                  hasVerifiedBadge={creatorHasVerifiedBadge}
+                />
+              ) : null}
             </Typography>
           </div>
         </div>

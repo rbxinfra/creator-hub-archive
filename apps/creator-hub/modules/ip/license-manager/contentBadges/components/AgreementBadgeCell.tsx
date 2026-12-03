@@ -2,7 +2,11 @@ import type { FunctionComponent } from 'react';
 import { useMemo } from 'react';
 import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
 import { Locale, useLocalization } from '@rbx/intl';
-import { getAgreementBadgeCounts, listsAgreementBadges } from '../contentBadges';
+import {
+  getAgreementBadgeCounts,
+  licenseSupportsBadges,
+  listsAgreementBadges,
+} from '../contentBadges';
 import { useContentBadgeCopy } from '../hooks/useContentBadgeCopy';
 
 interface AgreementBadgeCellProps {
@@ -11,10 +15,11 @@ interface AgreementBadgeCellProps {
 
 /**
  * How many of an agreement's creations show each badge, such as "1 Official, 10 Licensed", for the
- * agreements tables. Empty when the list response is missing the counts, rather than guessing.
+ * agreements tables. Shows "None" when badges don't apply to the license type, and stays empty when
+ * the list response is missing the counts rather than guessing.
  */
 const AgreementBadgeCell: FunctionComponent<AgreementBadgeCellProps> = ({ agreement }) => {
-  const { countLabels, noBadgeLabel } = useContentBadgeCopy();
+  const { countLabels, noBadgeLabel, noneLabel } = useContentBadgeCopy();
   const { locale } = useLocalization();
   // Intl.ListFormat rejects zh-CJV (Locale.SimplifiedChineseJV).
   const resolvedLocale =
@@ -23,7 +28,12 @@ const AgreementBadgeCell: FunctionComponent<AgreementBadgeCellProps> = ({ agreem
     () => new Intl.ListFormat(resolvedLocale, { style: 'narrow', type: 'conjunction' }),
     [resolvedLocale],
   );
-  const badgeCounts = listsAgreementBadges(agreement.status)
+  const licenseType = agreement.license?.licenseType;
+  if (!licenseSupportsBadges(licenseType)) {
+    return <span className='text-body-medium content-muted text-no-wrap'>{noneLabel}</span>;
+  }
+
+  const badgeCounts = listsAgreementBadges(agreement.status, licenseType)
     ? getAgreementBadgeCounts(agreement)
     : [];
 

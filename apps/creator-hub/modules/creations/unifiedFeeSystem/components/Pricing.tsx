@@ -1,10 +1,6 @@
 import type { ReactElement } from 'react';
 import { useState } from 'react';
-import type {
-  RobloxItemConfigurationApiGetItemResponse,
-  RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice,
-  RobloxItemConfigurationApiRentalOption,
-} from '@rbx/client-itemconfiguration/v1';
+import type { RobloxItemConfigurationApiGetItemResponse } from '@rbx/client-itemconfiguration/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { Checkbox, Icon, Link, TextInput, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -30,10 +26,6 @@ interface PricingProps {
   targetId: number;
   itemDetails?: RobloxItemConfigurationApiGetItemResponse;
   name: string;
-  isRentableOptIn: boolean | undefined;
-  rentalPricingData?: RobloxItemConfigurationApiRentalOption[];
-  regionalRentalPricingData?: RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice[];
-  setShowTimedOptionsDialog: (show: boolean) => void;
 }
 
 const infoAdornment = (title: string) => (
@@ -75,10 +67,6 @@ function Pricing(props: PricingProps) {
     targetId,
     itemDetails,
     name,
-    isRentableOptIn,
-    rentalPricingData,
-    regionalRentalPricingData,
-    setShowTimedOptionsDialog,
   } = props;
   const { translate } = useTranslation();
   const [isRegionalPricingPanelOpen, setIsRegionalPricingPanelOpen] = useState(false);
@@ -97,22 +85,6 @@ function Pricing(props: PricingProps) {
   const maxCollectiblePrice =
     collectiblesMetadata?.maxCollectiblePrice ?? DefaultMaxCollectiblePrice;
 
-  const getRentalPricingDisplayText = () => {
-    if (rentalPricingData == null || rentalPricingData.length === 0) {
-      return '';
-    }
-
-    const minPrice = Math.min(
-      ...rentalPricingData.map((item) => item.priceInRobux ?? Infinity),
-    ).toString();
-    const maxPrice = Math.max(
-      ...rentalPricingData
-        .filter((item) => item.rentalDays !== undefined)
-        .map((item) => item.priceInRobux ?? 0),
-    ).toString();
-    return `${minPrice} - ${maxPrice}`;
-  };
-
   const learnMoreDescription = (message: string): ReactElement => (
     <div className='text-body-medium content-muted'>
       <span>{message}</span>{' '}
@@ -129,10 +101,7 @@ function Pricing(props: PricingProps) {
       <TextInput
         id='amountAbovePriceFloor'
         label={translate('Label.AmountAbovePriceFloor')}
-        value={
-          // oxlint-disable-next-line typescript-eslint/prefer-nullish-coalescing -- intentional falsy coalescing: 0 should render as an empty field
-          (priceOffset || '').toString()
-        }
+        value={(priceOffset || '').toString()}
         onChange={(event) => {
           const value = +event.target.value;
           if (value >= 0 && value <= maxCollectiblePrice) {
@@ -145,10 +114,7 @@ function Pricing(props: PricingProps) {
       <TextInput
         id='price floor'
         label={translate('Label.DoNotPriceBelow')}
-        value={
-          // oxlint-disable-next-line typescript-eslint/prefer-nullish-coalescing -- intentional falsy coalescing: 0 should render as an empty field
-          (optionalPriceFloor || '').toString()
-        }
+        value={(optionalPriceFloor || '').toString()}
         onChange={(event) => {
           const value = +event.target.value;
           if (value >= 0 && value <= maxCollectiblePrice) {
@@ -269,28 +235,6 @@ function Pricing(props: PricingProps) {
             </div>
           )}
 
-          {isRentableOptIn && (
-            <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[32px]'>
-              <div className='padding-right-[64px] flex flex-col gap-xsmall'>
-                <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
-                <div className='text-body-medium content-muted'>
-                  {translate('Label.BasedOnTheSalePrice')}
-                </div>
-              </div>
-              <div className='flex items-center gap-xxsmall'>
-                {priceValue(getRentalPricingDisplayText())}
-                {/* oxlint-disable-next-line react/forbid-elements -- pre-existing raw button; Foundation migration is out of scope for the flag cleanup */}
-                <button
-                  type='button'
-                  aria-label={translate('Title.TimedOptions')}
-                  onClick={() => setShowTimedOptionsDialog(true)}
-                  className='bg-none [border:none] padding-[0] margin-left-[8px] cursor-pointer flex items-center'>
-                  <Icon name='icon-regular-circle-i' size='Medium' />
-                </button>
-              </div>
-            </div>
-          )}
-
           {!isLimited && collectiblesMetadata?.isRegionalPricingEnabled && regionalPricingRow()}
         </div>
       )}
@@ -313,8 +257,6 @@ function Pricing(props: PricingProps) {
           itemDetails={itemDetails}
           name={name}
           isLimited={isLimited}
-          isRentableOptIn={isRentableOptIn}
-          regionalRentalPricingData={regionalRentalPricingData}
         />
       )}
     </div>
