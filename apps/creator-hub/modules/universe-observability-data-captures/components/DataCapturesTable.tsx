@@ -1,14 +1,12 @@
 /* oxlint-disable typescript/no-deprecated -- Data collected explicitly opts into evaluating the experimental AdaptiveDataTable. */
 
 import { useCallback, useMemo, type FC } from 'react';
-import NextLink from 'next/link';
 import { useRouter } from 'next/router';
 import type { AdaptiveDataTableNavigation, AdaptiveDataTableValueCell } from '@rbx/analytics-ui';
 import { AdaptiveDataTable } from '@rbx/analytics-ui';
 import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatMediumDateTime } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import useCommonAdaptiveDataTableLabels from '@modules/charts-generic/constants/useCommonAdaptiveDataTableLabels';
@@ -160,9 +158,6 @@ const DataCapturesTable: FC<DataCapturesTableProps> = ({
             sortable: false,
             renderContainer: () => (
               <div className='relative inline-flex items-center gap-small [z-index:1]'>
-                <Button asChild size='Small' variant='Standard'>
-                  <NextLink href={getDetailsPath(universeId, capture)}>{labels.view}</NextLink>
-                </Button>
                 <Button
                   size='Small'
                   variant='Standard'
@@ -176,15 +171,7 @@ const DataCapturesTable: FC<DataCapturesTableProps> = ({
           },
         };
       }),
-    [
-      downloadingCaptureId,
-      labels,
-      onDownload,
-      paginatedData,
-      places,
-      translationDependencies,
-      universeId,
-    ],
+    [downloadingCaptureId, labels, onDownload, paginatedData, places, translationDependencies],
   );
 
   const navigation = useMemo<AdaptiveDataTableNavigation>(
@@ -217,8 +204,4 @@ const DataCapturesTable: FC<DataCapturesTableProps> = ({
   );
 };
 
-export default withNamespaceSwitchedTranslation(DataCapturesTable, [
-  TranslationNamespace.Analytics,
-  TranslationNamespace.AnalyticsObservability,
-  TranslationNamespace.Table,
-]);
+export default DataCapturesTable;

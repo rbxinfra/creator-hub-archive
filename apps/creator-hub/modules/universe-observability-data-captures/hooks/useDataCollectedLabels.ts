@@ -157,11 +157,6 @@ const useDataCollectedLabels = () => {
         'Label for the data capture key field.',
         translationKey('Label.DataCapture.Key', TranslationNamespace.Analytics),
       ),
-      view: tPendingTranslation(
-        'View',
-        'Button that opens the client session or game server a collected capture came from.',
-        translationKey('Action.ViewDataCapture', TranslationNamespace.AnalyticsObservability),
-      ),
       download: tPendingTranslation(
         'Download',
         'Button that downloads the file of a collected capture.',

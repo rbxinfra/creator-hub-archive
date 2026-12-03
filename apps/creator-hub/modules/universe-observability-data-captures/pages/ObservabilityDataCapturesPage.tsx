@@ -5,6 +5,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dataCaptureApiClient, type DataCaptureApiClient } from '../clients/dataCaptureApiClient';
 import DataCaptureClientProvider from '../components/DataCaptureClientProvider';
@@ -26,7 +27,7 @@ const ObservabilityDataCapturesPageContent: FC<ObservabilityDataCapturesPageCont
   universeId,
 }) => {
   const router = useRouter();
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const activeTab = resolveDataCaptureHomeTab(router.query.tab);
   const requestTabLabel = tPendingTranslation(
     'Requests',
@@ -62,6 +63,10 @@ const ObservabilityDataCapturesPageContent: FC<ObservabilityDataCapturesPageCont
     [activeTab, router],
   );
 
+  if (!ready) {
+    return <PageLoading />;
+  }
+
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange} fitBehavior='Fit' variant='Contained'>
       <TabsList aria-label={tabsLabel}>
@@ -89,6 +94,7 @@ const TranslatedObservabilityDataCapturesPageContent = withNamespaceSwitchedTran
     TranslationNamespace.Error,
     TranslationNamespace.ServerManagement,
     TranslationNamespace.Controls,
+    TranslationNamespace.Table,
   ],
 );
 
