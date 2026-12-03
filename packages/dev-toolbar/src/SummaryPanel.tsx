@@ -1,6 +1,6 @@
 import React, { useId, type FC, type ReactNode } from 'react';
 import type { TFlagItem } from '@rbx/flags/overrides';
-import { Button, Divider, Icon, StatusIndicator } from '@rbx/foundation-ui';
+import { Button, Divider, Icon, Link, StatusIndicator } from '@rbx/foundation-ui';
 import { DemoBadge } from './DemoBadge';
 import { demoData } from './demoData';
 import { flagKey } from './flagItems';
@@ -118,17 +118,25 @@ const OverriddenFlags: FC<{
   );
 };
 
-type SummaryPanelProps = Pick<DevToolbarProps, 'route' | 'version' | 'codeowners' | 'flags'> & {
+type SummaryPanelProps = Pick<
+  DevToolbarProps,
+  'route' | 'version' | 'codeowners' | 'rosId' | 'links' | 'flags'
+> & {
   metrics: readonly ToolbarMetric[];
   metricsSource: string;
   overridden: readonly TFlagItem[];
   onOpenFlags: () => void;
 };
 
+const DEFAULT_GITHUB_URL = 'https://github.rbx.com';
+const DEFAULT_ROS_URL = 'https://ros.rbx.com';
+
 export const SummaryPanel: FC<SummaryPanelProps> = ({
   route,
   version,
   codeowners,
+  rosId,
+  links,
   metrics,
   metricsSource,
   flags,
@@ -136,6 +144,7 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
   onOpenFlags,
 }) => {
   const pendingId = useId();
+  const { github = DEFAULT_GITHUB_URL, ros = DEFAULT_ROS_URL } = links ?? {};
   const ownership = pageOwnership(route, codeowners);
 
   return (
@@ -172,13 +181,35 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
       {flags && flags.items.length > 0 && (
         <OverriddenFlags flags={flags} overridden={overridden} onOpenFlags={onOpenFlags} />
       )}
+      {rosId !== undefined && (
+        <div className='flex flex-col gap-xsmall'>
+          <SectionLabel>{labels.rosTeam}</SectionLabel>
+          <span className='text-body-small content-emphasis'>
+            <Link href={`${ros}/peoplehub/orgs/${rosId}`} isExternal size='Small'>
+              {formatLabel(labels.rosId, { id: rosId.toString() })}
+            </Link>
+          </span>
+        </div>
+      )}
       <div className='flex flex-col gap-xsmall'>
         <SectionLabel>{labels.codeowners}</SectionLabel>
         {ownership ? (
           <>
             <span className='flex flex-col text-body-small content-emphasis'>
               {ownership.rule?.owners.length
-                ? ownership.rule.owners.map((owner) => <span key={owner}>{owner}</span>)
+                ? ownership.rule.owners.map((owner) => {
+                    // CODEOWNERS owners are `@org/team` or `@login`.
+                    const [org, team] = owner.slice(1).split('/');
+                    return (
+                      <Link
+                        key={owner}
+                        href={team ? `${github}/orgs/${org}/teams/${team}` : `${github}/${org}`}
+                        isExternal
+                        size='Small'>
+                        {owner}
+                      </Link>
+                    );
+                  })
                 : labels.ownershipUnavailable}
             </span>
             <span className='text-caption-small content-muted' style={monoStyle}>

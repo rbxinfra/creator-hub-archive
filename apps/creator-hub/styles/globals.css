@@ -6931,6 +6931,12 @@ html.studio-webview,
 .group\/category-row:hover .group-hover\/category-row\:flex {
   display: flex;
 }
+.group:hover .group-hover\:flex {
+  display: flex;
+}
+.group:hover .group-hover\:hidden {
+  display: none;
+}
 .group:hover .group-hover\:underline {
   -webkit-text-decoration-line: underline;
           text-decoration-line: underline;
@@ -6960,6 +6966,12 @@ html.studio-webview,
 }
 .group\/collectible-tile:hover .group-hover\/collectible-tile\:\[transform\:scale\(1\.05\)\] {
   transform: scale(1.05);
+}
+.group:focus-visible .group-focus-visible\:flex {
+  display: flex;
+}
+.group:focus-visible .group-focus-visible\:hidden {
+  display: none;
 }
 .group\/card:active .group-active\/card\:bg-\[var\(--color-state-press\)\] {
   background-color: var(--color-state-press);

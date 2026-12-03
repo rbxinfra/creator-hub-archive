@@ -52,8 +52,12 @@ const compactNumberFormatter = new Intl.NumberFormat(undefined, {
 const POINTER_INSET = 24;
 
 // Foundation has no Roblox mark icon; currentColor keeps it on theme.
-const RobloxMark: FC = () => (
-  <svg className='size-500' viewBox='76 18 384 384' aria-hidden='true' focusable='false'>
+const RobloxMark: FC<{ className?: string }> = ({ className = '' }) => (
+  <svg
+    className={`size-500 ${className}`}
+    viewBox='76 18 384 384'
+    aria-hidden='true'
+    focusable='false'>
     <path
       transform='rotate(14 268 210)'
       fill='currentColor'
@@ -121,6 +125,8 @@ const DevToolbar: FC<DevToolbarProps> = ({
   priority = 'P2',
   version,
   codeowners,
+  rosId,
+  links,
   vitals,
   flags,
 }) => {
@@ -128,8 +134,15 @@ const DevToolbar: FC<DevToolbarProps> = ({
   const overridden = useOverriddenItems(flagItems);
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<'summary' | 'flags'>('summary');
-  // Starts compact, as just the Roblox mark, until the user expands it; the choice is saved.
-  const [minimized, setMinimized] = useLocalStorage(MINIMIZED_KEY, true);
+  // Starts as just the Roblox mark on Foundation's small viewports (up to `--breakpoint-small`,
+  // from the host's theme) and expanded on wider ones, until the user picks; the choice is saved.
+  const [startsMinimized] = useState(() => {
+    const small = getComputedStyle(document.documentElement)
+      .getPropertyValue('--breakpoint-small')
+      .trim();
+    return small !== '' && window.matchMedia(`(max-width: ${small})`).matches;
+  });
+  const [minimized, setMinimized] = useLocalStorage(MINIMIZED_KEY, startsMinimized);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const expandableId = useId();
   const dockRef = useRef<HTMLDivElement>(null);
@@ -209,9 +222,18 @@ const DevToolbar: FC<DevToolbarProps> = ({
               aria-description={labels.move}
               aria-keyshortcuts='ArrowUp ArrowDown ArrowLeft ArrowRight Home'
               style={markStyle}
+              className='group'
               onKeyDown={drag.onMoveKeyDown}
               onClick={() => changeMinimized(!minimized)}>
-              <RobloxMark />
+              {/* On hover or keyboard focus, a chevron shows that the mark collapses or expands. */}
+              <RobloxMark className='group-hover:hidden group-focus-visible:hidden' />
+              <Icon
+                name={
+                  minimized ? 'icon-regular-chevron-large-right' : 'icon-regular-chevron-large-left'
+                }
+                size='Medium'
+                className='hidden group-hover:flex group-focus-visible:flex'
+              />
             </Button>
             {/* Stays mounted so it can animate; `inert` keeps it out of focus and the a11y tree. */}
             <div
@@ -356,6 +378,8 @@ const DevToolbar: FC<DevToolbarProps> = ({
                 route={route}
                 version={version}
                 codeowners={codeowners}
+                rosId={rosId}
+                links={links}
                 metrics={metrics}
                 metricsSource={metricsSource}
                 flags={flags}

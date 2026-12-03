@@ -1,10 +1,10 @@
 import type { FC } from 'react';
 import { useRouter } from 'next/router';
 import { DevToolbar } from '@rbx/dev-toolbar';
-import type { PagePriority } from '@rbx/unified-logger/react';
 import codeowners from '@generated/dev-toolbar/codeowners.json';
 import { generatedFlags } from '@generated/flags/allFlags';
 import { useFlagContexts } from '@modules/feature-flag-local-overrides/useFlagContexts';
+import type { DevToolbarPageConfig } from './types';
 
 const version = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content;
 
@@ -22,8 +22,8 @@ const environment = isGlobalBuild
   ? process.env.targetEnvironment
   : `Luobu ${process.env.targetEnvironment}`;
 
-// `priority` is the page's `loggerConfig.priority`; the toolbar shows P2 without one.
-const CreatorHubDevToolbar: FC<{ priority?: PagePriority }> = ({ priority }) => {
+// The toolbar shows P2 for pages without a priority.
+const CreatorHubDevToolbar: FC<DevToolbarPageConfig> = ({ priority, rosId }) => {
   const { pathname } = useRouter();
   const flagContexts = useFlagContexts();
   return (
@@ -32,6 +32,7 @@ const CreatorHubDevToolbar: FC<{ priority?: PagePriority }> = ({ priority }) => 
       priority={priority}
       version={version}
       codeowners={{ ownership: codeowners, pagesDir: 'apps/creator-hub/pages' }}
+      rosId={rosId}
       vitals={{ baseUrl: telemetryApi, environment }}
       flags={{ items: generatedFlags, contexts: flagContexts }}
     />
