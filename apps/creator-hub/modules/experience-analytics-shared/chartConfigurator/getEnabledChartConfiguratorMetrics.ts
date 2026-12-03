@@ -8,10 +8,12 @@ import {
 import { precomputedL7Metrics } from './l7MetricMapping';
 
 const getEnabledChartConfiguratorMetrics = ({
+  isBadgeServiceAnalyticsEnabled,
   isExperienceLaunchTimeChartEnabled,
   isRotraceMetricEnabled,
   isTelemetryMigrationEnabled,
 }: {
+  isBadgeServiceAnalyticsEnabled: boolean;
   isExperienceLaunchTimeChartEnabled: boolean;
   isRotraceMetricEnabled: boolean;
   isTelemetryMigrationEnabled: boolean;
@@ -24,6 +26,7 @@ const getEnabledChartConfiguratorMetrics = ({
     ),
     ...(!isExperienceLaunchTimeChartEnabled ? [RAQIV2UIMetric.ExperienceLaunchTime] : []),
     ...(!isRotraceMetricEnabled ? [RAQIV2Metric.RotraceTotalCalls] : []),
+    ...(!isBadgeServiceAnalyticsEnabled ? [RAQIV2Metric.BadgeServiceRequests] : []),
     ...(!isTelemetryMigrationEnabled
       ? [
           RAQIV2Metric.ClientCrashCountMigration,

@@ -132,6 +132,12 @@ export const analyticsVideoServiceNavigationItem = {
   title: translationKey('Heading.VideoService', TranslationNamespace.Navigation),
 } as const satisfies AnalyticsNavigationItem;
 
+export const analyticsBadgeServiceNavigationItem = {
+  path: '/analytics/badge-service',
+  pathPattern: /\/analytics\/badge-service/,
+  title: translationKey('Heading.BadgeService', TranslationNamespace.Navigation),
+} as const satisfies AnalyticsNavigationItem;
+
 export const analyticsExperienceCreatorRewardsNavigationItem = {
   path: '/monetization/creator-rewards',
   pathPattern: /\/monetization\/creator-rewards/,
@@ -406,6 +412,7 @@ const allNavigationItems: AnalyticsNavigationItem[] = [
   analyticsSpeechToTextNavigationItem,
   analyticsTextToSpeechNavigationItem,
   analyticsVideoServiceNavigationItem,
+  analyticsBadgeServiceNavigationItem,
   analyticsGenerativeAINavigationItem,
   analyticsExperienceCreatorRewardsNavigationItem,
   analyticsBountyPayoutsNavigationItem,

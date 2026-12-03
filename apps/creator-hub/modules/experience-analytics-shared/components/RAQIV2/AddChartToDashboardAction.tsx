@@ -4,9 +4,11 @@ import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 import { useTranslation } from '@rbx/intl';
 import { MenuItem } from '@rbx/ui';
+import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { customDashboardConfigFromUntabbed } from '@modules/experience-analytics/custom-dashboards/adapters/customDashboardFromUntabbed';
+import { CONSERVATIVE_DASHBOARD_LIMITS } from '@modules/experience-analytics/custom-dashboards/capabilities/dashboardLimits';
 import AddToDashboardPickerCta from '@modules/experience-analytics/custom-dashboards/components/AddToDashboardPickerCta';
 import { getChartRows } from '@modules/experience-analytics/custom-dashboards/layout/dashboardLayout';
 import {
@@ -21,7 +23,30 @@ import {
   type CreatorAnalyticsUntabbedPageConfig,
 } from '../../types/RAQIV2PageConfig';
 
-function captureChartTile(config: ChartConfig, spec: RAQIV2ChartSpec) {
+/**
+ * The title to save on a chart's dashboard tile. Undefined unless the chart opts in with
+ * `keepTitleOnDashboardTile`, so the tile keeps following its metric, or when the title wouldn't
+ * fit on a tile.
+ */
+export function getCapturedChartTileTitle(
+  config: ChartConfig,
+  translate: (key: TranslationKey) => string,
+): string | undefined {
+  if (isMultiMetricChartConfig(config) || !config.keepTitleOnDashboardTile) {
+    return undefined;
+  }
+  const title = translate(config.titleKey).trim();
+  return title && title.length <= CONSERVATIVE_DASHBOARD_LIMITS.maxTileTitleLength
+    ? title
+    : undefined;
+}
+
+/** Converts a chart into the dashboard tile it would be saved as. */
+export function captureChartTile(
+  config: ChartConfig,
+  spec: Pick<RAQIV2ChartSpec, 'resource' | 'granularity' | 'breakdown' | 'filter'>,
+  title?: string,
+) {
   if (isMultiMetricChartConfig(config)) {
     return null;
   }
@@ -51,7 +76,8 @@ function captureChartTile(config: ChartConfig, spec: RAQIV2ChartSpec) {
       },
     ],
   } satisfies CreatorAnalyticsUntabbedPageConfig;
-  return getChartRows(customDashboardConfigFromUntabbed(source).config)[0]?.tiles[0] ?? null;
+  const tile = getChartRows(customDashboardConfigFromUntabbed(source).config)[0]?.tiles[0];
+  return tile ? { ...tile, ...(title ? { title } : {}) } : null;
 }
 
 export function isAddingToDashboardsDenied({ actions, isResolved }: DashboardActionState): boolean {
@@ -115,15 +141,16 @@ export function useAddChartToDashboardAction({
   const isDenied = isAddingToDashboardsDenied(
     useOptionalCustomDashboardActionState({ isRequested: false }),
   );
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const label = tPendingTranslation(
     'Add to dashboard',
     'Button label that opens the custom dashboards picker from Explore Mode.',
     translationKey('Action.AddToDashboard', TranslationNamespace.Analytics),
   );
   const capturedTile = useMemo(
-    () => (config ? captureChartTile(config, spec) : null),
-    [config, spec],
+    () =>
+      config ? captureChartTile(config, spec, getCapturedChartTileTitle(config, translate)) : null,
+    [config, spec, translate],
   );
 
   return useMemo(

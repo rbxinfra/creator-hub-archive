@@ -922,6 +922,27 @@ export function resolveInitialEditorMetric(
   return allowedMetrics[0] ?? null;
 }
 
+/**
+ * `allowedMetrics` plus every metric stored on the tile, including each table column's, so a saved
+ * tile keeps its metrics after the flag that offers them for new charts turns off.
+ */
+export function getTileAllowedMetrics(
+  tile: CustomDashboardTile | null,
+  allowedMetrics: readonly TChartConfiguratorMetrics[],
+): readonly TChartConfiguratorMetrics[] {
+  if (!tile) {
+    return allowedMetrics;
+  }
+  const storedMetricKeys =
+    tile.type === 'Chart'
+      ? tile.dataSpec.metrics.flatMap(({ metric }) => getMetricReferenceSourceMetrics(metric))
+      : getMetricReferenceSourceMetrics(tile.metric);
+  const missingMetrics = new Set(
+    storedMetricKeys.filter((metric) => !allowedMetrics.includes(metric)),
+  );
+  return missingMetrics.size > 0 ? [...allowedMetrics, ...missingMetrics] : allowedMetrics;
+}
+
 export function mintChartTileIdForSave(isNewTile: boolean, existingTileId?: string): string {
   return isNewTile ? createTileId() : (existingTileId ?? createTileId());
 }

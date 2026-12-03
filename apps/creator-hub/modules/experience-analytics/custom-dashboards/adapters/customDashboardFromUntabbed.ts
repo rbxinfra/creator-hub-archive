@@ -143,19 +143,17 @@ function isSupportedComponent(
   );
 }
 
-function getFirstBreakdownDimension(
-  breakdown: SpecOverride['breakdown'] | undefined,
-): string | undefined {
+function getBreakdownDimensions(breakdown: SpecOverride['breakdown'] | undefined): string[] {
   if (!breakdown) {
-    return undefined;
+    return [];
   }
-  if ('override' in breakdown && breakdown.override.length > 0) {
-    return breakdown.override[0];
+  if ('override' in breakdown) {
+    return [...breakdown.override];
   }
-  if ('intersect' in breakdown && breakdown.intersect.length > 0) {
-    return breakdown.intersect[0];
+  if ('intersect' in breakdown) {
+    return [...breakdown.intersect];
   }
-  return undefined;
+  return [];
 }
 
 function flattenBodyComponents(
@@ -283,7 +281,7 @@ export function customDashboardConfigFromUntabbed(
       return;
     }
     const granularityOverride = item.overrides?.granularity?.override;
-    const breakdownDimension = getFirstBreakdownDimension(item.overrides?.breakdown);
+    const breakdownDimensions = getBreakdownDimensions(item.overrides?.breakdown);
     const chartMetricReference: DashboardMetricReference = {
       metricKey: chartMetricKey,
       variantSelections: getMetricVariantFromFilters(getOverrideFilters(item.overrides?.filter)),
@@ -303,7 +301,7 @@ export function customDashboardConfigFromUntabbed(
           (granularityOverride !== undefined
             ? GRANULARITY_TO_TIME_INTERVAL[granularityOverride]
             : undefined) ?? DEFAULT_CHART_GRANULARITY,
-        ...(breakdownDimension ? { breakdownDimensions: [breakdownDimension] } : {}),
+        ...(breakdownDimensions.length > 0 ? { breakdownDimensions } : {}),
         filters: getTileFilters(getOverrideFilters(item.overrides?.filter)),
       },
       chartSpec: chartFields,

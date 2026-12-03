@@ -65,6 +65,7 @@ const extendedServicesMinutelyOnLast1DayOverride: Partial<
   Record<TRAQIV2UIMetric, Partial<Record<StartDateCategory, Array<RAQIV2MetricGranularity>>>>
 > = Object.fromEntries(
   [
+    RAQIV2Metric.BadgeServiceRequests,
     RAQIV2Metric.DataStoreStorageUsageBytes,
     RAQIV2Metric.DataStoreStorageQuotaBytes,
     RAQIV2Metric.DataStoreRequests,

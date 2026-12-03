@@ -19,7 +19,10 @@ import {
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
 } from '@generated/flags/creatorAnalytics';
 import { isCreationsNavigationReorderEnabled as isCreationsNavigationReorderEnabledFlag } from '@generated/flags/creatorPlatform';
-import { isQueueServiceAnalyticsEnabled as isQueueServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
+import {
+  isBadgeServiceAnalyticsEnabled as isBadgeServiceAnalyticsEnabledFlag,
+  isQueueServiceAnalyticsEnabled as isQueueServiceAnalyticsEnabledFlag,
+} from '@generated/flags/extendedServices';
 import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '@generated/flags/leaderboards';
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -315,6 +318,9 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   const { ready: isQueueServiceAnalyticsReady, value: isQueueServiceAnalyticsEnabled } = useFlag(
     isQueueServiceAnalyticsEnabledFlag,
   );
+  const { ready: isBadgeServiceAnalyticsReady, value: isBadgeServiceAnalyticsEnabled } = useFlag(
+    isBadgeServiceAnalyticsEnabledFlag,
+  );
   const { ready: enableEnvironmentsReady, value: enableEnvironmentsValue } =
     useFlag(enableEnvironmentsFlag);
   const { ready: showVideoServiceDashboardReady, value: showVideoServiceDashboardValue } = useFlag(
@@ -415,6 +421,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
           isLimitedAnalyticsAdminMonitoringNavigationEnabled),
       isQueueServiceAnalyticsEnabled:
         isQueueServiceAnalyticsReady && isQueueServiceAnalyticsEnabled,
+      isBadgeServiceAnalyticsEnabled:
+        isBadgeServiceAnalyticsReady && isBadgeServiceAnalyticsEnabled,
       // Without the user check, a missing user and a missing group would match.
       isOwnershipTransferTarget: userId != null && transferTargetGroup?.ownerId === userId,
       showVideoServiceDashboard: showVideoServiceDashboardReady && showVideoServiceDashboardValue,
@@ -590,6 +598,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     isLimitedAnalyticsAdminMonitoringNavigationEnabled,
     isQueueServiceAnalyticsReady,
     isQueueServiceAnalyticsEnabled,
+    isBadgeServiceAnalyticsReady,
+    isBadgeServiceAnalyticsEnabled,
     showVideoServiceDashboardReady,
     showVideoServiceDashboardValue,
     isClientSessionsReady,

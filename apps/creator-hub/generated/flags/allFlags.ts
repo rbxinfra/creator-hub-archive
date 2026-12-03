@@ -1127,6 +1127,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: extendedServicesFlags.isBadgeServiceAnalyticsEnabled,
+      metadata: {
+        namespace: 'extended-services',
+        name: 'isBadgeServiceAnalyticsEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: financialPlatformFlags.showDevExWithholdingAmount,
       metadata: {
         namespace: 'financial-platform',

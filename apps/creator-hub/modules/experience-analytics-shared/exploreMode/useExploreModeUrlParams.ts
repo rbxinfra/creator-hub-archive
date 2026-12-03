@@ -7,6 +7,7 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { isBadgeServiceAnalyticsEnabled as isBadgeServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
 import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import type { AnalyticsSearchParams } from '@modules/charts-generic/utils/analyticsUrlBuilder';
@@ -59,21 +60,34 @@ const useExploreModeUrlParams = (
     ready: isExperienceLaunchTimeChartReady,
     value: isExperienceLaunchTimeChartEnabledValue,
   } = useFlag(enableExperienceLaunchTimeChart, { universeId: resource.id ?? 0 });
+  const { ready: isBadgeServiceAnalyticsReady, value: isBadgeServiceAnalyticsEnabledValue } =
+    useFlag(isBadgeServiceAnalyticsEnabledFlag);
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
   const isExperienceLaunchTimeChartEnabled =
     isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
+  const isBadgeServiceAnalyticsEnabled =
+    isBadgeServiceAnalyticsReady && isBadgeServiceAnalyticsEnabledValue;
   const allowedMetrics = useMemo(
     () =>
       getEnabledExploreModeMetrics({
+        isBadgeServiceAnalyticsEnabled,
         isExperienceLaunchTimeChartEnabled,
         isRotraceMetricEnabled,
         isTelemetryMigrationEnabled,
       }),
-    [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled],
+    [
+      isBadgeServiceAnalyticsEnabled,
+      isExperienceLaunchTimeChartEnabled,
+      isRotraceMetricEnabled,
+      isTelemetryMigrationEnabled,
+    ],
   );
   const featureFlagsFetched =
-    isExperienceLaunchTimeChartReady && isRotraceMetricReady && isTelemetryMigrationReady;
+    isExperienceLaunchTimeChartReady &&
+    isRotraceMetricReady &&
+    isTelemetryMigrationReady &&
+    isBadgeServiceAnalyticsReady;
 
   const metric = useMemo(() => {
     if (!preset || !featureFlagsFetched) {

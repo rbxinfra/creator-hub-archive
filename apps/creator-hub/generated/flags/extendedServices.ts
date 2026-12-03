@@ -7,3 +7,8 @@ export const isQueueServiceAnalyticsEnabled = defineFlag({
     name: 'isQueueServiceAnalyticsEnabled',
     defaultValue: false,
   });
+export const isBadgeServiceAnalyticsEnabled = defineFlag({
+    namespace: 'extended-services',
+    name: 'isBadgeServiceAnalyticsEnabled',
+    defaultValue: false,
+  });

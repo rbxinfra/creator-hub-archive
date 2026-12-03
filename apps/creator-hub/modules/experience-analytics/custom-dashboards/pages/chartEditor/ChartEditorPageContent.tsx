@@ -45,6 +45,7 @@ import {
   hydrateChartTilePlaceFilter,
   findChartTileInConfig,
   getChartEditorFilterDrawerDimensions,
+  getTileAllowedMetrics,
   isNewChartTileRoute,
   mintChartTileIdForSave,
   resolvePersistedEditorGranularity,
@@ -61,6 +62,8 @@ type ChartEditorPageContentProps = {
   readonly tileIdParam: string | undefined;
   readonly targetRowIndex: number | undefined;
   readonly allowedMetrics: readonly TChartConfiguratorMetrics[];
+  /** False until the flags that decide `allowedMetrics` have loaded. */
+  readonly areMetricsReady: boolean;
   readonly onBackToEditor: (draftId?: string) => void;
 };
 
@@ -71,6 +74,7 @@ const ChartEditorPageContent: FC<ChartEditorPageContentProps> = ({
   tileIdParam,
   targetRowIndex,
   allowedMetrics,
+  areMetricsReady,
   onBackToEditor,
 }) => {
   'use memo';
@@ -106,15 +110,19 @@ const ChartEditorPageContent: FC<ChartEditorPageContentProps> = ({
     () => existingChartTile ?? createDefaultChartTileDraft('draft-preview'),
     [existingChartTile],
   );
+  const tileAllowedMetrics = useMemo(
+    () => getTileAllowedMetrics(existingChartTile, allowedMetrics),
+    [allowedMetrics, existingChartTile],
+  );
   const dimensions = useMemo(
-    () => getSharedChartConfiguratorDimensions(allowedMetrics),
-    [allowedMetrics],
+    () => getSharedChartConfiguratorDimensions(tileAllowedMetrics),
+    [tileAllowedMetrics],
   );
   const breakdownDimensions = useMemo(
     () => getCustomDashboardBreakdownDimensions(dimensions),
     [dimensions],
   );
-  if (documentQuery.isLoading && !activeSession) {
+  if (!areMetricsReady || (documentQuery.isLoading && !activeSession)) {
     return <ChartEditorStatus variant='status'>{t.chartEditorLoadingLabel}</ChartEditorStatus>;
   }
 
@@ -171,7 +179,7 @@ const ChartEditorPageContent: FC<ChartEditorPageContentProps> = ({
         initialTile={initialTile}
         existingChartTile={existingChartTile}
         targetRowIndex={targetRowIndex}
-        allowedMetrics={allowedMetrics}
+        allowedMetrics={tileAllowedMetrics}
         dimensions={dimensions}
         breakdownDimensions={breakdownDimensions}
         controls={getDashboardSurface(activeConfig).controls}

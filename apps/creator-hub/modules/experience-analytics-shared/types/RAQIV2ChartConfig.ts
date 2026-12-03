@@ -54,6 +54,9 @@ type ChartConfigBase = MetricConfig & {
   chartStyleMode?: ChartStyleMode;
   summarySpec?: RAQIV2SummarySpec;
   titleKeyByGranularity?: Partial<Record<RAQIV2MetricGranularity, TranslationKey>>;
+  // Saves `titleKey` as the title of tiles added to a custom dashboard. Without it, those tiles
+  // follow their metric's name, so leave it off charts whose title depends on granularity.
+  keepTitleOnDashboardTile?: boolean;
   definitionTooltipKeyByGranularity?: Partial<Record<RAQIV2MetricGranularity, TranslationKey>>;
   chartHeight?: number;
   inRoundedComparisonChipContext?: boolean;

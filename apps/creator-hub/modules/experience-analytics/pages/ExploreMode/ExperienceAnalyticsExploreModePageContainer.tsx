@@ -5,6 +5,7 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { isBadgeServiceAnalyticsEnabled as isBadgeServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
 import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import gameUpdateNotificationsClient from '@modules/clients/gameUpdateNotifications';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
@@ -63,20 +64,33 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
     ready: isExperienceLaunchTimeChartReady,
     value: isExperienceLaunchTimeChartEnabledValue,
   } = useFlag(enableExperienceLaunchTimeChart, { universeId });
+  const { ready: isBadgeServiceAnalyticsReady, value: isBadgeServiceAnalyticsEnabledValue } =
+    useFlag(isBadgeServiceAnalyticsEnabledFlag);
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
   const isExperienceLaunchTimeChartEnabled =
     isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
+  const isBadgeServiceAnalyticsEnabled =
+    isBadgeServiceAnalyticsReady && isBadgeServiceAnalyticsEnabledValue;
   const featureFlagsFetched =
-    isExperienceLaunchTimeChartReady && isRotraceMetricReady && isTelemetryMigrationReady;
+    isExperienceLaunchTimeChartReady &&
+    isRotraceMetricReady &&
+    isTelemetryMigrationReady &&
+    isBadgeServiceAnalyticsReady;
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
+      isBadgeServiceAnalyticsEnabled,
       isExperienceLaunchTimeChartEnabled,
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
     return metrics;
-  }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
+  }, [
+    isBadgeServiceAnalyticsEnabled,
+    isExperienceLaunchTimeChartEnabled,
+    isRotraceMetricEnabled,
+    isTelemetryMigrationEnabled,
+  ]);
 
   // Do not initialize URL-backed configurator state against the default flag
   // values. Otherwise a gated metric can be treated as unavailable during the

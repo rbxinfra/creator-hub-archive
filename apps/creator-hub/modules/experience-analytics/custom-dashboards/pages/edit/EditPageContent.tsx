@@ -15,14 +15,11 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { isBadgeServiceAnalyticsEnabled as isBadgeServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
 import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
-import {
-  filterBarDimensionToQueryKey,
-  type UIFilterChangeOptions,
-  type UIFilterDimension,
-} from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
+import type { UIFilterChangeOptions } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import DiscardChangesDialog from '@modules/miscellaneous/discard-dialog/DiscardChangesDialog';
 import { useDiscardChangesPrompt } from '@modules/miscellaneous/discard-dialog/useDiscardChangesPrompt';
 import CustomDashboardBreadcrumbRegistration from '../../components/CustomDashboardBreadcrumbRegistration';
@@ -46,12 +43,11 @@ import {
   useCustomDashboardLimits,
   useCustomDashboardService,
 } from '../../service/CustomDashboardServiceProvider';
-import {
-  SummaryCardTitleSource,
-  type CustomDashboardDocument,
-  type CustomDashboardConfig,
-  type SummaryCardTileConfig,
-  type TileId,
+import type {
+  CustomDashboardDocument,
+  CustomDashboardConfig,
+  SummaryCardTileConfig,
+  TileId,
 } from '../../types';
 import { createTileId } from '../../utils/createTileId';
 import { createDuplicateDashboardNameSuffixes } from '../../utils/duplicateDashboardNameSuffixes';
@@ -69,9 +65,7 @@ import {
 import {
   buildSummaryCardTileFromEditor,
   customEventFiltersToMetricVariant,
-  mergeMetricVariantIntoFilters,
-  normalizeSummaryCardEditorAggregation,
-  selectionsToMetricVariant,
+  getTileAllowedMetrics,
 } from '../chartEditor/chartTileDraft';
 import AddSummaryCardDialog, {
   type AddSummaryCardDialogValue,
@@ -89,6 +83,7 @@ import useDashboardEditHistory from './hooks/useDashboardEditHistory';
 import { persistExistingDashboardUpdate } from './persistExistingDashboardUpdate';
 import { resolveActiveSession } from './resolveActiveSession';
 import { shouldPromptBeforeLeavingEditor } from './shouldPromptBeforeLeavingEditor';
+import { getSummaryCardDialogInitialValue } from './summaryCardDialogInitialValue';
 import useEditPageTranslations from './useEditPageTranslations';
 
 const EMPTY_USER_DISPLAY_NAMES: UserDisplayNamesById = new Map();
@@ -118,10 +113,6 @@ type EditPageContentProps = {
    */
   readonly onDraftSessionReady?: (draftId: string) => void;
 };
-
-function isUIFilterDimension(dimension: string): dimension is UIFilterDimension {
-  return dimension in filterBarDimensionToQueryKey;
-}
 
 const EditPageContent: FC<EditPageContentProps> = ({
   universeId,
@@ -189,14 +180,24 @@ const EditPageContent: FC<EditPageContentProps> = ({
   } = useFlag(enableExperienceLaunchTimeChart, { universeId });
   const isExperienceLaunchTimeChartEnabled =
     isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
+  const { ready: isBadgeServiceAnalyticsReady, value: isBadgeServiceAnalyticsEnabledValue } =
+    useFlag(isBadgeServiceAnalyticsEnabledFlag);
+  const isBadgeServiceAnalyticsEnabled =
+    isBadgeServiceAnalyticsReady && isBadgeServiceAnalyticsEnabledValue;
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
+      isBadgeServiceAnalyticsEnabled,
       isExperienceLaunchTimeChartEnabled,
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
     return metrics;
-  }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
+  }, [
+    isBadgeServiceAnalyticsEnabled,
+    isExperienceLaunchTimeChartEnabled,
+    isRotraceMetricEnabled,
+    isTelemetryMigrationEnabled,
+  ]);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const duplicateNameSuffixes = useMemo(
     () => createDuplicateDashboardNameSuffixes({ tPendingTranslation }),
@@ -823,37 +824,17 @@ const EditPageContent: FC<EditPageContentProps> = ({
         : null;
     })();
   }, [draftConfig, getCurrentSummaryCards, persistedDocument, summaryCardDialogMode]);
-  const summaryCardDialogInitialValue = useMemo(() => {
-    if (!editingSummaryCard) {
-      return undefined;
-    }
-    const metricKey = editingSummaryCard.metric.metricKey;
-    const metric = metricKey && allowedMetrics.includes(metricKey) ? metricKey : null;
-    const persistedVariant = selectionsToMetricVariant(editingSummaryCard.metric.variantSelections);
-    const filters = mergeMetricVariantIntoFilters(
-      editingSummaryCard.filters.flatMap((filter) => {
-        if (!isUIFilterDimension(filter.dimension)) {
-          return [];
-        }
-        return [
-          {
-            dimension: filter.dimension,
-            values: [...filter.values],
-          },
-        ];
-      }),
-      persistedVariant,
-    );
-    return {
-      title: editingSummaryCard.title,
-      titleSource:
-        editingSummaryCard.titleSource ??
-        (editingSummaryCard.title ? SummaryCardTitleSource.Custom : SummaryCardTitleSource.Auto),
-      metric,
-      aggregation: normalizeSummaryCardEditorAggregation(editingSummaryCard.aggregation),
-      filters,
-    };
-  }, [allowedMetrics, editingSummaryCard]);
+  const summaryCardAllowedMetrics = useMemo(
+    () => getTileAllowedMetrics(editingSummaryCard, allowedMetrics),
+    [allowedMetrics, editingSummaryCard],
+  );
+  const summaryCardDialogInitialValue = useMemo(
+    () =>
+      editingSummaryCard
+        ? getSummaryCardDialogInitialValue(editingSummaryCard, summaryCardAllowedMetrics)
+        : undefined,
+    [editingSummaryCard, summaryCardAllowedMetrics],
+  );
 
   const leaveEditorWithoutPrompt = useCallback(() => {
     bypassUnsavedChangesPrompt();
@@ -1042,7 +1023,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
               ? `edit-${summaryCardDialogMode.tileId}`
               : 'add-summary-card'
           }
-          allowedMetrics={allowedMetrics}
+          allowedMetrics={summaryCardAllowedMetrics}
           mode={summaryCardDialogMode.type}
           initialValue={summaryCardDialogInitialValue}
           onCancel={handleCancelSummaryCardDialog}

@@ -7,6 +7,7 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { isBadgeServiceAnalyticsEnabled as isBadgeServiceAnalyticsEnabledFlag } from '@generated/flags/extendedServices';
 import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
@@ -55,15 +56,30 @@ const ChartEditorPage: FC = () => {
   } = useFlag(enableExperienceLaunchTimeChart, { universeId });
   const isExperienceLaunchTimeChartEnabled =
     isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
+  const { ready: isBadgeServiceAnalyticsReady, value: isBadgeServiceAnalyticsEnabledValue } =
+    useFlag(isBadgeServiceAnalyticsEnabledFlag);
+  const isBadgeServiceAnalyticsEnabled =
+    isBadgeServiceAnalyticsReady && isBadgeServiceAnalyticsEnabledValue;
+  const areMetricsReady =
+    isExperienceLaunchTimeChartReady &&
+    isRotraceMetricReady &&
+    isTelemetryMigrationReady &&
+    isBadgeServiceAnalyticsReady;
 
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
+      isBadgeServiceAnalyticsEnabled,
       isExperienceLaunchTimeChartEnabled,
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
     return metrics;
-  }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
+  }, [
+    isBadgeServiceAnalyticsEnabled,
+    isExperienceLaunchTimeChartEnabled,
+    isRotraceMetricEnabled,
+    isTelemetryMigrationEnabled,
+  ]);
 
   const handleBackToEditor = useCallback(
     (nextDraftId?: string) => {
@@ -94,6 +110,7 @@ const ChartEditorPage: FC = () => {
           tileIdParam={tileId}
           targetRowIndex={targetRowIndex}
           allowedMetrics={allowedMetrics}
+          areMetricsReady={areMetricsReady}
           onBackToEditor={handleBackToEditor}
         />
       </ChartEditorPageContainer>

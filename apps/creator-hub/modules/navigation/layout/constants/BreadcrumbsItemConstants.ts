@@ -1,5 +1,6 @@
 import {
   analyticsAudienceNavigationItem,
+  analyticsBadgeServiceNavigationItem,
   analyticsCrashesNavigationItem,
   analyticsCustomDashboardsManageNavigationItem,
   analyticsCustomEventsNavigationItem,
@@ -623,6 +624,15 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
       );
     },
     breadcrumbType: BreadcrumbItemType.AnalyticsVideoService,
+  },
+  'badge-service': {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate(
+        { key: analyticsBadgeServiceNavigationItem.title.key },
+        translate,
+      );
+    },
+    breadcrumbType: BreadcrumbItemType.AnalyticsBadgeService,
   },
   'generative-ai': {
     displayName: ({ translate }) => {

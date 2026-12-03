@@ -1,6 +1,7 @@
 import type { Locale } from '@rbx/intl';
 import {
   analyticsAudienceNavigationItem,
+  analyticsBadgeServiceNavigationItem,
   analyticsConfigsNavigationItem,
   analyticsCrashesNavigationItem,
   analyticsCustomDashboardsManageNavigationItem,
@@ -67,6 +68,7 @@ export type CreationsFeatureSettings = CreationsCustomSettings & {
   isJourneysEnabled: boolean;
   canViewMonitoringNavigation: boolean;
   isQueueServiceAnalyticsEnabled: boolean;
+  isBadgeServiceAnalyticsEnabled: boolean;
   isOwnershipTransferTarget: boolean;
   enableEnvironments: boolean;
   isEnhancedAntiCheatEnabled: boolean;
@@ -724,6 +726,15 @@ const videoServiceFeature: Feature<CreationsFeatureSettings> = {
     settings?.canViewMonitoringNavigation ?? false,
 };
 
+const badgeServiceFeature: Feature<CreationsFeatureSettings> = {
+  key: 'badgeService',
+  nameKey: analyticsBadgeServiceNavigationItem.title.key,
+  path: analyticsBadgeServiceNavigationItem.path,
+  sectionTitleKey: 'Heading.RealtimeMonitoring',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canViewMonitoringNavigation && settings?.isBadgeServiceAnalyticsEnabled) ?? false,
+};
+
 const generativeAIFeature: Feature<CreationsFeatureSettings> = {
   key: 'generativeAI',
   nameKey: analyticsGenerativeAINavigationItem.title.key,
@@ -932,6 +943,7 @@ const monitorCategoryFeature: Feature<CreationsFeatureSettings> = {
     httpServiceFeature,
     messagingServiceFeature,
     videoServiceFeature,
+    badgeServiceFeature,
     generativeAIFeature,
   ],
   isEnabledOnSettings: (settings) =>

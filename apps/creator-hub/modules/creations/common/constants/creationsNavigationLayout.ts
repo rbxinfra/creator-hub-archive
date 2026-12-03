@@ -95,6 +95,7 @@ export const creationsNavigationLayout: readonly NavigationLayoutEntry[] = [
           'httpServicce',
           'messagingService',
           'videoService',
+          'badgeService',
           'generativeAI',
         ],
       },

@@ -36,6 +36,7 @@ enum BreadcrumbItemType {
   AnalyticsSpeechToText = 'analytics-speech-to-text',
   AnalyticsTextToSpeech = 'analytics-text-to-speech',
   AnalyticsVideoService = 'analytics-video-service',
+  AnalyticsBadgeService = 'analytics-badge-service',
   AnalyticsGenerativeAI = 'analytics-generative-ai',
   AnalyticCustomEvents = 'analytics-custom-events',
   ImmersiveAds = 'immersive-ads',
