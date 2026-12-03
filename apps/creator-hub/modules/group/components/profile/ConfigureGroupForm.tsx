@@ -23,6 +23,8 @@ import {
   Switch,
   Chip,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useAssetDraftStatusCopy from '@modules/asset-privacy/hooks/useAssetDraftStatusCopy';
 import type { GroupSocialLink } from '@modules/clients/groups';
 import groupsClient from '@modules/clients/groups';
@@ -34,6 +36,7 @@ import {
   ASSET_DRAFT_STATUS,
 } from '@modules/miscellaneous/common/constants/linkConstants';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils';
 import { useUpdateGroupCreatorSettings } from '@modules/react-query/assetPermissions';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
@@ -165,6 +168,8 @@ export type ConfigureGroupFormProps = {
   enableAssetDraftStatusSettings?: boolean;
   // The group's creator settings couldn't be loaded, so its asset draft status is unknown.
   assetDraftStatusLoadFailed?: boolean;
+  // The group's social links couldn't be loaded, so the section shows an error instead of an editable list.
+  socialLinksLoadFailed?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
 };
@@ -176,6 +181,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
   enableCreatorPrivacySettings,
   enableAssetDraftStatusSettings = false,
   assetDraftStatusLoadFailed = false,
+  socialLinksLoadFailed = false,
   disabled = false,
   readOnly = false,
 }) => {
@@ -196,7 +202,9 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
     },
   } = useConfigureGroupFormStyles();
 
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { enqueue, close } = useSnackbar();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { refreshPermission, isOwner } = useCurrentGroup();
@@ -1007,7 +1015,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
 
         {!shouldHideSocialLinksSection && (
           <Grid container item XSmall={12} className={innerSectionPadding}>
-            {!readOnly && shouldDisableSocialLinkCreation && (
+            {!readOnly && !socialLinksLoadFailed && shouldDisableSocialLinkCreation && (
               <SocialLinkAgeVerificationUpsellBanner
                 title={translate(ageVerificationUpsellTitle)}
                 description={translate(ageVerificationUpsellDescription)}
@@ -1022,20 +1030,33 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
               </Typography>
             </Grid>
             <Grid item XSmall={12}>
-              <Controller
-                name='socialLinks'
-                control={control}
-                render={({ field }) => (
-                  <SocialLinksTable
-                    {...field}
-                    onChange={(newSocialLinks) =>
-                      handleSocialLinkChange(newSocialLinks, field.onChange)
-                    }
-                    disabled={isSubmitting || disabled || shouldDisableSocialLinkCreation}
-                    deleteDisabled={isSubmitting || disabled}
-                  />
-                )}
-              />
+              {socialLinksLoadFailed ? (
+                <Alert severity='error' variant='standard' data-testid='social-links-load-error'>
+                  {tPendingTranslation(
+                    'Unable to load social links. Please try again later.',
+                    'Error shown in the Social Links section of the group profile when the links fail to load',
+                    translationKey(
+                      'Error.UnableToLoadSocialLinks',
+                      TranslationNamespace.Organization,
+                    ),
+                  )}
+                </Alert>
+              ) : (
+                <Controller
+                  name='socialLinks'
+                  control={control}
+                  render={({ field }) => (
+                    <SocialLinksTable
+                      {...field}
+                      onChange={(newSocialLinks) =>
+                        handleSocialLinkChange(newSocialLinks, field.onChange)
+                      }
+                      disabled={isSubmitting || disabled || shouldDisableSocialLinkCreation}
+                      deleteDisabled={isSubmitting || disabled}
+                    />
+                  )}
+                />
+              )}
             </Grid>
           </Grid>
         )}

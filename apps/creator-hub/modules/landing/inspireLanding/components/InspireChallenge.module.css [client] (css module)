@@ -1,0 +1,17 @@
+__turbopack_context__.v({
+  "categoryCard": "Lkc7ba_categoryCard",
+  "categoryHeader": "Lkc7ba_categoryHeader",
+  "detailsPanel": "Lkc7ba_detailsPanel",
+  "detailsRow": "Lkc7ba_detailsRow",
+  "guidelineIcon": "Lkc7ba_guidelineIcon",
+  "guidelineItem": "Lkc7ba_guidelineItem",
+  "guidelinesList": "Lkc7ba_guidelinesList",
+  "prizeGroup": "Lkc7ba_prizeGroup",
+  "prizeItems": "Lkc7ba_prizeItems",
+  "prizesContent": "Lkc7ba_prizesContent",
+  "prizesDisclaimer": "Lkc7ba_prizesDisclaimer",
+  "prizesIllustration": "Lkc7ba_prizesIllustration",
+  "prizesPanel": "Lkc7ba_prizesPanel",
+  "submitRow": "Lkc7ba_submitRow",
+  "tileGrid": "Lkc7ba_tileGrid",
+});

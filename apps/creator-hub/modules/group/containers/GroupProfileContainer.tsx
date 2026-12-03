@@ -58,9 +58,20 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   const { isLoading: isSocialLinksBehaviorLoading } = useSocialLinksBehavior();
 
+  // Social links are one section of the profile, so a failed request shouldn't block the rest of the page.
+  // React Query keeps the last loaded links when a refetch fails (for example, right after a save), so ignore
+  // them too: they may be stale, and editing them could duplicate or overwrite the links that were just saved.
+  const socialLinksLoadFailed = isSocialLinksError;
+  const loadedSocialLinks = socialLinksLoadFailed ? undefined : socialLinksResult;
+
   const groupConfiguration: GroupConfiguration | null = useMemo(
     () => {
-      if (!currentGroup?.id || !currentGroup?.name || !groupDetails || !socialLinksResult) {
+      if (
+        !currentGroup?.id ||
+        !currentGroup?.name ||
+        !groupDetails ||
+        (!loadedSocialLinks && !socialLinksLoadFailed)
+      ) {
         return null;
       }
 
@@ -71,9 +82,9 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
         },
         name: currentGroup.name,
         description: groupDetails.description,
-        socialLinks: socialLinksResult.data,
+        socialLinks: loadedSocialLinks?.data ?? [],
         groupSocialLinksAgeVerificationStatus:
-          socialLinksResult.groupSocialLinksAgeVerificationStatus,
+          loadedSocialLinks?.groupSocialLinksAgeVerificationStatus,
         owner: {
           id: groupDetails.owner?.userId,
           name: groupDetails.owner?.username,
@@ -88,7 +99,8 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
       currentGroup?.id,
       currentGroup?.name,
       groupDetails,
-      socialLinksResult,
+      loadedSocialLinks,
+      socialLinksLoadFailed,
       assetPrivacyDefault,
       assetDraftStatusEnabled,
     ],
@@ -105,7 +117,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
     assetPrivacyDefaultFetching ||
     assetDraftStatusFetching;
 
-  if (isGroupDetailsError || isSocialLinksError) {
+  if (isGroupDetailsError) {
     return <ErrorPage errorCode={StatusCodes.BAD_REQUEST} />;
   }
 
@@ -146,6 +158,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
           showAssetDraftStatus === true && canAccess === true && isOwner
         }
         assetDraftStatusLoadFailed={assetDraftStatusLoadFailed}
+        socialLinksLoadFailed={socialLinksLoadFailed}
         disabled={!canAccess || !permissions?.canConfigureGroupProfile}
         readOnly={!canAccess}
       />
