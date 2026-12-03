@@ -1,6 +1,6 @@
 import moderationAppealServiceClient from '@modules/clients/moderationAppealService';
 
-/** The fields the Moderated tab reads from a moderation-appeal-service violation. */
+/** The fields the Removed tab reads from a moderation-appeal-service violation. */
 export type MomentViolation = {
   uid: string;
   /** `abuse_type_keys` values: `Feature.NotApproved` translation keys such as `Label.AbuseType.Spam`. */
@@ -106,7 +106,7 @@ const parseDescription = (json: Record<string, unknown>): string | undefined => 
 /**
  * Whether a violation is for a Moments post, read from `evidence.display_meta`.
  *
- * The list is account-wide, and the Moderated tab only lists Moments posts. The response has no
+ * The list is account-wide, and the Removed tab only lists Moments posts. The response has no
  * content type for these (`content` is absent and `display_meta.icon` is a generic `image`), so the
  * display label keys are the available signal.
  */

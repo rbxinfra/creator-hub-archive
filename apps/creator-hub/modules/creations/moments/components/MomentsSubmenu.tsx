@@ -18,8 +18,8 @@ const MomentsSubmenu: FC = () => {
       [MomentCreationStatus.DRAFT]: translate(
         'MomentsTable.Pills.Draft' /* TranslationNamespace.Creations */,
       ),
-      [MomentCreationStatus.MODERATED]: translate(
-        'MomentsTable.Pills.Moderated' /* TranslationNamespace.Creations */,
+      [MomentCreationStatus.REMOVED]: translate(
+        'MomentsTable.Pills.Removed' /* TranslationNamespace.Creations */,
       ),
     }),
     [translate],

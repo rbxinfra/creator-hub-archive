@@ -13,7 +13,7 @@ const MOMENT_TYPE_STATUS_MAP: Record<string, ServerMomentCreationStatus> = {
   active: MomentCreationStatus.ACTIVE,
   captionedassetmoment: MomentCreationStatus.ACTIVE,
   live: MomentCreationStatus.ACTIVE,
-  moderated: MomentCreationStatus.MODERATED,
+  moderated: MomentCreationStatus.REMOVED,
   pending: MomentCreationStatus.PENDING,
   published: MomentCreationStatus.ACTIVE,
 };

@@ -31,7 +31,7 @@ import type { MomentMetadataOverride } from '../utils/momentsCreationsMergeUtils
 import { applyMomentMetadataOverrides } from '../utils/momentsCreationsMergeUtils';
 import { getMomentRowKey } from '../utils/momentsIdentityUtils';
 import type { MomentMetadataUpdate } from '../utils/momentsLocalDraftStorage';
-import { parseViolationToModeratedCreation } from '../utils/momentsModerationUtils';
+import { parseViolationToRemovedCreation } from '../utils/momentsModerationUtils';
 import { getMomentExperienceId } from '../utils/momentToExperienceStub';
 import { openCreateMomentsDialog } from './CreateMomentsDialog';
 import EditMomentDrawer from './EditMomentDrawer';
@@ -87,15 +87,15 @@ const MomentsCreationsPanel = () => {
     serverPageSize,
   } = useMomentsCreationsList();
   const isDraftTab = statusTab === MomentCreationStatus.DRAFT;
-  const isModeratedTab = isModeratedTabEnabled && statusTab === MomentCreationStatus.MODERATED;
+  const isRemovedTab = isModeratedTabEnabled && statusTab === MomentCreationStatus.REMOVED;
   const {
     data: userViolations,
     isPending: isUserViolationsPending,
     error: userViolationsError,
     refetch: refetchUserViolations,
-  } = useUserViolations({ enabled: isModeratedTab });
-  const moderatedMoments = useMemo(
-    () => (userViolations ?? []).map(parseViolationToModeratedCreation),
+  } = useUserViolations({ enabled: isRemovedTab });
+  const removedMoments = useMemo(
+    () => (userViolations ?? []).map(parseViolationToRemovedCreation),
     [userViolations],
   );
   const handleReloadUserViolations = useCallback(() => {
@@ -115,15 +115,15 @@ const MomentsCreationsPanel = () => {
     return applyMomentMetadataOverrides(mergedMoments, serverMomentOverrides);
   }, [localMoments, serverMomentOverrides, serverMoments]);
 
-  // `item.type` moderated rows stay hidden; the Moderated tab lists the user's violations. They are
+  // `item.type` moderated rows stay hidden; the Removed tab lists the user's violations. They are
   // appended only on that tab: the violations stay cached after leaving it, and counting them on
   // Active or Draft would hide those tabs' empty state and moments-list load error.
   const tableMoments = useMemo(() => {
     const visibleMoments = moments.filter(
-      (moment) => moment.status !== MomentCreationStatus.MODERATED,
+      (moment) => moment.status !== MomentCreationStatus.REMOVED,
     );
-    return isModeratedTab ? [...visibleMoments, ...moderatedMoments] : visibleMoments;
-  }, [isModeratedTab, moderatedMoments, moments]);
+    return isRemovedTab ? [...visibleMoments, ...removedMoments] : visibleMoments;
+  }, [isRemovedTab, removedMoments, moments]);
   const hasMoments = tableMoments.length > 0;
 
   const lastLoggedListErrorUpdatedAtRef = useRef(0);
@@ -346,11 +346,11 @@ const MomentsCreationsPanel = () => {
     [handlePublishMoment],
   );
 
-  if (isModeratedTab && userViolationsError) {
+  if (isRemovedTab && userViolationsError) {
     return <LoadError onReload={handleReloadUserViolations} />;
   }
 
-  if (isModeratedTab && isUserViolationsPending) {
+  if (isRemovedTab && isUserViolationsPending) {
     return (
       <div className='flex grow-1 flex-col items-center justify-center self-stretch width-full'>
         <ProgressCircle
@@ -362,13 +362,13 @@ const MomentsCreationsPanel = () => {
     );
   }
 
-  // Past its own loading and error states, the Moderated tab always renders the table (with its
-  // "No moments in Moderated" row when empty), independent of the moments-list request.
-  if (error && !isDraftTab && !isModeratedTab && !hasMoments) {
+  // Past its own loading and error states, the Removed tab always renders the table (with its
+  // "No moments in Removed" row when empty), independent of the moments-list request.
+  if (error && !isDraftTab && !isRemovedTab && !hasMoments) {
     return <LoadError onReload={handleReload} />;
   }
 
-  if (isPending && !isModeratedTab && !hasMoments) {
+  if (isPending && !isRemovedTab && !hasMoments) {
     return (
       <div className='flex grow-1 flex-col items-center justify-center self-stretch width-full'>
         <ProgressCircle
@@ -388,7 +388,7 @@ const MomentsCreationsPanel = () => {
       {showIdVerificationBanner ? <MomentsIdVerificationBanner /> : null}
       {/* While background pages load, render the table rather than the empty state: the parser drops
       non-influencer rows, so early pages can come back empty with later pages still to fetch. */}
-      {hasMoments || isModeratedTab || !isAllServerMomentsLoaded ? (
+      {hasMoments || isRemovedTab || !isAllServerMomentsLoaded ? (
         <MomentsCreationsTable
           moments={tableMoments}
           isLoadingMoreMoments={!isAllServerMomentsLoaded}

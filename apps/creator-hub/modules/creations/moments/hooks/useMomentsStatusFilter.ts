@@ -10,12 +10,16 @@ import {
 } from '../types/MomentCreation';
 import useMomentsModeratedTabEnabled from './useMomentsModeratedTabEnabled';
 
+/** Pre-rename `momentStatus` value; shared links using it still open the Removed tab. */
+const LEGACY_REMOVED_STATUS_PARAM = 'moderated';
+
 const parseMomentStatusFilter = (
   value: string | string[] | undefined | null,
   enabledTabs: readonly MomentCreationStatusFilterTab[],
 ): MomentCreationStatusFilterTab => {
   const raw = value == null ? undefined : Array.isArray(value) ? value[0] : value;
-  const matchedTab = enabledTabs.find((tab) => tab === raw);
+  const status = raw === LEGACY_REMOVED_STATUS_PARAM ? MomentCreationStatus.REMOVED : raw;
+  const matchedTab = enabledTabs.find((tab) => tab === status);
 
   if (matchedTab) {
     return matchedTab;
@@ -31,7 +35,7 @@ export const useMomentsStatusFilter = () => {
   const isModeratedTabEnabled = useMomentsModeratedTabEnabled();
   const statusTabs = getMomentCreationStatusFilterTabs(isModeratedTabEnabled);
 
-  // A `?momentStatus=moderated` link falls back to Draft while the flag is off or still resolving.
+  // A `?momentStatus=removed` link falls back to Draft while the flag is off or still resolving.
   const statusTab = parseMomentStatusFilter(momentStatus, statusTabs);
 
   const setStatusTab = useCallback(

@@ -4,7 +4,7 @@ export const MomentCreationStatus = {
   ACTIVE: 'active',
   PENDING: 'pending',
   DRAFT: 'draft',
-  MODERATED: 'moderated',
+  REMOVED: 'removed',
 } as const;
 
 export type MomentCreationStatus = (typeof MomentCreationStatus)[keyof typeof MomentCreationStatus];
@@ -14,7 +14,7 @@ export type MomentCreationStatusTab = MomentCreationStatus;
 export type MomentCreationStatusFilterTab =
   | typeof MomentCreationStatus.ACTIVE
   | typeof MomentCreationStatus.DRAFT
-  | typeof MomentCreationStatus.MODERATED;
+  | typeof MomentCreationStatus.REMOVED;
 
 export const MomentCreationStatusFilterTabs: MomentCreationStatusFilterTab[] = [
   MomentCreationStatus.ACTIVE,
@@ -22,9 +22,9 @@ export const MomentCreationStatusFilterTabs: MomentCreationStatusFilterTab[] = [
 ];
 
 /** Filter tabs when `isMomentsModeratedTabEnabled` is on. */
-export const MomentCreationStatusFilterTabsWithModerated: MomentCreationStatusFilterTab[] = [
+export const MomentCreationStatusFilterTabsWithRemoved: MomentCreationStatusFilterTab[] = [
   MomentCreationStatus.ACTIVE,
-  MomentCreationStatus.MODERATED,
+  MomentCreationStatus.REMOVED,
   MomentCreationStatus.DRAFT,
 ];
 
@@ -32,7 +32,7 @@ export const getMomentCreationStatusFilterTabs = (
   isModeratedTabEnabled: boolean,
 ): MomentCreationStatusFilterTab[] =>
   isModeratedTabEnabled
-    ? MomentCreationStatusFilterTabsWithModerated
+    ? MomentCreationStatusFilterTabsWithRemoved
     : MomentCreationStatusFilterTabs;
 
 /** Fields shared by local drafts and server-backed moments. Carries no identifier. */
@@ -75,7 +75,7 @@ export type DraftMomentCreation = MomentCreationBase & {
  * one `isMomentsFeedIdEnabled` selects is present — rows missing it are dropped — so exactly one is
  * safe to rely on at a time. Use `getMomentRowKey` for client-side identity instead of picking one.
  */
-/** Moderation details for a Moderated tab row, from moderation-appeal-service. */
+/** Moderation details for a Removed tab row, from moderation-appeal-service. */
 export type MomentModerationDetails = {
   /** The violation `uid`, which identifies it in the report and appeals portal. */
   violationUid: string;
@@ -87,7 +87,7 @@ export type MomentModerationDetails = {
 
 export type ServerMomentCreation = MomentCreationBase & {
   status: Exclude<MomentCreationStatus, typeof MomentCreationStatus.DRAFT>;
-  /** Set only on Moderated tab rows built from a violation. */
+  /** Set only on Removed tab rows built from a violation. */
   moderation?: MomentModerationDetails;
   /** `items[].feedItemId`. The delete key when `isMomentsFeedIdEnabled` is on. */
   feedItemId?: string;

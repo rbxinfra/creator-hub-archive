@@ -50,7 +50,7 @@ const MOMENTS_TABLE_ROWS_PER_PAGE_OPTIONS_MUTABLE = [...MOMENTS_TABLE_ROWS_PER_P
 const EMPTY_FILTER_MESSAGE_KEYS: Record<MomentCreationStatusFilterTab, string> = {
   [MomentCreationStatus.ACTIVE]: 'MomentsTable.NoActiveMoments',
   [MomentCreationStatus.DRAFT]: 'MomentsTable.NoDraftMoments',
-  [MomentCreationStatus.MODERATED]: 'MomentsTable.NoModeratedMoments',
+  [MomentCreationStatus.REMOVED]: 'MomentsTable.NoRemovedMoments',
 };
 
 type MomentDescriptionFieldProps = {
@@ -142,8 +142,7 @@ const MomentTableRow: FC<MomentTableRowProps> = ({
   const { locale } = useLocalization();
   const momentKey = getMomentRowKey(moment);
   const isDraft = moment.status === MomentCreationStatus.DRAFT;
-  const moderation =
-    moment.status === MomentCreationStatus.MODERATED ? moment.moderation : undefined;
+  const moderation = moment.status === MomentCreationStatus.REMOVED ? moment.moderation : undefined;
   const isPublishing = publishingDraftId != null && publishingDraftId === momentKey;
 
   const handleEdit = useCallback(() => {
@@ -324,8 +323,8 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
           return translate('MomentsTable.Pills.Pending' /* TranslationNamespace.Creations */);
         case MomentCreationStatus.DRAFT:
           return translate('MomentsTable.Pills.Draft' /* TranslationNamespace.Creations */);
-        case MomentCreationStatus.MODERATED:
-          return translate('MomentsTable.Pills.Moderated' /* TranslationNamespace.Creations */);
+        case MomentCreationStatus.REMOVED:
+          return translate('MomentsTable.Pills.Removed' /* TranslationNamespace.Creations */);
         default:
           return status;
       }
@@ -334,8 +333,8 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
   );
 
   const isActiveTab = statusTab === MomentCreationStatus.ACTIVE;
-  const showModerationColumns = statusTab === MomentCreationStatus.MODERATED;
-  // Violations carry no moment metadata, so the Moderated tab omits these columns.
+  const showModerationColumns = statusTab === MomentCreationStatus.REMOVED;
+  // Violations carry no moment metadata, so the Removed tab omits these columns.
   const showMomentDetailColumns = !showModerationColumns;
   const showContentLanguageColumn = isContentLanguageEnabled && !showModerationColumns;
 
@@ -349,7 +348,7 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
       );
     }
 
-    // Active rows come from server `items`; Moderated rows come from the user's violations.
+    // Active rows come from server `items`; Removed rows come from the user's violations.
     return moments.filter((moment) => moment.status === statusTab);
   }, [moments, statusTab]);
 
@@ -402,7 +401,7 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
     </TableHeaderCell>
   );
   // Thumbnail, status and actions always; Description, Upload Time and Reason only on the
-  // Moderated tab (read-only, from the violation evidence).
+  // Removed tab (read-only, from the violation evidence).
   const tableColumnCount =
     3 +
     (showMomentDetailColumns ? 2 : 0) +
@@ -475,8 +474,8 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
                     colSpan={tableColumnCount}
                     align='center'
                     className='padding-y-xxlarge'>
-                    {/* Moderated rows come from violations, not the paged moments list. */}
-                    {isLoadingMoreMoments && statusTab !== MomentCreationStatus.MODERATED ? (
+                    {/* Removed rows come from violations, not the paged moments list. */}
+                    {isLoadingMoreMoments && statusTab !== MomentCreationStatus.REMOVED ? (
                       <ProgressCircle
                         ariaLabel={translate('Label.Loading')}
                         size='Medium'
