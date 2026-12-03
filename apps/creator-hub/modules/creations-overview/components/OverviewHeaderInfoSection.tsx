@@ -1,10 +1,12 @@
 import type { FC } from 'react';
 import { useMemo } from 'react';
+import { ChipStatusEnum } from '@rbx/client-core-content-api/v1';
 import { numberFormatter } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Link, PeopleIcon, ThumbUpIcon, Typography } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAudienceReachData } from '@modules/audience-reach/v1/hooks/useAudienceReachData';
+import { useUniverseChipStatus } from '@modules/audience-reach/v1/hooks/useUniverseChipStatus';
 import { ReachLevel } from '@modules/audience-reach/v1/types/audienceReach';
 import type { GameDetailResponse } from '@modules/clients/games';
 import { Audience } from '@modules/creations/common/audiences';
@@ -25,6 +27,18 @@ type OverviewHeaderInfoSectionProps = {
 
 const INVALID_LIKE_RATIO_PLACEHOLDER = '--';
 
+// Chip statuses that describe an age audience. For these, the overview shows the same server-translated
+// text as the reach pill on the creations list, so ages like 13+ or 18+ match across both pages.
+const ageChipStatuses: ReadonlySet<ChipStatusEnum> = new Set([
+  ChipStatusEnum.AllAges,
+  ChipStatusEnum.Ages5Plus,
+  ChipStatusEnum.Ages9Plus,
+  ChipStatusEnum.Ages13Plus,
+  ChipStatusEnum.Ages16Plus,
+  ChipStatusEnum.Ages17Plus,
+  ChipStatusEnum.Ages18Plus,
+]);
+
 const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
   universeDetails,
   enableAudienceReachOnOverviewPage,
@@ -33,6 +47,9 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
   const { translate } = useTranslation();
   const { classes: styles } = useOverviewHeaderStyles();
   const { state: audienceReachState } = useAudienceReachData(universeDetails.id ?? 0);
+  const { data: chipStatus, isLoading: isChipStatusLoading } = useUniverseChipStatus(
+    universeDetails.id ?? 0,
+  );
   const { canConfigure, isLoadingGame } = useCurrentGame();
   const isConfigurationRequestAllowed = useConfigurationRequestAllowed();
   const { data, isLoading: isConfigurationQueryLoading } = useGetUniverseConfiguration(
@@ -110,6 +127,11 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
     let reachLabel = '';
     if (isEditorsOnly) {
       reachLabel = translate('Label.Private');
+    } else if (isChipStatusLoading) {
+      // Wait for the chip status so the label doesn't switch from the fallback to the server text.
+      reachLabel = '';
+    } else if (chipStatus?.translatedStatus && ageChipStatuses.has(chipStatus.chipStatus)) {
+      reachLabel = chipStatus.translatedStatus;
     } else if (audienceReachState) {
       switch (audienceReachState?.reachLevel) {
         case ReachLevel.AllAges:
@@ -140,7 +162,14 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
         </Link>
       </Typography>
     );
-  }, [translate, universeDetails, audienceReachState, isEditorsOnly]);
+  }, [
+    translate,
+    universeDetails,
+    audienceReachState,
+    isEditorsOnly,
+    isChipStatusLoading,
+    chipStatus,
+  ]);
 
   const stats = [
     {
