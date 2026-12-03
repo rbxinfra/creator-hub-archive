@@ -10,9 +10,13 @@ const FIRST_READ_BACK_CURSOR = 'first-read-back';
 type UseClientSessionServerLogsTableParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  readonly jobId?: string;
+  readonly placeId?: number;
   readonly filter?: LogFilter;
   /** Where the table should be; the logs are read from here when it is outside what's loaded. */
   readonly selectedTimestampMs?: number;
+  /** Server creation time: anchors at or before this have no earlier logs to read back. */
+  readonly serverStartTimestampMs?: number;
 };
 
 /**
@@ -30,18 +34,23 @@ type UseClientSessionServerLogsTableParams = {
 const useClientSessionServerLogsTable = ({
   universeId,
   sessionId,
+  jobId,
+  placeId,
   filter,
   selectedTimestampMs,
+  serverStartTimestampMs,
 }: UseClientSessionServerLogsTableParams) => {
   // Undefined reads from the server's start.
   const [anchorTimestampMs, setAnchorTimestampMs] = useState(selectedTimestampMs);
   const resetKey = useMemo(
-    () => JSON.stringify({ universeId, sessionId, filter, anchorTimestampMs }),
-    [anchorTimestampMs, filter, sessionId, universeId],
+    () => JSON.stringify({ universeId, sessionId, jobId, placeId, filter, anchorTimestampMs }),
+    [anchorTimestampMs, filter, jobId, placeId, sessionId, universeId],
   );
   const laterLogsQuery = useClientSessionServerLogs({
     universeId,
     sessionId,
+    jobId,
+    placeId,
     startTimestampMs: anchorTimestampMs,
     pageSize: LOGS_TABLE_PAGE_SIZE,
     filter,
@@ -69,6 +78,8 @@ const useClientSessionServerLogsTable = ({
   } = useClientSessionServerLogs({
     universeId,
     sessionId,
+    jobId,
+    placeId,
     startTimestampMs: anchorTimestampMs,
     direction: 'before',
     isEnabled: isReadingBack,
@@ -90,6 +101,7 @@ const useClientSessionServerLogsTable = ({
   // A failed first read back still offers earlier logs, so the table can retry it.
   const hasEarlierLogs =
     anchorTimestampMs !== undefined &&
+    (serverStartTimestampMs === undefined || anchorTimestampMs > serverStartTimestampMs) &&
     (!isReadingBack || isEarlierLogsPending || isEarlierLogsError || hasMoreEarlierLogs);
   const lastEarlierLogsPage = earlierLogsPages?.at(-1);
   const previousCursor = hasEarlierLogs
@@ -164,9 +176,11 @@ const useClientSessionServerLogsTable = ({
     }
   }
 
+  const hasIdentity = jobId !== undefined ? Boolean(jobId && placeId) : Boolean(sessionId);
+
   return {
     isError,
-    isLoading: isPending || !sessionId || universeId == null || universeId <= 0,
+    isLoading: isPending || !hasIdentity || universeId == null || universeId <= 0,
     logs,
     navigation,
     resetKey,

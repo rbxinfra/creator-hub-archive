@@ -29,13 +29,15 @@ const PERCENT_MULTIPLIER = 100;
 
 type ClientSessionMemoryDumpChartProps = {
   readonly universeId: number | undefined;
-  readonly sessionId: string | undefined;
+  readonly sessionId?: string | undefined;
+  readonly jobId?: string;
   readonly titleLabel: string;
 };
 
 const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
   universeId,
   sessionId,
+  jobId,
   titleLabel,
 }) => {
   const { locale } = useLocalization();
@@ -49,6 +51,7 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
   } = useClientSessionMemoryDump({
     universeId,
     sessionId,
+    jobId,
   });
 
   const activeQuery = dump?.query ?? sceneAnalysisQuery;

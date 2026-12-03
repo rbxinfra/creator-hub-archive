@@ -11,6 +11,7 @@ const FILE_VARIANT_FULL = 'Full';
 type UseDownloadClientSessionMicroprofilerCaptureParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  readonly jobId?: string;
 };
 
 type DownloadClientSessionMicroprofilerCaptureVariables = {
@@ -39,6 +40,7 @@ const getClientSessionMicroprofilerCaptureQueryKey = ({
 const useDownloadClientSessionMicroprofilerCapture = ({
   universeId,
   sessionId,
+  jobId,
 }: UseDownloadClientSessionMicroprofilerCaptureParams) => {
   const queryClient = useQueryClient();
 
@@ -69,7 +71,7 @@ const useDownloadClientSessionMicroprofilerCapture = ({
         blob,
         getClientSessionMicroprofilerCaptureFileName({
           captureId,
-          sessionId,
+          sessionId: sessionId ?? jobId,
           captureStartTimeMs,
         }),
       );

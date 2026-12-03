@@ -10,6 +10,7 @@ import type {
 import { MILLISECONDS_PER_MINUTE, MILLISECONDS_PER_SECOND } from '../utils/clientSessionFormatters';
 import useClientSessionDumpRanges from './useClientSessionDumpRanges';
 import useClientSessionDumpSecond from './useClientSessionDumpSecond';
+import useServerJobCaptures from './useServerJobCaptures';
 
 // Capture downloads stream files from object storage (often multi-MB for Scene Analysis) and are
 // immutable once indexed. Extending `gcTime` past React Query's 5-minute default keeps downloads
@@ -19,6 +20,7 @@ const DUMP_CACHE_GC_TIME_MS = 30 * MILLISECONDS_PER_MINUTE;
 type UseClientSessionDumpParams<TData> = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  readonly jobId?: string;
   readonly type: ClientSessionDumpType;
   readonly fetchDump: (capture: ClientSessionDumpRange, signal: AbortSignal) => Promise<TData>;
 };
@@ -75,13 +77,23 @@ const getNextCapture = (
 const useClientSessionDump = <TData>({
   universeId,
   sessionId,
+  jobId,
   type,
   fetchDump,
 }: UseClientSessionDumpParams<TData>): ClientSessionDumpResult<TData> => {
   const queryClient = useQueryClient();
   const { selectedCaptureId } = useClientSessionTimeline();
-  const dumpSecond = useClientSessionDumpSecond({ universeId, sessionId });
-  const dumpRanges = useClientSessionDumpRanges({ universeId, sessionId });
+  const isServerJob = jobId !== undefined;
+  const dumpSecond = useClientSessionDumpSecond({ universeId, sessionId, jobId });
+  const clientDumpRanges = useClientSessionDumpRanges({
+    universeId: isServerJob ? undefined : universeId,
+    sessionId: isServerJob ? undefined : sessionId,
+  });
+  const serverDumpRanges = useServerJobCaptures({
+    universeId: isServerJob ? universeId : undefined,
+    jobId,
+  });
+  const dumpRanges = isServerJob ? serverDumpRanges : clientDumpRanges;
   const { secondStartMs } = dumpSecond;
   const typeRanges = useMemo(
     () => dumpRanges.data?.filter((range) => range.type === type),

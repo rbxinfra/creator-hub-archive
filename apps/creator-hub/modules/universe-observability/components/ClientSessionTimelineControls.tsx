@@ -9,28 +9,37 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useClientSessionTimeline } from '../context/ClientSessionTimelineContext';
 import useClientSessionTimelineBounds from '../hooks/useClientSessionTimelineBounds';
 import useClientSessionTimelinePlayback from '../hooks/useClientSessionTimelinePlayback';
+import useServerJobTimelineBounds from '../hooks/useServerJobTimelineBounds';
 import { SessionDetailsSide, isSessionDetailsSide } from '../types/SessionDetailsSide';
 
 type ClientSessionTimelineControlsProps = {
   readonly universeId: number | undefined;
-  readonly sessionId: string | undefined;
-  readonly side: SessionDetailsSide;
-  readonly onSideChange: (side: SessionDetailsSide) => void;
+  readonly sessionId?: string | undefined;
+  readonly jobId?: string;
+  readonly side?: SessionDetailsSide;
+  readonly onSideChange?: (side: SessionDetailsSide) => void;
 };
 
-/** Playback for the session timeline, and which side of the session the page below describes. */
+/** Playback for the session timeline, and optionally which side of a client session to describe. */
 const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
   universeId,
   sessionId,
-  side,
+  jobId,
+  side = SessionDetailsSide.Server,
   onSideChange,
 }) => {
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
-  const { bounds, openingTimestampMs } = useClientSessionTimelineBounds({
-    universeId,
-    sessionId,
+  const isDirectServerJob = jobId !== undefined;
+  const clientBounds = useClientSessionTimelineBounds({
+    universeId: isDirectServerJob ? undefined : universeId,
+    sessionId: isDirectServerJob ? undefined : sessionId,
     side,
   });
+  const serverBounds = useServerJobTimelineBounds({
+    universeId: isDirectServerJob ? universeId : undefined,
+    jobId,
+  });
+  const { bounds, openingTimestampMs } = isDirectServerJob ? serverBounds : clientBounds;
   const { isPlaying, resetPlayback, togglePlayback } = useClientSessionTimelinePlayback(
     bounds,
     openingTimestampMs,
@@ -75,7 +84,7 @@ const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
   // through the span of the side being left.
   const handleSideChange = useCallback(
     (value: string) => {
-      if (isSessionDetailsSide(value) && value !== side) {
+      if (onSideChange && isSessionDetailsSide(value) && value !== side) {
         setIsPlaying(false);
         onSideChange(value);
       }
@@ -94,13 +103,15 @@ const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
         size='Small'
         variant='Standard'
       />
-      <SegmentedControl
-        aria-label={sideLabel}
-        items={sideItems}
-        onValueChange={handleSideChange}
-        size='Small'
-        value={side}
-      />
+      {onSideChange !== undefined && (
+        <SegmentedControl
+          aria-label={sideLabel}
+          items={sideItems}
+          onValueChange={handleSideChange}
+          size='Small'
+          value={side}
+        />
+      )}
       <Button
         isDisabled={isTimelineUnavailable}
         onClick={resetPlayback}

@@ -26,26 +26,33 @@ const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [
 
 type ClientSessionServerPlayersTableProps = {
   readonly universeId: number | undefined;
-  readonly sessionId: string | undefined;
+  readonly sessionId?: string | undefined;
+  readonly jobId?: string;
   readonly titleLabel: string;
 };
 
 /**
- * The players on the game server a session ran on. The server keeps only who is on it now, or who
- * was on it last once it shut down, so unlike the logs beside it this list does not follow the
- * timeline.
+ * The players on the game server a session ran on (or a dedicated server job). The server keeps
+ * only who is on it now, or who was on it last once it shut down, so unlike the logs beside it
+ * this list does not follow the timeline.
  */
 const ClientSessionServerPlayersTable: FC<ClientSessionServerPlayersTableProps> = ({
   universeId,
   sessionId,
+  jobId,
   titleLabel,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const isDirectServerJob = jobId !== undefined;
   const { server, players, isError, isLoading } = useClientSessionServerPlayers({
     universeId,
     sessionId,
+    jobId,
   });
-  const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
+  const { data: sessionMetadata } = useClientSessionMetadata({
+    universeId: isDirectServerJob ? undefined : universeId,
+    sessionId: isDirectServerJob ? undefined : sessionId,
+  });
 
   const runningCaption = tPendingTranslation(
     'Players on the server now.',

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import usersClient from '@modules/clients/users';
 import { ServerPlayerSchema, type ServerPlayer } from '../types/ServerSession';
 import useClientSessionServer from './useClientSessionServer';
+import useServerJobDetails from './useServerJobDetails';
 
 const USER_LOOKUP_BATCH_SIZE = 50;
 const NO_PLAYERS: readonly ServerPlayer[] = [];
@@ -29,18 +30,31 @@ const fetchServerPlayers = async (playerIds: readonly number[]): Promise<ServerP
 type UseClientSessionServerPlayersParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  readonly jobId?: string;
 };
 
 /**
- * The players on the game server a client session ran on, with the names the users service gives
- * them. Like the server's own list, this is who is on the server now, or who was on it last once it
- * shut down, rather than everyone who played there.
+ * The players on the game server a client session ran on (or a dedicated server job), with the
+ * names the users service gives them. Like the server's own list, this is who is on the server now,
+ * or who was on it last once it shut down, rather than everyone who played there.
  */
 const useClientSessionServerPlayers = ({
   universeId,
   sessionId,
+  jobId,
 }: UseClientSessionServerPlayersParams) => {
-  const serverQuery = useClientSessionServer({ universeId, sessionId });
+  const isDirectServerJob = jobId !== undefined;
+  const clientServerQuery = useClientSessionServer({
+    universeId: isDirectServerJob ? undefined : universeId,
+    sessionId: isDirectServerJob ? undefined : sessionId,
+    isEnabled: !isDirectServerJob,
+  });
+  const directServerQuery = useServerJobDetails({
+    universeId: isDirectServerJob ? universeId : undefined,
+    jobId,
+    isEnabled: isDirectServerJob,
+  });
+  const serverQuery = isDirectServerJob ? directServerQuery : clientServerQuery;
   const playerIds = serverQuery.data?.playerIds;
   const hasPlayers = playerIds !== undefined && playerIds.length > 0;
   const playersQuery = useQuery({

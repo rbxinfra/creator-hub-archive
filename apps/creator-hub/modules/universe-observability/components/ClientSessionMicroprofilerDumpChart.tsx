@@ -31,13 +31,15 @@ const X_AXIS_HALF_SLOT_PADDING = 0.5;
 
 type ClientSessionMicroprofilerDumpChartProps = {
   readonly universeId: number | undefined;
-  readonly sessionId: string | undefined;
+  readonly sessionId?: string | undefined;
+  readonly jobId?: string;
   readonly titleLabel: string;
 };
 
 const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChartProps> = ({
   universeId,
   sessionId,
+  jobId,
   titleLabel,
 }) => {
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
@@ -52,9 +54,10 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
   } = useClientSessionMicroprofilerDump({
     universeId,
     sessionId,
+    jobId,
   });
   const { mutate: downloadCapture, isPending: isDownloadingCapture } =
-    useDownloadClientSessionMicroprofilerCapture({ universeId, sessionId });
+    useDownloadClientSessionMicroprofilerCapture({ universeId, sessionId, jobId });
 
   const frameTimeLabel = tPendingTranslation(
     'Frame time',

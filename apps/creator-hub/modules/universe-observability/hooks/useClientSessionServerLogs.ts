@@ -22,6 +22,9 @@ export type ServerLogsReadDirection = 'after' | 'before';
 export type UseClientSessionServerLogsParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  /** Direct server identity for the dedicated server-session page (bypasses client session metadata). */
+  readonly jobId?: string;
+  readonly placeId?: number;
   /** Where to start reading. Leave it out to read from the server's start, with nothing before. */
   readonly startTimestampMs?: number;
   readonly direction?: ServerLogsReadDirection;
@@ -32,31 +35,37 @@ export type UseClientSessionServerLogsParams = {
 };
 
 /**
- * Logs from the game server a client session ran on, found through the session's place and job,
- * read in one direction from a start time. Every page lists its logs oldest first; read back, each
- * later page holds logs from before the page ahead of it.
- *
- * Unlike client logs these are not narrowed to the session's own stretch of time: the page's Server
- * side spans the server's whole lifetime, and its logs span the same.
+ * Logs from the game server a client session ran on (or a dedicated server job), read in one
+ * direction from a start time. Every page lists its logs oldest first; read back, each later page
+ * holds logs from before the page ahead of it.
  */
 const useClientSessionServerLogs = ({
   universeId,
   sessionId,
+  jobId: explicitJobId,
+  placeId: explicitPlaceId,
   startTimestampMs,
   direction = 'after',
   isEnabled = true,
   pageSize = DEFAULT_PAGE_SIZE,
   filter,
 }: UseClientSessionServerLogsParams) => {
+  const isDirectServerJob = explicitJobId !== undefined;
   const {
     data: sessionMetadata,
     error: sessionMetadataError,
     isError: isMetadataError,
     isSuccess: isMetadataSuccess,
-  } = useClientSessionMetadata({ universeId, sessionId });
-  const jobId = sessionMetadata?.jobId;
-  const placeId =
-    sessionMetadata?.placeId === undefined ? undefined : Number(sessionMetadata.placeId);
+  } = useClientSessionMetadata({
+    universeId: isDirectServerJob ? undefined : universeId,
+    sessionId: isDirectServerJob ? undefined : sessionId,
+  });
+  const jobId = isDirectServerJob ? explicitJobId : sessionMetadata?.jobId;
+  const placeId = isDirectServerJob
+    ? explicitPlaceId
+    : sessionMetadata?.placeId === undefined
+      ? undefined
+      : Number(sessionMetadata.placeId);
   const isReadingBack = direction === 'before';
   const filterString = useMemo(() => {
     if (isReadingBack) {
@@ -73,21 +82,27 @@ const useClientSessionServerLogs = ({
         : { ...filter, dateRange: { min: new Date(startTimestampMs) } },
     );
   }, [filter, isReadingBack, startTimestampMs]);
-  const hasSessionIdentity =
-    universeId != null && universeId > 0 && sessionId != null && sessionId.length > 0;
+  const hasServerIdentity = isDirectServerJob
+    ? universeId != null &&
+      universeId > 0 &&
+      explicitJobId.length > 0 &&
+      explicitPlaceId !== undefined &&
+      explicitPlaceId > 0
+    : universeId != null && universeId > 0 && sessionId != null && sessionId.length > 0;
   // From the server's start there is nothing before to read back.
   const canRead = !isReadingBack || startTimestampMs !== undefined;
+  const isMetadataReady = isDirectServerJob || isMetadataSuccess || isMetadataError;
 
   return useInfiniteQuery({
-    // The job and place come from session metadata rather than the caller, but they still belong in
-    // the key so each server caches its own pages.
+    // The job and place come from session metadata (or the server job page), and belong in the key
+    // so each server caches its own pages.
     queryKey: [
       'universe-observability',
       'client-session-server-logs',
       { universeId, sessionId, jobId, placeId, pageSize, direction, filter: filterString },
     ],
     queryFn: async ({ pageParam: pageToken, signal }) => {
-      if (isMetadataError) {
+      if (!isDirectServerJob && isMetadataError) {
         throw sessionMetadataError;
       }
       if (!universeId || !jobId || placeId === undefined) {
@@ -134,8 +149,8 @@ const useClientSessionServerLogs = ({
     },
     initialPageParam: '',
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
-    enabled: isEnabled && canRead && hasSessionIdentity && (isMetadataSuccess || isMetadataError),
-    retry: isMetadataError ? false : DEFAULT_RETRIES,
+    enabled: isEnabled && canRead && hasServerIdentity && isMetadataReady,
+    retry: !isDirectServerJob && isMetadataError ? false : DEFAULT_RETRIES,
     staleTime: DEFAULT_STALE_TIME_MS,
   });
 };

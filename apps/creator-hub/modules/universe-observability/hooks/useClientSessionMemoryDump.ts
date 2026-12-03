@@ -15,11 +15,13 @@ const FILE_VARIANT_FULL = 'Full';
 type UseClientSessionMemoryDumpParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  readonly jobId?: string;
 };
 
 const useClientSessionMemoryDump = ({
   universeId,
   sessionId,
+  jobId,
 }: UseClientSessionMemoryDumpParams): ClientSessionDumpResult<ClientSessionSceneAnalysisDump> => {
   const fetchDump = useCallback(
     async ({ captureId, sceneAnalysisQuery }: ClientSessionDumpRange, signal: AbortSignal) => {
@@ -46,6 +48,7 @@ const useClientSessionMemoryDump = ({
   return useClientSessionDump({
     universeId,
     sessionId,
+    jobId,
     type: ClientSessionDumpType.Memory,
     fetchDump,
   });

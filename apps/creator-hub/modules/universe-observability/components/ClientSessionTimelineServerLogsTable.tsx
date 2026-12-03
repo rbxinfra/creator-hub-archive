@@ -40,17 +40,27 @@ const OPEN_IN_STUDIO_EVENT = 'clickServerLogStackFrame.openInStudio';
 
 type ClientSessionTimelineServerLogsTableProps = {
   readonly universeId: number | undefined;
-  readonly sessionId: string | undefined;
+  readonly sessionId?: string | undefined;
+  readonly jobId?: string;
+  readonly placeId?: number;
+  readonly isServerError?: boolean;
+  readonly isServerPending?: boolean;
+  readonly serverStartTimestampMs?: number;
   readonly titleLabel: string;
 };
 
 /**
- * Every log of the game server a session ran on, kept in step with the Server timeline above it in
- * both directions. That timeline spans the server's whole lifetime, and so do these logs.
+ * Every log of the game server a session ran on (or a dedicated server job), kept in step with the
+ * timeline above it in both directions.
  */
 const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTableProps> = ({
   universeId,
   sessionId,
+  jobId,
+  placeId,
+  isServerError = false,
+  isServerPending = false,
+  serverStartTimestampMs,
   titleLabel,
 }) => {
   const { committedTimestampMs, selectTimestamp } = useClientSessionTimeline();
@@ -64,18 +74,31 @@ const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTa
   // Shared with the client logs cards, so the severities a creator triages by carry across sides.
   const [severities, setSeverities] = useClientSessionLogSeverities(CLIENT_LOG_SEVERITIES);
   const filter = useMemo(() => getLogFilter(severities, ''), [severities]);
-  // The Server side opens on the session's start, so with nothing selected yet the logs are read
-  // from there rather than from the server's start and then again a moment later.
-  const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
+  const isDirectServerJob = jobId !== undefined;
+  // The Server side of a client session opens on the session's start; a dedicated server session
+  // leaves the opening timestamp undefined so it reads from the server's own start without issuing
+  // an unnecessary read-back query before `createTime`.
+  const { data: sessionMetadata } = useClientSessionMetadata({
+    universeId: isDirectServerJob ? undefined : universeId,
+    sessionId: isDirectServerJob ? undefined : sessionId,
+  });
+  const openingTimestampMs = isDirectServerJob ? undefined : sessionMetadata?.startedTime.getTime();
   // Reading the logs again for every value a scrubber drag passes through would be far too
   // expensive, so the table follows where the drag came to rest.
   const { isError, isLoading, logs, navigation, resetKey } = useClientSessionServerLogsTable({
     universeId,
     sessionId,
+    jobId,
+    placeId,
     filter,
-    selectedTimestampMs: committedTimestampMs ?? sessionMetadata?.startedTime.getTime(),
+    selectedTimestampMs: committedTimestampMs ?? openingTimestampMs,
+    serverStartTimestampMs,
   });
-  const hasObservedServerLogs = useHasObservedClientSessionLogs({ universeId, sessionId, logs });
+  const hasObservedServerLogs = useHasObservedClientSessionLogs({
+    universeId,
+    sessionId: sessionId ? `session:${sessionId}` : jobId ? `job:${jobId}` : undefined,
+    logs,
+  });
   const { ready: isStructuredStackTracesFlagReady, value: isStructuredStackTracesEnabled } =
     useFlag(isServerLogStructuredStackTracesEnabled);
   const { open: openStudio, dialog: studioDialog } = useStudio();
@@ -113,8 +136,8 @@ const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTa
         <ServerLogsDataTable
           key={resetKey}
           height={tableHeight}
-          isError={isError}
-          isLoading={isLoading}
+          isError={isServerError || isError}
+          isLoading={!isServerError && (isServerPending || isLoading)}
           logs={logs}
           navigation={navigation}
           onOpenInStudio={handleOpenInStudio}

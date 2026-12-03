@@ -15,11 +15,13 @@ const FILE_VARIANT_FRAME_TIMES = 'FrameTimes';
 type UseClientSessionMicroprofilerDumpParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  readonly jobId?: string;
 };
 
 const useClientSessionMicroprofilerDump = ({
   universeId,
   sessionId,
+  jobId,
 }: UseClientSessionMicroprofilerDumpParams): ClientSessionDumpResult<
   readonly ClientSessionMicroprofilerFrame[]
 > => {
@@ -45,6 +47,7 @@ const useClientSessionMicroprofilerDump = ({
   return useClientSessionDump({
     universeId,
     sessionId,
+    jobId,
     type: ClientSessionDumpType.Microprofiler,
     fetchDump,
   });
