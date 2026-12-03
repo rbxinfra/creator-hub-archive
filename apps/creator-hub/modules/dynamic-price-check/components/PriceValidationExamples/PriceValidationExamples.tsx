@@ -9,11 +9,11 @@ import {
   ExpandMoreIcon,
   Button,
 } from '@rbx/ui';
-import ImageDisplayModal from './ImageDisplayModal';
+import {
+  openPriceCheckExampleDialog,
+  priceCheckExampleImageLink,
+} from '../../dialogs/PriceCheckExampleDialog';
 import usePriceValidationExamplesStyles from './PriceValidationExamples.styles';
-
-const priceCheckExampleImageLink =
-  `${process.env.assetPathPrefix}/dynamic-price-check/price_check_game_example.png` as const;
 
 const PriceValidationExamples = () => {
   const { translate } = useTranslation();
@@ -21,18 +21,9 @@ const PriceValidationExamples = () => {
   const { classes, cx } = usePriceValidationExamplesStyles();
 
   const [isAccordionOpen, setIsAccordionOpen] = useState<boolean>(false);
-  const [isImageModalOpen, setIsImageModalOpen] = useState<boolean>(false);
 
   const handleAccordionCollapse = () => {
     setIsAccordionOpen(!isAccordionOpen);
-  };
-
-  const handleOpenImageModal = () => {
-    setIsImageModalOpen(true);
-  };
-
-  const handleCloseImageModal = () => {
-    setIsImageModalOpen(false);
   };
 
   return (
@@ -125,7 +116,7 @@ const PriceValidationExamples = () => {
               </Typography>
             </div>
             <div className={classes.imageContainer}>
-              <Button onClick={handleOpenImageModal} className={classes.imageButton}>
+              <Button onClick={openPriceCheckExampleDialog} className={classes.imageButton}>
                 <img
                   className={classes.croppedImage}
                   alt='game example'
@@ -137,18 +128,10 @@ const PriceValidationExamples = () => {
               <Button
                 size='small'
                 className={classes.viewImageButton}
-                onClick={handleOpenImageModal}>
+                onClick={openPriceCheckExampleDialog}>
                 {translate('Action.ViewImage')}
               </Button>
             </div>
-            <ImageDisplayModal
-              imageAlt='game example'
-              imageLink={priceCheckExampleImageLink}
-              headingText={translate('Heading.ImageExampleModal')}
-              descriptionText={translate('Description.ImageExampleModal')}
-              isOpen={isImageModalOpen}
-              onClose={handleCloseImageModal}
-            />
           </div>
         </AccordionDetails>
       </Accordion>

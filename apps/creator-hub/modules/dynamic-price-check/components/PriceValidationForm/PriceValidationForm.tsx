@@ -1,14 +1,17 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { FormProvider, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Typography, Divider, Button } from '@rbx/ui';
 import usersClient from '@modules/clients/users';
 import { openGeneralErrorDialog } from '../../dialogs/GeneralErrorDialog';
+import {
+  closePriceValidationLoadingDialog,
+  openPriceValidationLoadingDialog,
+} from '../../dialogs/PriceValidationLoadingDialog';
 import { openTooManyOnSaleErrorDialog } from '../../dialogs/TooManyOnSaleErrorDialog';
 import { useSetUniversePinnedLocation } from '../../queries/useSetUniversePinnedLocation';
 import { useSetUniversePinnedPrice } from '../../queries/useSetUniversePinnedPrice';
 import { isPollingStatus } from '../../utils/priceValidationStatusUtils';
-import PriceValidationLoadingModal from '../PriceValidationLoadingModal/PriceValidationLoadingModal';
 import AccountsSelection from './AccountsSelection';
 import usePriceValidationFormStyles from './PriceValidationForm.styles';
 import TestConfigurationSelection from './TestConfigurationSelection/TestConfigurationSelection';
@@ -102,6 +105,14 @@ const PriceValidationForm = ({
   const isValidationLoading = isPollingStatus(initialStatus);
   const isEnabling = initialStatus === 'Enabling';
 
+  useEffect(() => {
+    if (!isValidationLoading) {
+      return undefined;
+    }
+    openPriceValidationLoadingDialog({ isEnabling });
+    return closePriceValidationLoadingDialog;
+  }, [isValidationLoading, isEnabling]);
+
   /** Note: we handle input disables separately for disabling requests */
   const isFormInputsDisabled = !!disabled || isValidationEnabled;
 
@@ -189,8 +200,6 @@ const PriceValidationForm = ({
         <div className={classes.actionContainer}>
           <SubmitButton initialStatus={initialStatus} disabled={disabled} />
         </div>
-
-        {isValidationLoading && <PriceValidationLoadingModal isEnabling={isEnabling} />}
       </form>
     </FormProvider>
   );
