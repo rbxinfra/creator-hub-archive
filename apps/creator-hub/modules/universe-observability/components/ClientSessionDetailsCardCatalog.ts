@@ -73,7 +73,7 @@ const CLIENT_SESSION_DETAILS_CARD_SPECS: Readonly<
       defaultEnabled: true,
       title: (tPendingTranslation) =>
         tPendingTranslation(
-          'Microprofiler dump',
+          'Microprofiler',
           'Heading and source-picker label for client session MicroProfiler data.',
           translationKey(
             'Heading.ClientSessionMicroprofilerDump',

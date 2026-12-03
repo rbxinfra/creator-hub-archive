@@ -1,5 +1,10 @@
 import type { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
+  type DataAvailability,
+  DATA_AVAILABILITY_FILTER_KEYS,
+  getSelectedDataAvailability,
+} from '../types/DataAvailability';
+import {
   SessionFilterFormSchema,
   type SessionFilterFormValues,
   type SessionFilters,
@@ -8,7 +13,8 @@ import type { OperatingSystem } from '../types/OperatingSystem';
 import type { Platform } from '../types/Platform';
 import { formatListChip, formatRangeChip, formatScalarChip } from './filterChipFormatters';
 
-export type SessionBrowserFilterChipKey = keyof SessionFilterFormValues;
+/** `dataAvailability` is one chip for the session log, player support, and capture flags. */
+export type SessionBrowserFilterChipKey = keyof SessionFilterFormValues | 'dataAvailability';
 
 export type SessionBrowserFilterChipDescriptor = {
   readonly key: SessionBrowserFilterChipKey;
@@ -37,6 +43,10 @@ export type SessionBrowserFilterChipLabels = {
   readonly formatPlatforms: (platforms: readonly Platform[]) => string;
   readonly formatOperatingSystems: (operatingSystems: readonly OperatingSystem[]) => string;
   readonly formatExitReasons: (exitReasons: readonly ClientSessionExitReason[]) => string;
+  /** Combines the availability flags into one Data availability chip after Session activity. */
+  readonly isDataAvailabilityEnabled?: boolean;
+  readonly dataAvailabilityLabel?: string;
+  readonly formatDataAvailability?: (options: readonly DataAvailability[]) => string;
 };
 
 const formatSessionIds = (sessionIds: readonly string[]): string => sessionIds.join(', ');
@@ -68,10 +78,15 @@ export const getSessionBrowserFilterChipDescriptors = (
     'customEventNames',
     formatListChip(labels.customEventsLabel, filters.customEventNames, labels.formatEventTags),
   );
-  if (filters.hasPlayerSupportRequest === true) {
+  const { isDataAvailabilityEnabled, dataAvailabilityLabel, formatDataAvailability } = labels;
+  const showsDataAvailabilityChip =
+    isDataAvailabilityEnabled === true &&
+    dataAvailabilityLabel !== undefined &&
+    formatDataAvailability !== undefined;
+  if (!showsDataAvailabilityChip && filters.hasPlayerSupportRequest === true) {
     chips.push({ key: 'hasPlayerSupportRequest', label: labels.hasPlayerSupportRequestLabel });
   }
-  if (filters.hasSessionLog === true) {
+  if (!showsDataAvailabilityChip && filters.hasSessionLog === true) {
     chips.push({ key: 'hasSessionLog', label: labels.hasSessionLogLabel });
   }
   pushChip(
@@ -96,6 +111,16 @@ export const getSessionBrowserFilterChipDescriptors = (
     'clientUsedMemoryMegabytes',
     formatRangeChip(labels.usedMemoryLabel, filters.clientUsedMemoryMegabytes),
   );
+  if (showsDataAvailabilityChip) {
+    pushChip(
+      'dataAvailability',
+      formatListChip(
+        dataAvailabilityLabel,
+        getSelectedDataAvailability(filters),
+        formatDataAvailability,
+      ),
+    );
+  }
   pushChip(
     'exitReasons',
     formatListChip(labels.exitReasonLabel, filters.exitReasons, labels.formatExitReasons),
@@ -125,6 +150,11 @@ export const clearSessionBrowserFilterChip = (
     remaining = omitDrawerField(remaining, 'largestStep');
   } else if (chipKey === 'hasSessionLog') {
     // Session logs are filtered on by default, so dropping the field would reapply the filter.
+    remaining = { ...remaining, hasSessionLog: false };
+  } else if (chipKey === 'dataAvailability') {
+    Object.values(DATA_AVAILABILITY_FILTER_KEYS).forEach((key) => {
+      remaining = omitDrawerField(remaining, key);
+    });
     remaining = { ...remaining, hasSessionLog: false };
   } else {
     remaining = omitDrawerField(remaining, chipKey);

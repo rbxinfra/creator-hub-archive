@@ -9,7 +9,7 @@ import type {
   AdaptiveDataTableValueCell,
 } from '@rbx/analytics-ui';
 import { AdaptiveDataTable } from '@rbx/analytics-ui';
-import { StatusBadge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { IconButton, StatusBadge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -23,6 +23,7 @@ import useLocalPaginatedAdapter from '@modules/charts-generic/tables/hooks/useLo
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import useClientSessionDataAvailabilityLabels from '../hooks/useClientSessionDataAvailabilityLabels';
 import useClientSessions, { CLIENT_SESSIONS_TOTAL_COUNT_CAP } from '../hooks/useClientSessions';
 import useClientSessionStatusLabels from '../hooks/useClientSessionStatusLabels';
 import type { ClientSession } from '../types/ClientSession';
@@ -30,6 +31,11 @@ import type {
   ClientSessionBrowserSort,
   ClientSessionBrowserSortColumnId,
 } from '../types/ClientSessionBrowserSort';
+import {
+  DATA_AVAILABILITY_ICONS,
+  getDataAvailabilityOptionLabels,
+  getSessionDataAvailability,
+} from '../types/DataAvailability';
 import type { SessionFilterOptions } from '../types/Filters';
 import {
   CLIENT_SESSION_DURATION_FORMATTING_SPEC,
@@ -51,7 +57,7 @@ const COUNT_FORMATTING_SPEC: TFormattingSpec = {
   numberFormatOptions: { maximumFractionDigits: 0 },
 };
 
-type ClientSessionBrowserRow = {
+type ClientSessionBrowserBaseRow = {
   readonly status: AdaptiveDataTableValueCell<string>;
   readonly sessionId: AdaptiveDataTableValueCell<string>;
   readonly device: AdaptiveDataTableValueCell<string>;
@@ -61,6 +67,13 @@ type ClientSessionBrowserRow = {
   readonly maxMemoryUsage: AdaptiveDataTableValueCell<number>;
   readonly place: AdaptiveDataTableValueCell<string>;
 };
+
+// Every row has to carry the same keys, so the column is either on all rows or none.
+type ClientSessionBrowserRow =
+  | ClientSessionBrowserBaseRow
+  | (ClientSessionBrowserBaseRow & {
+      readonly dataAvailability: AdaptiveDataTableValueCell<string>;
+    });
 
 type ClientSessionBrowserTableProps = {
   readonly universeId: number;
@@ -76,6 +89,8 @@ type ClientSessionBrowserTableProps = {
   readonly initialSort?: ClientSessionBrowserSort | null;
   /** Reports the sort the table is in, or null while it keeps the API's order. */
   readonly onSortChange?: (sort: ClientSessionBrowserSort | null) => void;
+  /** Adds the Data availability column as the last column. */
+  readonly isDataAvailabilityEnabled?: boolean;
 };
 
 const SORT_VALUE_GETTERS: Record<
@@ -134,11 +149,17 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   onPageChange,
   initialSort,
   onSortChange,
+  isDataAvailabilityEnabled = false,
 }) => {
   const router = useRouter();
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const { data, isError, isPending } = useClientSessions({ universeId, ...queryOptions });
   const statusLabels = useClientSessionStatusLabels();
+  const dataAvailabilityLabels = useClientSessionDataAvailabilityLabels();
+  const dataAvailabilityOptionLabels = useMemo(
+    () => getDataAvailabilityOptionLabels(dataAvailabilityLabels),
+    [dataAvailabilityLabels],
+  );
   const raqiTranslationDependencies = useRAQIV2TranslationDependencies();
 
   const columnLabels = useMemo(
@@ -302,7 +323,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
         raqiTranslationDependencies,
       );
 
-      return {
+      const baseRow: ClientSessionBrowserBaseRow = {
         status: {
           type: 'value',
           header: columnLabels.status,
@@ -372,9 +393,48 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
           sortable: false,
         },
       };
+      if (!isDataAvailabilityEnabled) {
+        return baseRow;
+      }
+
+      const availableData = getSessionDataAvailability(session);
+      return {
+        ...baseRow,
+        dataAvailability: {
+          type: 'value',
+          header: dataAvailabilityLabels.browserColumn,
+          value: availableData.map((option) => dataAvailabilityOptionLabels[option]).join(', '),
+          renderContainer: () =>
+            availableData.length === 0 ? null : (
+              <span className='flex items-center gap-xxsmall'>
+                {availableData.map((option) => (
+                  // Raised above the clickable row so hovering an icon still shows its label.
+                  <Tooltip
+                    key={option}
+                    position='top-center'
+                    title={dataAvailabilityOptionLabels[option]}>
+                    <TooltipTrigger asChild>
+                      <IconButton
+                        ariaLabel={dataAvailabilityOptionLabels[option]}
+                        icon={DATA_AVAILABILITY_ICONS[option]}
+                        size='XSmall'
+                        variant='Utility'
+                        className='relative [z-index:1]'
+                      />
+                    </TooltipTrigger>
+                  </Tooltip>
+                ))}
+              </span>
+            ),
+          sortable: false,
+        },
+      };
     });
   }, [
     columnLabels,
+    dataAvailabilityLabels.browserColumn,
+    dataAvailabilityOptionLabels,
+    isDataAvailabilityEnabled,
     noDataLabel,
     paginatedData,
     raqiTranslationDependencies,

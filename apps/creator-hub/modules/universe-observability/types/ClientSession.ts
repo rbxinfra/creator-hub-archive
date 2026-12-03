@@ -65,6 +65,8 @@ export const ClientSessionSchema = z.object({
   playerSupportRequestIds: z.preprocess((val) => val ?? [], z.array(z.string())),
   // The API omits the flag for sessions it recorded no logs for.
   hasSessionLog: z.preprocess((val) => val ?? false, z.boolean()),
+  hasMicroProfiler: z.preprocess((val) => val ?? false, z.boolean()),
+  hasSceneAnalysis: z.preprocess((val) => val ?? false, z.boolean()),
 });
 export type ClientSession = z.infer<typeof ClientSessionSchema>;
 

@@ -137,6 +137,14 @@ export const SessionFilterFormSchema = z
     // Unlike the other flags this one is on by default, so `false` has to survive normalization to
     // record that the creator opted out.
     hasSessionLog: z.boolean().optional(),
+    hasMicroProfiler: z
+      .boolean()
+      .optional()
+      .transform((hasMicroProfiler) => (hasMicroProfiler === true ? true : undefined)),
+    hasSceneAnalysis: z
+      .boolean()
+      .optional()
+      .transform((hasSceneAnalysis) => (hasSceneAnalysis === true ? true : undefined)),
     clientDeviceRamMegabytes: NormalizedSessionFilterNumericRangeSchema,
     durationMinutes: NormalizedSessionFilterNumericRangeSchema,
     minFps: NormalizedSessionFilterNumericRangeSchema,
@@ -169,6 +177,8 @@ export const DEFAULT_SESSION_FILTER_FORM_VALUES: SessionFilterFormValues = {
   customEventNames: [],
   hasPlayerSupportRequest: false,
   hasSessionLog: DEFAULT_HAS_SESSION_LOG,
+  hasMicroProfiler: false,
+  hasSceneAnalysis: false,
   platforms: [],
   operatingSystems: [],
   clientDeviceRamMegabytes: EMPTY_SESSION_FILTER_NUMERIC_RANGE,

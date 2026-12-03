@@ -102,14 +102,6 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           TranslationNamespace.ServerManagement,
         ),
       ),
-      clientVersion: tPendingTranslation(
-        'Client Version',
-        'Label for the Roblox client version a client session ran on.',
-        translationKey(
-          'Label.ClientSessionMetadataClientVersion',
-          TranslationNamespace.ServerManagement,
-        ),
-      ),
       startTime: tPendingTranslation(
         'Start Time',
         'Label for when a client session started.',
@@ -207,12 +199,6 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
       {
         label: labels.placeVersion,
         value: formatClientSessionPlaceVersion(metadata.placeVersion, raqiTranslationDependencies),
-      },
-      {
-        label: labels.clientVersion,
-        value:
-          metadata.clientRobloxVersion ??
-          translate(translationKey('Label.NoData', TranslationNamespace.Analytics)),
       },
       {
         label: labels.startTime,

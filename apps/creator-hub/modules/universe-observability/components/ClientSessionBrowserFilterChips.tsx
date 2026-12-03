@@ -8,12 +8,14 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useClientSessionDataAvailabilityLabels from '../hooks/useClientSessionDataAvailabilityLabels';
 import useClientSessionStatusLabels from '../hooks/useClientSessionStatusLabels';
 import useSessionBrowserFilterLabels from '../hooks/useSessionBrowserFilterLabels';
 import useSessionPlacesWithVersions, {
   EMPTY_SESSION_PLACES,
 } from '../hooks/useSessionPlacesWithVersions';
 import type { ClientSessionExitReason } from '../types/ClientSessionExitReason';
+import { type DataAvailability, getDataAvailabilityOptionLabels } from '../types/DataAvailability';
 import type { SessionFilters } from '../types/Filters';
 import type { OperatingSystem } from '../types/OperatingSystem';
 import type { Platform } from '../types/Platform';
@@ -33,6 +35,7 @@ import FilterChipList from './FilterChipList';
 export type ClientSessionBrowserFilterChipsProps = {
   readonly universeId: number;
   readonly filters: SessionFilters;
+  readonly isDataAvailabilityEnabled?: boolean;
   readonly onChange: (filters: SessionFilters) => void;
 };
 
@@ -45,9 +48,11 @@ const formatEventTags = (tags: readonly string[]): string => tags.join(', ');
 const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> = ({
   universeId,
   filters,
+  isDataAvailabilityEnabled = false,
   onChange,
 }) => {
   const { translate } = useTranslationWrapper(useTranslation());
+  const dataAvailabilityLabels = useClientSessionDataAvailabilityLabels();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const statusLabels = useClientSessionStatusLabels();
   const {
@@ -114,6 +119,14 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
     [statusLabels],
   );
 
+  const formatDataAvailability = useCallback(
+    (options: readonly DataAvailability[]) => {
+      const optionLabels = getDataAvailabilityOptionLabels(dataAvailabilityLabels);
+      return formatMappedList(options, (option) => optionLabels[option]);
+    },
+    [dataAvailabilityLabels],
+  );
+
   const chips = useMemo(
     () =>
       getSessionBrowserFilterChipDescriptors(filters, {
@@ -138,9 +151,15 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
         formatPlatforms,
         formatOperatingSystems,
         formatExitReasons,
+        isDataAvailabilityEnabled,
+        dataAvailabilityLabel: dataAvailabilityLabels.browserColumn,
+        formatDataAvailability,
       }),
     [
+      dataAvailabilityLabels.browserColumn,
       deviceRamLabel,
+      formatDataAvailability,
+      isDataAvailabilityEnabled,
       durationLabel,
       exitReasonLabel,
       filters,

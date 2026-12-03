@@ -16,6 +16,7 @@ import {
   type SessionFilterFormValues,
   type SessionFilters,
 } from '../types/Filters';
+import ClientSessionBrowserDataAvailabilityFilterField from './ClientSessionBrowserDataAvailabilityFilterField';
 import ClientSessionBrowserDynamicRaqiFilterField from './ClientSessionBrowserDynamicRaqiFilterField';
 import ClientSessionBrowserFunnelFilterFields from './ClientSessionBrowserFunnelFilterFields';
 import ClientSessionBrowserNumericRangeField from './ClientSessionBrowserNumericRangeField';
@@ -27,6 +28,8 @@ import { PersistedFilterSection } from './PersistedFilterSection';
 export type ClientSessionBrowserFilterDrawerProps = {
   readonly filters: SessionFilters;
   readonly universeId: number;
+  /** Replaces the session log and player support toggles with the data availability field. */
+  readonly isDataAvailabilityEnabled?: boolean;
   readonly onApply: (formValues: SessionFilters) => void;
 };
 
@@ -41,9 +44,13 @@ const filterFormResolver = zodResolver(SessionFilterFormSchema);
 
 type SessionBrowserFilterFieldsProps = {
   readonly universeId: number;
+  readonly isDataAvailabilityEnabled: boolean;
 };
 
-const SessionBrowserFilterFields: FC<SessionBrowserFilterFieldsProps> = ({ universeId }) => {
+const SessionBrowserFilterFields: FC<SessionBrowserFilterFieldsProps> = ({
+  universeId,
+  isDataAvailabilityEnabled,
+}) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { control } = useFormContext<SessionFilterFormValues, unknown, SessionFilters>();
   const {
@@ -105,32 +112,36 @@ const SessionBrowserFilterFields: FC<SessionBrowserFilterFieldsProps> = ({ unive
           noValuesAvailableLabel={noValuesAvailableLabel}
           loadErrorLabel={customEventsLoadErrorLabel}
         />
-        <Controller
-          name='hasPlayerSupportRequest'
-          control={control}
-          render={({ field }) => (
-            <Toggle
-              size='Medium'
-              placement='Start'
-              label={hasPlayerSupportRequestLabel}
-              isChecked={field.value === true}
-              onCheckedChange={field.onChange}
+        {!isDataAvailabilityEnabled && (
+          <>
+            <Controller
+              name='hasPlayerSupportRequest'
+              control={control}
+              render={({ field }) => (
+                <Toggle
+                  size='Medium'
+                  placement='Start'
+                  label={hasPlayerSupportRequestLabel}
+                  isChecked={field.value === true}
+                  onCheckedChange={field.onChange}
+                />
+              )}
             />
-          )}
-        />
-        <Controller
-          name='hasSessionLog'
-          control={control}
-          render={({ field }) => (
-            <Toggle
-              size='Medium'
-              placement='Start'
-              label={hasSessionLogLabel}
-              isChecked={field.value === true}
-              onCheckedChange={field.onChange}
+            <Controller
+              name='hasSessionLog'
+              control={control}
+              render={({ field }) => (
+                <Toggle
+                  size='Medium'
+                  placement='Start'
+                  label={hasSessionLogLabel}
+                  isChecked={field.value === true}
+                  onCheckedChange={field.onChange}
+                />
+              )}
             />
-          )}
-        />
+          </>
+        )}
       </PersistedFilterSection>
       <PersistedFilterSection sectionId={FILTER_SECTION_ID.device} label={deviceLabel}>
         <ClientSessionBrowserRaqiEnumFilterField name='platforms' />
@@ -162,6 +173,7 @@ const SessionBrowserFilterFields: FC<SessionBrowserFilterFieldsProps> = ({ unive
           unitSuffix={megabytesSuffix}
           {...rangeFieldPlaceholders}
         />
+        {isDataAvailabilityEnabled && <ClientSessionBrowserDataAvailabilityFilterField />}
       </PersistedFilterSection>
     </>
   );
@@ -170,6 +182,7 @@ const SessionBrowserFilterFields: FC<SessionBrowserFilterFieldsProps> = ({ unive
 const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps> = ({
   filters,
   universeId,
+  isDataAvailabilityEnabled = false,
   onApply,
 }) => {
   const getOpenValues = useCallback(
@@ -213,7 +226,10 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
         getOpenValues={getOpenValues}
         getResetValues={getResetValues}
         onApply={handleApply}>
-        <SessionBrowserFilterFields universeId={universeId} />
+        <SessionBrowserFilterFields
+          universeId={universeId}
+          isDataAvailabilityEnabled={isDataAvailabilityEnabled}
+        />
       </FilterDrawer>
     </RAQIV2ClientProvider>
   );

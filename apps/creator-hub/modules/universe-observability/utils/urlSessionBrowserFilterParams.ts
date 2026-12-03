@@ -46,6 +46,8 @@ const PLATFORM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.Platform);
 const OPERATING_SYSTEM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.OperatingSystem);
 const HAS_PLAYER_SUPPORT_REQUEST_QUERY_KEY = 'filter_HasPlayerSupportRequest';
 export const HAS_SESSION_LOG_QUERY_KEY = 'filter_HasSessionLog';
+const HAS_MICRO_PROFILER_QUERY_KEY = 'filter_HasMicroProfiler';
+const HAS_SCENE_ANALYSIS_QUERY_KEY = 'filter_HasSceneAnalysis';
 const DEVICE_RAM_MIN_QUERY_KEY = 'filter_DeviceRamMin';
 const DEVICE_RAM_MAX_QUERY_KEY = 'filter_DeviceRamMax';
 const DURATION_MIN_QUERY_KEY = 'filter_DurationMin';
@@ -92,7 +94,7 @@ type UrlBooleanField = {
   readonly kind: 'boolean';
   readonly formKey: keyof Pick<
     SessionFilterFormValues,
-    'hasPlayerSupportRequest' | 'hasSessionLog'
+    'hasPlayerSupportRequest' | 'hasSessionLog' | 'hasMicroProfiler' | 'hasSceneAnalysis'
   >;
   readonly queryKey: string;
   /** Value used when the param is absent; only non-default values are written back. */
@@ -195,6 +197,18 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
     formKey: 'clientUsedMemoryMegabytes',
     minQueryKey: USED_MEMORY_MIN_QUERY_KEY,
     maxQueryKey: USED_MEMORY_MAX_QUERY_KEY,
+  },
+  {
+    kind: 'boolean',
+    formKey: 'hasMicroProfiler',
+    queryKey: HAS_MICRO_PROFILER_QUERY_KEY,
+    defaultValue: undefined,
+  },
+  {
+    kind: 'boolean',
+    formKey: 'hasSceneAnalysis',
+    queryKey: HAS_SCENE_ANALYSIS_QUERY_KEY,
+    defaultValue: undefined,
   },
   {
     kind: 'list',
