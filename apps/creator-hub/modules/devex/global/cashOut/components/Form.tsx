@@ -18,6 +18,7 @@ import {
   Collapse,
   ExpandMoreIcon,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import type { DevexRequest } from '@modules/clients/billing';
 import billingClient from '@modules/clients/billing';
 import type { GetDevExInfoResponse } from '@modules/clients/economy';
@@ -84,7 +85,9 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
   const [submitErrorCode, setSubmitErrorCode] = useState<number | null>(null);
   const [estimate, setEstimate] = useState<NormalizedEstimatedFiat | null>(null);
   const [robuxRateBreakdownExpanded, setRobuxRateBreakdownExpanded] = useState(false);
-  const { translate, translateHTML, ready } = useTranslation();
+  const translation = useTranslation();
+  const { translate, translateHTML, ready } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const taxImpressionState = useDevexTaxImpressionState();
   const cashOutImpressionParameters = useMemo(
     () =>
@@ -390,7 +393,7 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
                   {errors.robuxAmount?.message ?? (
                     <span className={`${robuxAmountHelperContent} text-body-small`}>
                       <span>
-                        {`${translate('Label.RobuxAmountToUSD')}: `}
+                        <span>{`${translate('Label.RobuxAmountToUSD')}: `}</span>
                         <span className='text-title-small'>
                           {translate('Label.CurrencyAmountUSD', {
                             amount: String(numberFormatter(robuxToUSD ?? 0, 'currency')),
@@ -539,7 +542,7 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
         {submitErrorCode !== null && (
           <Grid item>
             <Typography color='error' component='p' variant='body1'>
-              {getErrorMessage(translate, submitErrorCode)}
+              {getErrorMessage(translate, tPendingTranslation, submitErrorCode)}
             </Typography>
           </Grid>
         )}
