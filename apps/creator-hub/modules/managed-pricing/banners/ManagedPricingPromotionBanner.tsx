@@ -124,7 +124,7 @@ function ManagedPricingPromotionBanner({
           <NextLink
             href={docs.getManagedPricingMonetizationUrl()}
             onClick={handleSecondaryButtonClick}>
-            {translate('Description.LearnMore')}
+            {translate('Action.ViewDetails')}
           </NextLink>
         </Button>
       }

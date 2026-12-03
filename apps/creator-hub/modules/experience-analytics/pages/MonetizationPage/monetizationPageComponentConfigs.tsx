@@ -27,16 +27,11 @@ import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RA
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { snapToLatestEndTime } from '@modules/experience-analytics-shared/utils/snapToLatestTimestep';
-import DevExO18PromotionBanner from '@modules/experience-monetization/components/DevExO18PromotionBanner/DevExO18PromotionBanner';
-import useDevExO18EligibilityState from '@modules/experience-monetization/hooks/useDevExO18EligibilityState';
 import ManagedPricingPromotionBanner from '@modules/managed-pricing/banners/ManagedPricingPromotionBanner';
-import { useManagedPricingPromotionBanner } from '@modules/managed-pricing/banners/useManagedPricingPromotionBanner';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import FreeTrialsPromotionBanner from '@modules/shops/banners/FreeTrialsPromotionBanner';
-import PersonalizedShopPromotionBanner from '@modules/shops/banners/PersonalizedShopPromotionBanner';
 import { useFreeTrialsPromotionBanner } from '@modules/shops/banners/useFreeTrialsPromotionBanner';
-import { usePersonalizedShopPromotionBanner } from '@modules/shops/banners/usePersonalizedShopPromotionBanner';
 import MonetizationSubpageDiscoveryCards from './components/MonetizationSubpageDiscoveryCards';
 
 const chartConfigHourlyRevenueBySource = {
@@ -185,34 +180,6 @@ export const arbitraryComponentConfigMonetizationHourlyChart = {
   },
 } as const satisfies ArbitraryComponentConfig;
 
-/**
- * Caps the overview at two promotion banners, prioritized in page order:
- * free trials, personalized shop, managed pricing, then DevEx O18.
- */
-function useOverviewPromotionBanners(universeId: number) {
-  const { isOpen: isFreeTrialsBannerShown } = useFreeTrialsPromotionBanner(universeId);
-  const { isOpen: isPersonalizedShopBannerShown } = usePersonalizedShopPromotionBanner(universeId);
-  const { isOpen: isManagedPricingBannerOpen } = useManagedPricingPromotionBanner({
-    universeId,
-    page: 'monetization/overview',
-  });
-
-  const isManagedPricingBannerShown =
-    isManagedPricingBannerOpen && !(isFreeTrialsBannerShown && isPersonalizedShopBannerShown);
-  const shownCount = [
-    isFreeTrialsBannerShown,
-    isPersonalizedShopBannerShown,
-    isManagedPricingBannerShown,
-  ].filter(Boolean).length;
-
-  return {
-    isFreeTrialsBannerShown,
-    isPersonalizedShopBannerShown,
-    isManagedPricingBannerShown,
-    isDevExO18BannerShown: shownCount < 2,
-  };
-}
-
 export const arbitraryComponentConfigFreeTrialsPromotionBanner = {
   type: AnalyticsComponentType.NonGeneric,
   metrics: [],
@@ -220,38 +187,8 @@ export const arbitraryComponentConfigFreeTrialsPromotionBanner = {
     type: 'isolated',
     render: function FreeTrialsPromotionBannerRenderer() {
       const { universeId = 0 } = useUniverseId();
-      const { isFreeTrialsBannerShown } = useOverviewPromotionBanners(universeId);
-
-      if (!isFreeTrialsBannerShown) {
-        return null;
-      }
 
       return <FreeTrialsPromotionBanner universeId={universeId} className='margin-bottom-medium' />;
-    },
-  },
-} as const satisfies ArbitraryComponentConfig;
-
-export const arbitraryComponentConfigPersonalizedShopPromotionBanner = {
-  type: AnalyticsComponentType.NonGeneric,
-  metrics: [],
-  renderer: {
-    type: 'isolated',
-    render: function PersonalizedShopPromotionBannerRenderer() {
-      const { universeId = 0 } = useUniverseId();
-      const { isPersonalizedShopBannerShown, isFreeTrialsBannerShown } =
-        useOverviewPromotionBanners(universeId);
-
-      if (!isPersonalizedShopBannerShown) {
-        return null;
-      }
-
-      return (
-        <PersonalizedShopPromotionBanner
-          universeId={universeId}
-          emphasizePrimaryButton={!isFreeTrialsBannerShown}
-          className='margin-bottom-medium'
-        />
-      );
     },
   },
 } as const satisfies ArbitraryComponentConfig;
@@ -263,46 +200,13 @@ export const arbitraryComponentConfigMonetizationFeaturePromotionBanner = {
     type: 'isolated',
     render: function MonetizationFeaturePromotionBanner() {
       const { universeId = 0 } = useUniverseId();
-      const {
-        isManagedPricingBannerShown,
-        isFreeTrialsBannerShown,
-        isPersonalizedShopBannerShown,
-      } = useOverviewPromotionBanners(universeId);
-
-      if (!isManagedPricingBannerShown) {
-        return null;
-      }
+      const { isOpen: isFreeTrialsBannerShown } = useFreeTrialsPromotionBanner(universeId);
 
       return (
         <ManagedPricingPromotionBanner
           universeId={universeId}
           page='monetization/overview'
-          emphasizePrimaryButton={!isFreeTrialsBannerShown && !isPersonalizedShopBannerShown}
-          className='margin-bottom-medium'
-        />
-      );
-    },
-  },
-} as const satisfies ArbitraryComponentConfig;
-
-export const arbitraryComponentConfigDevExO18PromotionBanner = {
-  type: AnalyticsComponentType.NonGeneric,
-  metrics: [],
-  renderer: {
-    type: 'withChartContext',
-    render: function DevExO18PromotionBannerRenderer() {
-      const { universeId = 0 } = useUniverseId();
-      const { o18Eligibility } = useDevExO18EligibilityState(universeId);
-      const { isDevExO18BannerShown } = useOverviewPromotionBanners(universeId);
-
-      if (!Number.isFinite(universeId) || !isDevExO18BannerShown) {
-        return null;
-      }
-
-      return (
-        <DevExO18PromotionBanner
-          universeId={universeId}
-          o18EligibilityState={o18Eligibility}
+          emphasizePrimaryButton={!isFreeTrialsBannerShown}
           className='margin-bottom-medium'
         />
       );

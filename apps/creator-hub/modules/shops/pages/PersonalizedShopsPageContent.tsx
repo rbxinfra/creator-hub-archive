@@ -13,8 +13,6 @@ import GenericTabbedPageLayout, {
 } from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import FreeTrialsPromotionBanner from '../banners/FreeTrialsPromotionBanner';
-import PersonalizedShopPromotionBanner from '../banners/PersonalizedShopPromotionBanner';
-import { useFreeTrialsPromotionBanner } from '../banners/useFreeTrialsPromotionBanner';
 import { GLOBAL_ICON_ENTRY_POINT_NAME } from '../constants';
 import FreeTrialsTabContainer from '../free-trials/containers/FreeTrialsTabContainer';
 import { useHasSeenPersonalizedShops } from '../hooks/useHasSeenPersonalizedShops';
@@ -62,7 +60,6 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
   const { isLoading: isShopConfigLoading, isError: isShopConfigError } =
     useGetCreatorShopConfig(shopId);
 
-  const { isOpen: isFreeTrialsBannerShown } = useFreeTrialsPromotionBanner(universeId);
   const noGlobalIconEntryPoint =
     !!shop && !shop.entryPoints.some((ep) => ep.name === GLOBAL_ICON_ENTRY_POINT_NAME);
 
@@ -141,11 +138,7 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
 
   return (
     <div className='flex flex-col gap-xxlarge margin-bottom-medium'>
-      {isFreeTrialsBannerShown ? (
-        <FreeTrialsPromotionBanner universeId={universeId} />
-      ) : (
-        <PersonalizedShopPromotionBanner universeId={universeId} />
-      )}
+      <FreeTrialsPromotionBanner universeId={universeId} />
       <GenericTabbedPageLayout tabs={tabs} defaultTab='overview' onTabChange={handleTabChange} />
     </div>
   );

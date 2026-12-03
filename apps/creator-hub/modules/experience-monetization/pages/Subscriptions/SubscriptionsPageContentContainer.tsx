@@ -2,11 +2,11 @@ import { ExperienceSubscriptionsClientProvider } from '@modules/experience-subsc
 import ItemAnalyticsPageContext from '../../context/ItemAnalyticsPageContext';
 import SubscriptionsPageContent from './SubscriptionsPageContent';
 
-const SubscriptionsPageContentContainer = () => {
+const SubscriptionsPageContentContainer = ({ universeId }: { universeId: number }) => {
   return (
     <ItemAnalyticsPageContext>
       <ExperienceSubscriptionsClientProvider>
-        <SubscriptionsPageContent />
+        <SubscriptionsPageContent universeId={universeId} />
       </ExperienceSubscriptionsClientProvider>
     </ItemAnalyticsPageContext>
   );

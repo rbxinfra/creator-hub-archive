@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
-import { FeedbackBanner } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
-import { CircularProgress } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsSubscriptionsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
@@ -10,17 +8,19 @@ import { AnalyticsContextLayerInnerProvider } from '@modules/experience-analytic
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
-import { ExperienceAnalyticsTabbedPageLayout } from '@modules/experience-analytics-shared/layout/NonConfigurationBasedExperienceAnalyticsTabbedPageLayout';
 import type {
   AnalyticsPageConfigAnnotationOptions,
   CreatorAnalyticsPageSurfaceConfig,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import SubscriptionsTableContainer from '@modules/experience-subscriptions/containers/SubscriptionsTableContainer';
-import { ExperienceSubscriptionsClientProvider } from '@modules/experience-subscriptions/context/ExperienceSubscriptionsClientProvider';
 import AnalyticsTabContent from '@modules/experience-subscriptions/pages/ExperienceSubscriptionsPage/AnalyticsTabContent';
 import HistoryTabContent from '@modules/experience-subscriptions/pages/ExperienceSubscriptionsPage/HistoryTabContent';
-import { EmptyGrid } from '@modules/miscellaneous/components';
+import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
+import GenericTabbedPageLayout, {
+  type TabConfig,
+} from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 enum SubscriptionsPageTabKey {
@@ -64,37 +64,25 @@ const config: CreatorAnalyticsPageSurfaceConfig = {
   body: [],
 };
 
-function SubscriptionsPageContent() {
+function SubscriptionsPageContent({ universeId }: { universeId: number }) {
   const { translate } = useRAQIV2TranslationDependencies();
-  const { id: universeId, isLoading: isLoadingUniverse } = useUniverseResource();
   const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
     useAnalyticsExperiencePermissions(universeId);
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
+  // The history table and charts still read the universe from `useUniverseResource`, which can
+  // lag behind the route on first load or when switching experiences.
+  const { id: universeResourceId } = useUniverseResource();
 
-  const creationsTab = useMemo(() => {
-    let content;
-    if (!universeId) {
-      content = (
-        <EmptyGrid>
-          <CircularProgress color='secondary' />
-        </EmptyGrid>
-      );
-    } else {
-      content = (
-        <ExperienceSubscriptionsClientProvider>
-          <SubscriptionsTableContainer universeId={universeId} />
-        </ExperienceSubscriptionsClientProvider>
-      );
-    }
-
-    return {
+  const creationsTab = useMemo<TabConfig<SubscriptionsPageTabKey>>(
+    () => ({
       key: SubscriptionsPageTabKey.Creations,
       label: translate(translationKey('Heading.Creations', TranslationNamespace.Navigation)),
-      content,
-    };
-  }, [translate, universeId]);
+      content: <SubscriptionsTableContainer universeId={universeId} />,
+    }),
+    [translate, universeId],
+  );
 
-  const analyticsTab = useMemo(
+  const analyticsTab = useMemo<TabConfig<SubscriptionsPageTabKey>>(
     () => ({
       key: SubscriptionsPageTabKey.Analytics,
       label: translate(translationKey('Heading.Analytics', TranslationNamespace.Analytics)),
@@ -107,7 +95,7 @@ function SubscriptionsPageContent() {
     [translate],
   );
 
-  const historyTab = useMemo(
+  const historyTab = useMemo<TabConfig<SubscriptionsPageTabKey>>(
     () => ({
       key: SubscriptionsPageTabKey.History,
       label: translate(translationKey('Tab.History', TranslationNamespace.ExperienceSubscriptions)),
@@ -116,12 +104,8 @@ function SubscriptionsPageContent() {
     [translate],
   );
 
-  const createSubscriptionLink = universeId
-    ? `/dashboard/creations/experiences/${universeId}/experience-subscriptions/create`
-    : '#';
-
   const orderedTabs = useMemo(() => {
-    const tabs = [];
+    const tabs: TabConfig<SubscriptionsPageTabKey>[] = [];
     if (permissions?.canMonetize) {
       tabs.push(creationsTab);
     }
@@ -132,70 +116,26 @@ function SubscriptionsPageContent() {
     return tabs;
   }, [permissions, userCanViewAnalyticsForUniverse, creationsTab, analyticsTab, historyTab]);
 
-  const ROBUX_BANNER_DISMISSED_KEY = 'robuxSubscriptionsBannerDismissed';
-  const [isRobuxBannerDismissed, setIsRobuxBannerDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(ROBUX_BANNER_DISMISSED_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  if (
+    isPendingAnalyticsExperiencePermissions ||
+    isLoadingPermissions ||
+    universeResourceId !== universeId
+  ) {
+    return <ProgressCircleLoader />;
+  }
 
-  const handleDismissRobuxBanner = () => {
-    setIsRobuxBannerDismissed(true);
-    try {
-      localStorage.setItem(ROBUX_BANNER_DISMISSED_KEY, 'true');
-    } catch {
-      // localStorage unavailable
-    }
-  };
-
-  const robuxBannerElement = !isRobuxBannerDismissed ? (
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- existing subscriptions banner; migrating its UI is separate from the permissions refactor
-    <FeedbackBanner
-      title={translate(
-        translationKey(
-          'Heading.RobuxSubscriptionsBanner',
-          TranslationNamespace.ExperienceSubscriptions,
-        ),
-      )}
-      description={translate(
-        translationKey(
-          'Description.RobuxSubscriptionsBanner',
-          TranslationNamespace.ExperienceSubscriptions,
-        ),
-      )}
-      layout='Stacked'
-      variant='Emphasis'
-      severity='Info'
-      primaryActionLabel={translate(
-        translationKey('Action.GetStarted', TranslationNamespace.ExperienceSubscriptions),
-      )}
-      onPrimaryAction={() => {
-        window.location.href = createSubscriptionLink;
-      }}
-      onDismiss={handleDismissRobuxBanner}
-    />
-  ) : undefined;
-
-  if (isPendingAnalyticsExperiencePermissions || isLoadingPermissions || isLoadingUniverse) {
-    return (
-      <EmptyGrid>
-        <CircularProgress color='secondary' />
-      </EmptyGrid>
-    );
+  if (orderedTabs.length === 0) {
+    return <AccessDeniedPage />;
   }
 
   return (
-    // TODO(DSA-3204): Migrate away from the deprecated analytics tabbed page layout.
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-    <ExperienceAnalyticsTabbedPageLayout
-      heroElement={robuxBannerElement}
-      addHeroDivider={false}
-      controls={[]}
-      tabs={orderedTabs}
-      navigationItem={analyticsSubscriptionsNavigationItem}
-    />
+    <div className='flex flex-col gap-xxlarge margin-bottom-large'>
+      <GenericTabbedPageLayout
+        tabs={orderedTabs}
+        defaultTab={orderedTabs[0].key}
+        navigationItem={analyticsSubscriptionsNavigationItem}
+      />
+    </div>
   );
 }
 
@@ -203,4 +143,5 @@ export default withTranslation(SubscriptionsPageContent, [
   TranslationNamespace.Navigation,
   TranslationNamespace.Analytics,
   TranslationNamespace.ExperienceSubscriptions,
+  TranslationNamespace.Error,
 ]);

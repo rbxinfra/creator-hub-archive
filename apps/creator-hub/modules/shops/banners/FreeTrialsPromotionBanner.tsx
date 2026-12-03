@@ -10,7 +10,7 @@ import PromotionBanner from '@modules/monetization-shared/promotion-banner/Promo
 import { useShopFreeTrialsNewBadge } from '../hooks/useShopFreeTrialsNewBadge';
 import { useFreeTrialsPromotionBanner } from './useFreeTrialsPromotionBanner';
 
-const LEARN_MORE_HREF = `${docs.getPassesMonetizationUrl()}#enable-free-trials`;
+const VIEW_DETAILS_HREF = `${docs.getPassesMonetizationUrl()}#enable-free-trials`;
 
 const TRIAL_PICTOGRAM_SCALE = 0.88;
 
@@ -37,7 +37,7 @@ function FreeTrialsPromotionBanner({
     });
   }, [dismissFreeTrialsNewBadge, unifiedLogger, universeId]);
 
-  const handleLearnMore = useCallback(() => {
+  const handleViewDetails = useCallback(() => {
     unifiedLogger.logClickEvent({
       eventName: 'analytics/banner/FreeTrialsPromotionBannerClick',
       parameters: {
@@ -97,8 +97,8 @@ function FreeTrialsPromotionBanner({
       }
       secondary={
         <Button asChild variant='Utility' size='Medium'>
-          <NextLink href={LEARN_MORE_HREF} target='_blank' onClick={handleLearnMore}>
-            {translateWithNamespace(TranslationNamespace.PersonalizedShop, 'Action.LearnMore')}
+          <NextLink href={VIEW_DETAILS_HREF} target='_blank' onClick={handleViewDetails}>
+            {translateWithNamespace(TranslationNamespace.ProductTrials, 'Action.ViewDetails')}
           </NextLink>
         </Button>
       }

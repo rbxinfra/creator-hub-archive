@@ -33,7 +33,6 @@ import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/ty
 import useDevExO18EligibilityState from '@modules/experience-monetization/hooks/useDevExO18EligibilityState';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
-  arbitraryComponentConfigDevExO18PromotionBanner,
   arbitraryComponentConfigMonetizationHourlyChart,
   arbitraryComponentConfigMonetizationFeaturePromotionBanner,
   arbitraryComponentConfigMonetizationSubpageSummaryCards,
@@ -43,7 +42,6 @@ import {
   chartConfigMonetizationDailyRevenue,
   chartConfigMonetizationDailyRevenueBySource,
   chartConfigMonetizationDailyRevenueByBalanceType,
-  arbitraryComponentConfigPersonalizedShopPromotionBanner,
   arbitraryComponentConfigFreeTrialsPromotionBanner,
 } from './monetizationPageComponentConfigs';
 
@@ -161,15 +159,7 @@ const MonetizationPageRAQIV2 = () => {
           },
           {
             type: RAQIV2SpecialLayoutType.FullWidthLayout,
-            items: [arbitraryComponentConfigPersonalizedShopPromotionBanner],
-          },
-          {
-            type: RAQIV2SpecialLayoutType.FullWidthLayout,
             items: [arbitraryComponentConfigMonetizationFeaturePromotionBanner],
-          },
-          {
-            type: RAQIV2SpecialLayoutType.FullWidthLayout,
-            items: [arbitraryComponentConfigDevExO18PromotionBanner],
           },
           {
             type: RAQIV2SpecialLayoutType.FullWidthLayout,
