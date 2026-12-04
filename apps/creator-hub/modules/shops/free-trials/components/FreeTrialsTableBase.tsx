@@ -13,9 +13,8 @@ type Props = {
   onSort?: (column: SortableFreeTrialColumn) => void;
   sortColumn?: SortableFreeTrialColumn;
   sortOrder?: SortOrder;
-  showTrialsStarted?: boolean;
   showRevenue?: boolean;
-  /** Per-pass analytics columns. Replaces the trials started column on the main table. */
+  /** Per-pass analytics columns */
   showMetrics?: boolean;
 };
 
@@ -23,7 +22,6 @@ function FreeTrialsTableBase({
   sortColumn,
   sortOrder,
   onSort,
-  showTrialsStarted = false,
   showRevenue = false,
   showMetrics = false,
   children,
@@ -60,12 +58,6 @@ function FreeTrialsTableBase({
             sortOrder={sortOrder}
             onSort={onSort}
           />
-
-          {showTrialsStarted && (
-            <TableCell className='text-label-medium text-no-wrap' sx={{ minWidth: '150px' }}>
-              {translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.TrialsStarted')}
-            </TableCell>
-          )}
 
           {showMetrics && (
             <>

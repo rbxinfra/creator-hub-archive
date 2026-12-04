@@ -3,7 +3,6 @@ import type {
   CreateShopConfigByScopeResponse,
   EntryPoint,
   GetFeaturesByScopeResponse,
-  GetShopFeatureEligibilityResponse,
   ListShopItemsResponse,
   ListShopsByScopeResponse,
   Scope,
@@ -18,7 +17,6 @@ export type {
   CreateShopConfigByScopeResponse,
   EntryPoint as ShopsEntryPoint,
   GetFeaturesByScopeResponse,
-  GetShopFeatureEligibilityResponse,
   ListShopItemsResponse,
   ListShopsByScopeResponse,
   Scope as ShopsScope,
@@ -30,10 +28,6 @@ class ShopsApiClient {
 
   constructor() {
     this.shopsCreatorApi = new ShopsCreatorApi(createClientConfiguration('shops-api', 'bedev2'));
-  }
-
-  async getShopFeatureEligibility(initOverrides?: RequestInit) {
-    return this.shopsCreatorApi.v1EligibilityGet(initOverrides);
   }
 
   async getShopFeaturesByScope(

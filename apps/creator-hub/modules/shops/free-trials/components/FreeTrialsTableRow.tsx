@@ -10,8 +10,6 @@ import { FROM_SHOP_FREE_TRIALS } from '../../constants';
 import type { FreeTrialPass, FreeTrialPassMetricState, FreeTrialPassMetrics } from '../types';
 import { FreeTrialsTableRowCheckbox } from './FreeTrialsTableCheckbox';
 
-// TODO: replace with the per-pass trials started count once the metric exists.
-const TRIALS_STARTED_PLACEHOLDER = '-';
 const REVENUE_UNAVAILABLE_PLACEHOLDER = '-';
 const METRIC_UNAVAILABLE_PLACEHOLDER = '-';
 const MAX_RATE_FRACTION_DIGITS = 2;
@@ -19,10 +17,9 @@ const MAX_RATE_FRACTION_DIGITS = 2;
 type Props = {
   universeId: number;
   pass: FreeTrialPass;
-  showTrialsStarted?: boolean;
   showRevenue?: boolean;
   isRevenueLoading?: boolean;
-  /** Renders the per-pass analytics cells from these values. Replaces trials started. */
+  /** Renders the per-pass analytics cells from these values */
   metrics?: FreeTrialPassMetrics;
 };
 
@@ -81,7 +78,6 @@ function MetricCellContent({
 function FreeTrialsTableRow({
   universeId,
   pass,
-  showTrialsStarted = false,
   showRevenue = false,
   isRevenueLoading,
   metrics,
@@ -141,12 +137,6 @@ function FreeTrialsTableRow({
           variant={pass.isTrialEnabled ? 'Standard' : 'Warning'}
         />
       </TableCell>
-
-      {showTrialsStarted && (
-        <TableCell>
-          <span className='text-body-medium'>{TRIALS_STARTED_PLACEHOLDER}</span>
-        </TableCell>
-      )}
 
       {metrics && (
         <>

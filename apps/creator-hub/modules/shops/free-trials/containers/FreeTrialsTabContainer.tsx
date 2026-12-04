@@ -11,7 +11,6 @@ import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-grou
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllPassesForUniverse';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
-import { useGetShopFeatureEligibility } from '../../queries/useGetShopFeatureEligibility';
 import { useGetShopFeaturesByUniverse } from '../../queries/useGetShopFeaturesByUniverse';
 import { createSummaryCardRowStyle } from '../../utils/summaryMetrics';
 import FreeTrialsAnalyticsProviders, {
@@ -20,7 +19,6 @@ import FreeTrialsAnalyticsProviders, {
 import {
   FreeTrialsMetricSummaryCard,
   PercentPassesEnabledSummaryCard,
-  TrialsStartedSummaryCard,
 } from '../components/FreeTrialsAnalyticsSummaryCards';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
@@ -60,11 +58,6 @@ function FreeTrialsTabContainer({ universeId }: Props) {
   const { data: recommendedPasses, isLoading: isLoadingRecommendedPasses } =
     useRecommendedGamePasses({ universeId, passes });
 
-  const { data: showFreeTrialsAnalytics = false, isLoading: isLoadingEligibility } =
-    useGetShopFeatureEligibility({
-      select: (data) => data.isUserFreeTrialsEnabled ?? false,
-    });
-
   const hasRecommendedPasses = recommendedPasses.length > 0;
 
   // Both are withheld until permissions resolve: the list query can fail fast for a universe
@@ -86,14 +79,8 @@ function FreeTrialsTabContainer({ universeId }: Props) {
     }
   }
 
-  // Wait on recommendations so the recommended table doesn't push the passes table down,
-  // and on eligibility so a true response doesn't replace the dummy cards after paint.
-  if (
-    isLoadingPermissions ||
-    isLoadingPasses ||
-    isLoadingRecommendedPasses ||
-    isLoadingEligibility
-  ) {
+  // Wait on recommendations so the recommended table doesn't push the passes table down
+  if (isLoadingPermissions || isLoadingPasses || isLoadingRecommendedPasses) {
     return <ProgressCircleLoader />;
   }
 
@@ -129,16 +116,10 @@ function FreeTrialsTabContainer({ universeId }: Props) {
 
         <div style={summaryCardRowStyle}>
           <PercentPassesEnabledSummaryCard universeId={universeId} />
-          {showFreeTrialsAnalytics ? (
-            <>
-              <FreeTrialsMetricSummaryCard universeId={universeId} metric='revenue' />
-              <FreeTrialsMetricSummaryCard universeId={universeId} metric='trialsStarted' />
-              <FreeTrialsMetricSummaryCard universeId={universeId} metric='conversionRate' />
-              <FreeTrialsMetricSummaryCard universeId={universeId} metric='purchaseRate' />
-            </>
-          ) : (
-            <TrialsStartedSummaryCard />
-          )}
+          <FreeTrialsMetricSummaryCard universeId={universeId} metric='revenue' />
+          <FreeTrialsMetricSummaryCard universeId={universeId} metric='trialsStarted' />
+          <FreeTrialsMetricSummaryCard universeId={universeId} metric='conversionRate' />
+          <FreeTrialsMetricSummaryCard universeId={universeId} metric='purchaseRate' />
         </div>
 
         {hasRecommendedPasses && (
@@ -148,7 +129,6 @@ function FreeTrialsTabContainer({ universeId }: Props) {
         <FreeTrialsTable
           universeId={universeId}
           passes={passes}
-          showMetrics={showFreeTrialsAnalytics}
           title={
             hasRecommendedPasses
               ? translateWithNamespace(TranslationNamespace.ProductTrials, 'Heading.Passes')

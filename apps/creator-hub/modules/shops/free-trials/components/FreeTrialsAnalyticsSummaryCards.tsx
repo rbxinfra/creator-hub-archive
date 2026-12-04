@@ -18,9 +18,6 @@ import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllP
 import { createMetricSummaryCard } from '../../utils/summaryMetrics';
 import type { FreeTrialPass } from '../types';
 
-// TODO: replace with an analytics summary card once a trials-started metric exists.
-const TRIALS_STARTED_PLACEHOLDER = 0;
-
 /** Metrics that have an analytics-backed summary card on the free trials tab. */
 export type FreeTrialSummaryMetric =
   | 'revenue'
@@ -115,25 +112,6 @@ export function PercentPassesEnabledSummaryCard({ universeId }: { universeId: nu
       truncateLabelWithTooltip
       isDataLoading={isLoading}
       isResponseFailed={isError}
-      isUserForbidden={false}
-    />
-  );
-}
-
-export function TrialsStartedSummaryCard() {
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
-  const locale = useLocale();
-
-  return (
-    <GenericSummaryCard
-      label={{
-        labelText: brandPretranslatedText(translate('Label.TrialsStarted')),
-        tooltip: brandPretranslatedText(translate('Description.TrialsStarted')),
-      }}
-      value={new Intl.NumberFormat(locale).format(TRIALS_STARTED_PLACEHOLDER)}
-      truncateLabelWithTooltip
-      isDataLoading={false}
-      isResponseFailed={false}
       isUserForbidden={false}
     />
   );

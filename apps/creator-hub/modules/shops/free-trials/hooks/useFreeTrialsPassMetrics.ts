@@ -16,19 +16,13 @@ const METRIC_ROW_LIMIT = 500;
 
 type UseFreeTrialsPassMetricsParams = {
   universeId: number;
-  /** Requests are skipped when false. */
-  enabled: boolean;
 };
 
 /**
  * Fetches one metric of every game pass in a universe at once. Breaking the metric down by
  * product key returns a row per product with data, so no pass IDs are needed up front.
  */
-function usePassMetric(
-  universeId: number,
-  metric: RAQIV2Metric,
-  enabled: boolean,
-): FreeTrialPassMetricState {
+function usePassMetric(universeId: number, metric: RAQIV2Metric): FreeTrialPassMetricState {
   const { startDate, endDate, rangeType } = useAnalyticsCurrentDateRangeBundle();
 
   const request: RAQIV2UIQueryRequest = useMemo(
@@ -43,12 +37,7 @@ function usePassMetric(
     [universeId, metric, startDate, endDate, rangeType],
   );
 
-  const { data, isDataLoading, isResponseFailed } = useRAQIV2Request(
-    request,
-    undefined,
-    false,
-    enabled,
-  );
+  const { data, isDataLoading, isResponseFailed } = useRAQIV2Request(request);
 
   const valueByGamePassId = useMemo(() => {
     const values = new Map<number, number>();
@@ -75,12 +64,11 @@ function usePassMetric(
  */
 export function useFreeTrialsPassMetrics({
   universeId,
-  enabled,
 }: UseFreeTrialsPassMetricsParams): FreeTrialPassMetrics {
-  const creatorRevenue = usePassMetric(universeId, RAQIV2Metric.FreeTrialsCreatorRevenue, enabled);
-  const redemptions = usePassMetric(universeId, RAQIV2Metric.FreeTrialsRedemptions, enabled);
-  const conversionRate = usePassMetric(universeId, RAQIV2Metric.FreeTrialsConversionRate, enabled);
-  const purchaseRate = usePassMetric(universeId, RAQIV2Metric.FreeTrialsPurchaseRate, enabled);
+  const creatorRevenue = usePassMetric(universeId, RAQIV2Metric.FreeTrialsCreatorRevenue);
+  const redemptions = usePassMetric(universeId, RAQIV2Metric.FreeTrialsRedemptions);
+  const conversionRate = usePassMetric(universeId, RAQIV2Metric.FreeTrialsConversionRate);
+  const purchaseRate = usePassMetric(universeId, RAQIV2Metric.FreeTrialsPurchaseRate);
 
   // Stable identity keeps memoized table rows from re-rendering on unrelated updates
   return useMemo(

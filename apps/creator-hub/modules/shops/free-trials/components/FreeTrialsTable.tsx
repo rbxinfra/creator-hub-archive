@@ -38,11 +38,6 @@ type Props = {
   passes: FreeTrialPass[];
   title?: string;
   className?: string;
-  /**
-   * Shows per-pass analytics columns in place of the trials started placeholder. Needs the
-   * free trials analytics providers.
-   */
-  showMetrics?: boolean;
 };
 
 function FreeTrialsTableControls(
@@ -52,9 +47,9 @@ function FreeTrialsTableControls(
   return <TableControls numSelected={numSelected} {...props} />;
 }
 
-function FreeTrialsTable({ universeId, passes, title, className, showMetrics = false }: Props) {
-  // Skips its requests when metrics are hidden
-  const metrics = useFreeTrialsPassMetrics({ universeId, enabled: showMetrics });
+/** Needs the free trials analytics providers for its per-pass metrics. */
+function FreeTrialsTable({ universeId, passes, title, className }: Props) {
+  const metrics = useFreeTrialsPassMetrics({ universeId });
 
   const {
     searchQuery,
@@ -118,11 +113,10 @@ function FreeTrialsTable({ universeId, passes, title, className, showMetrics = f
           key={pass.gamePassId}
           universeId={universeId}
           pass={pass}
-          showTrialsStarted={!showMetrics}
-          metrics={showMetrics ? metrics : undefined}
+          metrics={metrics}
         />
       )),
-    [currentPage, universeId, showMetrics, metrics],
+    [currentPage, universeId, metrics],
   );
 
   return (
@@ -146,8 +140,7 @@ function FreeTrialsTable({ universeId, passes, title, className, showMetrics = f
           sortColumn={sortColumn}
           sortOrder={sortOrder}
           onSort={onSort}
-          showTrialsStarted={!showMetrics}
-          showMetrics={showMetrics}>
+          showMetrics>
           {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
         </FreeTrialsTableBase>
 
