@@ -6,6 +6,7 @@ const getRightsFeatureTimeoutInterventionKey = 'rightsClient/getRightsFeatureTim
 export const useGetRightsFeatureTimeoutIntervention = (feature: string, accountId?: string) => {
   const response = useQuery({
     queryKey: [getRightsFeatureTimeoutInterventionKey, accountId],
+    enabled: Boolean(accountId && feature),
     queryFn: async () => {
       if (!accountId || !feature) {
         return undefined;
