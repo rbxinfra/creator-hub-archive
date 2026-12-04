@@ -1,6 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { IPContent, SearchContent, SearchQuery } from '@rbx/client-rights/v1';
-import { IPContentContentTypeEnum, IPContentStatusEnum } from '@rbx/client-rights/v1';
+import {
+  AccountStatusEnum,
+  IPContentContentTypeEnum,
+  IPContentStatusEnum,
+} from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -9,10 +14,18 @@ import { useCurrentAccountContext } from '../components/AccountProvider';
 import { SupportedRobloxAssetTypeEnum } from '../ipFamilies/constants';
 import { useIpFamiliesQuery, useListAllIpContentsByIpFamily } from '../ipFamilies/hooks/ipFamily';
 import { useLicenseByIpFamilyIdQuery } from '../license-manager/agreements/hooks/agreements';
+import ClaimCreationRestrictionBanner from '../rights/components/error/ClaimCreationRestrictionBanner';
 import { SearchSource, SearchType } from '../rights/components/matches/SearchEnums';
+import useScrollRef from '../rights/helpers/useScrollRef';
+import {
+  RMCreateClaimFeatureName,
+  useGetRightsFeatureTimeoutIntervention,
+} from '../rights/hooks/useInterventions';
+import { ACCOUNTS_HREF, CLAIMS_HREF } from '../rights/urls';
 import submitAvatarBatchOffers, {
   isAvatarBatchOfferContractAvailable,
 } from './clients/avatarBatchOfferAdapter';
+import { isItemActionContractAvailable } from './clients/unifiedMatchesSearchClient';
 import AvatarBulkOfferReviewSheet from './components/AvatarBulkOfferReviewSheet';
 import UnifiedMatchesImageSelectorDialog from './components/UnifiedMatchesImageSelectorDialog';
 import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
@@ -22,6 +35,11 @@ import UnifiedMatchesSearchState from './components/UnifiedMatchesSearchState';
 import useBulkOfferWorkflow from './hooks/useBulkOfferWorkflow';
 import useLicensingDisabledReason from './hooks/useLicensingDisabledReason';
 import useUnifiedMatchesSearchQuery from './hooks/useUnifiedMatchesSearchQuery';
+import MatchItemEnforcementBridge from './MatchItemEnforcementBridge';
+import {
+  UnifiedMatchesActionDisabledReason,
+  type UnifiedMatchesSelectionItem,
+} from './selection/types';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
 import UnifiedMatchesSelectionReviewSheet from './selection/UnifiedMatchesSelectionReviewSheet';
@@ -31,16 +49,26 @@ import mapUnifiedMatchesSearchResultToSelectionItem from './utils/mapUnifiedMatc
 interface UnifiedMatchesItemSearchTabProps {
   source: SearchSource.Avatar | SearchSource.Development;
   isActive: boolean;
+  onWorkflowActiveChange: (isActive: boolean) => void;
 }
 
-const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSearchTabProps) => {
+const UnifiedMatchesItemSearchTab = ({
+  source,
+  isActive,
+  onWorkflowActiveChange,
+}: UnifiedMatchesItemSearchTabProps) => {
+  const router = useRouter();
   const translation = useTranslation();
   const { ready: translationReady, translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const { account } = useCurrentAccountContext();
+  const { account, features } = useCurrentAccountContext();
+  const { scrollRef } = useScrollRef();
   const {
+    addSelections,
     clearSelections,
+    completeEnforcementSubmission,
     dismissLicensingResults,
+    enforcementAvailability,
     isSelected,
     licensingAvailability,
     licensingResults,
@@ -58,15 +86,51 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
   const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
   const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
+  const [enforcementSnapshot, setEnforcementSnapshot] =
+    useState<readonly UnifiedMatchesSelectionItem[]>();
+  const [deactivatedEnforcementSnapshot, setDeactivatedEnforcementSnapshot] =
+    useState<readonly UnifiedMatchesSelectionItem[]>();
   const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
+  const isItemActionAvailable = isItemActionContractAvailable();
+  const { intervention } = useGetRightsFeatureTimeoutIntervention(
+    RMCreateClaimFeatureName,
+    isItemActionAvailable ? account?.id : undefined,
+  );
+  const isBlockedByFeatureTimeout = isItemActionAvailable && !!account && !!intervention;
+  useEffect(
+    () => () => {
+      onWorkflowActiveChange(false);
+    },
+    [onWorkflowActiveChange],
+  );
   const [previousIsActive, setPreviousIsActive] = useState(isActive);
   if (previousIsActive !== isActive) {
     setPreviousIsActive(isActive);
     if (!isActive) {
       setIsSelectionReviewOpen(false);
       setIsBulkOfferReviewOpen(false);
+      if (enforcementSnapshot) {
+        setDeactivatedEnforcementSnapshot(enforcementSnapshot);
+        setEnforcementSnapshot(undefined);
+      }
+    } else {
+      setDeactivatedEnforcementSnapshot(undefined);
     }
   }
+  useEffect(() => {
+    if (isActive || !deactivatedEnforcementSnapshot) {
+      return;
+    }
+    clearSelections();
+    addSelections(deactivatedEnforcementSnapshot);
+    onWorkflowActiveChange(false);
+  }, [
+    addSelections,
+    clearSelections,
+    deactivatedEnforcementSnapshot,
+    isActive,
+    onWorkflowActiveChange,
+  ]);
 
   const ipFamiliesQuery = useIpFamiliesQuery();
   const ipFamilies = useMemo(
@@ -178,11 +242,16 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
     (result: SearchContent) => {
       if (result.contentId) {
         toggleSelection(
-          mapUnifiedMatchesSearchResultToSelectionItem(source, result, selectedIpFamilyId),
+          mapUnifiedMatchesSearchResultToSelectionItem(
+            source,
+            result,
+            searchType,
+            selectedIpFamilyId,
+          ),
         );
       }
     },
-    [selectedIpFamilyId, source, toggleSelection],
+    [searchType, selectedIpFamilyId, source, toggleSelection],
   );
   const isResultSelected = useCallback(
     (result: SearchContent) => isSelected(getUnifiedMatchesSearchResultId(source, result)),
@@ -224,6 +293,36 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const handleOpenSelectionReview = useCallback(() => {
     setIsSelectionReviewOpen(true);
   }, []);
+  const isEnforcementActionAvailable =
+    isItemActionAvailable &&
+    account?.status === AccountStatusEnum.Verified &&
+    !isBlockedByFeatureTimeout &&
+    enforcementAvailability.isAvailable;
+  const handleOpenEnforcement = useCallback(() => {
+    if (!isEnforcementActionAvailable) {
+      return;
+    }
+    setIsSelectionReviewOpen(false);
+    setEnforcementSnapshot([...selections]);
+    scrollRef?.scrollTo(0, 0);
+    onWorkflowActiveChange(true);
+  }, [isEnforcementActionAvailable, onWorkflowActiveChange, scrollRef, selections]);
+  const handleEnforcementBack = useCallback(() => {
+    setEnforcementSnapshot(undefined);
+    scrollRef?.scrollTo(0, 0);
+    onWorkflowActiveChange(false);
+  }, [onWorkflowActiveChange, scrollRef]);
+  const handleEnforcementSuccess = useCallback(() => {
+    completeEnforcementSubmission(true);
+    setEnforcementSnapshot(undefined);
+    onWorkflowActiveChange(false);
+    void router.push(features?.enableClaimsAndDisputes ? CLAIMS_HREF : ACCOUNTS_HREF);
+  }, [
+    completeEnforcementSubmission,
+    features?.enableClaimsAndDisputes,
+    onWorkflowActiveChange,
+    router,
+  ]);
   const submitAvatarOffers = useCallback(
     (
       items: Parameters<typeof submitAvatarBatchOffers>[0],
@@ -272,15 +371,47 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
     'Button that starts offering licenses to selected matches.',
     translationKey('Action.OfferLicenses', TranslationNamespace.AgreementsManager),
   );
-  const submitClaimsLabel = translation.translateWithNamespace(
+  const enforcementLabel = translation.translateWithNamespace(
     TranslationNamespace.RightsPortal,
-    'Label.SubmitClaim',
+    features?.enableClaimsAndDisputes ? 'Label.SubmitClaim' : 'Action.MatchRemoveItems',
   );
   const actionUnavailableLabel = tPendingTranslation(
     'This action isn’t available yet.',
     'Accessible explanation for why a disabled license-offer or claim action cannot be used yet.',
     translationKey('Error.ActionUnavailable', TranslationNamespace.AgreementsManager),
   );
+  let enforcementAvailabilityDisabledReason: string | undefined;
+  switch (enforcementAvailability.disabledReason) {
+    case UnifiedMatchesActionDisabledReason.SelectionLimitExceeded:
+      enforcementAvailabilityDisabledReason = tPendingTranslation(
+        'Select up to 250 matches to take action.',
+        'Reason bulk enforcement is unavailable when more than 250 matches are selected.',
+        translationKey(
+          'Error.UnifiedMatches.EnforcementSelectionLimit',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.ContainsIneligibleItems:
+      enforcementAvailabilityDisabledReason = tPendingTranslation(
+        'One or more selected matches are not eligible for this action.',
+        'Reason bulk enforcement is unavailable when a selected match is not eligible.',
+        translationKey(
+          'Error.UnifiedMatches.EnforcementIneligible',
+          TranslationNamespace.AgreementsManager,
+        ),
+      );
+      break;
+    case UnifiedMatchesActionDisabledReason.NoSelection:
+    case UnifiedMatchesActionDisabledReason.MissingIpFamily:
+    case UnifiedMatchesActionDisabledReason.MixedIpFamilies:
+    case undefined:
+      break;
+  }
+  const enforcementAccountDisabledReason =
+    account?.status === AccountStatusEnum.Verified && !isBlockedByFeatureTimeout
+      ? undefined
+      : actionUnavailableLabel;
   const viewSelectionsAction = useMemo(
     () => ({ label: viewSelectionsLabel, onClick: handleOpenSelectionReview }),
     [handleOpenSelectionReview, viewSelectionsLabel],
@@ -306,12 +437,36 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
     ],
   );
   const enforcementReviewAction = useMemo(
-    () => ({ label: submitClaimsLabel, disabledReason: actionUnavailableLabel }),
-    [actionUnavailableLabel, submitClaimsLabel],
+    () => ({
+      label: enforcementLabel,
+      onClick: handleOpenEnforcement,
+      disabledReason: isItemActionAvailable
+        ? (enforcementAccountDisabledReason ?? enforcementAvailabilityDisabledReason)
+        : actionUnavailableLabel,
+    }),
+    [
+      actionUnavailableLabel,
+      enforcementAccountDisabledReason,
+      enforcementAvailabilityDisabledReason,
+      enforcementLabel,
+      handleOpenEnforcement,
+      isItemActionAvailable,
+    ],
   );
 
   if (!translationReady || !account) {
     return <UnifiedMatchesSearchState isLoading />;
+  }
+
+  if (enforcementSnapshot) {
+    return (
+      <MatchItemEnforcementBridge
+        selectionsSnapshot={enforcementSnapshot}
+        isClaimsAndDisputesEnabled={features?.enableClaimsAndDisputes ?? false}
+        onBack={handleEnforcementBack}
+        onSuccess={handleEnforcementSuccess}
+      />
+    );
   }
 
   const searchInputsRequiredTitle = translate('Heading.SearchNudge');
@@ -412,6 +567,9 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
 
   return (
     <div className='flex flex-col gap-small'>
+      {isBlockedByFeatureTimeout && intervention ? (
+        <ClaimCreationRestrictionBanner intervention={intervention} />
+      ) : null}
       <UnifiedMatchesSearchControls
         source={source}
         searchType={searchType}

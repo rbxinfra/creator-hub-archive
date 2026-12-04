@@ -1,3 +1,5 @@
+import type Match from '../../rights/components/matches/Match';
+
 export const MAX_ENFORCEMENT_SELECTIONS = 250;
 export const MAX_LICENSING_SELECTIONS = 10;
 
@@ -15,6 +17,7 @@ export interface UnifiedMatchesSelectionItem {
   thumbnailType?: UnifiedMatchesSelectionThumbnailType;
   rootPlaceId?: number;
   ipFamilyId?: string;
+  enforcementMatch?: Match;
   isLicensingEligible: boolean;
   isEnforcementEligible: boolean;
 }

@@ -102,12 +102,14 @@ const UnifiedMatchesContainer = () => {
                 <UnifiedMatchesItemSearchTab
                   source={SearchSource.Avatar}
                   isActive={value === selectedTab}
+                  onWorkflowActiveChange={setIsWorkflowActive}
                 />
               )}
               {value === UnifiedMatchesTab.Development && (
                 <UnifiedMatchesItemSearchTab
                   source={SearchSource.Development}
                   isActive={value === selectedTab}
+                  onWorkflowActiveChange={setIsWorkflowActive}
                 />
               )}
             </UnifiedMatchesSelectionProvider>

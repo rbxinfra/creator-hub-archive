@@ -12,6 +12,11 @@ export interface UnifiedMatchesSearchRequest {
   category: string;
 }
 
+export const isItemActionContractAvailable = (): boolean => {
+  // TODO - MUS-2902 - aquach - Enable account-scoped item actions.
+  return false;
+};
+
 export const searchUnifiedMatches = ({
   accountId,
   ipFamilyId,
