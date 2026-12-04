@@ -50,6 +50,7 @@ export interface UnifiedGamesBulkOfferReviewSheetProps {
 interface UnifiedMatchesBulkOfferReviewSheetProps extends UnifiedGamesBulkOfferReviewSheetProps {
   applicableLicenseType: LicenseType;
   showAdditionalOfferTerms: boolean;
+  showDauAndMaturityMetadata?: boolean;
   noLicensesLabel?: string;
 }
 
@@ -76,6 +77,7 @@ export const UnifiedMatchesBulkOfferReviewSheet = ({
   onSubmit,
   applicableLicenseType,
   showAdditionalOfferTerms,
+  showDauAndMaturityMetadata,
   noLicensesLabel: noLicensesLabelOverride,
 }: UnifiedMatchesBulkOfferReviewSheetProps) => {
   const translation = useTranslation();
@@ -338,6 +340,7 @@ export const UnifiedMatchesBulkOfferReviewSheet = ({
                 helperText={!hasEligibleLicenses ? effectiveNoLicensesLabel : undefined}
                 fullWidth
                 useFoundationUiComponents
+                showDauAndMaturityMetadata={showDauAndMaturityMetadata}
               />
 
               {showAdditionalOfferTerms && selectedLicense && selectedLicense.royaltyRate !== 0 ? (

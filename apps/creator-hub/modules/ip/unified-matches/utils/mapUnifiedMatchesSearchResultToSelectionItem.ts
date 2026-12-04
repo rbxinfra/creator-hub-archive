@@ -1,6 +1,6 @@
 import type { SearchContent } from '@rbx/client-rights/v1';
 import { SearchContentContentTypeEnum } from '@rbx/client-rights/v1';
-import type { SearchSource } from '../../rights/components/matches/SearchEnums';
+import { SearchSource } from '../../rights/components/matches/SearchEnums';
 import {
   type UnifiedMatchesSelectionItem,
   UnifiedMatchesSelectionThumbnailType,
@@ -14,6 +14,7 @@ export const getUnifiedMatchesSearchResultId = (
 const mapUnifiedMatchesSearchResultToSelectionItem = (
   source: SearchSource,
   result: SearchContent,
+  ipFamilyId?: string,
 ): UnifiedMatchesSelectionItem => ({
   id: getUnifiedMatchesSearchResultId(source, result),
   displayName: result.contentName ?? '',
@@ -23,7 +24,9 @@ const mapUnifiedMatchesSearchResultToSelectionItem = (
     result.contentType === SearchContentContentTypeEnum.Bundle
       ? UnifiedMatchesSelectionThumbnailType.Bundle
       : UnifiedMatchesSelectionThumbnailType.Asset,
-  isLicensingEligible: false,
+  ...(ipFamilyId ? { ipFamilyId } : {}),
+  // The temporary local preview treats Avatar results as eligible; the batch API will be authoritative.
+  isLicensingEligible: source === SearchSource.Avatar && ipFamilyId !== undefined,
   isEnforcementEligible: false,
 });
 

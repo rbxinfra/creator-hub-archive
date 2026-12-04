@@ -8,11 +8,19 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../components/AccountProvider';
 import { SupportedRobloxAssetTypeEnum } from '../ipFamilies/constants';
 import { useIpFamiliesQuery, useListAllIpContentsByIpFamily } from '../ipFamilies/hooks/ipFamily';
+import { useLicenseByIpFamilyIdQuery } from '../license-manager/agreements/hooks/agreements';
 import { SearchSource, SearchType } from '../rights/components/matches/SearchEnums';
+import submitAvatarBatchOffers, {
+  isAvatarBatchOfferContractAvailable,
+} from './clients/avatarBatchOfferAdapter';
+import AvatarBulkOfferReviewSheet from './components/AvatarBulkOfferReviewSheet';
 import UnifiedMatchesImageSelectorDialog from './components/UnifiedMatchesImageSelectorDialog';
+import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
 import UnifiedMatchesSearchControls from './components/UnifiedMatchesSearchControls';
 import UnifiedMatchesSearchResultGrid from './components/UnifiedMatchesSearchResultGrid';
 import UnifiedMatchesSearchState from './components/UnifiedMatchesSearchState';
+import useBulkOfferWorkflow from './hooks/useBulkOfferWorkflow';
+import useLicensingDisabledReason from './hooks/useLicensingDisabledReason';
 import useUnifiedMatchesSearchQuery from './hooks/useUnifiedMatchesSearchQuery';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
@@ -30,7 +38,17 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const { ready: translationReady, translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { account } = useCurrentAccountContext();
-  const { clearSelections, isSelected, toggleSelection } = useUnifiedMatchesSelection();
+  const {
+    clearSelections,
+    dismissLicensingResults,
+    isSelected,
+    licensingAvailability,
+    licensingResults,
+    mergeLicensingResults,
+    replaceWithLicensingResults,
+    selections,
+    toggleSelection,
+  } = useUnifiedMatchesSelection();
   const [selectedIpFamilyId, setSelectedIpFamilyId] = useState<string>();
   const [searchType, setSearchType] = useState(SearchType.Text);
   const [currentPrimary, setCurrentPrimary] = useState<IPContent>();
@@ -39,12 +57,14 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const [category, setCategory] = useState('');
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
   const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
+  const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
   const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
   const [previousIsActive, setPreviousIsActive] = useState(isActive);
   if (previousIsActive !== isActive) {
     setPreviousIsActive(isActive);
     if (!isActive) {
       setIsSelectionReviewOpen(false);
+      setIsBulkOfferReviewOpen(false);
     }
   }
 
@@ -54,6 +74,10 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
     [ipFamiliesQuery.data?.ipFamilies],
   );
   const selectedIpFamilyName = ipFamilies.find(({ id }) => id === selectedIpFamilyId)?.name ?? '';
+  const licensesQuery = useLicenseByIpFamilyIdQuery(
+    selectedIpFamilyId ?? '',
+    source === SearchSource.Avatar && isBulkOfferReviewOpen && licensingAvailability.isAvailable,
+  );
   const ipContentsQuery = useListAllIpContentsByIpFamily(
     { ipFamilyId: selectedIpFamilyId ?? '' },
     { enabled: Boolean(selectedIpFamilyId), staleTime: Infinity },
@@ -153,10 +177,12 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const handleToggle = useCallback(
     (result: SearchContent) => {
       if (result.contentId) {
-        toggleSelection(mapUnifiedMatchesSearchResultToSelectionItem(source, result));
+        toggleSelection(
+          mapUnifiedMatchesSearchResultToSelectionItem(source, result, selectedIpFamilyId),
+        );
       }
     },
-    [source, toggleSelection],
+    [selectedIpFamilyId, source, toggleSelection],
   );
   const isResultSelected = useCallback(
     (result: SearchContent) => isSelected(getUnifiedMatchesSearchResultId(source, result)),
@@ -198,6 +224,43 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const handleOpenSelectionReview = useCallback(() => {
     setIsSelectionReviewOpen(true);
   }, []);
+  const submitAvatarOffers = useCallback(
+    (
+      items: Parameters<typeof submitAvatarBatchOffers>[0],
+      terms: Parameters<typeof submitAvatarBatchOffers>[1],
+    ) => submitAvatarBatchOffers(items, terms),
+    [],
+  );
+  const handleOfferResults = useCallback(() => {
+    setIsBulkOfferReviewOpen(false);
+  }, []);
+  const offerWorkflow = useBulkOfferWorkflow({
+    selections,
+    licensingResults,
+    includeIdempotencyKeys: source === SearchSource.Avatar,
+    submitOffers: submitAvatarOffers,
+    replaceWithLicensingResults,
+    mergeLicensingResults,
+    dismissLicensingResults,
+    onResults: handleOfferResults,
+  });
+  const handleOpenBulkOfferReview = useCallback(() => {
+    setIsSelectionReviewOpen(false);
+    offerWorkflow.resetSubmissionError();
+    setIsBulkOfferReviewOpen(true);
+  }, [offerWorkflow]);
+  const handleBulkOfferReviewOpenChange = useCallback(
+    (isOpen: boolean) => {
+      if (!isOpen) {
+        offerWorkflow.resetSubmissionError();
+      }
+      setIsBulkOfferReviewOpen(isOpen);
+    },
+    [offerWorkflow],
+  );
+  const { disabledReason: licensingDisabledReason } =
+    useLicensingDisabledReason(licensingAvailability);
+  const isAvatarOfferActionAvailable = isAvatarBatchOfferContractAvailable();
 
   const viewSelectionsLabel = tPendingTranslation(
     'View selections',
@@ -225,9 +288,22 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
   const licensingReviewAction = useMemo(
     () =>
       source === SearchSource.Avatar
-        ? { label: offerLicensesLabel, disabledReason: actionUnavailableLabel }
+        ? {
+            label: offerLicensesLabel,
+            onClick: handleOpenBulkOfferReview,
+            disabledReason:
+              licensingDisabledReason ??
+              (isAvatarOfferActionAvailable ? undefined : actionUnavailableLabel),
+          }
         : undefined,
-    [actionUnavailableLabel, offerLicensesLabel, source],
+    [
+      actionUnavailableLabel,
+      handleOpenBulkOfferReview,
+      isAvatarOfferActionAvailable,
+      licensingDisabledReason,
+      offerLicensesLabel,
+      source,
+    ],
   );
   const enforcementReviewAction = useMemo(
     () => ({ label: submitClaimsLabel, disabledReason: actionUnavailableLabel }),
@@ -355,14 +431,39 @@ const UnifiedMatchesItemSearchTab = ({ source, isActive }: UnifiedMatchesItemSea
         onClearImage={handleClearImage}
         onCategoryChange={setCategory}
       />
-      <UnifiedMatchesSelectionBar
-        hasTopMargin={false}
-        viewSelectionsAction={viewSelectionsAction}
-        viewSelectionsButtonRef={viewSelectionsButtonRef}
-        licensingAction={licensingReviewAction}
-        enforcementAction={enforcementReviewAction}
-      />
+      {licensingResults ? null : (
+        <UnifiedMatchesSelectionBar
+          hasTopMargin={false}
+          viewSelectionsAction={viewSelectionsAction}
+          viewSelectionsButtonRef={viewSelectionsButtonRef}
+          licensingAction={licensingReviewAction}
+          enforcementAction={enforcementReviewAction}
+        />
+      )}
       <span className='[display:contents]'>{resultContent}</span>
+      {isActive && source === SearchSource.Avatar && licensingResults ? (
+        <UnifiedMatchesOfferSummary
+          results={licensingResults}
+          retryingSelectionIds={offerWorkflow.retryingSelectionIds}
+          hasRetryError={offerWorkflow.hasRetryError}
+          onRetry={offerWorkflow.retry}
+          onDismiss={offerWorkflow.dismiss}
+        />
+      ) : null}
+      {source === SearchSource.Avatar ? (
+        <AvatarBulkOfferReviewSheet
+          isOpen={isBulkOfferReviewOpen}
+          selections={selections}
+          ipFamilyName={selectedIpFamilyName}
+          licenses={licensesQuery.data}
+          isLoadingLicenses={licensesQuery.isPending}
+          hasLicenseLoadError={licensesQuery.isError}
+          isSubmitting={offerWorkflow.isSubmitting}
+          hasSubmissionError={offerWorkflow.hasSubmissionError}
+          onOpenChange={handleBulkOfferReviewOpenChange}
+          onSubmit={offerWorkflow.submit}
+        />
+      ) : null}
       <UnifiedMatchesSelectionReviewSheet
         isOpen={isSelectionReviewOpen}
         licensingAction={licensingReviewAction}
