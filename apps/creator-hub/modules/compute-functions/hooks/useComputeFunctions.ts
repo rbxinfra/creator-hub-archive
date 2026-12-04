@@ -5,10 +5,17 @@ import {
   listUniverseComputeFunctions,
   updateComputeFunction,
 } from '../clients/computeFunctionsClient';
-import type { ComputeFunctionBundle, ComputeFunctionCreator } from '../types/ComputeFunction';
+import type {
+  ComputeFunctionBundle,
+  ComputeFunctionCreator,
+  ComputeFunctionListItem,
+} from '../types/ComputeFunction';
 
 export const getComputeFunctionsQueryKey = (universeId: number | undefined) =>
   ['computeFunctions', universeId] as const;
+
+export const getComputeFunctionDetailsQueryKey = (assetId: number | undefined) =>
+  ['computeFunctions', 'details', assetId] as const;
 
 /** The universe's owner, which also owns its compute functions. */
 export const useComputeFunctionCreator = (): ComputeFunctionCreator | null => {
@@ -48,7 +55,18 @@ export const useUpdateComputeFunctionMutation = (universeId: number | undefined)
   return useMutation({
     mutationFn: (params: { assetId: number; bundle: ComputeFunctionBundle }) =>
       updateComputeFunction(params),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: getComputeFunctionsQueryKey(universeId) }),
+    // Use the bundle we just uploaded instead of downloading it again. Cancel any list fetch
+    // that started before the save so it can't overwrite this with the previous bundle.
+    onSuccess: async (version, { assetId, bundle }) => {
+      await queryClient.cancelQueries({ queryKey: getComputeFunctionsQueryKey(universeId) });
+      queryClient.setQueryData<ComputeFunctionListItem[]>(
+        getComputeFunctionsQueryKey(universeId),
+        (items) =>
+          items?.map((item) => (item.assetId === assetId ? { ...item, bundle, version } : item)),
+      );
+      return queryClient.invalidateQueries({
+        queryKey: getComputeFunctionDetailsQueryKey(assetId),
+      });
+    },
   });
 };

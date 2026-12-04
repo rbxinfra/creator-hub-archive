@@ -12,6 +12,8 @@ const assetdeliveryBatchApi = new BatchApi(createClientConfiguration('assetdeliv
 export interface AssetRequestItem {
   assetId: number;
   requestId: string;
+  /** Asset version to fetch; the latest version when omitted. */
+  version?: number;
   /** Serialized access context */
   accessContext?: string;
 }

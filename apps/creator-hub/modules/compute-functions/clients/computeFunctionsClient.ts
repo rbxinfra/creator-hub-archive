@@ -92,10 +92,21 @@ const getComputeFunctionSummaries = async (
   );
 };
 
-/** Resolves CDN download locations for the assets in one batch. Missing locations are omitted. */
-const getBundleLocations = async (assetIds: number[]): Promise<Map<number, string>> => {
+/**
+ * Resolves CDN download locations for the assets in one batch. Missing locations are omitted.
+ * Asks for each asset's known version: right after an upload, assetdelivery's "latest" can
+ * still be the previous version.
+ */
+const getBundleLocations = async (
+  assetIds: number[],
+  versions: Map<number, number | undefined>,
+): Promise<Map<number, string>> => {
   const items = await assetdeliveryClient.getAssets(
-    assetIds.map((assetId) => ({ assetId, requestId: String(assetId) })),
+    assetIds.map((assetId) => ({
+      assetId,
+      requestId: String(assetId),
+      version: versions.get(assetId),
+    })),
   );
   const locations = new Map<number, string>();
   items.forEach(({ requestId, location }) => {
@@ -117,6 +128,13 @@ const getLatestVersion = async (assetId: number): Promise<number | undefined> =>
   }
 };
 
+const getLatestVersions = async (assetIds: number[]): Promise<Map<number, number | undefined>> =>
+  new Map(
+    await Promise.all(
+      assetIds.map(async (assetId) => [assetId, await getLatestVersion(assetId)] as const),
+    ),
+  );
+
 const downloadBundle = async (location: string): Promise<ComputeFunctionBundle> => {
   const response = await fetch(location);
   if (!response.ok) {
@@ -127,7 +145,7 @@ const downloadBundle = async (location: string): Promise<ComputeFunctionBundle> 
 
 /**
  * There is no universe-scoped listing API yet, so we fetch all of the creator's
- * ComputeFunction assets, download every bundle, and keep those whose `config.json`
+ * ComputeFunction assets, look up each one's latest version, download every bundle, and keep those whose `config.json`
  * targets this universe. Invalid bundles are skipped; a failed download fails the whole list.
  *
  * Only acceptable at beta scale (a handful of functions per creator): every load downloads
@@ -144,10 +162,11 @@ export const listUniverseComputeFunctions = async (
   if (assetIds.length === 0) {
     return [];
   }
-  const [summaries, locations] = await Promise.all([
+  const [summaries, versions] = await Promise.all([
     getComputeFunctionSummaries(assetIds),
-    getBundleLocations(assetIds),
+    getLatestVersions(assetIds),
   ]);
+  const locations = await getBundleLocations(assetIds, versions);
   if (locations.size === 0) {
     throw new Error('No download locations returned for compute function bundles');
   }
@@ -173,17 +192,10 @@ export const listUniverseComputeFunctions = async (
       cause: downloadFailure.reason,
     });
   }
-  const universeFunctions = results.flatMap((result) =>
+  return results.flatMap((result) =>
     result.status === 'fulfilled' && result.value.bundle.config.universeId === universeId
-      ? [result.value]
+      ? [{ ...result.value, version: versions.get(result.value.assetId) }]
       : [],
-  );
-  // Only for this universe's functions, so it's one small request per function shown.
-  return Promise.all(
-    universeFunctions.map(async (item) => ({
-      ...item,
-      version: await getLatestVersion(item.assetId),
-    })),
   );
 };
 
@@ -227,14 +239,14 @@ export const createComputeFunction = async ({
   return assetId;
 };
 
-/** Uploads a new version of the bundle. */
+/** Uploads a new version of the bundle and returns its version number, if it can be read. */
 export const updateComputeFunction = async ({
   assetId,
   bundle,
 }: {
   assetId: number;
   bundle: ComputeFunctionBundle;
-}): Promise<void> => {
+}): Promise<number | undefined> => {
   const operationId = await assetsUploadApiClient.updateAssetAndGetOperationId(
     assetId,
     [],
@@ -242,4 +254,5 @@ export const updateComputeFunction = async ({
     toBundleFile(bundle),
   );
   await waitForUpload(operationId);
+  return getLatestVersion(assetId);
 };

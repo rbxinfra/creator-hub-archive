@@ -42,6 +42,10 @@ const ComputeFunctionsContainer: FC = () => {
 
   const computeFunctions = allComputeFunctions ?? [];
   const [isEditorDirty, setIsEditorDirty] = useState(false);
+  // Bumped after each save so the editor remounts with the saved code even when the new version
+  // is unknown. Server fields like `updated` stay out of the editor key, so a refetch of the same
+  // version doesn't remount the editor and drop edits made after the save.
+  const [saveCount, setSaveCount] = useState(0);
   // Asset the user tried to switch to while the editor had unsaved edits.
   const [pendingSelectAssetId, setPendingSelectAssetId] = useState<number | null>(null);
   // Guards links that leave the page, such as Create and View Logs.
@@ -103,6 +107,7 @@ const ComputeFunctionsContainer: FC = () => {
         return;
       }
       await updateComputeFunction({ assetId: selected.assetId, bundle });
+      setSaveCount((count) => count + 1);
     },
     [selected, updateComputeFunction],
   );
@@ -148,8 +153,8 @@ const ComputeFunctionsContainer: FC = () => {
           onSelect={handleSelect}
         />
         <ComputeFunctionEditor
-          // Remount on selection change or after a save refetch so the editor picks up new initial values.
-          key={`${selected.assetId}:${selected.version ?? ''}:${selected.updated?.valueOf() ?? ''}`}
+          // Remount on selection, version or save so the editor picks up new initial values.
+          key={`${selected.assetId}:${selected.version ?? ''}:${saveCount}`}
           mode='edit'
           universeId={universeId}
           assetId={selected.assetId}
@@ -190,7 +195,6 @@ const ComputeFunctionsContainer: FC = () => {
           </Button>
         )}
       </div>
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- renderContent returns an element in every branch, never text */}
       {renderContent()}
       <DiscardChangesDialog
         open={pendingSelectAssetId != null}
