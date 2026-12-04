@@ -15,10 +15,10 @@ import {
 import type { HistoryItem, HistoryItemMetadata } from '@rbx/creator-hub-history';
 import type { TSearchListItem } from '../search/types/SearchListItem';
 import type { NavigationTypeRaw } from '../utilities/pageBuild/types/NavigationRaw';
-import type {
-  DocumentationContentType,
-  DocumentationSubType,
-  DocumentationThirdType,
+import {
+  parseDocumentationContentType,
+  parseDocumentationSubType,
+  parseDocumentationThirdType,
 } from './docSiteSearchType';
 
 /**
@@ -31,12 +31,13 @@ function toMetadataAuthor(
   if (!author) {
     return undefined;
   }
+  const id = 'id' in author ? author.id : undefined;
+  const hasVerifiedBadge = 'hasVerifiedBadge' in author ? author.hasVerifiedBadge : undefined;
   return {
-    id: 'id' in author ? (author.id as string | number) : undefined,
+    id: typeof id === 'string' || typeof id === 'number' ? id : undefined,
     name: author.name ?? undefined,
     displayName: author.displayName ?? undefined,
-    hasVerifiedBadge:
-      'hasVerifiedBadge' in author ? (author.hasVerifiedBadge as boolean) : undefined,
+    hasVerifiedBadge: typeof hasVerifiedBadge === 'boolean' ? hasVerifiedBadge : undefined,
   };
 }
 
@@ -60,14 +61,14 @@ function searchItemToHistoryItem(item: TSearchListItem): HistoryItem {
       className: item.className,
       ariaLabel: item.ariaLabel,
       translatedCategoryDisplayText: item.translatedCategoryDisplayText,
-      documentationContentType: item.documentationContentType as string | null | undefined,
-      documentationSubType: item.documentationSubType as string | null | undefined,
-      documentationThirdType: item.documentationThirdType as string | null | undefined,
+      documentationContentType: item.documentationContentType,
+      documentationSubType: item.documentationSubType,
+      documentationThirdType: item.documentationThirdType,
       createdAtUtc: item.createdAtUtc,
       updatedAtUtc: item.updatedAtUtc,
       author: toMetadataAuthor(item.author),
       description: item.description,
-      type: item.type as string | undefined,
+      type: item.type,
       isTitleCode: item.isTitleCode,
       label: item.label,
       ignoreHash: item.ignoreHash,
@@ -110,13 +111,16 @@ function historyItemToSearchItem(item: HistoryItem): TSearchListItem {
     className: m.className,
     ariaLabel: m.ariaLabel,
     translatedCategoryDisplayText: m.translatedCategoryDisplayText,
-    documentationContentType: m.documentationContentType as DocumentationContentType | null,
-    documentationSubType: m.documentationSubType as DocumentationSubType | null,
-    documentationThirdType: m.documentationThirdType as DocumentationThirdType | null,
+    documentationContentType: m.documentationContentType
+      ? parseDocumentationContentType(m.documentationContentType)
+      : null,
+    documentationSubType: parseDocumentationSubType(m.documentationSubType ?? ''),
+    documentationThirdType: parseDocumentationThirdType(m.documentationThirdType ?? ''),
     createdAtUtc: m.createdAtUtc,
     updatedAtUtc: m.updatedAtUtc,
-    author: m.author as TSearchListItem['author'],
+    author: m.author,
     description: '', // TODO(neoxu, 2026-03-16): when each page add a meaningful description, we can add it back
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- stored items can also hold hub content types such as 'EngineAPI', which aren't NavigationTypeRaw values; TSearchListItem.type is narrower than what history stores
     type: (m.type ?? m.contentType) as NavigationTypeRaw | undefined,
     isTitleCode: m.isTitleCode,
     label: m.label,

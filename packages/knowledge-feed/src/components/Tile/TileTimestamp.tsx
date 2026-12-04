@@ -55,6 +55,7 @@ const useStyles = makeStyles()(() => ({
     marginBottom: 0,
     marginTop: 4,
     display: '-webkit-box',
+    // oxlint-disable-next-line typescript/no-deprecated -- -webkit-line-clamp still needs -webkit-box-orient; there's no standard replacement yet
     WebkitBoxOrient: 'vertical',
     WebkitLineClamp: 2,
   },

@@ -1,4 +1,3 @@
-import type { KeyboardEvent } from 'react';
 import type { KeyHandler } from '../types';
 
 export const enum KeyShortcut {
@@ -15,10 +14,10 @@ const enum KeyCodeEnum {
 type KeyCode = keyof typeof KeyCodeEnum;
 
 type Shortcuts = Record<
-  string,
+  KeyShortcut,
   {
     code: KeyCode[]; // OR operation'd
-    modifier?: Array<keyof KeyboardEvent<Element>>; // OR operation'd
+    modifier?: Array<keyof KeyboardEvent>; // OR operation'd
   }
 >;
 
@@ -31,7 +30,7 @@ const shortcuts: Shortcuts = {
   },
 };
 
-export const isKeyShortcut = (name: string | unknown): name is KeyShortcut =>
+export const isKeyShortcut = (name: unknown): name is KeyShortcut =>
   typeof name === 'string' && name in shortcuts;
 
 const getOnKeyDownShortcutHandler =
@@ -40,17 +39,10 @@ const getOnKeyDownShortcutHandler =
     callback: () => void, // callback to be executed when the shortcut is pressed
   ): KeyHandler =>
   (event) => {
-    for (const shortcut of Object.keys(shortcuts)) {
-      const { code, modifier } = shortcuts[shortcut];
-      if (
-        shortcutName === shortcut &&
-        code.some((c) => event.code === c) &&
-        modifier?.some((mod) => event[mod])
-      ) {
-        event.preventDefault(); // prevent default behavior of the shortcut
-        callback();
-        break;
-      }
+    const { code, modifier } = shortcuts[shortcutName];
+    if (code.some((c) => event.code === c) && modifier?.some((mod) => event[mod])) {
+      event.preventDefault(); // prevent default behavior of the shortcut
+      callback();
     }
   };
 

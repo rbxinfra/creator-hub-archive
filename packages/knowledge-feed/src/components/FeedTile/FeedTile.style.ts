@@ -60,6 +60,7 @@ const useFeedTileStyles = makeStyles<TUseStylesProps>()((theme, props) => ({
   },
   title: {
     display: '-webkit-box',
+    // oxlint-disable-next-line typescript/no-deprecated -- -webkit-line-clamp still needs -webkit-box-orient; there's no standard replacement yet
     WebkitBoxOrient: 'vertical',
     WebkitLineClamp: 2,
     marginBottom: 6,
@@ -69,6 +70,7 @@ const useFeedTileStyles = makeStyles<TUseStylesProps>()((theme, props) => ({
   },
   description: {
     display: '-webkit-box',
+    // oxlint-disable-next-line typescript/no-deprecated -- -webkit-line-clamp still needs -webkit-box-orient; there's no standard replacement yet
     WebkitBoxOrient: 'vertical',
     lineClamp: 2,
     WebkitLineClamp: 2,
@@ -83,6 +85,7 @@ const useFeedTileStyles = makeStyles<TUseStylesProps>()((theme, props) => ({
   avatarName: {
     marginTop: 2,
     display: '-webkit-box',
+    // oxlint-disable-next-line typescript/no-deprecated -- -webkit-line-clamp still needs -webkit-box-orient; there's no standard replacement yet
     WebkitBoxOrient: 'vertical',
     WebkitLineClamp: 1,
   },

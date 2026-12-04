@@ -16,6 +16,6 @@ import { TITLE_SEPARATOR } from '../config';
 export default function buildBreadcrumb(
   ...segments: (string | undefined | null)[]
 ): string | undefined {
-  const filtered = segments.filter(Boolean) as string[];
+  const filtered = segments.flatMap((segment) => (segment ? [segment] : []));
   return filtered.length > 0 ? filtered.join(TITLE_SEPARATOR) : undefined;
 }

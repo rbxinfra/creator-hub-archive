@@ -22,10 +22,11 @@ import safeLocalStorage from '../utils/safeLocalStorage';
  * Legacy format: `{ id, title, path, accessedAt, type, label, isTitleCode, ... }`
  * Current format: `{ id, accessedAt, metadata: { title, path, ... } }`
  */
-function migrateFlatItem(raw: Record<string, unknown>): HistoryItem | null {
-  if (!raw || typeof raw !== 'object') {
+function migrateFlatItem(value: unknown): HistoryItem | null {
+  if (!value || typeof value !== 'object') {
     return null;
   }
+  const raw: Record<string, unknown> = { ...value };
   if (raw.metadata) {
     return null;
   } // already in new format
@@ -52,8 +53,8 @@ function migrateFlatItem(raw: Record<string, unknown>): HistoryItem | null {
   return {
     id,
     accessedAt,
-    metadata: { title: title as string, path: path as string, ...rest },
-  } as HistoryItem;
+    metadata: { title, path, ...rest },
+  };
 }
 
 /**
@@ -70,11 +71,11 @@ function readFromStorage(key: string): HistoryItem[] {
     if (!stored) {
       return [];
     }
-    const parsed = JSON.parse(stored);
+    const parsed: unknown = JSON.parse(stored);
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed.reduce<HistoryItem[]>((acc, raw) => {
+    return parsed.reduce<HistoryItem[]>((acc, raw: unknown) => {
       const result = HistoryItemSchema.safeParse(raw);
       if (result.success) {
         acc.push(result.data);

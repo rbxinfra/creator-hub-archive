@@ -80,7 +80,7 @@ export default function FeedTile(props: TFeedTileProps) {
         {thumbnailSrc && (
           <img
             className={thumbnailStyle}
-            src={`${getThumbnailUrl(targetEnv, thumbnailSrc)}`}
+            src={getThumbnailUrl(targetEnv, thumbnailSrc)}
             alt='thumbnail'
           />
         )}

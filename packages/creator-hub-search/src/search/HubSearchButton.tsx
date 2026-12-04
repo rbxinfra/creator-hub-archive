@@ -1,15 +1,22 @@
-import type { ComponentProps } from 'react';
+import type { ComponentPropsWithRef, ElementType, ReactElement } from 'react';
 import React, { useCallback } from 'react';
 import { useTranslation } from '@rbx/intl';
+import type { TButtonProps } from '@rbx/ui';
 import { Button } from '@rbx/ui';
 import { ESearchInteraction } from '../eventStream/enum/DocsSiteSearch';
 import useNavigationSearch from '../layout/topNavigation/hooks/useNavigationSearch';
 import useHubSearchButtonStyles from './HubSearchButton.styles';
 import { getSearchKeyboardShortcut } from './utils/getSearchKeyboardShortcut';
 
-type ButtonProps = ComponentProps<typeof Button>;
+// Mirrors `Button`'s polymorphic props, so a custom `component` keeps its own props.
+type TPolymorphicButtonProps<T extends ElementType> = TButtonProps & {
+  component?: T;
+} & Omit<ComponentPropsWithRef<T>, keyof TButtonProps | 'component'>;
 
-export type HubSearchButtonProps = Omit<ButtonProps, 'onClick' | 'children'> & {
+export type HubSearchButtonProps<T extends ElementType = 'button'> = Omit<
+  TPolymorphicButtonProps<T>,
+  'onClick' | 'children'
+> & {
   /**
    * Whether to show the keyboard shortcut hint
    * @default true
@@ -33,7 +40,10 @@ export type HubSearchButtonProps = Omit<ButtonProps, 'onClick' | 'children'> & {
  * </NavigationSearchProvider>
  * ```
  */
-export default function HubSearchButton({
+function HubSearchButton<T extends ElementType = 'button'>(
+  props: HubSearchButtonProps<T>,
+): ReactElement;
+function HubSearchButton({
   size = 'large',
   variant = 'contained',
   color = 'primaryBrand',
@@ -41,7 +51,7 @@ export default function HubSearchButton({
   showShortcut = true,
   label = '',
   ...buttonProps
-}: HubSearchButtonProps) {
+}: HubSearchButtonProps & { component?: ElementType }) {
   const { classes, cx } = useHubSearchButtonStyles();
   const { translate } = useTranslation();
   const { setSearchDialogOpenWithEvent } = useNavigationSearch();
@@ -68,3 +78,5 @@ export default function HubSearchButton({
     </Button>
   );
 }
+
+export default HubSearchButton;

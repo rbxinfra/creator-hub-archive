@@ -11,7 +11,7 @@ interface RenderRecommendationsProps {
 }
 
 interface RecommendedSearchProps {
-  impressionRef: React.MutableRefObject<string | null>;
+  impressionRef: React.RefObject<string | null>;
   locale: Locale;
   maxRecommendations?: number;
   renderRecommendations: React.FC<RenderRecommendationsProps>;

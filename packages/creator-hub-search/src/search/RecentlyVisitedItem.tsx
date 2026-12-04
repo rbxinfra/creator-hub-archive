@@ -27,7 +27,7 @@ export const RecentlyVisitedItem = React.memo<RecentlyVisitedItemProps>(
     const { translate } = useTranslation();
 
     const removeAdornment: EndAdornment = useMemo(() => {
-      const handleRemoveClick = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+      const handleRemoveClick = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
         e.preventDefault();
         onRemove(item.id);
@@ -41,13 +41,13 @@ export const RecentlyVisitedItem = React.memo<RecentlyVisitedItemProps>(
 
       return {
         Icon: CloseIcon,
-        label: translate('Label.RemoveFromRecentlyVisited', { title: item.title }) as string,
+        label: translate('Label.RemoveFromRecentlyVisited', { title: item.title }),
         onClick: handleRemoveClick,
         onKeyDown: handleRemoveKeyDown,
       };
     }, [item.id, item.title, onRemove, translate]);
 
-    const onClickItemLink = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
+    const onClickItemLink = (e: React.MouseEvent<HTMLAnchorElement>) => {
       if (isRealMouseClickEvent(e)) {
         const modifierInteraction = getModifierKeyInteraction(e, false);
         onClickItem(item, modifierInteraction);

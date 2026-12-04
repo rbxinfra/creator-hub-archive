@@ -7,9 +7,9 @@
  * retrieval, removal, and clearing methods through context.
  */
 
-import { useRouter } from 'next/router';
 import React, { createContext, useCallback, useEffect, useMemo, useRef } from 'react';
 import type { FC } from 'react';
+import { useRouter } from 'next/router';
 import historyClient from '../clients/historyClient';
 import { MetadataCollector } from '../collectors/metadataCollector';
 import type { CollectedMetadata } from '../collectors/metadataCollector';
@@ -116,7 +116,7 @@ export const HistoryProvider: FC<React.PropsWithChildren<HistoryProviderProps>> 
       ...optionalFields,
     };
 
-    historyClient.addToRecentlyVisited({ id, metadata, accessedAt: Date.now() });
+    void historyClient.addToRecentlyVisited({ id, metadata, accessedAt: Date.now() });
   }, []);
 
   /**

@@ -19,13 +19,11 @@ const useKeyboardNavigation = (
     }
 
     if (typeof window !== 'undefined') {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      window.addEventListener('keydown', onKeyDown as any);
+      window.addEventListener('keydown', onKeyDown);
     }
     return () => {
       if (typeof window !== 'undefined') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        window.removeEventListener('keydown', onKeyDown as any);
+        window.removeEventListener('keydown', onKeyDown);
       }
     };
   }, [keyShortcutOrOnKeyDownFn, shortcutCallback]);

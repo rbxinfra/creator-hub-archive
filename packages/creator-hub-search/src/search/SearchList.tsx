@@ -122,6 +122,7 @@ export const SearchList: React.FC<SearchListProps> = ({
               [classes.isClickable]: isTitleClickable,
             })}
             onClick={isTitleClickable ? onClickAllResults : undefined}>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing fallback copy; deferred to the systematic translation migration */}
             {allResultsLabel ?? (translate('Label.AllResults') || 'All Results')}
           </Typography>
         </div>

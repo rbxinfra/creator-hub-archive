@@ -16,7 +16,7 @@ import type { SearchListItemLinkWrapperProps } from './SearchListItem';
 import type { TSearchListItem } from './types/SearchListItem';
 
 type SearchListNullStateProps = {
-  impressionRef: React.MutableRefObject<string | null>;
+  impressionRef: React.RefObject<string | null>;
   locale: Locale;
   onClickItem: SearchListItemLinkWrapperProps['onClickItem'];
   searchSessionId: string;
@@ -44,7 +44,7 @@ const SearchListNullState: React.FC<SearchListNullStateProps> = ({
       const items = await searchHistoryClient.getRecentlyVisited();
       setRecentlyVisited(items);
     };
-    getRecentlyVisited();
+    void getRecentlyVisited();
   }, []);
 
   const onRemoveRecentlyVisitedItem = async (id: string) => {
@@ -83,7 +83,7 @@ const SearchListNullState: React.FC<SearchListNullStateProps> = ({
         searchSessionId,
       });
     }
-    onRemoveRecentlyVisitedItem(id);
+    void onRemoveRecentlyVisitedItem(id);
   };
 
   const onClickRecentlyVisitedItem = (
@@ -104,7 +104,7 @@ const SearchListNullState: React.FC<SearchListNullStateProps> = ({
 
   return recentlyVisited.length > 0 ? (
     <SearchList
-      title={translate('Label.RecentlyVisited') as string}
+      title={translate('Label.RecentlyVisited')}
       isTitleClickable={false}
       items={recentlyVisited}
       onRemove={onRemoveItem}

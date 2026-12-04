@@ -23,6 +23,7 @@ const withDynamicRouting = (DisplayComponent: ComponentWithDynamicRouting) => {
   // using next/link. ref:
   // https://nextjs.org/docs/pages/api-reference/components/link#with-url-object
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- it renders DisplayComponent from this scope; the rule doesn't count JSX use as a capture
   function DynamicallyRoutedComponent(props: DynamicallyRoutedProps) {
     const { ref, isDocSiteUrl, skipLocalePrefix, href, ...restProps } = props;
 
@@ -36,8 +37,7 @@ const withDynamicRouting = (DisplayComponent: ComponentWithDynamicRouting) => {
 
     if (!href) {
       if (process.env.isExport) {
-        // eslint-disable-next-line react/jsx-no-useless-fragment
-        return <React.Fragment />;
+        return null;
       }
       throwError(`href is required for DynamicallyRouted components. Got '${href}'`);
       // Return the display component without link functionality when href is not provided
@@ -70,6 +70,7 @@ const withDynamicRouting = (DisplayComponent: ComponentWithDynamicRouting) => {
     }
     // When on doc-site-ssr, basePath is already '/docs', so no prefix needed
     return (
+      // oxlint-disable-next-line typescript/no-deprecated -- passHref with a custom anchor child needs legacyBehavior; dropping it changes the rendered markup
       <NextLink ref={ref} href={nextUrlObject} passHref legacyBehavior>
         <DisplayComponent {...restProps} />
       </NextLink>

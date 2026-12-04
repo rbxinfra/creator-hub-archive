@@ -59,12 +59,14 @@ const UpdatesPage: FunctionComponent = () => {
           <div className={classes.tabNavigation}>
             {!hasSecondaryRail && (
               <div className={classes.tabButtons}>
+                {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
                 <button
                   type='button'
                   className={`${classes.tabButton} ${activeTab === 'changelog' ? classes.tabButtonActive : ''}`}
                   onClick={() => handleTabChange('changelog')}>
                   <Typography variant='smallLabel1'>{translate('Heading.Changelog')}</Typography>
                 </button>
+                {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
                 <button
                   type='button'
                   className={`${classes.tabButton} ${activeTab === 'roadmap' ? classes.tabButtonActive : ''}`}

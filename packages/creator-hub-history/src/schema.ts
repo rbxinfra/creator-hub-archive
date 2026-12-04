@@ -36,6 +36,7 @@ const AuthorSchema = z
     displayName: z.string().optional(),
     hasVerifiedBadge: z.boolean().optional(),
   })
+  // oxlint-disable-next-line typescript/no-deprecated -- the zod peer range includes ^3.23.8, which has no .loose()
   .passthrough();
 
 /**
@@ -118,6 +119,7 @@ export const HistoryItemMetadataSchema = z
     /** When true, hash changes on this page don't create new history entries. */
     ignoreHash: z.boolean().optional(),
   })
+  // oxlint-disable-next-line typescript/no-deprecated -- the zod peer range includes ^3.23.8, which has no .loose()
   .passthrough();
 
 /** Inferred TypeScript type from HistoryItemMetadataSchema. */

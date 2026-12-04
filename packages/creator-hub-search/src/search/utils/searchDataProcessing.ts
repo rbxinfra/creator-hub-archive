@@ -121,52 +121,34 @@ export const processSearchResults = (
   searchResults: TSearchResult[],
   maxResultsPerCategory?: number,
 ): ProcessedSearchData => {
-  // Process search results by content type
-  const allResultsByContentType =
-    searchResults.length === 0
-      ? // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- empty result
-        ({} as TCategorizedSearchResults)
-      : searchResults.reduce((acc, result) => {
-          const contentType = result.documentationContentType ?? DocumentationContentType.Article;
-          acc[contentType] = [...(acc[contentType] || []), result];
-          return acc;
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- accumulator starts empty
-        }, {} as TCategorizedSearchResults);
+  // Group search results by content type, keeping the order each type first appears in
+  const allResultsByContentType: TCategorizedSearchResults = {};
+  const contentTypes: DocumentationContentType[] = [];
+  for (const result of searchResults) {
+    const contentType = result.documentationContentType ?? DocumentationContentType.Article;
+    const existing = allResultsByContentType[contentType];
+    if (existing) {
+      existing.push(result);
+    } else {
+      allResultsByContentType[contentType] = [result];
+      contentTypes.push(contentType);
+    }
+  }
 
-  const numberOfCategories = Object.keys(allResultsByContentType).length;
+  const numberOfCategories = contentTypes.length;
   const maxItemsPerCategory =
     maxResultsPerCategory != null && numberOfCategories > 1 ? maxResultsPerCategory : undefined;
 
-  // limit cardinality of each category to maxResultsPerCategory
-  const limitedResultsByContentType = Object.fromEntries(
-    Object.entries(allResultsByContentType).map(([contentType, allResults]) => [
-      contentType,
-      allResults.slice(0, maxItemsPerCategory),
-    ]),
-  );
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.fromEntries loses key type
-  const resultsByContentType = limitedResultsByContentType as TCategorizedSearchResults;
-
-  // Convert results to list items
-  const searchListItems =
-    Object.keys(resultsByContentType).length === 0
-      ? // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- empty result
-        ({} as TCategorizedSearchListItems)
-      : // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Object.keys loses key type
-        (Object.keys(allResultsByContentType) as DocumentationContentType[]).reduce(
-          (acc, contentType) => {
-            const results = resultsByContentType[contentType];
-            acc[contentType] = convertToSearchListItems(results);
-            return acc;
-          },
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- accumulator starts empty
-          {} as TCategorizedSearchListItems,
-        );
-
-  const numberOfItems = Object.values(searchListItems).reduce(
-    (sum, items) => sum + items.length,
-    0,
-  );
+  // limit cardinality of each category to maxResultsPerCategory, and convert results to list items
+  const resultsByContentType: TCategorizedSearchResults = {};
+  const searchListItems: TCategorizedSearchListItems = {};
+  let numberOfItems = 0;
+  for (const contentType of contentTypes) {
+    const results = (allResultsByContentType[contentType] ?? []).slice(0, maxItemsPerCategory);
+    resultsByContentType[contentType] = results;
+    searchListItems[contentType] = convertToSearchListItems(results);
+    numberOfItems += results.length;
+  }
 
   return {
     resultsByContentType,

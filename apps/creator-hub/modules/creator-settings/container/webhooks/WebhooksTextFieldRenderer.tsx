@@ -23,6 +23,12 @@ import type {
   WebhookFormType,
 } from './webhooksFieldMetadata';
 
+// The order the text fields render in
+const TEXT_FIELD_NAMES = ['webhookUrl', 'name', 'contentType'] as const satisfies Exclude<
+  WebhookFormTextFieldNames,
+  'secretToggled' | 'secret'
+>[];
+
 type WebhooksTextFieldRendererProps = {
   methods: UseFormReturn<WebhookFormType>;
 };
@@ -38,7 +44,7 @@ const WebhooksTextFieldRenderer: FunctionComponent<
 
   const textFieldProps = useMemo((): Record<
     Exclude<WebhookFormTextFieldNames, 'secretToggled' | 'secret'>,
-    WebhookFormTextFieldPropsType
+    WebhookFormTextFieldPropsType<Exclude<WebhookFormTextFieldNames, 'secretToggled' | 'secret'>>
   > => {
     return {
       webhookUrl: {
@@ -49,12 +55,12 @@ const WebhooksTextFieldRenderer: FunctionComponent<
         rules: {
           required: { value: true, message: translate('Hint.RequiredField') },
           maxLength: { value: 2048, message: translate('Hint.MaxLength2048') },
-          validate: (url) => {
+          validate: (url: unknown) => {
+            if (typeof url !== 'string') {
+              return translate('Hint.InvalidUrl');
+            }
             try {
-              // NOTE (mbae, 03/27/23): We don't assign this to anything since
-              // we want the side effect, and VS Code undeclared cleanup would
-              // remove this statement otherwise.
-              // eslint-disable-next-line no-new -- See comment above
+              // oxlint-disable-next-line no-new -- the constructor throws on an invalid URL, which is the check; `URL.canParse` needs Safari 17+ and `.browserslistrc` still supports Safari 12 for Studio WebViews
               new URL(url);
               return true;
             } catch {
@@ -135,11 +141,7 @@ const WebhooksTextFieldRenderer: FunctionComponent<
 
   return (
     <>
-      {Object.keys(textFieldProps).map((textFieldPropKey) => {
-        const textFieldPropKeyTyped = textFieldPropKey as Exclude<
-          WebhookFormTextFieldNames,
-          'secretToggled' | 'secret'
-        >;
+      {TEXT_FIELD_NAMES.map((textFieldPropKeyTyped) => {
         const {
           id,
           label,
@@ -153,11 +155,10 @@ const WebhooksTextFieldRenderer: FunctionComponent<
         } = textFieldProps[textFieldPropKeyTyped];
 
         return (
-          <Grid item key={textFieldPropKey}>
+          <Grid item key={textFieldPropKeyTyped}>
             <Controller
               name={textFieldPropKeyTyped}
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- NOTE (@mbae 05/09/24) React 18 migration: Tried looking around github react-hook-form, but couldn't find a solution to this
-              control={control as any}
+              control={control}
               rules={rules}
               render={({ field }) => {
                 const fieldComponent =

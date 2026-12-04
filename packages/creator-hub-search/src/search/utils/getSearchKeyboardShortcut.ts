@@ -31,7 +31,7 @@ export function getKeyboardShortcutKeys(key: string): string[] {
   return [];
 }
 
-export function getSearchKeyboardShortcut(prefix: string = ''): string {
+export function getSearchKeyboardShortcut(prefix = ''): string {
   const keyboardShortcut = getKeyboardShortcut('K');
   const keyboardShortCutOrEmpty = keyboardShortcut ? `(${keyboardShortcut})` : '';
   return keyboardShortCutOrEmpty.length ? `${prefix} ${keyboardShortCutOrEmpty}` : prefix;

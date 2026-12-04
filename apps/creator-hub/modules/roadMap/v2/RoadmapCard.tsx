@@ -63,6 +63,7 @@ function RoadmapCard({
         className,
       )}>
       <StateLayer />
+      {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
       <button
         type='button'
         onClick={onClick}

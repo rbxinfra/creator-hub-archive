@@ -18,10 +18,10 @@ export default function SearchTooltip({ open, onDismiss, children }: SearchToolt
 
   const shortcut = getKeyboardShortcut('K');
 
-  const description = (translate('Description.SearchTooltip', {
-    shortcut,
-  }) ||
-    `Search documentation and Creator Hub pages instantly. Press ${shortcut} to get started.`) as string;
+  const description =
+    translate('Description.SearchTooltip', {
+      shortcut,
+    }) || `Search documentation and Creator Hub pages instantly. Press ${shortcut} to get started.`;
 
   useEffect(() => {
     if (!open) {
@@ -29,12 +29,12 @@ export default function SearchTooltip({ open, onDismiss, children }: SearchToolt
     }
 
     const raf = requestAnimationFrame(() => {
-      const popperWrapper = wrapperRef.current?.querySelector(
+      const popperWrapper = wrapperRef.current?.querySelector<HTMLElement>(
         '[data-radix-popper-content-wrapper]',
-      ) as HTMLElement | null;
+      );
       if (popperWrapper) {
         popperWrapper.style.zIndex = TOOLTIP_Z_INDEX;
-        const titleEl = popperWrapper.querySelector('.text-caption-medium') as HTMLElement | null;
+        const titleEl = popperWrapper.querySelector<HTMLElement>('.text-caption-medium');
         if (titleEl) {
           titleEl.style.fontSize = TOOLTIP_TITLE_FONT_SIZE;
         }
@@ -67,7 +67,8 @@ export default function SearchTooltip({ open, onDismiss, children }: SearchToolt
         delayDurationMs={0}
         open={open}
         onOpenChange={() => {}}
-        title={(translate('Label.SearchTooltipTitle') || 'Global search is here!') as string}
+        // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing fallback copy; deferred to the systematic translation migration
+        title={translate('Label.SearchTooltipTitle') || 'Global search is here!'}
         description={description}
         position='bottom-center'>
         <TooltipTrigger asChild>{children}</TooltipTrigger>

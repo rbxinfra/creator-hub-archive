@@ -23,7 +23,7 @@ const WebhooksToggledTextField: FunctionComponent<
     setValue,
   } = methods;
 
-  const secretFieldProps = useMemo((): WebhookFormTextFieldPropsType => {
+  const secretFieldProps = useMemo((): WebhookFormTextFieldPropsType<'secret'> => {
     return {
       id: 'secret',
       label: translate('Label.WebhookSecret'),
@@ -39,7 +39,7 @@ const WebhooksToggledTextField: FunctionComponent<
 
   const onSecretToggledChange = useMemo(
     () => (event: React.ChangeEvent<HTMLInputElement>) => {
-      const isChecked = (event.target as HTMLInputElement)?.checked;
+      const isChecked = event.target?.checked;
       setValue('secretToggled', isChecked, { shouldValidate: true });
     },
     [setValue],
@@ -53,7 +53,7 @@ const WebhooksToggledTextField: FunctionComponent<
           control={control}
           render={({ field }) => {
             return (
-              <React.Fragment>
+              <>
                 <Grid item>
                   <Switch
                     {...field}
@@ -95,15 +95,14 @@ const WebhooksToggledTextField: FunctionComponent<
                     </Tooltip>
                   </Grid>
                 </Grid>
-              </React.Fragment>
+              </>
             );
           }}
         />
       </Grid>
       <Controller
         name={secretFieldProps.id}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- NOTE (@mbae 05/09/24) React 18 migration: Tried looking around github react-hook-form, but couldn't find a solution to this
-        control={control as any}
+        control={control}
         rules={rules}
         render={({ field }) => {
           if (getValues('secretToggled')) {
@@ -115,8 +114,8 @@ const WebhooksToggledTextField: FunctionComponent<
                   margin='none'
                   type={inputType}
                   label={label}
-                  error={errors[secretFieldProps.id] != null}
-                  helperText={errors[secretFieldProps.id]?.message as string}
+                  error={errors.secret != null}
+                  helperText={errors.secret?.message}
                   onChange={(...args) => {
                     field.onChange(...args);
                     onInputChange?.(...args);

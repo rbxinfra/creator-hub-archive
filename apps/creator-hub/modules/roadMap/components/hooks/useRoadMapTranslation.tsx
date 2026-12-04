@@ -31,7 +31,7 @@ import {
 import { ROAD_MAP_ASSET_BASE_PATH } from '../../constants/roadMapConstants';
 import useRoadMapTileStyles from '../RoadMapTile.styles';
 import { roadmapDetails, roadmapLinks } from './roadmapDetails';
-import type { RoadMapSubheadingData, RoadMapItemData, RoadMapTranslationsDatum } from './types';
+import type { RoadMapSubheadingData, RoadMapItemData } from './types';
 
 const SpeedIcon: FunctionComponent<React.PropsWithChildren<MuiSvgIconProps>> = ({
   ref,
@@ -65,8 +65,6 @@ const environmentDependentLinks = {
 
 const links = { ...roadmapLinks, ...environmentDependentLinks };
 
-type LinkKeys = keyof typeof links;
-
 const List = (className: string) => ({
   opening: 'listStart',
   closing: 'listEnd',
@@ -91,13 +89,13 @@ const Bold = {
   },
 };
 
-const translateLink = (key: LinkKeys) => {
+const translateLink = (key: string, href: string) => {
   return {
     opening: `${key}Start`,
     closing: `${key}End`,
     content(chunks: React.ReactNode) {
       return (
-        <Link href={links[key]} target='_blank'>
+        <Link href={href} target='_blank'>
           {chunks}
         </Link>
       );
@@ -105,7 +103,7 @@ const translateLink = (key: LinkKeys) => {
   };
 };
 
-const translatedLinks = Object.keys(links).map((key) => translateLink(key as LinkKeys));
+const translatedLinks = Object.entries(links).map(([key, href]) => translateLink(key, href));
 
 const getIcon = (iconName: string): React.ComponentType<{ classes?: { root?: string } }> => {
   switch (iconName) {
@@ -178,6 +176,7 @@ export default function useRoadMapTranslation() {
             content: (
               <ul className={list}>
                 {subheading.items.map((item: RoadMapItemData) => {
+                  const itemContent = translateHTML(item.translKey, contentComponents);
                   return (
                     <li data-testid='roadmap-item' key={item.translKey}>
                       {item.isNew && (
@@ -188,7 +187,8 @@ export default function useRoadMapTranslation() {
                           variant='contained'
                         />
                       )}
-                      {translateHTML(item.translKey, contentComponents)}
+                      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- @rbx/intl types translateHTML's result as ReactNode; past the string check it's the rich element result, which can hold a <ul> and so can't go inside a <span> */}
+                      {typeof itemContent === 'string' ? <span>{itemContent}</span> : itemContent}
                     </li>
                   );
                 })}

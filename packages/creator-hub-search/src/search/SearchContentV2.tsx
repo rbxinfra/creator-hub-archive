@@ -189,6 +189,7 @@ const SearchContentV2: FunctionComponent<React.PropsWithChildren<SearchContentPr
           isTitleClickable
           items={orderedStoreItems}
           title={
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing fallback copy; deferred to the systematic translation migration
             translate(storeCategoryDef.translationKey) || storeCategoryDef.fallbackLabel || 'Store'
           }
           onClickItem={onClickItem}
@@ -215,13 +216,12 @@ const SearchContentV2: FunctionComponent<React.PropsWithChildren<SearchContentPr
           key='hub'
           isTitleClickable
           items={hubItems}
-          /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- translate() returns '' for missing keys; || is intentional */
           title={
             translate(hubCategoryDef?.translationKey ?? 'Label.Hub') ||
             hubCategoryDef?.fallbackLabel ||
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing fallback copy; deferred to the systematic translation migration
             'Hub'
           }
-          /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
           onClickItem={onClickItem}
           onClearFilter={
             hubCategoryDef
@@ -279,13 +279,12 @@ const SearchContentV2: FunctionComponent<React.PropsWithChildren<SearchContentPr
           key='learn'
           isTitleClickable
           items={learnItems}
-          /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- translate() returns '' for missing keys; || is intentional */
           title={
             translate(learnCategoryDef?.translationKey ?? 'Label.Learn') ||
             learnCategoryDef?.fallbackLabel ||
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing fallback copy; deferred to the systematic translation migration
             'Learn'
           }
-          /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
           onClickItem={onClickItem}
           onClearFilter={
             learnCategoryDef

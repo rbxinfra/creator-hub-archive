@@ -4,14 +4,14 @@ import type { SearchRecommendations } from '../../../clients/recommendedSearchCl
 
 export const getSearchRecommendationsNoop = async () => [];
 
-export type RecommendedSearchContext = {
+export type TRecommendedSearchContext = {
   isEnabled: boolean;
   setRecommendationQuery: Dispatch<SetStateAction<string>>;
   setExclusions: Dispatch<SetStateAction<string[]>>;
   recommendations: SearchRecommendations;
 };
 
-const RecommendedSearchContext = createContext<RecommendedSearchContext>({
+const RecommendedSearchContext = createContext<TRecommendedSearchContext>({
   isEnabled: false,
   setRecommendationQuery: () => {
     throw new Error('setRecommendationQuery not implemented');

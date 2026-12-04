@@ -128,6 +128,71 @@ function hasServerErrorStatus(error: unknown): boolean {
  * and re-prefixed with the request locale when applicable.
  */
 function createSearchClient(searchApi: SearchApi): SearchClient {
+  const makeRequest = async (
+    requestParams: SearchDocSiteRequest,
+  ): Promise<DocSiteSearchResponse> => {
+    const docContentType = requestParams.documentationContentType ?? '';
+    let contentType: Array<string> | undefined;
+    if (docContentType === 'CreatorHub') {
+      contentType = ['CreatorHub'];
+    } else if (docContentType === 'Learn') {
+      contentType = ['Article', 'CloudApi', 'DevForum', 'LuaApi', 'Video'];
+    } else if (docContentType) {
+      contentType = [docContentType];
+    }
+
+    const isCreatorHubOnly = contentType?.length === 1 && contentType[0] === 'CreatorHub';
+    let limit: number;
+    if (isCreatorHubOnly) {
+      limit = CREATOR_HUB_SEARCH_LIMIT;
+    } else if (docContentType === 'Learn') {
+      limit = LEARN_SEARCH_LIMIT;
+    } else {
+      limit = requestParams.pageSize ?? DEFAULT_SEARCH_PAGE_SIZE;
+    }
+
+    const searchCreatorHubRequest: SearchCreatorHubRequest = {
+      query: requestParams.keyword ?? '',
+      locale: requestParams.locale ?? '',
+      searchSessionId: requestParams.searchSessionId ?? '',
+      limit,
+      isFuzzyMatch: requestParams.isFuzzyMatch ?? false,
+      contentType,
+      subType: requestParams.documentationSubType
+        ? [requestParams.documentationSubType]
+        : undefined,
+      thirdType: requestParams.documentationThirdType
+        ? [requestParams.documentationThirdType]
+        : undefined,
+      entityId: requestParams.tag ?? '',
+    };
+    const response = await searchApi.searchSearchCreatorHub({
+      searchSearchCreatorHubRequest: searchCreatorHubRequest,
+    });
+    const resolved = resolveCreatorHubSearchResults(response);
+
+    const reqLocale = (requestParams.locale ?? '').toLowerCase();
+    if (reqLocale) {
+      resolved.results = resolved.results.map((result) => {
+        const ct = result.documentationContentType;
+        if (
+          ct === DocsSearchDocumentationContentType.CreatorHub ||
+          ct === DocsSearchDocumentationContentType.Video ||
+          ct === DocsSearchDocumentationContentType.DevForum
+        ) {
+          return result;
+        }
+        const url = result.url;
+        if (!url || /^\/[a-z]{2}-[a-z0-9]{2}\//.test(url)) {
+          return result;
+        }
+        return { ...result, url: `/${reqLocale}${url}` };
+      });
+    }
+
+    return resolved;
+  };
+
   return {
     async search({
       keyword,
@@ -141,71 +206,6 @@ function createSearchClient(searchApi: SearchApi): SearchClient {
       locale = '',
       searchSessionId,
     }: SearchDocSiteRequest): Promise<DocSiteSearchResponse> {
-      const makeRequest = async (
-        requestParams: SearchDocSiteRequest,
-      ): Promise<DocSiteSearchResponse> => {
-        const docContentType = requestParams.documentationContentType ?? '';
-        let contentType: Array<string> | undefined;
-        if (docContentType === 'CreatorHub') {
-          contentType = ['CreatorHub'];
-        } else if (docContentType === 'Learn') {
-          contentType = ['Article', 'CloudApi', 'DevForum', 'LuaApi', 'Video'];
-        } else if (docContentType) {
-          contentType = [docContentType];
-        }
-
-        const isCreatorHubOnly = contentType?.length === 1 && contentType[0] === 'CreatorHub';
-        let limit: number;
-        if (isCreatorHubOnly) {
-          limit = CREATOR_HUB_SEARCH_LIMIT;
-        } else if (docContentType === 'Learn') {
-          limit = LEARN_SEARCH_LIMIT;
-        } else {
-          limit = requestParams.pageSize ?? DEFAULT_SEARCH_PAGE_SIZE;
-        }
-
-        const searchCreatorHubRequest: SearchCreatorHubRequest = {
-          query: requestParams.keyword ?? '',
-          locale: requestParams.locale ?? '',
-          searchSessionId: requestParams.searchSessionId ?? '',
-          limit,
-          isFuzzyMatch: requestParams.isFuzzyMatch ?? false,
-          contentType,
-          subType: requestParams.documentationSubType
-            ? [requestParams.documentationSubType]
-            : undefined,
-          thirdType: requestParams.documentationThirdType
-            ? [requestParams.documentationThirdType]
-            : undefined,
-          entityId: requestParams.tag ?? '',
-        };
-        const response = await searchApi.searchSearchCreatorHub({
-          searchSearchCreatorHubRequest: searchCreatorHubRequest,
-        });
-        const resolved = resolveCreatorHubSearchResults(response);
-
-        const reqLocale = (requestParams.locale ?? '').toLowerCase();
-        if (reqLocale) {
-          resolved.results = resolved.results.map((result) => {
-            const ct = result.documentationContentType;
-            if (
-              ct === DocsSearchDocumentationContentType.CreatorHub ||
-              ct === DocsSearchDocumentationContentType.Video ||
-              ct === DocsSearchDocumentationContentType.DevForum
-            ) {
-              return result;
-            }
-            const url = result.url;
-            if (!url || /^\/[a-z]{2}-[a-z0-9]{2}\//.test(url)) {
-              return result;
-            }
-            return { ...result, url: `/${reqLocale}${url}` };
-          });
-        }
-
-        return resolved;
-      };
-
       const executeWithRetry = async (
         params: SearchDocSiteRequest,
         retryCount: number,

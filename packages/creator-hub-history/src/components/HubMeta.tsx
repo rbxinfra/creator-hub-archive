@@ -323,6 +323,7 @@ export const HubMeta: FC<HubMetaProps> = React.memo(
           />
         )}
 
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- children are extra <Head> tags (meta, link, script), and a <span> isn't valid inside <Head> */}
         {children}
       </Head>
     );

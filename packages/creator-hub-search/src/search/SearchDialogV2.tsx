@@ -535,7 +535,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
         clearTimeout(timeoutId);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the search re-runs only when the query or documentation type changes; the other values (client, locale, category, session, logger, translate) are read when it runs, and adding them would re-run the search
   }, [query, effectiveDocumentationType]);
 
   useEffect(() => {
@@ -766,7 +766,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
       locale,
       query: inputQuery,
       currentProduct,
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      // oxlint-disable-next-line typescript/no-non-null-assertion -- items in this list come from convertToSearchListItems and storeSearchTransform, which always set resultRef; recently visited items don't use this handler
       searchResult: item.resultRef!,
       searchResults: searchResultsFromCategorized,
       searchSessionId,
@@ -933,7 +933,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
               fullWidth
               autoComplete='off'
               id={SEARCH_INPUT_ID}
-              // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- English fallback when the translation is unavailable
+              // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing fallback copy; deferred to the systematic translation migration
               placeholder={translate('Label.Search') || 'Search'}
               value={inputQuery}
               onChange={onSearchInput}

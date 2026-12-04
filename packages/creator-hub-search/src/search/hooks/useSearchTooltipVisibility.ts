@@ -13,6 +13,7 @@ function getStorageKey(userId?: number): string {
 // TODO(@neoxu): Replace with the generated enum value once @rbx/clients is regenerated
 // with GENERIC_CREATOR_SETTING_TYPE_SEARCH_TOOLTIP_DISMISSED from creator_settings.proto
 const SEARCH_TOOLTIP_SETTING_TYPE =
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value isn't in the generated enum yet; see the TODO above
   'GENERIC_CREATOR_SETTING_TYPE_SEARCH_TOOLTIP_DISMISSED' as GenericCreatorSettingType;
 
 /**
@@ -58,7 +59,7 @@ export default function useSearchTooltipVisibility() {
 
   useEffect(() => {
     if (!isAuthLoaded || dismissedRef.current || isTooltipExpired()) {
-      return;
+      return undefined;
     }
 
     let cancelled = false;
@@ -108,7 +109,7 @@ export default function useSearchTooltipVisibility() {
       }
     }
 
-    checkVisibility();
+    void checkVisibility();
 
     return () => {
       cancelled = true;

@@ -25,7 +25,7 @@ export type TBaseCarouselProps<T extends { id: string | number }> = {
   TileComponent: FunctionComponent<React.PropsWithChildren<{ data: T; tilePosition: number }>>;
   onClickNext?: React.MouseEventHandler<HTMLButtonElement>;
   onClickPrevious?: React.MouseEventHandler<HTMLButtonElement>;
-  lastCard?: React.ReactNode;
+  lastCard?: React.ReactElement;
 };
 
 function getScrollByWidth(
@@ -147,11 +147,9 @@ export const BaseCarousel = <T extends { id: string | number }>({
   }, [loading]);
 
   const placeholderCards = useMemo(() => {
-    return Array.from(
-      { length: PLACEHOLDER_CARD_COUNT },
-      // eslint-disable-next-line react/no-array-index-key
-      (_, index) => <LoadingTileComponent key={index} />,
-    );
+    return Array.from({ length: PLACEHOLDER_CARD_COUNT }, (_, index) => (
+      <LoadingTileComponent key={index} />
+    ));
   }, [LoadingTileComponent]);
 
   return (
@@ -168,6 +166,7 @@ export const BaseCarousel = <T extends { id: string | number }>({
         className={carousel}
         aria-roledescription={translate('Label.Listbox')}
         aria-label={translate('Label.FeedItems')}>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- placeholderCards and the mapped tiles are element arrays, never text */}
         {loading
           ? placeholderCards
           : data.map((tile, tilePosition) => (
