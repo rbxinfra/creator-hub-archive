@@ -40,6 +40,7 @@ import AdsSettingsTabContent from '../ads-settings/AdsSettingsTabContent';
 import AdsAnalyticsPage from '../analytics/AdsAnalyticsPage';
 import EstimateEarningCalculator from '../components/EstimateEarningCalculator';
 import PlayWithRewardBanner from '../components/PlayWithRewardBanner';
+import RewardedVideoHudPromotionBanner from '../components/RewardedVideoHudPromotionBanner';
 import { EligibilityProvider, useEligibility } from '../contexts/EligibilityContext';
 import {
   UniverseAdsSettingsProvider,
@@ -377,6 +378,7 @@ const ImmersiveAdsPageContent = () => {
       <div className='flex flex-col grow-1 min-width-0 padding-left-large'>
         {description}
         <div className='[display:contents]'>{rewardedAdsSuspendedAlertContent}</div>
+        <RewardedVideoHudPromotionBanner className='margin-top-small' />
         {canConfigure &&
           !rewardedAdsSuspendedAlertContent &&
           eligibilityState.isFetched &&

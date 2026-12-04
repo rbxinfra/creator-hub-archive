@@ -2125,6 +2125,9 @@
 .\!height-\[34px\] {
   height: 34px !important;
 }
+.\!height-\[50px\] {
+  height: 50px !important;
+}
 .\!height-\[auto\] {
   height: auto !important;
 }
@@ -2173,6 +2176,9 @@
 }
 .\!min-height-2400 {
   min-height: var(--size-2400) !important;
+}
+.\!min-height-\[50px\] {
+  min-height: 50px !important;
 }
 .\!min-width-0 {
   min-width: var(--size-0) !important;
@@ -3497,6 +3503,10 @@
 }
 .padding-xxsmall {
   padding: var(--padding-xxsmall);
+}
+.\!padding-x-\[22px\] {
+  padding-left: 22px !important;
+  padding-right: 22px !important;
 }
 .\!padding-x-\[var\(--size-500\)\] {
   padding-left: var(--size-500) !important;
@@ -8342,6 +8352,9 @@ html.studio-webview,
 }
 .\[\&_\.MuiBreadcrumbs-separator\]\:\!items-center .MuiBreadcrumbs-separator {
   align-items: center !important;
+}
+.\[\&_\.MuiCardContent-root\]\:\!padding-\[32px\] .MuiCardContent-root {
+  padding: 32px !important;
 }
 .\[\&_\.MuiIconButton-edgeEnd\]\:margin-right-none .MuiIconButton-edgeEnd {
   margin-right: var(--margin-none);

@@ -67,10 +67,13 @@ import type {
   ListingsReplaceListingShowcaseContentRequest,
   AgreementWorkflowImagesResponse,
   GetMarketplaceEarningsBucketResponse,
+  ApprovalContentType,
+  ContentApprovalResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import {
   AgreementCandidatesApi,
   AgreementsApi,
+  ApprovalsApi,
   CreatorApi,
   EarningsApi,
   LicensesApi,
@@ -82,9 +85,11 @@ import {
   RecommendationsApi,
 } from '@rbx/client-content-licensing-api/v1';
 import type { Middleware } from '@rbx/clients-core';
+import { StatusCodes } from '@rbx/core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
 const DEFAULT_PAGE_SIZE = 10;
+const NO_CONTENT_STATUS: number = StatusCodes.NO_CONTENT;
 
 export type { GetLicenseRecommendationsRequest };
 
@@ -148,6 +153,8 @@ export class ContentLicensingApiClient {
 
   private recommendationsApi: RecommendationsApi;
 
+  private approvalsApi: ApprovalsApi;
+
   constructor() {
     const defaultConfiguration = createClientConfiguration('content-licensing-api', 'bedev2');
     this.moderationApi = new LLMModerationApi(defaultConfiguration);
@@ -161,6 +168,7 @@ export class ContentLicensingApiClient {
     this.requestedScansCandidatesApi = new RequestedScanCandidatesApi(defaultConfiguration);
     this.earningsApi = new EarningsApi(defaultConfiguration);
     this.recommendationsApi = new RecommendationsApi(defaultConfiguration);
+    this.approvalsApi = new ApprovalsApi(defaultConfiguration);
   }
 
   /**
@@ -1428,6 +1436,39 @@ export class ContentLicensingApiClient {
    */
   async exportEarnings(accountId: string, startDate: string, endDate: string): Promise<Blob> {
     return this.earningsApi.earningsExportEarnings({ accountId, startDate, endDate });
+  }
+
+  /**
+   * Fetches the newest IP holder content approval submitted for a creator asset or bundle.
+   * Resolves to null when none exists (204 No Content).
+   */
+  async getContentApproval(
+    accountId: string,
+    contentType: ApprovalContentType,
+    contentId: string,
+    agreementId?: string,
+  ): Promise<ContentApprovalResponse | null> {
+    const trimmedAccountId = accountId.trim();
+    if (trimmedAccountId.length === 0) {
+      throw new Error('Account ID is required');
+    }
+    const trimmedContentId = contentId.trim();
+    if (trimmedContentId.length === 0) {
+      throw new Error('Content ID is required');
+    }
+    const trimmedAgreementId = agreementId?.trim();
+
+    const response = await this.approvalsApi.approvalsGetContentApprovalRaw({
+      accountId: trimmedAccountId,
+      contentType,
+      contentId: trimmedContentId,
+      agreementId:
+        trimmedAgreementId && trimmedAgreementId.length > 0 ? trimmedAgreementId : undefined,
+    });
+    if (response.raw.status === NO_CONTENT_STATUS) {
+      return null;
+    }
+    return response.value();
   }
 }
 
