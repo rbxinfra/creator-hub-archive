@@ -341,8 +341,9 @@ export const hasDevelopmentItemCreatorStorePage = (
   assetType: CreatorInventoryAssetType | undefined,
 ): boolean => assetType !== CreatorInventoryAssetType.TextDocument;
 
-export const canConfigureDevelopmentItem = (item: DevelopmentItemsInventoryItem): boolean =>
-  item.sources.includes(CreatorInventorySourceType.Created);
+export const canConfigureDevelopmentItem = (
+  item: Pick<DevelopmentItemsInventoryItem, 'sources'>,
+): boolean => item.sources.includes(CreatorInventorySourceType.Created);
 
 export const isDevelopmentItemsAssetType = (
   value: string | undefined,

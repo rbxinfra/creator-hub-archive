@@ -1,6 +1,9 @@
 import type { FunctionComponent } from 'react';
 import { clsx } from '@rbx/foundation-ui';
-import type { DevelopmentItemsInventoryItem } from '../developmentItemsInventoryUtils';
+import {
+  canConfigureDevelopmentItem,
+  type DevelopmentItemsInventoryItem,
+} from '../developmentItemsInventoryUtils';
 import DevelopmentItemRejectedWarning from './DevelopmentItemRejectedWarning';
 import type { DevelopmentItemRejectedWarningLabels } from './DevelopmentItemRejectedWarning';
 
@@ -11,7 +14,10 @@ export type DevelopmentItemVersionLabels = DevelopmentItemRejectedWarningLabels 
 
 type DevelopmentItemVersionLabelProps = {
   className?: string;
-  item: Pick<DevelopmentItemsInventoryItem, 'moderationState' | 'version' | 'versionStatus'>;
+  item: Pick<
+    DevelopmentItemsInventoryItem,
+    'moderationState' | 'sources' | 'version' | 'versionStatus'
+  >;
   labels: DevelopmentItemVersionLabels;
 };
 
@@ -30,7 +36,12 @@ const DevelopmentItemVersionLabel: FunctionComponent<DevelopmentItemVersionLabel
   return (
     <span className={clsx('inline-flex items-center gap-xsmall text-no-wrap', className)}>
       {item.version != null && <span>{labels.versionNumber(item.version)}</span>}
-      {isRejected && <DevelopmentItemRejectedWarning labels={labels} />}
+      {isRejected && (
+        <DevelopmentItemRejectedWarning
+          canAppeal={canConfigureDevelopmentItem(item)}
+          labels={labels}
+        />
+      )}
       {isDraft && <span className='content-muted'>{labels.draft}</span>}
     </span>
   );

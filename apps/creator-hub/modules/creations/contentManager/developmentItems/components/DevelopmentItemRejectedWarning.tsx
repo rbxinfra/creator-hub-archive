@@ -25,6 +25,7 @@ export type DevelopmentItemRejectedWarningLabels = {
 };
 
 type DevelopmentItemRejectedWarningProps = {
+  canAppeal: boolean;
   labels: DevelopmentItemRejectedWarningLabels;
 };
 
@@ -34,6 +35,7 @@ const stopPropagation = (event: KeyboardEvent<HTMLElement> | MouseEvent<HTMLElem
 
 /** A moderation warning that explains the rejection when clicked, like Asset Manager in Studio. */
 const DevelopmentItemRejectedWarning: FunctionComponent<DevelopmentItemRejectedWarningProps> = ({
+  canAppeal,
   labels,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -83,17 +85,19 @@ const DevelopmentItemRejectedWarning: FunctionComponent<DevelopmentItemRejectedW
               {labels.restrictedContentDescription}
             </EducationalTooltipDescription>
           </EducationalTooltipBody>
-          <EducationalTooltipCustomFooter className='padding-top-none'>
-            <Button
-              as='a'
-              href={APPEAL_HELP_URL}
-              rel='noopener noreferrer'
-              size='Small'
-              target='_blank'
-              variant='Standard'>
-              {labels.learnMore}
-            </Button>
-          </EducationalTooltipCustomFooter>
+          {canAppeal && (
+            <EducationalTooltipCustomFooter className='padding-top-none'>
+              <Button
+                as='a'
+                href={APPEAL_HELP_URL}
+                rel='noopener noreferrer'
+                size='Small'
+                target='_blank'
+                variant='Standard'>
+                {labels.learnMore}
+              </Button>
+            </EducationalTooltipCustomFooter>
+          )}
         </EducationalTooltipContent>
       </EducationalTooltip>
     </span>

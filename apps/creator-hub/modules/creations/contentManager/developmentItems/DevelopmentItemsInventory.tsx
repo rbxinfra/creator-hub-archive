@@ -597,7 +597,11 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const archiveCandidateAssetIds = useMemo(
     () =>
       items
-        .filter((item) => isDevelopmentItemDirectlyArchivable(item.assetType))
+        .filter(
+          (item) =>
+            canConfigureDevelopmentItem(item) &&
+            isDevelopmentItemDirectlyArchivable(item.assetType),
+        )
         .map((item) => item.assetId),
     [items],
   );

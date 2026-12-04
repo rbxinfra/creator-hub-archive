@@ -235,22 +235,22 @@ const useDevelopmentItemsInventoryTranslations = () => {
       translationKey('Label.DevelopmentItems.SortBy', TranslationNamespace.Creations),
     ),
     sortCreatedNewest: tPendingTranslation(
-      'Sort by: Created (newest first)',
+      'Sort by: Created (newest)',
       'Development Items sort option listing the most recently created assets first.',
       translationKey('Label.DevelopmentItems.SortByCreatedNewest', TranslationNamespace.Creations),
     ),
     sortCreatedOldest: tPendingTranslation(
-      'Sort by: Created (oldest first)',
+      'Sort by: Created (oldest)',
       'Development Items sort option listing the earliest created assets first.',
       translationKey('Label.DevelopmentItems.SortByCreatedOldest', TranslationNamespace.Creations),
     ),
     sortUpdatedNewest: tPendingTranslation(
-      'Sort by: Updated (newest first)',
+      'Sort by: Updated (newest)',
       'Development Items sort option listing the most recently updated assets first.',
       translationKey('Label.DevelopmentItems.SortByUpdatedNewest', TranslationNamespace.Creations),
     ),
     sortUpdatedOldest: tPendingTranslation(
-      'Sort by: Updated (oldest first)',
+      'Sort by: Updated (oldest)',
       'Development Items sort option listing the least recently updated assets first.',
       translationKey('Label.DevelopmentItems.SortByUpdatedOldest', TranslationNamespace.Creations),
     ),

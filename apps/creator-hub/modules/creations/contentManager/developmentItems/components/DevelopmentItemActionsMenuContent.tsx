@@ -207,7 +207,7 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
             value='copy-texture-id'
           />
         )}
-        {isArchivable && (
+        {isConfigurable && isArchivable && (
           <MenuItem
             disabled={isUpdatingArchiveState}
             onSelect={() => {
