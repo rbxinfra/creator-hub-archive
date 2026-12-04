@@ -730,6 +730,7 @@ const GenericTableV2 = <
           'medium:[&_thead_th]:sticky medium:[&_thead_th]:top-[0px] medium:[&_thead_th]:[z-index:2] medium:[&_thead_th]:bg-surface-0':
             !!tableConfig?.stickyHeader,
         })}
+        hasDivider={false}
         size='Small'>
         <GenericTableHeaderRows
           columnConfigs={renderedColumnConfigs}

@@ -6922,6 +6922,9 @@ html.studio-webview,
 .group\/row:hover .group-hover\/row\:visible {
   visibility: visible;
 }
+.group\/sort:hover .group-hover\/sort\:visible {
+  visibility: visible;
+}
 .group:hover .group-hover\:visible {
   visibility: visible;
 }
@@ -6966,6 +6969,9 @@ html.studio-webview,
 }
 .group\/collectible-tile:hover .group-hover\/collectible-tile\:\[transform\:scale\(1\.05\)\] {
   transform: scale(1.05);
+}
+.group\/sort:focus-visible .group-focus-visible\/sort\:visible {
+  visibility: visible;
 }
 .group:focus-visible .group-focus-visible\:flex {
   display: flex;
