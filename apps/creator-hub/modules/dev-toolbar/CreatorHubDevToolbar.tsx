@@ -1,5 +1,10 @@
 import type { FC } from 'react';
 import { useRouter } from 'next/router';
+import {
+  getMrRouterEnvName,
+  setMrRouterEnvName,
+  subscribeMrRouterEnvName,
+} from '@rbx/clients-core/mr-router';
 import { DevToolbar } from '@rbx/dev-toolbar';
 import codeowners from '@generated/dev-toolbar/codeowners.json';
 import { generatedFlags } from '@generated/flags/allFlags';
@@ -21,6 +26,14 @@ const telemetryApi = isGlobalBuild ? TELEMETRY_APIS[process.env.targetEnvironmen
 const environment = isGlobalBuild
   ? process.env.targetEnvironment
   : `Luobu ${process.env.targetEnvironment}`;
+const mrRouter =
+  process.env.targetEnvironment !== 'production'
+    ? {
+        getEnvName: getMrRouterEnvName,
+        setEnvName: setMrRouterEnvName,
+        subscribe: subscribeMrRouterEnvName,
+      }
+    : undefined;
 
 // The toolbar shows P2 for pages without a priority.
 const CreatorHubDevToolbar: FC<DevToolbarPageConfig> = ({ priority, rosId }) => {
@@ -35,6 +48,7 @@ const CreatorHubDevToolbar: FC<DevToolbarPageConfig> = ({ priority, rosId }) => 
       rosId={rosId}
       vitals={{ baseUrl: telemetryApi, environment }}
       flags={{ items: generatedFlags, contexts: flagContexts }}
+      mrRouter={mrRouter}
     />
   );
 };

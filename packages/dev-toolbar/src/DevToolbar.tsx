@@ -4,6 +4,7 @@ import React, {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type FC,
   type RefObject,
 } from 'react';
@@ -34,6 +35,7 @@ import {
   toolbarStyle,
 } from './inlineStyles';
 import { labels } from './labels';
+import MrRouterPanel from './MrRouterPanel';
 import { formatLabel, priorityBadgeVariants, statusIndicatorColors, statusRank } from './status';
 import { SummaryPanel } from './SummaryPanel';
 import type { DevToolbarProps, ToolbarMetric } from './types';
@@ -43,6 +45,20 @@ import { usePageTelemetry, vitalMetrics } from './vitals';
 
 const MINIMIZED_KEY = 'rbx-dev-toolbar:minimized';
 const NO_FLAG_ITEMS: readonly TFlagItem[] = [];
+// Stable fallbacks, so `useSyncExternalStore` doesn't resubscribe for hosts without MrRouter.
+const noMrRouterName = () => '';
+const noMrRouterSubscription = () => () => {};
+
+type Panel = 'summary' | 'flags' | 'mrRouter';
+// The summary is titled by the page's name.
+const panelTitles: Record<Exclude<Panel, 'summary'>, string> = {
+  flags: labels.flags,
+  mrRouter: labels.mrRouter,
+};
+const panelHints: Partial<Record<Panel, string>> = {
+  flags: labels.flagsHint,
+  mrRouter: labels.mrRouterHint,
+};
 // Dock view counts read like 48.2K.
 const compactNumberFormatter = new Intl.NumberFormat(undefined, {
   notation: 'compact',
@@ -72,6 +88,20 @@ const DockDivider: FC = () => <VerticalDivider className='height-500' />;
 // Button truncates a single text span; a flex row keeps badges and dots inline with the label.
 const ButtonContent: FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className='flex items-center gap-xsmall'>{children}</span>
+);
+
+// Badges an active environment like the Flags button's override count.
+const MrRouterButton: FC<{ envName: string; onClick: () => void }> = ({ envName, onClick }) => (
+  <Button
+    size='Small'
+    variant='Utility'
+    icon='icon-filled-arrow-curved-path-right'
+    onClick={onClick}>
+    <ButtonContent>
+      <span>{labels.mrRouter}</span>
+      {envName !== '' && <Badge label={envName} variant='Warning' size='XSmall' />}
+    </ButtonContent>
+  </Button>
 );
 
 /**
@@ -129,11 +159,17 @@ const DevToolbar: FC<DevToolbarProps> = ({
   links,
   vitals,
   flags,
+  mrRouter,
 }) => {
   const flagItems = flags?.items ?? NO_FLAG_ITEMS;
   const overridden = useOverriddenItems(flagItems);
+  const mrRouterName = useSyncExternalStore(
+    mrRouter?.subscribe ?? noMrRouterSubscription,
+    mrRouter?.getEnvName ?? noMrRouterName,
+    noMrRouterName,
+  );
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState<'summary' | 'flags'>('summary');
+  const [panel, setPanel] = useState<Panel>('summary');
   // Starts as just the Roblox mark on Foundation's small viewports (up to `--breakpoint-small`,
   // from the host's theme) and expanded on wider ones, until the user picks; the choice is saved.
   const [startsMinimized] = useState(() => {
@@ -190,13 +226,14 @@ const DevToolbar: FC<DevToolbarProps> = ({
     setOpen(false);
     setMinimized(value);
   };
-  const showPanel = (next: 'summary' | 'flags') => {
+  const showPanel = (next: Panel) => {
     movedWithinPopover.current = open && next !== panel;
     setPanel(next);
     setOpen(true);
   };
   const openFlags = () => showPanel('flags');
   const openSummary = () => showPanel('summary');
+  const openMrRouter = () => showPanel('mrRouter');
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -235,6 +272,10 @@ const DevToolbar: FC<DevToolbarProps> = ({
                 className='hidden group-hover:flex group-focus-visible:flex'
               />
             </Button>
+            {/* An active environment is easy to forget, so it stays in view while minimized. */}
+            {minimized && mrRouterName !== '' && (
+              <MrRouterButton envName={mrRouterName} onClick={openMrRouter} />
+            )}
             {/* Stays mounted so it can animate; `inert` keeps it out of focus and the a11y tree. */}
             <div
               id={expandableId}
@@ -249,8 +290,8 @@ const DevToolbar: FC<DevToolbarProps> = ({
                       size='Small'
                       variant='Utility'
                       onClick={(event) => {
-                        // From the Flags panel, switch to the summary instead of toggling closed.
-                        if (open && panel === 'flags') {
+                        // From another panel, switch to the summary instead of toggling closed.
+                        if (open && panel !== 'summary') {
                           event.preventDefault();
                         }
                         showPanel('summary');
@@ -306,6 +347,12 @@ const DevToolbar: FC<DevToolbarProps> = ({
                       </Button>
                     </>
                   )}
+                  {mrRouter && !(minimized && mrRouterName !== '') && (
+                    <>
+                      <DockDivider />
+                      <MrRouterButton envName={mrRouterName} onClick={openMrRouter} />
+                    </>
+                  )}
                   <DockDivider />
                   <span className='flex items-center gap-xsmall padding-left-xsmall'>
                     {drag.position && (
@@ -329,14 +376,14 @@ const DevToolbar: FC<DevToolbarProps> = ({
         align='center'
         sideOffset={14}
         collisionPadding={16}
-        ariaLabel={panel === 'flags' ? labels.flags : labels.summary}>
+        ariaLabel={panel === 'summary' ? labels.summary : panelTitles[panel]}>
         <div ref={popoverRef} className='relative'>
           <section
             className='flex flex-col gap-medium padding-large scroll-y shadow-transient-high bg-surface-100 content-emphasis radius-large stroke-thin stroke-default'
             style={panelStyle}>
             <div className='flex items-center justify-between gap-medium'>
               <div className='flex items-center gap-small min-width-0'>
-                {panel === 'flags' ? (
+                {panel !== 'summary' ? (
                   <IconButton
                     icon='icon-regular-chevron-large-left'
                     size='XSmall'
@@ -348,7 +395,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
                   <Badge label={priority} variant={priorityVariant} shape='Box' />
                 )}
                 <h2 ref={headingRef} tabIndex={-1} className='text-title-large'>
-                  {panel === 'flags' ? labels.flags : name}
+                  {panel === 'summary' ? name : panelTitles[panel]}
                 </h2>
                 {panel === 'flags' && (
                   <Badge
@@ -367,10 +414,10 @@ const DevToolbar: FC<DevToolbarProps> = ({
                 />
               </PopoverClose>
             </div>
-            {panel === 'flags' && (
+            {panelHints[panel] !== undefined && (
               <div className='flex items-center gap-small text-caption-medium content-default'>
                 <Icon name='icon-regular-circle-i' size='Small' className='content-muted' />
-                <span>{labels.flagsHint}</span>
+                <span>{panelHints[panel]}</span>
               </div>
             )}
             {panel === 'summary' && (
@@ -388,6 +435,9 @@ const DevToolbar: FC<DevToolbarProps> = ({
               />
             )}
             {panel === 'flags' && flags && <FlagsPanel flags={flags} />}
+            {panel === 'mrRouter' && mrRouter && (
+              <MrRouterPanel current={mrRouterName} setEnvName={mrRouter.setEnvName} />
+            )}
           </section>
           <span ref={pointerRef} aria-hidden='true' style={pointerStyle} />
         </div>
