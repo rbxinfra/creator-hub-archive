@@ -101,6 +101,8 @@ const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
           {menuItems.map((creator) => {
             const value = getCreatorValue(creator);
             return (
+              // Creator selection intentionally matches the global workplace selector's plain-name
+              // treatment; verified badges are reserved for creator attribution surfaces.
               <MenuItem
                 key={value}
                 value={value}

@@ -29,6 +29,7 @@ export default async function loadExperienceDetails(
     isActive,
     creatorName: universeData.creatorName,
     creatorType: normalizeCreatorType(universeData.creatorType),
+    creatorTargetId: universeData.creatorTargetId,
   };
 
   return experienceData;

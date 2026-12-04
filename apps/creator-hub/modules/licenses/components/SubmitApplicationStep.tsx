@@ -5,13 +5,18 @@ import { LicenseDurationType, LicenseType } from '@rbx/client-content-licensing-
 import { useFlag } from '@rbx/flags';
 import { useTranslation, useLocalization, Locale } from '@rbx/intl';
 import { Button, Grid, Typography } from '@rbx/ui';
-import { isImageAttachmentEnabledInLicenseApplication } from '@generated/flags/contentLicensing';
+import {
+  isCreatorVerifiedBadgeEnabled,
+  isImageAttachmentEnabledInLicenseApplication,
+} from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import CreatorName from '@modules/ip/license-manager/components/CreatorName';
 import {
   KeyValuePair,
   KeyValuePairContainer,
 } from '@modules/ip/license-manager/components/KeyValuePair';
+import { useCreatorVerifiedBadgeQuery } from '@modules/ip/license-manager/hooks/useCreatorVerifiedBadgeQuery';
 import {
   LicenseManagerClickEvent,
   LicenseManagerImpressionEvent,
@@ -119,6 +124,18 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   const requiresExperienceSelection = !isAvatarLicense;
   const applyCreatorId = selectedCreator?.creatorId;
   const applyCreatorType = selectedCreator?.creatorType;
+  const { ready: isVerifiedBadgeFlagReady, value: isVerifiedBadgeEnabled } = useFlag(
+    isCreatorVerifiedBadgeEnabled,
+  );
+  const selectedCreatorVerifiedBadgeQuery = useCreatorVerifiedBadgeQuery({
+    creatorType: applyCreatorType,
+    creatorId: applyCreatorId,
+    enabled:
+      isAvatarLicense &&
+      isVerifiedBadgeFlagReady &&
+      isVerifiedBadgeEnabled &&
+      selectedCreator != null,
+  });
 
   const showCollaborationSalesAvenueFields =
     license.licenseType === LicenseType.CollaborationInExperienceSale;
@@ -236,7 +253,12 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
               </Typography>
               <div className='flex items-center gap-xsmall'>
                 <CreatorThumbnailContainer className='size-400' creator={selectedCreator} />
-                <Typography variant='body1'>{selectedCreator.creatorName}</Typography>
+                <CreatorName
+                  creatorName={selectedCreator.creatorName ?? ''}
+                  creatorType={selectedCreator.creatorType}
+                  hasVerifiedBadge={selectedCreatorVerifiedBadgeQuery.data === true}
+                  textClassName='text-body-large'
+                />
               </div>
             </Grid>
           )}

@@ -1,16 +1,19 @@
 import type { FunctionComponent } from 'react';
 import React, { useContext } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
+import { isCreatorVerifiedBadgeEnabled } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useGetExperienceGuidelines } from '@modules/ip/license-manager/agreements/hooks/useGetExperienceGuidelines';
 import { ContentTile, ContentType } from '@modules/ip/license-manager/components/ContentTile';
+import CreatorName from '@modules/ip/license-manager/components/CreatorName';
 import {
   KeyValuePair,
   KeyValuePairContainer,
 } from '@modules/ip/license-manager/components/KeyValuePair';
-import { getCreatorDisplayName } from '@modules/ip/license-manager/utils/creatorName';
+import { useCreatorVerifiedBadgeQuery } from '@modules/ip/license-manager/hooks/useCreatorVerifiedBadgeQuery';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import { useGetExperienceDetails } from '../hooks/useGetExperienceDetails';
@@ -46,6 +49,17 @@ const ExperienceSummaryCardContainer: FunctionComponent<
     isError: hasExperienceDetailsError,
     error: experienceDetailsError,
   } = useGetExperienceDetails({ experienceId });
+  const { ready: isVerifiedBadgeFlagReady, value: isVerifiedBadgeEnabled } = useFlag(
+    isCreatorVerifiedBadgeEnabled,
+  );
+  const creatorVerifiedBadgeQuery = useCreatorVerifiedBadgeQuery({
+    creatorType: experienceData?.creatorType,
+    creatorId: experienceData?.creatorTargetId,
+    enabled:
+      isVerifiedBadgeFlagReady &&
+      isVerifiedBadgeEnabled &&
+      (experienceData?.creatorName?.length ?? 0) > 0,
+  });
   const {
     data: experienceGuidelineData,
     isPending: areExperienceGuidelinesPending,
@@ -119,9 +133,15 @@ const ExperienceSummaryCardContainer: FunctionComponent<
         <ContentTile
           header={experienceData.name}
           subheader={
-            experienceData.creatorName
-              ? getCreatorDisplayName(experienceData.creatorType, experienceData.creatorName)
-              : ''
+            experienceData.creatorName ? (
+              <CreatorName
+                creatorName={experienceData.creatorName}
+                creatorType={experienceData.creatorType}
+                hasVerifiedBadge={creatorVerifiedBadgeQuery.data === true}
+              />
+            ) : (
+              ''
+            )
           }
           thumbnailTargetId={experienceData.universeId}
           type={ContentType.Universe}
