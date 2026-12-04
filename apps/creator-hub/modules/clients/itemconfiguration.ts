@@ -20,6 +20,8 @@ import type {
   V1ItemsByCreatorGetAssetTypeEnum,
   V1ItemsByCreatorGetRequest,
   V1ItemsCategoriesGetRequest,
+  V1ItemsCategoriesBatchPostRequest,
+  RobloxItemConfigurationApiModelsResponseBatchGetItemCategoriesResponse,
   RobloxItemConfigurationApiModelsResponseGetCategoriesResponse,
   RobloxItemConfigurationApiModelsResponseCategoryNode,
   V1CollectiblesRegionalPricingPreviewGetRequest,
@@ -102,6 +104,7 @@ import {
   MarketplaceItemApi,
   V1ItemsGetItemTypeEnum,
   V1ItemsCategoriesGetCategoryDomainEnum,
+  RobloxItemConfigurationApiTargetModelTargetTypeEnum,
   PermissionsApi,
   FoldersApi,
   PublishingPreferencesApi,
@@ -136,6 +139,9 @@ export type FolderItemDetails = RobloxItemConfigurationApiModelsFolderFolderItem
 export type GetCategoriesResponse = RobloxItemConfigurationApiModelsResponseGetCategoriesResponse;
 export type CategoryNode = RobloxItemConfigurationApiModelsResponseCategoryNode;
 export { V1ItemsCategoriesGetCategoryDomainEnum as CategoryDomain };
+export type BatchGetItemCategoriesResponse =
+  RobloxItemConfigurationApiModelsResponseBatchGetItemCategoriesResponse;
+export { RobloxItemConfigurationApiTargetModelTargetTypeEnum as ItemTargetType };
 
 export class ItemConfigurationClient {
   private collectiblesApi: CollectiblesApi;
@@ -524,6 +530,23 @@ export class ItemConfigurationClient {
     };
 
     return this.marketplaceItemApi.v1ItemsCategoriesGet(request);
+  }
+
+  batchGetItemCategories(
+    items: { isBundle: boolean; itemId: number }[],
+  ): Promise<BatchGetItemCategoriesResponse> {
+    const request: V1ItemsCategoriesBatchPostRequest = {
+      request: {
+        targets: items.map(({ isBundle, itemId }) => ({
+          targetType: isBundle
+            ? RobloxItemConfigurationApiTargetModelTargetTypeEnum.NUMBER_1
+            : RobloxItemConfigurationApiTargetModelTargetTypeEnum.NUMBER_0,
+          targetId: itemId.toString(),
+        })),
+      },
+    };
+
+    return this.marketplaceItemApi.v1ItemsCategoriesBatchPost(request);
   }
 
   getItemsByToken(tokenId: string, limit: number, cursor?: string) {

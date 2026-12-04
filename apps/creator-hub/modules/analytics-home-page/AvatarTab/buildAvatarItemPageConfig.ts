@@ -18,7 +18,11 @@ import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import { RAQIV2ChartResourceType, OwnerType } from '@modules/clients/analytics';
 import type { AvatarItemType } from '@modules/clients/analytics/avatarItemTypes';
-import { AvatarItemTargetType } from '@modules/clients/analytics/avatarItemTypes';
+import {
+  AvatarItemTargetType,
+  AvatarItemTypeToTargetType,
+} from '@modules/clients/analytics/avatarItemTypes';
+import { getTaxonomyDisplayName } from '@modules/creations/unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
 import type { RAQIV2TableRowID } from '@modules/experience-analytics-shared/adapters/genericRAQIV2TableAdapter';
 import type { ArbitraryComponentConfig } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsArbitraryComponent';
 import type {
@@ -55,8 +59,11 @@ import { buildGetCreatedTimeSortedData } from './createdTimeSort';
 
 export type CatalogItemDetailsMap = Map<
   string,
-  { name: string; taxonomy: string; assetType?: number; bundleType?: number; itemCreatedUtc?: Date }
+  { name: string; assetType?: number; bundleType?: number; itemCreatedUtc?: Date }
 >;
+
+/** Canonical taxonomy category name by avatar item key string. */
+export type ItemCategoryNamesMap = Map<string, string>;
 
 export type OwnerOverrideParams = {
   ownerType?: OwnerType;
@@ -65,6 +72,10 @@ export type OwnerOverrideParams = {
 
 export type AvatarItemDetailsClient = {
   getCachedItemDetails: (assetIds: number[], bundleIds: number[]) => Promise<CatalogItemDetailsMap>;
+  getCachedItemCategoryNames: (
+    assetIds: number[],
+    bundleIds: number[],
+  ) => Promise<ItemCategoryNamesMap>;
 };
 
 type RowWithBreakdown = { data: RAQIV2BreakdownValue[] };
@@ -88,6 +99,9 @@ const parseRowsToItemIds = (
   return { parsedKeys, assetIds, bundleIds };
 };
 
+const isAvatarItemType = (value: string): value is AvatarItemType =>
+  value in AvatarItemTypeToTargetType;
+
 const getItemTypeFromTargetType = (targetType: AvatarItemTargetType): Item => {
   return targetType === AvatarItemTargetType.Bundle ? Item.Bundle : Item.CatalogAsset;
 };
@@ -110,7 +124,13 @@ const getAnalyticsPageUrl = (
   return `/dashboard/creations/${itemType}/${itemId}/analytics?${params.toString()}`;
 };
 
-const buildGetTaxonomyData = (client: AvatarItemDetailsClient) => {
+const buildGetTaxonomyData = (
+  client: AvatarItemDetailsClient,
+  translate: TranslationKeyToFormattedText,
+) => {
+  const translateTaxonomyKey = (key: string) =>
+    translate(translationKey(key, TranslationNamespace.Taxonomy));
+
   return async (
     request: PaginatedColumnRequest<RAQIV2BreakdownValue[], RAQIV2TableRowID, string>,
   ): Promise<PaginationResponse<RowDataResponse<RAQIV2BreakdownValue[], RAQIV2TableRowID>>> => {
@@ -122,20 +142,17 @@ const buildGetTaxonomyData = (client: AvatarItemDetailsClient) => {
     const { assetIds, bundleIds } = parseRowsToItemIds(rows);
 
     try {
-      // Fetch item details and thumbnails in parallel
-      const catalogItemDetailsMap = await (assetIds.length + bundleIds.length > 0
-        ? client.getCachedItemDetails(assetIds, bundleIds)
+      const categoryNames = await (assetIds.length + bundleIds.length > 0
+        ? client.getCachedItemCategoryNames(assetIds, bundleIds)
         : undefined);
 
       const values: RowDataResponse<RAQIV2BreakdownValue[], RAQIV2TableRowID>[] = rows.map(
         ({ id, data }) => {
           const parsed = parseAvatarItemIdBreakdownValue(data);
-          let keyStr = '';
-          let taxonomy = '';
-          if (parsed) {
-            keyStr = keyToString(parsed);
-            taxonomy = catalogItemDetailsMap?.get(keyStr)?.taxonomy ?? '';
-          }
+          const categoryName = parsed ? categoryNames?.get(keyToString(parsed)) : undefined;
+          const taxonomy = categoryName
+            ? getTaxonomyDisplayName(categoryName, translateTaxonomyKey)
+            : '';
 
           return {
             rowId: id,
@@ -274,14 +291,14 @@ const buildGetCategoryData = (
           const keyStr = parsed ? keyToString(parsed) : '';
           const item = itemDetails?.get(keyStr);
           const category = item?.assetType ?? item?.bundleType;
+          const avatarItemType =
+            parsed?.targetType === AvatarItemTargetType.AssetItem
+              ? `Asset_${category}`
+              : `Bundle_${category}`;
           const categoryText = category
             ? translate(
                 FormatAvatarItemTypeRaw(
-                  parsed?.targetType === AvatarItemTargetType.AssetItem
-                    ? // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-                      (`Asset_${category}` as AvatarItemType)
-                    : // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-                      (`Bundle_${category}` as AvatarItemType),
+                  isAvatarItemType(avatarItemType) ? avatarItemType : undefined,
                 ),
               )
             : '';
@@ -446,7 +463,7 @@ export const buildAvatarItemPageConfig = (
       key: 'AvatarItemTaxonomyColumn',
       titleKey: translationKey('Label.Category', TranslationNamespace.ConfigureItem),
       columnType: ColumnType.Text,
-      getData: buildGetTaxonomyData(client),
+      getData: buildGetTaxonomyData(client, translate),
     }) as const satisfies TAnalyticsCustomTableColumnConfig;
 
   const getCategoryColumn = () =>

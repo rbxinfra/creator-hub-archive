@@ -40,6 +40,7 @@ import {
   getCreatedTimesForItems,
   RecentItemSearchPageSize,
 } from './createdTimeSort';
+import { fetchCachedItemCategoryNames } from './itemCategoryNames';
 
 // The recent item window doesn't depend on the date range, so date and filter changes reuse it.
 // `ensureQueryData` returns cached data however stale it is, so gcTime is what bounds the reuse.
@@ -77,7 +78,6 @@ const getCatalogItemDetailsMap = async (
         : undefined;
     catalogItemDetailsMap.set(keyToString(itemKey), {
       name: element.name ?? '',
-      taxonomy: element.taxonomy?.at(0)?.taxonomyName ?? '',
       assetType: element.assetType,
       bundleType: translatedBundleType,
       itemCreatedUtc: element.itemCreatedUtc ? new Date(element.itemCreatedUtc) : new Date(0),
@@ -163,7 +163,11 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
       return res;
     };
 
-    return { getCachedItemDetails };
+    return {
+      getCachedItemDetails,
+      getCachedItemCategoryNames: (assetIds, bundleIds) =>
+        fetchCachedItemCategoryNames(queryClient, assetIds, bundleIds),
+    };
   }, [queryClient, setAvatarItemNamesMap]);
 
   const fetchAvatarItemNames = useCallback(
@@ -278,4 +282,5 @@ export default withTranslation(MigratedAvatarTabContent, [
   TranslationNamespace.AssetTypes,
   TranslationNamespace.Table,
   TranslationNamespace.Creations,
+  TranslationNamespace.Taxonomy,
 ]);
