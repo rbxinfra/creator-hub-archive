@@ -1,4 +1,3 @@
-/* oxlint-disable check-file/no-index */
 import type {
   RobloxWebWebAPIModelsApiArrayResponseRobloxApiDevelopModelsGroupModel,
   RobloxWebWebAPIModelsApiPageResponseRobloxApiDevelopModelsUniverseModel,
