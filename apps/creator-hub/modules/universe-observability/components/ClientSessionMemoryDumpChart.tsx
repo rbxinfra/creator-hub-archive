@@ -12,14 +12,19 @@ import {
   SingleChartCardContainer,
   TreemapChart,
 } from '@rbx/analytics-ui';
+import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CARD_GRID_CARD_CONTENT_HEIGHT_PX } from '../card-grid/utils/cardGridLayout';
+import { useOptionalClientSessionTimeline } from '../context/ClientSessionTimelineContext';
 import useClientSessionMemoryDump from '../hooks/useClientSessionMemoryDump';
-import { ClientSessionSceneAnalysisUnit } from '../types/ClientSessionDump';
+import {
+  ClientSessionSceneAnalysisUnit,
+  type ClientSessionSceneAnalysisQuery,
+} from '../types/ClientSessionDump';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
 const SCENE_ANALYSIS_ROOT_ID = '__scene_analysis_root__';
@@ -42,9 +47,11 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
 }) => {
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const timeline = useOptionalClientSessionTimeline();
   const {
     data: dump,
     sceneAnalysisQuery,
+    matchingRanges,
     isAvailable,
     isError,
     isPending,
@@ -54,10 +61,56 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
     jobId,
   });
 
+  const { captureIdByQuery, queryOptions } = useMemo(() => {
+    const byQuery = new Map<string, string>();
+    const options: Array<{
+      readonly query: ClientSessionSceneAnalysisQuery;
+      readonly captureId: string;
+    }> = [];
+    for (const range of matchingRanges ?? []) {
+      if (range.sceneAnalysisQuery !== undefined && !byQuery.has(range.sceneAnalysisQuery)) {
+        byQuery.set(range.sceneAnalysisQuery, range.captureId);
+        options.push({ query: range.sceneAnalysisQuery, captureId: range.captureId });
+      }
+    }
+    return { captureIdByQuery: byQuery, queryOptions: options };
+  }, [matchingRanges]);
+  const hasMultipleQueries = queryOptions.length > 1;
   const activeQuery = dump?.query ?? sceneAnalysisQuery;
-  const cardTitle = activeQuery ? `${titleLabel} (${activeQuery})` : titleLabel;
+  const cardTitle =
+    !hasMultipleQueries && activeQuery ? `${titleLabel} (${activeQuery})` : titleLabel;
   const nodes = dump?.nodes;
   const unit = dump?.unit ?? ClientSessionSceneAnalysisUnit.Megabytes;
+
+  const handleQueryChange = useCallback(
+    (nextQuery: string) => {
+      const nextCaptureId = captureIdByQuery.get(nextQuery);
+      if (nextCaptureId !== undefined) {
+        timeline?.selectCaptureId(nextCaptureId);
+      }
+    },
+    [captureIdByQuery, timeline],
+  );
+
+  const queryPicker = useMemo(
+    () =>
+      hasMultipleQueries ? (
+        <Dropdown
+          size='Small'
+          ariaLabel={titleLabel}
+          placeholder={titleLabel}
+          value={activeQuery}
+          onValueChange={handleQueryChange}
+          className='min-width-[180px]'>
+          <Menu>
+            {queryOptions.map(({ query }) => (
+              <MenuItem key={query} value={query} title={query} />
+            ))}
+          </Menu>
+        </Dropdown>
+      ) : undefined,
+    [activeQuery, handleQueryChange, hasMultipleQueries, queryOptions, titleLabel],
+  );
 
   const sceneAnalysisRootLabel = tPendingTranslation(
     'Scene analysis',
@@ -204,6 +257,7 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
     <SingleChartCardContainer
       abnormalState={abnormalState}
       chartSummarySpecs={NO_CHART_SUMMARIES}
+      headerActions={queryPicker}
       titleLabel={cardTitle}>
       <TreemapChart
         chartStyleMode={ChartStyleMode.Normal}

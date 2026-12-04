@@ -57,6 +57,8 @@ export type ClientSessionDumpResult<TData> = {
   readonly captureId: string | undefined;
   readonly captureStartTimeMs?: number;
   readonly sceneAnalysisQuery?: ClientSessionSceneAnalysisQuery;
+  /** All captures of this type covering the selected second (used to pick among overlapping queries). */
+  readonly matchingRanges?: readonly ClientSessionDumpRange[];
   /** Whether a capture of this type covers the selected second. */
   readonly isAvailable: boolean;
   readonly isPending: boolean;

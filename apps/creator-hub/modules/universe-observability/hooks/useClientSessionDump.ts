@@ -99,10 +99,13 @@ const useClientSessionDump = <TData>({
     () => dumpRanges.data?.filter((range) => range.type === type),
     [dumpRanges.data, type],
   );
-  const matchingRanges =
-    secondStartMs === undefined
-      ? undefined
-      : typeRanges?.filter((range) => isSecondWithinRange(secondStartMs, range));
+  const matchingRanges = useMemo(
+    () =>
+      secondStartMs === undefined
+        ? undefined
+        : typeRanges?.filter((range) => isSecondWithinRange(secondStartMs, range)),
+    [secondStartMs, typeRanges],
+  );
   const captureRange =
     matchingRanges?.find((range) => range.captureId === selectedCaptureId) ?? matchingRanges?.[0];
   const captureId = captureRange?.captureId;
@@ -197,6 +200,7 @@ const useClientSessionDump = <TData>({
     captureId: captureRange.captureId,
     captureStartTimeMs: captureRange.startTime.getTime(),
     sceneAnalysisQuery: captureRange.sceneAnalysisQuery,
+    matchingRanges,
     isAvailable: true,
     isError: query.isError,
     isPending: query.isPending,

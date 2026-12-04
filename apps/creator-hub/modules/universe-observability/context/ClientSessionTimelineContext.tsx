@@ -37,6 +37,7 @@ export type ClientSessionTimelineContextValue = {
   readonly committedTimestampMs: number | undefined;
   /** Capture explicitly picked at the committed timestamp (e.g. clicking one of overlapping blocks). */
   readonly selectedCaptureId: string | undefined;
+  readonly selectCaptureId: (captureId: string | undefined) => void;
   readonly selectTimestamp: (update: ClientSessionTimelineUpdate) => void;
   /** Whether the timeline controls are stepping the position forward on their own. */
   readonly isPlaying: boolean;
@@ -88,6 +89,7 @@ export const ClientSessionTimelineProvider: FC<PropsWithChildren> = ({ children 
     () => ({
       committedTimestampMs,
       isPlaying,
+      selectCaptureId: setSelectedCaptureId,
       selectedCaptureId,
       selectTimestamp,
       selection,
@@ -102,6 +104,9 @@ export const ClientSessionTimelineProvider: FC<PropsWithChildren> = ({ children 
     </ClientSessionTimelineContext.Provider>
   );
 };
+
+export const useOptionalClientSessionTimeline = (): ClientSessionTimelineContextValue | null =>
+  useContext(ClientSessionTimelineContext);
 
 export const useClientSessionTimeline = (): ClientSessionTimelineContextValue => {
   const value = useContext(ClientSessionTimelineContext);
