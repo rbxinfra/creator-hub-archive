@@ -43,6 +43,4 @@ export const SERVER_SCENE_QUERY_OPTIONS = [
   ServerSceneQuery.UnparentedInstances,
 ] as const;
 
-export const DATA_CAPTURE_SNIPPET_PLACEHOLDER = '-- Data capture snippet will be added here.';
-
 export const DIGIT_INPUT_PATTERN = /^\d*$/;
