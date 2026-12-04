@@ -22,11 +22,14 @@ import {
 } from '../license-manager/agreements/hooks/agreements';
 import useScrollRef from '../rights/helpers/useScrollRef';
 import { ACCOUNTS_HREF, CLAIMS_HREF } from '../rights/urls';
+import submitGamesBatchOffers from './clients/gamesBatchOfferAdapter';
 import UnifiedGamesBulkOfferReviewSheet, {
   type UnifiedGamesBulkOfferTerms,
 } from './components/UnifiedGamesBulkOfferReviewSheet';
 import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
 import UnifiedUniverseMatchesTable from './components/UnifiedUniverseMatchesTable';
+import useBulkOfferWorkflow from './hooks/useBulkOfferWorkflow';
+import useLicensingDisabledReason from './hooks/useLicensingDisabledReason';
 import {
   UnifiedMatchesActionDisabledReason,
   UnifiedMatchesOfferResultStatus,
@@ -36,7 +39,6 @@ import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
 import UnifiedMatchesSelectionReviewSheet from './selection/UnifiedMatchesSelectionReviewSheet';
 import UnifiedGamesEnforcementBridge from './UnifiedGamesEnforcementBridge';
-import mapBatchOfferResults from './utils/mapBatchOfferResults';
 import mapUniverseCandidateToSelectionItem from './utils/mapUniverseCandidateToSelectionItem';
 
 const mergeCandidateIds = (
@@ -74,17 +76,8 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
   const [enforcementSnapshot, setEnforcementSnapshot] =
     useState<readonly UnifiedMatchesSelectionItem[]>();
   const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
-  const [submittedTerms, setSubmittedTerms] = useState<UnifiedGamesBulkOfferTerms>();
-  const [retryingSelectionIds, setRetryingSelectionIds] = useState<readonly string[]>([]);
-  const [hasRetryError, setHasRetryError] = useState(false);
   const [bulkPromotedCandidateIds, setBulkPromotedCandidateIds] = useState<readonly string[]>();
-  const isMountedRef = useRef(false);
-  const {
-    mutateAsync: batchPromote,
-    reset: resetBatchPromote,
-    isPending: isBatchPromotePending,
-    isError: hasBatchPromoteError,
-  } = useBatchPromoteAgreementCandidatesMutation();
+  const { mutateAsync: batchPromote } = useBatchPromoteAgreementCandidatesMutation();
   const selectedIpFamilyId = selections[0]?.ipFamilyId ?? '';
   const licensesQuery = useLicenseByIpFamilyIdQuery(
     selectedIpFamilyId,
@@ -94,9 +87,7 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
     isBulkOfferReviewOpen && licensingAvailability.isAvailable ? selectedIpFamilyId : undefined,
   );
   useEffect(() => {
-    isMountedRef.current = true;
     return () => {
-      isMountedRef.current = false;
       clearSelections();
       onWorkflowActiveChange(false);
     };
@@ -154,72 +145,10 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
     }),
     [handleToggle, handleToggleAll, isSelected, removeSelection],
   );
-  let offerLicenseDisabledReason: string | undefined;
-  if (!features?.enableAgreements) {
-    offerLicenseDisabledReason = tPendingTranslation(
-      'This account isn’t set up for IP licensing.',
-      'Reason license offers are unavailable for an account without IP licensing.',
-      translationKey(
-        'Error.UnifiedMatches.AccountNotEnabledForLicensing',
-        TranslationNamespace.AgreementsManager,
-      ),
-    );
-  } else if (user?.role === UserRoleEnum.Viewer) {
-    offerLicenseDisabledReason = tPendingTranslation(
-      'You need Editor access to offer licenses.',
-      'Reason license offers are unavailable to an Account Viewer.',
-      translationKey(
-        'Error.UnifiedMatches.EditorAccessRequiredForLicensing',
-        TranslationNamespace.AgreementsManager,
-      ),
-    );
-  }
-  let licensingAvailabilityDisabledReason: string | undefined;
-  switch (licensingAvailability.disabledReason) {
-    case UnifiedMatchesActionDisabledReason.SelectionLimitExceeded:
-      licensingAvailabilityDisabledReason = tPendingTranslation(
-        'You can offer licenses to up to 10 matches at a time.',
-        'License offer limit shown when more than 10 matches are selected.',
-        translationKey(
-          'Error.UnifiedMatches.LicensingSelectionLimit',
-          TranslationNamespace.AgreementsManager,
-        ),
-      );
-      break;
-    case UnifiedMatchesActionDisabledReason.ContainsIneligibleItems:
-      licensingAvailabilityDisabledReason = tPendingTranslation(
-        'One or more selected matches cannot receive a license offer.',
-        'Reason bulk licensing is unavailable when a selected match is not eligible.',
-        translationKey(
-          'Error.UnifiedMatches.LicensingIneligible',
-          TranslationNamespace.AgreementsManager,
-        ),
-      );
-      break;
-    case UnifiedMatchesActionDisabledReason.MissingIpFamily:
-      licensingAvailabilityDisabledReason = tPendingTranslation(
-        'Every selected match must belong to an IP Family.',
-        'Reason bulk licensing is unavailable when a selected match has no IP Family.',
-        translationKey(
-          'Error.UnifiedMatches.MissingIpFamily',
-          TranslationNamespace.AgreementsManager,
-        ),
-      );
-      break;
-    case UnifiedMatchesActionDisabledReason.MixedIpFamilies:
-      licensingAvailabilityDisabledReason = tPendingTranslation(
-        'You can offer licenses to matches from one IP Family at a time.',
-        'License offer limit shown when selected matches use different IP Families.',
-        translationKey(
-          'Error.UnifiedMatches.MixedIpFamilies',
-          TranslationNamespace.AgreementsManager,
-        ),
-      );
-      break;
-    case UnifiedMatchesActionDisabledReason.NoSelection:
-    case undefined:
-      break;
-  }
+  const {
+    accountDisabledReason: offerLicenseDisabledReason,
+    availabilityDisabledReason: licensingAvailabilityDisabledReason,
+  } = useLicensingDisabledReason(licensingAvailability);
   let enforcementAvailabilityDisabledReason: string | undefined;
   switch (enforcementAvailability.disabledReason) {
     case UnifiedMatchesActionDisabledReason.SelectionLimitExceeded:
@@ -273,11 +202,6 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
   const handleOpenSelectionReview = useCallback(() => {
     setIsSelectionReviewOpen(true);
   }, []);
-  const handleOpenBulkOfferReview = useCallback(() => {
-    setIsSelectionReviewOpen(false);
-    resetBatchPromote();
-    setIsBulkOfferReviewOpen(true);
-  }, [resetBatchPromote]);
   const handleOpenEnforcement = useCallback(() => {
     setIsSelectionReviewOpen(false);
     setEnforcementSnapshot([...selections]);
@@ -300,95 +224,51 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
     onWorkflowActiveChange,
     router,
   ]);
+  const submitGamesOffers = useCallback(
+    (items: Parameters<typeof submitGamesBatchOffers>[0], terms: UnifiedGamesBulkOfferTerms) =>
+      submitGamesBatchOffers(items, terms, batchPromote),
+    [batchPromote],
+  );
+  const handleOfferResults = useCallback(
+    (results: Parameters<typeof replaceWithLicensingResults>[0]) => {
+      setBulkPromotedCandidateIds((current) =>
+        mergeCandidateIds(
+          current,
+          results.flatMap(({ agreementId, selection, status }) =>
+            status === UnifiedMatchesOfferResultStatus.Succeeded && agreementId
+              ? [selection.id]
+              : [],
+          ),
+        ),
+      );
+      setIsBulkOfferReviewOpen(false);
+    },
+    [],
+  );
+  const offerWorkflow = useBulkOfferWorkflow({
+    selections,
+    licensingResults,
+    submitOffers: submitGamesOffers,
+    replaceWithLicensingResults,
+    mergeLicensingResults,
+    dismissLicensingResults,
+    onResults: handleOfferResults,
+  });
+  const { resetSubmissionError } = offerWorkflow;
+  const handleOpenBulkOfferReview = useCallback(() => {
+    setIsSelectionReviewOpen(false);
+    resetSubmissionError();
+    setIsBulkOfferReviewOpen(true);
+  }, [resetSubmissionError]);
   const handleBulkOfferReviewOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
-        resetBatchPromote();
+        resetSubmissionError();
       }
       setIsBulkOfferReviewOpen(isOpen);
     },
-    [resetBatchPromote],
+    [resetSubmissionError],
   );
-  const handleSubmitBulkOffer = useCallback(
-    (terms: UnifiedGamesBulkOfferTerms) => {
-      const submittedSelections = [...selections];
-      const candidateIds = submittedSelections.map(({ id }) => id);
-      void batchPromote({ candidateIds, ...terms })
-        .then(({ results }) => {
-          if (!isMountedRef.current) {
-            return;
-          }
-          const nextLicensingResults = mapBatchOfferResults(submittedSelections, results);
-          setSubmittedTerms(terms);
-          replaceWithLicensingResults(nextLicensingResults);
-          setBulkPromotedCandidateIds((current) =>
-            mergeCandidateIds(
-              current,
-              nextLicensingResults.flatMap(({ agreementId, selection, status }) =>
-                status === UnifiedMatchesOfferResultStatus.Succeeded && agreementId
-                  ? [selection.id]
-                  : [],
-              ),
-            ),
-          );
-          setIsBulkOfferReviewOpen(false);
-        })
-        .catch(() => undefined);
-    },
-    [batchPromote, replaceWithLicensingResults, selections],
-  );
-  const handleRetryBulkOffers = useCallback(
-    (selectionIds: readonly string[]) => {
-      if (!submittedTerms || !licensingResults || selectionIds.length === 0) {
-        return;
-      }
-      const selectionIdsSet = new Set(selectionIds);
-      const retrySelections = licensingResults.flatMap(({ isRetryable, selection }) =>
-        isRetryable && selectionIdsSet.has(selection.id) ? [selection] : [],
-      );
-      if (retrySelections.length === 0) {
-        return;
-      }
-      const candidateIds = retrySelections.map(({ id }) => id);
-      setRetryingSelectionIds(candidateIds);
-      setHasRetryError(false);
-      void batchPromote({ candidateIds, ...submittedTerms })
-        .then(({ results }) => {
-          if (!isMountedRef.current) {
-            return;
-          }
-          const retryResults = mapBatchOfferResults(retrySelections, results);
-          mergeLicensingResults(retryResults);
-          setBulkPromotedCandidateIds((current) =>
-            mergeCandidateIds(
-              current,
-              retryResults.flatMap(({ agreementId, selection, status }) =>
-                status === UnifiedMatchesOfferResultStatus.Succeeded && agreementId
-                  ? [selection.id]
-                  : [],
-              ),
-            ),
-          );
-        })
-        .catch(() => {
-          if (isMountedRef.current) {
-            setHasRetryError(true);
-          }
-        })
-        .finally(() => {
-          if (isMountedRef.current) {
-            setRetryingSelectionIds([]);
-          }
-        });
-    },
-    [batchPromote, licensingResults, mergeLicensingResults, submittedTerms],
-  );
-  const handleDismissLicensingResults = useCallback(() => {
-    setSubmittedTerms(undefined);
-    setRetryingSelectionIds([]);
-    setHasRetryError(false);
-    dismissLicensingResults();
-  }, [dismissLicensingResults]);
   const licensingAction = useMemo(
     () => ({
       label: offerLicensesLabel,
@@ -446,10 +326,10 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
         {licensingResults ? (
           <UnifiedMatchesOfferSummary
             results={licensingResults}
-            retryingSelectionIds={retryingSelectionIds}
-            hasRetryError={hasRetryError}
-            onRetry={handleRetryBulkOffers}
-            onDismiss={handleDismissLicensingResults}
+            retryingSelectionIds={offerWorkflow.retryingSelectionIds}
+            hasRetryError={offerWorkflow.hasRetryError}
+            onRetry={offerWorkflow.retry}
+            onDismiss={offerWorkflow.dismiss}
           />
         ) : null}
         <UnifiedGamesBulkOfferReviewSheet
@@ -459,10 +339,10 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
           licenses={licensesQuery.data}
           isLoadingLicenses={licensesQuery.isPending}
           hasLicenseLoadError={licensesQuery.isError}
-          isSubmitting={isBatchPromotePending}
-          hasSubmissionError={hasBatchPromoteError}
+          isSubmitting={offerWorkflow.isSubmitting}
+          hasSubmissionError={offerWorkflow.hasSubmissionError}
           onOpenChange={handleBulkOfferReviewOpenChange}
-          onSubmit={handleSubmitBulkOffer}
+          onSubmit={offerWorkflow.submit}
         />
         <UnifiedMatchesSelectionReviewSheet
           isOpen={isSelectionReviewOpen}
