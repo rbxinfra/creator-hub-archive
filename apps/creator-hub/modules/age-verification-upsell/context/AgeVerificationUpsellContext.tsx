@@ -61,7 +61,7 @@ export const AgeVerificationUpsellProvider: React.FC<React.PropsWithChildren> = 
   const { isFetched: isAuthLoaded, user } = useRobloxAuthentication();
   const { unifiedLogger } = useUnifiedLoggerProvider();
 
-  const memoizedValues = useMemo(() => {
+  const [memoizedValues] = useState(() => {
     const startDate = isoDateStringToLocalDate(AGE_VERIFICATION_UPSELL_BANNER_START_DATE);
     const endDate = isoDateStringToLocalDate(AGE_VERIFICATION_UPSELL_BANNER_END_DATE);
     const highPriorityDate = isoDateStringToLocalDate(
@@ -77,7 +77,7 @@ export const AgeVerificationUpsellProvider: React.FC<React.PropsWithChildren> = 
       isHighPriority,
       isEnabled,
     };
-  }, []);
+  });
 
   const { isHighPriority, isEnabled } = memoizedValues;
 

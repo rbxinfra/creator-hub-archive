@@ -53,9 +53,8 @@ const defaultDrawerChoices: FilterDrawerChoicesType = {
 export const GroupActivityHistoryContent: FunctionComponent<
   React.PropsWithChildren<GroupActivityHistoryContentProps>
 > = ({ isSmallScreen, organization }) => {
-  // oxlint-disable-next-line react/purity -- pre-existing; surfaced by flag-cleanup touching this file
-  const [startDate, setStartDate] = useState<Date>(new Date(Date.now() - THIRTY_DAYS));
-  const [endDate, setEndDate] = useState<Date>(getEndOfDay(new Date()));
+  const [startDate, setStartDate] = useState<Date>(() => new Date(Date.now() - THIRTY_DAYS));
+  const [endDate, setEndDate] = useState<Date>(() => getEndOfDay(new Date()));
   const { data: orgsServiceResponses, isLoading: getActivityFeedLoading } = useGetOrgsActivityFeed(
     organization.id,
     startDate,

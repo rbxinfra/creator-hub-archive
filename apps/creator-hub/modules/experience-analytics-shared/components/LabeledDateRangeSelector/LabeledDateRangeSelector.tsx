@@ -87,13 +87,14 @@ const LabeledDateRangeSelector: FC<DateRangeControlProps> = ({
   allowEmpty,
   minStartDateForCustomPicker,
 }) => {
+  const [now] = useState(() => new Date());
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const effectiveMinStartDate = useMemo(
     () =>
       minStartDateForCustomPicker ??
-      new Date(new Date().setDate(new Date().getDate() - DEFAULT_MAX_LOOKBACK_DAYS)),
-    [minStartDateForCustomPicker],
+      new Date(new Date(now).setDate(now.getDate() - DEFAULT_MAX_LOOKBACK_DAYS)),
+    [minStartDateForCustomPicker, now],
   );
   const [customPickedStartTime, setCustomPickedStartTime] = useState(
     () =>
@@ -163,7 +164,7 @@ const LabeledDateRangeSelector: FC<DateRangeControlProps> = ({
             }
           }}
           minStartDate={effectiveMinStartDate}
-          maxEndDate={new Date()}
+          maxEndDate={now}
           setDatePickerPopoverOpen={() => {}} // This doesn't actually control the popovers
           startDateLabel={translate(
             translationKey('Label.StartDate', TranslationNamespace.Analytics),
@@ -194,6 +195,7 @@ const LabeledDateRangeSelector: FC<DateRangeControlProps> = ({
       customPickedEndTime,
       customPickedStartTime,
       effectiveMinStartDate,
+      now,
       onChange,
       translate,
       value?.endTime,

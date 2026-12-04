@@ -1,6 +1,6 @@
 'use memo';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useQueries } from '@tanstack/react-query';
 import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
@@ -34,14 +34,14 @@ const useExperiencesColumnData = ({
   keys: ExperiencesTableMetricKeys[];
 }) => {
   const { client } = useRAQIV2Client(false);
-  const { startDate, endDate } = useMemo(() => {
+  const [{ startDate, endDate }] = useState(() => {
     const now = new Date();
     return calculateDatesFromRangeType({
       rangeType: RAQIV2DateRangeType.Last7Days,
       maxEndDate: now,
       minStartDate: now,
     });
-  }, []);
+  });
 
   const universeIdWithSpec = useMemo(() => {
     return universeIds.flatMap((universeId) =>

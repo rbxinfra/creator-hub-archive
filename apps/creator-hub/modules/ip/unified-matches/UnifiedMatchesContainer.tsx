@@ -34,6 +34,7 @@ const UnifiedMatchesContainer = () => {
     [setQueryParams],
   );
   const renderGamesMatches = () => {
+    // Experience Protection intentionally takes precedence when this account owns top experiences.
     if (features?.enableTopExperienceMatch) {
       return <UnifiedExperienceMatchesTab onWorkflowActiveChange={setIsWorkflowActive} />;
     }

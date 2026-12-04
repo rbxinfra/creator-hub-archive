@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { subDays } from '@rbx/core';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import { withTranslation } from '@rbx/intl';
@@ -31,14 +31,14 @@ const ExperiencesTabContent: FunctionComponent<ExperiencesTabContentSpec> = ({
   const isMobileView = useMediaQuery((theme) => theme.breakpoints.down('XLarge'));
   const isNoDragDrop = useMediaQuery((theme) => theme.breakpoints.down('Large'));
 
-  const { startDate, endDate } = useMemo(() => {
+  const [{ startDate, endDate }] = useState(() => {
     const now = new Date();
     return calculateDatesFromRangeType({
       rangeType: RAQIV2DateRangeType.Last7Days,
       maxEndDate: now,
       minStartDate: now,
     });
-  }, []);
+  });
 
   const { currentWatchlist } = useAnalyticsWatchlist();
   const owner = useOwner();

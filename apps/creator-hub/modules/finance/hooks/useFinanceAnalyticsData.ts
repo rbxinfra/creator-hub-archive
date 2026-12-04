@@ -206,6 +206,7 @@ const useFinanceAnalyticsData = (
       return null;
     }
     return selectFinanceAnalyticsData(
+      // oxlint-disable-next-line react/purity -- the estimated day must follow the focus refresh, which moves the range to the new UTC day
       mapFinanceAnalyticsResponses(responses, range, new Date(), startAtFirstData),
       range,
     );

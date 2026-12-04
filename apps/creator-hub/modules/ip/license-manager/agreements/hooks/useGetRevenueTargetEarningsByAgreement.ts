@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import contentLicensingClient from '@modules/clients/contentLicensing';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
@@ -15,7 +16,7 @@ const toDateString = (date: Date): string => {
 export const useGetRevenueTargetEarningsByAgreement = (agreementId?: string) => {
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
-  const endDate = toDateString(new Date());
+  const [endDate] = useState(() => toDateString(new Date()));
 
   return useQuery({
     queryKey: GET_REVENUE_TARGET_EARNINGS_BY_AGREEMENT_QUERY_KEY(

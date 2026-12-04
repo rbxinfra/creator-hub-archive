@@ -1,7 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import { useTranslation } from '@rbx/intl';
+import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useIpFeatures from '../hooks/useIpFeatures';
 
@@ -31,4 +32,8 @@ const IpLeftNav: FunctionComponent<React.PropsWithChildren> = () => {
   );
 };
 
-export default IpLeftNav;
+export default withTranslation(IpLeftNav, [
+  TranslationNamespace.Navigation,
+  TranslationNamespace.AgreementsManager,
+  TranslationNamespace.RightsPortal,
+]);

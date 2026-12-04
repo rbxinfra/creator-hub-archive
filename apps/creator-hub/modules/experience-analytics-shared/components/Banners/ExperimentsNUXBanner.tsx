@@ -26,11 +26,7 @@ export const useShouldShowExperimentsNUXBanner = (checkForInGameExperiment: bool
     ? experienceHasNoInGameExperiment
     : experienceHasExperimentationMinDau;
 
-  // If checkForInGameExperiment is true, verify that today's date is after 12/11.
-  // Otherwise, no need to check start date
-  const startDateCheck = checkForInGameExperiment ? new Date() >= new Date('2025-12-11') : true;
-
-  return eligibilityCheck && startDateCheck;
+  return eligibilityCheck;
 };
 
 type ExperimentsNUXBannerProps = {

@@ -4,12 +4,16 @@ import { Translate } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
 import IpAppNavigationLayout from '@modules/ip/IpAppNavigationLayout';
 import LicenseMatchesContainer from '@modules/ip/license-manager/agreements/MatchesContainer';
+import UnifiedMatchesLegacyRedirect from '@modules/ip/unified-matches/UnifiedMatchesLegacyRedirect';
+import { getLicenseManagerMatchesRedirectHref } from '@modules/ip/unified-matches/urls';
 
 const AgreementsPage: NextLayoutPage = () => {
   return (
-    <Authenticated>
-      <LicenseMatchesContainer />
-    </Authenticated>
+    <UnifiedMatchesLegacyRedirect getRedirectHref={getLicenseManagerMatchesRedirectHref}>
+      <Authenticated>
+        <LicenseMatchesContainer />
+      </Authenticated>
+    </UnifiedMatchesLegacyRedirect>
   );
 };
 

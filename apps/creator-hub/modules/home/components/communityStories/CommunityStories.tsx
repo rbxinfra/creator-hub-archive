@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Divider, Button, Typography, ChatIcon, EventNoteIcon, List, makeStyles } from '@rbx/ui';
 import { Flex, YoutubeVideo } from '@modules/miscellaneous/components';
@@ -104,7 +104,7 @@ const useStyles = makeStyles()((theme) => ({
 function CommunityStories() {
   const { translate } = useTranslation();
 
-  const communityStoriesWithFeatured: typeof communityStoriesData = useMemo(() => {
+  const [communityStoriesWithFeatured] = useState<typeof communityStoriesData>(() => {
     const communityStoriesDataWithFeatured = [...communityStoriesData];
     const featuredIndex = Math.floor(Math.random() * communityStoriesDataWithFeatured.length);
 
@@ -112,7 +112,7 @@ function CommunityStories() {
     communityStoriesDataWithFeatured.unshift(featuredStoryData);
 
     return communityStoriesDataWithFeatured;
-  }, []);
+  });
   const [storyVideoId, setStoryVideoId] = useState<string>(() => {
     const [featuredCommunityStory] = communityStoriesWithFeatured;
     return featuredCommunityStory.videoId;

@@ -1,4 +1,4 @@
-import { useMemo, type FunctionComponent } from 'react';
+import { type FunctionComponent, useMemo, useState } from 'react';
 import { DatePresetPopoverControl, type TDatePresetOption } from '@rbx/date-range-picker';
 import { DateTimePicker, supportedLocales } from '@rbx/foundation-ui';
 import type {
@@ -94,10 +94,10 @@ const PlayerSupportDateRangeFilter: FunctionComponent<PlayerSupportDateRangeFilt
     [dateFilter, filterLabels, onChange],
   );
 
-  const selectableDateRange = useMemo<TDateRange>(
-    () => ({ startDate: getMinSelectableDate(), endDate: new Date() }),
-    [],
-  );
+  const [selectableDateRange] = useState<TDateRange>(() => ({
+    startDate: getMinSelectableDate(),
+    endDate: new Date(),
+  }));
 
   const hasCustomRange = customStartDate !== undefined && customEndDate !== undefined;
   const triggerLabel =

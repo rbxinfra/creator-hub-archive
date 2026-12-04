@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ResourceType } from '@rbx/client-universe-analytics-insights/v1';
 import { subDays } from '@rbx/core';
 import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
@@ -25,14 +25,14 @@ const useGetMetricsSummaryInsightConfigs = <
 ): RAQIV2UIComponent[] => {
   const { id: universeId } = useUniverseResource();
 
-  const { startDate, endDate } = useMemo(() => {
+  const [{ startDate, endDate }] = useState(() => {
     const end = new Date();
     const start = subDays(end, 56);
     return {
       startDate: start,
       endDate: end,
     };
-  }, []);
+  });
 
   const metricsSummaryInput = useMemo(() => {
     return buildMetricsSummaryInput(

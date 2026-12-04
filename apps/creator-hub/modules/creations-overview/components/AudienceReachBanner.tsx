@@ -53,6 +53,7 @@ const buttonProps: TButtonProps = {
 };
 
 const AudienceReachBanner: FC = () => {
+  const [now] = useState(() => new Date());
   const { translate } = useTranslation();
   const [shouldShow, setShouldShow] = useState(true); // for X button
   const universeId = typeof router.query.id === 'string' ? parseInt(router.query.id) : 0;
@@ -201,7 +202,6 @@ const AudienceReachBanner: FC = () => {
     if (outstandingRequirements.length === 1) {
       return reasonToCta(outstandingRequirements[0]) ?? viewDetailsButton;
     }
-    /* oxlint-disable rbx/no-unwrapped-react-text -- reasonToCta and viewDetailsButton return Buttons or undefined, never text */
     if (outstandingRequirements.length === 2) {
       if (!reasonToCta(outstandingRequirements[0]) && !reasonToCta(outstandingRequirements[1])) {
         // It's possible neither requirement has a linked action, so we capture that case here
@@ -222,7 +222,6 @@ const AudienceReachBanner: FC = () => {
         {viewDetailsButton}
       </div>
     );
-    /* oxlint-enable rbx/no-unwrapped-react-text */
   }, [creatorEligibility, viewDetailsButton, reasonToCta]);
 
   // For sequestered CTA. Issues & appeals lets in anyone with Edit, on group and user-owned games alike.
@@ -341,8 +340,7 @@ const AudienceReachBanner: FC = () => {
     );
   }
 
-  // oxlint-disable-next-line react/purity -- pre-existing; surfaced by the configure-check change touching this file
-  const eligibilityDeadline = new Date();
+  const eligibilityDeadline = new Date(now);
   eligibilityDeadline.setDate(eligibilityDeadline.getDate() + audienceReach.thresholdDaysRemaining);
 
   // Variant: Select eligible, but at risk

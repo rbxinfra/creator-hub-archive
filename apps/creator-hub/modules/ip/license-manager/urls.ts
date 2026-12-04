@@ -59,6 +59,7 @@ export const CONTENT_MATURITY_LABELS_HREF = 'https://help.roblox.com/hc/articles
 export const COMMUNITY_STANDARDS_HREF = 'https://help.roblox.com/hc/articles/203313410';
 
 export const IP_MATCHES_HREF = '/dashboard/license-manager/matches';
+export const IP_AVATAR_MATCHES_HREF = `${IP_MATCHES_HREF}?tab=AvatarItems`;
 
 // TODO: Add Experience Preview Details and Gallery views. Tickets: EXP-38, EXP-39. Owner: vkakar
 export const IPH_MATCH_DETAILS_TAB_HREF = (agreementCandidateId: string, tab: MatchDetailsTabs) =>

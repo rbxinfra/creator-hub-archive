@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useMemo, useCallback } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { subDays } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { DatePicker, PickersUtilsProvider, TextField } from '@rbx/ui';
@@ -32,26 +32,25 @@ const MonthRangePicker: FunctionComponent<TMonthRangePickerProps> = ({
   maxEndMonth,
   className,
 }) => {
+  const [now] = useState(() => new Date());
   const { translate } = useTranslationWrapper(useTranslation());
 
   const minStartDate = useMemo(() => {
     const DEFAULT_DAYS_FOR_MIN_DATE = 5 * 365;
-    const defaultMinStartDate = subDays(new Date(), DEFAULT_DAYS_FOR_MIN_DATE);
+    const defaultMinStartDate = subDays(now, DEFAULT_DAYS_FOR_MIN_DATE);
     const minStartMonthDate =
       minStartMonth && isValidYearMonthFormat(minStartMonth)
         ? handleYearMonthToDate(minStartMonth)
         : defaultMinStartDate;
     // NOTE[@yhe-cn]: The previous month will be unexpected enabled in the date picker UI when using 1
     return new Date(minStartMonthDate.getFullYear(), minStartMonthDate.getMonth(), 2);
-  }, [minStartMonth]);
+  }, [minStartMonth, now]);
 
   const maxEndDate = useMemo(() => {
     const maxEndMonthDate =
-      maxEndMonth && isValidYearMonthFormat(maxEndMonth)
-        ? handleYearMonthToDate(maxEndMonth)
-        : new Date();
+      maxEndMonth && isValidYearMonthFormat(maxEndMonth) ? handleYearMonthToDate(maxEndMonth) : now;
     return new Date(maxEndMonthDate.getFullYear(), maxEndMonthDate.getMonth() + 1, 0);
-  }, [maxEndMonth]);
+  }, [maxEndMonth, now]);
 
   const startDate = useMemo(() => handleYearMonthToDate(startMonth), [startMonth]);
 

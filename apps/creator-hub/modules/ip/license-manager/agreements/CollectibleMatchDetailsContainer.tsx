@@ -40,7 +40,7 @@ import {
 } from '../components/CollectibleItemTile';
 import CreatorName from '../components/CreatorName';
 import { KeyValuePair, KeyValuePairContainer } from '../components/KeyValuePair';
-import { IP_MATCHES_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../urls';
+import { IP_AVATAR_MATCHES_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../urls';
 import {
   LicenseManagerClickEvent,
   LicenseManagerImpressionEvent,
@@ -137,7 +137,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
   const itemName = presentation?.name?.trim() ? presentation.name : '';
 
   useEffect(() => {
-    setPageTitle(<MatchesBreadcrumbs gameName={itemName} />);
+    setPageTitle(<MatchesBreadcrumbs gameName={itemName} matchesHref={IP_AVATAR_MATCHES_HREF} />);
   }, [itemName, setPageTitle]);
 
   const agreementId = candidate.agreementId?.trim();
@@ -312,7 +312,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
   const handleMatchIgnored = useCallback(() => {
     setIsIgnorePanelOpen(false);
     markMatchCandidateIgnored(queryClient, agreementCandidateId);
-    void router.push(IP_MATCHES_HREF);
+    void router.push(IP_AVATAR_MATCHES_HREF);
   }, [agreementCandidateId, queryClient, router]);
 
   const handleIgnoreClick = useCallback(() => {

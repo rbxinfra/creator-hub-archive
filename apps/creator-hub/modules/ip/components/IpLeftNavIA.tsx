@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useMemo } from 'react';
-import { useTranslation } from '@rbx/intl';
+import { useTranslation, withTranslation } from '@rbx/intl';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import LeftNavigationMenuV2, {
   type TMenuItem,
@@ -9,18 +10,20 @@ import useIpFeatures from '../hooks/useIpFeatures';
 import type { IpSettings } from '../types';
 
 const IpIALeftNav: FunctionComponent = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { features, activeFeature, defaultExpanded } = useIpFeatures(true);
 
   const menuItems = useMemo(() => {
     const featureToMenuItem = (feature: Feature<IpSettings>): TMenuItem => ({
       key: feature.key,
-      label: translate(feature.nameKey),
+      label: feature.nameTranslation
+        ? translateWithNamespace(feature.nameTranslation.namespace, feature.nameTranslation.key)
+        : translate(feature.nameKey),
       href: feature.path,
       subItems: feature.subFeatures?.map(featureToMenuItem),
     });
     return features.map(featureToMenuItem);
-  }, [features, translate]);
+  }, [features, translate, translateWithNamespace]);
 
   return (
     menuItems.length > 0 && (
@@ -34,4 +37,8 @@ const IpIALeftNav: FunctionComponent = () => {
   );
 };
 
-export default IpIALeftNav;
+export default withTranslation(IpIALeftNav, [
+  TranslationNamespace.Navigation,
+  TranslationNamespace.AgreementsManager,
+  TranslationNamespace.RightsPortal,
+]);

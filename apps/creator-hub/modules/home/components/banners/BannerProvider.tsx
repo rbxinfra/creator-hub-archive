@@ -36,6 +36,8 @@ const BannerProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const enabled =
     router.isReady && !(router.query.groupId && context.type === Creator.User) && !!context.id;
   const initialBanner = useMemo(() => {
+    // oxlint-disable-next-line react/purity -- the cached banner's one-hour TTL is checked against the current time
+    const now = new Date();
     if (
       typeof cachedBanner === 'object' &&
       cachedBanner !== null &&
@@ -44,10 +46,10 @@ const BannerProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
       cachedBanner.creatorHubId === context.id &&
       'expiry' in cachedBanner &&
       typeof cachedBanner.expiry === 'string' &&
-      new Date(cachedBanner.expiry) > new Date() &&
+      new Date(cachedBanner.expiry) > now &&
       'bannerCacheExpiry' in cachedBanner &&
       typeof cachedBanner.bannerCacheExpiry === 'string' &&
-      new Date(cachedBanner.bannerCacheExpiry) > new Date()
+      new Date(cachedBanner.bannerCacheExpiry) > now
     ) {
       return BannerConfigurationFromJSON(cachedBanner);
     }

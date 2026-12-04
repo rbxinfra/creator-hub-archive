@@ -5,6 +5,8 @@ import { Translate } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
 import IpAppNavigationLayout from '@modules/ip/IpAppNavigationLayout';
 import MatchesContainer from '@modules/ip/rights/components/matches/MatchesContainer';
+import UnifiedMatchesLegacyRedirect from '@modules/ip/unified-matches/UnifiedMatchesLegacyRedirect';
+import { getRightsMatchesRedirectHref } from '@modules/ip/unified-matches/urls';
 
 const getRightsPortalPageLayout = (page: ReactNode) => (
   <IpAppNavigationLayout
@@ -32,11 +34,13 @@ const queryClient = new QueryClient({
 
 const MatchesPage: NextLayoutPage = () => {
   return (
-    <Authenticated>
-      <QueryClientProvider client={queryClient}>
-        <MatchesContainer />
-      </QueryClientProvider>
-    </Authenticated>
+    <UnifiedMatchesLegacyRedirect getRedirectHref={getRightsMatchesRedirectHref}>
+      <Authenticated>
+        <QueryClientProvider client={queryClient}>
+          <MatchesContainer />
+        </QueryClientProvider>
+      </Authenticated>
+    </UnifiedMatchesLegacyRedirect>
   );
 };
 

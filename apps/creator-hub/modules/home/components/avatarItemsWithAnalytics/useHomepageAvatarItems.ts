@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { RobloxCatalogApiMultigetItemDetailsRequestItem } from '@rbx/client-catalog/v1';
 import { RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum } from '@rbx/client-catalog/v1';
 import { subDays } from '@rbx/core';
@@ -165,10 +165,10 @@ export type UseHomepageAvatarItemsResult = {
  * the catalog API for item metadata (name/price/on-sale/limited).
  */
 const useHomepageAvatarItems = (owner: FetchedOwner): UseHomepageAvatarItemsResult => {
-  const { startTime, endTime } = useMemo(() => {
+  const [{ startTime, endTime }] = useState(() => {
     const now = new Date();
     return { startTime: subDays(now, METRICS_DATE_RANGE_DAYS), endTime: now };
-  }, []);
+  });
 
   const resource = useMemo(
     () => ({

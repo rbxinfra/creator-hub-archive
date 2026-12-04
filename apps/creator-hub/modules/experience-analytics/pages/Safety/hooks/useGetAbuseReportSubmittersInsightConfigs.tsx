@@ -1,6 +1,6 @@
 'use memo';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { subDays } from '@rbx/core';
 import {
   RAQIV2DateRangeType,
@@ -25,7 +25,7 @@ const useGetAbuseReportSubmittersInsightConfigs = (): RAQIV2UIComponent[] => {
   const { id: universeId } = useUniverseResource();
   const { data: abuseReportInsight } = useGetAbuseReportInsight();
 
-  const l7TimeSpec = useMemo(() => {
+  const [l7TimeSpec] = useState(() => {
     const endDate = new Date();
     const startDate = subDays(endDate, 7);
     return {
@@ -33,7 +33,7 @@ const useGetAbuseReportSubmittersInsightConfigs = (): RAQIV2UIComponent[] => {
       startTime: snapToLatestStartTime(startDate, RAQIV2MetricGranularity.OneDay),
       endTime: snapToLatestEndTime(endDate, RAQIV2MetricGranularity.OneDay),
     };
-  }, []);
+  });
 
   const eligibilityChartContext = useMemo(
     () => ({

@@ -24,7 +24,7 @@ const BannedStatusLabel = ({ active, duration, startTime }: BannedStatusLabelPro
     return <Label labelText={translate('Label.Permanent')} severity='error' />;
   }
 
-  // oxlint-disable-next-line react/purity -- pre-existing; surfaced by the Open Cloud client migration touching this file
+  // oxlint-disable-next-line react/purity -- the hours-left label needs the current time, not a mount-time snapshot
   const currentDate = new Date();
   const banExpiryDate = new Date(startTime.getTime());
   banExpiryDate.setSeconds(banExpiryDate.getSeconds() + durationSeconds);

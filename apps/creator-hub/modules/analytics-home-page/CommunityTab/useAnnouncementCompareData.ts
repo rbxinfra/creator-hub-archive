@@ -130,7 +130,7 @@ export function useAnnouncementCompareData(
   const [prevGroupId, setPrevGroupId] = useState(groupId);
 
   const activeDaysCacheRef = useRef<Map<string, string[]>>(new Map());
-  const endDate = useMemo(() => new Date(), []);
+  const [endDate] = useState(() => new Date());
 
   if (prevGroupId !== groupId) {
     setPrevGroupId(groupId);

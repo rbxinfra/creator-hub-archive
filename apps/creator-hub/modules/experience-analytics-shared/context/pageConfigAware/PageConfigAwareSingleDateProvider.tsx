@@ -8,7 +8,7 @@
  */
 
 import type { FC } from 'react';
-import React, { useMemo, useCallback } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { subDays } from '@rbx/core';
 import singleDateOffsetDays from '@modules/charts-generic/constants/singleDateOffsetDays';
 import AnalyticsQuerySingleDateBundleContext from '@modules/charts-generic/context/AnalyticsQuerySingleDateBundleContext';
@@ -88,6 +88,7 @@ export const PageConfigAwareSingleDateProvider: FC<PageConfigAwareSingleDateProv
   children,
   config,
 }) => {
+  const [now] = useState(() => new Date());
   const rawParams = useRawAnalyticsQueryParams();
 
   // Build single date config from the page surface config
@@ -105,10 +106,9 @@ export const PageConfigAwareSingleDateProvider: FC<PageConfigAwareSingleDateProv
 
   // Calculate date bounds
   const maxEndDate = useMemo(() => {
-    const now = new Date();
     const offset = singleDateConfig.maxEndDateOffset ?? 0;
     return offset > 0 ? subDays(now, offset) : now;
-  }, [singleDateConfig.maxEndDateOffset]);
+  }, [singleDateConfig.maxEndDateOffset, now]);
 
   // Determine effective single date type
   const singleDateType = useMemo<SingleDateType>(

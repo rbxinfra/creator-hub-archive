@@ -28,6 +28,7 @@ const THUMBNAIL_IMG_CLASS = '!width-full !height-full [object-fit:cover]';
 interface Props {
   experienceId?: number;
   gameName?: string;
+  matchesHref?: string;
 }
 
 /**
@@ -35,7 +36,11 @@ interface Props {
  * experience crumb (game-icon thumbnail + name). Kept local so the shared `IpBreadcrumbs` — used by
  * every other IP page — stays icon-free and unaffected.
  */
-const MatchesBreadcrumbs: React.FC<Props> = ({ experienceId, gameName }) => {
+const MatchesBreadcrumbs: React.FC<Props> = ({
+  experienceId,
+  gameName,
+  matchesHref = IP_MATCHES_HREF,
+}) => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -50,7 +55,7 @@ const MatchesBreadcrumbs: React.FC<Props> = ({ experienceId, gameName }) => {
 
   return (
     <Breadcrumbs aria-label={breadcrumbsLabel} className={breadcrumbsClassName}>
-      <UILink component={Link} className={crumbClassName} href={IP_MATCHES_HREF} color='inherit'>
+      <UILink component={Link} className={crumbClassName} href={matchesHref} color='inherit'>
         {translate('Heading.Matches')}
       </UILink>
       {showTitleCrumb ? (

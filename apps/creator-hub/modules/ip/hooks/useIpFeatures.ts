@@ -1,13 +1,17 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
+import { useFlag } from '@rbx/flags';
+import { isUnifiedMatchesEnabled } from '@generated/flags/contentLicensing';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useCurrentAccount } from '../rights/hooks/useCurrentAccount';
 import type { IpSettings } from '../types';
+import { LICENSE_REQUESTS_HREF, UNIFIED_MATCHES_HREF } from '../unified-matches/urls';
 
 const featureManagerIP = new NavigationFeatureManager<IpSettings>();
 
@@ -44,10 +48,19 @@ const menuItems: Feature<IpSettings>[] = [
         nameKey: 'Heading.Matches',
         path: '/dashboard/rights-manager/matches',
         isEnabledOnSettings: (settings) =>
+          settings?.enableUnifiedMatches !== true &&
           settings?.enableMatchesPage === true &&
           settings?.rightsAccountStatus === AccountStatusEnum.Verified,
       },
     ],
+  },
+  {
+    key: 'unified-matches',
+    nameKey: 'Heading.Matches',
+    path: UNIFIED_MATCHES_HREF,
+    isEnabledOnSettings: (settings) =>
+      settings?.enableUnifiedMatches === true &&
+      settings?.rightsAccountStatus === AccountStatusEnum.Verified,
   },
   {
     key: 'creator-agreements',
@@ -69,6 +82,19 @@ const menuItems: Feature<IpSettings>[] = [
         key: 'am-matches',
         nameKey: 'Heading.Matches',
         path: '/dashboard/license-manager/matches',
+        isEnabledOnSettings: (settings) =>
+          settings?.enableUnifiedMatches !== true ||
+          settings?.rightsAccountStatus !== AccountStatusEnum.Verified,
+      },
+      {
+        key: 'license-requests',
+        nameKey: 'Heading.LicenseRequests',
+        nameTranslation: {
+          namespace: TranslationNamespace.AgreementsManager,
+          key: 'Heading.LicenseRequests',
+        },
+        path: LICENSE_REQUESTS_HREF,
+        isEnabledOnSettings: (settings) => settings?.enableUnifiedMatches === true,
       },
     ],
   },
@@ -108,21 +134,32 @@ const useIpNavSettings = () => {
   });
   const currentGroup = useCurrentGroup();
   const { accountStatus: rightsAccountStatus, isLoading, features } = useCurrentAccount();
+  const { ready: isUnifiedMatchesReady, value: isUnifiedMatchesEnabledValue } =
+    useFlag(isUnifiedMatchesEnabled);
 
   const ipNavSettings: IpSettings = useMemo(() => {
     return {
       ...params,
-      isLoading,
+      isLoading: isLoading || !isUnifiedMatchesReady,
       groupId: currentGroup?.id,
       rightsAccountStatus,
       enableAgreementManager: features?.enableAgreements,
+      enableUnifiedMatches: isUnifiedMatchesReady && isUnifiedMatchesEnabledValue,
       enableMatchesPage: // All of these are in the matches page:
         features?.enableTopExperienceMatch || // experience owners can see matches
         !!params?.enableOnDemandSearch || // old on-demand search, search for anything
         !!params?.enableIpContentSearch, // new ip content search, search only for ip content
       enableClaimsAndDisputes: features?.enableClaimsAndDisputes,
     };
-  }, [params, isLoading, currentGroup?.id, rightsAccountStatus, features]);
+  }, [
+    params,
+    isLoading,
+    isUnifiedMatchesReady,
+    isUnifiedMatchesEnabledValue,
+    currentGroup?.id,
+    rightsAccountStatus,
+    features,
+  ]);
 
   return ipNavSettings;
 };
@@ -199,6 +236,14 @@ const useIpFeatures = (enableIA = false) => {
         }
         return feature;
       });
+    }
+
+    if (settings.enableUnifiedMatches) {
+      overriddenFeatures = overriddenFeatures.flatMap((feature) =>
+        feature.key === 'licenses-agreements' && feature.subFeatures?.length
+          ? feature.subFeatures
+          : feature,
+      );
     }
 
     const flatFeatures = NavigationFeatureManager.flattenFeatures(overriddenFeatures);
