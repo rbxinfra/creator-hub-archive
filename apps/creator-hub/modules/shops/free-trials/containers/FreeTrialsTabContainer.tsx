@@ -16,10 +16,7 @@ import { createSummaryCardRowStyle } from '../../utils/summaryMetrics';
 import FreeTrialsAnalyticsProviders, {
   FREE_TRIALS_TIME_RANGE_OPTIONS,
 } from '../components/FreeTrialsAnalyticsProviders';
-import {
-  FreeTrialsMetricSummaryCard,
-  PercentPassesEnabledSummaryCard,
-} from '../components/FreeTrialsAnalyticsSummaryCards';
+import { FreeTrialsMetricSummaryCard } from '../components/FreeTrialsAnalyticsSummaryCards';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 import FreeTrialTopBarChipToggle from '../components/FreeTrialTopBarChipToggle';
 import RecommendedFreeTrialsTable from '../components/RecommendedFreeTrialsTable';
@@ -115,7 +112,7 @@ function FreeTrialsTabContainer({ universeId }: Props) {
         </div>
 
         <div style={summaryCardRowStyle}>
-          <PercentPassesEnabledSummaryCard universeId={universeId} />
+          <FreeTrialsMetricSummaryCard universeId={universeId} metric='percentPassesEnabled' />
           <FreeTrialsMetricSummaryCard universeId={universeId} metric='revenue' />
           <FreeTrialsMetricSummaryCard universeId={universeId} metric='trialsStarted' />
           <FreeTrialsMetricSummaryCard universeId={universeId} metric='conversionRate' />

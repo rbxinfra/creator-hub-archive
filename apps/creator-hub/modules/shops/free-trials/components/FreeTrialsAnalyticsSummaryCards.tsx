@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ComponentType } from 'react';
 import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import {
@@ -19,11 +19,7 @@ import { createMetricSummaryCard } from '../../utils/summaryMetrics';
 import type { FreeTrialPass } from '../types';
 
 /** Metrics that have an analytics-backed summary card on the free trials tab. */
-export type FreeTrialSummaryMetric =
-  | 'revenue'
-  | 'trialsStarted'
-  | 'conversionRate'
-  | 'purchaseRate';
+type FreeTrialRAQIV2SummaryMetric = 'revenue' | 'trialsStarted' | 'conversionRate' | 'purchaseRate';
 
 type FreeTrialRAQIMetric =
   | typeof RAQIV2Metric.FreeTrialsCreatorRevenue
@@ -37,41 +33,43 @@ type FreeTrialSummaryMetricConfig = {
 };
 
 /** RAQI metric and ProductTrials header/tooltip for each free-trials summary card. */
-const freeTrialSummaryMetricConfigs: Record<FreeTrialSummaryMetric, FreeTrialSummaryMetricConfig> =
-  {
-    revenue: {
-      raqiMetric: RAQIV2Metric.FreeTrialsCreatorRevenue,
-      label: {
-        key: translationKey('Label.Revenue', TranslationNamespace.ProductTrials),
-        tooltip: translationKey('Description.Revenue', TranslationNamespace.ProductTrials),
-        type: 'simple',
-      },
+const freeTrialSummaryMetricConfigs: Record<
+  FreeTrialRAQIV2SummaryMetric,
+  FreeTrialSummaryMetricConfig
+> = {
+  revenue: {
+    raqiMetric: RAQIV2Metric.FreeTrialsCreatorRevenue,
+    label: {
+      key: translationKey('Label.Revenue', TranslationNamespace.ProductTrials),
+      tooltip: translationKey('Description.Revenue', TranslationNamespace.ProductTrials),
+      type: 'simple',
     },
-    trialsStarted: {
-      raqiMetric: RAQIV2Metric.FreeTrialsRedemptions,
-      label: {
-        key: translationKey('Label.TrialsStarted', TranslationNamespace.ProductTrials),
-        tooltip: translationKey('Description.TrialsStarted', TranslationNamespace.ProductTrials),
-        type: 'simple',
-      },
+  },
+  trialsStarted: {
+    raqiMetric: RAQIV2Metric.FreeTrialsRedemptions,
+    label: {
+      key: translationKey('Label.TrialsStarted', TranslationNamespace.ProductTrials),
+      tooltip: translationKey('Description.TrialsStarted', TranslationNamespace.ProductTrials),
+      type: 'simple',
     },
-    conversionRate: {
-      raqiMetric: RAQIV2Metric.FreeTrialsConversionRate,
-      label: {
-        key: translationKey('Label.ConversionRate', TranslationNamespace.ProductTrials),
-        tooltip: translationKey('Description.ConversionRate', TranslationNamespace.ProductTrials),
-        type: 'simple',
-      },
+  },
+  conversionRate: {
+    raqiMetric: RAQIV2Metric.FreeTrialsConversionRate,
+    label: {
+      key: translationKey('Label.ConversionRate', TranslationNamespace.ProductTrials),
+      tooltip: translationKey('Description.ConversionRate', TranslationNamespace.ProductTrials),
+      type: 'simple',
     },
-    purchaseRate: {
-      raqiMetric: RAQIV2Metric.FreeTrialsPurchaseRate,
-      label: {
-        key: translationKey('Label.PurchaseRate', TranslationNamespace.ProductTrials),
-        tooltip: translationKey('Description.PurchaseRate', TranslationNamespace.ProductTrials),
-        type: 'simple',
-      },
+  },
+  purchaseRate: {
+    raqiMetric: RAQIV2Metric.FreeTrialsPurchaseRate,
+    label: {
+      key: translationKey('Label.PurchaseRate', TranslationNamespace.ProductTrials),
+      tooltip: translationKey('Description.PurchaseRate', TranslationNamespace.ProductTrials),
+      type: 'simple',
     },
-  };
+  },
+};
 
 /** Share of passes with a free trial enabled, from 0 to 1. Null when there are no passes. */
 const getPercentPassesEnabled = (passes: readonly FreeTrialPass[]): number | null => {
@@ -82,7 +80,11 @@ const getPercentPassesEnabled = (passes: readonly FreeTrialPass[]): number | nul
   return enabledCount / passes.length;
 };
 
-export function PercentPassesEnabledSummaryCard({ universeId }: { universeId: number }) {
+type FreeTrialSummaryCardProps = {
+  universeId: number;
+};
+
+function PercentPassesEnabledSummaryCard({ universeId }: FreeTrialSummaryCardProps) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
   const locale = useLocale();
 
@@ -117,16 +119,24 @@ export function PercentPassesEnabledSummaryCard({ universeId }: { universeId: nu
   );
 }
 
-type FreeTrialsMetricSummaryCardProps = {
-  universeId: number;
-  metric: FreeTrialSummaryMetric;
-};
+/** Summary metrics with their own card instead of a RAQI-backed one */
+const freeTrialSummaryMetricOverrides = {
+  percentPassesEnabled: PercentPassesEnabledSummaryCard,
+} satisfies Record<string, ComponentType<FreeTrialSummaryCardProps>>;
+
+type FreeTrialSummaryMetricOverride = keyof typeof freeTrialSummaryMetricOverrides;
+
+export type FreeTrialSummaryMetric = FreeTrialRAQIV2SummaryMetric | FreeTrialSummaryMetricOverride;
+
+const isOverriddenMetric = (
+  metric: FreeTrialSummaryMetric,
+): metric is FreeTrialSummaryMetricOverride => metric in freeTrialSummaryMetricOverrides;
 
 /** Total of `metric` for the universe over the date range selected on the tab. */
-export function FreeTrialsMetricSummaryCard({
+function FreeTrialsRAQIV2MetricCard({
   universeId,
   metric,
-}: FreeTrialsMetricSummaryCardProps) {
+}: FreeTrialSummaryCardProps & { metric: FreeTrialRAQIV2SummaryMetric }) {
   const { startDate, endDate, rangeType } = useAnalyticsCurrentDateRangeBundle();
 
   const config = useMemo(() => {
@@ -150,4 +160,21 @@ export function FreeTrialsMetricSummaryCard({
   return (
     <AnalyticsComponent config={config} chartContext={chartContext} onSelectChartRegion={null} />
   );
+}
+
+type FreeTrialsMetricSummaryCardProps = FreeTrialSummaryCardProps & {
+  metric: FreeTrialSummaryMetric;
+};
+
+/** Renders the override card for `metric` if it has one, or its RAQI-backed card otherwise. */
+export function FreeTrialsMetricSummaryCard({
+  universeId,
+  metric,
+}: FreeTrialsMetricSummaryCardProps) {
+  if (isOverriddenMetric(metric)) {
+    const OverrideCard = freeTrialSummaryMetricOverrides[metric];
+    return <OverrideCard universeId={universeId} />;
+  }
+
+  return <FreeTrialsRAQIV2MetricCard universeId={universeId} metric={metric} />;
 }
