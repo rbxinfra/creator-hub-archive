@@ -822,12 +822,6 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
 
   const isSaveDisabled = !isDirty || (!isValidating && !isValid) || hasError || disabled;
   const isSaveLoading = isSubmitting || !isGroupConfigurationReady;
-  const handleViewGroupClick = useCallback(() => {
-    window.open(
-      `https://www.${process.env.robloxSiteDomain}/groups/${groupConfiguration.id}`,
-      '_blank',
-    );
-  }, [groupConfiguration.id]);
 
   // TODO: Reuse @rbx/ui StickyFooter after adding an optional custom-content slot in
   // Roblox/foundation-web, preserving its existing button-slot defaults. Publish and
@@ -903,11 +897,14 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
         )}
         <Grid item wrap='nowrap'>
           <Button
+            component='a'
             data-testid={isFloating ? undefined : 'view-group-button'}
             variant='text'
             color='primary'
             size='large'
-            onClick={handleViewGroupClick}
+            href={`https://www.${process.env.robloxSiteDomain}/groups/${groupConfiguration.id}`}
+            target='_blank'
+            rel='noopener noreferrer'
             startIcon={<LaunchIcon color='secondary' />}>
             {translate('Action.ViewGroupExternal')}
           </Button>
