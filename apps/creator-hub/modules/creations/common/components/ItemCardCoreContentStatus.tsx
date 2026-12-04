@@ -6,19 +6,18 @@ import ReachStatusBadge, { type ReachStatus } from './ReachStatusBadge';
 export interface ItemCardCoreContentStatusProps {
   isLoading: boolean;
   reachStatus?: ReachStatus | null;
-  universeId?: number;
 }
 
 const ItemCardCoreContentStatus: FunctionComponent<
   React.PropsWithChildren<ItemCardCoreContentStatusProps>
-> = ({ isLoading, reachStatus, universeId }) => {
+> = ({ isLoading, reachStatus }) => {
   if (isLoading) {
     return <Skeleton width='50%' />;
   }
 
   return (
     <span className='padding-top-xsmall'>
-      <ReachStatusBadge reachStatus={reachStatus} universeId={universeId} />
+      <ReachStatusBadge reachStatus={reachStatus} />
     </span>
   );
 };

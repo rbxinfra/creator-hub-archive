@@ -33,7 +33,6 @@ import * as openCloudFlags from './openCloud';
 import * as payoutsFlags from './payouts';
 import * as presetChatFlags from './presetChat';
 import * as talentHubFlags from './talentHub';
-import * as tcsExperienceStatusFlags from './tcsExperienceStatus';
 
 export const generatedFlags = [
     {
@@ -1494,16 +1493,6 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
-      },
-    },
-    {
-      flag: tcsExperienceStatusFlags.showNeedsAttentionStatus,
-      metadata: {
-        namespace: 'tcs-experience-status',
-        name: 'showNeedsAttentionStatus',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'universe',
       },
     },
   ] as const satisfies readonly TFlagItem[];

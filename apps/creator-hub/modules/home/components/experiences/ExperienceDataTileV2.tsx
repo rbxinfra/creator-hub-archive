@@ -430,7 +430,7 @@ const ExperienceDataTileV2: FunctionComponent<
 
   const statusAndMenu = (
     <div className='flex items-center justify-between'>
-      <ReachStatusBadge reachStatus={data.reachStatus} universeId={id} />
+      <ReachStatusBadge reachStatus={data.reachStatus} />
       <PopoverTrigger asChild>
         <IconButton
           onClick={(e) => {
