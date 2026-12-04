@@ -10,6 +10,7 @@ import { Grid, Typography } from '@rbx/ui';
 import { foundationRadioLabel } from '@modules/ip/license-manager/agreements/utils/foundationRadioLabel';
 import { getDurationRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
 import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContainer.styles';
+import useStartDateTooSoonMessage from '../hooks/useStartDateTooSoonMessage';
 import {
   MIN_LICENSE_START_DATE_LEAD_DAYS,
   MAX_DATE_SELECTOR_LOOKAHEAD_MONTHS,
@@ -89,6 +90,7 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
   licenseId,
 }) => {
   const { translate, translateHTML } = useTranslation();
+  const formatStartDateTooSoonMessage = useStartDateTooSoonMessage();
   const { locale: localizationLocale } = useLocalization();
   const locale = localizationLocale ?? Locale.English;
   const { classes } = useApplyToLicenseContainerStyles();
@@ -246,6 +248,7 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
                     fullWidth
                     disablePast
                     minimumLeadDaysBeforeSelectableDate={MIN_LICENSE_START_DATE_LEAD_DAYS}
+                    useUtcDateBounds
                     maxLookaheadMonths={MAX_DATE_SELECTOR_LOOKAHEAD_MONTHS}
                     showNumDaysInRange
                     error={!!error}
@@ -257,6 +260,12 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
                 validate: (value) => {
                   if (!value?.startDate || !value?.endDate) {
                     return translate('Label.FieldIsRequired');
+                  }
+                  const earliestStartDate = getEarliestSelectableLicenseStartMidnight(
+                    MIN_LICENSE_START_DATE_LEAD_DAYS,
+                  );
+                  if (isTimeLimitedLicense && value.startDate < earliestStartDate) {
+                    return formatStartDateTooSoonMessage(earliestStartDate);
                   }
                   const minMax =
                     licenseDuration?.durationType === LicenseDurationType.TimeLimited

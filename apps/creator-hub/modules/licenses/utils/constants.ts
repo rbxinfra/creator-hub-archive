@@ -6,7 +6,7 @@ export const GROUP_OWNER_ROLESET_RANK = 255;
 
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** Earliest calendar day allowed as the license start date (whole days after local midnight today). */
+/** Earliest calendar day allowed as the license start date (whole days after UTC calendar today). */
 export const MIN_LICENSE_START_DATE_LEAD_DAYS = 10;
 
 /** Maximum months into the future users can select in the license date range picker. */

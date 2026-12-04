@@ -24,6 +24,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CARD_GRID_CARD_CONTENT_HEIGHT_PX } from '../card-grid/utils/cardGridLayout';
 import useClientSessionMicroprofilerDump from '../hooks/useClientSessionMicroprofilerDump';
 import useDownloadClientSessionMicroprofilerCapture from '../hooks/useDownloadClientSessionMicroprofilerCapture';
+import { getClientSessionMicroprofilerViewerUrl } from '../utils/clientSessionMicroprofilerCaptureFile';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
 const LINEAR_X_AXIS_TYPE = { type: 'linear' } as const;
@@ -108,6 +109,9 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
   const moreOptionsLabel = translate(
     translationKey('Action.ExploreMode.MoreOptions', TranslationNamespace.Analytics),
   );
+  const viewCaptureLabel = translate(
+    translationKey('Action.ViewDataCapture', TranslationNamespace.AnalyticsObservability),
+  );
   const downloadCaptureLabel = translate(
     translationKey('Action.DownloadDataCapture', TranslationNamespace.AnalyticsObservability),
   );
@@ -117,6 +121,12 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
       TranslationNamespace.AnalyticsObservability,
     ),
   );
+
+  const viewerUrl = useMemo(
+    () => getClientSessionMicroprofilerViewerUrl({ universeId, captureId }),
+    [captureId, universeId],
+  );
+  const isActionDisabled = abnormalState !== undefined || viewerUrl === undefined;
 
   const handleDownloadCapture = useCallback(() => {
     if (!captureId) {
@@ -135,10 +145,19 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
   const headerActionItems = useMemo<readonly ChartCardHeaderAction[]>(
     () => [
       {
+        id: 'view-microprofiler',
+        kind: 'link',
+        label: viewCaptureLabel,
+        href: viewerUrl ?? '',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        disabled: isActionDisabled,
+      },
+      {
         id: 'microprofiler-more-options',
         kind: 'menu',
         label: moreOptionsLabel,
-        disabled: abnormalState !== undefined || captureId === undefined,
+        disabled: isActionDisabled,
         items: [
           {
             id: 'download-microprofiler',
@@ -151,12 +170,13 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
       },
     ],
     [
-      abnormalState,
-      captureId,
       downloadCaptureLabel,
       handleDownloadCapture,
+      isActionDisabled,
       isDownloadingCapture,
       moreOptionsLabel,
+      viewCaptureLabel,
+      viewerUrl,
     ],
   );
 

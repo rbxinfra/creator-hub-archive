@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useContext } from 'react';
+import React, { useCallback, useContext, useState } from 'react';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { LicenseDurationType, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
@@ -31,6 +31,8 @@ import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useApplyToPublicLicenseMutation from '../hooks/useApplyToLicenseMutation';
 import { useLogCreatorLicenseRequestFailure } from '../hooks/useLogCreatorLicenseRequestFailure';
+import useStartDateTooSoonMessage from '../hooks/useStartDateTooSoonMessage';
+import { MIN_LICENSE_START_DATE_LEAD_DAYS } from '../utils/constants';
 import {
   CreatorLicenseRequestFailureOperation,
   CreatorLicenseRequestFailureStep,
@@ -42,6 +44,7 @@ import {
   hasUsableCreatorPitchAttachments,
   isCreatorPitchAttachmentsRequired,
 } from '../utils/creatorPitchAttachmentTypes';
+import getEarliestSelectableLicenseStartMidnight from '../utils/earliestSelectableLicenseStart';
 import { getApplyFlowRevShareOnActivation } from '../utils/getApplyFlowRevShareOnActivation';
 import { isAvatarLicenseApplyFlow } from '../utils/isAvatarLicenseApplyFlow';
 import { getEffectiveLicenseTypeForDisplay } from '../utils/licenseTypeTranslationKeys';
@@ -155,10 +158,25 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
     });
   }
 
+  const formatStartDateTooSoonMessage = useStartDateTooSoonMessage();
+  const [startDateTooSoonMessage, setStartDateTooSoonMessage] = useState<string | null>(null);
+
   const onClickSubmit = useCallback(async () => {
     if (isSubmitBlockedByAttachments) {
       return;
     }
+    const earliestStartDate = getEarliestSelectableLicenseStartMidnight(
+      MIN_LICENSE_START_DATE_LEAD_DAYS,
+    );
+    const isStartDateTooSoon =
+      license.licenseDuration?.durationType === LicenseDurationType.TimeLimited &&
+      dateRange?.startDate != null &&
+      dateRange.startDate < earliestStartDate;
+    if (isStartDateTooSoon) {
+      setStartDateTooSoonMessage(formatStartDateTooSoonMessage(earliestStartDate));
+      return;
+    }
+    setStartDateTooSoonMessage(null);
     if (logClickEvent) {
       logClickEvent(LicenseManagerClickEvent.SubmitLicenseRequestClickEvent);
     }
@@ -199,6 +217,7 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
     }
   }, [
     isSubmitBlockedByAttachments,
+    formatStartDateTooSoonMessage,
     logClickEvent,
     selectedExperienceId,
     isAvatarLicense,
@@ -359,6 +378,13 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
         </Grid>
       </Grid>
       {/* TODO - Show a specific error if the agreement is already active */}
+      {startDateTooSoonMessage && (
+        <Grid item>
+          <Typography variant='body2' color='error'>
+            {startDateTooSoonMessage}
+          </Typography>
+        </Grid>
+      )}
       {applyToLicenseMutation.isError && (
         <Grid item>
           <Typography variant='body2' color='error'>

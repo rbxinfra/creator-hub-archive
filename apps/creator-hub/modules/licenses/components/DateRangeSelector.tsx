@@ -1,13 +1,28 @@
 import React, { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
-import { DateTimePicker, Popover, PopoverAnchor, PopoverContent } from '@rbx/foundation-ui';
-import type { TDateTimePickerLabelsDualActions } from '@rbx/foundation-ui';
+import {
+  DateTimePicker,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  supportedLocales,
+} from '@rbx/foundation-ui';
+import type { TDateTimePickerLabelsDualActions, TSupportedLocale } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { TextField, InputAdornment, FormHelperText, CalendarMonthOutlinedIcon } from '@rbx/ui';
 import { getDateRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
 import { MS_PER_DAY } from '../utils/constants';
+import getEarliestSelectableLicenseStartMidnight from '../utils/earliestSelectableLicenseStart';
+
+const isSupportedDateTimePickerLocale = (locale: string): locale is TSupportedLocale =>
+  supportedLocales.some((supportedLocale) => supportedLocale === locale);
 
 function toMidnight(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/** Local-midnight `Date` representing the UTC calendar date of `d`, for Foundation's calendar UI. */
+function toUtcCalendarMidnight(d: Date): Date {
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
 export interface DateRangeSelectorProps {
@@ -18,10 +33,16 @@ export interface DateRangeSelectorProps {
   /** Disable dates before today */
   disablePast?: boolean;
   /**
-   * When `disablePast` is true, shifts the earliest selectable date to today (local midnight) plus
-   * this many whole calendar days. Ignored when `disablePast` is false. Default 0.
+   * When `disablePast` is true, shifts the earliest selectable date to today plus this many whole
+   * calendar days (anchored on local today by default, or UTC today when `useUtcDateBounds` is true).
+   * Ignored when `disablePast` is false. Default 0.
    */
   minimumLeadDaysBeforeSelectableDate?: number;
+  /**
+   * When true, computes selectable min/max date bounds from the UTC calendar date instead of the
+   * browser's local calendar date (for flows whose backend validates dates against UTC today).
+   */
+  useUtcDateBounds?: boolean;
   /** Disable dates after today */
   disableFuture?: boolean;
   /** Max months in the past from today (only when disablePast is false) */
@@ -70,6 +91,7 @@ const DateRangeSelector = forwardRef<HTMLInputElement, DateRangeSelectorProps>(
       onChange,
       disablePast = false,
       minimumLeadDaysBeforeSelectableDate = 0,
+      useUtcDateBounds = false,
       disableFuture = false,
       maxLookbackMonths = DEFAULT_MAX_LOOKBACK_MONTHS,
       maxLookaheadMonths = DEFAULT_MAX_LOOKAHEAD_MONTHS,
@@ -91,6 +113,7 @@ const DateRangeSelector = forwardRef<HTMLInputElement, DateRangeSelectorProps>(
     const locale: Locale = useLocalization().locale ?? Locale.English;
     const { translate } = useTranslation();
     const [open, setOpen] = useState(false);
+    const [boundsReferenceDate, setBoundsReferenceDate] = useState<Date>(() => new Date());
     const [committedValue, setCommittedValue] = useState<{
       startDate: Date | null;
       endDate: Date | null;
@@ -107,29 +130,48 @@ const DateRangeSelector = forwardRef<HTMLInputElement, DateRangeSelectorProps>(
       }
     }, [value]);
 
+    const referenceDay = useMemo(
+      () =>
+        useUtcDateBounds
+          ? toUtcCalendarMidnight(boundsReferenceDate)
+          : toMidnight(boundsReferenceDate),
+      [boundsReferenceDate, useUtcDateBounds],
+    );
+
     const minDate = useMemo(() => {
       if (disablePast) {
-        const base = toMidnight(new Date());
-        if (minimumLeadDaysBeforeSelectableDate > 0) {
-          const shifted = new Date(base);
-          shifted.setDate(shifted.getDate() + minimumLeadDaysBeforeSelectableDate);
-          return toMidnight(shifted);
+        if (useUtcDateBounds) {
+          return getEarliestSelectableLicenseStartMidnight(
+            Math.max(minimumLeadDaysBeforeSelectableDate, 0),
+            boundsReferenceDate,
+          );
         }
-        return base;
+        const d = new Date(referenceDay.getTime());
+        if (minimumLeadDaysBeforeSelectableDate > 0) {
+          d.setDate(d.getDate() + minimumLeadDaysBeforeSelectableDate);
+        }
+        return d;
       }
-      const d = new Date();
+      const d = new Date(referenceDay.getTime());
       d.setMonth(d.getMonth() - maxLookbackMonths);
-      return toMidnight(d);
-    }, [disablePast, maxLookbackMonths, minimumLeadDaysBeforeSelectableDate]);
+      return d;
+    }, [
+      boundsReferenceDate,
+      disablePast,
+      maxLookbackMonths,
+      minimumLeadDaysBeforeSelectableDate,
+      referenceDay,
+      useUtcDateBounds,
+    ]);
 
     const maxDate = useMemo(() => {
       if (disableFuture) {
-        return toMidnight(new Date());
+        return referenceDay;
       }
-      const d = new Date();
+      const d = new Date(referenceDay.getTime());
       d.setMonth(d.getMonth() + maxLookaheadMonths);
-      return toMidnight(d);
-    }, [disableFuture, maxLookaheadMonths]);
+      return d;
+    }, [disableFuture, maxLookaheadMonths, referenceDay]);
 
     const selectableDateRange = useMemo(
       () => ({ startDate: minDate, endDate: maxDate }),
@@ -183,10 +225,14 @@ const DateRangeSelector = forwardRef<HTMLInputElement, DateRangeSelectorProps>(
       if (disabled || readOnly) {
         return;
       }
+      setBoundsReferenceDate(new Date());
       setOpen(true);
     }, [disabled, readOnly]);
 
     const handleOpenChange = useCallback((openValue: boolean) => {
+      if (openValue) {
+        setBoundsReferenceDate(new Date());
+      }
       setOpen(openValue);
     }, []);
 
@@ -258,7 +304,9 @@ const DateRangeSelector = forwardRef<HTMLInputElement, DateRangeSelectorProps>(
       />
     );
 
-    const foundationLocale = locale as Parameters<typeof DateTimePicker>[0]['locale'];
+    const foundationLocale: TSupportedLocale = isSupportedDateTimePickerLocale(locale)
+      ? locale
+      : 'en-US';
 
     return (
       <div style={fullWidth ? { width: '100%' } : undefined}>
