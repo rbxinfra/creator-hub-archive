@@ -4,6 +4,8 @@ import { withTranslation } from '@rbx/intl';
 import {
   PublishingPlatform,
   type PublishingTelemetryLogger,
+  type TPublishingDontShowAgainVariant,
+  type TPublishingOpenSource,
   type TPublishingPlatform,
 } from '../telemetry/publishingEvents';
 import { resolvePublishingLogger } from '../telemetry/publishingLogger';
@@ -26,6 +28,14 @@ import StudioPublishingView from './views/StudioPublishingView';
 export { refreshVerificationStatus } from '../queries/coreContentQueries';
 export { universeConfigurationQueryKeys } from '../queries/developQueries';
 export { PublishingAccessDeniedError } from './PublishingAccessDeniedError';
+export {
+  PublishingDontShowAgainVariant,
+  PublishingOpenSource,
+} from '../telemetry/publishingEvents';
+export type {
+  TPublishingDontShowAgainVariant,
+  TPublishingOpenSource,
+} from '../telemetry/publishingEvents';
 
 export type TPublishingResize = {
   width?: number;
@@ -73,6 +83,10 @@ export type TPublishingContainerProps = {
   onNotify?: TPublishingNotificationHandler;
   /** Studio only: the V2 screen designs and window titles; publishing events add `uiVersion`. */
   useStudioV2Layout?: boolean;
+  /** Source that opened the publishing webview; publishing events add `openSource`. */
+  openSource?: TPublishingOpenSource;
+  /** Studio only: experiment arm supplied by Studio while the rollout is active. */
+  dontShowAgainVariant?: TPublishingDontShowAgainVariant;
 };
 
 const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId: number }> = ({
@@ -100,6 +114,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onOpenStudio,
   onNotify,
   useStudioV2Layout = false,
+  openSource,
+  dontShowAgainVariant,
 }) => {
   const resolvedUnifiedLoggerClient = useMemo<PublishingTelemetryLogger>(
     () => resolvePublishingLogger(unifiedLoggerClient, process.env.robloxSiteDomain),
@@ -114,7 +130,9 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
       universeId={universeId}
       platform={platform}
       unifiedLoggerClient={resolvedUnifiedLoggerClient}
-      uiVersion={useStudioV2Layout ? 'v2' : undefined}>
+      uiVersion={useStudioV2Layout ? 'v2' : undefined}
+      openSource={openSource}
+      dontShowAgainVariant={dontShowAgainVariant}>
       <PublishingProvider
         platform={platform}
         onClose={onClose}

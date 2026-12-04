@@ -33,7 +33,9 @@ import {
   PublishingPlatform,
   type PublishingTelemetryLogger,
   type TPublishingAgeVerificationStatus,
+  type TPublishingDontShowAgainVariant,
   type TPublishingEventContext,
+  type TPublishingOpenSource,
   type TPublishingPlatform,
   type TPublishingUiVersion,
 } from '../../telemetry/publishingEvents';
@@ -46,16 +48,10 @@ import useAgeVerificationStatus, {
   type TAgeVerificationStatusResult,
 } from '../age-verification/useAgeVerificationStatus';
 import {
-  DontShowPublishingModalTreatment,
-  getDontShowPublishingModalTreatment,
-  type TDontShowPublishingModalTreatment,
-} from '../dontShowPublishingModalExperiment';
-import {
   getExperienceGenreSelection,
   type TExperienceGenre,
   type TExperienceSubgenre,
 } from '../game-details/experienceGenres';
-import useStudioAuthenticatedUser from '../hooks/useStudioAuthenticatedUser';
 import { PublishingAccessDeniedError } from '../PublishingAccessDeniedError';
 import type { TPublishStatusVariant } from '../status/PublishStatus';
 import {
@@ -104,8 +100,6 @@ export type TPublishingData = {
   /** Set when the status card cannot be shown. The checklist can still render. */
   statusSectionError?: TPublishingStatusSectionError;
   retryStatusSection?: () => Promise<void>;
-  dontShowPublishingModalTreatment?: TDontShowPublishingModalTreatment;
-  isDontShowPublishingModalTreatmentReady?: boolean;
 };
 
 export type TPublishingStatusSectionError = 'forbidden' | 'load';
@@ -136,6 +130,8 @@ type TPublishingTelemetryWrapperProps = PropsWithChildren<{
   unifiedLoggerClient: PublishingTelemetryLogger;
   publishStatusVariant: TPublishingData['publishStatusVariant'];
   ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
+  openSource?: TPublishingOpenSource;
+  dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 }>;
 
@@ -145,6 +141,8 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
   unifiedLoggerClient,
   publishStatusVariant,
   ageVerificationStatus,
+  openSource,
+  dontShowAgainVariant,
   uiVersion,
   children,
 }) => {
@@ -158,9 +156,19 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
       initialPublishState: publishStatusVariant,
       ageVerified: ageVerificationStatus,
       platform,
+      openSource,
+      dontShowAgainVariant,
       uiVersion,
     };
-  }, [ageVerificationStatus, platform, publishStatusVariant, uiVersion, universeId]);
+  }, [
+    ageVerificationStatus,
+    dontShowAgainVariant,
+    openSource,
+    platform,
+    publishStatusVariant,
+    uiVersion,
+    universeId,
+  ]);
 
   return (
     <PublishingTelemetryProvider
@@ -194,6 +202,8 @@ type TPublishingConfigurationLoaderProps = PropsWithChildren<{
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
   ageVerification: TAgeVerificationStatusResult;
+  openSource?: TPublishingOpenSource;
+  dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 }>;
 
@@ -205,6 +215,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   thumbnailUrl,
   thumbnailIds,
   ageVerification,
+  openSource,
+  dontShowAgainVariant,
   platform,
   unifiedLoggerClient,
   uiVersion,
@@ -266,16 +278,6 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   const [authenticatedUserQuery] = useSuspenseQueries({
     queries: authenticatedUserQueryOptions,
   });
-  const { data: authenticatedUser } = useStudioAuthenticatedUser(platform);
-  const dontShowPublishingModalTreatment =
-    platform !== PublishingPlatform.Studio
-      ? undefined
-      : authenticatedUser?.id === undefined
-        ? DontShowPublishingModalTreatment.Control
-        : getDontShowPublishingModalTreatment(authenticatedUser.id);
-  const isDontShowPublishingModalTreatmentReady =
-    platform === PublishingPlatform.Studio && authenticatedUser?.id !== undefined;
-
   // Playtesters stays non-suspense so Invite can read the rejection. Studio treats a failure as
   // no playtesters. Creator Hub reports it on the status section instead of guessing that state.
   const {
@@ -404,8 +406,6 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       hasContentRating,
       statusSectionError,
       retryStatusSection,
-      dontShowPublishingModalTreatment,
-      isDontShowPublishingModalTreatmentReady,
       isExperienceGenrePending,
       isExperienceGenreError,
     }),
@@ -413,8 +413,6 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       ageVerification,
       audienceReach,
       currentReleaseType,
-      dontShowPublishingModalTreatment,
-      isDontShowPublishingModalTreatmentReady,
       experience,
       experienceOwnerId,
       groupId,
@@ -472,6 +470,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       unifiedLoggerClient={unifiedLoggerClient}
       publishStatusVariant={publishStatusVariant}
       ageVerificationStatus={ageVerification.status}
+      openSource={openSource}
+      dontShowAgainVariant={dontShowAgainVariant}
       uiVersion={uiVersion}>
       <PublishingDataContext.Provider value={publishingData}>
         {children}
@@ -484,6 +484,8 @@ export type TPublishingDataProviderProps = PropsWithChildren<{
   universeId: number;
   platform: TPublishingPlatform;
   unifiedLoggerClient: PublishingTelemetryLogger;
+  openSource?: TPublishingOpenSource;
+  dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 }>;
 
@@ -491,6 +493,8 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
   universeId,
   platform,
   unifiedLoggerClient,
+  openSource,
+  dontShowAgainVariant,
   uiVersion,
   children,
 }) => {
@@ -522,7 +526,9 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
       ageVerification={ageVerification}
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}
-      uiVersion={uiVersion}>
+      uiVersion={uiVersion}
+      openSource={openSource}
+      dontShowAgainVariant={dontShowAgainVariant}>
       {children}
     </PublishingConfigurationLoader>
   );

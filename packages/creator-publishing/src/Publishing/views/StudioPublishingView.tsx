@@ -1,16 +1,20 @@
-import React, { type FunctionComponent, type ReactNode, useEffect, useRef } from 'react';
+import React, {
+  type FunctionComponent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react';
 import { useTranslation } from '@rbx/intl';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import {
+  PublishingAction,
   PublishingDontShowAgainTreatment,
-  type TPublishingDontShowAgainTreatment,
 } from '../../telemetry/publishingEvents';
 import { usePublishingTelemetry } from '../../telemetry/PublishingTelemetryContext';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import type { TAgeVerificationMethod } from '../age-verification/getAgeVerificationUrl';
 import { usePublishing, type TPublishingFlowState } from '../contexts/PublishingContext';
-import { usePublishingData } from '../contexts/PublishingDataContext';
-import { DontShowPublishingModalTreatment } from '../dontShowPublishingModalExperiment';
 import GameDetailsForm from '../game-details/GameDetailsForm';
 import useGameDetailsComplete from '../game-details/useGameDetailsComplete';
 import Invite from '../invite/Invite';
@@ -87,13 +91,9 @@ const getStudioPublishingTitle = (
 
 const StudioPublishingView: FunctionComponent = () => {
   const { translateWithNamespace } = useTranslation();
-  const { logDontShowAgainImpression } = usePublishingTelemetry();
+  const { logActionClicked, logDontShowAgainImpression } = usePublishingTelemetry();
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
-  const { dontShowPublishingModalTreatment, isDontShowPublishingModalTreatmentReady } =
-    usePublishingData();
-  const lastDontShowAgainImpressionTreatment = useRef<
-    TPublishingDontShowAgainTreatment | undefined
-  >(undefined);
+  const hasLoggedDontShowAgainImpression = useRef(false);
   const gameDetailsFulfillment = useGameDetailsComplete();
   const {
     doNotShowPublishingModalAgain,
@@ -110,42 +110,30 @@ const StudioPublishingView: FunctionComponent = () => {
     useStudioV2Layout,
     configuration.verificationMethod,
   );
-  const showDontShowPublishingModal =
-    dontShowPublishingModalTreatment === DontShowPublishingModalTreatment.ShowCheckbox &&
-    onDoNotShowPublishingModalAgain !== undefined;
-  const dontShowAgainImpressionTreatment =
-    dontShowPublishingModalTreatment === DontShowPublishingModalTreatment.ShowCheckbox
-      ? PublishingDontShowAgainTreatment.ShowCheckbox
-      : dontShowPublishingModalTreatment === DontShowPublishingModalTreatment.Control
-        ? PublishingDontShowAgainTreatment.Control
-        : undefined;
+  const showDontShowPublishingModal = onDoNotShowPublishingModalAgain !== undefined;
+  const handleDoNotShowPublishingModalAgain = useCallback(
+    (nextValue: boolean) => {
+      logActionClicked(PublishingAction.DontShowAgain, nextValue);
+      onDoNotShowPublishingModalAgain?.(nextValue);
+    },
+    [logActionClicked, onDoNotShowPublishingModalAgain],
+  );
 
   useEffect(() => {
     onTitleChanged(title);
   }, [onTitleChanged, title]);
 
   useEffect(() => {
-    if (destination !== 'status') {
-      lastDontShowAgainImpressionTreatment.current = undefined;
+    if (destination !== 'status' || !showDontShowPublishingModal) {
+      hasLoggedDontShowAgainImpression.current = false;
       return;
     }
-    if (
-      onDoNotShowPublishingModalAgain === undefined ||
-      !isDontShowPublishingModalTreatmentReady ||
-      dontShowAgainImpressionTreatment === undefined ||
-      lastDontShowAgainImpressionTreatment.current === dontShowAgainImpressionTreatment
-    ) {
+    if (hasLoggedDontShowAgainImpression.current) {
       return;
     }
-    lastDontShowAgainImpressionTreatment.current = dontShowAgainImpressionTreatment;
-    logDontShowAgainImpression(dontShowAgainImpressionTreatment);
-  }, [
-    destination,
-    dontShowAgainImpressionTreatment,
-    isDontShowPublishingModalTreatmentReady,
-    logDontShowAgainImpression,
-    onDoNotShowPublishingModalAgain,
-  ]);
+    hasLoggedDontShowAgainImpression.current = true;
+    logDontShowAgainImpression(PublishingDontShowAgainTreatment.ShowCheckbox);
+  }, [destination, logDontShowAgainImpression, showDontShowPublishingModal]);
 
   let content: ReactNode;
   if (destination === 'gameDetails') {
@@ -212,7 +200,7 @@ const StudioPublishingView: FunctionComponent = () => {
           showDontShowPublishingModal ? doNotShowPublishingModalAgain : false
         }
         onDoNotShowPublishingModalAgain={
-          showDontShowPublishingModal ? onDoNotShowPublishingModalAgain : undefined
+          showDontShowPublishingModal ? handleDoNotShowPublishingModalAgain : undefined
         }
         gameDetailsFulfillment={gameDetailsFulfillment}
         isPublishing={configuration.isPublishing}

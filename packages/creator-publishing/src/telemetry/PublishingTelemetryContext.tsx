@@ -40,7 +40,7 @@ type TPublishingTelemetry = {
   logFlowStarted: VoidFunction;
   logStepViewed: (properties: TPublishingStepViewedProperties) => void;
   logDontShowAgainImpression: (treatment: TPublishingDontShowAgainTreatment) => void;
-  logActionClicked: (action: TPublishingAction) => void;
+  logActionClicked: (action: TPublishingAction, checked?: boolean) => void;
   logOperationStarted: (operation: TPublishingOperation) => void;
   logOperationCompleted: (
     operation: TPublishingOperation,
@@ -69,16 +69,24 @@ export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetry
   const loggerRef = useRef(logger);
   const eventContextRef = useRef(eventContext);
   const queuedEventsRef = useRef<TQueuedEvent[]>([]);
+  const hasLoggedEventRef = useRef(false);
 
   useEffect(() => {
     loggerRef.current = logger;
   }, [logger]);
 
   useEffect(() => {
-    if (eventContextRef.current !== undefined || eventContext === undefined) {
+    if (eventContext === undefined || hasLoggedEventRef.current) {
       return;
     }
+
+    if (eventContextRef.current !== undefined) {
+      eventContextRef.current = eventContext;
+      return;
+    }
+
     eventContextRef.current = eventContext;
+    hasLoggedEventRef.current = queuedEventsRef.current.length > 0;
     queuedEventsRef.current.forEach((event) => event(loggerRef.current, eventContext));
     queuedEventsRef.current = [];
   }, [eventContext]);
@@ -89,6 +97,7 @@ export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetry
       queuedEventsRef.current.push(event);
       return;
     }
+    hasLoggedEventRef.current = true;
     event(loggerRef.current, resolvedEventContext);
   }, []);
 
@@ -108,8 +117,10 @@ export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetry
         logOrQueue((client, context) =>
           logPublishingDontShowAgainImpression(client, context, treatment),
         ),
-      logActionClicked: (action) =>
-        logOrQueue((client, context) => logPublishingActionClicked(client, context, action)),
+      logActionClicked: (action, checked) =>
+        logOrQueue((client, context) =>
+          logPublishingActionClicked(client, context, action, checked),
+        ),
       logOperationStarted: (operation) =>
         logOrQueue((client, context) => logPublishingOperationStarted(client, context, operation)),
       logOperationCompleted: (operation, duration, status, inviteCounts) =>

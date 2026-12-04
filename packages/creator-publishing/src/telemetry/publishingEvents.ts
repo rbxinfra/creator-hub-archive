@@ -8,6 +8,23 @@ export const PublishingPlatform = {
 
 export type TPublishingPlatform = (typeof PublishingPlatform)[keyof typeof PublishingPlatform];
 
+export const PublishingOpenSource = {
+  PublishPopup: 'publishPopup',
+  FirstPublish: 'firstPublish',
+  ManageAudienceMenu: 'manageAudienceMenu',
+} as const;
+
+export type TPublishingOpenSource =
+  (typeof PublishingOpenSource)[keyof typeof PublishingOpenSource];
+
+export const PublishingDontShowAgainVariant = {
+  Control: 'control',
+  Treatment: 'treatment',
+} as const;
+
+export type TPublishingDontShowAgainVariant =
+  (typeof PublishingDontShowAgainVariant)[keyof typeof PublishingDontShowAgainVariant];
+
 export const PublishingAgeVerificationStatus = {
   Unknown: 'unknown',
 } as const;
@@ -60,6 +77,7 @@ export const PublishingAction = {
   RestrictedContentYes: 'restrictedContentYes',
   RestrictedContentNo: 'restrictedContentNo',
   CompleteQuestionnaire: 'completeQuestionnaire',
+  DontShowAgain: 'dontShowAgain',
 } as const;
 
 export type TPublishingAction = (typeof PublishingAction)[keyof typeof PublishingAction];
@@ -96,13 +114,14 @@ export type TPublishingEventContext = {
   initialPublishState: TPublishStatusVariant;
   ageVerified: TPublishingAgeVerificationStatus;
   platform: TPublishingPlatform;
+  openSource?: TPublishingOpenSource;
+  dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 };
 
 export type PublishingTelemetryLogger = Pick<UnifiedLogger, 'logClickEvent' | 'logImpressionEvent'>;
 
 export const PublishingDontShowAgainTreatment = {
-  Control: 'control',
   ShowCheckbox: 'showCheckbox',
 } as const;
 
@@ -126,6 +145,10 @@ const getCommonParameters = (context: TPublishingEventContext): Record<string, s
   initialPublishState: context.initialPublishState,
   ageVerified: String(context.ageVerified),
   platform: context.platform,
+  ...(context.openSource === undefined ? {} : { openSource: context.openSource }),
+  ...(context.dontShowAgainVariant === undefined
+    ? {}
+    : { dontShowAgainVariant: context.dontShowAgainVariant }),
   // Shipped arm from the questionnaire experiment. DSA still splits on this parameter.
   questionnaireTreatment: '2',
   ...(context.uiVersion === undefined ? {} : { uiVersion: context.uiVersion }),
@@ -180,13 +203,18 @@ export const logPublishingActionClicked = (
   logger: PublishingTelemetryLogger,
   context: TPublishingEventContext,
   action: TPublishingAction,
+  checked?: boolean,
 ): void => {
+  const parameters: Record<string, string> = {
+    ...getCommonParameters(context),
+    action,
+  };
+  if (action === PublishingAction.DontShowAgain && checked !== undefined) {
+    parameters.checked = String(checked);
+  }
   logger.logClickEvent({
     eventName: PUBLISHING_ACTION_CLICKED_EVENT,
-    parameters: {
-      ...getCommonParameters(context),
-      action,
-    },
+    parameters,
   });
 };
 
