@@ -2,8 +2,10 @@
 
 import type { FC } from 'react';
 import React, { useEffect, useMemo, useRef } from 'react';
+import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { Grid, useTheme } from '@rbx/ui';
+import { isAnalyticsAssistantChatEnabled } from '@generated/flags/creatorAnalytics';
 import useComponentSize from '@modules/charts-generic/components/useComponentSize';
 import { isNonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import { InsightTypeV2 } from '@modules/clients/analytics';
@@ -17,6 +19,7 @@ import InsightCardV2Container from '../../components/insights/InsightCardV2/Insi
 import BenchmarkScoreCardsSection from './BenchmarkScoreCardsSection';
 import { MetricAverageTypeProvider } from './MetricAverageTypeContext';
 import OverviewAlertsCard from './OverviewAlertsCard/OverviewAlertsCard';
+import OverviewAssistantEntrypoint from './OverviewAssistantEntrypoint';
 import PerformanceRealtimeCard from './PerformanceRealtimeCard';
 import SnapshotSection from './SnapshotSection';
 
@@ -41,6 +44,11 @@ const InsightsOverviewContent: FC = () => {
   // analytics-view permission on this universe, since the underlying
   // metric/dimension queries would otherwise return 403.
   const { userCanViewAnalyticsForUniverse } = useAnalyticsExperiencePermissions(universeId);
+  const chatFlag = useFlag(isAnalyticsAssistantChatEnabled);
+  const assistantEntrypoint =
+    universeId > 0 && userCanViewAnalyticsForUniverse && chatFlag.ready && chatFlag.value ? (
+      <OverviewAssistantEntrypoint universeId={universeId} />
+    ) : null;
   // We can't directly use media query here because of the left navigation drawer's presence in large screens.
   // Container query is also too new to use (https://caniuse.com/css-container-queries), so we observe content container's width
   // and decide whether to show secondary content on right side or not
@@ -95,6 +103,11 @@ const InsightsOverviewContent: FC = () => {
               <PerformanceRealtimeCard />
             </Grid>
           )}
+          {!showSecondaryContentOnRightSide && assistantEntrypoint && (
+            <Grid item XSmall={12}>
+              {assistantEntrypoint}
+            </Grid>
+          )}
           {isNonEmptyArray(data?.insightCardSpecs) ? (
             <Grid item XSmall={12}>
               <InsightCardV2Container insightCardSpecs={data.insightCardSpecs} />
@@ -117,6 +130,7 @@ const InsightsOverviewContent: FC = () => {
             <Grid container gap={`${spacingBetweenSections}px`}>
               {alerts}
               <PerformanceRealtimeCard />
+              {assistantEntrypoint}
               {achievements}
             </Grid>
           </Grid>

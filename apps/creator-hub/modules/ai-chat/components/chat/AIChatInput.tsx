@@ -1,6 +1,6 @@
 import type { CSSProperties, FC } from 'react';
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import { IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { IconButton, TextArea, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -44,6 +44,8 @@ const adjustTextareaHeight = (textarea: HTMLTextAreaElement) => {
 
 interface AIChatInputProps {
   inputValue: string;
+  placeholder?: string;
+  embedded?: boolean;
   onInputChange: (value: string) => void;
   onSend: () => void;
   onStop?: () => void;
@@ -54,6 +56,8 @@ interface AIChatInputProps {
 
 const AIChatInput: FC<AIChatInputProps> = ({
   inputValue,
+  placeholder: givenPlaceholder,
+  embedded = false,
   onInputChange,
   onSend,
   onStop,
@@ -86,7 +90,7 @@ const AIChatInput: FC<AIChatInputProps> = ({
     if (textarea) {
       adjustTextareaHeight(textarea);
     }
-  }, [inputValue]);
+  }, [inputValue, givenPlaceholder]);
 
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -126,20 +130,28 @@ const AIChatInput: FC<AIChatInputProps> = ({
   const stopAriaLabel = translate(
     translationKey('Action.Cancel', TranslationNamespace.AnalyticsAssistant),
   );
-  const placeholder = translate(
-    translationKey('Placeholder.AI.AskAboutAnalyticsData', TranslationNamespace.Analytics),
-  );
+  const placeholder =
+    givenPlaceholder ??
+    translate(
+      translationKey('Placeholder.AI.AskAboutAnalyticsData', TranslationNamespace.Analytics),
+    );
 
   const shell = (
-    <div className={SHELL_CLASS_NAME} style={isDisabled ? DISABLED_SHELL_STYLE : undefined}>
-      <textarea
+    <div
+      className={
+        embedded
+          ? 'flex flex-col gap-small radius-medium stroke-standard stroke-default focus-within:stroke-system-emphasis padding-small'
+          : SHELL_CLASS_NAME
+      }
+      style={isDisabled ? DISABLED_SHELL_STYLE : undefined}>
+      <TextArea
         ref={textareaRef}
-        className={TEXTAREA_CLASS_NAME}
-        style={textareaStyle}
+        textareaClassName={TEXTAREA_CLASS_NAME}
+        textareaStyle={textareaStyle}
         value={inputValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
-        disabled={isDisabled}
+        isDisabled={isDisabled}
         rows={1}
         aria-label={placeholder}
         placeholder={placeholder}
@@ -160,6 +172,10 @@ const AIChatInput: FC<AIChatInputProps> = ({
       </div>
     </div>
   );
+
+  if (embedded) {
+    return shell;
+  }
 
   return (
     <div
