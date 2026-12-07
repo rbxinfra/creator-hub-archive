@@ -8519,6 +8519,14 @@ html.studio-webview,
 .\[\&_\[role\=listitem\]\[tabindex\]\:focus-visible\]\:\[outline\:var\(--stroke-thicker\)_solid_var\(--color-selection-start\)\] [role=listitem][tabindex]:focus-visible {
   outline: var(--stroke-thicker) solid var(--color-selection-start);
 }
+.\[\&_\[role\=listitem\]\]\:transition-opacity [role=listitem] {
+  transition-property: opacity;
+  transition-timing-function: var(--ease-linear);
+  transition-duration: var(--time-100);
+}
+.\[\&_\[role\=listitem\]\]\:duration-200 [role=listitem] {
+  transition-duration: var(--time-200);
+}
 .\[\&_\[role\=listitem\]_\.leading-none\]\:text-caption-small [role=listitem] .leading-none {
   font: var(--typography-caption-small-font);
   letter-spacing: var(--typography-caption-small-letter-spacing);

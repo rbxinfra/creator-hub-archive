@@ -6,20 +6,37 @@ import ProcessReceiptCodeSnippet from './ProcessReceiptCodeSnippet';
 
 interface CreatePlacementProcessReceiptStepProps {
   productIds: number[];
+  showPwRRobuxRewards?: boolean;
 }
 
 const CreatePlacementProcessReceiptStep = ({
   productIds,
+  showPwRRobuxRewards = false,
 }: CreatePlacementProcessReceiptStepProps) => {
   const { translate } = useTranslationWrapper(useTranslation());
 
   return (
     <div className='flex flex-col gap-large'>
-      <p className='text-body-large content-muted margin-none padding-y-small'>
-        {translate(
-          translationKey('Description.ProcessReceipt', TranslationNamespace.ImmersiveAdsAnalytics),
+      <div className='flex flex-col gap-small padding-y-small'>
+        <p className='text-body-large content-muted margin-none'>
+          {translate(
+            translationKey(
+              'Description.ProcessReceipt',
+              TranslationNamespace.ImmersiveAdsAnalytics,
+            ),
+          )}
+        </p>
+        {showPwRRobuxRewards && (
+          <p className='text-body-large content-muted margin-none'>
+            {translate(
+              translationKey(
+                'Description.ProcessReceiptRobuxRewards',
+                TranslationNamespace.ImmersiveAdsAnalytics,
+              ),
+            )}
+          </p>
         )}
-      </p>
+      </div>
       <ProcessReceiptCodeSnippet productIds={productIds} />
     </div>
   );

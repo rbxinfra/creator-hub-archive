@@ -522,6 +522,7 @@ const ImmersiveAdsPageContent = () => {
             (!isAdsPageRedesignOn ||
               (!universeAdsSettingsState.isLoading && !universeAdsSettingsState.isError))
           }
+          showPwRRobuxRewards={eligibilityState.showPwRRobuxRewards}
           onRefreshPlayWithRewardServingStatus={fetchUniverseAdsSettings}
         />
       ),
@@ -532,6 +533,7 @@ const ImmersiveAdsPageContent = () => {
       fetchPlacementsList,
       universeId,
       eligibilityState.showPwRSettings,
+      eligibilityState.showPwRRobuxRewards,
       isAdsPageRedesignOn,
       universeAdsSettingsState.isError,
       universeAdsSettingsState.isLoading,

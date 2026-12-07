@@ -42,6 +42,7 @@ interface CreatePlacementSetupStepProps {
   placementName?: string;
   onPlacementNameChange?: (value: string) => void;
   showFrequencyCapping?: boolean;
+  showPwRRobuxRewards?: boolean;
 }
 
 const CreatePlacementSetupStep = ({
@@ -56,6 +57,7 @@ const CreatePlacementSetupStep = ({
   placementName,
   onPlacementNameChange,
   showFrequencyCapping = true,
+  showPwRRobuxRewards = false,
 }: CreatePlacementSetupStepProps) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -398,12 +400,19 @@ const CreatePlacementSetupStep = ({
                 className='width-full max-width-[160px]'
               />
               <span className='text-body-medium content-muted'>
-                {translate(
-                  translationKey(
-                    'Label.ImpressionsUnit',
-                    TranslationNamespace.ImmersiveAdsAnalytics,
-                  ),
-                )}
+                {showPwRRobuxRewards
+                  ? translate(
+                      translationKey(
+                        'Label.ImpressionsUnitWithRobuxRewards',
+                        TranslationNamespace.ImmersiveAdsAnalytics,
+                      ),
+                    )
+                  : translate(
+                      translationKey(
+                        'Label.ImpressionsUnit',
+                        TranslationNamespace.ImmersiveAdsAnalytics,
+                      ),
+                    )}
               </span>
             </div>
           </div>

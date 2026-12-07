@@ -23,7 +23,11 @@ import CreatePlacementSetupStep from '../components/CreatePlacementSetupStep';
 import FinishInStudioDialog, {
   type CreatedTemplatePlacement,
 } from '../components/FinishInStudioDialog';
-import { PlayWithRewardTestModeInfoDialog } from '../components/PlayWithRewardConfirmationDialog';
+import {
+  PlayWithRewardTestModeInfoDialog,
+  RobuxOnlyPlacementConfirmationDialog,
+} from '../components/PlayWithRewardConfirmationDialog';
+import RobuxRewardsBetaAlert from '../components/RobuxRewardsBetaAlert';
 import { EligibilityProvider, useEligibility } from '../contexts/EligibilityContext';
 import {
   UniverseAdsSettingsProvider,
@@ -34,6 +38,7 @@ import {
   CREATE_PLACEMENT_TYPE_QUERY_PARAM,
   getEditPlacementId,
   getStudioReferrer,
+  hasDeveloperProductRewards,
   isTestModeRewardStatus,
   IN_GAME_TEMPLATE_QUERY_VALUE,
   PlacementType,
@@ -141,6 +146,7 @@ const CreatePlacementForm = ({
   const router = useRouter();
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { id: universeId } = useUniverseResource();
+  const { eligibilityState } = useEligibility();
   const showSnackbarMessage = useSnackbarAlert();
 
   const isEditMode = existingPlacement != null;
@@ -170,6 +176,7 @@ const CreatePlacementForm = ({
   const [isExcludeLikelyPayers, setIsExcludeLikelyPayers] = useState(initialExcludeLikelyPayers);
   const [isCreating, setIsCreating] = useState(false);
   const [isTestModeInfoDialogOpen, setIsTestModeInfoDialogOpen] = useState(false);
+  const [isRobuxOnlyConfirmationOpen, setIsRobuxOnlyConfirmationOpen] = useState(false);
   const [placementName, setPlacementName] = useState(existingPlacement?.name ?? '');
   const [createdTemplatePlacement, setCreatedTemplatePlacement] = useState<
     CreatedTemplatePlacement | undefined
@@ -179,11 +186,21 @@ const CreatePlacementForm = ({
     placementName.trim() !== '' && !hasPlacementNameSpecialCharacters(placementName);
   // A template's cap is only saved when its type defaults enable frequency capping.
   const showFrequencyCapping = !isTemplate || placementDefaults?.enableFrequencyCapping === true;
+  // Robux rewards only exist for Join with Reward, not In-game template placements.
+  const showPwRRobuxRewards = eligibilityState.showPwRRobuxRewards && !isTemplate;
   const isFrequencyCapValid = !showFrequencyCapping || isValidFrequencyCap(impressions);
   const productIds = useMemo(
     () => rewardItems.map((rewardItem) => rewardItem.productId),
     [rewardItems],
   );
+  // A Robux-only placement skips the receipt step. The API rejects an empty reward list, so a
+  // placement that already has developer products must keep at least one.
+  const isRobuxOnly =
+    showPwRRobuxRewards && rewardItems.length === 0 && originalRewards.length === 0;
+  // An empty placement left over once Robux rewards are off can still save its settings.
+  const skipsReceiptStep =
+    isRobuxOnly ||
+    (!isTemplate && isEditMode && rewardItems.length === 0 && originalRewards.length === 0);
 
   const handleRewardItemsChange = useCallback(
     (newItems: RewardItem[]) => {
@@ -239,9 +256,11 @@ const CreatePlacementForm = ({
         label: translate(
           translationKey('Label.ProcessReceiptApi', TranslationNamespace.ImmersiveAdsAnalytics),
         ),
+        // Shown but greyed out so the step doesn't jump in and out as products are added.
+        ...(skipsReceiptStep && { state: 'disabled' as const }),
       },
     ],
-    [translate],
+    [skipsReceiptStep, translate],
   );
 
   const handleBack = useCallback(() => {
@@ -445,6 +464,112 @@ const CreatePlacementForm = ({
     universeId,
   ]);
 
+  const createPlayWithRewardPlacement = useCallback(async () => {
+    const createResponse = await developerAdsStatsClient.createPlacement({
+      createPlacementRequest: {
+        universeId,
+        placementType: PlacementType.PlayWithReward,
+        excludeLikelyPayers: isExcludeLikelyPayers,
+        isFrequencyCapEnabled: placementDefaults?.enableFrequencyCapping,
+        ...(placementDefaults?.enableFrequencyCapping && {
+          frequencyCapSettings: {
+            frequencyCapLimit: Number(impressions),
+            frequencyCapWindowMinutes: FREQUENCY_CAP_WINDOW_MINUTES,
+          },
+        }),
+      },
+    });
+    if (!createResponse.placementId) {
+      throw new Error('CreatePlacement did not return a placement ID');
+    }
+    return createResponse.placementId;
+  }, [impressions, isExcludeLikelyPayers, placementDefaults, universeId]);
+
+  const updatePlacementSettings = useCallback(
+    async (adPlacementId: number) => {
+      const frequencyCapLimit = Number(impressions);
+      const hasPlacementSettingsChanged =
+        frequencyCapLimit !== initialFrequencyCapLimit ||
+        isExcludeLikelyPayers !== initialExcludeLikelyPayers;
+      if (!hasPlacementSettingsChanged) {
+        return;
+      }
+
+      await developerAdsStatsClient.updatePlacement({
+        adPlacementId,
+        updatePlacementRequest: {
+          excludeLikelyPayers: isExcludeLikelyPayers,
+          isFrequencyCapEnabled: true,
+          universeId,
+          frequencyCapSettings: {
+            frequencyCapLimit,
+            frequencyCapWindowMinutes: FREQUENCY_CAP_WINDOW_MINUTES,
+          },
+        },
+      });
+    },
+    [
+      impressions,
+      initialExcludeLikelyPayers,
+      initialFrequencyCapLimit,
+      isExcludeLikelyPayers,
+      universeId,
+    ],
+  );
+
+  const handleSaveWithoutProducts = useCallback(async () => {
+    if (!isValidFrequencyCap(impressions)) {
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      if (isEditMode) {
+        await updatePlacementSettings(existingPlacement.id);
+      } else {
+        await createPlayWithRewardPlacement();
+      }
+      void router.replace(
+        `${creatorHub.dashboard.getMonetizationImmersiveAdsUrl(universeId)}?tab=PlacementSettings`,
+      );
+    } catch {
+      showSnackbarMessage(
+        'error',
+        translate(
+          translationKey(
+            'Description.SettingsUpdateError',
+            TranslationNamespace.ImmersiveAdsAnalytics,
+          ),
+        ),
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  }, [
+    createPlayWithRewardPlacement,
+    existingPlacement,
+    impressions,
+    isEditMode,
+    router,
+    showSnackbarMessage,
+    translate,
+    universeId,
+    updatePlacementSettings,
+  ]);
+
+  const handleOpenRobuxOnlyConfirmation = useCallback(() => {
+    setIsRobuxOnlyConfirmationOpen(true);
+  }, []);
+
+  const handleCloseRobuxOnlyConfirmation = useCallback(() => {
+    setIsRobuxOnlyConfirmationOpen(false);
+  }, []);
+
+  const handleConfirmRobuxOnly = useCallback(() => {
+    setIsRobuxOnlyConfirmationOpen(false);
+    void handleSaveWithoutProducts();
+  }, [handleSaveWithoutProducts]);
+
   const handleCloseFinishInStudioDialog = useCallback(() => {
     setCreatedTemplatePlacement(undefined);
     void router.replace(
@@ -469,25 +594,7 @@ const CreatePlacementForm = ({
           ));
 
       if (isEditMode) {
-        const frequencyCapLimit = Number(impressions);
-        const hasPlacementSettingsChanged =
-          frequencyCapLimit !== initialFrequencyCapLimit ||
-          isExcludeLikelyPayers !== initialExcludeLikelyPayers;
-
-        if (hasPlacementSettingsChanged) {
-          await developerAdsStatsClient.updatePlacement({
-            adPlacementId: existingPlacement.id,
-            updatePlacementRequest: {
-              excludeLikelyPayers: isExcludeLikelyPayers,
-              isFrequencyCapEnabled: true,
-              universeId,
-              frequencyCapSettings: {
-                frequencyCapLimit,
-                frequencyCapWindowMinutes: FREQUENCY_CAP_WINDOW_MINUTES,
-              },
-            },
-          });
-        }
+        await updatePlacementSettings(existingPlacement.id);
 
         await savePlacementRewardEdits({
           placementId: existingPlacement.id,
@@ -496,25 +603,7 @@ const CreatePlacementForm = ({
           rewardItems,
         });
       } else {
-        const createResponse = await developerAdsStatsClient.createPlacement({
-          createPlacementRequest: {
-            universeId,
-            placementType: PlacementType.PlayWithReward,
-            excludeLikelyPayers: isExcludeLikelyPayers,
-            isFrequencyCapEnabled: placementDefaults?.enableFrequencyCapping,
-            ...(placementDefaults?.enableFrequencyCapping && {
-              frequencyCapSettings: {
-                frequencyCapLimit: Number(impressions),
-                frequencyCapWindowMinutes: FREQUENCY_CAP_WINDOW_MINUTES,
-              },
-            }),
-          },
-        });
-
-        const newPlacementId = createResponse.placementId;
-        if (!newPlacementId) {
-          throw new Error('CreatePlacement did not return a placement ID');
-        }
+        const newPlacementId = await createPlayWithRewardPlacement();
 
         await developerAdsStatsClient.setPlacementRewards({
           adPlacementId: newPlacementId,
@@ -557,29 +646,33 @@ const CreatePlacementForm = ({
       setIsCreating(false);
     }
   }, [
+    createPlayWithRewardPlacement,
+    existingPlacement,
     impressions,
-    initialExcludeLikelyPayers,
-    initialFrequencyCapLimit,
     isEditMode,
-    isExcludeLikelyPayers,
     navigateToPlacementSettings,
     originalRewards,
-    placementDefaults,
-    existingPlacement,
     rewardItems,
     showSnackbarMessage,
     translate,
     universeId,
+    updatePlacementSettings,
   ]);
 
   const isTemplateEdit = isTemplate && isEditMode;
   const getSubmitHandler = () => {
     if (!isTemplate) {
-      return handleCreate;
+      if (!skipsReceiptStep) {
+        return handleCreate;
+      }
+      // Creating without developer products earns very little, so it's confirmed first. Edits save directly.
+      return isEditMode ? handleSaveWithoutProducts : handleOpenRobuxOnlyConfirmation;
     }
     return isEditMode ? handleSaveTemplate : handleCreateTemplate;
   };
   const handleSubmit = getSubmitHandler();
+  // A Robux-only placement has no receipt step, so it creates from the setup step.
+  const isFinalStep = activeStep === PROCESS_RECEIPT_STEP || skipsReceiptStep;
 
   const getPageTitle = () => {
     if (!isTemplate) {
@@ -623,11 +716,16 @@ const CreatePlacementForm = ({
 
       {/* 2-step Stepper */}
       <div className='flex flex-col gap-large padding-y-medium width-full max-width-[723px]'>
+        {showPwRRobuxRewards && (
+          <RobuxRewardsBetaAlert hasRewardItems={hasDeveloperProductRewards(rewardItems)} />
+        )}
         <Stepper
           steps={steps}
           size='Medium'
           borderPosition='Bottom'
           currentStepIndex={activeStep}
+          // Fades the receipt step in and out of its disabled state.
+          className='[&_[role=listitem]]:transition-opacity [&_[role=listitem]]:duration-200'
         />
 
         {/* Step content */}
@@ -644,10 +742,14 @@ const CreatePlacementForm = ({
             placementName={isTemplate ? placementName : undefined}
             onPlacementNameChange={setPlacementName}
             showFrequencyCapping={showFrequencyCapping}
+            showPwRRobuxRewards={showPwRRobuxRewards}
           />
         )}
         {activeStep === PROCESS_RECEIPT_STEP && (
-          <CreatePlacementProcessReceiptStep productIds={productIds} />
+          <CreatePlacementProcessReceiptStep
+            productIds={productIds}
+            showPwRRobuxRewards={showPwRRobuxRewards}
+          />
         )}
 
         {/* Footer */}
@@ -664,24 +766,24 @@ const CreatePlacementForm = ({
             <Button
               variant='Emphasis'
               size='Medium'
-              onClick={activeStep === PLACEMENT_SETUP_STEP ? handleNext : handleSubmit}
-              isLoading={activeStep === PROCESS_RECEIPT_STEP && isCreating}
+              onClick={isFinalStep ? handleSubmit : handleNext}
+              isLoading={isFinalStep && isCreating}
               isDisabled={
-                activeStep === PLACEMENT_SETUP_STEP
-                  ? rewardItems.length === 0 ||
+                isFinalStep
+                  ? isCreating || !isFrequencyCapValid
+                  : rewardItems.length === 0 ||
                     !isFrequencyCapValid ||
                     (isTemplate && !isPlacementNameValid)
-                  : isCreating
               }>
-              {activeStep === PLACEMENT_SETUP_STEP
+              {isFinalStep
                 ? translate(
-                    translationKey('Label.Continue', TranslationNamespace.ImmersiveAdsAnalytics),
-                  )
-                : translate(
                     translationKey(
                       isTemplateEdit ? 'Label.Save' : 'Label.Create',
                       TranslationNamespace.ImmersiveAdsAnalytics,
                     ),
+                  )
+                : translate(
+                    translationKey('Label.Continue', TranslationNamespace.ImmersiveAdsAnalytics),
                   )}
             </Button>
             <Button
@@ -700,6 +802,12 @@ const CreatePlacementForm = ({
       </div>
       {isTestModeInfoDialogOpen && (
         <PlayWithRewardTestModeInfoDialog onClose={handleCloseTestModeInfoDialog} />
+      )}
+      {isRobuxOnlyConfirmationOpen && (
+        <RobuxOnlyPlacementConfirmationDialog
+          onConfirm={handleConfirmRobuxOnly}
+          onClose={handleCloseRobuxOnlyConfirmation}
+        />
       )}
       {createdTemplatePlacement && (
         <FinishInStudioDialog

@@ -21,6 +21,7 @@ export interface EligibilityCriteriaState {
   isUniverseSuspendedFromRewardedAds: boolean;
   showRewardedAdsToggle: boolean;
   showPwRSettings: boolean;
+  showPwRRobuxRewards: boolean;
   defaultPwRFrequencyCap: number;
 }
 
@@ -49,6 +50,7 @@ const initialEligibilityState: EligibilityCriteriaState = {
   isUniverseSuspendedFromRewardedAds: false,
   showRewardedAdsToggle: false,
   showPwRSettings: false,
+  showPwRRobuxRewards: false,
   defaultPwRFrequencyCap: 3,
 };
 

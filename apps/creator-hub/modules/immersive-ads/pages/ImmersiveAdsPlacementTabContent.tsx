@@ -56,6 +56,7 @@ import StatusBadge from '../components/StatusBadge';
 import useModal from '../hooks/useModal';
 import {
   CREATE_PLACEMENT_TYPE_QUERY_PARAM,
+  hasDeveloperProductRewards,
   IN_GAME_TEMPLATE_QUERY_VALUE,
   PlacementType,
   PlacementStatus,
@@ -73,6 +74,7 @@ interface ImmersiveAdsPlacementTabContentProps {
   onRefreshPlacements: () => void;
   createPlacementUrl: string;
   showPlayWithRewardSettings?: boolean;
+  showPwRRobuxRewards?: boolean;
   onRefreshPlayWithRewardServingStatus: () => void;
 }
 
@@ -172,6 +174,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   onRefreshPlacements,
   createPlacementUrl,
   showPlayWithRewardSettings = false,
+  showPwRRobuxRewards = false,
   onRefreshPlayWithRewardServingStatus,
 }) => {
   const {
@@ -548,6 +551,9 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   ).length;
 
   const isPwrPlacementActive = pwrPlacement?.status === PlacementStatus.PLACEMENT_STATUS_ACTIVE;
+  // Active only because of Robux, which earns far less than developer products.
+  const isRobuxOnly =
+    isPwrPlacementActive && showPwRRobuxRewards && !hasDeveloperProductRewards(pwrRewards);
   const derivedPlacementRewardStatus = (() => {
     if (!isPwrPlacementActive) {
       return PlacementRewardStatusEnum.REWARD_STATUS_INACTIVE;
@@ -558,7 +564,10 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     if (hasActiveReward) {
       return PlacementRewardStatusEnum.REWARD_STATUS_ACTIVE;
     }
-    return PlacementRewardStatusEnum.REWARD_STATUS_INACTIVE;
+    // With no active or test-mode products, Robux rewards are all that serve.
+    return isRobuxOnly
+      ? PlacementRewardStatusEnum.REWARD_STATUS_ACTIVE
+      : PlacementRewardStatusEnum.REWARD_STATUS_INACTIVE;
   })();
 
   const editPlacementMenuItem: RewardRowMenuItem = {
@@ -592,7 +601,36 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
           key: 'play-with-reward',
           name: <span className='text-body-medium'>{translate('Label.OnExperienceJoin')}</span>,
           placementId: pwrPlacement.id,
-          status: <StatusBadge type='reward' status={derivedPlacementRewardStatus} />,
+          status: isRobuxOnly ? (
+            <FoundationTooltip
+              position='top-center'
+              title={translateKey(
+                translationKey(
+                  'Tooltip.RobuxRewardsOnly',
+                  TranslationNamespace.ImmersiveAdsAnalytics,
+                ),
+              )}
+              description={translateKey(
+                translationKey(
+                  'Tooltip.RobuxRewardsOnlyLowEarnings',
+                  TranslationNamespace.ImmersiveAdsAnalytics,
+                ),
+              )}
+              hasBeak>
+              <TooltipTrigger asChild>
+                <span className='gap-small flex items-center'>
+                  <StatusBadge type='reward' status={derivedPlacementRewardStatus} />
+                  <Icon
+                    name='icon-regular-triangle-exclamation'
+                    size='Small'
+                    className='content-default'
+                  />
+                </span>
+              </TooltipTrigger>
+            </FoundationTooltip>
+          ) : (
+            <StatusBadge type='reward' status={derivedPlacementRewardStatus} />
+          ),
           productType: (
             <span className='text-body-medium'>
               {translateKey(
@@ -1004,6 +1042,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
           rewards={rewardItemsDrawerPlacement.rewards}
           onRewardUpdated={handleRewardUpdated}
           onEditSettings={isPwrDrawerPlacement ? handlePlayWithRewardEdit : undefined}
+          showRobuxRewardsAlert={isPwrDrawerPlacement && showPwRRobuxRewards}
         />
       )}
     </div>

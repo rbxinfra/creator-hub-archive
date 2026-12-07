@@ -79,6 +79,15 @@ export const isTestModeRewardStatus = (status?: PlacementRewardStatusEnum): bool
   status === PlacementRewardStatusEnum.REWARD_STATUS_TEST ||
   status === PlacementRewardStatusEnum.REWARD_STATUS_TEST_INVALID_IMAGE;
 
+// Active and test-mode products keep Robux off a placement that has no active products, while draft
+// and inactive ones don't. Matches `hasDeveloperProductRewards` in ads-serving-api.
+export const hasDeveloperProductRewards = (rewards: { status?: PlacementRewardStatusEnum }[]) =>
+  rewards.some(
+    (reward) =>
+      reward.status === PlacementRewardStatusEnum.REWARD_STATUS_ACTIVE ||
+      isTestModeRewardStatus(reward.status),
+  );
+
 export interface PlacementFrequencyCapSettings {
   frequencyCapLimit?: number;
   frequencyCapWindowMinutes?: number;

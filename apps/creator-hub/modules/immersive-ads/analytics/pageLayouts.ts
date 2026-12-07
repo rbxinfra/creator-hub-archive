@@ -9,6 +9,7 @@ import type {
   RAQIV2UIComponent,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
+import { robuxRewardsAnalyticsAlertConfig } from './components/RobuxRewardsAnalyticsAlert';
 import cardConfigs from './configs/cardConfigs';
 import chartConfigs from './configs/chartConfigs';
 import configConstants from './configs/configConstants';
@@ -137,6 +138,11 @@ export const makeRewardItemPerformanceSection = (
 export const makeManagedRewardedPageLayout = (
   rewardItemSection: RAQIV2UIComponent[] = [],
 ): RAQIV2UIComponent[] => [
+  // Hidden unless the placement has only Robux rewards since an empty full-width row collapses.
+  {
+    type: RAQIV2SpecialLayoutType.FullWidthLayout,
+    items: [robuxRewardsAnalyticsAlertConfig],
+  },
   {
     type: RAQIV2SpecialLayoutType.RowLayout,
     items: [

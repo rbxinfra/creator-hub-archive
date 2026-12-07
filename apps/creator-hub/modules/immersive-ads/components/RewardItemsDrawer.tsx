@@ -26,11 +26,13 @@ import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useUpdatePlacementReward } from '../hooks/useUpdatePlacementReward';
 import {
+  hasDeveloperProductRewards,
   isTestModeRewardStatus,
   PlacementRewardStatusEnum,
   type PlacementReward,
 } from '../types/placementTypes';
 import { PlacementRewardStatus, RewardAccessMode } from '../types/rewardTypes';
+import RobuxRewardsBetaAlert from './RobuxRewardsBetaAlert';
 import StatusBadge from './StatusBadge';
 
 interface RewardItemsDrawerProps {
@@ -43,6 +45,7 @@ interface RewardItemsDrawerProps {
   onRewardUpdated: () => void;
   /** Omitted for placements with no settings page, which hides "Edit settings". */
   onEditSettings?: () => void;
+  showRobuxRewardsAlert: boolean;
 }
 
 const isToggleable = (status: PlacementRewardStatusEnum): boolean =>
@@ -58,6 +61,7 @@ function RewardItemsDrawer({
   rewards,
   onRewardUpdated,
   onEditSettings,
+  showRobuxRewardsAlert,
 }: RewardItemsDrawerProps) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ImmersiveAdsAnalytics);
   const { translate: translateKey } = useTranslationWrapper(useTranslation());
@@ -275,9 +279,7 @@ function RewardItemsDrawer({
 
   const renderRowActions = (reward: PlacementReward) => (
     <div className='flex width-full items-center justify-end gap-xsmall'>
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- returns an element or null, never text */}
       {renderPrimaryAction(reward)}
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- returns an element or null, never text */}
       {renderOverflowMenu(reward)}
     </div>
   );
@@ -296,6 +298,13 @@ function RewardItemsDrawer({
               {translate('Label.LearnMore')}
             </Link>
           </p>
+
+          {showRobuxRewardsAlert && (
+            <RobuxRewardsBetaAlert
+              hasRewardItems={hasDeveloperProductRewards(rewards)}
+              className='margin-bottom-medium'
+            />
+          )}
 
           <div className='flex flex-col gap-none'>
             <div className='flex items-center gap-medium padding-y-small [border-bottom:var(--stroke-thin)_solid_var(--color-stroke-default)]'>
