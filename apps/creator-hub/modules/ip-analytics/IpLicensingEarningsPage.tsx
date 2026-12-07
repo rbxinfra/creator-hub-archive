@@ -36,7 +36,7 @@ import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/ty
 import { useCurrentAccount } from '@modules/ip/rights/hooks/useCurrentAccount';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { tabbedChartConfigIphEarnings } from './chartConfigs';
+import { ipEarningsTabbedChartConfig } from './IpEarningsTabbedChart';
 import IphGatewayInterceptor from './IphGatewayInterceptor';
 import { tableConfigIphEarnings } from './tableConfigs';
 
@@ -223,7 +223,7 @@ const IpLicensingEarningsPage = () => {
       body: [
         {
           type: RAQIV2SpecialLayoutType.FullWidthLayout,
-          items: [tabbedChartConfigIphEarnings],
+          items: [ipEarningsTabbedChartConfig],
         },
         {
           type: RAQIV2SpecialLayoutType.FullWidthLayout,

@@ -8,7 +8,7 @@ import type { TabbedChartConfig } from '@modules/experience-analytics-shared/typ
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 const summarySpec: RAQIV2SummarySpec = {
-  totalSummaryTypes: [{ type: RAQIV2SummaryType.Total }, { type: RAQIV2SummaryType.Average }],
+  totalSummaryTypes: [{ type: RAQIV2SummaryType.Total }],
   perBreakdownSummaryTypes: [],
   aggregatedBreakdownSummaryTypes: [],
 };
