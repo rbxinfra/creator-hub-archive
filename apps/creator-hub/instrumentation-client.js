@@ -2,7 +2,7 @@
 // The legacy sentry.client.config.js entry point is only loaded by Webpack.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
-;globalThis["_sentryRouteManifest"] = "{\"isrRoutes\":[],\"dynamicRoutes\":[],\"staticRoutes\":[]}";globalThis["_sentryNextJsVersion"] = "16.4.5";import { browserTracingIntegration, captureConsoleIntegration } from '@sentry/nextjs';
+;globalThis["_sentryRouteManifest"] = "{\"isrRoutes\":[],\"dynamicRoutes\":[],\"staticRoutes\":[]}";globalThis["_sentryNextJsVersion"] = "16.5.0";import { browserTracingIntegration, captureConsoleIntegration } from '@sentry/nextjs';
 import { initClient } from '@rbx/sentry';
 
 const browserTracingIntegrationConfig = {
