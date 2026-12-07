@@ -116,6 +116,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.enableTaxonomyAnnouncementBanner,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'enableTaxonomyAnnouncementBanner',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: avatarMarketplaceFlags.enableAvatarAnalyticsCreatedTimeSort,
       metadata: {
         namespace: 'avatar-marketplace',

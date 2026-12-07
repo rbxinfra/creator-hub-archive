@@ -32,6 +32,11 @@ export const enableCoreContentGatedBanner = defineFlag({
     name: 'enableCoreContentGatedBanner',
     defaultValue: false,
   });
+export const enableTaxonomyAnnouncementBanner = defineFlag({
+    namespace: 'avatar-marketplace',
+    name: 'enableTaxonomyAnnouncementBanner',
+    defaultValue: false,
+  });
 export const enableAvatarAnalyticsCreatedTimeSort = defineFlag({
     namespace: 'avatar-marketplace',
     name: 'enableAvatarAnalyticsCreatedTimeSort',
