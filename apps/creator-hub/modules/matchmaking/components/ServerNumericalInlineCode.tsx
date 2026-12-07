@@ -58,7 +58,7 @@ const ServerNumericalInlineCode: FunctionComponent<
       <br />
       <span>{`local diff = math.abs(${serverPlayerName} - ${isConstantValue ? 'constant_value' : joiningPlayerName})`}</span>
       <br />
-      <span>{`local score = ${isPlayer ? `1 - ` : ''} math.min(diff / max_relevant_difference, 1)`}</span>
+      <span>local score = 1 - math.min(diff / max_relevant_difference, 1)</span>
       <br />
       <span>return score</span>
     </InlineCode>
