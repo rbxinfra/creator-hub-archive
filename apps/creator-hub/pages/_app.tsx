@@ -53,7 +53,6 @@ import DevToolbarBootstrap from '@modules/dev-toolbar/DevToolbarBootstrap';
 import { EventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import trackerClient, { eventStreamBaseUrl } from '@modules/eventStream/tracker';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
-import FeatureFlagLocalOverrideWidget from '@modules/feature-flag-local-overrides/FeatureFlagLocalOverrideWidget';
 import initializeFeatureFlags from '@modules/feature-flags/initializeFeatureFlags';
 import OrganizationProvider from '@modules/group/providers/OrganizationProvider';
 import MultiProvider from '@modules/miscellaneous/components/MultiProvider/MultiProvider';
@@ -254,7 +253,6 @@ not change */
           <ModerationOverlay />
           <CreatorTransparencyAcknowledgmentsOverlay isSuppressed={!userAgreementDialogFinished} />
           <UserAgreementCheck onDialogCompletion={onUserAgreementDialogCompletion} />
-          <FeatureFlagLocalOverrideWidget />
           <DevToolbarBootstrap
             priority={Component.loggerConfig?.priority}
             rosId={Component.loggerConfig?.rosId}

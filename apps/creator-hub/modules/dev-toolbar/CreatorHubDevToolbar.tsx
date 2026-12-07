@@ -8,8 +8,8 @@ import {
 import { DevToolbar } from '@rbx/dev-toolbar';
 import codeowners from '@generated/dev-toolbar/codeowners.json';
 import { generatedFlags } from '@generated/flags/allFlags';
-import { useFlagContexts } from '@modules/feature-flag-local-overrides/useFlagContexts';
 import type { DevToolbarPageConfig } from './types';
+import { useFlagContexts } from './useFlagContexts';
 
 const version = document.querySelector<HTMLMetaElement>('meta[name="version"]')?.content;
 
