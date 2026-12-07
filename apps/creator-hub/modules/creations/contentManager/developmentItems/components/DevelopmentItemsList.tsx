@@ -3,7 +3,6 @@ import { memo, useCallback, useState } from 'react';
 import { getInternationalizedFormattedDate } from '@rbx/core';
 import {
   clsx,
-  Icon,
   Link,
   Table,
   TableBody,
@@ -99,11 +98,10 @@ const ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS = '[max-width:calc(168px_-_2*var(--padd
 // Group names can run to 50 characters, so long creator names truncate instead of widening the
 // table.
 const CREATOR_CONTENT_MAX_WIDTH_CLASS = '[max-width:200px]';
-// Pads the hover background around the label, and pulls it back by the same amount so the label
-// stays lined up with the column. The right side is smaller because the arrow glyph already has
-// space inside its icon box.
-const SORTABLE_HEADER_BUTTON_CLASS =
-  '[&>button]:width-fit [&>button]:padding-left-small [&>button]:padding-right-xsmall [&>button]:padding-y-xsmall [&>button]:[margin:calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-small)*-1)]';
+// Foundation previews ↑ on unsorted columns, but our date columns sort newest-first (↓) on first
+// click. Targeting the up-arrow class keeps this a no-op if Foundation adds descending previews.
+const DESCENDING_PREVIEW_ARROW_CLASS =
+  '[&_.icon-regular-arrow-small-up]:[transform:rotate(180deg)]';
 
 type DevelopmentItemsSortableHeaderCellProps = {
   column: DevelopmentItemsSortColumn;
@@ -111,10 +109,6 @@ type DevelopmentItemsSortableHeaderCellProps = {
   sorting?: DevelopmentItemsListSorting;
 };
 
-/**
- * Foundation only draws its arrow on the sorted column, which moves the labels when the sort
- * changes. These headers keep room for the arrow on every sortable column instead.
- */
 const DevelopmentItemsSortableHeaderCell: FunctionComponent<
   DevelopmentItemsSortableHeaderCellProps
 > = ({ column, label, sorting }) => {
@@ -126,22 +120,11 @@ const DevelopmentItemsSortableHeaderCell: FunctionComponent<
 
   return (
     <TableHeaderCell
-      aria-sort={direction}
-      className={clsx(NO_WRAP_CELL_CLASS, SORTABLE_HEADER_BUTTON_CLASS)}
+      className={clsx(NO_WRAP_CELL_CLASS, direction === 'none' && DESCENDING_PREVIEW_ARROW_CLASS)}
       onSort={() => sorting.onSortChange(nextSort)}
+      sortDirection={direction}
       sortLabel={sorting.getSortLabel(nextSort)}>
-      <span className='flex items-center gap-small'>
-        <span>{label}</span>
-        <Icon
-          className={clsx('shrink-0 content-emphasis', direction === 'none' && 'invisible')}
-          name={
-            direction === 'ascending'
-              ? 'icon-filled-arrow-medium-up'
-              : 'icon-filled-arrow-medium-down'
-          }
-          size='Medium'
-        />
-      </span>
+      {label}
     </TableHeaderCell>
   );
 };
@@ -469,9 +452,10 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
       <div className='width-full min-width-0 [&>div]:bg-none [&>div]:max-width-full [&>div]:!scroll-x'>
         <Table
           className='[min-width:1000px] [&_th:first-child]:[min-width:260px] [&_td:first-child]:[min-width:260px]'
+          hasDivider={false}
           size='Medium'
           variant='Framed'>
-          <TableHeader>
+          <TableHeader className='[&_th]:bg-none [&_th_div]:content-default [&_th_button:hover_div]:content-emphasis'>
             <TableRow>
               <TableHeaderCell
                 className={clsx(NO_WRAP_CELL_CLASS, limitsNameWidth && NAME_COLUMN_WIDTH_CLASS)}>

@@ -8413,6 +8413,9 @@ html.studio-webview,
 .\[\&_\.foundation-web-menu-item-title\]\:content-inherit .foundation-web-menu-item-title {
   color: inherit;
 }
+.\[\&_\.icon-regular-arrow-small-up\]\:\[transform\:rotate\(180deg\)\] .icon-regular-arrow-small-up {
+  transform: rotate(180deg);
+}
 .\[\&_\.icon\]\:content-\[color-mix\(in_srgb\2c var\(--color-system-success\)_80\%\2c var\(--color-content-emphasis\)\)\] .icon {
   color: color-mix(in srgb,var(--color-system-success) 80%,var(--color-content-emphasis));
 }
@@ -8688,6 +8691,9 @@ html.studio-webview,
 .\[\&_th\]\:stroke-default th {
   border-color: var(--color-stroke-default);
 }
+.\[\&_th\]\:bg-none th {
+  background-color: var(--color-none);
+}
 @media (min-width: 601px) {
   .medium\:\[\&_th\]\:\[border-right-style\:solid\] th {
     border-right-style: solid;
@@ -8695,6 +8701,14 @@ html.studio-webview,
   .medium\:\[\&_th\]\:\[border-right-width\:var\(--stroke-standard\)\] th {
     border-right-width: var(--stroke-standard);
   }
+}
+.\[\&_th_button\:hover_div\]\:content-emphasis th button:hover div {
+  color: var(--color-content-emphasis);
+}
+.\[\&_th_div\]\:content-default th div {
+  color: var(--color-content-default);
+}
+@media (min-width: 601px) {
   .medium\:\[\&_thead_th\]\:sticky thead th {
     position: -webkit-sticky;
     position: sticky;
