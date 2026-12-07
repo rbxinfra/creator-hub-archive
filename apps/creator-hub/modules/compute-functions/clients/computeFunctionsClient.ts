@@ -1,6 +1,5 @@
 import assetdeliveryClient from '@modules/clients/assetdelivery';
 import assetsUploadApiClient, { AssetType, FieldMask } from '@modules/clients/assetsupload';
-import developClient from '@modules/clients/develop';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import {
   ComputeFunctionAssetType,
@@ -70,25 +69,20 @@ const toBundleFile = (bundle: ComputeFunctionBundle) =>
   });
 
 /**
- * Lists the ComputeFunction assets owned by the creator (the group, or the signed-in user).
- * Creators are capped well below one page, so we only read the first page.
+ * Lists the ComputeFunction assets owned by the creator (the group, or the signed-in user), with
+ * their names. Creators are capped well below one page, so we only read the first page.
  */
-const listComputeFunctionAssetIds = async (groupId?: number): Promise<number[]> => {
+const listComputeFunctionSummaries = async (
+  groupId?: number,
+): Promise<ComputeFunctionSummary[]> => {
   const { data } = await itemconfigurationClient.getCreations(
     ComputeFunctionAssetType,
     false,
     groupId,
     ComputeFunctionListLimit,
   );
-  return (data ?? []).flatMap(({ assetId }) => (assetId == null ? [] : [assetId]));
-};
-
-const getComputeFunctionSummaries = async (
-  assetIds: number[],
-): Promise<ComputeFunctionSummary[]> => {
-  const { data } = await developClient.getAssetDetails(assetIds);
-  return (data ?? []).flatMap(({ id, name, updated }) =>
-    id == null ? [] : [{ assetId: id, name: name ?? String(id), updated }],
+  return (data ?? []).flatMap(({ assetId, name }) =>
+    assetId == null ? [] : [{ assetId, name: name ?? String(assetId) }],
   );
 };
 
@@ -158,14 +152,12 @@ export const listUniverseComputeFunctions = async (
   universeId: number,
   groupId?: number,
 ): Promise<ComputeFunctionListItem[]> => {
-  const assetIds = await listComputeFunctionAssetIds(groupId);
-  if (assetIds.length === 0) {
+  const summaries = await listComputeFunctionSummaries(groupId);
+  if (summaries.length === 0) {
     return [];
   }
-  const [summaries, versions] = await Promise.all([
-    getComputeFunctionSummaries(assetIds),
-    getLatestVersions(assetIds),
-  ]);
+  const assetIds = summaries.map(({ assetId }) => assetId);
+  const versions = await getLatestVersions(assetIds);
   const locations = await getBundleLocations(assetIds, versions);
   if (locations.size === 0) {
     throw new Error('No download locations returned for compute function bundles');
@@ -201,17 +193,24 @@ export const listUniverseComputeFunctions = async (
 
 /**
  * Name and latest version of one compute function, for pages that don't need its bundle.
- * Undefined if the asset can't be found.
+ * Undefined if the asset can't be read.
  */
 export const getComputeFunctionDetails = async (
   assetId: number,
 ): Promise<{ name: string; version?: number } | undefined> => {
-  const [summaries, version] = await Promise.all([
-    getComputeFunctionSummaries([assetId]),
-    getLatestVersion(assetId),
-  ]);
-  const summary = summaries.find((item) => item.assetId === assetId);
-  return summary ? { name: summary.name, version } : undefined;
+  try {
+    const { displayName, revisionId } = await assetsUploadApiClient.getAsset(assetId, [
+      FieldMask.DISPLAY_NAME,
+      FieldMask.REVISION_ID,
+    ]);
+    const version = Number(revisionId);
+    return {
+      name: displayName ?? String(assetId),
+      version: Number.isInteger(version) && version > 0 ? version : undefined,
+    };
+  } catch {
+    return undefined;
+  }
 };
 
 export const createComputeFunction = async ({

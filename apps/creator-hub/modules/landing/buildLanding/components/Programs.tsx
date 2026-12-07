@@ -46,7 +46,7 @@ const incubatorDetails = [
     id: 'dates',
     label: 'Important Dates',
     details:
-      '\n\nThe first 2027 Incubator cohort will follow this timeline:\n\n- Applications live: November 9th, 2026\n\n- Applications deadline: December 7th, 2026\n\n- Candidate selections: December 16th, 2026\n\n- Program begins: Targeted to kick-off on January 11th, 2027\n\nSubmissions received later than December 10th will be considered for the next cohort, targeted to begin early April.\n\n',
+      '\n\nThe first 2027 Incubator cohort will follow this timeline:\n\n- Applications live: November 9th, 2026\n\n- Application deadline: December 7, 2026 (Applications are still open while we review. Submit yours soon.)\n\n- Candidate selections: December 16th, 2026\n\n- Program begins: Targeted to kick-off on January 11th, 2027\n\nSubmissions received later than December 10th will be considered for the next cohort, targeted to begin early April.\n\n',
   },
   {
     id: 'FAQ',

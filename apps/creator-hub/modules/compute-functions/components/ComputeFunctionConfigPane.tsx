@@ -11,6 +11,7 @@ import {
 import useFormErrorMessage from '../hooks/useFormErrorMessage';
 import type { ComputeFunctionFormValues } from '../types/ComputeFunction';
 import type { ComputeFunctionFormErrors } from '../utils/computeFunctionForm';
+import ComputeFunctionDeploymentStatus from './ComputeFunctionDeploymentStatus';
 import ComputeFunctionReadOnlyField from './ComputeFunctionReadOnlyField';
 
 type ComputeFunctionConfigPaneProps = {
@@ -94,7 +95,7 @@ const ComputeFunctionConfigPane: FC<ComputeFunctionConfigPaneProps> = ({
           value={assetId}
         />
       )}
-      {version != null && (
+      {(version != null || assetId != null) && (
         <ComputeFunctionReadOnlyField
           label={tPendingTranslation(
             'Version',
@@ -102,8 +103,15 @@ const ComputeFunctionConfigPane: FC<ComputeFunctionConfigPaneProps> = ({
             translationKey('Label.Version', TranslationNamespace.ComputeFunctions),
           )}
           value={version}
-          isCopyable={false}
-        />
+          isCopyable={false}>
+          {assetId != null && (
+            <ComputeFunctionDeploymentStatus
+              universeId={universeId}
+              assetId={assetId}
+              latestVersion={version}
+            />
+          )}
+        </ComputeFunctionReadOnlyField>
       )}
       <ComputeFunctionReadOnlyField
         label={tPendingTranslation(

@@ -40,3 +40,6 @@ export const InvocationsSortByQueryParam = 'sortBy';
 export const InvocationsSortOrderQueryParam = 'sortOrder';
 export const InvocationsVersionQueryParam = 'version';
 export const InvocationsInvocationIdQueryParam = 'invocationId';
+
+/** How often the open page refreshes a function's deployment status. */
+export const DeploymentStatusPollIntervalMs = 5000;

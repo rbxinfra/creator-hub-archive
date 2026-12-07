@@ -43,7 +43,7 @@ const ComputeFunctionsContainer: FC = () => {
   const computeFunctions = allComputeFunctions ?? [];
   const [isEditorDirty, setIsEditorDirty] = useState(false);
   // Bumped after each save so the editor remounts with the saved code even when the new version
-  // is unknown. Server fields like `updated` stay out of the editor key, so a refetch of the same
+  // is unknown. Server data stays out of the editor key, so a refetch of the same
   // version doesn't remount the editor and drop edits made after the save.
   const [saveCount, setSaveCount] = useState(0);
   // Asset the user tried to switch to while the editor had unsaved edits.
