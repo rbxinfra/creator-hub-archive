@@ -53,39 +53,38 @@ const isFoundationDarkMode = (container: Element): boolean => {
   );
 };
 
-/**
- * Normalize opaque RGB/sRGB seeds for Airwallex's derived tooltip and label colors.
- * Preserve translucent colors: the hosted widget's support for eight-digit hex
- * is not guaranteed, and discarding alpha would change the Foundation color.
- */
-const toHexColor = (color: string): string => {
-  const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i.exec(
-    color,
-  );
-  // color-mix() and relative colors can compute to color(srgb ...).
-  const srgb =
-    /^color\(srgb\s+([-+\d.e]+)\s+([-+\d.e]+)\s+([-+\d.e]+)(?:\s*\/\s*([-+\d.e]+))?\s*\)$/i.exec(
+const parseSrgbFraction = (value: string): number =>
+  value.endsWith('%') ? Number(value.slice(0, -1)) / 100 : Number(value);
+
+// Airwallex accepts integer rgb() seeds, but a color(srgb ...) seed resets its entire palette.
+const normalizeSrgbSeed = (color: string): string => {
+  const match =
+    /^color\(srgb\s+([-+\d.e]+%?)\s+([-+\d.e]+%?)\s+([-+\d.e]+%?)(?:\s*\/\s*([-+\d.e]+%?))?\s*\)$/i.exec(
       color,
     );
-  const match = rgb ?? srgb;
   if (!match) {
     return color;
   }
 
-  const channels = match.slice(1, 4).map((channel) => Number(channel) * (rgb ? 1 : 255));
-  const alpha = match[4] === undefined ? 1 : Number(match[4]);
+  const channels = match.slice(1, 4).map(parseSrgbFraction);
   if (
-    channels.some((channel) => !Number.isFinite(channel) || channel < 0 || channel > 255) ||
-    alpha !== 1
+    (match[4] !== undefined && parseSrgbFraction(match[4]) !== 1) ||
+    channels.some((channel) => !Number.isFinite(channel) || channel < 0 || channel > 1)
   ) {
     return color;
   }
 
-  return `#${channels.map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
+  return `#${channels
+    .map((channel) =>
+      Math.round(channel * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 };
 
 /**
- * Resolves `token` in the host's color scheme, normalizing opaque RGB/sRGB to hex.
+ * Resolves `token` in the host's color scheme, preserving the computed CSS color.
  *
  * Foundation defines its colors as `light-dark(...)`, and
  * `getPropertyValue` returns custom properties unresolved. Passed through
@@ -106,7 +105,7 @@ const resolveColorToken = (
   container.append(probe);
   const color = window.getComputedStyle(probe).color.trim();
   probe.remove();
-  return /^(rgb|#|color\()/i.test(color) ? toHexColor(color) : undefined;
+  return /^(rgb|#|color\()/i.test(color) ? color : undefined;
 };
 
 /**
@@ -130,7 +129,7 @@ export const getBeneficiaryFormAppearance = (
   for (const [seed, token] of SEED_TOKENS) {
     const value = styles.getPropertyValue(token).trim();
     if (value) {
-      variables[seed] = resolveColorToken(container, token, mode) ?? toHexColor(value);
+      variables[seed] = normalizeSrgbSeed(resolveColorToken(container, token, mode) ?? value);
     }
   }
 
