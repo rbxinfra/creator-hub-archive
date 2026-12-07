@@ -25,7 +25,7 @@ export type ContentInfo = ContentInfoBase & {
 };
 
 /** Stores trademark IP content as original creation. */
-type TrademarkContentInfo = ContentInfoBase & {
+export type TrademarkContentInfo = ContentInfoBase & {
   contentId?: never;
   myTrademarkContent: IPContent;
 };

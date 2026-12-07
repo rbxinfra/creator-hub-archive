@@ -1,22 +1,20 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { AccountStatusEnum, ClaimClaimTypeEnum } from '@rbx/client-rights/v1';
+import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Stepper, Step, StepLabel, makeStyles } from '@rbx/ui';
-import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { PageLoading } from '@modules/miscellaneous/components';
-import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import useCreateClaimHandler from '../../hooks/useCreateClaimHandler';
+import useReportType from '../../hooks/useReportType';
 import type { TakedownRequest } from '../../types/types';
 import { ACCOUNTS_HREF } from '../../urls';
 import createClaimHandlerErrorDialog from '../error/CreateClaimHandlerErrorDialog';
 import ConflictClaimSubmittedDialog from './ConflictClaimSubmittedDialog';
 import LegalAgreementsContainer from './LegalAgreementsContainer';
 import RemovalRequestForm from './RemovalRequestForm';
-import { ReportType } from './ReportTypeSection';
 
 const LAST_STEP = 2;
 
@@ -38,15 +36,11 @@ const CreateRemovalRequestContainer: FunctionComponent<React.PropsWithChildren> 
   const router = useRouter();
   const { ready, translate } = useTranslation();
   const { account, user } = useCurrentAccountContext();
-  const {
-    isFetched: isIXPFetched,
-    params: { enableTrademark },
-  } = useIXPParameters(IXPLayers.RightsManager, { restoreInitialValueFromCache: true });
+  const { isFetched: isIXPFetched, reportType, setReportType, claimType } = useReportType();
   const {
     classes: { hiddenContainer, fullWidth },
   } = useStyles();
 
-  const [reportType, setReportType] = useState<ReportType>(ReportType.CopyrightInfringement);
   const [takedownRequests, setTakedownRequests] = useState<TakedownRequest[]>([]);
   const headerRef = useRef<HTMLDivElement>(null);
   const {
@@ -107,13 +101,10 @@ const CreateRemovalRequestContainer: FunctionComponent<React.PropsWithChildren> 
     userId: user?.id ?? '',
     description: claimDescription,
     takedownRequests,
-    claimType:
-      reportType === ReportType.TrademarkInfringement
-        ? ClaimClaimTypeEnum.Trademark
-        : ClaimClaimTypeEnum.Copyright,
+    claimType,
   };
 
-  const HandlerErrorDialog = createClaimHandlerErrorDialog({
+  const HandlerErrorDialog: ReactElement | null = createClaimHandlerErrorDialog({
     open: handlerIsError,
     reset: handlerReset,
     onClose: handlerReset,
@@ -157,7 +148,7 @@ const CreateRemovalRequestContainer: FunctionComponent<React.PropsWithChildren> 
         <Grid item className={activeStep === 2 ? hiddenContainer : ''}>
           <RemovalRequestForm
             reportType={reportType}
-            setReportType={enableTrademark === true ? setReportType : undefined}
+            setReportType={setReportType}
             takedownRequests={takedownRequests}
             setTakedownRequests={setTakedownRequests}
             onClickNext={onClickNext}

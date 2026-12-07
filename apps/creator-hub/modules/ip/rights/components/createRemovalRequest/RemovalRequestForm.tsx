@@ -200,7 +200,7 @@ const RemovalRequestForm: FunctionComponent<React.PropsWithChildren<RemovalReque
               <ReportTypeSection
                 reportType={reportType}
                 setReportType={setReportType}
-                takedownRequests={takedownRequests}
+                isDisabled={takedownRequests.length > 0}
               />
             )}
             <AddCreation

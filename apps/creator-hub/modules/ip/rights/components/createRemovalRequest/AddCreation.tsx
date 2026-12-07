@@ -10,14 +10,13 @@ import {
   type IPContent,
 } from '@rbx/client-rights/v1';
 import { uuidService } from '@rbx/core';
-import { Link } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, MenuItem, Select, TextField, Typography, makeStyles } from '@rbx/ui';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
-import { IP_FAMILIES_HREF } from '../../../ipFamilies/urls';
+import { getTrademarkContent } from '../../helpers/getTrademarkContent';
 import type { ParsedContentUrl } from '../../helpers/parseContentUrl';
 import parseContentUrl, {
   ContentUrlDuplicateError,
@@ -30,16 +29,15 @@ import useValidateContentIds from '../../hooks/useValidateContentIds';
 import type { TakedownRequest } from '../../types/types';
 import ControlledDescription from '../common/ControlledDescription';
 import EuIpReportAlert from '../common/EuIpReportAlert';
+import OriginalContentSection from '../common/OriginalContentSection';
 import {
   COPYRIGHT_EMAIL,
   MAX_CLAIM_REQUESTS,
   PLACEHOLDER_CREATION_LINK,
 } from '../createClaims/AddCreationsForm/constants';
 import { DocumentUploader } from '../documents/DocumentForm';
-import AddTrademarkSideSheet from './AddTrademarkSideSheet';
 import MultiLinkField from './MultiLinkField';
 import { ReportType } from './ReportTypeSection';
-import TrademarkListItem from './TrademarkListItem';
 import type { RemovalRequestFormFields } from './types';
 
 export type TAddCreationProps = {
@@ -85,9 +83,8 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
 }) => {
   const [isLoadingContent, setIsLoadingContent] = useState(false);
   const [addError, setAddError] = useState('');
-  const [isAddTrademarkSideSheetOpen, setIsAddTrademarkSideSheetOpen] = useState(false);
   const isTrademarkReport = reportType === ReportType.TrademarkInfringement;
-  const { ready, translate, translateHTML } = useTranslation();
+  const { ready, translate } = useTranslation();
   const { account } = useCurrentAccountContext();
   const isOffPlatformSourceEnabled =
     account && account.accountType === AccountAccountTypeEnum.Corporate;
@@ -151,11 +148,7 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
 
         let myContent: TakedownRequest['myContent'];
         if (isTrademarkReport && formData.myTrademarkContent) {
-          myContent = {
-            myTrademarkContent: formData.myTrademarkContent,
-            contentType: ClaimContentContentTypeEnum.IpContent,
-            originalLink: '',
-          };
+          myContent = getTrademarkContent(formData.myTrademarkContent);
         } else if (
           !isTrademarkReport &&
           formData.myCreationLink?.trim() &&
@@ -224,14 +217,6 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
     setIsEditing(false);
     setEditIndex(undefined);
   };
-
-  const handleOpenSideSheet = useCallback(() => {
-    setIsAddTrademarkSideSheetOpen(true);
-  }, []);
-
-  const handleCloseSideSheet = useCallback(() => {
-    setIsAddTrademarkSideSheetOpen(false);
-  }, []);
 
   const handleRemoveTrademark = useCallback(() => {
     setValue('myTrademarkContent', undefined, { shouldDirty: true });
@@ -398,150 +383,102 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
               <EuIpReportAlert />
             </Grid>
           )}
-          <Grid item XSmall={12} Large={12}>
-            <Typography variant='h5'>
-              {isTrademarkReport
-                ? translate('Heading.YourTrademark')
-                : translate('Heading.YourCreation')}
-            </Typography>
-          </Grid>
-          {isTrademarkReport && (
-            <Grid item XSmall={12} Large={mdColSize}>
-              <Typography variant='body1' color='secondary'>
-                {translateHTML('Description.YourTrademark', [
-                  {
-                    opening: 'ipLibraryStart',
-                    closing: 'ipLibraryEnd',
-                    content: (chunks) => (
-                      <Link href={IP_FAMILIES_HREF} variant='Inline' underline='always'>
-                        {chunks}
-                      </Link>
-                    ),
-                  },
-                  {
-                    opening: 'emailStart',
-                    closing: 'emailEnd',
-                    content: (chunks) => (
-                      <Link
-                        href='mailto:trademark_agent@roblox.com'
-                        variant='Inline'
-                        underline='always'>
-                        {chunks}
-                      </Link>
-                    ),
-                  },
-                ])}
-              </Typography>
-            </Grid>
-          )}
-          {isOffPlatformSourceEnabled && !isTrademarkReport && (
-            <Grid item XSmall={12} Large={mdColSize}>
-              <Controller
-                name='creationSource'
-                control={control}
-                rules={{
-                  validate: {
-                    required: (value) => !!value,
-                  },
-                }}
-                render={({ field }) => (
-                  <Select
-                    {...field}
-                    className={styles.select}
-                    error={!!errors.creationSource}
-                    required
-                    id='typeSelect'
-                    label={translate('Label.SourceOfYourCreation')}
-                    onChange={(e) => {
-                      field.onChange(e);
-                      void trigger(['myCreationLink', 'infringingCreationsLinks']);
-                    }}
-                    helperText={errors.creationSource && translate('Error.SourceCreationRequired')}>
-                    <MenuItem value={ClaimItemSourceEnum.OnRoblox}>
-                      {translate('Label.OnRoblox')}
-                    </MenuItem>
-                    <MenuItem value={ClaimItemSourceEnum.OutsideOfRoblox}>
-                      {translate('Label.OutsideOfRoblox')}
-                    </MenuItem>
-                  </Select>
-                )}
-              />
-            </Grid>
-          )}
-          {!isTrademarkReport && (
-            <Grid item XSmall={12} Large={mdColSize}>
-              <Controller
-                name='myCreationLink'
-                control={control}
-                rules={{
-                  validate: {
-                    required: (value) => {
-                      return (
-                        watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox ||
-                        value.length > 0
-                      );
-                    },
-                    format: (value) => {
-                      // 'current' because it relies on the latest ref value
-                      const currentIsOffRoblox =
-                        watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
-                      return (
-                        (currentIsOffRoblox && value.length === 0) ||
-                        parseUrl(value) ||
-                        parseContentUrl(value, ContentURLType.Original).error.length === 0
-                      );
-                    },
-                    ownership: async (value) => {
-                      // 'current' because it relies on the latest ref value
-                      const currentIsOffRoblox =
-                        watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
-                      return currentIsOffRoblox || contentPermissions.mutateAsync(value);
-                    },
-                  },
-                }}
-                render={({ field }) => {
-                  const label =
-                    watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox
-                      ? translate('Label.LinkToYourNonRobloxCreation')
-                      : translate('Label.LinkToYourRobloxCreation');
-                  return (
-                    <TextField
-                      {...field}
-                      id='my-creation-link'
-                      data-testid='my-creation-link'
-                      label={label}
-                      placeholder={PLACEHOLDER_CREATION_LINK}
-                      fullWidth
-                      error={!!errors.myCreationLink}
-                      helperText={myCreationLinkError()}
-                    />
-                  );
-                }}
-              />
-            </Grid>
-          )}
-          {isTrademarkReport && (
+          <OriginalContentSection
+            reportType={reportType}
+            selectedTrademark={selectedTrademark}
+            onSelectTrademark={handleConfirmTrademark}
+            onRemoveTrademark={handleRemoveTrademark}
+            largeColumnSize={mdColSize}
+            selectedTrademarkColumnSize={8}>
             <>
-              {selectedTrademark && (
-                <Grid item XSmall={12} Large={8}>
-                  <TrademarkListItem
-                    trademark={selectedTrademark}
-                    variant='selected'
-                    onRemove={handleRemoveTrademark}
+              {isOffPlatformSourceEnabled && (
+                <Grid item XSmall={12} Large={mdColSize}>
+                  <Controller
+                    name='creationSource'
+                    control={control}
+                    rules={{
+                      validate: {
+                        required: (value) => !!value,
+                      },
+                    }}
+                    render={({ field }) => (
+                      <Select
+                        {...field}
+                        className={styles.select}
+                        error={!!errors.creationSource}
+                        required
+                        id='typeSelect'
+                        label={translate('Label.SourceOfYourCreation')}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          void trigger(['myCreationLink', 'infringingCreationsLinks']);
+                        }}
+                        helperText={
+                          errors.creationSource && translate('Error.SourceCreationRequired')
+                        }>
+                        <MenuItem value={ClaimItemSourceEnum.OnRoblox}>
+                          {translate('Label.OnRoblox')}
+                        </MenuItem>
+                        <MenuItem value={ClaimItemSourceEnum.OutsideOfRoblox}>
+                          {translate('Label.OutsideOfRoblox')}
+                        </MenuItem>
+                      </Select>
+                    )}
                   />
                 </Grid>
               )}
-              <Grid item XSmall={12}>
-                <Button
-                  variant='contained'
-                  color='secondary'
-                  size='medium'
-                  onClick={handleOpenSideSheet}>
-                  {translate('Action.Select')}
-                </Button>
+              <Grid item XSmall={12} Large={mdColSize}>
+                <Controller
+                  name='myCreationLink'
+                  control={control}
+                  rules={{
+                    validate: {
+                      required: (value) => {
+                        return (
+                          watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox ||
+                          value.length > 0
+                        );
+                      },
+                      format: (value) => {
+                        // 'current' because it relies on the latest ref value
+                        const currentIsOffRoblox =
+                          watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
+                        return (
+                          (currentIsOffRoblox && value.length === 0) ||
+                          parseUrl(value) ||
+                          parseContentUrl(value, ContentURLType.Original).error.length === 0
+                        );
+                      },
+                      ownership: async (value) => {
+                        // 'current' because it relies on the latest ref value
+                        const currentIsOffRoblox =
+                          watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
+                        return currentIsOffRoblox || contentPermissions.mutateAsync(value);
+                      },
+                    },
+                  }}
+                  render={({ field }) => {
+                    const label =
+                      watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox
+                        ? translate('Label.LinkToYourNonRobloxCreation')
+                        : translate('Label.LinkToYourRobloxCreation');
+                    return (
+                      <TextField
+                        {...field}
+                        id='my-creation-link'
+                        data-testid='my-creation-link'
+                        label={label}
+                        placeholder={PLACEHOLDER_CREATION_LINK}
+                        fullWidth
+                        error={!!errors.myCreationLink}
+                        helperText={myCreationLinkError()}
+                      />
+                    );
+                  }}
+                />
               </Grid>
             </>
-          )}
+          </OriginalContentSection>
           {(isEditing || !enableBulkFiling) && (
             <>
               <Grid item XSmall={12} Large={12}>
@@ -714,13 +651,6 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
           </Grid>
         </Grid>
       </Grid>
-      {isAddTrademarkSideSheetOpen && (
-        <AddTrademarkSideSheet
-          onClose={handleCloseSideSheet}
-          onConfirm={handleConfirmTrademark}
-          selectedTrademark={selectedTrademark}
-        />
-      )}
     </FormProvider>
   );
 };
