@@ -20,9 +20,9 @@ export const ExperimentSegmentationDimensions = [
   RAQIV2Dimension.IsNewUser,
   RAQIV2Dimension.UserSegmentationPayerStatus,
   // RAQIV2Dimension.UserSegmentationActivationStatus,
-  // RAQIV2Dimension.UserSegmentationEngagementLevel,
+  RAQIV2Dimension.UserSegmentationEngagementLevel,
   RAQIV2Dimension.UserSegmentationPlatformSpenderStatus,
-  // RAQIV2Dimension.UserSegmentationPlatformActivationStatus,
+  RAQIV2Dimension.UserSegmentationPlatformActivationStatus,
 ];
 
 export const ExperimentSegmentationDimensionByValue = new Map<string, RAQIV2Dimension>(
