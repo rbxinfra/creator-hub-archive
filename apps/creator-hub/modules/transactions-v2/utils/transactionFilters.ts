@@ -72,15 +72,7 @@ export const hasActiveTransactionFilters = (filters: WalletFilterState): boolean
   filters.fiatStatuses.length > 0 ||
   filters.virtualStatuses.length > 0 ||
   filters.fiatMovementTypes.length > 0 ||
-  filters.virtualTransactionTypes.length > 0 ||
-  filters.virtualRefunds;
-
-/**
- * Selected types are OR'd, so a type with no queryable value only empties the list when it is the
- * sole type selected.
- */
-export const virtualFiltersMatchNothing = (filters: WalletFilterState): boolean =>
-  filters.virtualRefunds && filters.virtualTransactionTypes.length === 0;
+  filters.virtualTransactionTypes.length > 0;
 
 /** Filters that find other transactions with the same counterparty, or null when it can't be searched. */
 export const sameSourceFilters = (source: TransactionSource): WalletFilterState | null => {

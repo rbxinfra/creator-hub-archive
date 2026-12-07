@@ -38,11 +38,7 @@ import {
   type VirtualTransaction,
   type WalletFilterState,
 } from '../../types';
-import {
-  hasActiveTransactionFilters,
-  sameSourceFilters,
-  virtualFiltersMatchNothing,
-} from '../../utils/transactionFilters';
+import { hasActiveTransactionFilters, sameSourceFilters } from '../../utils/transactionFilters';
 import { DefaultSortOrder } from '../../utils/transactionFilterUrl';
 import {
   mapFiatTransactionDetail,
@@ -188,8 +184,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     [holderId, holderType, pageSize, query, virtualPage],
   );
   const isWalletPayoutView = Boolean(walletTransactionId);
-  const matchesNothing = !isWalletPayoutView && virtualFiltersMatchNothing(filters);
-  const searchEnabled = enabled && !isWalletPayoutView && !matchesNothing;
+  const searchEnabled = enabled && !isWalletPayoutView;
   const search = useSearchVirtualTransactions(searchParams, {
     enabled: searchEnabled,
     sessionKey,
@@ -301,16 +296,14 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   });
   const transactions = useMemo(
     () =>
-      matchesNothing
-        ? []
-        : mapVirtualTransactions(
-            isWalletPayoutView
-              ? payoutSearch.data?.pages[page - 1]?.items?.flatMap((item) =>
-                  item.transaction ? [item.transaction] : [],
-                )
-              : search.data?.transactions,
-          ),
-    [isWalletPayoutView, matchesNothing, page, payoutSearch.data?.pages, search.data?.transactions],
+      mapVirtualTransactions(
+        isWalletPayoutView
+          ? payoutSearch.data?.pages[page - 1]?.items?.flatMap((item) =>
+              item.transaction ? [item.transaction] : [],
+            )
+          : search.data?.transactions,
+      ),
+    [isWalletPayoutView, page, payoutSearch.data, search.data?.transactions],
   );
   const selectedDetail = useMemo(() => {
     const mappedLinkedWallet = mapFiatTransactionDetail(linkedWalletDetail.data);
@@ -332,7 +325,6 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     };
   }, [linkedWalletDetail.data, mappedSelectedDetail]);
   const hasNextPage =
-    !matchesNothing &&
     (isWalletPayoutView
       ? payoutSearch.data?.pages[page - 1]?.pageInfo?.hasMore
       : search.data?.pageInfo?.hasMore) === true;
@@ -511,9 +503,8 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     const selectedTypeLabels = filterConfig.typeOptions
       .filter(
         (option) =>
-          (option.field === 'virtualTransactionTypes' &&
-            filters.virtualTransactionTypes.includes(option.value)) ||
-          (option.field === 'flag' && filters[option.value]),
+          option.field === 'virtualTransactionTypes' &&
+          filters.virtualTransactionTypes.includes(option.value),
       )
       .map((option) => option.label);
     if (selectedTypeLabels.length > 0) {
@@ -528,8 +519,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
                 translationKey('Filter.RobuxTypesSelected', TranslationNamespace.Wallet),
                 { count: String(selectedTypeLabels.length) },
               ),
-        onRemove: () =>
-          changeFilters({ ...filters, virtualTransactionTypes: [], virtualRefunds: false }),
+        onRemove: () => changeFilters({ ...filters, virtualTransactionTypes: [] }),
       });
     }
 
@@ -660,7 +650,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           }}
           onOpenFilters={() => setFiltersOpen(true)}
           onDownload={download}
-          isDownloadDisabled={!enabled || matchesNothing}
+          isDownloadDisabled={!enabled}
         />
       )}
       <AppliedFiltersChips chips={chips} />

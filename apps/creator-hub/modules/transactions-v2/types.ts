@@ -170,11 +170,7 @@ export interface WalletFilterState {
   virtualStatuses: VirtualTransactionStatus[];
   fiatMovementTypes: FiatMovementType[];
   virtualTransactionTypes: VirtualTransactionType[];
-  /** Robux "Refunds" type. Transaction history has no refund type to query yet. */
-  virtualRefunds: boolean;
 }
-
-export type TransactionTypeFlag = 'virtualRefunds';
 
 export const EMPTY_WALLET_FILTER_STATE: WalletFilterState = {
   transactionIds: [],
@@ -185,5 +181,4 @@ export const EMPTY_WALLET_FILTER_STATE: WalletFilterState = {
   virtualStatuses: [],
   fiatMovementTypes: [],
   virtualTransactionTypes: [],
-  virtualRefunds: false,
 };

@@ -69,15 +69,6 @@ export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
           value: VirtualTransactionType.CreatorRewards,
           label: typeLabel(VirtualTransactionType.CreatorRewards),
         },
-        {
-          field: 'flag',
-          value: 'virtualRefunds',
-          label: tPendingTranslation(
-            'Refunds',
-            'Robux transaction type filter option for refunded sales',
-            translationKey('Type.Refunds', TranslationNamespace.Wallet),
-          ),
-        },
       ],
       statusOptions: VirtualStatusOrder.map((value) => ({ value, label: statusLabel(value) })),
       amountOptions: VirtualAmountRanges.map((range) => {

@@ -25,7 +25,6 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type TransactionSourceFilter,
-  type TransactionTypeFlag,
   type WalletFilterState,
 } from '../../types';
 import ChipsInput from './ChipsInput';
@@ -46,11 +45,6 @@ export type TransactionTypeFilterOption =
   | {
       field: 'virtualTransactionTypes';
       value: VirtualTransactionType;
-      label: string;
-    }
-  | {
-      field: 'flag';
-      value: TransactionTypeFlag;
       label: string;
     };
 
@@ -299,7 +293,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
   const sourceIds = useController({ control, name: 'sourceIds' });
   const fiatMovementTypes = useController({ control, name: 'fiatMovementTypes' });
   const virtualTransactionTypes = useController({ control, name: 'virtualTransactionTypes' });
-  const virtualRefunds = useController({ control, name: 'virtualRefunds' });
   const statuses = useController({ control, name: config.statusField });
   const amountRangeKeys = useController({ control, name: 'amountRangeKeys' });
   const hasDraftFilters =
@@ -308,7 +301,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
     sourceIds.field.value.length > 0 ||
     fiatMovementTypes.field.value.length > 0 ||
     virtualTransactionTypes.field.value.length > 0 ||
-    virtualRefunds.field.value ||
     statuses.field.value.length > 0 ||
     amountRangeKeys.field.value.length > 0;
 
@@ -344,10 +336,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
     },
     [setValue],
   );
-  const flagFields = useMemo(
-    () => ({ virtualRefunds: virtualRefunds.field }),
-    [virtualRefunds.field],
-  );
   const isTypeSelected = useCallback(
     (option: TransactionTypeFilterOption): boolean => {
       switch (option.field) {
@@ -355,12 +343,10 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
           return fiatMovementTypes.field.value.includes(option.value);
         case 'virtualTransactionTypes':
           return virtualTransactionTypes.field.value.includes(option.value);
-        case 'flag':
-          return flagFields[option.value].value;
       }
       return false;
     },
-    [fiatMovementTypes.field.value, flagFields, virtualTransactionTypes.field.value],
+    [fiatMovementTypes.field.value, virtualTransactionTypes.field.value],
   );
   const toggleType = useCallback(
     (option: TransactionTypeFilterOption) => {
@@ -375,18 +361,14 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
             toggleValue(virtualTransactionTypes.field.value, option.value),
           );
           break;
-        case 'flag':
-          flagFields[option.value].onChange(!flagFields[option.value].value);
-          break;
       }
     },
-    [fiatMovementTypes.field, flagFields, virtualTransactionTypes.field],
+    [fiatMovementTypes.field, virtualTransactionTypes.field],
   );
   const clearTypes = useCallback(() => {
     fiatMovementTypes.field.onChange([]);
     virtualTransactionTypes.field.onChange([]);
-    virtualRefunds.field.onChange(false);
-  }, [fiatMovementTypes.field, virtualRefunds.field, virtualTransactionTypes.field]);
+  }, [fiatMovementTypes.field, virtualTransactionTypes.field]);
 
   const allLabel = tPendingTranslation(
     'All',
@@ -552,8 +534,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                   label={allLabel}
                   isChecked={
                     fiatMovementTypes.field.value.length === 0 &&
-                    virtualTransactionTypes.field.value.length === 0 &&
-                    !virtualRefunds.field.value
+                    virtualTransactionTypes.field.value.length === 0
                   }
                   onCheckedChange={clearTypes}
                 />

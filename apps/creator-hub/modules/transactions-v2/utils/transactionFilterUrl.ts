@@ -15,7 +15,6 @@ import {
   type TransactionDateRange,
   type TransactionSortOrder,
   type TransactionSourceFilter,
-  type TransactionTypeFlag,
   type WalletFilterState,
 } from '../types';
 import { getAllTimeStart } from './transactionHistoryQuery';
@@ -54,13 +53,9 @@ const IdSeparator = /[,\s]+/;
 const MaxListValues = 100;
 const IdPattern = /^[^\p{Cc}]{1,128}$/u;
 const LocalDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
-const FlagTokens: Record<TransactionTypeFlag, string> = { virtualRefunds: 'refunds' };
 const SourceValues: readonly TransactionSourceFilter[] = ['users', 'groups', 'roblox'];
 const FiatStatusValues = Object.values(FiatTransactionStatus);
 const VirtualStatusValues = Object.values(VirtualTransactionStatus);
-
-const typeToken = (option: TransactionTypeFilterOption): string =>
-  option.field === 'flag' ? FlagTokens[option.value] : option.value;
 
 const isTypeSelected = (
   filters: WalletFilterState,
@@ -71,8 +66,6 @@ const isTypeSelected = (
       return filters.fiatMovementTypes.includes(option.value);
     case 'virtualTransactionTypes':
       return filters.virtualTransactionTypes.includes(option.value);
-    case 'flag':
-      return filters[option.value];
   }
   return false;
 };
@@ -185,7 +178,9 @@ export const serializeTransactionFilterQuery = (
   }
   setList(
     'types',
-    config.typeOptions.filter((option) => isTypeSelected(filters, option)).map(typeToken),
+    config.typeOptions
+      .filter((option) => isTypeSelected(filters, option))
+      .map((option) => option.value),
   );
   setList(
     'amount',
@@ -228,7 +223,7 @@ export const parseTransactionFilterQuery = (
     ? (SourceValues.find((value) => value === rawSource) ?? 'all')
     : 'all';
   const typeTokens = new Set(parseTokens(query.types, ListSeparator));
-  const selectedTypes = config.typeOptions.filter((option) => typeTokens.has(typeToken(option)));
+  const selectedTypes = config.typeOptions.filter((option) => typeTokens.has(option.value));
   const amountKeys = new Set(parseTokens(query.amount, ListSeparator));
   const statusTokens = new Set(parseTokens(query.status, ListSeparator));
   const statuses = config.statusOptions
@@ -261,9 +256,6 @@ export const parseTransactionFilterQuery = (
       ),
       virtualTransactionTypes: selectedTypes.flatMap((option) =>
         option.field === 'virtualTransactionTypes' ? [option.value] : [],
-      ),
-      virtualRefunds: selectedTypes.some(
-        (option) => option.field === 'flag' && option.value === 'virtualRefunds',
       ),
     },
     dateRange: parseDateRange(query),
