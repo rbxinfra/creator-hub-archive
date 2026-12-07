@@ -1,4 +1,3 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
@@ -9,6 +8,7 @@ import useNestedSettingsHomeContainerStyles from './NestedSettingsHomeContainer.
 
 export type NestedSettingsItem = {
   key: string;
+  // Titles and descriptions are already translated by the caller.
   title: string;
   content: string;
 };
@@ -22,9 +22,8 @@ type NestedSettingsHomeContainerProps = {
 const NestedSettingsHomeContainer: FunctionComponent<
   React.PropsWithChildren<NestedSettingsHomeContainerProps>
 > = ({ description, directory, items }) => {
-  const { translate, ready: translateReady } = useTranslation();
+  const { ready: translateReady } = useTranslation();
   const { classes: styles } = useNestedSettingsHomeContainerStyles();
-  const router = useRouter();
 
   if (!translateReady) {
     return (
@@ -39,9 +38,9 @@ const NestedSettingsHomeContainer: FunctionComponent<
       <NestedSettingsCategoryLink
         key={category.key}
         categoryKey={category.key || ''}
-        categoryFriendlyKey={translate(`${category.title}`)}
-        categoryDescription={translate(`${category.content}`)}
-        onClick={() => router.push(`${directory}/${category.key}`)}
+        categoryFriendlyKey={category.title}
+        categoryDescription={category.content}
+        href={`/settings/${directory}/${category.key}`}
         divider={index !== Object.keys(items).length - 1}
       />
     );

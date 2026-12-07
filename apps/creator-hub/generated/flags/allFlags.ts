@@ -1016,6 +1016,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorPlatformFlags.isAgenticAccessEnabled,
+      metadata: {
+        namespace: 'creator-platform',
+        name: 'isAgenticAccessEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorPlatformFlags.isTcsNoticeEnabled,
       metadata: {
         namespace: 'creator-platform',

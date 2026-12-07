@@ -11,7 +11,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
 import type { TCreatorNotificationsSettingsContext } from '../hooks/CreatorNotificationsSettingsContext';
 import { CreatorNotificationsSettingsContext } from '../hooks/CreatorNotificationsSettingsContext';
-import { getEligibilityNavigationSubitems } from '../hooks/getEligibilityNavigationSubitems';
+import useEligibilityNavigationItems from '../hooks/useEligibilityNavigationItems';
 
 const CreatorSettingsLeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
@@ -21,6 +21,7 @@ const CreatorSettingsLeftNavigation: FunctionComponent<React.PropsWithChildren> 
     CreatorNotificationsSettingsContext,
   );
   const { params: ixpParams } = useIXPParameters(IXPLayers.CreatorDashboard);
+  const eligibilityNavigationSubitems = useEligibilityNavigationItems();
 
   const { activeKey, defaultExpanded } = useMemo(() => {
     if ('notificationCategory' in router.query) {
@@ -71,16 +72,17 @@ const CreatorSettingsLeftNavigation: FunctionComponent<React.PropsWithChildren> 
       },
     );
 
-    const eligibilityNavigationSubitems = getEligibilityNavigationSubitems(true);
     const eligibilitySubitemsList = eligibilityNavigationSubitems.flatMap((setting) => {
       const key = `eligibility/${setting.key}`;
       return {
         key,
-        label: translate(setting.title),
+        label: setting.title,
         href: `/settings/${key}`,
-        onClick: (e: React.MouseEvent<HTMLLIElement>) => handleSelectSettingKey(e, key),
-        title: translate(setting.title),
-        content: translate(setting.content),
+        onClick: () => {
+          trackerClient.sendEvent(notificationSettingsLeftNavEventModel(activeKey, key));
+        },
+        title: setting.title,
+        content: setting.content,
       };
     });
 
@@ -146,7 +148,15 @@ const CreatorSettingsLeftNavigation: FunctionComponent<React.PropsWithChildren> 
     });
 
     return items;
-  }, [translate, notificationSettings, ixpParams.showAdvancedSettingsPage, handleSelectSettingKey]);
+  }, [
+    translate,
+    notificationSettings,
+    ixpParams.showAdvancedSettingsPage,
+    handleSelectSettingKey,
+    eligibilityNavigationSubitems,
+    trackerClient,
+    activeKey,
+  ]);
 
   return (
     <LeftNavigationMenuV2

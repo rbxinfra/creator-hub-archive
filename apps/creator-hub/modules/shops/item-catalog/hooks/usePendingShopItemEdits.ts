@@ -148,7 +148,12 @@ export function usePendingShopItemEdits(
     }
     return items.map((item) => {
       const patch = edits.get(getShopItemKey(item));
-      const merged = patch ? { ...item, ...patch } : item;
+      // Eligibility of an unpublished listing isn't known until publish, so it
+      // shows as Listed rather than Partially listed.
+      const isLocallyListed = !!patch?.isVisibleInShop && !item.isVisibleInShop;
+      const merged = patch
+        ? { ...item, ...patch, ...(isLocallyListed && { isExternallyEligible: true }) }
+        : item;
       // Resolve the merged category id against the up-to-date draft registry
       // first, then fall back to the rename overlay on server categories.
       const draftCategory = newCategories.get(merged.category.id);

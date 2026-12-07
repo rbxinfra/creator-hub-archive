@@ -3,11 +3,11 @@ import React from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import NestedSettingsHomeContainer from '../../components/NestedSettingsHomeContainer';
-import { getEligibilityNavigationSubitems } from '../../hooks/getEligibilityNavigationSubitems';
+import useEligibilityNavigationItems from '../../hooks/useEligibilityNavigationItems';
 
 const EligibilityContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
-  const items = getEligibilityNavigationSubitems(true);
+  const items = useEligibilityNavigationItems();
 
   return (
     <NestedSettingsHomeContainer
@@ -25,4 +25,5 @@ export default withTranslation(EligibilityContainer, [
   TranslationNamespace.AffiliateProgram,
   TranslationNamespace.PublicPublish,
   TranslationNamespace.DevEx,
+  TranslationNamespace.Settings,
 ]);

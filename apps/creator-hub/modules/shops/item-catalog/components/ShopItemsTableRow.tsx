@@ -2,7 +2,6 @@ import { memo, useCallback, useState } from 'react';
 import NextLink from 'next/link';
 import type { Category } from '@rbx/client-shops-api/v1';
 import {
-  Badge,
   Icon,
   IconButton,
   Menu,
@@ -12,14 +11,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Avatar, TableCell, TableRow } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { Tooltip } from '@modules/monetization-shared/tooltip';
 import { FROM_SHOP } from '../../constants';
 import { isVisibilityEditable, type ShopItem } from '../../types';
 import { openHideListingDialog } from '../dialogs/HideListingDialog';
+import ShopItemListingStatusBadge from './ShopItemListingStatusBadge';
 import ShopItemRowCategoryDropdown from './ShopItemRowCategoryDropdown';
 import { ShopItemsTableRowCheckbox } from './ShopItemsTableCheckbox';
 
@@ -57,7 +58,7 @@ type ShopItemRowOptionsMenuProps = {
 // rerender the rest of the row (checkbox subscription, badge, avatar, etc.).
 const ShopItemRowOptionsMenu = memo(
   ({ item, detailsUrl, onToggleVisibility, disabled }: ShopItemRowOptionsMenuProps) => {
-    const { translate } = useTranslation();
+    const { translate } = useTranslationWithNamespace(TranslationNamespace.PersonalizedShop);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const moreOptionsLabel = translate('Label.AriaLabel.ItemOptions', {
       itemName: item.name,
@@ -143,7 +144,7 @@ function ShopItemsTableRow({
   onAddCategory,
   disabled,
 }: Props) {
-  const { translate } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PersonalizedShop);
   const detailsUrl = getItemDetailsUrl(item, universeId);
   const typeLabel =
     item.type === 'GamePass' ? translate('Label.Pass') : translate('Label.DeveloperProduct');
@@ -173,12 +174,22 @@ function ShopItemsTableRow({
                 alt=''
               />
             </Avatar>
-            <span className='text-body-medium text-no-wrap text-truncate-end'>{item.name}</span>
+            <div className='flex flex-col min-width-0'>
+              <span className='text-body-medium text-no-wrap text-truncate-end'>{item.name}</span>
+              <span className='text-body-small content-muted'>
+                {translate('Label.ID', { id: item.id })}
+              </span>
+            </div>
           </NextLink>
         ) : (
           <div className='flex items-center min-width-0 gap-small'>
             <Avatar variant='rounded' alt={item.name} />
-            <span className='text-body-medium text-no-wrap text-truncate-end'>{item.name}</span>
+            <div className='flex flex-col min-width-0'>
+              <span className='text-body-medium text-no-wrap text-truncate-end'>{item.name}</span>
+              <span className='text-body-small content-muted'>
+                {translate('Label.ID', { id: item.id })}
+              </span>
+            </div>
           </div>
         )}
       </TableCell>
@@ -188,11 +199,7 @@ function ShopItemsTableRow({
       </TableCell>
 
       <TableCell>
-        <Badge
-          label={item.isVisibleInShop ? translate('Label.Listed') : translate('Label.Unlisted')}
-          variant={item.isVisibleInShop ? 'Neutral' : 'Warning'}
-          className='flex justify-center min-width-1600'
-        />
+        <ShopItemListingStatusBadge item={item} universeId={universeId} />
       </TableCell>
 
       <TableCell>

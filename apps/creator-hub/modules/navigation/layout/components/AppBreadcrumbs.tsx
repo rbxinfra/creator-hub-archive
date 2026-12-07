@@ -168,13 +168,11 @@ const AppBreadcrumbs: FunctionComponent<{ inLayoutHeader?: boolean }> = ({
 
   const { breadcrumbsContents, breadcrumbNames } = useMemo(() => {
     const getBreadCrumbName = (breadcrumbDetails: BreadcrumbItemDetails) => {
-      if (breadcrumbDetails.withId) {
-        return (
-          itemNameMapping[breadcrumbDetails.breadcrumbType] ??
-          breadcrumbDetails.displayName(displayNameParam)
-        );
-      }
-      return breadcrumbDetails.displayName(displayNameParam);
+      const displayName = breadcrumbDetails.displayName(displayNameParam);
+      const registeredName = itemNameMapping[breadcrumbDetails.breadcrumbType];
+      return breadcrumbDetails.withId
+        ? (registeredName ?? displayName)
+        : displayName || registeredName || '';
     };
 
     const items = path

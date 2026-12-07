@@ -4,12 +4,15 @@ import type { NotificationChannel } from '@modules/clients/creatorSettings';
 import { genericCreatorSettingsClient } from '@modules/clients/creatorSettings';
 import getCreatorSettings from './creatorSettingsRequests';
 
+export const getCreatorSettingsQueryKey = (userId: number | null | undefined) =>
+  ['creatorSettings', userId] as const;
+
 export function useGetCreatorSettings(
   userId?: number | null,
   notificationChannels?: NotificationChannel[],
 ) {
   return useQuery({
-    queryKey: ['creatorSettings', userId],
+    queryKey: getCreatorSettingsQueryKey(userId),
     queryFn: async () => {
       if (userId == null) {
         throw new Error('Invalid user id');
@@ -24,7 +27,7 @@ export function useGetCreatorSettings(
 
 export function useGetGenericCreatorSettings(userId: number | undefined) {
   return useQuery({
-    queryKey: ['creatorSettings', userId],
+    queryKey: getCreatorSettingsQueryKey(userId),
     queryFn: async () => {
       if (userId === undefined) {
         throw new TypeError('Invalid user id');

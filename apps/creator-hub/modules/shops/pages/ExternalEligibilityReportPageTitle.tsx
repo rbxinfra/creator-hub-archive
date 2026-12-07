@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Button } from '@rbx/foundation-ui';
-import { useTranslation, withTranslation } from '@rbx/intl';
+import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import useStudioEditPlaceLauncher from '@modules/miscellaneous/hooks/useStudioEditPlaceLauncher';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs } from '@modules/miscellaneous/urls/creatorHub';
@@ -13,7 +13,7 @@ function ExternalEligibilityReportPageTitle() {
   const { universeId } = useUniverseId();
   const { gameDetails } = useCurrentGame();
   const { launch, dialog, isCompatible } = useStudioEditPlaceLauncher();
-  const { translate } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PersonalizedShop);
 
   const handleOpenStudio = useCallback(() => {
     const placeId = gameDetails?.rootPlaceId;

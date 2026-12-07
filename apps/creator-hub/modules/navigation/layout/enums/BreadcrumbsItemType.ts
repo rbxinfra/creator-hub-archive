@@ -74,6 +74,7 @@ enum BreadcrumbItemType {
   DataSharing = 'data-collection',
   PricedAssets = 'priced-assets',
   Eligibility = 'eligibility',
+  AgenticAccess = 'agentic-access',
   AudioDistribution = 'audio-distribution',
   PriceOptimization = 'price-optimization',
   PriceCheck = 'price-check',

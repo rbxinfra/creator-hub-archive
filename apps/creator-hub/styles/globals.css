@@ -8331,6 +8331,9 @@ html.studio-webview,
 .\[\&\>span\]\:\!content-action-utility>span {
   color: var(--color-action-utility-foreground) !important;
 }
+.\[\&\>span\]\:content-system-success>span {
+  color: var(--color-system-success);
+}
 .\[\&\>svg\]\:size-1000>svg {
   width: var(--size-1000);
   height: var(--size-1000);

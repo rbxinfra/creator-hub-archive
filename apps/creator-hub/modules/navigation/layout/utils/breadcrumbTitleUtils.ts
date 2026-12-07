@@ -26,7 +26,9 @@ export function collectBreadcrumbItems(
     .filter((segment) => breadcrumbMap[segment])
     .forEach((segment) => {
       const currentItem = breadcrumbMap[segment];
-      const displayName = currentItem.displayName(displayNameParam);
+      const displayName =
+        currentItem.displayName(displayNameParam) ||
+        (!currentItem.withId && itemNameMapping[currentItem.breadcrumbType]);
       // Skip segments that resolve to an empty name (e.g. the ticket-detail
       // route segment, which exists only to make its parent crumb a link).
       if (displayName) {

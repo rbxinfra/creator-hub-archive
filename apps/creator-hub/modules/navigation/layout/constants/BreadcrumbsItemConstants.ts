@@ -395,6 +395,11 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
     breadcrumbType: BreadcrumbItemType.PricedAssets,
   },
+  'agentic-access': {
+    // The page registers its localized title, including the pending-translation fallback.
+    displayName: () => '',
+    breadcrumbType: BreadcrumbItemType.AgenticAccess,
+  },
   'audio-distribution': {
     displayName: ({ translate }) => {
       return createNameWithTranslate({ key: 'Heading.AudioDistribution' }, translate);
