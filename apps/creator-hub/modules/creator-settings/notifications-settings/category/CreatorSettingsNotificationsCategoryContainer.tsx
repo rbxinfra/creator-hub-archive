@@ -1,7 +1,7 @@
 import type { ParsedUrlQuery } from 'node:querystring';
-import Router, { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useState, useContext, useCallback } from 'react';
+import Router, { useRouter } from 'next/router';
 import type {
   CreatorNotification,
   CreatorNotificationCategory,
@@ -33,9 +33,10 @@ interface NotificationCategoryQueryParams extends ParsedUrlQuery {
 }
 
 const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithChildren> = () => {
-  const { translate, ready: translateReady } = useTranslation();
+  const { translate, translateWithNamespace, ready: translateReady } = useTranslation();
   const { trackerClient } = useEventTrackerProvider();
   const { user } = useAuthentication();
+  const userId = user?.id;
   const [editedNotificationSettings, setEditedNotificationSettings] = useState<
     CreatorNotificationCategory[]
   >([]);
@@ -60,6 +61,7 @@ const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithCh
 
   useEffect(() => {
     if (!notificationSettingsContextLoading && !notificationSettingsFailedToLoad) {
+      // oxlint-disable-next-line react/set-state-in-effect -- copies loaded settings into the editable draft; refactor is out of scope here
       setEditedNotificationSettings(structuredClone(notificationSettings));
       notificationSettings.find((category: CreatorNotificationCategory, index: number) => {
         if (category.notificationCategoryName === categoryKey) {
@@ -90,16 +92,17 @@ const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithCh
 
   const resetChanges = useCallback(() => {
     trackerClient.sendEvent(notificationsSettingsCategoryCancelEventModel(categoryKey));
-    Router.push('../notifications');
+    void Router.push('../notifications');
   }, [categoryKey, trackerClient]);
 
   const submitChanges = useCallback(async () => {
-    if (user?.id == null) {
+    if (userId == null) {
       return;
     }
 
     try {
       setIsUpdating(true);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing narrowing of the flattened settings payload
       const updatedSettingsArray = editedNotificationSettings?.flatMap(
         (category: CreatorNotificationCategory, index) => {
           return editedNotificationSettings[index].notifications?.flatMap((notification) => {
@@ -115,7 +118,7 @@ const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithCh
         },
       ) as CreatorNotification[];
 
-      await creatorSettingsClient.updateCreatorSettings(user.id.toString(), updatedSettingsArray);
+      await creatorSettingsClient.updateCreatorSettings(userId.toString(), updatedSettingsArray);
       setNotificationSettings(structuredClone(editedNotificationSettings));
       setIsEdited(false);
       showSnackbarMessage('success', translate('Description.SuccessfullySavedSettings'));
@@ -124,13 +127,7 @@ const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithCh
     } finally {
       setIsUpdating(false);
     }
-  }, [
-    user?.id,
-    editedNotificationSettings,
-    setNotificationSettings,
-    showSnackbarMessage,
-    translate,
-  ]);
+  }, [userId, editedNotificationSettings, setNotificationSettings, showSnackbarMessage, translate]);
 
   if (notificationSettingsFailedToLoad) {
     return <LoadError onReload={getNotificationSettings} />;
@@ -192,7 +189,7 @@ const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithCh
             disabled: !isEdited,
             onClick: submitChanges,
             loading: isUpdating,
-            label: translate('Action.SaveChanges'),
+            label: translateWithNamespace(TranslationNamespace.Controls, 'Action.Save'),
           }}
           classes={{ root: styles.stickyFooter }}
         />
@@ -208,7 +205,7 @@ const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithCh
               disabled={!isEdited}
               onClick={submitChanges}
               loading={isUpdating}>
-              {translate('Action.SaveChanges')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
             </Button>
           </Grid>
         </Grid>
@@ -218,6 +215,7 @@ const CreatorSettingsNotificationsContainer: FunctionComponent<React.PropsWithCh
 };
 
 export default withTranslation(CreatorSettingsNotificationsContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Notifications,
   TranslationNamespace.Settings,
   TranslationNamespace.SendrNotificationPreferences,
