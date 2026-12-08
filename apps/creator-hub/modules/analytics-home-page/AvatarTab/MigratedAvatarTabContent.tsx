@@ -283,4 +283,5 @@ export default withTranslation(MigratedAvatarTabContent, [
   TranslationNamespace.Table,
   TranslationNamespace.Creations,
   TranslationNamespace.Taxonomy,
+  TranslationNamespace.ConfigureItem,
 ]);

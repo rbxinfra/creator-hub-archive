@@ -119,6 +119,14 @@ type BuiltPage<PageProps, LayoutContext, PageConfig extends object> = NextLayout
 const MissingLayoutContext = Symbol('missing-layout-context');
 const LayoutContextBridge = createContext<unknown>(MissingLayoutContext);
 
+/**
+ * Use as usePageState when the body needs the validated scope without additional local state.
+ * Returns the current scope unchanged; scope validation and retirement remain with usePageScope.
+ */
+export function useIdentityPageState<Scope>({ scope }: PageContext<Scope>): Scope {
+  return scope;
+}
+
 /** Unscoped definitions infer their state, access and requests only from the supplying hooks. */
 export function defineBaristaPage<
   State = undefined,
