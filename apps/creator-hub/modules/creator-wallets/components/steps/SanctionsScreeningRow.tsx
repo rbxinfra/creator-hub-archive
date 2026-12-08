@@ -1,21 +1,29 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { useOnboardingAttemptTelemetry } from '../../hooks/useOnboardingTelemetry';
 import type { PersonaScreeningTelemetry } from '../../hooks/usePersonaScreeningTelemetry';
 import {
   type SanctionsScreeningFlowPhase,
   useSanctionsScreeningFlow,
 } from '../../hooks/useSanctionsScreeningFlow';
 import { CreatorWalletSanctionsScreeningStatus } from '../../types/creatorWalletsApi';
+import {
+  logWalletLegalNameRowDisabled,
+  type WalletLegalNameRowBlocker,
+} from '../../utils/walletTelemetry';
 import ListItemVerify, { type ListItemVerifyStatus } from '../ListItemVerify';
 
 interface SanctionsScreeningRowProps {
   /** Accessible status labels shared with the other rows of the step. */
   statusLabels: Record<ListItemVerifyStatus, string>;
-  /** Screening starts only once the creator is 18 or older with a verified email. */
-  isActionDisabled: boolean;
+  /**
+   * Screening starts only once the creator is 18 or older with a verified email; names the requirements still
+   * missing, and the action is disabled while any are.
+   */
+  blockedBy: WalletLegalNameRowBlocker | undefined;
   /** Owned by the step, so tries keep counting when the row remounts after the step reloads. */
   telemetry: PersonaScreeningTelemetry;
 }
@@ -64,10 +72,12 @@ const getRowState = (
  */
 const SanctionsScreeningRow = ({
   statusLabels,
-  isActionDisabled,
+  blockedBy,
   telemetry,
 }: SanctionsScreeningRowProps) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const trackAttempt = useOnboardingAttemptTelemetry();
+  const isActionDisabled = blockedBy !== undefined;
   const flow = useSanctionsScreeningFlow({ entryPoint: 'basic_information', telemetry });
   const copy = useMemo(
     () => ({
@@ -111,6 +121,16 @@ const SanctionsScreeningRow = ({
   );
 
   const rowState = getRowState(flow.screening?.status, flow.phase, flow.isLoading, flow.isError);
+  // Only the action and retry rows have an action to disable.
+  const shownBlocker =
+    rowState.kind === 'action' || rowState.kind === 'retry' ? blockedBy : undefined;
+  const loggedBlockerRef = useRef<WalletLegalNameRowBlocker | undefined>(undefined);
+  useEffect(() => {
+    if (shownBlocker !== undefined && shownBlocker !== loggedBlockerRef.current) {
+      trackAttempt(logWalletLegalNameRowDisabled, { reason: shownBlocker });
+    }
+    loggedBlockerRef.current = shownBlocker;
+  }, [shownBlocker, trackAttempt]);
   switch (rowState.kind) {
     case 'clear':
       // Verification locks the legal name, so it has no Edit once added.

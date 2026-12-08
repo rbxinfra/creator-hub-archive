@@ -67,6 +67,8 @@ export type WalletBlockerReason =
   | 'invalid_prerequisite'
   | 'ineligible'
   | 'birthdate_ineligible'
+  | 'birthdate_missing'
+  | 'email_unverified'
   | 'sanctions_screening_blocked';
 export type WalletLegalLink =
   | 'terms'
@@ -77,6 +79,12 @@ export type WalletLegalLink =
 export type WalletContinueApplicationChoice = 'resume' | 'start_over' | 'dismiss';
 export type WalletDraftBannerAction = 'continue' | 'delete' | 'confirm_delete' | 'keep_draft';
 export type WalletEmailVerificationOutcome = 'verified' | 'unverified' | 'failed';
+/** A Basic information requirement that the creator completes on roblox.com. */
+export type WalletBasicInformationRequirement = 'birthdate' | 'email';
+/** The requirements that still keep the legal name row's action disabled. */
+export type WalletLegalNameRowBlocker = WalletBasicInformationRequirement | 'birthdate_and_email';
+/** Whether the creator left and came back to the tab between seeing a requirement incomplete and completing it. */
+export type WalletRequirementCompletedAction = 'after_refocus' | 'without_refocus';
 export type WalletKycEmbedMode = 'kyc' | 'rfi';
 export type WalletRfiType = 'airwallex' | 'persona';
 export type WalletBuyRobuxOutcome = 'success';
@@ -550,17 +558,47 @@ export const logWalletDraftBannerClick = defineWalletEvent(
   }),
 );
 
-export const logWalletEmailVerificationSent = defineWalletEvent(
+/** "Add" on the verified email row. It sends nothing; it rechecks the email status. */
+export const logWalletEmailAddClicked = defineWalletEvent(
   'click',
-  'email_verification_sent',
+  'email_add_clicked',
   toAttemptParameters,
 );
 
-export const logWalletEmailVerificationResult = defineWalletEvent(
+/** The email status recheck started by "Add" returns. */
+export const logWalletEmailStatusChecked = defineWalletEvent(
   'impression',
-  'email_verification_result',
+  'email_status_checked',
   ({ outcome, attemptId }: { outcome: WalletEmailVerificationOutcome } & AttemptParameters) => ({
     outcome,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+/** The legal name row shows its action disabled; `reason` names the requirements blocking it. */
+export const logWalletLegalNameRowDisabled = defineWalletEvent(
+  'impression',
+  'legal_name_row_disabled',
+  ({ reason, attemptId }: { reason: WalletLegalNameRowBlocker } & AttemptParameters) => ({
+    reason,
+    ...toAttemptParameters({ attemptId }),
+  }),
+);
+
+/** A requirement seen incomplete earlier in the visit to Basic information is now complete. */
+export const logWalletBasicInformationRequirementCompleted = defineWalletEvent(
+  'impression',
+  'basic_information_requirement_completed',
+  ({
+    stage,
+    action,
+    attemptId,
+  }: {
+    stage: WalletBasicInformationRequirement;
+    action: WalletRequirementCompletedAction;
+  } & AttemptParameters) => ({
+    stage,
+    action,
     ...toAttemptParameters({ attemptId }),
   }),
 );

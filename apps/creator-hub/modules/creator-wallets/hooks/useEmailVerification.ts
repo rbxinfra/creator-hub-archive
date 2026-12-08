@@ -2,10 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isEmailVerificationConfirmed } from '../types/creatorWalletsApi';
 import { getOnboardingRequirements } from '../utils/creatorWalletsApiClient';
-import {
-  logWalletEmailVerificationResult,
-  logWalletEmailVerificationSent,
-} from '../utils/walletTelemetry';
+import { logWalletEmailAddClicked, logWalletEmailStatusChecked } from '../utils/walletTelemetry';
 import { creatorWalletsKeys, useOnboardingRequirements } from './useCreatorWalletsApi';
 import { useOnboardingAttemptTelemetry } from './useOnboardingTelemetry';
 
@@ -44,19 +41,19 @@ export function useEmailVerification(): UseEmailVerificationResult {
       return null;
     }
     lastClickRef.current = now;
-    trackAttempt(logWalletEmailVerificationSent, {});
+    trackAttempt(logWalletEmailAddClicked, {});
     try {
       const response = await mutateAsync();
       const isVerified = isEmailVerificationConfirmed(
         response?.requirements?.emailVerificationStatus,
       );
-      trackAttempt(logWalletEmailVerificationResult, {
+      trackAttempt(logWalletEmailStatusChecked, {
         outcome: isVerified ? 'verified' : 'unverified',
       });
       return isVerified;
     } catch (error) {
       lastClickRef.current = 0;
-      trackAttempt(logWalletEmailVerificationResult, { outcome: 'failed' });
+      trackAttempt(logWalletEmailStatusChecked, { outcome: 'failed' });
       throw error;
     }
   }, [mutateAsync, trackAttempt]);

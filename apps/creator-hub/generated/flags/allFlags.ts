@@ -366,6 +366,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.enableIpHolderContentApprovals,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'enableIpHolderContentApprovals',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentPublishingFlags.isPromotionalTextEnabled,
       metadata: {
         namespace: 'content-publishing',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { List, ProgressCircle } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation } from '@rbx/intl';
@@ -7,6 +7,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getAccountSettingsUrl } from '@modules/miscellaneous/urls/www';
+import { useBasicInformationTelemetry } from '../../hooks/useBasicInformationTelemetry';
 import {
   creatorWalletsKeys,
   useOnboardingRequirements,
@@ -21,7 +22,10 @@ import {
   isBirthdateEligible,
   isSanctionsScreeningClear,
 } from '../../types/creatorWalletsApi';
-import { logWalletBlockerViewed, logWalletSupportLinkClick } from '../../utils/walletTelemetry';
+import {
+  logWalletSupportLinkClick,
+  type WalletLegalNameRowBlocker,
+} from '../../utils/walletTelemetry';
 import ListItemVerify, { type ListItemVerifyStatus } from '../ListItemVerify';
 import OnboardingOutcomeStep from './OnboardingOutcomeStep';
 import OnboardingStepLayout from './OnboardingStepLayout';
@@ -51,6 +55,16 @@ const getBirthdateRowStatus = (
     return 'error';
   }
   return isBirthdateEligible(status) ? 'complete' : 'incomplete';
+};
+
+const getLegalNameRowBlocker = (
+  isBirthdateReady: boolean,
+  isEmailVerified: boolean,
+): WalletLegalNameRowBlocker | undefined => {
+  if (!isBirthdateReady) {
+    return isEmailVerified ? 'birthdate' : 'birthdate_and_email';
+  }
+  return isEmailVerified ? undefined : 'email';
 };
 
 const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformationStepProps) => {
@@ -181,13 +195,6 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
   const isBirthdateReady = isBirthdateEligible(birthdateStatus);
   const birthdateRowStatus = getBirthdateRowStatus(birthdateStatus);
   const isBirthdateBlocked = birthdateRowStatus === 'error';
-  const wasBirthdateBlockedRef = useRef(false);
-  useEffect(() => {
-    if (isBirthdateBlocked && !wasBirthdateBlockedRef.current) {
-      trackAttempt(logWalletBlockerViewed, { reason: 'birthdate_ineligible' });
-    }
-    wasBirthdateBlockedRef.current = isBirthdateBlocked;
-  }, [isBirthdateBlocked, trackAttempt]);
   const isBirthdateMissing = birthdateRowStatus === 'incomplete';
   const formattedBirthdate =
     !isBirthdateMissing && requirements?.birthdate
@@ -204,13 +211,12 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
   const isScreeningBlocked =
     (screeningStatus ?? requirementsScreeningStatus) ===
     CreatorWalletSanctionsScreeningStatus.Blocked;
-  const wasScreeningBlockedRef = useRef(false);
-  useEffect(() => {
-    if (isScreeningBlocked && !wasScreeningBlockedRef.current) {
-      trackAttempt(logWalletBlockerViewed, { reason: 'sanctions_screening_blocked' });
-    }
-    wasScreeningBlockedRef.current = isScreeningBlocked;
-  }, [isScreeningBlocked, trackAttempt]);
+  useBasicInformationTelemetry({
+    isShown: requirementsQuery.isSuccess && !emailVerification.isError && !isScreeningBlocked,
+    isScreeningBlocked,
+    birthdateRowStatus,
+    isEmailVerified,
+  });
   const handleContactSupport = useCallback(() => {
     trackAttempt(logWalletSupportLinkClick, {
       entryPoint: 'basic_information_sanctions_blocked',
@@ -258,7 +264,7 @@ const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformati
           />
           <SanctionsScreeningRow
             statusLabels={copy.statusLabels}
-            isActionDisabled={!isBirthdateReady || !isEmailVerified}
+            blockedBy={getLegalNameRowBlocker(isBirthdateReady, isEmailVerified)}
             telemetry={personaTelemetry}
           />
         </List>

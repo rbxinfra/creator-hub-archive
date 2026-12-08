@@ -72,3 +72,8 @@ export const isCreatorVerifiedBadgeEnabled = defineFlag({
     name: 'isCreatorVerifiedBadgeEnabled',
     defaultValue: false,
   });
+export const enableIpHolderContentApprovals = defineFlag({
+    namespace: 'content-licensing',
+    name: 'enableIpHolderContentApprovals',
+    defaultValue: false,
+  });
