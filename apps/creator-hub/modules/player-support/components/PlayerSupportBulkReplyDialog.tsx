@@ -54,6 +54,7 @@ const PlayerSupportBulkReplyDialog = ({
       case TicketCategory.Other:
         return translate('Label.TicketCategory.OtherPlural');
       case TicketCategory.Invalid:
+      case TicketCategory.Suggestion:
         return categoryLabel;
     }
 
@@ -126,6 +127,7 @@ const PlayerSupportBulkReplyDialog = ({
             {replies.map((reply) => {
               const isSelected = selectedReply === reply.value;
               return (
+                // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
                 <button
                   key={reply.value}
                   type='button'

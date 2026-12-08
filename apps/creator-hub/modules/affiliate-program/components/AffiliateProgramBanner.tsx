@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import type { TAlertProps } from '@rbx/ui';
 import { Alert, AlertTitle, Button } from '@rbx/ui';
@@ -20,15 +20,15 @@ const AffiliateProgramBanner: FunctionComponent<TAlertProps> = (props) => {
   const router = useRouter();
 
   const onEligibilitySettingsClick = useCallback(() => {
-    router.push(eligibilitySettingsLinkCreatorRewards);
+    void router.push(eligibilitySettingsLinkCreatorRewards);
   }, [router]);
 
   const goToEligibilityDocs = useCallback(() => {
-    router.push(eligibilityDocsLink);
+    void router.push(eligibilityDocsLink);
   }, [router]);
 
   if (isAffiliateProgramLoading) {
-    return;
+    return null;
   }
 
   // Variant: Group is ineligible
@@ -50,7 +50,7 @@ const AffiliateProgramBanner: FunctionComponent<TAlertProps> = (props) => {
 
   // no action needed, no banner
   if (!requiresActionToJoinProgram) {
-    return;
+    return null;
   }
 
   // Variant: User is ineligible

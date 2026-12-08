@@ -29,6 +29,13 @@ const useCreateEvent = () => {
       const rankedThumbnails = toRankedThumbnails(data.thumbnails);
       const defaultErrorMessage = translate('Error.FailedToCreate');
       const creator = currentGame.gameDetails?.creator;
+      const { universeId } = data;
+      // Required by the form's validation, so this only guards the type.
+      if (universeId == null) {
+        setErrorMsg(defaultErrorMessage);
+        error(defaultErrorMessage);
+        return { didSaveFail: true };
+      }
 
       if (data.visibility === EventVisibility.Public && data.thumbnails.length > 0) {
         try {
@@ -51,7 +58,7 @@ const useCreateEvent = () => {
           data.startTime,
           data.endTime,
           rankedThumbnails,
-          data.universeId as number,
+          universeId,
           data.placeId,
           creator?.type === CreatorType.Group && creator?.id ? creator.id : null,
           data.primaryEventType,

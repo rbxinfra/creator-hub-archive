@@ -49,7 +49,7 @@ const ChangePrivacyMenuItem: FunctionComponent<
       setIsUpdating(true);
       try {
         if (!eventDetails || !eventDetails.id) {
-          throw new Error();
+          throw new Error('Missing event ID');
         }
 
         if (
@@ -66,7 +66,7 @@ const ChangePrivacyMenuItem: FunctionComponent<
           eventCategories: eventDetails.eventCategories,
           visibility: targetVisibility,
         });
-        refreshEventDetails();
+        void refreshEventDetails();
         showSnackbar(
           <span data-testid='success-message'>{translate('Message.EventCreationSuccess')}</span>,
         );
@@ -129,7 +129,7 @@ const ChangePrivacyMenuItem: FunctionComponent<
   ) : (
     <MenuItem
       onClick={() => {
-        handleUpdateEvent(EventVisibility.Public);
+        void handleUpdateEvent(EventVisibility.Public);
       }}>
       <ListItemIcon>
         <VisibilityOutlinedIcon />

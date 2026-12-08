@@ -3,10 +3,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import EligibilityRow, { EligibilityStatus } from '@modules/eligibility/components/EligibilityRow';
-import type {
-  EligibilityCheckIntlKeyProps,
-  EligibilityCheckType,
-} from '../constants/AffiliateProgramChecksConstants';
+import type { EligibilityCheckType } from '../constants/AffiliateProgramChecksConstants';
 import { EligibilityCheckIntlKeys } from '../constants/AffiliateProgramChecksConstants';
 
 export interface AffiliateProgramEligibilityRowProps {
@@ -28,7 +25,7 @@ const AffiliateProgramEligibilityRow: FunctionComponent<AffiliateProgramEligibil
   const isVerified = useMemo(() => status === EligibilityStatus.Completed, [status]);
 
   const { title, titleShort, description, descriptionShort, buttonText, buttonTextVerified } =
-    EligibilityCheckIntlKeys.get(eligibilityCheckType) as EligibilityCheckIntlKeyProps;
+    EligibilityCheckIntlKeys[eligibilityCheckType];
 
   const showButton =
     (!isVerified && verifyLink !== undefined) || (isVerified && buttonTextVerified !== undefined);

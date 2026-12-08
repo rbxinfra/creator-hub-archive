@@ -1,8 +1,8 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import { clsx } from '@rbx/foundation-ui';
 
 type TShareLinksHeaderProps = {
-  chips?: ReactNode;
+  chips?: ReactElement;
   actions?: ReactNode;
   className?: string;
 };

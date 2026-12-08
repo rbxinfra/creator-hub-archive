@@ -204,17 +204,17 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
               {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Cancel')}
             </Button>
           </div>
-          {fee &&
+          {fee != null &&
+            fee > 0 &&
             (groupId ? (
               <div className='flex flex-col gap-xsmall'>
                 {!forceGroupFunds && (
                   <div className='flex items-center gap-xsmall'>
                     <span className='text-body-medium'>
-                      {translateWithNamespace(
+                      {`${translateWithNamespace(
                         TranslationNamespace.AudienceReach,
                         'Label.CurrentUserBalance',
-                      )}
-                      :
+                      )}:`}
                     </span>
                     <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
                     <span className='text-body-medium'>
@@ -224,11 +224,10 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
                 )}
                 <div className='flex items-center gap-xsmall'>
                   <span className='text-body-medium'>
-                    {translateWithNamespace(
+                    {`${translateWithNamespace(
                       TranslationNamespace.AudienceReach,
                       'Label.CurrentGroupBalance',
-                    )}
-                    :
+                    )}:`}
                   </span>
                   <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
                   <span className='text-body-medium'>
@@ -239,11 +238,10 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
             ) : (
               <div className='flex items-center gap-xsmall'>
                 <span className='text-body-medium'>
-                  {translateWithNamespace(
+                  {`${translateWithNamespace(
                     TranslationNamespace.AudienceReach,
                     'Label.CurrentBalance',
-                  )}
-                  :
+                  )}:`}
                 </span>
                 <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
                 <span className='text-body-medium'>{numberFormatter.format(userBalance ?? 0)}</span>

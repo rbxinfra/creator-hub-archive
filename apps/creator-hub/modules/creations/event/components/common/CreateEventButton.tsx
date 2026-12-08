@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import { AddIcon, Button } from '@rbx/ui';
 import { getCreateEventUrl } from '../../utils/eventUtils';
@@ -14,8 +14,11 @@ const CreateEventButton: FunctionComponent<CreateEventButtonProps> = ({ color })
   const router = useRouter();
 
   const handleCreateEventButtonClick = useCallback(() => {
-    const creationPath = getCreateEventUrl(`${router.query.id}`);
-    router.push(creationPath);
+    const { id } = router.query;
+    if (typeof id !== 'string') {
+      return;
+    }
+    void router.push(getCreateEventUrl(id));
   }, [router]);
 
   return (
@@ -27,10 +30,8 @@ const CreateEventButton: FunctionComponent<CreateEventButtonProps> = ({ color })
       aria-label={translate('Action.EECreateEventOrUpdate')}
       onClick={handleCreateEventButtonClick}>
       <AddIcon />
-      <span>
-        &nbsp;
-        {translate('Action.EECreateEventOrUpdate')}
-      </span>
+      <span>&nbsp;</span>
+      <span>{translate('Action.EECreateEventOrUpdate')}</span>
     </Button>
   );
 };

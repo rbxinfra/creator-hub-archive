@@ -50,7 +50,7 @@ const DeleteEventMenuItem: FunctionComponent<React.PropsWithChildren<DeleteEvent
     setIsDeleting(true);
     try {
       if (!eventDetails?.id) {
-        throw new Error();
+        throw new Error('Missing event ID');
       }
       await virtualEventsClient.deleteEvent(eventDetails.id);
 

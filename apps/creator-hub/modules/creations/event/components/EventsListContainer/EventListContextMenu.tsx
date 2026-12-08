@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
+import NextLink from 'next/link';
 import { useTranslation } from '@rbx/intl';
 import {
   Divider,
@@ -35,7 +35,6 @@ const EventListContextMenu: FunctionComponent<
   const { translate } = useTranslation();
   const { eventDetails } = useCurrentEvent();
   const { enqueue, close: closeSnackbar } = useSnackbar();
-  const router = useRouter();
 
   const eventUrl = getEventDetailsUrl(eventDetails?.id ?? '');
   const configureEventUrl = getConfigureEventUrl(
@@ -62,13 +61,13 @@ const EventListContextMenu: FunctionComponent<
   );
 
   const copyEventId = useCallback(() => {
-    navigator.clipboard.writeText(String(eventDetails?.id));
+    void navigator.clipboard.writeText(String(eventDetails?.id));
     showBottomMsg(translate('Message.Copied'));
     handleClose();
   }, [eventDetails, handleClose, showBottomMsg, translate]);
 
   const copyEventUrl = useCallback(() => {
-    navigator.clipboard.writeText(eventUrl);
+    void navigator.clipboard.writeText(eventUrl);
     showBottomMsg(translate('Message.Copied'));
     handleClose();
   }, [eventUrl, handleClose, showBottomMsg, translate]);
@@ -107,10 +106,7 @@ const EventListContextMenu: FunctionComponent<
       </MenuItem>
       {!isStackView && <Divider />}
       <ChangePrivacyMenuItem handleClose={handleClose} />
-      <MenuItem
-        onClick={() => {
-          router.push(configureEventUrl);
-        }}>
+      <MenuItem component={NextLink} href={configureEventUrl}>
         <ListItemIcon>
           <EditOutlinedIcon />
         </ListItemIcon>

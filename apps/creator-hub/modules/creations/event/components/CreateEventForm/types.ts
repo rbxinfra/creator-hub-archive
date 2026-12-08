@@ -43,6 +43,9 @@ export type CreateEventFormType = {
 // Time is validated based on the user's system time. This will not necessarily
 // match the backend validation, so if possible it would be good to change this.
 
+const validateEndTime = (endTime: Date) =>
+  endTime instanceof Date && !Number.isNaN(endTime.getTime());
+
 export const CreateEventRegisterOptions = {
   title: {
     required: 'Message.RequiredFieldMissed',
@@ -68,8 +71,6 @@ export const CreateEventRegisterOptions = {
   endTime: (startTime: Date) => {
     const invalidStartTime = !(startTime instanceof Date) || Number.isNaN(startTime.getTime());
     const currentTimeMs = Date.now();
-    const validateFn = (endTime: Date) =>
-      endTime instanceof Date && !Number.isNaN(endTime.getTime());
 
     if (invalidStartTime) {
       return {
@@ -77,7 +78,7 @@ export const CreateEventRegisterOptions = {
         // Rule: If the start time invalid, we default to the current time as the minumum
         min: currentTimeMs,
         max: undefined,
-        validate: validateFn,
+        validate: validateEndTime,
       };
     }
 
@@ -92,7 +93,7 @@ export const CreateEventRegisterOptions = {
       // Rule: If the start time is in the past, we default to the current time as the minumum
       min: hasStartTimePassed ? currentTimeMs : minimumStartTimeMs,
       max: maximumStartTimeMs,
-      validate: validateFn,
+      validate: validateEndTime,
     };
   },
   primaryEventType: {

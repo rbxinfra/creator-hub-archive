@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Chip, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -24,7 +24,7 @@ const DEFAULT_ROWS_PER_PAGE = 10;
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
 type TMarketplaceShareLinkListProps = {
-  typeChips: ReactNode;
+  typeChips: ReactElement;
   copyLink: (url: string) => void;
   openCreateLink: VoidFunction;
   analyticsUrl: string;
@@ -186,7 +186,7 @@ const MarketplaceShareLinkList: FunctionComponent<TMarketplaceShareLinkListProps
     );
 
   // The filter stays at one tree position across states so changing it doesn't remount the search.
-  const withHeader = (content: ReactNode, showFilter = true) => (
+  const withHeader = (content: React.JSX.Element, showFilter = true) => (
     <div className='flex flex-col gap-[var(--size-800)] width-full'>
       <ShareLinksHeader
         chips={typeChips}

@@ -152,7 +152,6 @@ const ShareLinkContainer: FunctionComponent = () => {
         // oxlint-disable-next-line react/set-state-in-effect -- pre-existing pagination token sync
         setPageTokens([undefined, data.nextPageToken]);
       } else {
-        // oxlint-disable-next-line react/set-state-in-effect -- pre-existing pagination token sync
         setPageTokens([undefined]);
       }
     }
@@ -248,7 +247,7 @@ const ShareLinkContainer: FunctionComponent = () => {
     return pageLoading;
   }
 
-  let experienceListContent: React.ReactNode;
+  let experienceListContent: React.JSX.Element;
   if (error) {
     experienceListContent = (
       <Grid>

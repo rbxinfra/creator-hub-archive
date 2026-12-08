@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { Badge, Button, clsx, Skeleton } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
@@ -35,9 +35,9 @@ interface PlayerSupportTableProps {
   onTicketClick: (ticketId: string, category?: string) => void;
   onEnterSelectionMode: () => void;
   /** The card layout's bulk actions, which pin themselves to the bottom of the viewport. */
-  bulkActions?: ReactNode;
+  bulkActions?: ReactElement;
   /** Rendered trailing the `Select` button on the card layout. */
-  trailingActions?: ReactNode;
+  trailingActions?: ReactElement;
   updateTimeSortOrder: CreatorTicketUpdateTimeSortOrder;
   onSortOrderChange: () => void;
   onTicketArchived: () => void;
@@ -235,7 +235,6 @@ const MobileTicketCard = ({
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- this element is interactive only in normal card mode; selection mode intentionally removes link behavior.
     <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- this card is intentionally a clickable row, not an `<a>`.
       role={isSelectionMode ? 'group' : 'link'}
       aria-label={displayTitle}
       tabIndex={isSelectionMode ? undefined : 0}
@@ -439,7 +438,7 @@ const PlayerSupportTable = ({
                   : 'descending'
               }>
               <div className='items-center gap-xsmall flex flex-row no-wrap'>
-                {translate('Label.DetailsSidebar.LastUpdated')}
+                <span>{translate('Label.DetailsSidebar.LastUpdated')}</span>
                 {/* oxlint-disable-next-line react/forbid-elements -- IconButton adds a circular hover background and its own arrow, this sort control needs a bare arrow inline with the header text. */}
                 <button
                   type='button'

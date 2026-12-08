@@ -161,7 +161,7 @@ const ShareLinkTable: FunctionComponent<TShareLinkTableProps> = ({
               type: ColumnType.Other,
               value: (
                 <span className='flex items-center gap-small'>
-                  {campaignName}
+                  <span>{campaignName}</span>
                   {referralCodeType === 'Custom' && (
                     <Tooltip
                       title={translate('Label.VanityLinkTooltip')}

@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect } from 'react';
 import type { Control, UseFormGetValues, UseFormSetValue } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import type { RobloxApiDevelopModelsPlaceModel } from '@rbx/client-develop/v1';
@@ -32,7 +32,7 @@ const useEventPlaceSelectStyles = makeStyles()({
 });
 
 const EventPlaceSelect: FunctionComponent<EventPlaceSelectorProps> = ({ control, getValues }) => {
-  const universeId = getValues('universeId') as number;
+  const universeId = getValues('universeId');
 
   const { translate } = useTranslation();
   const {
@@ -41,6 +41,10 @@ const EventPlaceSelect: FunctionComponent<EventPlaceSelectorProps> = ({ control,
   const [places, setPlaces] = useState<RobloxApiDevelopModelsPlaceModel[] | undefined>(undefined);
   const [didFetchFail, setDidFetchFail] = useState<boolean>(false);
   useEffect(() => {
+    // The place step only renders after an experience is chosen.
+    if (universeId == null) {
+      return undefined;
+    }
     let isMounted = true;
     /* ESLint warns against using 'object' as argument type due to:
       https://github.com/microsoft/TypeScript/issues/21732
@@ -49,10 +53,13 @@ const EventPlaceSelect: FunctionComponent<EventPlaceSelectorProps> = ({ control,
       a well-defined model instead of a generic object.
       https://jira.rbx.com/browse/COLLAB-785
     */
-    const isPlace = (obj: object): obj is Place => {
-      const place = obj as Place;
-      return place.id !== undefined && place.name !== undefined && place.description !== undefined;
-    };
+    const isPlace = (obj: object): obj is Place =>
+      'id' in obj &&
+      obj.id !== undefined &&
+      'name' in obj &&
+      obj.name !== undefined &&
+      'description' in obj &&
+      obj.description !== undefined;
 
     const fetchedPlaces: Place[] = [];
     const recursivelyGetPlaces = async (nextPageCursor: string | undefined) => {
@@ -85,18 +92,18 @@ const EventPlaceSelect: FunctionComponent<EventPlaceSelectorProps> = ({ control,
         if (results.data) {
           // PlaceId should never be 0.
           const filteredResults = results.data.filter(
-            (result) => isPlace(result) && result.id !== 0,
-          ) as Place[];
+            (result): result is Place => isPlace(result) && result.id !== 0,
+          );
           fetchedPlaces.push(...filteredResults);
-          recursivelyGetPlaces(results.nextPageCursor);
+          void recursivelyGetPlaces(results.nextPageCursor);
         } else {
-          recursivelyGetPlaces(undefined);
+          void recursivelyGetPlaces(undefined);
         }
       } catch {
         setDidFetchFail(true);
       }
     };
-    recursivelyGetPlaces('');
+    void recursivelyGetPlaces('');
     return () => {
       isMounted = false;
     };
@@ -130,7 +137,7 @@ const EventPlaceSelect: FunctionComponent<EventPlaceSelectorProps> = ({ control,
               ))
             )}
           </Select>
-          {didFetchFail && <>{translate('Message.RequestFailure')}</>}
+          {didFetchFail && <span>{translate('Message.RequestFailure')}</span>}
         </Grid>
       )}
     />

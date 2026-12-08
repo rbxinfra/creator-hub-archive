@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import type {
+import type { PlayerFeedbackFilterState } from '../types/PlayerFeedbackFilters';
+import {
+  DEFAULT_FILTER_STATE,
   PlayerFeedbackFilterDimension,
-  PlayerFeedbackFilterState,
 } from '../types/PlayerFeedbackFilters';
-import { DEFAULT_FILTER_STATE } from '../types/PlayerFeedbackFilters';
 
 export interface UsePlayerFeedbackFiltersReturn {
   filterState: PlayerFeedbackFilterState;
@@ -50,15 +50,10 @@ export const usePlayerFeedbackFilters = (): UsePlayerFeedbackFiltersReturn => {
   );
 
   const activeFilters = useMemo(() => {
-    return Object.entries(filterState).reduce<PlayerFeedbackFilterDimension[]>(
-      (acc, [dimension, values]) => {
-        if (Array.isArray(values) && values.length > 0) {
-          acc.push(dimension as PlayerFeedbackFilterDimension);
-        }
-        return acc;
-      },
-      [],
-    );
+    return Object.values(PlayerFeedbackFilterDimension).filter((dimension) => {
+      const values = filterState[dimension];
+      return Array.isArray(values) && values.length > 0;
+    });
   }, [filterState]);
 
   const hasActiveFilters = useMemo(() => {

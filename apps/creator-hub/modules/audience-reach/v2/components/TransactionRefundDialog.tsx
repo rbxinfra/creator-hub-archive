@@ -102,12 +102,14 @@ const TransactionRefundDialog: FC<TransactionRefundDialogProps> = ({
               )}
             </Alert>
           )}
-          {translate(
-            translationKey(
-              'Description.ExpeditedReviewRefundModal',
-              TranslationNamespace.AudienceReach,
-            ),
-          )}
+          <span>
+            {translate(
+              translationKey(
+                'Description.ExpeditedReviewRefundModal',
+                TranslationNamespace.AudienceReach,
+              ),
+            )}
+          </span>
           <div className='flex flex-row gap-small'>
             <Button
               variant='Emphasis'
@@ -123,10 +125,9 @@ const TransactionRefundDialog: FC<TransactionRefundDialogProps> = ({
           </div>
           <div className='flex items-center gap-xsmall'>
             <span className='text-body-medium'>
-              {translate(
+              {`${translate(
                 translationKey('Description.YouWillGet', TranslationNamespace.AudienceReach),
-              )}
-              :
+              )}:`}
             </span>
             <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
             <span className='text-body-medium'>{numberFormatter.format(amount)}</span>

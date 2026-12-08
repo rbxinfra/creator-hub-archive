@@ -1,4 +1,4 @@
-import { useCallback, type ChangeEvent, type FunctionComponent, type ReactNode } from 'react';
+import { useCallback, type ChangeEvent, type FunctionComponent, type ReactElement } from 'react';
 import { Button, clsx, Dropdown, Menu, MenuItem, SearchInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -26,9 +26,9 @@ interface PlayerSupportToolbarProps {
   onCategoryChange: (value: PlayerSupportCategoryFilter) => void;
   onClearFilters: () => void;
   /** Replaces the filters while rows are selected. */
-  bulkActions?: ReactNode;
+  bulkActions?: ReactElement;
   /** Rendered at the trailing edge of the filter row, in both states. */
-  trailingActions?: ReactNode;
+  trailingActions?: ReactElement;
 }
 
 const SEARCH_INPUT_CONTAINER_CLASS_NAME = '!outline-none !stroke-none ![box-shadow:none]';

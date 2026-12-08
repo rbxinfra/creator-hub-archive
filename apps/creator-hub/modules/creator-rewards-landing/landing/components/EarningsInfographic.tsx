@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import NextLink from 'next/link';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, Link, Typography } from '@rbx/ui';
 import useEarningsInfographicStyles from './EarningsInfographic.styles';
@@ -9,7 +9,6 @@ import LazyLoadedVideo from './LazyLoadedVideo';
 const EarningsInfographic: FunctionComponent = () => {
   const { classes } = useEarningsInfographicStyles();
   const { translate, translateHTML } = useTranslation();
-  const router = useRouter();
 
   const content = [
     {
@@ -76,13 +75,12 @@ const EarningsInfographic: FunctionComponent = () => {
               {section.heading}
             </Typography>
             <Typography>{section.body}</Typography>
-            <Link href={section.link}>
+            <Link component={NextLink} href={section.link}>
               <Button
                 variant='contained'
                 color='secondary'
                 size='small'
-                className={classes.ctaButton}
-                onClick={() => router.push(section.link)}>
+                className={classes.ctaButton}>
                 {translate('Action.LearnMore')}
               </Button>
             </Link>

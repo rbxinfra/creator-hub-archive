@@ -27,14 +27,9 @@ const PlayerFeedbackFilterChips: React.FC<PlayerFeedbackFilterChipsProps> = ({
   const chips = useMemo(() => {
     const result: React.ReactNode[] = [];
 
-    Object.entries(filterState).forEach(([dimension, values]) => {
-      const filterConfig = PLAYER_FEEDBACK_FILTER_CONFIGS.find(
-        (config) => config.dimension === dimension,
-      );
-
-      if (!filterConfig) {
-        return;
-      }
+    PLAYER_FEEDBACK_FILTER_CONFIGS.forEach((filterConfig) => {
+      const { dimension } = filterConfig;
+      const values = filterState[dimension];
 
       if (Array.isArray(values) && values.length > 0) {
         const optionsLabel = values
@@ -48,7 +43,7 @@ const PlayerFeedbackFilterChips: React.FC<PlayerFeedbackFilterChipsProps> = ({
           <Grid item key={dimension}>
             <FilterChip
               label={`${translate(translationKey(filterConfig.label, TranslationNamespace.Analytics))}: ${optionsLabel}`}
-              onDelete={() => onFilterChange(dimension as PlayerFeedbackFilterDimension, [])}
+              onDelete={() => onFilterChange(dimension, [])}
             />
           </Grid>,
         );

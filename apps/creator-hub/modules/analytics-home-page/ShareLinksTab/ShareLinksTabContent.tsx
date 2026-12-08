@@ -91,12 +91,12 @@ const ShareLinksTabContent: FunctionComponent = () => {
       <ShareLinksHeader
         className='margin-bottom-large'
         chips={
-          showSubTabs && (
+          showSubTabs ? (
             <ShareLinkTypeChips
               value={isMarketplace ? ShareLinkType.Marketplace : ShareLinkType.Experience}
               onChange={onSelectLinkType}
             />
-          )
+          ) : undefined
         }
         actions={
           <Button asChild variant='Standard' size='Medium'>

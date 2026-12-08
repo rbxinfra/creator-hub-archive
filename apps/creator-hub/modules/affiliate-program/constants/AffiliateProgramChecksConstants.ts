@@ -20,27 +20,20 @@ export interface EligibilityCheckProps {
   isOpenInNewLink?: boolean;
 }
 
-export const EligibilityCheckIntlKeys = new Map<EligibilityCheckType, EligibilityCheckIntlKeyProps>(
-  [
-    [
-      EligibilityCheckType.Id,
-      {
-        title: 'Title.VerifyId',
-        titleShort: 'Title.VerifyIdShort',
-        description: 'Description.VerifyId',
-        descriptionShort: 'Description.VerifyIdShort',
-        buttonText: 'Action.VerifyId',
-      },
-    ],
-    [
-      EligibilityCheckType.Moderation,
-      {
-        title: 'Title.ModerationHistory',
-        titleShort: 'Title.ModerationHistoryShort',
-        description: 'Description.ModerationHistory',
-        descriptionShort: 'Description.ModerationHistoryShort',
-        buttonText: '',
-      },
-    ],
-  ],
-);
+export const EligibilityCheckIntlKeys: Record<EligibilityCheckType, EligibilityCheckIntlKeyProps> =
+  {
+    [EligibilityCheckType.Id]: {
+      title: 'Title.VerifyId',
+      titleShort: 'Title.VerifyIdShort',
+      description: 'Description.VerifyId',
+      descriptionShort: 'Description.VerifyIdShort',
+      buttonText: 'Action.VerifyId',
+    },
+    [EligibilityCheckType.Moderation]: {
+      title: 'Title.ModerationHistory',
+      titleShort: 'Title.ModerationHistoryShort',
+      description: 'Description.ModerationHistory',
+      descriptionShort: 'Description.ModerationHistoryShort',
+      buttonText: '',
+    },
+  };
