@@ -66,6 +66,7 @@ const CollaboratorPageContent: FunctionComponent = () => {
     if (error) {
       if (error?.message === 'TooManyCollaborators') {
         return (
+          // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
           <FeedbackBanner
             title={translateWithNamespace(
               TranslationNamespace.Creations,
@@ -79,6 +80,7 @@ const CollaboratorPageContent: FunctionComponent = () => {
       }
       if (error?.message === 'AgeVerificationCountryBlocked') {
         return (
+          // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
           <FeedbackBanner
             title={translateWithNamespace(
               TranslationNamespace.Creations,
@@ -99,6 +101,7 @@ const CollaboratorPageContent: FunctionComponent = () => {
     }
     // This banner is to be replaced by the additional error handling in the V2 designs
     const unknownCollaborationErrorBanner = (
+      // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
       <FeedbackBanner
         title={translateWithNamespace(
           TranslationNamespace.Creations,
@@ -112,6 +115,7 @@ const CollaboratorPageContent: FunctionComponent = () => {
     if (!hasContent) {
       // Empty state
       return canCollaborate ? (
+        // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
         <FeedbackBanner
           title={translateWithNamespace(
             TranslationNamespace.Creations,
@@ -130,6 +134,7 @@ const CollaboratorPageContent: FunctionComponent = () => {
 
     // Banner is shown in both non-empty views
     const collaboratorWarningBanner = requiresAction ? (
+      // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
       <FeedbackBanner
         variant='Emphasis'
         severity='Warning'

@@ -35,7 +35,7 @@ export const ActivityFeedGridContent: FunctionComponent<
     isLoading: activityFeedLoading,
     error,
   } = useActivityFeedItemInfo(universeId ?? -1, mockServiceResponsesForTesting ?? serviceResponses);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<Categories[]>([]);
   const [selectedUsernames, setSelectedUsernames] = useState<string[]>([]);
   const [selectedPlaceNames, setSelectedPlaceNames] = useState<string[]>([]);
   const [date, setDate] = useState<number>(Date.now());
@@ -49,13 +49,12 @@ export const ActivityFeedGridContent: FunctionComponent<
 
   const selectedEventTypeIds = useMemo(() => {
     return (selectedCategories.length === 0 ? allCategoriesEnums : selectedCategories).flatMap(
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by flag-cleanup touching this file
-      (category) => categoryEventMapping[category as Categories],
+      (category) => categoryEventMapping[category],
     );
   }, [selectedCategories]);
 
   const applySelectedItems = useCallback(
-    (categories: string[], usernames: string[], placeNames: string[]) => {
+    (categories: Categories[], usernames: string[], placeNames: string[]) => {
       setSelectedCategories(categories);
       setSelectedUsernames(usernames);
       setSelectedPlaceNames(placeNames);

@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const useActivityFeedFilterMenuStyles = makeStyles()((theme) => ({
+const useActivityFeedFilterMenuStyles = makeStyles()(() => ({
   filterMenuHeader: {
     marginLeft: 17,
     marginTop: 20,

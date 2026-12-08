@@ -19,10 +19,12 @@ const usePlacesManagementItemCardTitleStyles = (isDisabled: boolean) => {
 
     titleTypography: {
       fontWeight: 'bold',
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
       color: isDisabled ? theme.palette.text.disabled : theme.palette.text.primary,
     },
 
     subTitleTypography: {
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
       color: isDisabled ? theme.palette.text.disabled : theme.palette.text.secondary,
       paddingTop: 4,
     },

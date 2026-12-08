@@ -18,22 +18,18 @@ import type CreationData from '../../common/interfaces/CreationData';
 type Place = Required<Omit<RobloxApiDevelopModelsPlaceModel, 'universeId'>> &
   Pick<RobloxApiDevelopModelsPlaceModel, 'universeId'>;
 
+const isValidPlace = (place: RobloxApiDevelopModelsPlaceModel): place is Place =>
+  place.id !== 0 &&
+  place.id !== undefined &&
+  place.name !== undefined &&
+  place.description !== undefined;
+
 export type TCreatedPlacesGridContainer = {
   universeId: number;
 };
 
 const CreatedPlacesGridContainer = ({ universeId }: TCreatedPlacesGridContainer) => {
   const { translate, translateHTML } = useTranslation();
-
-  const isValidPlace = (obj: unknown): obj is Place => {
-    const place = obj as Place;
-    return (
-      place.id !== 0 &&
-      place.id !== undefined &&
-      place.name !== undefined &&
-      place.description !== undefined
-    );
-  };
 
   const loadPlaces = useCallback(
     async (

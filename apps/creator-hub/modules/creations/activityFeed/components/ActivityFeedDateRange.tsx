@@ -34,6 +34,7 @@ const ActivityFeedDateRange: FunctionComponent<
       <DatePicker
         className={dateRange}
         disableFuture
+        // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration
         label='Date Picker'
         onChange={handleDateChange}
         openTo='day'

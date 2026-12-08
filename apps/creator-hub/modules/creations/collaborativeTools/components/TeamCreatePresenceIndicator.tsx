@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback } from 'react';
+import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Avatar, Card, Grid, Typography, Tooltip } from '@rbx/ui';
@@ -56,7 +56,7 @@ const TeamCreatePresenceIndicator: FunctionComponent<
               ? displayAvatarLimitPreOverflow
               : Math.min(activeUsers.length, displayAvatarCount),
           )
-          .map(({ id, name }, index) => (
+          .map(({ id, name }) => (
             <Tooltip key={id} title={name || ''} classes={{ tooltip: avatarTooltip }} arrow>
               <Avatar
                 className={activeUserIcon}
@@ -79,8 +79,9 @@ const TeamCreatePresenceIndicator: FunctionComponent<
             arrow>
             <Card className={activeUserOverflow} data-testid='tc-presence-overflow'>
               <Typography align='center' style={{ fontSize: 10 }} variant='body1'>
-                {Math.min(activeUsers.length, maxActiveUsers - 1) - displayAvatarCount}
-                {activeUsers.length >= maxActiveUsers && '+'}
+                {`${Math.min(activeUsers.length, maxActiveUsers - 1) - displayAvatarCount}${
+                  activeUsers.length >= maxActiveUsers ? '+' : ''
+                }`}
               </Typography>
             </Card>
           </Tooltip>

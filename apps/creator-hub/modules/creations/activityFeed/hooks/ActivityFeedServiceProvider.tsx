@@ -22,6 +22,7 @@ const ActivityFeedServiceProvider: FunctionComponent<React.PropsWithChildren> = 
         throw new Error(`Network response was not ok. Status: ${response.status}`);
       }
 
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON body from the activity feed API
       const result = (await response.json()) as ActivityFeedServiceResponse;
       const sortedTransformedResult = result.events.sort(
         (a, b) => b.createdUnixTimeMs - a.createdUnixTimeMs,
@@ -44,8 +45,8 @@ const ActivityFeedServiceProvider: FunctionComponent<React.PropsWithChildren> = 
         throw new Error(`Network response was not ok. Status: ${response.status}`);
       }
 
-      const result = await response.json();
-      const events = result.events as OrganizationActivityFeedEvent[];
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON body from the activity feed API
+      const { events } = (await response.json()) as { events: OrganizationActivityFeedEvent[] };
       const sortedTransformedResult = events.sort(
         (a, b) => b.createdUnixTimeMs - a.createdUnixTimeMs,
       );

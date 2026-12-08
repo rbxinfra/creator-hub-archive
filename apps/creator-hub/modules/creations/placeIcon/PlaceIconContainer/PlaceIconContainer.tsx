@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
@@ -19,10 +19,13 @@ const PlaceIconContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const placeId = useMemo(() => {
     if (isRouterReady) {
       const { placeId: routerPlaceId } = routerQuery;
-      const parsedId = parseInt(routerPlaceId as string, 10);
+      if (typeof routerPlaceId !== 'string') {
+        return undefined;
+      }
+      const parsedId = parseInt(routerPlaceId, 10);
       return parsedId > 0 ? parsedId : undefined;
     }
-    return;
+    return undefined;
   }, [routerQuery, isRouterReady]);
 
   if (!isLoadingGame && !gameDetails) {

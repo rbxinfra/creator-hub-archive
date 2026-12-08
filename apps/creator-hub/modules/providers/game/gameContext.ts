@@ -1,5 +1,10 @@
+import type { Context } from 'react';
 import { createContext } from 'react';
 import type { UseGameReturnType } from './interfaces/CurrentGameDetails';
+
+export interface TGameContext extends Context<UseGameReturnType> {
+  displayName: 'Game';
+}
 
 const gameContext = createContext<UseGameReturnType>({
   isLoadingGame: false,

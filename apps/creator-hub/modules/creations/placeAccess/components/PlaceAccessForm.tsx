@@ -31,6 +31,7 @@ import {
 import developClient from '@modules/clients/develop';
 import universesClient from '@modules/clients/universes';
 import { FormMode } from '@modules/miscellaneous/common';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { TELEPORT_LEARN_MORE_URL } from '../../access/constants/AccessConstants';
 import {
   defaultCustomSocialSlots,
@@ -177,9 +178,13 @@ const PlaceAccessForm: FunctionComponent<PropsWithChildren<PlaceAccessFormProps>
         resetField('customSocialSlotsCount', {
           defaultValue: response.customSocialSlotsCount ?? defaultCustomSocialSlots,
         });
+        const { socialSlotType } = response;
         resetField('socialSlotStrategy', {
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: API response type is wider than the form enum
-          defaultValue: response.socialSlotType as PlaceAccessSocialSlotStrategy,
+          defaultValue:
+            socialSlotType !== undefined &&
+            isValidEnumValue(PlaceAccessSocialSlotStrategy, socialSlotType)
+              ? socialSlotType
+              : undefined,
         });
 
         if (!isRootPlace) {
@@ -226,14 +231,17 @@ const PlaceAccessForm: FunctionComponent<PropsWithChildren<PlaceAccessFormProps>
     const isAllowed =
       response.isSpecificJoinToNonRootPlacesAllowed ?? defaultIsSpecificJoinToNonRootPlacesAllowed;
 
-    let joinRestrictionType;
-    // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing: API response type does not share the form enum
-    if (!responseType || responseType === PlaceJoinRestrictionType.Default) {
+    let joinRestrictionType: PlaceJoinRestrictionType;
+    if (
+      responseType &&
+      isValidEnumValue(PlaceJoinRestrictionType, responseType) &&
+      responseType !== PlaceJoinRestrictionType.Default
+    ) {
+      joinRestrictionType = responseType;
+    } else {
       joinRestrictionType = isAllowed
         ? PlaceJoinRestrictionType.Open
         : PlaceJoinRestrictionType.Legacy;
-    } else {
-      joinRestrictionType = responseType;
     }
 
     resetField('isSpecificJoinToNonRootPlacesAllowed', {

@@ -20,6 +20,7 @@ const useTeamCreatePresenceIndicatorStyles = makeStyles()((theme) => ({
     transformOrigin: 'bottom left',
     textAlign: 'center',
     display: 'flex',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.background.default,
     alignItems: 'center',
     boxShadow: 'none',
@@ -37,6 +38,7 @@ const useTeamCreatePresenceIndicatorStyles = makeStyles()((theme) => ({
     width: 8,
     height: 8,
     margin: 'auto 4px',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.success.main,
     borderRadius: '50%',
   },
@@ -50,6 +52,7 @@ const useTeamCreatePresenceIndicatorStyles = makeStyles()((theme) => ({
     borderRadius: '50%',
     height: 24,
     width: 24,
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     boxShadow: `0 0 0 2px ${theme.palette.background.default}`,
     margin: '4px 0',
     zIndex: 1,
@@ -57,10 +60,12 @@ const useTeamCreatePresenceIndicatorStyles = makeStyles()((theme) => ({
 
   activeUserOverflow: {
     borderRadius: '50%',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     boxShadow: `0 0 0 2px ${theme.palette.background.default}`,
     height: 24,
     width: 24,
     overflow: 'visible',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.action.hover,
     margin: '4px auto',
     marginLeft: -2,

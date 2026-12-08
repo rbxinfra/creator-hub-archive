@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
   Button,
@@ -16,34 +16,29 @@ import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import { Categories, categoriesToTranslationKey } from '../enums/ActivityFeedEnums';
 import useActivityFeedFilterMenuStyles from './ActivityFeedFilterMenu.styles';
 
-interface ActivityFeedFilterMenuItemProps {
-  value?: string;
-  selectedItems: string[];
+interface ActivityFeedFilterMenuItemProps<T extends string> {
+  value: T;
+  label: string;
+  selectedItems: T[];
   // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
   // responsible for triaging issue.
-  allItems?: string[];
-  setSelected: (items: string[]) => void;
+  allItems?: T[];
+  setSelected: (items: T[]) => void;
   // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
   // responsible for triaging issue.
   isSelectAll?: boolean;
-  isCategory?: boolean;
 }
 
-const ActivityFeedFilterMenuItem: FunctionComponent<
-  React.PropsWithChildren<ActivityFeedFilterMenuItemProps>
-> = ({ value = '', selectedItems, setSelected, isCategory = false }) => {
-  const [isChecked, setIsChecked] = useState<boolean>(true);
-  const { translate } = useTranslation();
+function ActivityFeedFilterMenuItem<T extends string>({
+  value,
+  label,
+  selectedItems,
+  setSelected,
+}: ActivityFeedFilterMenuItemProps<T>) {
   const {
     classes: { filteringMenuOption },
   } = useActivityFeedFilterMenuStyles();
-
-  useEffect(() => {
-    setIsChecked(selectedItems.includes(value));
-    // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-    // responsible for triaging issue.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- @rbx/ui upgrade triage
-  }, [selectedItems]);
+  const isChecked = selectedItems.includes(value);
 
   const toggleSelectedItem = () => {
     if (isChecked) {
@@ -53,28 +48,40 @@ const ActivityFeedFilterMenuItem: FunctionComponent<
     }
   };
 
-  let displayText = value;
-  if (isCategory) {
-    displayText = translate(categoriesToTranslationKey[value as Categories]);
-  }
   return (
     <MenuItem
       onClick={toggleSelectedItem}
       className={filteringMenuOption}
-      data-testid={`activity-feed-filter-${displayText}`}>
+      data-testid={`activity-feed-filter-${label}`}>
       <ListItemIcon>
         <Checkbox size='small' checked={isChecked} />
       </ListItemIcon>
-      {displayText}
+      {label}
     </MenuItem>
   );
-};
+}
+
+const renderMenuItems = <T extends string>(
+  items: T[],
+  selectedItems: T[],
+  setSelected: React.Dispatch<React.SetStateAction<T[]>>,
+  getLabel: (item: T) => string = (item) => item,
+) =>
+  items.map((item) => (
+    <ActivityFeedFilterMenuItem
+      key={item}
+      value={item}
+      label={getLabel(item)}
+      selectedItems={selectedItems}
+      setSelected={setSelected}
+    />
+  ));
 
 export interface ActivityFeedFilterMenuProps {
-  allCategories: string[];
+  allCategories: Categories[];
   allUsernames: string[];
   allPlaceNames: string[];
-  applySelectedItems: (categories: string[], userNames: string[], placeNames: string[]) => void;
+  applySelectedItems: (categories: Categories[], userNames: string[], placeNames: string[]) => void;
 }
 
 const ActivityFeedFilterMenu: FunctionComponent<
@@ -84,11 +91,11 @@ const ActivityFeedFilterMenu: FunctionComponent<
     classes: { filterMenuHeader, filteringButton, filteringMenuButtons },
   } = useActivityFeedFilterMenuStyles();
   const { translate } = useTranslation();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<Categories[]>([]);
   const [selectedUsernames, setSelectedUsernames] = useState<string[]>([]);
   const [selectedPlaceNames, setSelectedPlaceNames] = useState<string[]>([]);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLButtonElement | null>(null);
 
   const showPlaces = useMemo(() => {
     return (
@@ -98,32 +105,8 @@ const ActivityFeedFilterMenu: FunctionComponent<
     );
   }, [allPlaceNames.length, selectedCategories]);
 
-  const useGenerateMenuItems = (
-    items: string[],
-    selectedItems: string[],
-    setSelected: React.Dispatch<React.SetStateAction<string[]>>,
-    isCategory = false,
-  ) => {
-    return useMemo(() => {
-      if (items.length === 0) {
-        return [];
-      }
-      return items.map((item) => (
-        <ActivityFeedFilterMenuItem
-          key={item}
-          value={item}
-          selectedItems={selectedItems}
-          setSelected={setSelected}
-          isCategory={isCategory}
-        />
-      ));
-      // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-      // responsible for triaging issue.
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- @rbx/ui upgrade triage
-    }, [items, selectedItems]);
-  };
-
-  const handleOpen = useCallback(() => {
+  const handleOpen = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    setMenuAnchor(event.currentTarget);
     setIsMenuOpen(true);
   }, []);
 
@@ -144,10 +127,7 @@ const ActivityFeedFilterMenu: FunctionComponent<
         placeNamesSelected: selectedPlaceNames.length.toString(),
       },
     });
-    // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-    // responsible for triaging issue.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- @rbx/ui upgrade triage
-  }, [selectedCategories, selectedUsernames, selectedPlaceNames]);
+  }, [applySelectedItems, handleClose, selectedCategories, selectedUsernames, selectedPlaceNames]);
 
   const selectAll = useCallback(() => {
     setSelectedCategories(allCategories);
@@ -170,19 +150,12 @@ const ActivityFeedFilterMenu: FunctionComponent<
         </Grid>
       );
     },
-    // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-    // responsible for triaging issue.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- @rbx/ui upgrade triage
-    [translate],
+    [filterMenuHeader, translate],
   );
 
-  const usernameItems = useGenerateMenuItems(allUsernames, selectedUsernames, setSelectedUsernames);
+  const usernameItems = renderMenuItems(allUsernames, selectedUsernames, setSelectedUsernames);
 
-  const placeMenuItems = useGenerateMenuItems(
-    allPlaceNames,
-    selectedPlaceNames,
-    setSelectedPlaceNames,
-  );
+  const placeMenuItems = renderMenuItems(allPlaceNames, selectedPlaceNames, setSelectedPlaceNames);
 
   const filterCount =
     selectedCategories.length + selectedUsernames.length + selectedPlaceNames.length;
@@ -190,7 +163,6 @@ const ActivityFeedFilterMenu: FunctionComponent<
   return (
     <div>
       <Button
-        ref={buttonRef}
         onClick={handleOpen}
         variant='outlined'
         color='primary'
@@ -200,11 +172,7 @@ const ActivityFeedFilterMenu: FunctionComponent<
           {`${translate('Action.Filters')} ${filterCount > 0 ? `(${filterCount})` : ''}`}
         </Typography>
       </Button>
-      <Menu
-        open={isMenuOpen}
-        anchorEl={buttonRef.current}
-        onClose={handleApply}
-        variant='selectedMenu'>
+      <Menu open={isMenuOpen} anchorEl={menuAnchor} onClose={handleApply} variant='selectedMenu'>
         <Grid container justifyContent='space-between' className={filteringMenuButtons}>
           <Grid item>
             <Button onClick={selectAll} color='primary' className={filteringButton}>
@@ -219,7 +187,9 @@ const ActivityFeedFilterMenu: FunctionComponent<
         </Grid>
         <Divider />
         {filteringHeaders('Label.ByType')}
-        {useGenerateMenuItems(allCategories, selectedCategories, setSelectedCategories, true)}
+        {renderMenuItems(allCategories, selectedCategories, setSelectedCategories, (category) =>
+          translate(categoriesToTranslationKey[category]),
+        )}
         {allUsernames.length !== 0 && (
           <>
             <Divider />

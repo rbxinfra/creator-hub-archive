@@ -13,6 +13,7 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import { ErrorPage } from '@modules/miscellaneous/error';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { Audience } from '../../common/audiences';
 import { useCreationsCustomSettings } from '../../common/implementations/creationsCustomSettings';
@@ -64,6 +65,8 @@ function ExperienceAccessContainer() {
           experienceGuidelinesServiceApiClient.getCreatorControlsAgeRestriction(universeId),
           experienceGuidelinesServiceApiClient.getCreatorControlsGeoRestriction(universeId),
         ]);
+        const universeJoinRestrictionType =
+          universeJoinRestrictionsResponse.placeJoinRestrictionType;
 
         if (
           typeof universeAccessResponse.playableDevices !== 'undefined' &&
@@ -91,8 +94,10 @@ function ExperienceAccessContainer() {
             isPrivateServersAllowed: universeAccessResponse.allowPrivateServers ?? false,
             privateServerPrice: universeAccessResponse.privateServerPrice,
             placeJoinRestrictionType:
-              universeJoinRestrictionsResponse.placeJoinRestrictionType ??
-              PlaceJoinRestrictionType.Default,
+              universeJoinRestrictionType !== undefined &&
+              isValidEnumValue(PlaceJoinRestrictionType, universeJoinRestrictionType)
+                ? universeJoinRestrictionType
+                : PlaceJoinRestrictionType.Default,
             isSpecificJoinToNonRootPlacesAllowed:
               universeJoinRestrictionsResponse.isSpecificJoinToNonRootPlacesAllowed ?? false,
             hasPlaceOverrides: universeJoinRestrictionsResponse.hasPlaceOverrides ?? false,

@@ -32,7 +32,7 @@ import tryParseResponseError from '@modules/clients/utils/tryParseResponseError'
 import { AllSettlePromiseFailed, FormMode } from '@modules/miscellaneous/common';
 import AssetPermissionsError from '@modules/miscellaneous/common/enums/AssetPermissionsError';
 import { www } from '@modules/miscellaneous/urls';
-import { getEnumKeyByValue } from '@modules/miscellaneous/utils/enumUtils';
+import { getEnumKeyByValue, isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import AllowedGearType from '../../common/enums/AllowedGearType';
 import { PlacesError } from '../../places/enums/PlacesError';
 import type { PlacePermissionConfiguration } from '../types';
@@ -108,7 +108,7 @@ const PlacePermissionsForm: FunctionComponent<
   }, [enqueue, translate]);
 
   const handleFormCancel = useCallback(() => {
-    router.push(`/dashboard/creations/experiences/${router.query.id}/places`);
+    void router.push(`/dashboard/creations/experiences/${String(router.query.id)}/places`);
   }, [router]);
 
   const handleCopyLockOnchange = useCallback(
@@ -146,6 +146,7 @@ const PlacePermissionsForm: FunctionComponent<
         } catch (errRes) {
           const parsedError = await tryParseResponseError(errRes);
           let translatedErrorMessage = '';
+          // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- API error codes are plain numbers
           if (parsedError && Object.values(PlacesError).includes(parsedError.code)) {
             const nameOfError = getEnumKeyByValue(PlacesError, parsedError.code);
             if (nameOfError) {
@@ -155,10 +156,9 @@ const PlacePermissionsForm: FunctionComponent<
           if (translatedErrorMessage === '') {
             translatedErrorMessage = translate('Error.UnknownErrorMessage');
           }
-          return Promise.reject(new Error(translatedErrorMessage));
+          throw new Error(translatedErrorMessage, { cause: errRes });
         }
       }
-      return;
     },
     [
       dirtyFields.allowedGearTypes,
@@ -172,6 +172,7 @@ const PlacePermissionsForm: FunctionComponent<
 
   const getSubjectActionsRequest = useCallback(
     (actionArray: AssetGrantableAction[]) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- route param from the [id] page segment
       const universeId = router.query.id as string;
       return actionArray.map((action) => {
         const request = {
@@ -251,12 +252,11 @@ const PlacePermissionsForm: FunctionComponent<
         if (assetPermissionsError) {
           const nameOfError = getEnumKeyByValue(AssetPermissionsError, assetPermissionsError.code);
           if (nameOfError) {
-            return Promise.reject(new Error(translate(`Error.assetPermissions.${nameOfError}`)));
+            throw new Error(translate(`Error.assetPermissions.${nameOfError}`), { cause: e });
           }
         }
-        return Promise.reject(new Error(translate('Error.UnknownErrorMessage')));
+        throw new Error(translate('Error.UnknownErrorMessage'), { cause: e });
       }
-      return;
     },
     [
       dirtyFields.isCopyFromRcc,
@@ -272,19 +272,24 @@ const PlacePermissionsForm: FunctionComponent<
   const mergeErrorMessage = useCallback(
     (responses: PromiseSettledResult<unknown>[]) => {
       const [configurePlaceDetailsRes, inGamePermissionRes] = responses;
-      if (responses.every((res) => res.status === AllSettlePromiseFailed)) {
-        return (configurePlaceDetailsRes as PromiseRejectedResult).reason.message;
+      const getFailureMessage = (reason: unknown) =>
+        reason instanceof Error ? reason.message : translate('Error.UnknownErrorMessage');
+      if (
+        configurePlaceDetailsRes.status === AllSettlePromiseFailed &&
+        inGamePermissionRes.status === AllSettlePromiseFailed
+      ) {
+        return getFailureMessage(configurePlaceDetailsRes.reason);
       }
 
       let errorField = '';
       let failureReason = '';
       if (configurePlaceDetailsRes.status === AllSettlePromiseFailed) {
-        failureReason = configurePlaceDetailsRes.reason.message;
+        failureReason = getFailureMessage(configurePlaceDetailsRes.reason);
         errorField = translate('Label.placeDetails');
       }
 
       if (inGamePermissionRes.status === AllSettlePromiseFailed) {
-        failureReason = inGamePermissionRes.reason.message;
+        failureReason = getFailureMessage(inGamePermissionRes.reason);
         errorField = translate('Label.inGamePermissionField');
       }
 
@@ -330,19 +335,21 @@ const PlacePermissionsForm: FunctionComponent<
     if (dirtyFields.isCopyAllowed && showCopyLockWarningAlert) {
       setShowCopyLockChangeDialog(true);
     } else {
-      handleSubmit(handleFormSubmit)();
+      void handleSubmit(handleFormSubmit)();
     }
   }, [dirtyFields, handleSubmit, handleFormSubmit, showCopyLockWarningAlert]);
 
   const handleDialogConfirm = useCallback(() => {
     setShowCopyLockChangeDialog(false);
-    handleSubmit(handleFormSubmit)();
+    void handleSubmit(handleFormSubmit)();
   }, [handleSubmit, handleFormSubmit]);
 
   const handleRadioOnchange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>, fieldOnChange: ControllerRenderProps['onChange']) => {
-      const gearGenresAllowPolicy = e.target.value as keyof typeof GearGenresAllowPolicy;
-      setValue('genresAllowedPolicy', GearGenresAllowPolicy[gearGenresAllowPolicy]);
+      const { value } = e.target;
+      if (isValidEnumValue(GearGenresAllowPolicy, value)) {
+        setValue('genresAllowedPolicy', value);
+      }
       fieldOnChange(e);
     },
     [setValue],

@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { RobloxApiDevelopModelsPlaceModel } from '@rbx/client-develop/v1';
 import {
   V1UniversesUniverseIdPlacesGetLimitEnum,
@@ -34,15 +34,13 @@ export interface PlacesGridContainerProps {
 type Place = Required<Omit<RobloxApiDevelopModelsPlaceModel, 'universeId'>> &
   Pick<RobloxApiDevelopModelsPlaceModel, 'universeId'>;
 
+const isValidPlace = (place: RobloxApiDevelopModelsPlaceModel): place is Place =>
+  place.id !== undefined && place.name !== undefined && place.description !== undefined;
+
 async function loadPlaceItems(
   parameters: PlacesGridContainerPagingParameters,
 ): Promise<PageResponse<CreationData>> {
   const placeItemsParams = parameters;
-
-  const isValidPlace = (obj: unknown): obj is Place => {
-    const place = obj as Place;
-    return place.id !== undefined && place.name !== undefined && place.description !== undefined;
-  };
 
   const { nextPageCursor, data: placesData } = await developClient.getPlacesOfUniverse(
     placeItemsParams.universeId,
@@ -51,8 +49,8 @@ async function loadPlaceItems(
     placeItemsParams.cursor ?? '',
   );
   const filteredResults = placesData?.filter(
-    (place) => isValidPlace(place) && place.id !== 0,
-  ) as Place[];
+    (place): place is Place => isValidPlace(place) && place.id !== 0,
+  );
 
   const formattedData =
     filteredResults
@@ -65,7 +63,7 @@ async function loadPlaceItems(
         isClickable: true,
         isStartPlace: placeItemsParams.rootplaceId === place.id,
       }))
-      .sort((a, b) => Number(b.isStartPlace) - Number(a.isStartPlace)) || [];
+      .sort((a, b) => Number(b.isStartPlace) - Number(a.isStartPlace)) ?? [];
 
   return { nextPageCursor, items: formattedData };
 }
@@ -86,7 +84,7 @@ const PlacesGridContainer: FunctionComponent<React.PropsWithChildren<PlacesGridC
   const isAddPlaceDisabled = isPublicExperience && !isPublicPublishAllowed;
 
   const handleButtonClick = useCallback(() => {
-    router.push(`/dashboard/creations/experiences/${universeId}/places/manage`);
+    void router.push(`/dashboard/creations/experiences/${universeId}/places/manage`);
   }, [router, universeId]);
 
   const emptyContent = useMemo(() => {

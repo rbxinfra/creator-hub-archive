@@ -22,6 +22,7 @@ const usePlacesManagementItemCardStyles = makeStyles()((theme) => ({
   },
 
   errorMessage: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.error.main,
     marginLeft: 14,
     fontWeight: 'bold',
@@ -40,6 +41,7 @@ const usePlacesManagementItemCardStyles = makeStyles()((theme) => ({
     display: 'flex',
     alignItems: 'center',
     flexWrap: 'wrap',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.success.main,
     marginTop: 22,
   },

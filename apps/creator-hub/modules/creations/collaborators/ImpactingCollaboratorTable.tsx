@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useCallback, type FunctionComponent } from 'react';
 import {
   Table,
@@ -22,7 +22,7 @@ export type ImpactingCollaboratorTableProps = {
   universeId?: number;
   isOwner: boolean;
   tab: string;
-  emptyState: ReactNode;
+  emptyState: ReactElement;
 };
 
 // Table with three columns: User, Impacting, and Needs relationship of trust

@@ -10,6 +10,7 @@ import { EmptyGrid } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import {
   defaultCustomSocialSlots,
@@ -63,9 +64,12 @@ const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
       setMaxPlayersAllowed(response.maxPlayersAllowed ?? defaultMaxPlayersAllowed);
       setMaxPlayerCount(response.maxPlayerCount ?? defaultMaxPlayerCount);
       setCustomSocialSlotsCount(response.customSocialSlotsCount ?? defaultCustomSocialSlots);
+      const { socialSlotType } = response;
       setSocialSlotStrategy(
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
-        (response.socialSlotType ?? 'Automatic') as PlaceAccessSocialSlotStrategy,
+        socialSlotType !== undefined &&
+          isValidEnumValue(PlaceAccessSocialSlotStrategy, socialSlotType)
+          ? socialSlotType
+          : PlaceAccessSocialSlotStrategy.RobloxOptimized,
       );
       setIsRootPlace(response.isRootPlace ?? defaultIsRootPlace);
 
@@ -79,19 +83,21 @@ const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
           placeJoinRestrictionResponse.isSpecificJoinToNonRootPlacesAllowed ??
           defaultIsSpecificJoinToNonRootPlacesAllowed;
 
-        let joinRestrictionType;
-        // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
-        if (!responseType || responseType === PlaceJoinRestrictionType.Default) {
+        let joinRestrictionType: PlaceJoinRestrictionType;
+        if (
+          responseType &&
+          isValidEnumValue(PlaceJoinRestrictionType, responseType) &&
+          responseType !== PlaceJoinRestrictionType.Default
+        ) {
+          joinRestrictionType = responseType;
+        } else {
           joinRestrictionType = isAllowed
             ? PlaceJoinRestrictionType.Open
             : PlaceJoinRestrictionType.Legacy;
-        } else {
-          joinRestrictionType = responseType;
         }
 
         setPlaceJoinRestrictionType(joinRestrictionType);
         setIsSpecificJoinToNonRootPlacesAllowed(
-          // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
           joinRestrictionType === PlaceJoinRestrictionType.Open,
         );
         setHasPlaceOverride(

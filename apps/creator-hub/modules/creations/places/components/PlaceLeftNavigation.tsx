@@ -1,4 +1,4 @@
-import type { FunctionComponent, PropsWithChildren } from 'react';
+import type { FunctionComponent, PropsWithChildren, ReactElement } from 'react';
 import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -22,7 +22,7 @@ const PlaceLeftNavigation: FunctionComponent<PropsWithChildren> = () => {
   const { id, placeId } = router.query;
   const { gameDetails, isLoadingGame } = useCurrentGame();
   const { classes: styles } = useLeftNavigationStyles();
-  const { dialog } = useStudio();
+  const { dialog }: { dialog: ReactElement } = useStudio();
   const { launch } = useStudioEditPlaceLauncher();
 
   const isRootPlace = useMemo(() => {

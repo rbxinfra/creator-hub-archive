@@ -1,11 +1,10 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { PageResponse, PagingParameters } from '@rbx/core';
 import { SortOrder } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid } from '@rbx/ui';
-import type { PlacesItems } from '@modules/clients/universes';
 import universesClient from '@modules/clients/universes';
 import { Item } from '@modules/miscellaneous/common';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
@@ -96,7 +95,7 @@ const PlacesManagementGridContainer: FunctionComponent<
           undefined,
           placesParamsV2,
         );
-        if (placesData.places === null || placesData.places === undefined) {
+        if (placesData.places == null) {
           return {
             items: [],
           };
@@ -126,7 +125,12 @@ const PlacesManagementGridContainer: FunctionComponent<
         };
       }
       const placesData = await universesClient.getOwnedPlacesByContext(undefined, placesParams);
-      const placesItems = placesData?.places as PlacesItems[];
+      if (placesData.places == null) {
+        return {
+          items: [],
+        };
+      }
+      const placesItems = placesData.places;
 
       const formattedData =
         (await Promise.all(
@@ -171,7 +175,7 @@ const PlacesManagementGridContainer: FunctionComponent<
   }, [translate]);
 
   const handleDoneButtonClick = useCallback(() => {
-    router.push(`/dashboard/creations/experiences/${universeId}/places`);
+    void router.push(`/dashboard/creations/experiences/${universeId}/places`);
   }, [universeId, router]);
 
   return (

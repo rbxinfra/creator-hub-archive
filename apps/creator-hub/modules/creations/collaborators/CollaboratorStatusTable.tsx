@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useCallback, type FunctionComponent } from 'react';
 import {
   Table,
@@ -28,7 +28,7 @@ export type CollaboratorStatusTableProps = {
   universeId?: number;
   isOwner: boolean;
   tab: string;
-  emptyState: ReactNode;
+  emptyState: ReactElement;
   hideStatusColumn?: boolean; // Temporary, to make adding the Accessed - Status column easier instead of building a placeholder table
 };
 

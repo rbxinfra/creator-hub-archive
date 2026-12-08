@@ -1,6 +1,6 @@
 import type { ActiveUser } from '@modules/clients/teamCreatePresence';
 import teamCreatePresenceClient from '@modules/clients/teamCreatePresence';
-import type CreationData from '@modules/creations/common/interfaces/CreationData';
+import type CreationData from '../../common/interfaces/CreationData';
 import { maxActiveUsers } from '../constants/activeUserConstants';
 
 export type IdToActiveUsers = {
@@ -9,15 +9,12 @@ export type IdToActiveUsers = {
 
 export default async function loadActiveUsersForGames(
   games: Array<CreationData>,
-  curActiveUsers: IdToActiveUsers = {} as IdToActiveUsers,
+  curActiveUsers: IdToActiveUsers = {},
 ): Promise<IdToActiveUsers> {
   try {
-    const requestIds = games
-      .filter(
-        (game) =>
-          game.universeId && !game.isArchived && !Object.hasOwn(curActiveUsers, game.universeId),
-      )
-      .map((game) => game.universeId) as number[];
+    const requestIds = games.flatMap(({ universeId, isArchived }) =>
+      universeId && !isArchived && !Object.hasOwn(curActiveUsers, universeId) ? [universeId] : [],
+    );
     if (requestIds.length === 0) {
       return {};
     }

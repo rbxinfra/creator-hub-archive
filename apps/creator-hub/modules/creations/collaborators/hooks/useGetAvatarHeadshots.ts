@@ -8,7 +8,6 @@ const useGetAvatarHeadshots = (userIds: Array<number>) => {
     queryFn: () =>
       getThumbnailsClient().getAvatarHeadshots(
         userIds,
-        // oxlint-disable-next-line no-underscore-dangle -- This is an imported enum, outside of the scope of this component
         AvatarHeadshotSize._150x150,
         V1AssetsGetFormatEnum.Webp,
         true,
