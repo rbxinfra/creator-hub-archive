@@ -6,7 +6,7 @@ import type CloudAuthConfiguredStateProperties from '../interfaces/CloudAuthConf
  * @returns boolean indicating if the state is valid for submission
  */
 export default function isValid<T extends CloudAuthConfiguredStateProperties>(state: T): boolean {
-  if (!!!state.apiKeyName) {
+  if (!state.apiKeyName) {
     // name cannot be an empty string or undefined
     return false;
   }

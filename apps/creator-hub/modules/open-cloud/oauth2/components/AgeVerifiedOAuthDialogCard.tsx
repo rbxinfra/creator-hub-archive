@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import {
   DialogTitle,
@@ -39,7 +38,7 @@ const AgeVerifiedOAuthDialogCard = ({
       <DialogTitle>{translate('Heading.OAuthAgeVerification')}</DialogTitle>
       <DialogContent dividers>
         <DialogContentText id='dialog-content-text-describe-id'>
-          <Fragment>
+          <>
             <Typography component='p'>
               {translateHTML('Message.OAuthVerificationRequirements', [
                 {
@@ -65,7 +64,7 @@ const AgeVerifiedOAuthDialogCard = ({
             <Typography component='p'>
               {translate('Message.OAuthAgeVerificationInstructions')}
             </Typography>
-          </Fragment>
+          </>
         </DialogContentText>
       </DialogContent>
       <DialogActions>

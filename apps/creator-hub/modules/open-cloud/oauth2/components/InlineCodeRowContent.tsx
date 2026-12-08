@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { useCallback, useState } from 'react';
 import { Grid, Typography, InlineCode, IconButton, VisibilityIcon, FileCopyIcon } from '@rbx/ui';
 import convertStringToAsterisks from '../utils/convertStringToAsterisks';
@@ -9,7 +9,7 @@ export interface InlineCodeRowContentProps {
   label: string;
   stringContent: string;
   isContentInitiallyVisible?: boolean;
-  extraButtons?: ReactNode[];
+  extraButtons?: ReactElement[];
   isCopyable?: boolean;
   isVisibilityToggleable?: boolean;
   copyMessage: string;
@@ -80,6 +80,7 @@ const InlineCodeRowContent = ({
             <FileCopyIcon color='secondary' />
           </IconButton>
         )}
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- extraButtons is typed ReactElement[]; the rule doesn't follow element arrays */}
         {extraButtons}
         {isContentCopied && <Typography className={copyLabel}>{copyMessage}</Typography>}
       </Grid>

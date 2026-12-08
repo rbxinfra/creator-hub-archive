@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useCallback, useState, useMemo } from 'react';
 import { Snackbar, Alert, AlertTitle } from '@rbx/ui';
 import ToastStateContext from './ToastContext';
@@ -23,10 +23,7 @@ const toastInfoInitial: ToastInfo = {
 
 const clickAwayEvent = 'clickaway';
 
-const ToastProvider = ({
-  children,
-  className,
-}: React.PropsWithChildren<{ className?: string }>) => {
+const ToastProvider = ({ children, className }: { children: ReactElement; className?: string }) => {
   const [toastState, setToastState] = useState<ToastInfo>(toastInfoInitial);
   const showToast = useCallback(
     (

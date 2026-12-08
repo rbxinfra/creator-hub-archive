@@ -1,4 +1,5 @@
-import { useState, useCallback, useMemo, Fragment, useRef } from 'react';
+import type { ReactElement } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
   Switch,
@@ -168,7 +169,7 @@ const SecondLevelOperationsForm = ({
 
   const gridPageWidthGetter = useCallback(() => gridRef.current?.scrollWidth, []);
 
-  let mainFormBody;
+  let mainFormBody: ReactElement | undefined;
   if (showNextLevelTargets) {
     mainFormBody = (
       <>

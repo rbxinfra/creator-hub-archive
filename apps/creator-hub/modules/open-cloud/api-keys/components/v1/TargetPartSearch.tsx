@@ -53,7 +53,6 @@ const TargetPartSearch = ({
   const { user } = useAuthentication();
   const { groups } = useGroups();
 
-  // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
   const isCreatorTarget = targetPartName === TargetPartNames.Creator;
 
   const translationKeys = useMemo(
@@ -118,7 +117,6 @@ const TargetPartSearch = ({
     const searchLower = inputVal.toLowerCase();
     return creatorOptions.filter(
       (option) =>
-        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
         option.name?.toLowerCase().includes(searchLower) ||
         String(option.id).toLowerCase().includes(searchLower),
     );
@@ -318,7 +316,6 @@ const TargetPartSearch = ({
 
   // Group by ownership when creatorType is User and targetPartName is Universe
   const groupBy = useMemo(() => {
-    // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
     if (creatorType === SearchCreatorType.User && targetPartName === TargetPartNames.Universe) {
       return (option: TargetPartWithCreatorType) =>
         option.ownership === SearchCreatorType.Group
@@ -375,6 +372,7 @@ const TargetPartSearch = ({
               endAdornment: (
                 <>
                   {loading ? <CircularProgress size={20} /> : null}
+                  {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- MUI Autocomplete's endAdornment is its clear/popup button element, never text */}
                   {params.InputProps.endAdornment}
                 </>
               ),

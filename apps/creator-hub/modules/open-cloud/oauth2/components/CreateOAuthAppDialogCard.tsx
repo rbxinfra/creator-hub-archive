@@ -1,4 +1,4 @@
-import { useState, Fragment } from 'react';
+import { useState } from 'react';
 import { resolveUrl } from '@rbx/env-utils';
 import type { TDialogProps } from '@rbx/ui';
 import {
@@ -97,8 +97,8 @@ const CreateOAuthAppDialogCard = ({
             translate={translate}
             clientId={id}
             clientSecret={response?.applicationSecret}
-            onContinueEdits={async () => {
-              await onContinueEdits(id);
+            onContinueEdits={() => {
+              onContinueEdits(id);
               onCancel();
             }}
             loadOAuthApps={loadOAuthApps}

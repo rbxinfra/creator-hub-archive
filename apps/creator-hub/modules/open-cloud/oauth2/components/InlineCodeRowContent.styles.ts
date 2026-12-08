@@ -19,6 +19,7 @@ const useInlineContentRowStyles = makeStyles()((theme) => ({
     '&::-webkit-scrollbar': {
       display: 'none',
     },
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.media.toolbar,
     borderRadius: 4,
   },

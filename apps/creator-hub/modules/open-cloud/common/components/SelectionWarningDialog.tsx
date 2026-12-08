@@ -218,6 +218,7 @@ const SelectionWarningDialog = ({
       </DialogContent>
       <Divider variant='middle' size='medium' />
       <DialogActions>
+        {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- focus moves into the dialog when it opens; removing it would change keyboard behavior */}
         <Button onClick={handleClose} size='large' color='primary' variant='outlined' autoFocus>
           {translate('Button.Cancel')}
         </Button>
@@ -227,6 +228,7 @@ const SelectionWarningDialog = ({
           color='primaryBrand'
           disabled={!isAcknowledged}
           variant='contained'
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus moves into the dialog when it opens; removing it would change keyboard behavior
           autoFocus>
           {continueText}
         </Button>

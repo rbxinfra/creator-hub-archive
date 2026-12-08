@@ -10,7 +10,7 @@ import ipValidator from '../../utils/ipRegex';
 import useIpAddressFormStyles from './IpAddressForm.styles';
 
 interface IpAddressFormProps {
-  ipValues?: Array<string>;
+  ipValues: Array<string>;
   onChange?: (ips: Array<string>) => void;
 }
 
@@ -24,8 +24,23 @@ const wildcardCidr = '0.0.0.0/0';
 const wildcardIpList = [wildcardCidr];
 const emptyIpList: string[] = [];
 
+function matchesIpPattern(
+  regexValidator: {
+    (options: ValidatorOptions): RegExp;
+    v4(options?: ValidatorOptions): RegExp;
+    v6(options?: ValidatorOptions): RegExp;
+  },
+  value: string,
+) {
+  const { v4, v6 } = regexValidator;
+  const re4 = v4({ exact: true });
+  const re6 = v6({ exact: true });
+
+  return re4.test(value) || re6.test(value);
+}
+
 const IpAddressForm = ({ ipValues, onChange }: IpAddressFormProps) => {
-  const currentIpValues = ipValues!;
+  const currentIpValues = ipValues;
   const areIpsCurrentlyRestricted = !(
     currentIpValues.length === 1 && currentIpValues[0] === wildcardCidr
   );
@@ -55,19 +70,9 @@ const IpAddressForm = ({ ipValues, onChange }: IpAddressFormProps) => {
   const ipFormValidator = useMemo(() => {
     const validator: IPFormValidator = {
       isInputInvalid() {
-        const validateRegex = (regexValidator: {
-          (options: ValidatorOptions): RegExp;
-          v4(options?: ValidatorOptions): RegExp;
-          v6(options?: ValidatorOptions): RegExp;
-        }) => {
-          const { v4, v6 } = regexValidator;
-          const re4 = v4({ exact: true });
-          const re6 = v6({ exact: true });
-
-          return re4.test(inputVal) || re6.test(inputVal);
-        };
-
-        return !(validateRegex(cidrValidator) || validateRegex(ipValidator));
+        return !(
+          matchesIpPattern(cidrValidator, inputVal) || matchesIpPattern(ipValidator, inputVal)
+        );
       },
       isMaxIPCountReached() {
         return currentIpValues.length === maxIPsAllowed;
@@ -148,7 +153,7 @@ const IpAddressForm = ({ ipValues, onChange }: IpAddressFormProps) => {
 
   const ipToRemoveString = useMemo(() => {
     if (ipIndexToRemove !== undefined && ipIndexToRemove < currentIpValues.length) {
-      return `${currentIpValues[ipIndexToRemove]}`;
+      return currentIpValues[ipIndexToRemove];
     }
     return '';
   }, [ipIndexToRemove, currentIpValues]);

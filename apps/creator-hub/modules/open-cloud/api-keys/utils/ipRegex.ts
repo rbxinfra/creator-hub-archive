@@ -33,7 +33,7 @@ const v6 = `
 )(?:%[0-9a-zA-Z]{1,})?                                             // %eth0            %1
 `
   .replaceAll(/\s*\/\/.*$/gm, '')
-  .replaceAll(/\n/g, '')
+  .replaceAll('\n', '')
   .trim();
 
 const v46Exact = new RegExp(`(?:^${v4}$)|(?:^${v6}$)`);

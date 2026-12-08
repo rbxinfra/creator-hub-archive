@@ -330,27 +330,27 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
     }
   };
 
-  const onHandlePublish = () => {
-    const publishApp = async (): Promise<string | undefined> => {
-      try {
-        if (id) {
-          await applicationAuthorizationClient.publishApplication({ applicationId: id });
-          close();
-          showSnackbar(
-            'success',
-            translate('Title.OAuthSuccessTitle'),
-            translate('Message.AppPublishSuccessful'),
-          );
-          await loadAppDetails();
-        }
-        return undefined;
-      } catch (e) {
-        const response = getResponseFromError(e);
-        const errorTranslationKey = response ? await getErrorTranslationKey(response) : undefined;
-        return errorTranslationKey ?? 'Response.GenericPublishAppError';
+  const publishApp = async (): Promise<string | undefined> => {
+    try {
+      if (id) {
+        await applicationAuthorizationClient.publishApplication({ applicationId: id });
+        close();
+        showSnackbar(
+          'success',
+          translate('Title.OAuthSuccessTitle'),
+          translate('Message.AppPublishSuccessful'),
+        );
+        await loadAppDetails();
       }
-    };
+      return undefined;
+    } catch (e) {
+      const response = getResponseFromError(e);
+      const errorTranslationKey = response ? await getErrorTranslationKey(response) : undefined;
+      return errorTranslationKey ?? 'Response.GenericPublishAppError';
+    }
+  };
 
+  const onHandlePublish = () => {
     if (publishErrors.length !== 0) {
       showSnackbar(
         'error',

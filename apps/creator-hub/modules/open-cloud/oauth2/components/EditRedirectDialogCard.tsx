@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import {
   DialogTitle,
   DialogContent,
@@ -7,6 +6,7 @@ import {
   DialogContentText,
   Typography,
 } from '@rbx/ui';
+import OAuthFormDialogButtonOptions from '../enums/OAuthFormDialogButtonOptions';
 import type { DialogConfiguration } from '../utils/buildOAuthEditDialogConfig';
 
 interface EditRedirectDialogCardProps {
@@ -41,7 +41,7 @@ const EditRedirectDialogCard = ({ dialogConfig }: EditRedirectDialogCardProps) =
             {cancelText}
           </Button>
         )}
-        {confirmButtonColor === 'alert' ? (
+        {confirmButtonColor === OAuthFormDialogButtonOptions.Alert ? (
           <Button
             variant='contained'
             onClick={confirmAction}

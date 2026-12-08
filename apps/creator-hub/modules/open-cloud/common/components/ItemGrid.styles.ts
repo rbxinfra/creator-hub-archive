@@ -7,7 +7,7 @@ const useItemsStyles = (properties: ItemGridCSSProperties) => {
     itemGrid: {
       marginTop: theme.spacing(2),
       display: 'grid',
-      gridGap: theme.spacing(gridGapValue),
+      gap: theme.spacing(gridGapValue),
       gridTemplateColumns: `repeat(auto-fill, minmax(${gridItemMinWidth}px, 1fr))`,
       // Don't go below the minimum number of columns
       [theme.breakpoints.down(gridItemMinWidth * (minNumberOfColumns + 1))]: {
@@ -18,7 +18,7 @@ const useItemsStyles = (properties: ItemGridCSSProperties) => {
       [theme.breakpoints.down('Medium')]: {
         padding: theme.spacing(0, 1),
         marginTop: theme.spacing(1),
-        gridGap: theme.spacing(gridGapCompactValue),
+        gap: theme.spacing(gridGapCompactValue),
       },
     },
 

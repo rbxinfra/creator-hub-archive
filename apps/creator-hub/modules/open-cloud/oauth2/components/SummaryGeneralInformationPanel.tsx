@@ -1,4 +1,4 @@
-import { Fragment, useCallback } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes } from '@rbx/thumbnails';
 import { TextField, Grid, InfoOutlinedIcon, Tooltip, IconButton, Typography } from '@rbx/ui';
@@ -80,11 +80,13 @@ const SummaryGeneralInformationPanel = ({
         label={translate('Label.ApplicationName')}
         helperText={
           <>
-            {translate('Label.Required')}
+            <span>{translate('Label.Required')}</span>
             <br key='appNameHelperTextLineBreak' />
-            {translate('Description.OAuthAppDescriptionMaxLength', {
-              maxLength: OAuthMetadata.metadataResponse.maxNameLength.toString(),
-            })}
+            <span>
+              {translate('Description.OAuthAppDescriptionMaxLength', {
+                maxLength: OAuthMetadata.metadataResponse.maxNameLength.toString(),
+              })}
+            </span>
           </>
         }
         value={name}

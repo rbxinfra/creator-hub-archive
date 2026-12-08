@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PagingParameters, PageResponse } from '@rbx/core';
 import { CursorPager, PagerError } from '@rbx/core';
 import { Pagination } from '@modules/miscellaneous/components';
@@ -89,7 +89,7 @@ function ItemGridContainer<T, P extends PagingParameters>({
         loadPageSize: newLoadPageSize,
       });
 
-      updateData(cursorPager.setPagingParametersAndLoadFirstPage(newPagingParameters));
+      void updateData(cursorPager.setPagingParametersAndLoadFirstPage(newPagingParameters));
     }
     didMountRef.current = true;
     // numColumns and numberOfRows are not included in the dependency array since we don't want to trigger a reload of the
@@ -107,20 +107,20 @@ function ItemGridContainer<T, P extends PagingParameters>({
   };
 
   const loadPreviousPage = () => {
-    updateData(cursorPager.loadPreviousPage());
+    void updateData(cursorPager.loadPreviousPage());
   };
 
   const loadNextPage = () => {
-    updateData(cursorPager.loadNextPage());
+    void updateData(cursorPager.loadNextPage());
   };
 
   const removeItemAtIndex = (index: number) => {
-    updateData(cursorPager.removeItemAtIndex(index));
+    void updateData(cursorPager.removeItemAtIndex(index));
   };
 
   // in the case of an error, offer user ability to reload current page
   const reloadPage = () => {
-    updateData(cursorPager.getCurrentPage());
+    void updateData(cursorPager.getCurrentPage());
   };
 
   return (

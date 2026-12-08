@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useEffect, useState, useCallback, useReducer } from 'react';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
@@ -575,7 +576,7 @@ const EditApiKeyForm = ({
   }, [areScopesLoaded]);
 
   // if there was an error loading the scopes or api key details, return prematurely with an error message
-  let loadingOrErrorPlaceholder;
+  let loadingOrErrorPlaceholder: ReactElement | undefined;
   if (typeof loadError !== 'undefined') {
     // there was an error loading the scope types or the API key information
     loadingOrErrorPlaceholder = <EmptyGrid>{loadError}</EmptyGrid>;

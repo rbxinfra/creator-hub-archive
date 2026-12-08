@@ -2,6 +2,12 @@ import type { ScopeInfo } from '@modules/clients/cloudAuthentication';
 import type { isScopeInfoValidFunc } from '../hooks/useScopeSystem';
 import TargetPartNode from './TargetPartNode';
 
+function removeFromParent(node: TargetPartNode, targetPartValue: string) {
+  // delete this node from the parent
+  const parent = node.parentTargetPartNode;
+  delete parent?.children[targetPartValue];
+}
+
 export default class ScopeTypeFormStateManager {
   private scopeTypeName: string;
 
@@ -76,12 +82,7 @@ export default class ScopeTypeFormStateManager {
    * @param targetPartValuePathString the comma separated target part value path, which identifies the node's position in the tree
    */
   removeTargetPartNode(targetPartValuePathString: string): void {
-    const successCallback = (node: TargetPartNode, targetPartValue: string) => {
-      // delete this node from the parent
-      const parent = node.parentTargetPartNode;
-      delete parent?.children[targetPartValue];
-    };
-    this.traversePath(targetPartValuePathString, successCallback);
+    this.traversePath(targetPartValuePathString, removeFromParent);
   }
 
   /**
@@ -176,8 +177,7 @@ export default class ScopeTypeFormStateManager {
     let nextNode: TargetPartNode = currentNode;
     const lastTargetPart = targetParts[targetParts.length - 1];
 
-    for (let i = 0; i < targetParts.length; i += 1) {
-      const targetPart = targetParts[i];
+    for (const targetPart of targetParts) {
       nextNode = currentNode.children[targetPart];
       if (!nextNode) {
         // errorCallback can optionally return the next node to continue the traversal

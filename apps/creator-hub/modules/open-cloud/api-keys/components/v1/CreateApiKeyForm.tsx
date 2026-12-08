@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useState, useCallback, useMemo, useEffect, useReducer } from 'react';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
@@ -144,7 +145,7 @@ const CreateApiKeyForm = ({
         }
       } catch (e) {
         const response = getResponseFromError(e);
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint for API key prefill
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the error body is untyped JSON from the cloud authentication API
         const responseBody = (await response?.json()) as CloudAuthResponseErrorType;
         // Extract potential translation keys of the form "[SomeWord].[SomeWord]"
         const translationKey = extractTranslationKey(responseBody.message);
@@ -229,7 +230,7 @@ const CreateApiKeyForm = ({
       onCreated?.();
     } catch (e) {
       const response = getResponseFromError(e);
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint for API key prefill
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the error body is untyped JSON from the cloud authentication API
       const responseBody = (await response?.json()) as CloudAuthResponseErrorType;
       // Extract potential translation keys of the form "[SomeWord].[SomeWord]"
       const translationKey = extractTranslationKey(responseBody.message);
@@ -334,16 +335,15 @@ const CreateApiKeyForm = ({
     }
   }, [isPreCreate, isDirty, isValid, openConfirmationDialog, onHideForm]);
 
-  const submitHandler = async () => {
-    // oxlint-disable-next-line unicorn/consistent-function-scoping -- pre-existing; surfaced by CI whole-file lint for API key prefill
-    const submit = () => {
-      if (isPreCreate) {
-        void createApiKeyHandler();
-      } else {
-        void updateApiKeyHandler();
-      }
-    };
+  const submit = () => {
+    if (isPreCreate) {
+      void createApiKeyHandler();
+    } else {
+      void updateApiKeyHandler();
+    }
+  };
 
+  const submitHandler = async () => {
     if (isValid) {
       const validScopeInfos = getValidScopeInfos();
       const addedScopeTypes = validScopeInfos
@@ -478,7 +478,7 @@ const CreateApiKeyForm = ({
   }, []);
 
   // if there was an error loading the scopes or api key details, return prematurely with an error message
-  let loadingOrErrorPlaceholder;
+  let loadingOrErrorPlaceholder: ReactElement | undefined;
   if (typeof loadError !== 'undefined') {
     // there was an error loading the scope types or the API key information
     loadingOrErrorPlaceholder = (
@@ -506,7 +506,6 @@ const CreateApiKeyForm = ({
         onSubmit={submitHandler}
         onClose={onFormCloseHandler}
       />
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- pre-existing; surfaced by CI whole-file lint for API key prefill */}
       {loadingOrErrorPlaceholder ?? (
         <>
           {plan && <PrefillNotice kind='review' skipped={plan.skipped} />}

@@ -1,7 +1,7 @@
-import FormMode from '@modules/open-cloud/api-keys/enums/FormMode';
-import type FormModeState from '@modules/open-cloud/api-keys/interfaces/FormModeState';
-import OAuthFormMode from '@modules/open-cloud/oauth2/enums/OAuthFormMode';
-import type OAuthFormModeState from '@modules/open-cloud/oauth2/interfaces/OAuthFormModeState';
+import FormMode from '../../api-keys/enums/FormMode';
+import type FormModeState from '../../api-keys/interfaces/FormModeState';
+import OAuthFormMode from '../../oauth2/enums/OAuthFormMode';
+import type OAuthFormModeState from '../../oauth2/interfaces/OAuthFormModeState';
 
 export interface AppFormState {
   apiKeyFormState: FormModeState;
