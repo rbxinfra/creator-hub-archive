@@ -1,8 +1,8 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
-import { AddIcon, Button, Grid, Typography } from '@rbx/ui';
+import { Button, Grid, Typography } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
@@ -26,19 +26,20 @@ const MatchmakingAttributesContainer: FunctionComponent<
   const { translate } = useTranslation();
   const router = useRouter();
 
-  const universeId = router.query.id as string;
+  const { id } = router.query;
+  const universeId = Array.isArray(id) ? id[0] : id;
 
   const createAttributeLink = useMemo(() => {
     return dashboard.getCustomMatchmakingAttributeCreationUrl(Number(universeId));
   }, [universeId]);
 
   const handleCreateAttributeButtonClick = useCallback(() => {
-    router.push(createAttributeLink);
+    void router.push(createAttributeLink);
   }, [router, createAttributeLink]);
 
   const handleEditPlayerAttributeButtonClick = useCallback(
     (attributeId: string) => {
-      router.push(
+      void router.push(
         dashboard.getCustomMatchmakingEditPlayerAttributeUrl(Number(universeId), attributeId),
       );
     },
@@ -47,7 +48,7 @@ const MatchmakingAttributesContainer: FunctionComponent<
 
   const handleEditServerAttributeButtonClick = useCallback(
     (attributeId: string) => {
-      router.push(
+      void router.push(
         dashboard.getCustomMatchmakingEditServerAttributeUrl(Number(universeId), attributeId),
       );
     },
@@ -64,13 +65,7 @@ const MatchmakingAttributesContainer: FunctionComponent<
         color='primaryBrand'
         aria-label={translate('Button.CreateAttribute')}
         onClick={() => handleCreateAttributeButtonClick()}>
-        <Grid item display='flex' direction='row' alignItems='center'>
-          <AddIcon />
-          <Typography variant='buttonMedium' style={{ marginTop: 3, marginLeft: 3 }}>
-            {' '}
-            {translate('Button.CreateAttribute')}
-          </Typography>
-        </Grid>
+        {translate('Button.CreateAttribute')}
       </Button>
     ),
     [handleCreateAttributeButtonClick, translate],

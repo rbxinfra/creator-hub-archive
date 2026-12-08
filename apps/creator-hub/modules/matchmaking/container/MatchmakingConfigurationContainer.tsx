@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation } from '@rbx/intl';
-import { AddIcon, Button, Grid, Link, Typography } from '@rbx/ui';
+import { Button, Grid, Link, Typography } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import { ErrorPage } from '@modules/miscellaneous/error';
@@ -45,6 +45,7 @@ const MatchmakingConfigurationContainer: FunctionComponent<
   const { id } = router.query;
   const universeId = Array.isArray(id) ? id[0] : id;
   const [applyConfigDialogOpen, setApplyConfigDialogOpen] = useState<boolean>(false);
+  const [applyConfigDialogKey, setApplyConfigDialogKey] = useState<number>(0);
 
   const getConfigCreationLink = useCallback(
     (configId: string) => {
@@ -119,11 +120,7 @@ const MatchmakingConfigurationContainer: FunctionComponent<
         color='primaryBrand'
         aria-label={translate('Heading.CreateConfiguration')}
         onClick={() => handleCreateConfigButtonClick()}>
-        <AddIcon />
-        <span>
-          &nbsp;&nbsp;
-          {translate('Heading.CreateConfiguration')}
-        </span>
+        {translate('Heading.CreateConfiguration')}
       </Button>
     ),
     [handleCreateConfigButtonClick, translate],
@@ -145,7 +142,10 @@ const MatchmakingConfigurationContainer: FunctionComponent<
             size='medium'
             color='secondary'
             aria-label={translate('Label.ApplyToPlaces')}
-            onClick={() => setApplyConfigDialogOpen(true)}>
+            onClick={() => {
+              setApplyConfigDialogKey((prev) => prev + 1);
+              setApplyConfigDialogOpen(true);
+            }}>
             {translate('Label.ApplyToPlaces')}
           </Button>
           <ToMatchmakingExperimentCreateOrEditPageButton
@@ -175,7 +175,7 @@ const MatchmakingConfigurationContainer: FunctionComponent<
           />
         </Grid>
         <ApplyConfigToPlaceDialog
-          key={Date.now()}
+          key={applyConfigDialogKey}
           isOpen={applyConfigDialogOpen}
           onClose={() => setApplyConfigDialogOpen(false)}
           onApplyToPlaces={handleApplyConfigurationToPlace}
