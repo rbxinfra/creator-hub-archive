@@ -35,7 +35,7 @@ import {
   type TPublishingAgeVerificationStatus,
   type TPublishingDontShowAgainVariant,
   type TPublishingEventContext,
-  type TPublishingOpenSource,
+  type TPublishingEntryPoint,
   type TPublishingPlatform,
   type TPublishingUiVersion,
 } from '../../telemetry/publishingEvents';
@@ -130,7 +130,7 @@ type TPublishingTelemetryWrapperProps = PropsWithChildren<{
   unifiedLoggerClient: PublishingTelemetryLogger;
   publishStatusVariant: TPublishingData['publishStatusVariant'];
   ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
-  openSource?: TPublishingOpenSource;
+  entryPoint?: TPublishingEntryPoint;
   dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 }>;
@@ -141,7 +141,7 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
   unifiedLoggerClient,
   publishStatusVariant,
   ageVerificationStatus,
-  openSource,
+  entryPoint,
   dontShowAgainVariant,
   uiVersion,
   children,
@@ -156,14 +156,14 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
       initialPublishState: publishStatusVariant,
       ageVerified: ageVerificationStatus,
       platform,
-      openSource,
+      entryPoint,
       dontShowAgainVariant,
       uiVersion,
     };
   }, [
     ageVerificationStatus,
     dontShowAgainVariant,
-    openSource,
+    entryPoint,
     platform,
     publishStatusVariant,
     uiVersion,
@@ -202,7 +202,7 @@ type TPublishingConfigurationLoaderProps = PropsWithChildren<{
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
   ageVerification: TAgeVerificationStatusResult;
-  openSource?: TPublishingOpenSource;
+  entryPoint?: TPublishingEntryPoint;
   dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 }>;
@@ -215,7 +215,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   thumbnailUrl,
   thumbnailIds,
   ageVerification,
-  openSource,
+  entryPoint,
   dontShowAgainVariant,
   platform,
   unifiedLoggerClient,
@@ -470,7 +470,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       unifiedLoggerClient={unifiedLoggerClient}
       publishStatusVariant={publishStatusVariant}
       ageVerificationStatus={ageVerification.status}
-      openSource={openSource}
+      entryPoint={entryPoint}
       dontShowAgainVariant={dontShowAgainVariant}
       uiVersion={uiVersion}>
       <PublishingDataContext.Provider value={publishingData}>
@@ -484,7 +484,7 @@ export type TPublishingDataProviderProps = PropsWithChildren<{
   universeId: number;
   platform: TPublishingPlatform;
   unifiedLoggerClient: PublishingTelemetryLogger;
-  openSource?: TPublishingOpenSource;
+  entryPoint?: TPublishingEntryPoint;
   dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 }>;
@@ -493,7 +493,7 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
   universeId,
   platform,
   unifiedLoggerClient,
-  openSource,
+  entryPoint,
   dontShowAgainVariant,
   uiVersion,
   children,
@@ -527,7 +527,7 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}
       uiVersion={uiVersion}
-      openSource={openSource}
+      entryPoint={entryPoint}
       dontShowAgainVariant={dontShowAgainVariant}>
       {children}
     </PublishingConfigurationLoader>

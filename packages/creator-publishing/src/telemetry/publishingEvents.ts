@@ -8,14 +8,14 @@ export const PublishingPlatform = {
 
 export type TPublishingPlatform = (typeof PublishingPlatform)[keyof typeof PublishingPlatform];
 
-export const PublishingOpenSource = {
-  PublishPopup: 'publishPopup',
+export const PublishingEntryPoint = {
   FirstPublish: 'firstPublish',
-  ManageAudienceMenu: 'manageAudienceMenu',
+  FollowupPublish: 'followupPublish',
+  ManageAudience: 'manageAudience',
 } as const;
 
-export type TPublishingOpenSource =
-  (typeof PublishingOpenSource)[keyof typeof PublishingOpenSource];
+export type TPublishingEntryPoint =
+  (typeof PublishingEntryPoint)[keyof typeof PublishingEntryPoint];
 
 export const PublishingDontShowAgainVariant = {
   Control: 'control',
@@ -114,7 +114,7 @@ export type TPublishingEventContext = {
   initialPublishState: TPublishStatusVariant;
   ageVerified: TPublishingAgeVerificationStatus;
   platform: TPublishingPlatform;
-  openSource?: TPublishingOpenSource;
+  entryPoint?: TPublishingEntryPoint;
   dontShowAgainVariant?: TPublishingDontShowAgainVariant;
   uiVersion?: TPublishingUiVersion;
 };
@@ -145,7 +145,7 @@ const getCommonParameters = (context: TPublishingEventContext): Record<string, s
   initialPublishState: context.initialPublishState,
   ageVerified: String(context.ageVerified),
   platform: context.platform,
-  ...(context.openSource === undefined ? {} : { openSource: context.openSource }),
+  ...(context.entryPoint === undefined ? {} : { entryPoint: context.entryPoint }),
   ...(context.dontShowAgainVariant === undefined
     ? {}
     : { dontShowAgainVariant: context.dontShowAgainVariant }),

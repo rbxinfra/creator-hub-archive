@@ -193,7 +193,7 @@ const PublishingPage: NextLayoutPage = () => {
             onNotify={showPublishingNotification}
             renderQuestionnaire={renderQuestionnaire}
             renderAudienceReach={renderAudienceReach}
-            openSource='manageAudienceMenu'
+            entryPoint='manageAudience'
           />
           {studioDialog}
         </PublishingAccessBoundary>

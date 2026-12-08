@@ -5,7 +5,7 @@ import {
   PublishingPlatform,
   type PublishingTelemetryLogger,
   type TPublishingDontShowAgainVariant,
-  type TPublishingOpenSource,
+  type TPublishingEntryPoint,
   type TPublishingPlatform,
 } from '../telemetry/publishingEvents';
 import { resolvePublishingLogger } from '../telemetry/publishingLogger';
@@ -30,11 +30,11 @@ export { universeConfigurationQueryKeys } from '../queries/developQueries';
 export { PublishingAccessDeniedError } from './PublishingAccessDeniedError';
 export {
   PublishingDontShowAgainVariant,
-  PublishingOpenSource,
+  PublishingEntryPoint,
 } from '../telemetry/publishingEvents';
 export type {
   TPublishingDontShowAgainVariant,
-  TPublishingOpenSource,
+  TPublishingEntryPoint,
 } from '../telemetry/publishingEvents';
 
 export type TPublishingResize = {
@@ -83,8 +83,8 @@ export type TPublishingContainerProps = {
   onNotify?: TPublishingNotificationHandler;
   /** Studio only: the V2 screen designs and window titles; publishing events add `uiVersion`. */
   useStudioV2Layout?: boolean;
-  /** Source that opened the publishing webview; publishing events add `openSource`. */
-  openSource?: TPublishingOpenSource;
+  /** Entry point that opened the publishing webview; publishing events add `entryPoint`. */
+  entryPoint?: TPublishingEntryPoint;
   /** Studio only: experiment arm supplied by Studio while the rollout is active. */
   dontShowAgainVariant?: TPublishingDontShowAgainVariant;
 };
@@ -114,7 +114,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onOpenStudio,
   onNotify,
   useStudioV2Layout = false,
-  openSource,
+  entryPoint,
   dontShowAgainVariant,
 }) => {
   const resolvedUnifiedLoggerClient = useMemo<PublishingTelemetryLogger>(
@@ -131,7 +131,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
       platform={platform}
       unifiedLoggerClient={resolvedUnifiedLoggerClient}
       uiVersion={useStudioV2Layout ? 'v2' : undefined}
-      openSource={openSource}
+      entryPoint={entryPoint}
       dontShowAgainVariant={dontShowAgainVariant}>
       <PublishingProvider
         platform={platform}
