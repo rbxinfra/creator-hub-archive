@@ -1326,6 +1326,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: immersiveAdsFlags.isRewardedVideoHudPromotionBannerEnabled,
+      metadata: {
+        namespace: 'immersive-ads',
+        name: 'isRewardedVideoHudPromotionBannerEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: leaderboardsFlags.isLeaderboardConfigsEnabled,
       metadata: {
         namespace: 'leaderboards',

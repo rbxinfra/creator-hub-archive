@@ -14,7 +14,10 @@ import {
   Chip,
   useTheme,
 } from '@rbx/ui';
-import { isAdsPageRedesignEnabled } from '@generated/flags/immersiveAds';
+import {
+  isAdsPageRedesignEnabled,
+  isRewardedVideoHudPromotionBannerEnabled,
+} from '@generated/flags/immersiveAds';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsImmersiveAdsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -219,6 +222,10 @@ const ImmersiveAdsPageContent = () => {
   const { translate, translateHTML } = useTranslationWrapper(intl);
   const { value: adsPageRedesignFlagValue } = useFlag(isAdsPageRedesignEnabled);
   const isAdsPageRedesignOn = adsPageRedesignFlagValue ?? false;
+  const { value: rewardedVideoHudPromotionBannerFlagValue } = useFlag(
+    isRewardedVideoHudPromotionBannerEnabled,
+  );
+  const showRewardedVideoHudPromotionBanner = rewardedVideoHudPromotionBannerFlagValue ?? false;
   const { canConfigure, isLoadingGame } = useCurrentGame();
   const { id: universeId } = useUniverseResource();
   const { isPending: isPendingAnalyticsExperiencePermissions, userCanViewAnalyticsForUniverse } =
@@ -378,7 +385,9 @@ const ImmersiveAdsPageContent = () => {
       <div className='flex flex-col grow-1 min-width-0 padding-left-large'>
         {description}
         <div className='[display:contents]'>{rewardedAdsSuspendedAlertContent}</div>
-        <RewardedVideoHudPromotionBanner className='margin-top-small' />
+        {showRewardedVideoHudPromotionBanner && (
+          <RewardedVideoHudPromotionBanner className='margin-top-small' />
+        )}
         {canConfigure &&
           !rewardedAdsSuspendedAlertContent &&
           eligibilityState.isFetched &&
@@ -398,6 +407,7 @@ const ImmersiveAdsPageContent = () => {
     descriptionStyle,
     translateHTML,
     rewardedAdsSuspendedAlertContent,
+    showRewardedVideoHudPromotionBanner,
     eligibilityState.showPwRSettings,
     eligibilityState.isFetched,
     eligibilityState.isUniverseEligible,

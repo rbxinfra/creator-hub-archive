@@ -11,6 +11,7 @@ import React, {
 import type { TFlagItem } from '@rbx/flags/overrides';
 import {
   Badge,
+  Divider,
   Button,
   Icon,
   IconButton,
@@ -25,8 +26,6 @@ import { useLocalStorage } from '@rbx/react-utilities';
 import { useOverriddenItems } from './flagHooks';
 import FlagsPanel from './FlagsPanel';
 import {
-  dockPosition,
-  dockStyle,
   expandableStyle,
   markStyle,
   panelStyle,
@@ -83,30 +82,66 @@ const RobloxMark: FC<{ className?: string }> = ({ className = '' }) => (
   </svg>
 );
 
-const DockDivider: FC = () => <VerticalDivider className='height-500' />;
+// Separates dock controls: a vertical rule in a row, a horizontal one in a column.
+const DockDivider: FC<{ vertical: boolean }> = ({ vertical }) =>
+  vertical ? (
+    <span className='flex width-500'>
+      <Divider />
+    </span>
+  ) : (
+    <VerticalDivider className='height-500' />
+  );
 
 // Button truncates a single text span; a flex row keeps badges and dots inline with the label.
 const ButtonContent: FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className='flex items-center gap-xsmall'>{children}</span>
 );
 
-// Badges an active environment like the Flags button's override count.
-const MrRouterButton: FC<{ envName: string; onClick: () => void }> = ({ envName, onClick }) => (
-  <Button
-    size='Small'
-    variant='Utility'
-    icon='icon-filled-arrow-curved-path-right'
-    onClick={onClick}>
-    <ButtonContent>
-      <span>{labels.mrRouter}</span>
-      {envName !== '' && <Badge label={envName} variant='Warning' size='XSmall' />}
-    </ButtonContent>
-  </Button>
-);
+// Badges an active environment like the Flags button's override count; a vertical dock, too narrow
+// for the name, shows a dot and keeps the name in the accessible label.
+const MrRouterButton: FC<{ envName: string; vertical: boolean; onClick: () => void }> = ({
+  envName,
+  vertical,
+  onClick,
+}) => {
+  const active = envName !== '';
+  return (
+    <Button
+      size='Small'
+      variant='Utility'
+      icon='icon-filled-arrow-curved-path-right'
+      aria-label={vertical ? `${labels.mrRouter} ${envName}`.trim() : undefined}
+      onClick={onClick}>
+      {vertical ? (
+        active && <StatusIndicator color='Warning' size='Small' />
+      ) : (
+        <ButtonContent>
+          <span>{labels.mrRouter}</span>
+          {active && <Badge label={envName} variant='Warning' size='XSmall' />}
+        </ButtonContent>
+      )}
+    </Button>
+  );
+};
+
+const panelSides = ['top', 'bottom', 'left', 'right'] as const;
+
+// The mark's hover chevron points where the controls go: they sit beside it in a row, below it in a
+// column.
+const chevrons = {
+  horizontal: {
+    expand: 'icon-regular-chevron-large-right',
+    collapse: 'icon-regular-chevron-large-left',
+  },
+  vertical: {
+    expand: 'icon-regular-chevron-large-down',
+    collapse: 'icon-regular-chevron-large-up',
+  },
+} as const;
 
 /**
- * The panel centers on the dock but shifts near viewport edges and flips below a dock dragged
- * near the top. Follow Radix's placement so the pointer still meets the dock.
+ * The panel opens toward the page from the dock and shifts near viewport edges. Follow Radix's
+ * placement so the pointer still meets the dock.
  */
 function trackPointer(
   dock: HTMLElement | null,
@@ -130,17 +165,20 @@ function trackPointer(
     }
     const anchor = dock.getBoundingClientRect();
     const panel = popover.getBoundingClientRect();
-    const x = anchor.left + anchor.width / 2 - panel.left;
+    const side = panelSides.find((value) => value === content.getAttribute('data-side')) ?? 'top';
+    // Beside the dock, the pointer runs along the panel's height; above or below, its width.
+    const sideways = side === 'left' || side === 'right';
+    const offset = sideways
+      ? anchor.top + anchor.height / 2 - panel.top
+      : anchor.left + anchor.width / 2 - panel.left;
+    const length = sideways ? panel.height : panel.width;
     const pointer = pointerRef.current;
     if (pointer) {
-      Object.assign(
-        pointer.style,
-        pointerSideStyles[content.getAttribute('data-side') === 'bottom' ? 'bottom' : 'top'],
-      );
+      Object.assign(pointer.style, pointerSideStyles[side]);
     }
     popover.style.setProperty(
-      '--dev-toolbar-pointer-x',
-      `${Math.min(Math.max(x, POINTER_INSET), panel.width - POINTER_INSET)}px`,
+      '--dev-toolbar-pointer-offset',
+      `${Math.min(Math.max(offset, POINTER_INSET), length - POINTER_INSET)}px`,
     );
   };
   update();
@@ -184,6 +222,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
   const dockRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const drag = useDockDrag(dockRef, close);
+  const { vertical } = drag;
   const pointerRef = useRef<HTMLSpanElement>(null);
   const stopTracking = useRef<(() => void) | undefined>(undefined);
   // Disconnects explicitly: React 18, which the peer range allows, ignores ref cleanup functions.
@@ -237,14 +276,10 @@ const DevToolbar: FC<DevToolbarProps> = ({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <div
-        ref={dockRef}
-        data-dev-toolbar-dock
-        className='fixed'
-        style={drag.position ? dockPosition(drag.position) : dockStyle}>
+      <div ref={dockRef} data-dev-toolbar-dock className='fixed' style={drag.style}>
         <PopoverAnchor asChild>
           <div
-            className='flex items-center padding-xsmall select-none shadow-transient-high bg-surface-100 radius-large stroke-thin stroke-default content-emphasis'
+            className={`flex ${vertical ? 'flex-col' : ''} items-center padding-xsmall select-none shadow-transient-high bg-surface-100 radius-large stroke-thin stroke-default content-emphasis`}
             style={toolbarStyle}
             role='toolbar'
             aria-label={labels.toolbar}
@@ -266,7 +301,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
               <RobloxMark className='group-hover:hidden group-focus-visible:hidden' />
               <Icon
                 name={
-                  minimized ? 'icon-regular-chevron-large-right' : 'icon-regular-chevron-large-left'
+                  chevrons[vertical ? 'vertical' : 'horizontal'][minimized ? 'expand' : 'collapse']
                 }
                 size='Medium'
                 className='hidden group-hover:flex group-focus-visible:flex'
@@ -274,17 +309,18 @@ const DevToolbar: FC<DevToolbarProps> = ({
             </Button>
             {/* An active environment is easy to forget, so it stays in view while minimized. */}
             {minimized && mrRouterName !== '' && (
-              <MrRouterButton envName={mrRouterName} onClick={openMrRouter} />
+              <MrRouterButton envName={mrRouterName} vertical={vertical} onClick={openMrRouter} />
             )}
             {/* Stays mounted so it can animate; `inert` keeps it out of focus and the a11y tree. */}
             <div
               id={expandableId}
               className='grid transition-all duration-200 ease-standard-out motion-reduce:transition-none'
-              style={expandableStyle(!minimized)}
+              style={expandableStyle(!minimized, vertical)}
               inert={minimized}>
-              <div className='min-width-0 clip'>
-                <div className='flex items-center gap-xxsmall padding-left-xsmall'>
-                  <DockDivider />
+              <div className={`${vertical ? 'min-height-0' : 'min-width-0'} clip`}>
+                <div
+                  className={`flex items-center gap-xxsmall ${vertical ? 'flex-col padding-top-xsmall' : 'padding-left-xsmall'}`}>
+                  <DockDivider vertical={vertical} />
                   <PopoverTrigger asChild>
                     <Button
                       size='Small'
@@ -295,7 +331,9 @@ const DevToolbar: FC<DevToolbarProps> = ({
                           event.preventDefault();
                         }
                         showPanel('summary');
-                      }}>
+                      }}
+                      // A vertical dock shows only the priority; the label keeps the page name.
+                      aria-label={vertical ? `${priority} ${name}` : undefined}>
                       <ButtonContent>
                         <Badge
                           label={priority}
@@ -303,13 +341,14 @@ const DevToolbar: FC<DevToolbarProps> = ({
                           size='XSmall'
                           shape='Box'
                         />
-                        <span>{name}</span>
+                        {!vertical && <span>{name}</span>}
                       </ButtonContent>
                     </Button>
                   </PopoverTrigger>
-                  {headline && (
+                  {/* Too wide for a vertical dock; the summary shows the same values. */}
+                  {headline && !vertical && (
                     <span className='flex items-center gap-xxsmall max-medium:hidden'>
-                      <DockDivider />
+                      <DockDivider vertical={false} />
                       <span className='flex items-center gap-xsmall padding-x-small text-label-small'>
                         <StatusIndicator
                           color={statusIndicatorColors[headline.status]}
@@ -318,7 +357,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
                         <span className='content-muted'>{headline.name}</span>
                         <span>{headline.value}</span>
                       </span>
-                      <DockDivider />
+                      <DockDivider vertical={false} />
                       <span className='flex items-center gap-xsmall padding-x-small'>
                         <span className='text-label-small'>{visits}</span>
                         <span className='text-caption-small content-muted'>{labels.visits}</span>
@@ -327,14 +366,17 @@ const DevToolbar: FC<DevToolbarProps> = ({
                   )}
                   {flagItems.length > 0 && (
                     <>
-                      <DockDivider />
+                      <DockDivider vertical={vertical} />
                       <Button
                         size='Small'
                         variant='Utility'
                         icon='icon-filled-flag'
+                        aria-label={
+                          vertical ? `${labels.flags} ${overridden.length || ''}`.trim() : undefined
+                        }
                         onClick={openFlags}>
                         <ButtonContent>
-                          <span>{labels.flags}</span>
+                          {!vertical && <span>{labels.flags}</span>}
                           {/* The dock counts what you changed; the panel shows the catalog size. */}
                           {overridden.length > 0 && (
                             <Badge
@@ -349,13 +391,18 @@ const DevToolbar: FC<DevToolbarProps> = ({
                   )}
                   {mrRouter && !(minimized && mrRouterName !== '') && (
                     <>
-                      <DockDivider />
-                      <MrRouterButton envName={mrRouterName} onClick={openMrRouter} />
+                      <DockDivider vertical={vertical} />
+                      <MrRouterButton
+                        envName={mrRouterName}
+                        vertical={vertical}
+                        onClick={openMrRouter}
+                      />
                     </>
                   )}
-                  <DockDivider />
-                  <span className='flex items-center gap-xsmall padding-left-xsmall'>
-                    {drag.position && (
+                  <DockDivider vertical={vertical} />
+                  <span
+                    className={`flex items-center gap-xsmall ${vertical ? 'padding-top-xsmall' : 'padding-left-xsmall'}`}>
+                    {drag.moved && (
                       <IconButton
                         size='XSmall'
                         variant='Utility'
@@ -372,8 +419,8 @@ const DevToolbar: FC<DevToolbarProps> = ({
         </PopoverAnchor>
       </div>
       <PopoverContent
-        side='top'
-        align='center'
+        side={drag.placement.side}
+        align={drag.placement.align}
         sideOffset={14}
         collisionPadding={16}
         ariaLabel={panel === 'summary' ? labels.summary : panelTitles[panel]}>

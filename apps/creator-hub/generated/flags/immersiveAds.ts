@@ -22,3 +22,8 @@ export const isRewardItemAnalyticsEnabled = defineFlag({
     name: 'isRewardItemAnalyticsEnabled',
     defaultValue: false,
   });
+export const isRewardedVideoHudPromotionBannerEnabled = defineFlag({
+    namespace: 'immersive-ads',
+    name: 'isRewardedVideoHudPromotionBannerEnabled',
+    defaultValue: false,
+  });

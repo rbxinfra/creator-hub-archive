@@ -1,34 +1,38 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type RefObject,
 } from 'react';
 import { useLocalStorage } from '@rbx/react-utilities';
+import {
+  DEFAULT_DOCK_POSITION,
+  dockLayerStyle,
+  dockPositionStyle,
+  isDefaultDockPosition,
+  isSideDocked,
+  popoverPlacement,
+  toDockPosition,
+  type DockPosition,
+} from './dockPosition';
 
-const POSITION_KEY = 'rbx-dev-toolbar:position';
+const POSITION_KEY = 'rbx-dev-toolbar:dock-position';
+// Before positions were measured from the nearest edges: the dock's top-left corner.
+const LEGACY_POSITION_KEY = 'rbx-dev-toolbar:position';
 // Movement before a press becomes a drag, so clicks on dock buttons still work.
 const DRAG_THRESHOLD = 4;
 const EDGE = 8;
 const NUDGE = 16;
 const NUDGE_LARGE = 64;
 
-export type DockPosition = { x: number; y: number };
+type Point = { x: number; y: number };
 type Size = { width: number; height: number };
-
-function clamp(position: DockPosition, size: Size): DockPosition {
-  return {
-    x: Math.min(Math.max(position.x, EDGE), Math.max(EDGE, window.innerWidth - size.width - EDGE)),
-    y: Math.min(
-      Math.max(position.y, EDGE),
-      Math.max(EDGE, window.innerHeight - size.height - EDGE),
-    ),
-  };
-}
 
 const nudges: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0],
@@ -37,58 +41,82 @@ const nudges: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
+const viewportSize = (): Size => ({ width: window.innerWidth, height: window.innerHeight });
+
+// Keeps a dragged or nudged dock's top-left corner on screen.
+function clamp(point: Point, size: Size): Point {
+  const { width, height } = viewportSize();
+  return {
+    x: Math.min(Math.max(point.x, EDGE), Math.max(EDGE, width - size.width - EDGE)),
+    y: Math.min(Math.max(point.y, EDGE), Math.max(EDGE, height - size.height - EDGE)),
+  };
+}
+
 /**
- * Free-position dragging for the fixed dock, saved across reloads. `null` means the default
- * bottom-center placement; any other value is the dock's top-left corner in viewport pixels.
+ * Free dragging for the fixed dock, docking to an edge, a corner, or center when dropped near
+ * one. The position is saved by its nearest edges, so it holds as the viewport resizes; `null`
+ * is the default, docked bottom right.
  */
 export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () => void) {
   const [stored, setStored] = useLocalStorage<DockPosition | null>(POSITION_KEY, null);
-  // A drag follows the pointer here and is saved once, on drop.
-  const [dragged, setDragged] = useState<DockPosition | null>(null);
-  const position = dragged ?? stored;
-  const latest = useRef(position);
+  const [legacy, setLegacy] = useLocalStorage<Point | null>(LEGACY_POSITION_KEY, null);
+  const position = stored ?? DEFAULT_DOCK_POSITION;
+  // A drag follows the pointer as a top-left corner and is saved once, on drop.
+  const [dragged, setDragged] = useState<Point | null>(null);
+  const [fit, setFit] = useState(() => ({
+    dock: { width: 0, height: 0 },
+    viewport: viewportSize(),
+  }));
   const suppressClick = useRef(false);
   const stopDrag = useRef<(() => void) | null>(null);
-  const positioned = position !== null;
 
   const place = useCallback(
-    (next: DockPosition | null) => {
-      latest.current = next;
-      setStored(next);
-    },
+    (next: DockPosition) => setStored(isDefaultDockPosition(next) ? null : next),
     [setStored],
   );
+  // Saves a top-left corner by its nearest edges; `snap` is how close to one docks there.
+  const placeCorner = useCallback(
+    (corner: Point, size: Size, snap?: number) =>
+      place(
+        toDockPosition(
+          // Explicit fields: a DOMRect's are prototype getters, which a spread would drop.
+          { left: corner.x, top: corner.y, width: size.width, height: size.height },
+          viewportSize(),
+          snap,
+        ),
+      ),
+    [place],
+  );
 
-  // Other tabs and toolbar instances change the stored position too. Declared before the effect
-  // below so it reclamps the current position.
-  useEffect(() => {
-    latest.current = stored;
-  }, [stored]);
+  // Converts a saved legacy position once, exactly and before paint, so the dock doesn't move.
+  useLayoutEffect(() => {
+    const element = dockRef.current;
+    if (legacy && element) {
+      const { width, height } = element.getBoundingClientRect();
+      placeCorner(legacy, { width, height }, 0);
+      setLegacy(null);
+    }
+  }, [dockRef, legacy, placeCorner, setLegacy]);
 
-  // Keep a placed dock on screen when the viewport shrinks or the dock grows (e.g. restore).
+  // Tracks the dock's and viewport's sizes, so offsets shrink to fit a small viewport.
   useEffect(() => {
     const element = dockRef.current;
-    if (!positioned || !element) {
+    if (!element) {
       return undefined;
     }
-    const reclamp = () => {
-      const current = latest.current;
-      if (current) {
-        const next = clamp(current, element.getBoundingClientRect());
-        if (next.x !== current.x || next.y !== current.y) {
-          place(next);
-        }
-      }
+    const measure = () => {
+      const { width, height } = element.getBoundingClientRect();
+      setFit({ dock: { width, height }, viewport: viewportSize() });
     };
-    reclamp();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reclamp);
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(element);
-    window.addEventListener('resize', reclamp);
+    window.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', reclamp);
+      window.removeEventListener('resize', measure);
     };
-  }, [dockRef, place, positioned]);
+  }, [dockRef]);
 
   useEffect(() => () => stopDrag.current?.(), []);
 
@@ -105,6 +133,7 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
       const rect = element.getBoundingClientRect();
       const offset = { x: start.x - rect.left, y: start.y - rect.top };
       let moved = false;
+      let corner: Point = { x: rect.left, y: rect.top };
       const preventSelection = (selection: Event) => selection.preventDefault();
       const move = (pointer: globalThis.PointerEvent) => {
         if (pointer.pointerId !== pointerId) {
@@ -118,11 +147,8 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
           onMove();
           window.addEventListener('selectstart', preventSelection);
         }
-        latest.current = clamp(
-          { x: pointer.clientX - offset.x, y: pointer.clientY - offset.y },
-          rect,
-        );
-        setDragged(latest.current);
+        corner = clamp({ x: pointer.clientX - offset.x, y: pointer.clientY - offset.y }, rect);
+        setDragged(corner);
       };
       const stop = () => {
         window.removeEventListener('pointermove', move);
@@ -141,9 +167,8 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
         }
         // The release may land on a dock button; swallow that click (see onClickCapture).
         suppressClick.current = true;
-        const current = latest.current;
         setDragged(null);
-        place(current);
+        placeCorner(corner, rect);
       };
       stopDrag.current?.();
       stopDrag.current = stop;
@@ -151,7 +176,7 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
       window.addEventListener('pointerup', end);
       window.addEventListener('pointercancel', end);
     },
-    [dockRef, onMove, place],
+    [dockRef, onMove, placeCorner],
   );
 
   const onClickCapture = useCallback((event: MouseEvent<HTMLElement>) => {
@@ -164,10 +189,11 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
 
   const reset = useCallback(() => {
     onMove();
-    place(null);
-  }, [onMove, place]);
+    setStored(null);
+  }, [onMove, setStored]);
 
-  // Keyboard alternative to dragging: arrows nudge (Shift for larger steps), Home resets.
+  // Keyboard alternative to dragging: arrows nudge (Shift for larger steps), Home resets. A nudge
+  // docks only within one step of an edge or center, so the next step away undocks it.
   const onMoveKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       const element = dockRef.current;
@@ -187,13 +213,26 @@ export function useDockDrag(dockRef: RefObject<HTMLElement | null>, onMove: () =
       event.preventDefault();
       onMove();
       const rect = element.getBoundingClientRect();
-      const origin = latest.current ?? { x: rect.left, y: rect.top };
       const step = event.shiftKey ? NUDGE_LARGE : NUDGE;
       const [dx, dy] = direction;
-      place(clamp({ x: origin.x + dx * step, y: origin.y + dy * step }, rect));
+      placeCorner(clamp({ x: rect.left + dx * step, y: rect.top + dy * step }, rect), rect, step);
     },
-    [dockRef, onMove, place, reset],
+    [dockRef, onMove, placeCorner, reset],
   );
 
-  return { position, onPointerDown, onClickCapture, onMoveKeyDown, reset };
+  const style: CSSProperties = dragged
+    ? { ...dockLayerStyle, left: dragged.x, top: dragged.y }
+    : dockPositionStyle(position, fit.dock, fit.viewport);
+
+  return {
+    style,
+    placement: popoverPlacement(position),
+    // The layout follows the saved position, so a dock being dragged keeps its shape until dropped.
+    vertical: isSideDocked(position),
+    moved: stored !== null,
+    onPointerDown,
+    onClickCapture,
+    onMoveKeyDown,
+    reset,
+  };
 }
