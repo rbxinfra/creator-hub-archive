@@ -157,15 +157,8 @@ const AllTools: React.FC<TAllToolsProps> = ({ onToolSelect, onClose }) => {
   ]);
 
   const lastSectionTools = useMemo(
-    () => [
-      tools.learn,
-      tools.forum,
-      tools.changelog,
-      tools.creatorPrograms,
-      tools.talent,
-      tools.roadmap,
-    ],
-    [tools.changelog, tools.creatorPrograms, tools.forum, tools.learn, tools.roadmap, tools.talent],
+    () => [tools.learn, tools.forum, tools.changelog, tools.creatorPrograms, tools.roadmap],
+    [tools.changelog, tools.creatorPrograms, tools.forum, tools.learn, tools.roadmap],
   );
 
   // Compare across every All Tools link so /updates/roadmap selects Roadmap,

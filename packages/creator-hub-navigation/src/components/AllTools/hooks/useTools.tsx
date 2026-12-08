@@ -61,9 +61,6 @@ export const filterTools = (tools: TTools, searchTerm: string): TTools => {
   return filteredTools;
 };
 
-export const getTalentHref = (talentHome: string, enableTalentHubV2M2?: boolean): string =>
-  enableTalentHubV2M2 ? talentHome.replace(/\/talent\/?$/, '/hire') : talentHome;
-
 export const getCreatorWalletFinanceItems = (
   capability: CreatorWalletsNavigationCapability | undefined,
   urls: { financeOverview: string; robloxWallet: string },
@@ -86,13 +83,12 @@ export const getCreatorWalletFinanceItems = (
     : {};
 
 const useTools = (searchTerm = '') => {
-  const { Dashboard, Documentation, Store, Ads, Roblox, Forum, Talent } = useProductUrls();
+  const { Dashboard, Documentation, Store, Ads, Roblox, Forum } = useProductUrls();
   const { currentWorkspace } = useWorkspaces();
   const hasGroup = currentWorkspace.creatorType === CreatorType.Group;
-  const { creatorWalletsNavigation, enableTalentHubV2M2, disableProducts } = useNavigationConfigs();
+  const { creatorWalletsNavigation, disableProducts } = useNavigationConfigs();
   const { translate } = useTranslation();
   const debounceSearchTerm = useDebounce(searchTerm, 100);
-  const talentHref = getTalentHref(Talent.home, enableTalentHubV2M2);
   const creatorWalletFinanceItems = useMemo(
     () =>
       getCreatorWalletFinanceItems(
@@ -275,11 +271,6 @@ const useTools = (searchTerm = '') => {
           label: translate('Heading.Forums'),
           href: Forum.home,
         },
-        talent: {
-          key: 'talent',
-          label: translate('Heading.Talent'),
-          href: talentHref,
-        },
         roadmap: {
           key: 'roadmap',
           label: translate('Heading.Roadmap'),
@@ -337,7 +328,6 @@ const useTools = (searchTerm = '') => {
       currentWorkspace.creatorId,
       Roblox,
       Forum.home,
-      talentHref,
       creatorWalletFinanceItems.overview,
       creatorWalletFinanceItems.wallet,
     ],

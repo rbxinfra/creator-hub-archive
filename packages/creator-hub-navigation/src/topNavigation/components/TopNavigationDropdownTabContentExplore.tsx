@@ -18,10 +18,6 @@ const menuData = [
       path: '/explore/licenses',
     },
     {
-      translationKey: 'Heading.Talent',
-      path: '/talent',
-    },
-    {
       translationKey: 'Heading.Roadmap',
       path: '/roadmap',
     },
@@ -29,7 +25,7 @@ const menuData = [
 ];
 
 export const validateDropdownData = (data: TNavigationDropdownData) => {
-  const { items } = data as TNavigationDropdownData;
+  const { items } = data;
   return !items.flat().some((item) => item.path === undefined || item.path === null || !item.title);
 };
 

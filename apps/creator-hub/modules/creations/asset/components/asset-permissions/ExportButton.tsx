@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
 import type { CSVData } from '@rbx/core';
-import { downloadBlob } from '@rbx/core';
+import { compileCSV, downloadBlob } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Button, GetAppIcon, Tooltip } from '@rbx/ui';
 import UseAssetPermissionsStyles from './AssetPermissionsContainer.styles';
@@ -27,17 +27,24 @@ const ExportButton: FunctionComponent<React.PropsWithChildren<ExportButtonProps>
   const chartExportErrorMessage = translate('Description.ChartExportError');
 
   const getCSVData: () => { csvData: CSVData; filename: string } = useCallback(() => {
-    const headers = `${translate(ASSET_HEADER)},${translate(ID_HEADER)},${translate(
-      OWNER_HEADER,
-    )},${translate(ASSET_TYPE_HEADER)}`;
-    const rows = [headers];
+    const rows: string[][] = [
+      [
+        translate(ASSET_HEADER),
+        translate(ID_HEADER),
+        translate(OWNER_HEADER),
+        translate(ASSET_TYPE_HEADER),
+      ],
+    ];
+    const privateLabel = translate('Label.Private');
     existingAssetIdsList.forEach((value) => {
-      const row = `${value.name ?? 'Private'},${value.assetId},${value.creatorName ?? 'Private'},${
-        value.assetType ?? 'Private'
-      }`;
-      rows.push(row);
+      rows.push([
+        value.name || privateLabel,
+        String(value.assetId),
+        value.creatorName || privateLabel,
+        value.assetType ?? privateLabel,
+      ]);
     });
-    const csvData = rows.join('\n') as CSVData;
+    const csvData = compileCSV(rows);
     const filename = `${universeId}_asset_permissions.csv`;
     return { csvData, filename };
   }, [translate, existingAssetIdsList, universeId]);

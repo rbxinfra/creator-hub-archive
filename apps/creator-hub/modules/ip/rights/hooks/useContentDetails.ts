@@ -13,7 +13,8 @@ import developClient from '@modules/clients/develop';
 import groupsClient from '@modules/clients/groups';
 import usersClient from '@modules/clients/users';
 
-export type CreatorType = 'User' | 'Group';
+// Mirrors the develop API creator types; experience-owned assets report `Experience`.
+export type CreatorType = 'User' | 'Group' | 'Experience';
 
 const bundleCreatorTypeMap = {
   [RobloxCatalogApiCatalogSearchDetailedResponseItemCreatorTypeEnum.NUMBER_0]: undefined,
@@ -116,9 +117,9 @@ const assetDetails = async (itemId: number): Promise<ContentDetails | null> => {
 export default function useContentDetails(
   itemId: number,
   itemType: ClaimContentContentTypeEnum,
-  enabled: boolean = true,
+  enabled = true,
 ) {
-  const response = useQuery({
+  const { data, isPending, isSuccess, error } = useQuery({
     queryKey: [contentDetailsKey, itemId, itemType],
     queryFn: async () => {
       if (itemType === ClaimContentContentTypeEnum.Bundle) {
@@ -131,11 +132,12 @@ export default function useContentDetails(
     },
     enabled,
   });
-  const isContentFound = response.data != null;
 
   return {
-    contentDetails: response.data || EMPTY_CONTENT_DETAILS,
-    isContentFound,
-    ...response,
+    contentDetails: data ?? EMPTY_CONTENT_DETAILS,
+    isContentFound: data != null,
+    isPending,
+    isSuccess,
+    error,
   };
 }
