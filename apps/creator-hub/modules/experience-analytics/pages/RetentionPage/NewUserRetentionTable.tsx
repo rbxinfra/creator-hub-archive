@@ -19,6 +19,7 @@ import type { TableSortOrder } from '@modules/charts-generic/tables/types/TableS
 import { getCurrentDate } from '@modules/charts-generic/utils/dateUtils';
 import { millisecondsInInterval } from '@modules/charts-generic/utils/granularityUtils';
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
+import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import computeRAQIV2MetricColumnConfigOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2MetricColumnConfigOverride';
@@ -54,7 +55,7 @@ type NewUserRetentionTableProps = {
   maximumDynamicColumns?: number;
 };
 
-const NewUserRetentionTable: FC<NewUserRetentionTableProps> = ({
+const NewUserRetentionTableContent: FC<NewUserRetentionTableProps> = ({
   tableContext,
   pagination,
   cohortOrder,
@@ -211,5 +212,11 @@ const NewUserRetentionTable: FC<NewUserRetentionTableProps> = ({
     />
   );
 };
+
+const NewUserRetentionTable: FC<NewUserRetentionTableProps> = (props) => (
+  <DeferredAnalyticsRequestBoundary>
+    <NewUserRetentionTableContent {...props} />
+  </DeferredAnalyticsRequestBoundary>
+);
 
 export default NewUserRetentionTable;

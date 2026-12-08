@@ -11,7 +11,7 @@ import {
 } from '../../constants/tileConstants';
 import type { TExperience } from '../../providers/ExperienceProvider';
 import Card from '../common/Card';
-import ExperienceDataTileV2, { type TExperienceDataTileContextProps } from './ExperienceDataTileV2';
+import ExperienceTile, { type TExperienceTileContextProps } from './ExperienceTile';
 
 const useStyles = makeStyles<{ height: number; isV2: boolean }>()((theme, { height, isV2 }) => ({
   tileContainer: {
@@ -90,7 +90,7 @@ const useStyles = makeStyles<{ height: number; isV2: boolean }>()((theme, { heig
   },
 }));
 
-type TExperienceCarouselProps = TExperienceDataTileContextProps & {
+type TExperienceCarouselProps = TExperienceTileContextProps & {
   data?: TExperience;
 };
 
@@ -138,7 +138,7 @@ const ExperienceUpsellCarousel: FunctionComponent<
       <div className={tileContainer}>
         {data && (
           <div ref={ref} className={tileCard}>
-            <ExperienceDataTileV2 data={data} {...tileProps} />
+            <ExperienceTile data={data} {...tileProps} />
           </div>
         )}
         {showUpsell && (

@@ -14,10 +14,9 @@ import { useExperience, maxExperienceTiles } from '../../providers/ExperiencePro
 import { captureHomepageEvent, EHomepageSection } from '../../utils/eventUtils';
 import Section from '../common/Section';
 import SectionHeader from '../common/SectionHeader';
-import type { TExperienceDataTileContextProps } from './ExperienceDataTileV2';
 import ExperienceEmptyState from './ExperienceEmptyState';
 import ExperienceLoadingTile from './ExperienceLoadingTile';
-import ExperienceTile from './ExperienceTile';
+import ExperienceTile, { type TExperienceTileContextProps } from './ExperienceTile';
 
 const { dashboard } = creatorHub;
 const showMoreTile = getShowMoreTileData();
@@ -31,6 +30,8 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
     experiencesDetails,
     removeExperience,
     updateExperience,
+    isExperienceAnalyticsDeferred,
+    loadExperienceAnalytics,
   } = useExperience();
   const { open, dialog, isCompatible } = useStudio();
   const isSm = useMediaQuery((theme) => theme.breakpoints.down('Large'));
@@ -61,11 +62,13 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
       );
     }
 
-    const getTileProps = (id: number | undefined): TExperienceDataTileContextProps => ({
+    const getTileProps = (id: number | undefined): TExperienceTileContextProps => ({
       analytics: id === undefined ? undefined : experiencesAnalytics?.[id],
       concurrentUserCount: id === undefined ? undefined : experiencesDetails?.[id]?.playing,
       removeExperience,
       updateExperience,
+      isExperienceAnalyticsDeferred,
+      loadExperienceAnalytics,
     });
 
     if (visibleExperiences.length <= 1) {
@@ -97,6 +100,8 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
     experiencesDetails,
     removeExperience,
     updateExperience,
+    isExperienceAnalyticsDeferred,
+    loadExperienceAnalytics,
   ]);
 
   return (

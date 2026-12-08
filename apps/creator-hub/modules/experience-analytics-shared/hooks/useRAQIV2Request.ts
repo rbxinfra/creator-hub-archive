@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useFlag } from '@rbx/flags';
 import { isRaqiv2RequestQueryEnabled } from '@generated/flags/creatorAnalytics';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
+import { useAnalyticsRequestEligibility } from '../context/AnalyticsRequestEligibilityContext';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
@@ -103,6 +104,7 @@ const useRAQIV2Request = (
   // Wait for initial flag evaluation before fetching so a late result cannot switch paths and
   // duplicate a request that has already started.
   const { ready: isFlagReady, value: isQueryEnabled } = useFlag(isRaqiv2RequestQueryEnabled);
+  const { isEligible } = useAnalyticsRequestEligibility();
   const shouldUseQueryPath = isFlagReady && isQueryEnabled;
   const shouldUseLegacyPath = isFlagReady && !shouldUseQueryPath;
 
@@ -111,13 +113,13 @@ const useRAQIV2Request = (
     request,
     makeRAQIV2RequestOptions,
     ignoreCache,
-    shouldFetch && shouldUseLegacyPath,
+    isEligible && shouldFetch && shouldUseLegacyPath,
   );
   const queryResult = useRAQIV2RequestQuery(
     request,
     makeRAQIV2RequestOptions,
     ignoreCache,
-    shouldFetch && shouldUseQueryPath,
+    isEligible && shouldFetch && shouldUseQueryPath,
   );
 
   if (!isFlagReady) {

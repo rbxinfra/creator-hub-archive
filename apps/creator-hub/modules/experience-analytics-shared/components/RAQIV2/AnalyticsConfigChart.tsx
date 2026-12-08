@@ -15,6 +15,7 @@ import {
   getOverlays,
   getDisplayOptions,
 } from '../../constants/RAQIV2PredefinedChartConfig';
+import { useAnalyticsRequestEligibility } from '../../context/AnalyticsRequestEligibilityContext';
 import useChartImpressionLogger from '../../hooks/useChartImpressionLogger';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import { isComputedMetric, type MetricLike } from '../../types/ComputedMetric';
@@ -222,9 +223,12 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
   const { updateTimeSeriesAnnotationsGivenChartContext } = useCurrentAnnotationsBundleProvider(
     chartContext.resource.type,
   );
+  const { isEligible } = useAnalyticsRequestEligibility();
   useEffect(() => {
-    updateTimeSeriesAnnotationsGivenChartContext(chartContext);
-  }, [chartContext, updateTimeSeriesAnnotationsGivenChartContext]);
+    if (isEligible) {
+      updateTimeSeriesAnnotationsGivenChartContext(chartContext);
+    }
+  }, [chartContext, isEligible, updateTimeSeriesAnnotationsGivenChartContext]);
 
   const chartContainerId = useMemo(
     () => getUniqueKeyForAnalyticsComponent(chartConfig),

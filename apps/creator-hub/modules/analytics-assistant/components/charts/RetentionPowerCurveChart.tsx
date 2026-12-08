@@ -28,11 +28,12 @@ import { RAQIV2FilterOperation } from '@modules/clients/analytics';
 import { buildChartUnitOptions } from '@modules/experience-analytics-shared/adapters/genericRAQIV2ChartAdapter';
 import genericRAQIV2DurationChartAdapter from '@modules/experience-analytics-shared/adapters/genericRAQIV2DurationChartAdapter';
 import genericChartStateToChartAbnormalState from '@modules/experience-analytics-shared/components/RAQIV2/genericChartStateToChartAbnormalState';
-import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMetricAwareYAxisFormatterEnabled from '@modules/experience-analytics-shared/hooks/useMetricAwareYAxisFormatterEnabled';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import type RAQIV2ChartSpec from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import formatAnalyticsNumber from '@modules/experience-analytics-shared/utils/analyticsNumberFormatter';
 import type { MakeRAQIV2RequestOptions } from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -75,7 +76,7 @@ const generatePowerCurveData = (
   return dataPoints;
 };
 
-const RetentionPowerCurveChart: FC<RetentionPowerCurveChartProps> = ({
+const RetentionPowerCurveChartContent: FC<RetentionPowerCurveChartProps> = ({
   startDate,
   endDate,
   universeCurve,
@@ -93,7 +94,7 @@ const RetentionPowerCurveChart: FC<RetentionPowerCurveChartProps> = ({
     return { startDay: 1, endDay: Math.min(period, 28) };
   }, [startDate, endDate]);
 
-  const chartSpec = useMemo(() => {
+  const chartSpec = useMemo<RAQIV2ChartSpec>(() => {
     return {
       resource: {
         id: universeId,
@@ -106,7 +107,7 @@ const RetentionPowerCurveChart: FC<RetentionPowerCurveChartProps> = ({
       },
       granularity: RAQIV2MetricGranularity.None,
       breakdown: [RAQIV2Dimension.CohortDay],
-      metric: RAQIV2Metric.DailyRetentionCohortNoDim as TRAQIV2NumericUIMetric,
+      metric: RAQIV2Metric.DailyRetentionCohortNoDim,
       filter: [
         {
           dimension: RAQIV2Dimension.CohortDay,
@@ -237,7 +238,7 @@ const RetentionPowerCurveChart: FC<RetentionPowerCurveChartProps> = ({
 
   // Use unit spec from the adapter or fallback to building it manually
   const unitSpec =
-    durationChart?.unit ||
+    durationChart?.unit ??
     buildChartUnitOptions(
       { metric: RAQIV2Metric.DailyRetentionCohortNoDim, filter: [] },
       translationDependencies,
@@ -319,5 +320,11 @@ const RetentionPowerCurveChart: FC<RetentionPowerCurveChartProps> = ({
     </Grid>
   );
 };
+
+const RetentionPowerCurveChart: FC<RetentionPowerCurveChartProps> = (props) => (
+  <DeferredAnalyticsRequestBoundary>
+    <RetentionPowerCurveChartContent {...props} />
+  </DeferredAnalyticsRequestBoundary>
+);
 
 export default RetentionPowerCurveChart;

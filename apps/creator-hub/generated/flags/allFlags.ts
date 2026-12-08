@@ -746,6 +746,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.deferAnalyticsDataUntilVisible,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'deferAnalyticsDataUntilVisible',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isExperimentSampleSizeEnabled,
       metadata: {
         namespace: 'creator-analytics',

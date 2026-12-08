@@ -1,5 +1,13 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useState, useMemo, useContext, useCallback, createContext } from 'react';
+import React, {
+  useEffect,
+  useState,
+  useMemo,
+  useContext,
+  useCallback,
+  createContext,
+  useRef,
+} from 'react';
 import type { UniverseModel } from '@rbx/client-universes-api/v1';
 import {
   SearchCreatorType,
@@ -15,7 +23,9 @@ import { IXPLayers } from '@modules/clients/ixpExperiments';
 import universesClient, { type V1SearchUniversesRequest } from '@modules/clients/universes';
 import type { ReachStatus } from '@modules/creations/common/components/ReachStatusBadge';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
+import useDeferredAnalyticsFlag from '@modules/experience-analytics-shared/hooks/useDeferredAnalyticsFlag';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import type { RAQIV2CombinedAPIClientWrapper } from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { CreatorType } from '@modules/miscellaneous/common';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import useExperienceAnalyticsPermission from '../hooks/useExperienceAnalyticsPermission';
@@ -49,6 +59,11 @@ export type TExperienceContext = {
   visibleExperiences: readonly TExperience[] | null;
   experiencesDetails: Record<TExperienceDetails['id'], TExperienceDetails> | null;
   experiencesAnalytics: Readonly<Record<TExperience['id'], TExperienceAnalytics | null> | null>;
+  isExperienceAnalyticsDeferred: boolean;
+  loadExperienceAnalytics: (
+    universeId: number,
+    client: RAQIV2CombinedAPIClientWrapper,
+  ) => Promise<void>;
   removeExperience: (id: number) => void;
   updateExperience: (id: number, experience: TExperience) => void;
 };
@@ -58,6 +73,8 @@ const ExperienceContext = createContext<TExperienceContext>({
   visibleExperiences: null,
   experiencesDetails: null,
   experiencesAnalytics: null,
+  isExperienceAnalyticsDeferred: false,
+  loadExperienceAnalytics: () => Promise.resolve(),
   removeExperience: () => new Error('useExperience should be used within a ExperienceProvider'),
   updateExperience: () => new Error('useExperience should be used within a ExperienceProvider'),
 });
@@ -68,6 +85,8 @@ export const useExperience = () => {
     visibleExperiences,
     experiencesDetails,
     experiencesAnalytics,
+    isExperienceAnalyticsDeferred,
+    loadExperienceAnalytics,
     removeExperience,
     updateExperience,
   } = useContext(ExperienceContext);
@@ -76,6 +95,8 @@ export const useExperience = () => {
     visibleExperiences,
     experiencesDetails,
     experiencesAnalytics,
+    isExperienceAnalyticsDeferred,
+    loadExperienceAnalytics,
     removeExperience,
     updateExperience,
   };
@@ -89,6 +110,7 @@ export type TExperienceProviderProps = {
 export const ExperienceProvider: FunctionComponent<
   React.PropsWithChildren<TExperienceProviderProps>
 > = ({ context, window, children }) => {
+  const rolloutFlag = useDeferredAnalyticsFlag();
   const { client } = useRAQIV2Client(false);
   const [pageState, setPageState] = useState<TPageSettledOutcome | undefined>(undefined);
   const translationDependency = useRAQIV2TranslationDependencies();
@@ -111,6 +133,16 @@ export const ExperienceProvider: FunctionComponent<
     TExperienceAnalytics | null
   > | null>(null);
 
+  const analyticsRequestGeneration = useRef(0);
+  const completedAnalyticsRequests = useRef(new Set<number>());
+  const analyticsRequestsInFlight = useRef(new Map<number, Promise<void>>());
+  // Built per creator so the group-wide permission lookup starts before the experience list
+  // resolves. Analytics the user can't view are skipped; analytics-query-gateway would answer 403.
+  const canViewAnalytics = useMemo(
+    () => getAnalyticsPermissionCheck(context),
+    [context, getAnalyticsPermissionCheck],
+  );
+
   const getExperienceAnalytics = useCallback(
     async (universeId: number): Promise<TExperienceAnalytics | null> => {
       const result = await getRAQIV2ExperienceAnalytics(
@@ -122,6 +154,47 @@ export const ExperienceProvider: FunctionComponent<
       return result.data;
     },
     [client, translationDependency, window],
+  );
+
+  const loadExperienceAnalytics = useCallback(
+    async (universeId: number, analyticsClient: RAQIV2CombinedAPIClientWrapper): Promise<void> => {
+      if (completedAnalyticsRequests.current.has(universeId)) {
+        return;
+      }
+
+      const existingRequest = analyticsRequestsInFlight.current.get(universeId);
+      if (existingRequest) {
+        return existingRequest;
+      }
+
+      const requestGeneration = analyticsRequestGeneration.current;
+      const request = (async () => {
+        const { data } = (await canViewAnalytics(universeId))
+          ? await getRAQIV2ExperienceAnalytics(
+              universeId,
+              window,
+              analyticsClient,
+              translationDependency,
+            ).catch(() => ({ data: null }))
+          : { data: null };
+        if (requestGeneration !== analyticsRequestGeneration.current) {
+          return;
+        }
+
+        completedAnalyticsRequests.current.add(universeId);
+        setExperiencesAnalytics((previous) => ({ ...previous, [universeId]: data }));
+      })();
+
+      analyticsRequestsInFlight.current.set(universeId, request);
+      try {
+        await request;
+      } finally {
+        if (analyticsRequestsInFlight.current.get(universeId) === request) {
+          analyticsRequestsInFlight.current.delete(universeId);
+        }
+      }
+    },
+    [canViewAnalytics, translationDependency, window],
   );
 
   const getExperiences = useCallback(
@@ -148,6 +221,7 @@ export const ExperienceProvider: FunctionComponent<
 
       return (
         data?.map((universe: UniverseModel) => ({
+          // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- the universes API's creator-type enum has the same values as the develop API's
           ...universe,
           name: universe.name ?? undefined,
           description: universe.description ?? undefined,
@@ -183,10 +257,12 @@ export const ExperienceProvider: FunctionComponent<
     const loadData = async () => {
       let isError = false;
       let loadedExperiences: TExperience[] = [];
+      analyticsRequestGeneration.current += 1;
+      completedAnalyticsRequests.current.clear();
+      analyticsRequestsInFlight.current.clear();
       setExperiences(null);
       setExperiencesAnalytics(null);
       setExperiencesDetails(null);
-      const canViewAnalytics = getAnalyticsPermissionCheck(context);
       try {
         loadedExperiences = await getExperiences(context);
         setExperiences(
@@ -195,57 +271,27 @@ export const ExperienceProvider: FunctionComponent<
             return acc;
           }, {}),
         );
+        setExperiencesAnalytics({});
       } catch {
         isError = true;
         setExperiences([]);
+        setExperiencesAnalytics({});
       }
 
-      // Restrict the expensive per-experience analytics fan-out and the
-      // batched lookups to the carousel's visible set so we don't pay for off-screen data.
+      // Load game details only for experiences shown in the carousel.
       const topExperiences = pickVisibleExperiences(loadedExperiences);
       const universeIds = topExperiences
         .map((experience) => experience.id)
         .filter((id) => id !== 0);
 
-      // Skip analytics the user can't view; analytics-query-gateway would answer 403. Tiles show
-      // the same empty metrics as when analytics have no data.
-      const analyticsPromise = Promise.all(
-        topExperiences.map(async (experience) =>
-          (await canViewAnalytics(experience.id)) ? getExperienceAnalytics(experience.id) : null,
-        ),
-      ).catch(() => null);
-
-      // Analytics polling does not determine page-settled timing.
+      // Analytics are loaded independently and do not determine page-settled timing.
       const details = await getExperienceDetails(universeIds);
       setPageState(isError ? 'error' : 'ready');
-
-      const analytics = await analyticsPromise;
-
-      if (analytics) {
-        setExperiencesAnalytics(
-          topExperiences.reduce<Record<TExperience['id'], TExperienceAnalytics | null>>(
-            (acc, curr, index) => {
-              acc[curr.id || 0] = analytics[index];
-              return acc;
-            },
-            {},
-          ),
-        );
-      } else {
-        setExperiencesAnalytics({});
-      }
-
       setExperiencesDetails(details);
     };
 
     void loadData();
-  }, [
-    context,
-    getAnalyticsPermissionCheck,
-    getExperienceAnalytics,
-    getExperiences,
-    enableAudiencesReplacement,
-  ]);
+  }, [context, getExperiences, enableAudiencesReplacement]);
 
   const removeExperience = useCallback((id: number) => {
     setExperiences((prevState) => {
@@ -271,6 +317,51 @@ export const ExperienceProvider: FunctionComponent<
     () => (experiences ? pickVisibleExperiences(Object.values(experiences)) : null),
     [experiences],
   );
+  const isExperienceAnalyticsDeferred = !rolloutFlag.ready || rolloutFlag.value;
+
+  useEffect(() => {
+    if (!rolloutFlag.ready || rolloutFlag.value || visibleExperiences === null) {
+      return undefined;
+    }
+
+    let isCurrent = true;
+    const requestGeneration = analyticsRequestGeneration.current;
+    const loadEagerAnalytics = async () => {
+      const analytics = await Promise.all(
+        visibleExperiences.map(async (experience) =>
+          (await canViewAnalytics(experience.id)) ? getExperienceAnalytics(experience.id) : null,
+        ),
+      );
+      if (!isCurrent || requestGeneration !== analyticsRequestGeneration.current) {
+        return;
+      }
+
+      setExperiencesAnalytics(
+        visibleExperiences.reduce<Record<TExperience['id'], TExperienceAnalytics | null>>(
+          (result, experience, index) => {
+            result[experience.id] = analytics[index];
+            return result;
+          },
+          {},
+        ),
+      );
+    };
+
+    void loadEagerAnalytics().catch(() => {
+      if (isCurrent && requestGeneration === analyticsRequestGeneration.current) {
+        setExperiencesAnalytics({});
+      }
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [
+    canViewAnalytics,
+    getExperienceAnalytics,
+    rolloutFlag.ready,
+    rolloutFlag.value,
+    visibleExperiences,
+  ]);
 
   usePageSettled(pageState);
 
@@ -280,6 +371,8 @@ export const ExperienceProvider: FunctionComponent<
       visibleExperiences,
       experiencesAnalytics,
       experiencesDetails,
+      isExperienceAnalyticsDeferred,
+      loadExperienceAnalytics,
       removeExperience,
       updateExperience,
     }),
@@ -288,6 +381,8 @@ export const ExperienceProvider: FunctionComponent<
       visibleExperiences,
       experiencesAnalytics,
       experiencesDetails,
+      isExperienceAnalyticsDeferred,
+      loadExperienceAnalytics,
       removeExperience,
       updateExperience,
     ],

@@ -157,6 +157,11 @@ export const isExperimentSegmentationEnabled = defineFlag({
     name: 'isExperimentSegmentationEnabled',
     defaultValue: false,
   });
+export const deferAnalyticsDataUntilVisible = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'deferAnalyticsDataUntilVisible',
+    defaultValue: false,
+  });
 export const isExperimentSampleSizeEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isExperimentSampleSizeEnabled',

@@ -15,6 +15,7 @@ import AnalyticsConfigSummaryCard from '../summaryCards/AnalyticsConfigSummaryCa
 import AnalyticsConfigTabbedTable from '../table/AnalyticsConfigTabbedTable';
 import AnalyticsConfigTable from '../table/AnalyticsConfigTable';
 import { renderAnalyticsArbitraryComponent } from './AnalyticsArbitraryComponent';
+import DeferredAnalyticsRequestBoundary from './DeferredAnalyticsRequestBoundary';
 import getReactKey from './getReactKey';
 
 export type RecursiveAnalyticsComponentProps = {
@@ -43,55 +44,65 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
   switch (config.type) {
     case AnalyticsComponentType.Chart:
       return (
-        <AnalyticsConfigChart
-          key={`chart-${getReactKey(config)}`}
-          chartConfig={config}
-          chartContext={chartContext}
-          onSelectChartRegion={onSelectChartRegion}
-          chartStyleMode={chartStyleMode}
-          chartUpdatePolicy={chartUpdatePolicy}
-          chartControl={chartControl}
-          breakdownSummaryFilterOverride={breakdownSummaryFilterOverride}
-          chartLocation={chartLocation}
-        />
+        <DeferredAnalyticsRequestBoundary>
+          <AnalyticsConfigChart
+            key={`chart-${getReactKey(config)}`}
+            chartConfig={config}
+            chartContext={chartContext}
+            onSelectChartRegion={onSelectChartRegion}
+            chartStyleMode={chartStyleMode}
+            chartUpdatePolicy={chartUpdatePolicy}
+            chartControl={chartControl}
+            breakdownSummaryFilterOverride={breakdownSummaryFilterOverride}
+            chartLocation={chartLocation}
+          />
+        </DeferredAnalyticsRequestBoundary>
       );
     case AnalyticsComponentType.TabbedChart:
       return (
-        <AnalyticsConfigTabbedChart
-          key={`tabbed-chart-${getReactKey(config)}`}
-          tabbedChartConfig={config}
-          chartContext={chartContext}
-          onSelectChartRegion={onSelectChartRegion}
-          chartControl={chartControl}
-          chartLocation={chartLocation}
-          chartUpdatePolicy={chartUpdatePolicy}
-        />
+        <DeferredAnalyticsRequestBoundary>
+          <AnalyticsConfigTabbedChart
+            key={`tabbed-chart-${getReactKey(config)}`}
+            tabbedChartConfig={config}
+            chartContext={chartContext}
+            onSelectChartRegion={onSelectChartRegion}
+            chartControl={chartControl}
+            chartLocation={chartLocation}
+            chartUpdatePolicy={chartUpdatePolicy}
+          />
+        </DeferredAnalyticsRequestBoundary>
       );
     case AnalyticsComponentType.Table:
       return (
-        <AnalyticsConfigTable
-          key={`table-${getReactKey(config)}`}
-          config={config}
-          tableContext={chartContext}
-          chartControl={chartControl}
-        />
+        <DeferredAnalyticsRequestBoundary>
+          <AnalyticsConfigTable
+            key={`table-${getReactKey(config)}`}
+            config={config}
+            tableContext={chartContext}
+            chartControl={chartControl}
+          />
+        </DeferredAnalyticsRequestBoundary>
       );
     case AnalyticsComponentType.TabbedTable:
       return (
-        <AnalyticsConfigTabbedTable
-          key={`tabbed-table-${getReactKey(config)}`}
-          config={config}
-          chartContext={chartContext}
-          chartControl={chartControl}
-        />
+        <DeferredAnalyticsRequestBoundary>
+          <AnalyticsConfigTabbedTable
+            key={`tabbed-table-${getReactKey(config)}`}
+            config={config}
+            chartContext={chartContext}
+            chartControl={chartControl}
+          />
+        </DeferredAnalyticsRequestBoundary>
       );
     case AnalyticsComponentType.SummaryCard:
       return (
-        <AnalyticsConfigSummaryCard
-          key={`card-${getReactKey(config)}`}
-          chartContext={chartContext}
-          config={config}
-        />
+        <DeferredAnalyticsRequestBoundary>
+          <AnalyticsConfigSummaryCard
+            key={`card-${getReactKey(config)}`}
+            chartContext={chartContext}
+            config={config}
+          />
+        </DeferredAnalyticsRequestBoundary>
       );
     case AnalyticsComponentType.NonGeneric:
       return renderAnalyticsArbitraryComponent(config, chartContext, onSelectChartRegion);

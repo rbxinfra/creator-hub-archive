@@ -57,6 +57,7 @@ import {
   MetricAnnotationType,
   isAnnotationTypeNotSelectable,
 } from '../constants/annotationConfig';
+import { useAnalyticsRequestEligibility } from '../context/AnalyticsRequestEligibilityContext';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import type RAQIV2ChartContext from '../types/RAQIV2ChartContext';
 import computeRAQIV2SpecOverride from '../utils/computeRAQIV2SpecOverride';
@@ -479,6 +480,7 @@ export const useTimeSeriesAnnotations = ({
   const { translate } = useTranslationWrapper(useTranslation());
   const { client: raqiClient } = useRAQIV2Client(false);
   const { annotationsClient } = useAnnotationsClient(resource.type);
+  const { isEligible } = useAnalyticsRequestEligibility();
   const queryClient = useQueryClient();
   const [chartContextOverride, setChartContextOverride] =
     useState<ChartContextAnnotationsOverride | null>(null);
@@ -645,7 +647,7 @@ export const useTimeSeriesAnnotations = ({
   } = useMappedApiRequest(
     annotationTypes,
     fetchAnnotationsByTypes,
-    !needsIncidentPermission || !isIncidentPermissionPending,
+    isEligible && (!needsIncidentPermission || !isIncidentPermissionPending),
   );
 
   const initialTimeSeriesAnnotations = useMemo(
@@ -744,6 +746,7 @@ export const useTimeSeriesAnnotations = ({
         timeSpec: context.timeSpec,
         limit: context.limit,
       });
+
       const contextOwner = `${annotationRequestKey}:${contextHash}`;
       if (
         lastChartContextOwnerRef.current === contextOwner ||
@@ -763,10 +766,6 @@ export const useTimeSeriesAnnotations = ({
           ).length > 0,
       );
 
-      if (allChartContextAnnotationTypes.length === 0) {
-        return;
-      }
-
       const chartContextAnnotationTypesToFetch = allChartContextAnnotationTypes.filter(
         (annotationType) => {
           const { perMetricConfigs } = AnnotationConfig[annotationType];
@@ -781,9 +780,11 @@ export const useTimeSeriesAnnotations = ({
         },
       );
 
-      // Claim ownership only once the request is going to run. Callers invoke this on every
-      // chart-context change, so bumping the generation for a context that returns early
-      // would cancel an in-flight fetch for a context that is still on screen.
+      if (allChartContextAnnotationTypes.length === 0) {
+        return;
+      }
+
+      // Claim ownership only once a request will actually run.
       chartContextRequestGenerationRef.current += 1;
       const requestGeneration = chartContextRequestGenerationRef.current;
       latestChartContextOwnerRef.current = contextOwner;
@@ -799,13 +800,13 @@ export const useTimeSeriesAnnotations = ({
             return { annotationType, annotations };
           }),
         );
+
         if (
           chartContextRequestGenerationRef.current !== requestGeneration ||
           latestChartContextOwnerRef.current !== contextOwner
         ) {
           return;
         }
-
         const newAnnotations: TimeSeriesAnnotation[] = updatedAnnotationsMap
           .flatMap((item) => {
             if (item.status === 'rejected') {
@@ -825,8 +826,6 @@ export const useTimeSeriesAnnotations = ({
           chartContextAnnotationTypesToFetch.length > 0 &&
           updatedAnnotationsMap.every((item) => item.status === 'rejected');
         if (everyFetchRejected) {
-          // A completed-but-failed fetch must not occupy the owner slot, or the
-          // next chart-context effect for this same hash can never retry.
           if (latestChartContextOwnerRef.current === contextOwner) {
             latestChartContextOwnerRef.current = '';
           }

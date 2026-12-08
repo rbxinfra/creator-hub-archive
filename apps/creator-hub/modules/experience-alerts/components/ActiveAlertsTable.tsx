@@ -11,6 +11,8 @@ import type { TableColumnConfig } from '@modules/charts-generic/tables/types/Gen
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
 import { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';
+import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
+import { useAnalyticsRequestEligibility } from '@modules/experience-analytics-shared/context/AnalyticsRequestEligibilityContext';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
@@ -51,8 +53,9 @@ const SEVERITY_BADGE_VARIANT: Record<AnalyticsAlertSeverity, TBadgeVariant> = {
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 const DEFAULT_PAGE_SIZE = 10;
 
-const ActiveAlertsTable: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartContext }) => {
+const ActiveAlertsTableContent: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartContext }) => {
   const { translate } = useRAQIV2TranslationDependencies();
+  const { isEligible } = useAnalyticsRequestEligibility();
   const { id: universeIdFallback } = useUniverseResource();
   const router = useRouter();
   const referrer = btoa(router.asPath);
@@ -81,7 +84,8 @@ const ActiveAlertsTable: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCont
     data: firingAlerts = [],
     isLoading,
     isError,
-  } = useAnalyticsAlertsListQuery(resourceId ?? universeIdFallback, alertsListOptions);
+  } = useAnalyticsAlertsListQuery(resourceId ?? universeIdFallback, alertsListOptions, isEligible);
+  const isDataLoading = isLoading || !isEligible;
 
   const handleSortClick = useCallback(() => {
     setSortOrder((prev) =>
@@ -250,10 +254,10 @@ const ActiveAlertsTable: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCont
       columnConfigs={columnConfigs}
       rowData={rowData}
       tableHeader={tableHeader}
-      isDataLoading={isLoading}
+      isDataLoading={isDataLoading}
       isResponseFailed={isError}
       isUserForbidden={false}
-      showNoDataMessage={!isLoading && !isError && sortedData.length === 0}
+      showNoDataMessage={!isDataLoading && !isError && sortedData.length === 0}
       pagination={pagination}
       tableConfig={{
         stickyHeader: true,
@@ -264,5 +268,11 @@ const ActiveAlertsTable: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCont
     />
   );
 };
+
+const ActiveAlertsTable: FC<{ chartContext: RAQIV2ChartContext }> = (props) => (
+  <DeferredAnalyticsRequestBoundary>
+    <ActiveAlertsTableContent {...props} />
+  </DeferredAnalyticsRequestBoundary>
+);
 
 export default React.memo(ActiveAlertsTable);

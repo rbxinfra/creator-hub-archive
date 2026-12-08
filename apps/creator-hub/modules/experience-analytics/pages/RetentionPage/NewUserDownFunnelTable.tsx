@@ -10,6 +10,7 @@ import type {
   TableConfig,
 } from '@modules/charts-generic/tables/types/GenericTableType';
 import type { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';
+import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import computeRAQIV2MetricColumnConfigOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2MetricColumnConfigOverride';
 import type { DownFunnelColumnKey } from './configs';
@@ -40,7 +41,7 @@ type NewUserDownFunnelTableProps = {
   toggleOrder: () => void;
 };
 
-const NewUserDownFunnelTable: FC<NewUserDownFunnelTableProps> = ({
+const NewUserDownFunnelTableContent: FC<NewUserDownFunnelTableProps> = ({
   tableContext,
   pagination,
   cohortOrder,
@@ -117,5 +118,11 @@ const NewUserDownFunnelTable: FC<NewUserDownFunnelTableProps> = ({
     />
   );
 };
+
+const NewUserDownFunnelTable: FC<NewUserDownFunnelTableProps> = (props) => (
+  <DeferredAnalyticsRequestBoundary>
+    <NewUserDownFunnelTableContent {...props} />
+  </DeferredAnalyticsRequestBoundary>
+);
 
 export default NewUserDownFunnelTable;

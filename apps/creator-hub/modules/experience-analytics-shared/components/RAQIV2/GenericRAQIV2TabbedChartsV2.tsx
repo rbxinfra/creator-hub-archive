@@ -18,9 +18,11 @@ import {
   getDefaultSummarySpec,
   noSummarySpec,
 } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
+import { useAnalyticsRequestEligibility } from '../../context/AnalyticsRequestEligibilityContext';
 import { RequestedBenchmarkBannerTargetsGate } from '../../context/RequestedBenchmarkBannerTargetsContext';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
+import useRAQIV2TabSummaries from '../../hooks/useRAQIV2TabSummaries';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
@@ -74,6 +76,10 @@ export const getTabSummarySpec = (
   return noSummarySpec;
 };
 
+export const shouldLoadFullChartForTabSummary = <TTabKey extends string | number>(
+  tab: GenericRAQIV2TabbedChartSpec<TTabKey>,
+): boolean => tab.quotaConfig?.type === 'Metric';
+
 const useStyles = makeStyles()(() => ({
   nonActiveChartContainer: {
     display: 'none',
@@ -87,20 +93,30 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
   titleSuffix,
   chartControl,
   footerContent,
+  ignoreCache,
 }: GenericRAQIV2TabbedChartsProps<TTabKey>) => {
   const {
     classes: { nonActiveChartContainer },
   } = useStyles();
   const locale = useLocale();
   const translationDependencies = useRAQIV2TranslationDependencies();
+  const { trigger } = useAnalyticsRequestEligibility();
+  const shouldDeferInactiveTabs = trigger !== 'eager' && trigger !== 'fallback';
   const [activeTabKey, setActiveTabKey] = useState<TTabKey>(tabs[0].key);
+  const [activatedTabKeys, setActivatedTabKeys] = useState<ReadonlySet<TTabKey>>(
+    () => new Set([tabs[0].key]),
+  );
   // If the active tab is no longer present after the tabs prop changes, fall back to the first tab.
   const currentTabKey = tabs.some((tab) => tab.key === activeTabKey) ? activeTabKey : tabs[0].key;
 
-  const onActiveTabChanged = useCallback((tabKey: string | number) => {
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Tab callbacks only receive keys from this component's TTabKey-backed tab list.
-    setActiveTabKey(tabKey as TTabKey);
-  }, []);
+  // Reconcile during render rather than in an effect so a removed active key is
+  // replaced, and the fallback tab stays mounted, without an extra commit.
+  if (currentTabKey !== activeTabKey) {
+    setActiveTabKey(currentTabKey);
+  }
+  if (!activatedTabKeys.has(currentTabKey)) {
+    setActivatedTabKeys(new Set([...activatedTabKeys, currentTabKey]));
+  }
 
   const [tabChartData, setTabChartData] = useState<
     Map<
@@ -112,27 +128,97 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
       }
     >
   >(new Map());
+  const fullChartSummaryTabKeys = useMemo(
+    () => new Set(tabs.filter(shouldLoadFullChartForTabSummary).map((tab) => tab.key)),
+    [tabs],
+  );
+  const tabSummaryRequests = useMemo(
+    () =>
+      tabs.flatMap((tab) => {
+        if (
+          !shouldDeferInactiveTabs ||
+          tab.key === tabs[0].key ||
+          fullChartSummaryTabKeys.has(tab.key)
+        ) {
+          return [];
+        }
+        const summarySpec = getTabSummarySpec(undefined, tab.spec);
+        const hasSummary =
+          summarySpec.totalSummaryTypes.length > 0 ||
+          summarySpec.perBreakdownSummaryTypes.length > 0 ||
+          summarySpec.aggregatedBreakdownSummaryTypes.length > 0;
+        return hasSummary
+          ? [
+              {
+                key: tab.key,
+                spec: tab.spec,
+                summarySpec,
+                comparison: tab.comparison,
+                overlays: tab.overlays,
+                ignoreCache: tab.ignoreCache ?? ignoreCache,
+                inRoundedComparisonChipContext: tab.inRoundedComparisonChipContext,
+              },
+            ]
+          : [];
+      }),
+    [fullChartSummaryTabKeys, ignoreCache, shouldDeferInactiveTabs, tabs],
+  );
+  const tabSummaryData = useRAQIV2TabSummaries(tabSummaryRequests);
+  const onActiveTabChanged = useCallback(
+    (tabKey: string | number) => {
+      const nextTabKey = tabs.find((tab) => tab.key === tabKey)?.key;
+      if (nextTabKey === undefined) {
+        return;
+      }
+      setActivatedTabKeys((current) => {
+        if (current.has(nextTabKey)) {
+          return current;
+        }
+        return new Set([...current, nextTabKey]);
+      });
+      setActiveTabKey(nextTabKey);
+    },
+    [tabs],
+  );
 
   const tabSpecs = useMemo(() => {
     return tabs.map((tab) => {
       const chartData = tabChartData.get(tab.key);
+      const summaryData = tabSummaryData.get(tab.key);
+      const shouldUseChartSummary =
+        summaryData !== undefined &&
+        summaryData.summaryItems.length > 0 &&
+        (chartData === undefined ||
+          chartData.chartState.isDataLoading ||
+          chartData.summaryItems.length === 0);
+      const summaryItems = shouldUseChartSummary
+        ? (summaryData?.summaryItems ?? chartData?.summaryItems ?? [])
+        : (chartData?.summaryItems ?? []);
 
       // NOTE(shumingxu, 02/20/2024): getTabSummarySpec prioritizes totalSummaryTypes over perBreakdownSummaryTypes
       // so most charts will only have one summary value. In the case of perBreakdownSummaryTypes, we will only use the first breakdown.
-      const summarySpec = chartData?.summaryItems.length
+      const summarySpec = summaryItems.length
         ? getSummarySpec({
-            item: chartData.summaryItems[0],
+            item: summaryItems[0],
             translate: translationDependencies.translate,
             locale,
             summaryValueContext: NumberContext.TabSummary,
           })
         : null;
 
-      const chartState = chartData?.chartState ?? {
-        isDataLoading: true,
-        isUserForbidden: false,
-        isResponseFailed: false,
-      };
+      const chartState = shouldUseChartSummary
+        ? (summaryData ??
+          chartData?.chartState ?? {
+            isDataLoading: true,
+            isUserForbidden: false,
+            isResponseFailed: false,
+          })
+        : (chartData?.chartState ??
+          summaryData ?? {
+            isDataLoading: true,
+            isUserForbidden: false,
+            isResponseFailed: false,
+          });
 
       return {
         key: tab.key,
@@ -141,7 +227,10 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
         comparisonChipSpec: summarySpec?.comparisonChipSpec,
         abnormalState: genericChartStateToChartAbnormalState({
           state: chartState,
-          hasNoData: !chartState.isDataLoading && chartData?.exporter.hasEmptyData,
+          // While the label comes from the summary query, the newly mounted full
+          // chart's empty exporter only means it is still loading.
+          hasNoData:
+            !shouldUseChartSummary && !chartState.isDataLoading && chartData?.exporter.hasEmptyData,
           translate: translationDependencies.translate,
           tPendingTranslation: translationDependencies.tPendingTranslation,
         }),
@@ -151,6 +240,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
   }, [
     tabs,
     tabChartData,
+    tabSummaryData,
     translationDependencies.translate,
     translationDependencies.tPendingTranslation,
     locale,
@@ -197,7 +287,15 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
   }, [tabs]);
 
   const chartComponent = useMemo(() => {
-    return tabs.map(({ key, ...tab }, idx) => {
+    return tabs.flatMap(({ key, ...tab }, idx) => {
+      if (
+        shouldDeferInactiveTabs &&
+        key !== currentTabKey &&
+        !activatedTabKeys.has(key) &&
+        !fullChartSummaryTabKeys.has(key)
+      ) {
+        return [];
+      }
       if (tab.chartType === ChartType.MultipleMetricSpline) {
         throw new Error('MultipleMetricSpline is not supported in GenericRAQIV2TabbedCharts');
       }
@@ -205,14 +303,13 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
         throw new Error('Table is not supported in GenericRAQIV2TabbedCharts');
       }
       const Chart = chartTypeToGenericRAQIV2Chart(tab.chartType);
-
-      return (
+      return [
         <div key={key} className={key === currentTabKey ? undefined : nonActiveChartContainer}>
-          {/* Inactive tabs stay mounted and may request benchmarks, but the creator can't see
-              them, so they must not raise benchmark banners. */}
+          {/* Mounted but hidden charts must not raise benchmark banners. */}
           <RequestedBenchmarkBannerTargetsGate active={key === currentTabKey}>
             <Chart
               {...tab}
+              ignoreCache={tab.ignoreCache ?? ignoreCache}
               titleKey={undefined}
               definitionTooltipKey={undefined}
               summarySpec={undefined}
@@ -220,10 +317,19 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
               onChartDataUpdated={onChartDataUpdatedCallbacks[idx]}
             />
           </RequestedBenchmarkBannerTargetsGate>
-        </div>
-      );
+        </div>,
+      ];
     });
-  }, [currentTabKey, nonActiveChartContainer, onChartDataUpdatedCallbacks, tabs]);
+  }, [
+    activatedTabKeys,
+    currentTabKey,
+    fullChartSummaryTabKeys,
+    ignoreCache,
+    nonActiveChartContainer,
+    onChartDataUpdatedCallbacks,
+    shouldDeferInactiveTabs,
+    tabs,
+  ]);
 
   const exporter = useMemo(() => {
     const activeTabChartData = tabChartData.get(activeTab.key);

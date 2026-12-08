@@ -14,6 +14,7 @@ import type {
 import { noSummarySpec } from '../adapters/genericRAQIV2ChartSummaryAdapter';
 import genericRAQIV2TimeSeriesDoubleMetricSummaryAdapter from '../adapters/genericRAQIV2TimeSeriesDoubleMetricSummaryAdapter';
 import genericRAQIV2TimeSeriesSplineChartAdapter from '../adapters/genericRAQIV2TimeSeriesSplineChartAdapter';
+import { useAnalyticsRequestEligibility } from '../context/AnalyticsRequestEligibilityContext';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import type { RAQIV2CompoundDoubleMetricSummaryType } from '../enums/RAQIV2SummaryType';
 import type { QuotaConfig } from '../types/RAQIV2ChartConfig';
@@ -82,6 +83,7 @@ export const useAnalyticsQuota = ({
   quotaSummary: ChartSummaryItemSpec[];
 } => {
   const translationDependencies = useRAQIV2TranslationDependencies();
+  const { isEligible } = useAnalyticsRequestEligibility();
   const { client, clearCache } = useRAQIV2Client(ignoreCache ?? false);
 
   const quotaMetric = quotaConfig?.type === 'Metric' ? quotaConfig.metric : undefined;
@@ -130,6 +132,7 @@ export const useAnalyticsQuota = ({
   }, [client, quotaRequestOptions, quotaSpec]);
 
   const { data } = useApiRequest(makeQuotaRequest, {
+    enabled: isEligible,
     invalidateCache: ignoreCache ? clearCache : undefined,
   });
 

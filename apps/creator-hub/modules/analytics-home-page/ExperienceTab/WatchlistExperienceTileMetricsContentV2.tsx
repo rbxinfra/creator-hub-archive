@@ -8,6 +8,7 @@ import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import genericRAQIV2SeriesSummaryAdapter from '@modules/experience-analytics-shared/adapters/genericRAQIV2SeriesSummaryAdapter';
 import AnalyticsMetricsOverview from '@modules/experience-analytics-shared/components/AnalyticsMetricsOverview/AnalyticsMetricsOverview';
+import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
 import type { TWatchlistTileStyleConfig } from '@modules/experience-analytics-shared/constants/tileConstants';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
 import type { RAQIV2RequestResult } from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
@@ -32,7 +33,7 @@ type WatchlistExperienceTileMetricsContentSpec = {
   styleConfig: TWatchlistTileStyleConfig;
 };
 
-const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetricsContentSpec> = ({
+const WatchlistExperienceTileMetricsContent: FC<WatchlistExperienceTileMetricsContentSpec> = ({
   universeId,
   styleConfig,
 }) => {
@@ -194,5 +195,13 @@ const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetrics
 
   return <AnalyticsMetricsOverview metrics={metricValues} styleConfig={styleConfig} />;
 };
+
+const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetricsContentSpec> = (
+  props,
+) => (
+  <DeferredAnalyticsRequestBoundary>
+    <WatchlistExperienceTileMetricsContent {...props} />
+  </DeferredAnalyticsRequestBoundary>
+);
 
 export default WatchlistExperienceTileMetricsContentV2;

@@ -23,6 +23,7 @@ import type {
   RAQIV2TableRowID,
 } from '../../../adapters/genericRAQIV2TableAdapter';
 import { TIMESTAMP_PSEUDO_DIMENSION } from '../../../adapters/genericRAQIV2TableAdapter';
+import { useAnalyticsRequestEligibility } from '../../../context/AnalyticsRequestEligibilityContext';
 import { useRAQIV2Client } from '../../../context/RAQIV2ClientProvider';
 import type { PaginationResponse } from '../../../hooks/usePaginatedRequest';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
@@ -227,6 +228,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   const getLatestTranslationDependencies = useLatestCommittedValue(translationDependencies);
 
   const { client } = useRAQIV2Client(ignoreCache ?? false);
+  const { isEligible } = useAnalyticsRequestEligibility();
   const loadUniverseForRowResponses = useLoadUniverseIds();
   const loadAnnouncementForRowResponses = useLoadAnnouncementIds();
   // Config builders recreate this array after a presentation-only column
@@ -643,6 +645,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       emptyStateTableHeight={emptyStateTableHeight}
       isInTabSwitchedContext={isInTabSwitchedContext}
       rowExpansion={rowExpansion}
+      isRequestEnabled={isEligible}
     />
   );
 };

@@ -184,7 +184,9 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     return strNum ? Number(strNum) : undefined;
   }, [gameDetails?.rootPlaceId, placeFilters]);
 
-  // Fetch time series annotations
+  // Page-level annotations remain eager because they also feed the annotation controls. Requests
+  // that depend on a chart's context are gated inside AnalyticsConfigChart, where that chart's
+  // visibility eligibility is available.
   const {
     timeSeriesAnnotations,
     getCurrentSupportedAnnotations,

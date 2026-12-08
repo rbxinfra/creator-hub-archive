@@ -6,6 +6,7 @@ import { useQueries } from '@tanstack/react-query';
 import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import { useAnalyticsRequestEligibility } from '@modules/experience-analytics-shared/context/AnalyticsRequestEligibilityContext';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
@@ -34,6 +35,7 @@ const useExperiencesColumnData = ({
   keys: ExperiencesTableMetricKeys[];
 }) => {
   const { client } = useRAQIV2Client(false);
+  const { isEligible } = useAnalyticsRequestEligibility();
   const [{ startDate, endDate }] = useState(() => {
     const now = new Date();
     return calculateDatesFromRangeType({
@@ -90,8 +92,7 @@ const useExperiencesColumnData = ({
 
       return {
         data: mappedData,
-        isPending: results.some((result) => result.isPending),
-        isError: results.some((result) => result.isError),
+        isPending: results.length > 0 && results.every((result) => result.isPending),
       };
     },
     [universeIdWithSpec],
@@ -129,7 +130,7 @@ const useExperiencesColumnData = ({
             fetchTotalSeries: true,
           });
         },
-        enabled: resource.id !== uninitializedUniverseId,
+        enabled: isEligible && resource.id !== uninitializedUniverseId,
       };
     }),
     combine,

@@ -13,6 +13,7 @@ import {
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
 import { getResponseFromError } from '@modules/clients/utils';
+import { useAnalyticsRequestEligibility } from '@modules/experience-analytics-shared/context/AnalyticsRequestEligibilityContext';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import type { RAQIV2UIQueryRequest } from '@modules/experience-analytics-shared/types/RAQIV2UIQueryRequest';
@@ -59,6 +60,7 @@ const useCohortRowData = <ColumnKey extends string>({
   ignoreCache?: boolean;
 }): RowData<ColumnKey> => {
   const { client } = useRAQIV2Client(ignoreCache);
+  const { isEligible } = useAnalyticsRequestEligibility();
 
   const raqiSpecs: Array<RAQIV2UIQueryRequest & { columnKey: ColumnKey }> = useMemo(() => {
     const specs: Array<RAQIV2UIQueryRequest & { columnKey: ColumnKey }> = [];
@@ -152,7 +154,7 @@ const useCohortRowData = <ColumnKey extends string>({
           }
           return makeRAQIV2Request(spec, client);
         },
-        enabled: !spec.resource.isLoading,
+        enabled: isEligible && !spec.resource.isLoading,
         keepPreviousData,
       };
     }),

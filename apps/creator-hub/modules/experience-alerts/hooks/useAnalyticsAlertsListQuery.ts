@@ -13,6 +13,7 @@ const SYNCING_POLL_INTERVAL_MS = 3_000;
 export default function useAnalyticsAlertsListQuery(
   universeId: number | undefined,
   options?: AnalyticsAlertsListOptions,
+  enabled = true,
 ): UseQueryResult<AnalyticsAlertDetail[]> {
   const alertClient = useAnalyticsAlertClientOrNull();
   const { canListAlerts } = useAnalyticsAlertReadPermissions(universeId);
@@ -25,6 +26,7 @@ export default function useAnalyticsAlertsListQuery(
       return alertClient.listAlerts(universeId, options);
     },
     enabled:
+      enabled &&
       alertClient !== null &&
       canListAlerts &&
       !!universeId &&

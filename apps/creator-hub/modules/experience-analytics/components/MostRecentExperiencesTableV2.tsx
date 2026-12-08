@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Surface } from '@rbx/client-universes-api/v1';
 import gamesClient from '@modules/clients/games';
+import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
 import useOwner from '@modules/experience-analytics-shared/context/useOwner';
 import useApiRequest from '@modules/experience-analytics-shared/hooks/useApiRequest';
 import usePaginatedSearchUniverses from '@modules/experience-analytics-shared/hooks/usePaginatedSearchUniverses';
@@ -16,7 +17,7 @@ import { ExperiencesTableMetricColumnsOrder } from './experiencesTable/Experienc
 import ExperiencesTableRow from './experiencesTable/ExperiencesTableRow';
 import useExperiencesColumnData from './useExperiencesColumnData';
 
-const MostRecentExperiencesTableV2: FC = () => {
+const MostRecentExperiencesTableV2Content: FC = () => {
   const translationDependencies = useRAQIV2TranslationDependencies();
   const owner = useOwner();
   const {
@@ -36,11 +37,11 @@ const MostRecentExperiencesTableV2: FC = () => {
     () =>
       mostRecentExperiencesData?.data
         ?.map((experience) => experience.id)
-        .filter((id): id is number => id !== undefined) ?? [],
+        .filter((id): id is number => id !== undefined && id !== null && id !== 0) ?? [],
     [mostRecentExperiencesData],
   );
 
-  const { data: columnData } = useExperiencesColumnData({
+  const { data: columnData, isPending: isColumnDataPending } = useExperiencesColumnData({
     universeIds: mostRecentExperiencesIds,
     keys: ExperiencesTableMetricColumnsOrder,
   });
@@ -95,7 +96,7 @@ const MostRecentExperiencesTableV2: FC = () => {
 
   return (
     <ExperiencesTable
-      isDataLoading={isDataLoading}
+      isDataLoading={isDataLoading || isColumnDataPending}
       isResponseFailed={isResponseFailed}
       isUserForbidden={isUserForbidden}
       {...pagination}>
@@ -105,5 +106,11 @@ const MostRecentExperiencesTableV2: FC = () => {
     </ExperiencesTable>
   );
 };
+
+const MostRecentExperiencesTableV2: FC = () => (
+  <DeferredAnalyticsRequestBoundary>
+    <MostRecentExperiencesTableV2Content />
+  </DeferredAnalyticsRequestBoundary>
+);
 
 export default MostRecentExperiencesTableV2;

@@ -21,6 +21,7 @@ import getAnalyticsMetricDisplayConfig, {
   type TRAQIV2NumericUIMetric,
 } from '../../constants/AnalyticsMetricDisplayConfig';
 import type { ClientCacheStatus } from '../../context/AnalyticsQueryGatewayProvider';
+import { useAnalyticsRequestEligibility } from '../../context/AnalyticsRequestEligibilityContext';
 import { useRAQIV2Client } from '../../context/RAQIV2ClientProvider';
 import useExperienceAnalyticsCurrentXAxisGranularity from '../../context/useExperienceAnalyticsCurrentXAxisGranularity';
 import getEmptyArray from '../../emptyArray';
@@ -71,6 +72,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate } = translationDependencies;
   const xAxisGranularity = useExperienceAnalyticsCurrentXAxisGranularity();
+  const { isEligible } = useAnalyticsRequestEligibility();
 
   const { getCurrentSupportedAnnotations } = useCurrentAnnotationsBundleProvider(resource.type);
 
@@ -187,7 +189,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
     isResponseFailed,
     requestIdentity,
     requestVersion,
-  } = useMappedApiRequest(metrics, makeMappedRequest, true, true);
+  } = useMappedApiRequest(metrics, makeMappedRequest, isEligible, true);
   const getClientCacheStatus = useCallback((): ClientCacheStatus | undefined => {
     const cacheStatuses = metrics.flatMap((metric) => {
       const status = cacheStatusByMetric.current.get(metric);
@@ -300,6 +302,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
           if (!Number.isFinite(num)) {
             return '';
           }
+          // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- numberFormatters and types/FormattingSpec each declare an identical NumberIcon enum
           return formatChartUnit(num, axisFormattingSpec, translationDependencies);
         };
       }
@@ -312,6 +315,7 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
       givenSeriesData.forEach(({ name, dataPoints, type, zones, custom }, idx) => {
         const seriesId = `${specIndex}-${idx}`;
         valueFormatters.set(seriesId, ({ y }) =>
+          // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- numberFormatters and types/FormattingSpec each declare an identical NumberIcon enum
           formatChartUnit(y, unit.formattingSpec ?? integerFormattingSpec, translationDependencies),
         );
 
