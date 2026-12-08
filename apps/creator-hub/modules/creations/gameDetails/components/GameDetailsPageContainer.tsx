@@ -11,6 +11,7 @@ import {
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import genreToSubgenre from '@modules/experience-genre/constants/taxonomy';
 import { getGenreAndSubgenre } from '@modules/experience-genre/utils/genreTypeUtils';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
@@ -51,12 +52,17 @@ const GameDetailsPageContainer: FunctionComponent = () => {
     isLoading,
     isError,
   } = useGameDetailsPageData();
+  const { permissions: groupPermissions } = useCurrentGroup();
   const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
     useAnalyticsExperiencePermissions(gameDetails?.id ?? uninitializedUniverseId);
   const { data: universePermissions, isPending: isPendingUniversePermissions } =
     useUniversePermissions(gameDetails?.id);
   const canViewAudienceReach =
     userCanViewAnalyticsForUniverse || universePermissions?.canPublish === true;
+  const canViewEventsAndUpdates =
+    isOwnerOrGroupOwner ||
+    groupPermissions?.canManageExperienceEvents === true ||
+    userCanViewAnalyticsForUniverse;
   const promotionalTextFlag = useFlag(isPromotionalTextEnabledFlag);
   const isPromotionalTextEnabled =
     promotionalTextFlag.ready &&
@@ -201,6 +207,7 @@ const GameDetailsPageContainer: FunctionComponent = () => {
       isPromotionalTextEnabled={isPromotionalTextEnabled}
       isNameCharacterValidationEnabled={isNameCharacterValidationEnabled}
       canViewAudienceReach={canViewAudienceReach}
+      canViewEventsAndUpdates={canViewEventsAndUpdates}
       isSaving={updateConfiguration.isPending || updateGenre.isPending}
       submissionErrorKey={submissionErrorKey}
       onSave={handleSave}

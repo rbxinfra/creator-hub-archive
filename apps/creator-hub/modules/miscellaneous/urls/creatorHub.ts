@@ -92,6 +92,8 @@ export const dashboard = {
   getConfigureBundlePath: (bundleId: number) => `/dashboard/creations/bundle/${bundleId}/configure`,
   getConfigureExperienceUrl: (experienceId: number) =>
     `/dashboard/creations/experiences/${experienceId}/configure`,
+  getExperienceEventsUrl: (experienceId: number) =>
+    `/dashboard/creations/experiences/${experienceId}/events`,
   configureCreatorStoreItemBasePath: '/dashboard/creations/store/',
   getConfigureCreatorStoreItemUrl: (assetId: number) =>
     `${dashboard.configureCreatorStoreItemBasePath}${assetId}/configure`,

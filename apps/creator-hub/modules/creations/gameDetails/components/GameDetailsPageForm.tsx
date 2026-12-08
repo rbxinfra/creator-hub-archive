@@ -16,11 +16,15 @@ import {
   TextInput,
 } from '@rbx/foundation-ui';
 import { type TTranslationKey, useLocalization, useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { TGroup } from '@modules/authentication/types';
 import type { User } from '@modules/clients/users';
+import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import GenreType from '@modules/experience-genre/enums/GenreType';
 import useExperienceGenres from '@modules/experience-genre/hooks/useExperienceGenres';
 import { getGenreType } from '@modules/experience-genre/utils/genreTypeUtils';
+import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import OwnershipContainer from '@modules/ownership-transfer/components/universeTransfer/OwnershipContainer';
@@ -50,10 +54,11 @@ const FieldHelperText: FunctionComponent<{ children: ReactNode }> = ({ children 
   <span className='text-body-small content-muted'>{children}</span>
 );
 
-const DocsHelperLink: FunctionComponent<{ href: string; children: ReactNode }> = ({
-  href,
-  children,
-}) => (
+const DocsHelperLink: FunctionComponent<{
+  href: string;
+  onClick?: () => void;
+  children: ReactNode;
+}> = ({ href, onClick, children }) => (
   <Link
     href={href}
     target='_blank'
@@ -64,7 +69,8 @@ const DocsHelperLink: FunctionComponent<{ href: string; children: ReactNode }> =
     // caption color, so the caption tone has to be forced back on.
     className='!content-muted'
     isExternal={false}
-    underline='always'>
+    underline='always'
+    onClick={onClick}>
     {children}
   </Link>
 );
@@ -137,6 +143,7 @@ type TGameDetailsPageFormProps = {
   isPromotionalTextEnabled: boolean;
   isNameCharacterValidationEnabled: boolean;
   canViewAudienceReach: boolean;
+  canViewEventsAndUpdates: boolean;
   isSaving: boolean;
   submissionErrorKey: string | null;
   onSave: (values: TGameDetailsPageFormValues) => Promise<void>;
@@ -189,12 +196,16 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   isPromotionalTextEnabled,
   isNameCharacterValidationEnabled,
   canViewAudienceReach,
+  canViewEventsAndUpdates,
   isSaving,
   submissionErrorKey,
   onSave,
 }) => {
+  const translationContext = useTranslation();
   const { translateWithNamespace, translateWithNamespaceHTML, translate, translateHTML } =
-    useTranslation();
+    translationContext;
+  const { tPendingHtmlTranslation } = useTranslationWrapper(translationContext);
+  const { unifiedLogger } = useUnifiedLoggerProvider();
   const { locale } = useLocalization();
   const { genreToSubgenre, genreToLocalization } = useExperienceGenres();
   const {
@@ -255,7 +266,30 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   );
   const iconHref = creatorHub.dashboard.getPlaceIconUrl(universeId, rootPlaceId);
   const thumbnailHref = creatorHub.dashboard.getPlaceThumbnailsUrl(universeId, rootPlaceId);
+  const eventsHref = creatorHub.dashboard.getExperienceEventsUrl(universeId);
   const manageAudienceHref = `/dashboard/creations/experiences/${universeId}/manage-audience`;
+  const handlePromotionalTextEventsClick = useCallback(() => {
+    unifiedLogger.logClickEvent({
+      eventName: CreatorDashboardEventType.PromotionalTextEventsAndUpdatesClick,
+      parameters: {
+        universeId: universeId.toString(),
+      },
+    });
+  }, [unifiedLogger, universeId]);
+  const promotionalTextEventsLinkTags = useMemo(
+    () => [
+      {
+        opening: 'linkStart',
+        closing: 'linkEnd',
+        content: (chunks: ReactNode) => (
+          <DocsHelperLink href={eventsHref} onClick={handlePromotionalTextEventsClick}>
+            {chunks}
+          </DocsHelperLink>
+        ),
+      },
+    ],
+    [eventsHref, handlePromotionalTextEventsClick],
+  );
   const availableSubgenres = selectedGenre in genreToSubgenre ? genreToSubgenre[selectedGenre] : [];
   const handleGenreChange = useCallback(
     (value: string) => {
@@ -372,11 +406,21 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                       </span>
                     ) : (
                       <FieldHelperText>
-                        {translateWithNamespaceHTML(
-                          TranslationNamespace.ConfigureItem,
-                          'Description.PromotionalTextLearnMore',
-                          [PromotionalTextLearnMoreLinkTag],
-                        )}
+                        {canViewEventsAndUpdates
+                          ? tPendingHtmlTranslation(
+                              'Displays secondary information about your game. Use {linkStart}Events & Updates{linkEnd} if time-limited.',
+                              'Helper text under the Promotional text field on Game details, linking to the experience Events & Updates page for time-limited updates',
+                              translationKey(
+                                'Description.PromotionalTextEventsAndUpdates',
+                                TranslationNamespace.ConfigureItem,
+                              ),
+                              promotionalTextEventsLinkTags,
+                            )
+                          : translateWithNamespaceHTML(
+                              TranslationNamespace.ConfigureItem,
+                              'Description.PromotionalTextLearnMore',
+                              [PromotionalTextLearnMoreLinkTag],
+                            )}
                       </FieldHelperText>
                     )
                   }
