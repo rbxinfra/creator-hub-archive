@@ -100,6 +100,18 @@ const ExperienceOverviewSection: FunctionComponent<ExperienceOverviewSectionProp
   const version = overview?.version ?? '';
 
   useEffect(() => {
+    if (phase !== 'idle') {
+      return;
+    }
+    logExperiencePreviewEvent(
+      logOnce,
+      LicenseManagerImpressionEvent.ExperienceOverviewPromptImpressionEvent,
+      analyticsContext,
+      `${agreementCandidateId}:prompt`,
+    );
+  }, [agreementCandidateId, analyticsContext, logOnce, phase]);
+
+  useEffect(() => {
     if (phase !== 'ready' && phase !== 'unavailable' && phase !== 'error') {
       return;
     }

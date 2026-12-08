@@ -210,6 +210,8 @@ export enum LicenseManagerImpressionEvent {
   ExperiencePreviewScreenshotsAvailableImpressionEvent = 'experiencePreviewScreenshotsAvailableImpressionEvent',
   // Experience Overview: generate request resolved (status: Ready, Unavailable, or Error).
   ExperienceOverviewResultImpressionEvent = 'experienceOverviewResultImpressionEvent',
+  // Experience Overview: Generate prompt shown (denominator for Generate click-through).
+  ExperienceOverviewPromptImpressionEvent = 'experienceOverviewPromptImpressionEvent',
   IphLicenseFormImpressionEvent = 'iphLicenseFormImpressionEvent',
   IphLicenseFormValidationFailureImpressionEvent = 'iphLicenseFormValidationFailureImpressionEvent',
   IphLicenseFormSubmissionSuccessImpressionEvent = 'iphLicenseFormSubmissionSuccessImpressionEvent',
