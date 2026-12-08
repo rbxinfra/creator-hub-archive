@@ -10,15 +10,20 @@ import StatusLabel from '../../../components/StatusLabel';
 interface Props {
   status: ListingStatus | undefined;
   isPublic?: boolean;
+  isArchived?: boolean;
 }
 
 /**
  * Chip showing the status of a IP listing
  */
-const IpListingStatusChip: React.FC<Props> = ({ status, isPublic }) => {
+const IpListingStatusChip: React.FC<Props> = ({ status, isPublic, isArchived }) => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
+
+  if (isArchived || status === ListingStatus.Archived) {
+    return <StatusLabel icon={undefined} text={translate('Label.Archived')} variant='default' />;
+  }
 
   if (!status) {
     return null;

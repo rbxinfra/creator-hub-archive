@@ -32,6 +32,7 @@ import {
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { getDurationRangeLabel } from '../../utils/timeLimitedLicense';
 import { useArchiveLicenseMutation, useSetLicenseVisibilityMutation } from '../hooks/ipListings';
+import { isLicenseArchived } from '../utils/isListingArchived';
 import LicenseStatusValue from './LicenseStatusValue';
 
 const useStyles = makeStyles<void, 'actionCell' | 'rowForcedHover'>()((theme, _, classes) => ({
@@ -64,6 +65,7 @@ const useStyles = makeStyles<void, 'actionCell' | 'rowForcedHover'>()((theme, _,
 interface LicenseDropdownMenuProps {
   license: LicenseResponse;
   ipListingId: string;
+  isListingArchived?: boolean;
   onOpen: () => void;
   onClose: () => void;
 }
@@ -74,6 +76,7 @@ interface LicenseDropdownMenuProps {
 const LicenseDropdownMenu = ({
   license,
   ipListingId,
+  isListingArchived = false,
   onOpen,
   onClose,
 }: LicenseDropdownMenuProps) => {
@@ -104,8 +107,9 @@ const LicenseDropdownMenu = ({
   }, [handleMenuClose]);
 
   const isVisibilityToggleDisabled =
-    license.moderationStatus === LicenseModerationStatus.Rejected ||
-    license.moderationStatus === LicenseModerationStatus.Archived;
+    isListingArchived ||
+    isLicenseArchived(license) ||
+    license.moderationStatus === LicenseModerationStatus.Rejected;
 
   const handleToggleVisibility = useCallback(() => {
     if (isVisibilityToggleDisabled || !licenseId) {
@@ -199,7 +203,7 @@ const LicenseDropdownMenu = ({
         <MenuItem onClick={handleViewGuidelinesAndRestrictions}>
           {translate('Action.ViewGuidelinesAndRestrictions')}
         </MenuItem>
-        {licenseId && (
+        {!isListingArchived && licenseId && (
           <MenuItem
             component={NextLink}
             href={LICENSE_CREATE_HREF(ipListingId, licenseId)}
@@ -229,12 +233,13 @@ const LicenseDropdownMenu = ({
 interface LicenseTableProps {
   licenses: LicenseResponse[];
   ipListingId: string;
+  isListingArchived?: boolean;
 }
 
 /**
  * Table listing all the licenses (for an ip listing)
  */
-const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
+const LicenseTable = ({ licenses, ipListingId, isListingArchived = false }: LicenseTableProps) => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -272,8 +277,9 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
             }
 
             const isEditDisabled =
-              license.moderationStatus === LicenseModerationStatus.Rejected ||
-              license.moderationStatus === LicenseModerationStatus.Archived;
+              isListingArchived ||
+              isLicenseArchived(license) ||
+              license.moderationStatus === LicenseModerationStatus.Rejected;
 
             return (
               <TableRow
@@ -319,6 +325,7 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
                   <LicenseDropdownMenu
                     license={license}
                     ipListingId={ipListingId}
+                    isListingArchived={isListingArchived}
                     onOpen={() => setOpenMenuLicenseId(licenseId)}
                     onClose={() => setOpenMenuLicenseId(undefined)}
                   />

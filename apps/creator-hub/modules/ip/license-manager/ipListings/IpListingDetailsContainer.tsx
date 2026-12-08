@@ -37,6 +37,7 @@ import ShowcasedExperiencesDialog from './components/ShowcasedExperiencesDialog'
 import { useIpListingQuery, useLicensesQuery } from './hooks/ipListings';
 import useGetListingShowcaseContent from './hooks/useGetListingShowcaseContent';
 import useGetShowcaseUniverseDetails from './hooks/useGetShowcaseUniverseDetails';
+import { isListingArchived } from './utils/isListingArchived';
 
 // API returns a string, not an enum, so we create the enum here for more robust checking.
 enum ListingRejectionReason {
@@ -248,8 +249,9 @@ const IpListingDetailsContainer = () => {
     ? reasonToLabelKey[listing.statusReason]
     : undefined;
 
+  const isArchived = isListingArchived(listing);
   const isPublic = listing.visibility === ListingVisibility.Public;
-  const showPublicLink = isPublic && listing.status === ListingStatus.Approved;
+  const showPublicLink = !isArchived && isPublic && listing.status === ListingStatus.Approved;
 
   const handleAddCreations = async () => {
     logEvent(LicenseManagerClickEvent.IphListingsDetailsPageManageShowcasedExperiencesClickEvent, {
@@ -273,11 +275,17 @@ const IpListingDetailsContainer = () => {
       void showcaseUniverseDetailsReq.refetch();
     }
   };
-  let alertMessage;
-  if (listing.status === ListingStatus.Pending) {
-    alertMessage = 'Description.ListingPrivateWhileUnderReview';
+  let alertText: string | undefined;
+  if (isArchived) {
+    alertText = tPendingTranslation(
+      "This listing is archived. Creators can't see it or apply to its licenses.",
+      'Info banner shown on the IP listing details page when the listing is archived',
+      translationKey('Description.ListingArchived', TranslationNamespace.AgreementsManager),
+    );
+  } else if (listing.status === ListingStatus.Pending) {
+    alertText = translate('Description.ListingPrivateWhileUnderReview');
   } else if (!isPublic && listing.status === ListingStatus.Approved) {
-    alertMessage = 'Message.ListingNotPublic';
+    alertText = translate('Message.ListingNotPublic');
   }
 
   return (
@@ -289,56 +297,67 @@ const IpListingDetailsContainer = () => {
               {listing.name}
             </Typography>
           </Flex>
-          <Button
-            variant='contained'
-            color='secondary'
-            disabled={
-              listing.status !== ListingStatus.Approved && listing.status !== ListingStatus.Rejected
-            }
-            component={NextLink}
-            href={IP_LISTING_EDIT_HREF(ipListingId)}
-            onClick={() =>
-              logEvent(LicenseManagerClickEvent.IphListingsDetailsPageEditListingClickEvent, {
-                listingId: ipListingId,
-              })
-            }>
-            {translate('Action.EditListing')}
-          </Button>
-          <Button
-            variant='contained'
-            color='secondary'
-            href={LICENSE_CREATE_HREF(ipListingId)}
-            disabled={listing.status === ListingStatus.Rejected}
-            component={NextLink}
-            onClick={() =>
-              logEvent(LicenseManagerClickEvent.IphListingsDetailsPageAddLicenseClickEvent, {
-                listingId: ipListingId,
-              })
-            }>
-            {translate('Action.AddLicense')}
-          </Button>
+          {!isArchived && (
+            <>
+              <Button
+                variant='contained'
+                color='secondary'
+                disabled={
+                  listing.status !== ListingStatus.Approved &&
+                  listing.status !== ListingStatus.Rejected
+                }
+                component={NextLink}
+                href={IP_LISTING_EDIT_HREF(ipListingId)}
+                onClick={() =>
+                  logEvent(LicenseManagerClickEvent.IphListingsDetailsPageEditListingClickEvent, {
+                    listingId: ipListingId,
+                  })
+                }>
+                {translate('Action.EditListing')}
+              </Button>
+              <Button
+                variant='contained'
+                color='secondary'
+                href={LICENSE_CREATE_HREF(ipListingId)}
+                disabled={listing.status === ListingStatus.Rejected}
+                component={NextLink}
+                onClick={() =>
+                  logEvent(LicenseManagerClickEvent.IphListingsDetailsPageAddLicenseClickEvent, {
+                    listingId: ipListingId,
+                  })
+                }>
+                {translate('Action.AddLicense')}
+              </Button>
+            </>
+          )}
         </Flex>
         <Grid item>
           <Flex gap={8} alignItems='center'>
-            <IpListingStatusChip status={listing.status} isPublic={isPublic} />
-            {listing.status === ListingStatus.Rejected && rejectionReasonLabelKey && (
-              <>
-                <Button
-                  sx={{ textTransform: 'none' }}
-                  size='small'
-                  onClick={(event) => {
-                    setReasonDialogOpen(true);
-                    event.stopPropagation();
-                  }}>
-                  {translate('Label.ViewRejectReason')}
-                </Button>
-                <RejectReasonModal
-                  reason={translate(rejectionReasonLabelKey)}
-                  dialogOpen={reasonDialogOpen}
-                  setDialogOpen={setReasonDialogOpen}
-                />
-              </>
-            )}
+            <IpListingStatusChip
+              status={listing.status}
+              isPublic={isPublic}
+              isArchived={isArchived}
+            />
+            {!isArchived &&
+              listing.status === ListingStatus.Rejected &&
+              rejectionReasonLabelKey && (
+                <>
+                  <Button
+                    sx={{ textTransform: 'none' }}
+                    size='small'
+                    onClick={(event) => {
+                      setReasonDialogOpen(true);
+                      event.stopPropagation();
+                    }}>
+                    {translate('Label.ViewRejectReason')}
+                  </Button>
+                  <RejectReasonModal
+                    reason={translate(rejectionReasonLabelKey)}
+                    dialogOpen={reasonDialogOpen}
+                    setDialogOpen={setReasonDialogOpen}
+                  />
+                </>
+              )}
             {showPublicLink && (
               <Link
                 href={EXPLORE_LISTING_DETAILS(ipListingId)}
@@ -359,9 +378,9 @@ const IpListingDetailsContainer = () => {
         </Grid>
       </Grid>
 
-      {alertMessage && (
+      {alertText && (
         <Grid item>
-          <Alert severity='info'>{translate(alertMessage)}</Alert>
+          <Alert severity='info'>{alertText}</Alert>
         </Grid>
       )}
 
@@ -435,13 +454,15 @@ const IpListingDetailsContainer = () => {
               </FoundationAlert>
             ) : (
               <>
-                <FoundationButton
-                  variant='Standard'
-                  size='Medium'
-                  className='width-fit'
-                  onClick={handleAddCreations}>
-                  {editCreationsLabel}
-                </FoundationButton>
+                {!isArchived && (
+                  <FoundationButton
+                    variant='Standard'
+                    size='Medium'
+                    className='width-fit'
+                    onClick={handleAddCreations}>
+                    {editCreationsLabel}
+                  </FoundationButton>
+                )}
                 {showcasedUniverseIds.length > 0 && (
                   <ShowcaseContentCarousel
                     ariaLabelledBy={SPOTLIGHTED_CREATIONS_HEADING_ID}
@@ -464,7 +485,11 @@ const IpListingDetailsContainer = () => {
         </Grid>
         {licenses && licenses.length > 0 ? (
           <Grid item>
-            <LicenseTable licenses={licenses} ipListingId={ipListingId} />
+            <LicenseTable
+              licenses={licenses}
+              ipListingId={ipListingId}
+              isListingArchived={isArchived}
+            />
           </Grid>
         ) : (
           <Grid item>
@@ -473,7 +498,8 @@ const IpListingDetailsContainer = () => {
         )}
       </Grid>
 
-      {isShowcaseExperiencesFlagReady &&
+      {!isArchived &&
+        isShowcaseExperiencesFlagReady &&
         isShowcaseExperiencesEnabled &&
         showcasedExperiencesDialogOpen && (
           <ShowcasedExperiencesDialog
