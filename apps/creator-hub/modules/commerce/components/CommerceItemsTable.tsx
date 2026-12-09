@@ -1,9 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Checkbox,
-  Grid,
   makeStyles,
   Table,
   TableBody,
@@ -12,12 +10,11 @@ import {
   TableHead,
   TablePagination,
   TableRow,
-  Typography,
 } from '@rbx/ui';
 import type { CommerceItemModel } from '@modules/clients/commerce';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useFormatters from '../hooks/useFormatters';
-import { ThumbnailImage } from './ThumbnailImage';
+import CommerceItemRow from './CommerceItemRow';
 
 interface CommerceItemsTableProps {
   commerceItems: CommerceItemModel[];
@@ -67,8 +64,6 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-type SelectedState = Record<string, boolean>;
-
 /**
  * Selectable table of commerce items.
  */
@@ -90,99 +85,98 @@ const CommerceItemsTable = ({
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(0);
 
-  const getDefaultValues = useCallback(
-    (value: boolean) => {
-      return commerceItems.reduce((acc, item) => {
-        acc[item.id] = value;
-        return acc;
-      }, {} as SelectedState);
-    },
+  const [selectedIds, setSelectedIds] = useState(() => new Set<string>());
+  const commerceItemIds = useMemo(
+    () => new Set(commerceItems.map((item) => item.id)),
     [commerceItems],
   );
 
-  const { control, watch, setValue, reset, register, unregister } = useForm({
-    defaultValues: getDefaultValues(false), // Initialize all checkboxes as unchecked
-  });
+  const catalogSelection = useCatalogSelectedCommerceItemIds
+    ? catalogSelectedCommerceItemIds
+    : undefined;
+  const [previousInputs, setPreviousInputs] = useState<{
+    commerceItemIds: Set<string>;
+    catalogSelection?: string[];
+    deselectedCommerceItemIds?: string[];
+  }>({ commerceItemIds });
+  const catalogChanged = commerceItemIds !== previousInputs.commerceItemIds;
+  const preselectionChanged = catalogSelection !== previousInputs.catalogSelection;
+  const deselectionChanged = deselectedCommerceItemIds !== previousInputs.deselectedCommerceItemIds;
 
-  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch is intentionally used for the selected item map.
-  const selectedState = watch();
+  const lastPage = Math.max(0, Math.ceil(commerceItems.length / rowsPerPage) - 1);
+  const activePage = Math.min(page, lastPage);
 
-  // Prevent pagination from going out of bounds (e.g. when archiving items)
-  useEffect(() => {
-    setPage((prevPage) => {
-      if (prevPage * rowsPerPage >= commerceItems.length) {
-        return Math.floor((commerceItems.length - 1) / rowsPerPage);
+  // Apply new selection requests and catalog changes before rendering the rows.
+  if (catalogChanged || preselectionChanged || deselectionChanged) {
+    setPreviousInputs({ commerceItemIds, catalogSelection, deselectedCommerceItemIds });
+    const nextSelectedIds = new Set(
+      catalogChanged
+        ? Array.from(selectedIds).filter((itemId) => commerceItemIds.has(itemId))
+        : selectedIds,
+    );
+    if (deselectionChanged) {
+      deselectedCommerceItemIds?.forEach((itemId) => nextSelectedIds.delete(itemId));
+    }
+    if (preselectionChanged) {
+      catalogSelection?.forEach((itemId) => {
+        if (commerceItemIds.has(itemId)) {
+          nextSelectedIds.add(itemId);
+        }
+      });
+    }
+    if (
+      nextSelectedIds.size !== selectedIds.size ||
+      Array.from(nextSelectedIds).some((itemId) => !selectedIds.has(itemId))
+    ) {
+      setSelectedIds(nextSelectedIds);
+    }
+    setPage(activePage);
+  }
+
+  const selectedItemIds = useMemo(() => Array.from(selectedIds), [selectedIds]);
+  const selectedCount = selectedItemIds.length;
+
+  const toggleSelected = useCallback((commerceItemId: string) => {
+    setSelectedIds((prevSelectedIds) => {
+      const nextSelectedIds = new Set(prevSelectedIds);
+      if (!nextSelectedIds.delete(commerceItemId)) {
+        nextSelectedIds.add(commerceItemId);
       }
-      return prevPage;
+      return nextSelectedIds;
     });
-  }, [commerceItems, rowsPerPage, page]);
+  }, []);
+
+  // TODO(SUBS-3217): lazy load pages
+  const visibleRows = useMemo(
+    () =>
+      commerceItems
+        .slice(activePage * rowsPerPage, (activePage + 1) * rowsPerPage)
+        .map((item) => ({ item, price: formatPrice(item.lastSyncedPrice) })),
+    [commerceItems, activePage, rowsPerPage, formatPrice],
+  );
 
   useEffect(() => {
-    const commerceIds = new Set(commerceItems.map((item) => item.id));
-    const stateCommerceIds = new Set(Object.keys(selectedState));
-
-    Object.keys(selectedState).forEach((itemId) => {
-      if (!commerceIds.has(itemId)) {
-        unregister(itemId);
-      }
-    });
-
-    commerceItems.forEach((item) => {
-      if (!stateCommerceIds.has(item.id)) {
-        register(item.id);
-        setValue(item.id, false); // Preserve existing state and add new item
-      }
-    });
-  }, [commerceItems, selectedState, setValue, register, unregister]);
-
-  useEffect(() => {
-    deselectedCommerceItemIds?.forEach((itemId) => {
-      setValue(itemId, false); // Remove deselected items from configure step
-    });
-    if ((deselectedCommerceItemIds ?? []).length > 0) {
+    if (deselectedCommerceItemIds?.length) {
       setDeselectedCommerceItemIds?.([]);
     }
-  }, [commerceItems, deselectedCommerceItemIds, setDeselectedCommerceItemIds, setValue]);
-
-  const selectedCount = useMemo(
-    () => Object.values(selectedState).filter(Boolean).length,
-    [selectedState],
-  );
-
-  const selectedItemIds = useMemo(
-    () =>
-      Object.entries(selectedState)
-        .filter(([, value]) => value)
-        .map(([key]) => key),
-    [selectedState],
-  );
+  }, [deselectedCommerceItemIds, setDeselectedCommerceItemIds]);
 
   useEffect(() => {
     handleSelectedChange?.(selectedItemIds);
   }, [selectedItemIds, handleSelectedChange]);
 
-  // From create flow, select items from catalog tab, if any, and then reset
   useEffect(() => {
-    if (useCatalogSelectedCommerceItemIds) {
-      catalogSelectedCommerceItemIds?.forEach((itemId) => {
-        setValue(itemId, true);
-      });
-      if ((catalogSelectedCommerceItemIds ?? []).length > 0) {
-        setCatalogSelectedCommerceItemIds?.([]);
-      }
+    if (catalogSelection?.length) {
+      setCatalogSelectedCommerceItemIds?.([]);
     }
-  }, [
-    catalogSelectedCommerceItemIds,
-    setCatalogSelectedCommerceItemIds,
-    setValue,
-    useCatalogSelectedCommerceItemIds,
-  ]);
+  }, [catalogSelection, setCatalogSelectedCommerceItemIds]);
 
   // Keep track of selected catalog items for create flow
   useEffect(() => {
     if (
       updateCatalogSelectedCommerceItemIds &&
-      catalogSelectedCommerceItemIds?.length !== selectedItemIds.length
+      (catalogSelectedCommerceItemIds?.length !== selectedItemIds.length ||
+        catalogSelectedCommerceItemIds.some((itemId, index) => itemId !== selectedItemIds[index]))
     ) {
       setCatalogSelectedCommerceItemIds?.(selectedItemIds);
     }
@@ -190,7 +184,6 @@ const CommerceItemsTable = ({
     selectedItemIds,
     catalogSelectedCommerceItemIds,
     setCatalogSelectedCommerceItemIds,
-    useCatalogSelectedCommerceItemIds,
     updateCatalogSelectedCommerceItemIds,
   ]);
 
@@ -204,9 +197,9 @@ const CommerceItemsTable = ({
                 <Checkbox
                   color='secondary'
                   indeterminate={selectedCount > 0 && selectedCount < commerceItems.length}
-                  checked={selectedCount === commerceItems.length}
+                  checked={selectedCount > 0 && selectedCount === commerceItems.length}
                   onClick={() => {
-                    reset(getDefaultValues(selectedCount === 0));
+                    setSelectedIds(selectedCount === 0 ? new Set(commerceItemIds) : new Set());
                   }}
                 />
               </TableCell>
@@ -223,61 +216,29 @@ const CommerceItemsTable = ({
           </TableRow>
         </TableHead>
         <TableBody>
-          {
-            // TODO(SUBS-3217): lazy load pages
-            commerceItems
-              .slice(page * rowsPerPage, (page + 1) * rowsPerPage)
-              .map((commerceItem) => {
-                return (
-                  <TableRow
-                    key={commerceItem.id}
-                    hover
-                    selected={selectedState[commerceItem.id]}
-                    onClick={() => {
-                      if (showCheckboxes) {
-                        setValue(commerceItem.id, !selectedState[commerceItem.id]);
-                      }
-                    }}>
-                    {showCheckboxes && (
-                      <TableCell className={classes.checkBox}>
-                        <Controller
-                          name={commerceItem.id}
-                          control={control}
-                          defaultValue={false}
-                          render={({ field }) => {
-                            return <Checkbox {...field} checked={field.value} color='secondary' />;
-                          }}
-                        />
-                      </TableCell>
-                    )}
-                    <TableCell className={classes.cellCompact}>
-                      <Grid container direction='row' alignItems='center' gap={2} wrap='nowrap'>
-                        <Grid container className={classes.thumbnailContainer} flexShrink={0}>
-                          <ThumbnailImage
-                            imageAssetId={commerceItem.defaultImageAssetId}
-                            imageUrl={commerceItem.defaultImageSourceUrl ?? ''}
-                            alt={commerceItem.merchantItemDisplayName}
-                          />
-                        </Grid>
-                        <Typography noWrap>{commerceItem.merchantItemDisplayName}</Typography>
-                      </Grid>
-                    </TableCell>
-                    <TableCell align='right'>
-                      <Typography>{formatPrice(commerceItem.lastSyncedPrice)}</Typography>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-          }
+          {visibleRows.map(({ item, price }) => (
+            <CommerceItemRow
+              key={item.id}
+              commerceItem={item}
+              price={price}
+              isSelected={selectedIds.has(item.id)}
+              showCheckbox={!!showCheckboxes}
+              onToggle={showCheckboxes ? toggleSelected : undefined}
+              checkBoxClassName={classes.checkBox}
+              cellClassName={classes.cellCompact}
+              thumbnailClassName={classes.thumbnailContainer}
+            />
+          ))}
         </TableBody>
       </Table>
       <TablePagination
+        component='div'
         className={classes.pagination}
         classes={{ toolbar: classes.paginationToolbar }}
         rowsPerPageOptions={[10, 20, 50]}
         count={commerceItems.length}
         rowsPerPage={rowsPerPage}
-        page={page}
+        page={activePage}
         onPageChange={(_event: unknown, newPage: number) => {
           setPage(newPage);
         }}
