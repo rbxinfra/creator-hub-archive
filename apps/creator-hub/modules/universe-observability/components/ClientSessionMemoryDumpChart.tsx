@@ -25,6 +25,8 @@ import {
   ClientSessionSceneAnalysisUnit,
   type ClientSessionSceneAnalysisQuery,
 } from '../types/ClientSessionDump';
+import { getSceneAnalysisDisplayNodes } from '../utils/clientSessionDumpParsers';
+import SceneAnalysisDownloadButton from './SceneAnalysisDownloadButton';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
 const SCENE_ANALYSIS_ROOT_ID = '__scene_analysis_root__';
@@ -50,6 +52,7 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
   const timeline = useOptionalClientSessionTimeline();
   const {
     data: dump,
+    captureId,
     sceneAnalysisQuery,
     matchingRanges,
     isAvailable,
@@ -79,7 +82,7 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
   const activeQuery = dump?.query ?? sceneAnalysisQuery;
   const cardTitle =
     !hasMultipleQueries && activeQuery ? `${titleLabel} (${activeQuery})` : titleLabel;
-  const nodes = dump?.nodes;
+  const nodes = useMemo(() => dump && getSceneAnalysisDisplayNodes(dump.nodes), [dump]);
   const unit = dump?.unit ?? ClientSessionSceneAnalysisUnit.Megabytes;
 
   const handleQueryChange = useCallback(
@@ -101,7 +104,7 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
           placeholder={titleLabel}
           value={activeQuery}
           onValueChange={handleQueryChange}
-          className='min-width-[180px]'>
+          className='max-width-full'>
           <Menu>
             {queryOptions.map(({ query }) => (
               <MenuItem key={query} value={query} title={query} />
@@ -257,7 +260,13 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
     <SingleChartCardContainer
       abnormalState={abnormalState}
       chartSummarySpecs={NO_CHART_SUMMARIES}
-      headerActions={queryPicker}
+      chartControl={queryPicker}
+      headerActions={
+        <SceneAnalysisDownloadButton
+          captureId={captureId}
+          dump={isPending || isError || !isAvailable ? undefined : dump}
+        />
+      }
       titleLabel={cardTitle}>
       <TreemapChart
         chartStyleMode={ChartStyleMode.Normal}

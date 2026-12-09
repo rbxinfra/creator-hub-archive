@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import { MILLISECONDS_PER_MINUTE } from '../utils/clientSessionFormatters';
 import useClientSessionMetadata from './useClientSessionMetadata';
-import useClientSessionServer from './useClientSessionServer';
+import useServerJobTimelineBounds, {
+  type ServerJobTimelineBounds,
+} from './useServerJobTimelineBounds';
 
 // A session that just started has no span to scrub over yet, and an axis whose ends meet leaves
 // the scrubber without anywhere to travel.
@@ -12,17 +14,7 @@ type UseClientSessionTimelineBoundsParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
   readonly side: SessionDetailsSide;
-};
-
-type ClientSessionTimelineBounds = {
-  readonly bounds: [number, number] | undefined;
-  /**
-   * Where the timeline opens, and where a reset returns it: the start of the session on either
-   * side. The Server side spans the whole server, but a reader came to look at one session on it.
-   */
-  readonly openingTimestampMs: number | undefined;
-  readonly isError: boolean;
-  readonly isPending: boolean;
+  readonly jobId?: string;
 };
 
 /**
@@ -38,34 +30,29 @@ const useClientSessionTimelineBounds = ({
   universeId,
   sessionId,
   side,
-}: UseClientSessionTimelineBoundsParams): ClientSessionTimelineBounds => {
+  jobId,
+}: UseClientSessionTimelineBoundsParams): ServerJobTimelineBounds => {
   const isServer = side === SessionDetailsSide.Server;
   const metadataQuery = useClientSessionMetadata({ universeId, sessionId });
-  const serverQuery = useClientSessionServer({ universeId, sessionId, isEnabled: isServer });
-
   const { data: metadata, dataUpdatedAt: metadataUpdatedAt } = metadataQuery;
-  const { data: server, dataUpdatedAt: serverUpdatedAt } = serverQuery;
-  const bounds = useMemo<[number, number] | undefined>(() => {
-    let start: number;
-    let end: number;
-    if (isServer) {
-      if (!server) {
-        return undefined;
-      }
-      start = server.createTime.getTime();
-      end = server.terminationTime?.getTime() ?? serverUpdatedAt;
-    } else {
-      if (!metadata) {
-        return undefined;
-      }
-      start = metadata.startedTime.getTime();
-      end =
-        metadata.durationMilliseconds == null
-          ? metadataUpdatedAt
-          : start + metadata.durationMilliseconds;
+  const sessionBounds = useMemo<[number, number] | undefined>(() => {
+    if (!metadata) {
+      return undefined;
     }
+    const start = metadata.startedTime.getTime();
+    const end =
+      metadata.durationMilliseconds == null
+        ? metadataUpdatedAt
+        : start + metadata.durationMilliseconds;
     return [start, Math.max(end, start + MINIMUM_TIMELINE_SPAN_MS)];
-  }, [isServer, metadata, metadataUpdatedAt, server, serverUpdatedAt]);
+  }, [metadata, metadataUpdatedAt]);
+  const server = useServerJobTimelineBounds({
+    universeId: isServer ? universeId : undefined,
+    jobId,
+    sessionId: isServer ? sessionId : undefined,
+    sessionBounds,
+  });
+  const bounds = isServer ? server.bounds : sessionBounds;
   const sessionStartMs = metadata?.startedTime.getTime();
   const openingTimestampMs = useMemo(() => {
     if (!bounds) {
@@ -75,15 +62,8 @@ const useClientSessionTimelineBounds = ({
     return sessionStartMs === undefined ? start : Math.min(Math.max(sessionStartMs, start), end);
   }, [bounds, sessionStartMs]);
 
-  // The server lookup waits on the session's metadata for its place and job, so a metadata failure
-  // also fails the server side rather than leaving it pending.
   return isServer
-    ? {
-        bounds,
-        openingTimestampMs,
-        isError: metadataQuery.isError || serverQuery.isError,
-        isPending: !metadataQuery.isError && serverQuery.isPending,
-      }
+    ? { ...server, openingTimestampMs }
     : {
         bounds,
         openingTimestampMs,

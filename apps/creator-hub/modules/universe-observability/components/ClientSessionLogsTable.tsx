@@ -7,8 +7,8 @@ import useHasObservedClientSessionLogs from '../hooks/useHasObservedClientSessio
 import { CLIENT_LOG_SEVERITIES } from '../types/LogSeverity';
 import { getLogFilter } from '../utils/logFilters';
 import ClientSessionLogsDataTable from './ClientSessionLogsDataTable';
-import ClientSessionLogsDownloadButton from './ClientSessionLogsDownloadButton';
 import LogSearchInput from './LogSearchInput';
+import SessionLogsDownloadButton from './SessionLogsDownloadButton';
 import SeveritySelector from './SeveritySelector';
 
 // The logs table is the last thing on the page, so it takes the viewport left over after the page
@@ -53,11 +53,7 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
           onChange={setSeverities}
         />
         <LogSearchInput value={logSearchKey} onDebouncedChange={handleLogSearchChange} />
-        <ClientSessionLogsDownloadButton
-          isDisabled={isError || isLoading}
-          logs={logs}
-          sessionId={sessionId}
-        />
+        <SessionLogsDownloadButton isDisabled={isLoading} logs={logs} sessionId={sessionId} />
       </div>
       {/* A filter change replaces the whole result set, so `resetKey` remounts the table instead of
           leaving it scrolled into rows the current filter no longer has. */}

@@ -54,8 +54,6 @@ const useGetModAssistRatingsReadyAlertItem = (): UnifiedAlertItem | null => {
       return null;
     }
 
-    const contentRatingUrl = `/dashboard/creations/experiences/${universeId}/content-rating`;
-
     return {
       id: ExperienceOverviewAlertId.ModAssistRatingsReady,
       title: translate(
@@ -67,9 +65,7 @@ const useGetModAssistRatingsReadyAlertItem = (): UnifiedAlertItem | null => {
       ),
       severity: 'Info',
       ctaText: translate(translationKey('Action.ReviewRatings', TranslationNamespace.Analytics)),
-      ctaOnClick: () => {
-        window.location.href = contentRatingUrl;
-      },
+      ctaHref: `/dashboard/creations/experiences/${universeId}/content-rating`,
       dismissible: false,
     };
   }, [canOpenContentRating, isAwaitingAcceptance, translate, universeId, universeName]);

@@ -71,7 +71,7 @@ const useDownloadClientSessionMicroprofilerCapture = ({
         blob,
         getClientSessionMicroprofilerCaptureFileName({
           captureId,
-          sessionId: sessionId ?? jobId,
+          sessionId: jobId ?? sessionId,
           captureStartTimeMs,
         }),
       );

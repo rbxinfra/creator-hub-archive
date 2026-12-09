@@ -43,16 +43,12 @@ const ClientSessionServerPlayersTable: FC<ClientSessionServerPlayersTableProps> 
   titleLabel,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const isDirectServerJob = jobId !== undefined;
   const { server, players, isError, isLoading } = useClientSessionServerPlayers({
     universeId,
     sessionId,
     jobId,
   });
-  const { data: sessionMetadata } = useClientSessionMetadata({
-    universeId: isDirectServerJob ? undefined : universeId,
-    sessionId: isDirectServerJob ? undefined : sessionId,
-  });
+  const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
 
   const runningCaption = tPendingTranslation(
     'Players on the server now.',

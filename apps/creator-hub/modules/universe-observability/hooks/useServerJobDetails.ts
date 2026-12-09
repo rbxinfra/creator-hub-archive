@@ -5,15 +5,14 @@ import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { gameObservabilityApi } from '../clients/gameObservabilityApi';
 import { playSessionApi } from '../clients/universeSessionMetadataApi';
 import { ServerSessionSchema, type ServerSession } from '../types/ServerSession';
+import useClientSessionMetadata from './useClientSessionMetadata';
 import useServerJobCaptures from './useServerJobCaptures';
 import useSessionPlacesWithVersions from './useSessionPlacesWithVersions';
 
 const ANY_PLACE_VERSION = '*';
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
 
-const parseOptionalPlaceIdParam = (
-  rawPlaceId: string | string[] | undefined,
-): number | undefined => {
+const parsePlaceId = (rawPlaceId: string | string[] | undefined): number | undefined => {
   const value = (Array.isArray(rawPlaceId) ? rawPlaceId[0] : rawPlaceId)?.trim();
   if (!value || !POSITIVE_INTEGER_PATTERN.test(value)) {
     return undefined;
@@ -27,8 +26,9 @@ const escapeFilterString = (value: string): string =>
 
 type UseServerJobDetailsParams = {
   readonly universeId: number | undefined;
-  readonly jobId: string | undefined;
-  readonly isEnabled?: boolean;
+  readonly jobId?: string;
+  /** On the client session route, the play session supplies the job and its place. */
+  readonly sessionId?: string;
 };
 
 const fetchServerInPlace = async ({
@@ -64,13 +64,14 @@ const fetchServerInPlace = async ({
     });
     throw parseResult.error;
   }
-  return parseResult.data;
+  // The lookup itself was scoped to this place, even when the response omits its nullable placeId.
+  return { ...parseResult.data, placeId: String(placeId) };
 };
 
 /**
  * Resolves a game server's metadata (`createTime`, `terminationTime`, `playerIds`, `placeId`) from
- * `(universeId, jobId)`. Because `gameServersListGameServers` requires a `placeId` in its path,
- * `placeId` is resolved in order:
+ * `(universeId, jobId)` or the associated play session. Use the play session's recorded job
+ * and place when available. Otherwise `gameServersListGameServers` needs a place, resolved in order:
  * 1. An optional `?placeId=` query parameter is tried immediately as a fast-path hint, but falls
  *    through cleanly if stale or wrong.
  * 2. Any server capture returned by `useServerJobCaptures` (authoritative, 0 extra calls).
@@ -79,14 +80,19 @@ const fetchServerInPlace = async ({
  */
 const useServerJobDetails = ({
   universeId,
-  jobId,
-  isEnabled = true,
+  jobId: explicitJobId,
+  sessionId,
 }: UseServerJobDetailsParams) => {
-  const hasIdentity = isEnabled && universeId != null && universeId > 0 && Boolean(jobId);
+  const { data: session, isError: isSessionError } = useClientSessionMetadata({
+    universeId,
+    sessionId,
+  });
+  const jobId = explicitJobId ?? session?.jobId;
+  const hasIdentity = universeId != null && universeId > 0 && Boolean(jobId);
   const router = useRouter();
-  const queryPlaceId = router?.isReady
-    ? parseOptionalPlaceIdParam(router.query?.placeId)
-    : undefined;
+  const knownPlaceId = parsePlaceId(session?.placeId);
+  const queryPlaceId =
+    knownPlaceId === undefined && router?.isReady ? parsePlaceId(router.query?.placeId) : undefined;
   const { gameDetails } = useCurrentGame();
   const captures = useServerJobCaptures({
     universeId: hasIdentity ? universeId : undefined,
@@ -122,6 +128,7 @@ const useServerJobDetails = ({
   // settled without providing a `placeId`.
   const needsPlaySessionPlaceLookup =
     hasIdentity &&
+    knownPlaceId === undefined &&
     !hasHintMatch &&
     !isWaitingForHint &&
     !captures.isPending &&
@@ -146,7 +153,8 @@ const useServerJobDetails = ({
     enabled: needsPlaySessionPlaceLookup,
   });
 
-  const authoritativePlaceId = captures.placeId ?? playSessionPlaceQuery.data ?? undefined;
+  const authoritativePlaceId =
+    knownPlaceId ?? captures.placeId ?? playSessionPlaceQuery.data ?? undefined;
   const needsPlaceListFallback =
     needsPlaySessionPlaceLookup &&
     !playSessionPlaceQuery.isPending &&
@@ -232,8 +240,6 @@ const useServerJobDetails = ({
 
   const server = hintServerQuery.data ?? serverQuery.data;
   const dataUpdatedAt = hasHintMatch ? hintServerQuery.dataUpdatedAt : serverQuery.dataUpdatedAt;
-  const resolvedPlaceId =
-    server?.placeId !== undefined ? Number(server.placeId) : authoritativePlaceId;
   const hasNoCandidatePlaces =
     !hasHintMatch &&
     needsPlaceListFallback &&
@@ -247,15 +253,18 @@ const useServerJobDetails = ({
         (captures.isPending ||
           (needsPlaySessionPlaceLookup && playSessionPlaceQuery.isPending) ||
           (needsPlaceListFallback && placesQuery.isPending))));
-  const isError = !hasHintMatch && (hasNoCandidatePlaces || serverQuery.isError);
+  const isIdentityError =
+    sessionId !== undefined && !jobId && (isSessionError || session !== undefined);
+  const isError =
+    isIdentityError || (!hasHintMatch && (hasNoCandidatePlaces || serverQuery.isError));
   const isPending = !hasHintMatch && !isError && (isResolvingPlace || serverQuery.isPending);
 
   return {
     data: server,
-    placeId:
-      resolvedPlaceId !== undefined && Number.isSafeInteger(resolvedPlaceId) && resolvedPlaceId > 0
-        ? resolvedPlaceId
-        : undefined,
+    jobId,
+    captureRanges: captures.data,
+    areCapturesPending: hasIdentity && captures.isPending,
+    placeId: parsePlaceId(server?.placeId ?? undefined) ?? authoritativePlaceId,
     dataUpdatedAt,
     isPending,
     isError,

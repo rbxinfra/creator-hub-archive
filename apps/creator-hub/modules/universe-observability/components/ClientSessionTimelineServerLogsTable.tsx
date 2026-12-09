@@ -22,6 +22,7 @@ import useHasObservedClientSessionLogs from '../hooks/useHasObservedClientSessio
 import { CLIENT_LOG_SEVERITIES } from '../types/LogSeverity';
 import { getLogFilter } from '../utils/logFilters';
 import ServerLogsDataTable from './ServerLogsDataTable';
+import SessionLogsDownloadButton from './SessionLogsDownloadButton';
 import SeveritySelector from './SeveritySelector';
 
 // The server logs card is one card in a grid, so it takes the grid's card height and scrolls its
@@ -74,15 +75,11 @@ const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTa
   // Shared with the client logs cards, so the severities a creator triages by carry across sides.
   const [severities, setSeverities] = useClientSessionLogSeverities(CLIENT_LOG_SEVERITIES);
   const filter = useMemo(() => getLogFilter(severities, ''), [severities]);
-  const isDirectServerJob = jobId !== undefined;
   // The Server side of a client session opens on the session's start; a dedicated server session
   // leaves the opening timestamp undefined so it reads from the server's own start without issuing
   // an unnecessary read-back query before `createTime`.
-  const { data: sessionMetadata } = useClientSessionMetadata({
-    universeId: isDirectServerJob ? undefined : universeId,
-    sessionId: isDirectServerJob ? undefined : sessionId,
-  });
-  const openingTimestampMs = isDirectServerJob ? undefined : sessionMetadata?.startedTime.getTime();
+  const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
+  const openingTimestampMs = sessionMetadata?.startedTime.getTime();
   // Reading the logs again for every value a scrubber drag passes through would be far too
   // expensive, so the table follows where the drag came to rest.
   const { isError, isLoading, logs, navigation, resetKey } = useClientSessionServerLogsTable({
@@ -101,6 +98,8 @@ const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTa
   });
   const { ready: isStructuredStackTracesFlagReady, value: isStructuredStackTracesEnabled } =
     useFlag(isServerLogStructuredStackTracesEnabled);
+  const showStructuredStackTraces =
+    isStructuredStackTracesFlagReady && isStructuredStackTracesEnabled;
   const { open: openStudio, dialog: studioDialog } = useStudio();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const handleOpenInStudio = useCallback(
@@ -118,7 +117,17 @@ const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTa
   const tableHeight = `calc(${CONTENT_HEIGHT} - ${filterRowHeight}px - var(--gap-medium))`;
 
   return (
-    <SingleChartCardContainer chartSummarySpecs={NO_CHART_SUMMARIES} titleLabel={titleLabel}>
+    <SingleChartCardContainer
+      chartSummarySpecs={NO_CHART_SUMMARIES}
+      titleLabel={titleLabel}
+      headerActions={
+        <SessionLogsDownloadButton
+          jobId={jobId ?? sessionMetadata?.jobId}
+          logs={logs}
+          isDisabled={isLoading}
+          showStructuredStackTraces={showStructuredStackTraces}
+        />
+      }>
       {/* The card insets its content for a chart's own internal spacing, which a table does not
           have, so the table is nudged in to line up with the card title. */}
       <div
@@ -136,17 +145,17 @@ const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTa
         <ServerLogsDataTable
           key={resetKey}
           height={tableHeight}
-          isError={isServerError || isError}
-          isLoading={!isServerError && (isServerPending || isLoading)}
+          isError={isError || (placeId === undefined && isServerError)}
+          isLoading={
+            placeId === undefined ? !isServerError && (isServerPending || isLoading) : isLoading
+          }
           logs={logs}
           navigation={navigation}
           onOpenInStudio={handleOpenInStudio}
           onVisibleTimestampChange={handleVisibleTimestampChange}
           selectedTimestampMs={selectedTimestampMs}
           showFilteredEmptyState={filter !== undefined && hasObservedServerLogs}
-          showStructuredStackTraces={
-            isStructuredStackTracesFlagReady && isStructuredStackTracesEnabled
-          }
+          showStructuredStackTraces={showStructuredStackTraces}
           tableStyleMode={TableStyleMode.Minimal}
         />
       </div>

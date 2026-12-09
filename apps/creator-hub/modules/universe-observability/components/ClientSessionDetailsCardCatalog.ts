@@ -34,6 +34,11 @@ export type ClientSessionDetailsCardContext = {
 
 export type ClientSessionDetailsCardRenderProps = ClientSessionDetailsCardContext & {
   readonly titleLabel: string;
+  readonly jobId?: string;
+  readonly placeId?: number;
+  readonly isServerError?: boolean;
+  readonly isServerPending?: boolean;
+  readonly serverStartTimestampMs?: number;
 };
 
 /** Keeps translation arguments literal at each call site so the translation scanner can read them. */
@@ -59,42 +64,39 @@ type ClientSessionDetailsCardSpec = {
   readonly source?: ClientSessionDetailsCardLabelSpec;
 };
 
-/**
- * Each side of the page shows its own cards, laid out in a grid of their own: the Client side
- * describes the player's client, and the Server side the game server the session ran on.
- */
+const CAPTURE_CARDS: readonly ClientSessionDetailsCardSpec[] = [
+  {
+    id: ClientSessionDetailsCardId.Microprofiler,
+    Component: ClientSessionMicroprofilerDumpChart,
+    defaultEnabled: true,
+    title: (tPendingTranslation) =>
+      tPendingTranslation(
+        'Microprofiler',
+        'Heading and source-picker label for client session MicroProfiler data.',
+        translationKey(
+          'Heading.ClientSessionMicroprofilerDump',
+          TranslationNamespace.ServerManagement,
+        ),
+      ),
+  },
+  {
+    id: ClientSessionDetailsCardId.Memory,
+    Component: ClientSessionMemoryDumpChart,
+    defaultEnabled: true,
+    title: (tPendingTranslation) =>
+      tPendingTranslation(
+        'Scene analysis',
+        'Heading and source-picker label for client session Scene Analysis data.',
+        translationKey('Heading.ClientSessionSceneAnalysis', TranslationNamespace.ServerManagement),
+      ),
+  },
+];
+
 const CLIENT_SESSION_DETAILS_CARD_SPECS: Readonly<
   Record<SessionDetailsSide, readonly ClientSessionDetailsCardSpec[]>
 > = {
   [SessionDetailsSide.Client]: [
-    {
-      id: ClientSessionDetailsCardId.Microprofiler,
-      Component: ClientSessionMicroprofilerDumpChart,
-      defaultEnabled: true,
-      title: (tPendingTranslation) =>
-        tPendingTranslation(
-          'Microprofiler',
-          'Heading and source-picker label for client session MicroProfiler data.',
-          translationKey(
-            'Heading.ClientSessionMicroprofilerDump',
-            TranslationNamespace.ServerManagement,
-          ),
-        ),
-    },
-    {
-      id: ClientSessionDetailsCardId.Memory,
-      Component: ClientSessionMemoryDumpChart,
-      defaultEnabled: true,
-      title: (tPendingTranslation) =>
-        tPendingTranslation(
-          'Scene analysis',
-          'Heading and source-picker label for client session Scene Analysis data.',
-          translationKey(
-            'Heading.ClientSessionSceneAnalysis',
-            TranslationNamespace.ServerManagement,
-          ),
-        ),
-    },
+    ...CAPTURE_CARDS,
     {
       id: ClientSessionDetailsCardId.ClientLogs,
       Component: ClientSessionTimelineLogsTable,
@@ -108,6 +110,7 @@ const CLIENT_SESSION_DETAILS_CARD_SPECS: Readonly<
     },
   ],
   [SessionDetailsSide.Server]: [
+    ...CAPTURE_CARDS,
     {
       id: ClientSessionDetailsCardId.ServerLogs,
       Component: ClientSessionTimelineServerLogsTable,

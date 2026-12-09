@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import usersClient from '@modules/clients/users';
 import { ServerPlayerSchema, type ServerPlayer } from '../types/ServerSession';
-import useClientSessionServer from './useClientSessionServer';
 import useServerJobDetails from './useServerJobDetails';
 
 const USER_LOOKUP_BATCH_SIZE = 50;
@@ -43,18 +42,7 @@ const useClientSessionServerPlayers = ({
   sessionId,
   jobId,
 }: UseClientSessionServerPlayersParams) => {
-  const isDirectServerJob = jobId !== undefined;
-  const clientServerQuery = useClientSessionServer({
-    universeId: isDirectServerJob ? undefined : universeId,
-    sessionId: isDirectServerJob ? undefined : sessionId,
-    isEnabled: !isDirectServerJob,
-  });
-  const directServerQuery = useServerJobDetails({
-    universeId: isDirectServerJob ? universeId : undefined,
-    jobId,
-    isEnabled: isDirectServerJob,
-  });
-  const serverQuery = isDirectServerJob ? directServerQuery : clientServerQuery;
+  const serverQuery = useServerJobDetails({ universeId, sessionId, jobId });
   const playerIds = serverQuery.data?.playerIds;
   const hasPlayers = playerIds !== undefined && playerIds.length > 0;
   const playersQuery = useQuery({

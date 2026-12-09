@@ -57,14 +57,14 @@ const SceneAnalysisSizedNodeSchema = z.object({
   id: SceneAnalysisNodeIdSchema,
   parentId: SceneAnalysisNodeIdSchema.nullish(),
   name: z.string(),
-  size: z.number().positive(),
+  size: z.number().nonnegative(),
 });
 
 const SceneAnalysisTriangleNodeSchema = z.object({
   id: SceneAnalysisNodeIdSchema,
   parentId: SceneAnalysisNodeIdSchema.nullish(),
   name: z.string(),
-  triangles: z.number().positive(),
+  triangles: z.number().nonnegative(),
 });
 
 const SceneAnalysisPayloadObjectSchema = z.record(z.string(), z.unknown());
@@ -195,7 +195,6 @@ export const parseSceneAnalysisDump = (
     return { query, unit, nodes: [] };
   }
 
-  const keptIds = new Set<string>();
   const parsedNodes: ClientSessionSceneAnalysisNode[] = [];
 
   for (const rawNode of rawNodes) {
@@ -214,15 +213,21 @@ export const parseSceneAnalysisDump = (
     const value =
       unit === ClientSessionSceneAnalysisUnit.Megabytes ? rawValue / BYTES_PER_MEGABYTE : rawValue;
 
-    keptIds.add(id);
     parsedNodes.push({ id, name: parsed.data.name, value, parentId });
   }
 
-  const nodes = parsedNodes.map((node) =>
+  return { query, unit, nodes: parsedNodes };
+};
+
+/** Zero-area nodes cannot be drawn, but they and their parent links still belong in the export. */
+export const getSceneAnalysisDisplayNodes = (
+  captureNodes: readonly ClientSessionSceneAnalysisNode[],
+) => {
+  const visible = captureNodes.filter(({ value }) => value > 0);
+  const keptIds = new Set(visible.map(({ id }) => id));
+  return visible.map((node) =>
     node.parentId !== undefined && keptIds.has(node.parentId)
       ? node
       : { id: node.id, name: node.name, value: node.value },
   );
-
-  return { query, unit, nodes };
 };

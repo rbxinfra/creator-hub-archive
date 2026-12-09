@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
-import { Button, IconButton, SegmentedControl } from '@rbx/foundation-ui';
+import { IconButton, SegmentedControl } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
@@ -9,7 +9,6 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useClientSessionTimeline } from '../context/ClientSessionTimelineContext';
 import useClientSessionTimelineBounds from '../hooks/useClientSessionTimelineBounds';
 import useClientSessionTimelinePlayback from '../hooks/useClientSessionTimelinePlayback';
-import useServerJobTimelineBounds from '../hooks/useServerJobTimelineBounds';
 import { SessionDetailsSide, isSessionDetailsSide } from '../types/SessionDetailsSide';
 
 type ClientSessionTimelineControlsProps = {
@@ -29,17 +28,12 @@ const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
   onSideChange,
 }) => {
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
-  const isDirectServerJob = jobId !== undefined;
-  const clientBounds = useClientSessionTimelineBounds({
-    universeId: isDirectServerJob ? undefined : universeId,
-    sessionId: isDirectServerJob ? undefined : sessionId,
+  const { bounds, openingTimestampMs } = useClientSessionTimelineBounds({
+    universeId,
+    sessionId,
+    jobId,
     side,
   });
-  const serverBounds = useServerJobTimelineBounds({
-    universeId: isDirectServerJob ? universeId : undefined,
-    jobId,
-  });
-  const { bounds, openingTimestampMs } = isDirectServerJob ? serverBounds : clientBounds;
   const { isPlaying, resetPlayback, togglePlayback } = useClientSessionTimelinePlayback(
     bounds,
     openingTimestampMs,
@@ -94,15 +88,7 @@ const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
   const isTimelineUnavailable = bounds === undefined;
 
   return (
-    <div className='flex items-center gap-medium'>
-      <IconButton
-        ariaLabel={isPlaying ? pauseLabel : playLabel}
-        icon={isPlaying ? 'icon-regular-pause-large' : 'icon-regular-play-large'}
-        isDisabled={isTimelineUnavailable}
-        onClick={togglePlayback}
-        size='Small'
-        variant='Standard'
-      />
+    <div className='flex wrap items-center gap-medium'>
       {onSideChange !== undefined && (
         <SegmentedControl
           aria-label={sideLabel}
@@ -112,13 +98,24 @@ const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
           value={side}
         />
       )}
-      <Button
-        isDisabled={isTimelineUnavailable}
-        onClick={resetPlayback}
-        size='Small'
-        variant='Standard'>
-        {resetLabel}
-      </Button>
+      <div className='flex items-center gap-small'>
+        <IconButton
+          ariaLabel={isPlaying ? pauseLabel : playLabel}
+          icon={isPlaying ? 'icon-filled-pause-large' : 'icon-filled-play-large'}
+          isDisabled={isTimelineUnavailable}
+          onClick={togglePlayback}
+          size='Small'
+          variant='Standard'
+        />
+        <IconButton
+          ariaLabel={resetLabel}
+          icon='icon-regular-arrow-spin-clockwise'
+          isDisabled={isTimelineUnavailable}
+          onClick={resetPlayback}
+          size='Small'
+          variant='Standard'
+        />
+      </div>
     </div>
   );
 };

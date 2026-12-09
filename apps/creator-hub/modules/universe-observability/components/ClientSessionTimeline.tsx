@@ -29,8 +29,6 @@ import {
 } from '../context/ClientSessionTimelineContext';
 import useClientSessionDumpRanges from '../hooks/useClientSessionDumpRanges';
 import useClientSessionTimelineBounds from '../hooks/useClientSessionTimelineBounds';
-import useServerJobCaptures from '../hooks/useServerJobCaptures';
-import useServerJobTimelineBounds from '../hooks/useServerJobTimelineBounds';
 import {
   ClientSessionDumpType,
   ClientSessionSceneAnalysisQuery,
@@ -238,7 +236,6 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({
   side = SessionDetailsSide.Server,
   initialTimestampMs,
 }) => {
-  const isDirectServerJob = jobId !== undefined;
   const { locale } = useLocalization();
   const { selectTimestamp, selection } = useClientSessionTimeline();
   // Follow only the positions something else on the page set. Reading its own publications back
@@ -257,21 +254,13 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({
     [selectTimestamp],
   );
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const clientTimelineBounds = useClientSessionTimelineBounds({
-    universeId: isDirectServerJob ? undefined : universeId,
-    sessionId: isDirectServerJob ? undefined : sessionId,
-    side,
-  });
-  const serverTimelineBounds = useServerJobTimelineBounds({
-    universeId: isDirectServerJob ? universeId : undefined,
-    jobId,
-  });
   const {
     bounds: timelineBounds,
+    serverCaptureRanges,
     openingTimestampMs,
     isError,
     isPending,
-  } = isDirectServerJob ? serverTimelineBounds : clientTimelineBounds;
+  } = useClientSessionTimelineBounds({ universeId, sessionId, jobId, side });
   // With nothing selected, the timeline opens where the session starts. On the Client side that is
   // also where the span starts, and everything that follows the timeline already opens there.
   // Anywhere else, such as the session's start partway through its server's span, is selected
@@ -323,20 +312,10 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({
     timelineStartMs,
   ]);
   const { data: clientDumpRanges } = useClientSessionDumpRanges({
-    universeId: isDirectServerJob ? undefined : universeId,
-    sessionId: isDirectServerJob ? undefined : sessionId,
+    universeId: side === SessionDetailsSide.Client ? universeId : undefined,
+    sessionId: side === SessionDetailsSide.Client ? sessionId : undefined,
   });
-  const { data: serverDumpRanges } = useServerJobCaptures({
-    universeId: isDirectServerJob ? universeId : undefined,
-    jobId,
-  });
-  // Client session V2 marks client dumps on the Client side; the dedicated server session page
-  // marks server dumps across the server's timeline.
-  const dumpRanges = isDirectServerJob
-    ? serverDumpRanges
-    : side === SessionDetailsSide.Client
-      ? clientDumpRanges
-      : undefined;
+  const dumpRanges = side === SessionDetailsSide.Client ? clientDumpRanges : serverCaptureRanges;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const { width: containerWidth } = useComponentSize(containerRef, RESIZE_THROTTLE_MS);

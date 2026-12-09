@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Button, clsx, FeedbackBanner, Icon, IconButton } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -15,6 +15,20 @@ export interface UnifiedAlertBannerProps {
   /** Page identifier for tracking events (e.g. 'home', 'overview') */
   trackingPage?: string;
 }
+
+type TAlertCtaLinkProps = {
+  href: string;
+  onClick: () => void;
+  children: ReactNode;
+};
+
+const AlertCtaLink: FC<TAlertCtaLinkProps> = ({ href, onClick, children }) => (
+  <Button asChild variant='Standard' size='Small' className='content-emphasis'>
+    <a href={href} onClick={onClick}>
+      {children}
+    </a>
+  </Button>
+);
 
 /**
  * UnifiedAlertBanner displays alerts in a consistent format.
@@ -106,9 +120,11 @@ const UnifiedAlertBanner: FC<UnifiedAlertBannerProps> = ({ alerts, trackingPage 
   // Single alert
   if (visibleAlerts.length === 1) {
     const alert = visibleAlerts[0];
+    const ctaHref = alert.Modal ? undefined : alert.ctaHref;
 
     return (
       <div ref={bannerRef} className='margin-bottom-medium'>
+        {/* eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately */}
         <FeedbackBanner
           title={alert.title}
           description={alert.description}
@@ -119,8 +135,17 @@ const UnifiedAlertBanner: FC<UnifiedAlertBannerProps> = ({ alerts, trackingPage 
           }
           linkHref={alert.learnMoreLink}
           onLinkClick={alert.learnMoreLink ? () => handleLearnMoreClick(alert) : undefined}
-          primaryActionLabel={alert.ctaText}
-          onPrimaryAction={alert.ctaText ? () => handleCtaClick(alert) : undefined}
+          primaryActionLabel={ctaHref ? undefined : alert.ctaText}
+          onPrimaryAction={alert.ctaText && !ctaHref ? () => handleCtaClick(alert) : undefined}
+          actions={
+            alert.ctaText && ctaHref ? (
+              <div className='flex items-center gap-small wrap'>
+                <AlertCtaLink href={ctaHref} onClick={() => handleCtaClick(alert)}>
+                  {alert.ctaText}
+                </AlertCtaLink>
+              </div>
+            ) : undefined
+          }
           onDismiss={alert.dismissible !== false ? () => handleDismiss(alert) : undefined}
         />
         {alert.Modal && (
@@ -162,12 +187,21 @@ const UnifiedAlertBanner: FC<UnifiedAlertBannerProps> = ({ alerts, trackingPage 
               </>
             ) : null;
 
-            const ctaElement =
-              alert.ctaText && (alert.ctaOnClick || alert.Modal) ? (
+            const ctaHref = alert.Modal ? undefined : alert.ctaHref;
+            let ctaElement = null;
+            if (alert.ctaText && ctaHref) {
+              ctaElement = (
+                <AlertCtaLink href={ctaHref} onClick={() => handleCtaClick(alert)}>
+                  {alert.ctaText}
+                </AlertCtaLink>
+              );
+            } else if (alert.ctaText && (alert.ctaOnClick || alert.Modal)) {
+              ctaElement = (
                 <Button variant='Standard' size='Small' onClick={() => handleCtaClick(alert)}>
                   {alert.ctaText}
                 </Button>
-              ) : null;
+              );
+            }
 
             return (
               <div
@@ -186,7 +220,7 @@ const UnifiedAlertBanner: FC<UnifiedAlertBannerProps> = ({ alerts, trackingPage 
                     )}
                     {linkElement}
                   </div>
-                  {(ctaElement || alert.dismissible !== false) && (
+                  {(ctaElement !== null || alert.dismissible !== false) && (
                     <div className='flex items-center gap-small'>
                       {ctaElement}
                       {alert.dismissible !== false && (

@@ -1,14 +1,12 @@
 import type { FC } from 'react';
-import { useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import CardGrid from '../card-grid/components/CardGrid';
 import { useClientSessionDetailsCards } from '../context/ClientSessionDetailsCardsContext';
 import { SessionDetailsSide } from '../types/SessionDetailsSide';
-import type { ClientSessionDetailsCardDefinition } from './ClientSessionDetailsCardCatalog';
+import SessionDetailsCardGrid, { ServerJobCardGrid } from './SessionDetailsCardGrid';
 
 type ClientSessionDetailsDraggableCardsProps = {
   readonly side: SessionDetailsSide;
@@ -35,32 +33,11 @@ const ClientSessionDetailsDraggableCards: FC<ClientSessionDetailsDraggableCardsP
     ),
   );
 
-  const definitionsById = useMemo(
-    () =>
-      new Map<string, ClientSessionDetailsCardDefinition>(
-        catalog.map((definition) => [definition.id, definition]),
-      ),
-    [catalog],
-  );
-  const renderCard = useCallback(
-    (cardId: string) => {
-      const definition = definitionsById.get(cardId);
-      if (!definition) {
-        return null;
-      }
-      const { Component, titleLabel } = definition;
-      return <Component {...cardContext} titleLabel={titleLabel} />;
-    },
-    [cardContext, definitionsById],
-  );
-
-  return (
-    <CardGrid
-      layout={layout}
-      onLayoutChange={commitLayout}
-      renderCard={renderCard}
-      label={side === SessionDetailsSide.Server ? serverLabel : clientLabel}
-    />
+  const gridProps = { catalog, layout, onLayoutChange: commitLayout };
+  return side === SessionDetailsSide.Server ? (
+    <ServerJobCardGrid {...gridProps} {...cardContext} label={serverLabel} />
+  ) : (
+    <SessionDetailsCardGrid {...gridProps} cardContext={cardContext} label={clientLabel} />
   );
 };
 

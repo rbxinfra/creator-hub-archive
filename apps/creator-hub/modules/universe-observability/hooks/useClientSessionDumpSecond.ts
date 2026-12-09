@@ -1,7 +1,7 @@
 import { useClientSessionTimeline } from '../context/ClientSessionTimelineContext';
+import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import { MILLISECONDS_PER_SECOND } from '../utils/clientSessionFormatters';
-import useClientSessionMetadata from './useClientSessionMetadata';
-import useServerJobTimelineBounds from './useServerJobTimelineBounds';
+import useClientSessionTimelineBounds from './useClientSessionTimelineBounds';
 
 type UseClientSessionDumpSecondParams = {
   readonly universeId: number | undefined;
@@ -20,21 +20,13 @@ const useClientSessionDumpSecond = ({
   jobId,
 }: UseClientSessionDumpSecondParams) => {
   const { committedTimestampMs } = useClientSessionTimeline();
-  const isServerJob = jobId !== undefined;
-  const clientMetadata = useClientSessionMetadata({
-    universeId: isServerJob ? undefined : universeId,
-    sessionId: isServerJob ? undefined : sessionId,
-  });
-  const serverTimelineBounds = useServerJobTimelineBounds({
-    universeId: isServerJob ? universeId : undefined,
+  const { openingTimestampMs, isError, isPending } = useClientSessionTimelineBounds({
+    universeId,
+    sessionId,
     jobId,
+    side: jobId === undefined ? SessionDetailsSide.Client : SessionDetailsSide.Server,
   });
-  const defaultStartMs = isServerJob
-    ? serverTimelineBounds.openingTimestampMs
-    : clientMetadata.data?.startedTime.getTime();
-  const isError = isServerJob ? serverTimelineBounds.isError : clientMetadata.isError;
-  const isPending = isServerJob ? serverTimelineBounds.isPending : clientMetadata.isPending;
-  const timestampMs = committedTimestampMs ?? defaultStartMs;
+  const timestampMs = committedTimestampMs ?? openingTimestampMs;
 
   if (timestampMs === undefined) {
     return { secondStartMs: undefined, isError, isPending: !isError && isPending };

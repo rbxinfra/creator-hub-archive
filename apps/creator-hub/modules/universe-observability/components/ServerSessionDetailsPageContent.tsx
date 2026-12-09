@@ -1,47 +1,22 @@
 import type { FC } from 'react';
-import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import CardGrid from '../card-grid/components/CardGrid';
-import {
-  getDefaultCardGridLayout,
-  normalizeCardGridLayout,
-  type CardGridCatalogEntry,
-  type CardGridLayoutInput,
-} from '../card-grid/utils/cardGridLayout';
 import { ClientSessionTimelineProvider } from '../context/ClientSessionTimelineContext';
-import useServerJobDetails from '../hooks/useServerJobDetails';
+import useClientSessionDetailsCardLayout from '../hooks/useClientSessionDetailsCardLayout';
 import useUniverseRelatedServerJob from '../hooks/useUniverseRelatedServerJob';
+import { SessionDetailsSide } from '../types/SessionDetailsSide';
+import { useClientSessionDetailsCardCatalog } from './ClientSessionDetailsCardCatalog';
 import {
   CLIENT_SESSION_TIMESTAMP_QUERY_PARAM,
   parseClientSessionTimestampParam,
 } from './ClientSessionDetailsPageContentV2';
-import ClientSessionMemoryDumpChart from './ClientSessionMemoryDumpChart';
-import ClientSessionMicroprofilerDumpChart from './ClientSessionMicroprofilerDumpChart';
-import ClientSessionServerPlayersTable from './ClientSessionServerPlayersTable';
 import ClientSessionTimeline from './ClientSessionTimeline';
 import ClientSessionTimelineControls from './ClientSessionTimelineControls';
-import ClientSessionTimelineServerLogsTable from './ClientSessionTimelineServerLogsTable';
-
-const ServerSessionCardId = {
-  Microprofiler: 'microprofiler',
-  Memory: 'memory',
-  ServerLogs: 'serverLogs',
-  ServerPlayers: 'serverPlayers',
-} as const;
-
-type ServerSessionCardId = (typeof ServerSessionCardId)[keyof typeof ServerSessionCardId];
-
-const SERVER_SESSION_CARD_CATALOG: readonly CardGridCatalogEntry<ServerSessionCardId>[] = [
-  { id: ServerSessionCardId.Microprofiler, defaultEnabled: true },
-  { id: ServerSessionCardId.Memory, defaultEnabled: true },
-  { id: ServerSessionCardId.ServerLogs, defaultEnabled: true },
-  { id: ServerSessionCardId.ServerPlayers, defaultEnabled: true },
-];
+import { ServerJobCardGrid } from './SessionDetailsCardGrid';
 
 /**
  * Dedicated server session observability page, addressed by server `jobId` (with optional
@@ -55,12 +30,6 @@ const ServerSessionDetailsPageContent: FC = () => {
   const initialTimestampMs = router.isReady
     ? parseClientSessionTimestampParam(router.query?.[CLIENT_SESSION_TIMESTAMP_QUERY_PARAM])
     : undefined;
-  const {
-    data: server,
-    placeId,
-    isError: isServerError,
-    isPending: isServerPending,
-  } = useServerJobDetails({ universeId, jobId });
 
   const { translate } = useTranslationWrapper(useTranslation());
   const controlsHeading = translate(
@@ -72,87 +41,8 @@ const ServerSessionDetailsPageContent: FC = () => {
       TranslationNamespace.ServerManagement,
     ),
   );
-  const microprofilerTitle = translate(
-    translationKey('Heading.ClientSessionMicroprofilerDump', TranslationNamespace.ServerManagement),
-  );
-  const sceneAnalysisTitle = translate(
-    translationKey('Heading.ClientSessionSceneAnalysis', TranslationNamespace.ServerManagement),
-  );
-  const serverLogsTitle = translate(
-    translationKey('Heading.ClientSessionServerLogs', TranslationNamespace.ServerManagement),
-  );
-  const playersTitle = translate(
-    translationKey('Heading.ClientSessionServerPlayers', TranslationNamespace.ServerManagement),
-  );
-
-  const [rawLayout, setRawLayout] = useState<CardGridLayoutInput>(() =>
-    getDefaultCardGridLayout(SERVER_SESSION_CARD_CATALOG),
-  );
-  const layout = useMemo(
-    () => normalizeCardGridLayout(rawLayout, SERVER_SESSION_CARD_CATALOG),
-    [rawLayout],
-  );
-  const handleLayoutChange = useCallback((nextLayout: CardGridLayoutInput) => {
-    setRawLayout(normalizeCardGridLayout(nextLayout, SERVER_SESSION_CARD_CATALOG));
-  }, []);
-
-  const serverStartMs = server?.createTime.getTime();
-  const renderCard = useCallback(
-    (cardId: string) => {
-      switch (cardId) {
-        case ServerSessionCardId.Microprofiler:
-          return (
-            <ClientSessionMicroprofilerDumpChart
-              universeId={universeId}
-              jobId={jobId}
-              titleLabel={microprofilerTitle}
-            />
-          );
-        case ServerSessionCardId.Memory:
-          return (
-            <ClientSessionMemoryDumpChart
-              universeId={universeId}
-              jobId={jobId}
-              titleLabel={sceneAnalysisTitle}
-            />
-          );
-        case ServerSessionCardId.ServerLogs:
-          return (
-            <ClientSessionTimelineServerLogsTable
-              universeId={universeId}
-              jobId={jobId}
-              placeId={placeId}
-              isServerError={isServerError}
-              isServerPending={isServerPending}
-              serverStartTimestampMs={serverStartMs}
-              titleLabel={serverLogsTitle}
-            />
-          );
-        case ServerSessionCardId.ServerPlayers:
-          return (
-            <ClientSessionServerPlayersTable
-              universeId={universeId}
-              jobId={jobId}
-              titleLabel={playersTitle}
-            />
-          );
-        default:
-          return null;
-      }
-    },
-    [
-      isServerError,
-      isServerPending,
-      jobId,
-      microprofilerTitle,
-      placeId,
-      playersTitle,
-      sceneAnalysisTitle,
-      serverLogsTitle,
-      serverStartMs,
-      universeId,
-    ],
-  );
+  const catalog = useClientSessionDetailsCardCatalog()[SessionDetailsSide.Server];
+  const { layout, commitLayout } = useClientSessionDetailsCardLayout({ catalog });
 
   return (
     <ClientSessionTimelineProvider key={jobId}>
@@ -169,10 +59,12 @@ const ServerSessionDetailsPageContent: FC = () => {
             />
           </div>
         </section>
-        <CardGrid
+        <ServerJobCardGrid
+          catalog={catalog}
+          universeId={universeId}
+          jobId={jobId}
           layout={layout}
-          onLayoutChange={handleLayoutChange}
-          renderCard={renderCard}
+          onLayoutChange={commitLayout}
           label={gridLabel}
         />
       </div>

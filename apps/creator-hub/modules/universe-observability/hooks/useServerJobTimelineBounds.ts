@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
+import type { ClientSessionDumpRange } from '../types/ClientSessionDump';
 import { MILLISECONDS_PER_MINUTE } from '../utils/clientSessionFormatters';
-import useServerJobCaptures from './useServerJobCaptures';
 import useServerJobDetails from './useServerJobDetails';
 
 const MINIMUM_TIMELINE_SPAN_MS = MILLISECONDS_PER_MINUTE;
@@ -8,6 +8,8 @@ const MINIMUM_TIMELINE_SPAN_MS = MILLISECONDS_PER_MINUTE;
 type UseServerJobTimelineBoundsParams = {
   readonly universeId: number | undefined;
   readonly jobId: string | undefined;
+  readonly sessionId?: string;
+  readonly sessionBounds?: readonly [number, number];
 };
 
 export type ServerJobTimelineBounds = {
@@ -15,67 +17,69 @@ export type ServerJobTimelineBounds = {
   readonly openingTimestampMs: number | undefined;
   readonly isError: boolean;
   readonly isPending: boolean;
+  readonly serverCaptureRanges?: readonly ClientSessionDumpRange[];
 };
 
 /**
- * The stretch of time a dedicated server session page's timeline spans: from the server's
- * `createTime` through `terminationTime` (or a stable per-mount `now`, extended to include any
- * later captures, when still running). Keeping `now` fixed per mount prevents background refetches
- * (such as window focus) from shifting the axis bounds under the scrubber.
- *
- * When server metadata has aged out past server-management retention while 30-day captures still
- * exist, falls back to the span of the server's captures so they stay inspectable.
+ * A live standalone job uses its page-open time; the Server tab uses the server read time,
+ * since its controls may have been mounted on Client long before Server was selected.
+ * If the server record has expired, cover both the retained captures and the known play session
+ * so a side switch never clamps a valid client selection into an unrelated capture.
  */
 const useServerJobTimelineBounds = ({
   universeId,
   jobId,
+  sessionId,
+  sessionBounds,
 }: UseServerJobTimelineBoundsParams): ServerJobTimelineBounds => {
   const [mountedAtMs] = useState(() => Date.now());
   const {
     data: server,
+    dataUpdatedAt,
+    captureRanges: captures,
+    areCapturesPending,
     isError: isServerError,
     isPending: isServerPending,
   } = useServerJobDetails({
     universeId,
     jobId,
+    sessionId,
   });
-  const { data: captures } = useServerJobCaptures({ universeId, jobId });
 
   const bounds = useMemo<[number, number] | undefined>(() => {
-    const latestCaptureEndMs =
-      captures && captures.length > 0
-        ? captures.reduce(
-            (latest, range) => Math.max(latest, range.endTime.getTime()),
-            Number.NEGATIVE_INFINITY,
-          )
-        : undefined;
-
+    const latestCaptureEndMs = captures?.reduce(
+      (latest, range) => Math.max(latest, range.endTime.getTime()),
+      Number.NEGATIVE_INFINITY,
+    );
     if (server) {
       const start = server.createTime.getTime();
+      const observedAtMs = sessionId === undefined ? mountedAtMs : dataUpdatedAt;
       const end =
         server.terminationTime?.getTime() ??
-        (latestCaptureEndMs !== undefined
-          ? Math.max(mountedAtMs, latestCaptureEndMs)
-          : mountedAtMs);
+        Math.max(observedAtMs, latestCaptureEndMs ?? observedAtMs);
       return [start, Math.max(end, start + MINIMUM_TIMELINE_SPAN_MS)];
     }
-    if (isServerError && captures && captures.length > 0 && latestCaptureEndMs !== undefined) {
+    if (isServerError && captures?.length && latestCaptureEndMs !== undefined) {
       const start = captures.reduce(
         (earliest, range) => Math.min(earliest, range.startTime.getTime()),
-        Number.POSITIVE_INFINITY,
+        sessionBounds?.[0] ?? Number.POSITIVE_INFINITY,
       );
-      return [start, Math.max(latestCaptureEndMs, start + MINIMUM_TIMELINE_SPAN_MS)];
+      return [
+        start,
+        Math.max(latestCaptureEndMs, sessionBounds?.[1] ?? start, start + MINIMUM_TIMELINE_SPAN_MS),
+      ];
     }
     return undefined;
-  }, [captures, isServerError, mountedAtMs, server]);
+  }, [captures, dataUpdatedAt, isServerError, mountedAtMs, server, sessionBounds, sessionId]);
 
-  const hasCaptureFallback = bounds !== undefined;
+  const isError = isServerError && !bounds && !areCapturesPending;
 
   return {
     bounds,
     openingTimestampMs: bounds?.[0],
-    isError: isServerError && !hasCaptureFallback,
-    isPending: !isServerError && isServerPending,
+    serverCaptureRanges: captures,
+    isError,
+    isPending: !isError && !bounds && (isServerPending || areCapturesPending),
   };
 };
 

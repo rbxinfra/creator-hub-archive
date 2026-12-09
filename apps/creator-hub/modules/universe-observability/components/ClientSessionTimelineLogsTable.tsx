@@ -17,6 +17,7 @@ import useHasObservedClientSessionLogs from '../hooks/useHasObservedClientSessio
 import { CLIENT_LOG_SEVERITIES } from '../types/LogSeverity';
 import { getLogFilter } from '../utils/logFilters';
 import ClientSessionLogsDataTable from './ClientSessionLogsDataTable';
+import SessionLogsDownloadButton from './SessionLogsDownloadButton';
 import SeveritySelector from './SeveritySelector';
 
 // The logs card is one card among several now, so it takes the same height as the charts it shares
@@ -39,7 +40,7 @@ type ClientSessionTimelineLogsTableProps = {
 
 /**
  * Every log of a session, kept in step with the timeline above it in both directions. The session
- * already scopes the query, so the only control the table carries is the severity filter.
+ * already scopes the query; the CSV export uses the rows loaded under the current severity filter.
  */
 const ClientSessionTimelineLogsTable: FC<ClientSessionTimelineLogsTableProps> = ({
   universeId,
@@ -77,7 +78,12 @@ const ClientSessionTimelineLogsTable: FC<ClientSessionTimelineLogsTableProps> = 
   const tableHeight = `calc(${CONTENT_HEIGHT} - ${filterRowHeight}px - var(--gap-medium))`;
 
   return (
-    <SingleChartCardContainer chartSummarySpecs={NO_CHART_SUMMARIES} titleLabel={titleLabel}>
+    <SingleChartCardContainer
+      chartSummarySpecs={NO_CHART_SUMMARIES}
+      titleLabel={titleLabel}
+      headerActions={
+        <SessionLogsDownloadButton sessionId={sessionId} logs={logs} isDisabled={isLoading} />
+      }>
       {/* The card insets its content for a chart's own internal spacing, which a table does not
           have, so the table is nudged in to line up with the card title. */}
       <div

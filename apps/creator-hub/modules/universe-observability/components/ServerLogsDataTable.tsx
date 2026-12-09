@@ -22,6 +22,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useClientSessionLogLabels from '../hooks/useClientSessionLogLabels';
 import { LogSeverity } from '../types/LogSeverity';
 import type { ServerLog, ServerLogStackFrame } from '../types/ServerSession';
+import { formatServerLogStackFrame } from '../utils/formatServerLogStackFrame';
 import { findClosestLogIndexAtOrAfter } from './ClientSessionLogsDataTable';
 
 const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -243,31 +244,6 @@ const ServerLogsDataTable: FC<ServerLogsDataTableProps> = ({
     }),
     [tPendingTranslation, translate],
   );
-  const formatStackFrameLabel = useCallback(
-    (frame: ServerLogStackFrame): string => {
-      const functionName = frame.functionName ?? '';
-      const unknownLabel = translate(
-        translationKey('ServerDetailsPage.Logs.Unknown', TranslationNamespace.ServerManagement),
-      );
-      const filePath =
-        frame.scriptPath && frame.scriptPath.length > 0 ? frame.scriptPath : unknownLabel;
-      const lineNumber = frame.line != null && frame.line > 0 ? String(frame.line) : unknownLabel;
-      if (functionName.length === 0) {
-        return translate(
-          translationKey(
-            'ServerDetailsPage.Logs.LineNoFunction',
-            TranslationNamespace.ServerManagement,
-          ),
-          { filePath, lineNumber },
-        );
-      }
-      return translate(
-        translationKey('ServerDetailsPage.Logs.Line', TranslationNamespace.ServerManagement),
-        { filePath, lineNumber, functionName },
-      );
-    },
-    [translate],
-  );
   const rows = useMemo<AdaptiveDataTableExpandableRow<ServerLogRow, ServerLogDetailRow>[]>(() => {
     const rowIdOccurrences = new Map<string, number>();
     const toDetailRow = (label: string, value: string, content: ReactNode): ServerLogDetailRow => ({
@@ -310,7 +286,7 @@ const ServerLogsDataTable: FC<ServerLogsDataTableProps> = ({
         showStructuredStackTraces === true && log.structuredStackTrace.length > 0
           ? log.structuredStackTrace.map((frame) => {
               const studioParams = onOpenInStudio ? getStackFrameStudioParams(log, frame) : null;
-              const label = formatStackFrameLabel(frame);
+              const label = formatServerLogStackFrame(frame, translate);
               return { label, studioParams };
             })
           : [];
@@ -441,7 +417,7 @@ const ServerLogsDataTable: FC<ServerLogsDataTableProps> = ({
     });
   }, [
     columnLabels,
-    formatStackFrameLabel,
+    translate,
     labels,
     logs,
     onOpenInStudio,
