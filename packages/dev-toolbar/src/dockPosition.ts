@@ -2,11 +2,12 @@ import type { CSSProperties } from 'react';
 
 /**
  * Where the dock sits, measured from the viewport edges nearest to it, so it keeps its place as
- * the viewport resizes. `center` is horizontally centered; its `offset` is unused.
+ * the viewport resizes. `center` is horizontally centered and `middle` vertically centered (only
+ * on a side edge); their `offset` is unused.
  */
 export type DockPosition = {
   x: { edge: 'left' | 'center' | 'right'; offset: number };
-  y: { edge: 'top' | 'bottom'; offset: number };
+  y: { edge: 'top' | 'middle' | 'bottom'; offset: number };
 };
 
 type Box = { left: number; top: number; width: number; height: number };
@@ -27,12 +28,15 @@ export const DEFAULT_DOCK_POSITION: DockPosition = {
 
 /**
  * Describes a dock box by its nearest edges. Within `snap` of an edge, it docks to that edge;
- * within `snap` of horizontal center, it centers. Elsewhere it keeps its exact offsets.
+ * within `snap` of horizontal center, it centers; docked to a side within `snap` of vertical
+ * center, it sits midway up that side. Elsewhere it keeps its exact offsets. That gives eight
+ * docking spots: the corners and the middle of each edge.
  */
 export function toDockPosition(box: Box, viewport: Size, snap = SNAP_DISTANCE): DockPosition {
   const right = viewport.width - box.left - box.width;
   const bottom = viewport.height - box.top - box.height;
   const fromCenter = box.left + box.width / 2 - viewport.width / 2;
+  const fromMiddle = box.top + box.height / 2 - viewport.height / 2;
   const dock = (offset: number) => (offset <= snap ? DOCK_INSET : Math.round(offset));
 
   let x: DockPosition['x'] = { edge: 'center', offset: 0 };
@@ -42,10 +46,14 @@ export function toDockPosition(box: Box, viewport: Size, snap = SNAP_DISTANCE): 
         ? { edge: 'left', offset: dock(box.left) }
         : { edge: 'right', offset: dock(right) };
   }
-  const y: DockPosition['y'] =
-    box.top <= bottom
-      ? { edge: 'top', offset: dock(box.top) }
-      : { edge: 'bottom', offset: dock(bottom) };
+  const onSide = x.edge !== 'center' && x.offset === DOCK_INSET;
+  let y: DockPosition['y'] = { edge: 'middle', offset: 0 };
+  if (!onSide || Math.abs(fromMiddle) >= snap) {
+    y =
+      box.top <= bottom
+        ? { edge: 'top', offset: dock(box.top) }
+        : { edge: 'bottom', offset: dock(bottom) };
+  }
   return { x, y };
 }
 
@@ -80,7 +88,9 @@ export function dockPositionStyle(
     ...(x.edge === 'center'
       ? { left: '50%', transform: 'translateX(-50%)' }
       : { [x.edge]: fit(x.offset, viewport.width - dock.width) }),
-    [y.edge]: fit(y.offset, viewport.height - dock.height),
+    ...(y.edge === 'middle'
+      ? { top: '50%', transform: 'translateY(-50%)' }
+      : { [y.edge]: fit(y.offset, viewport.height - dock.height) }),
   };
 }
 
@@ -97,7 +107,7 @@ type PopoverPlacement = {
   align: 'start' | 'center' | 'end';
 };
 const horizontalAligns = { left: 'start', center: 'center', right: 'end' } as const;
-const verticalAligns = { top: 'start', bottom: 'end' } as const;
+const verticalAligns = { top: 'start', middle: 'center', bottom: 'end' } as const;
 
 /**
  * Opens panels toward the middle of the viewport, lined up with the dock: beside a side-docked

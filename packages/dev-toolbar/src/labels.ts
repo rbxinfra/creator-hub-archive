@@ -51,6 +51,7 @@ export const labels = {
   resetPosition: 'Move toolbar back to the bottom center',
   move: 'Drag the toolbar to move it. With this button focused, arrow keys move it and Home resets it.',
   rosTeam: 'ROS TEAM',
+  slack: 'SLACK',
   rosId: 'ID: {id}',
   codeowners: 'CODEOWNERS · PAGE SOURCE',
   ownershipUnavailable: 'No page-source owner available',

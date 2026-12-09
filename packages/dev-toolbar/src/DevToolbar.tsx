@@ -43,6 +43,8 @@ import { VerticalDivider } from './VerticalDivider';
 import { usePageTelemetry, vitalMetrics } from './vitals';
 
 const MINIMIZED_KEY = 'rbx-dev-toolbar:minimized';
+// How long the full dock lingers after the pointer, keyboard focus, and panels leave it.
+const COMPACT_DELAY_MS = 5000;
 const NO_FLAG_ITEMS: readonly TFlagItem[] = [];
 // Stable fallbacks, so `useSyncExternalStore` doesn't resubscribe for hosts without MrRouter.
 const noMrRouterName = () => '';
@@ -97,11 +99,11 @@ const ButtonContent: FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className='flex items-center gap-xsmall'>{children}</span>
 );
 
-// Badges an active environment like the Flags button's override count; a vertical dock, too narrow
-// for the name, shows a dot and keeps the name in the accessible label.
-const MrRouterButton: FC<{ envName: string; vertical: boolean; onClick: () => void }> = ({
+// Badges an active environment like the Flags button's override count; a compact button (on a
+// collapsed or vertical dock), too narrow for the name, shows a dot and keeps the name in its label.
+const MrRouterButton: FC<{ envName: string; compact: boolean; onClick: () => void }> = ({
   envName,
-  vertical,
+  compact,
   onClick,
 }) => {
   const active = envName !== '';
@@ -110,9 +112,9 @@ const MrRouterButton: FC<{ envName: string; vertical: boolean; onClick: () => vo
       size='Small'
       variant='Utility'
       icon='icon-filled-arrow-curved-path-right'
-      aria-label={vertical ? `${labels.mrRouter} ${envName}`.trim() : undefined}
+      aria-label={compact ? `${labels.mrRouter} ${envName}`.trim() : undefined}
       onClick={onClick}>
-      {vertical ? (
+      {compact ? (
         active && <StatusIndicator color='Warning' size='Small' />
       ) : (
         <ButtonContent>
@@ -138,6 +140,26 @@ const chevrons = {
     collapse: 'icon-regular-chevron-large-up',
   },
 } as const;
+
+// Counts the flags overridden in this browser; a compact button shows only the icon and count.
+const FlagsButton: FC<{ count: number; compact: boolean; onClick: () => void }> = ({
+  count,
+  compact,
+  onClick,
+}) => (
+  <Button
+    size='Small'
+    variant='Utility'
+    icon='icon-filled-flag'
+    aria-label={compact ? `${labels.flags} ${count || ''}`.trim() : undefined}
+    onClick={onClick}>
+    <ButtonContent>
+      {!compact && <span>{labels.flags}</span>}
+      {/* The dock counts what you changed; the panel shows the catalog size. */}
+      {count > 0 && <Badge label={count.toLocaleString()} variant='Warning' size='XSmall' />}
+    </ButtonContent>
+  </Button>
+);
 
 /**
  * The panel opens toward the page from the dock and shifts near viewport edges. Follow Radix's
@@ -194,6 +216,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
   version,
   codeowners,
   rosId,
+  rosTeams,
   links,
   vitals,
   flags,
@@ -208,16 +231,19 @@ const DevToolbar: FC<DevToolbarProps> = ({
   );
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>('summary');
-  // Starts as just the Roblox mark on Foundation's small viewports (up to `--breakpoint-small`,
-  // from the host's theme) and expanded on wider ones, until the user picks; the choice is saved.
-  const [startsMinimized] = useState(() => {
-    const small = getComputedStyle(document.documentElement)
-      .getPropertyValue('--breakpoint-small')
-      .trim();
-    return small !== '' && window.matchMedia(`(max-width: ${small})`).matches;
-  });
-  const [minimized, setMinimized] = useLocalStorage(MINIMIZED_KEY, startsMinimized);
+  // Minimizing to the mark (plus any overrides) is a deliberate choice, so it's saved.
+  const [minimized, setMinimized] = useLocalStorage(MINIMIZED_KEY, false);
+  // Otherwise the dock rests compact and shows its full labels while in use: the pointer over it,
+  // keyboard focus in it, or a panel open, then for `COMPACT_DELAY_MS`. Mouse focus doesn't count:
+  // it stays on the clicked button long after the pointer leaves.
+  const [hovered, setHovered] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const [lingering, setLingering] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const markRef = useRef<HTMLButtonElement>(null);
+  // The control that opened the panel, and whether closing it from inside should return focus there.
+  const opener = useRef<HTMLElement | null>(null);
+  const restoreFocus = useRef(false);
   const expandableId = useId();
   const dockRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -226,7 +252,9 @@ const DevToolbar: FC<DevToolbarProps> = ({
   const pointerRef = useRef<HTMLSpanElement>(null);
   const stopTracking = useRef<(() => void) | undefined>(undefined);
   // Disconnects explicitly: React 18, which the peer range allows, ignores ref cleanup functions.
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useCallback((popover: HTMLDivElement | null) => {
+    panelRef.current = popover;
     stopTracking.current?.();
     stopTracking.current = popover ? trackPointer(dockRef.current, popover, pointerRef) : undefined;
   }, []);
@@ -253,6 +281,32 @@ const DevToolbar: FC<DevToolbarProps> = ({
   );
   const priorityVariant = priorityBadgeVariants[priority];
 
+  const engaged = hovered || keyboardFocused || open;
+  // Labels don't fit a vertical dock, so it's always compact.
+  const compact = vertical || !(engaged || lingering);
+  useEffect(() => {
+    if (engaged || !lingering) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setLingering(false), COMPACT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [engaged, lingering]);
+
+  // Radix returns focus to its trigger, the summary button: not the compact Flags or MrRouter button
+  // that may have opened the panel, and hidden while minimized, which drops focus to the page. After
+  // a close from inside the panel, return focus to the opener instead, or the mark if it's gone.
+  useEffect(() => {
+    if (open || !restoreFocus.current) {
+      return undefined;
+    }
+    restoreFocus.current = false;
+    const frame = requestAnimationFrame(() => {
+      const target = opener.current;
+      (target?.isConnected && !target.closest('[inert]') ? target : markRef.current)?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
   // Switching panels unmounts the control that had focus; land on the new heading instead.
   useEffect(() => {
     if (movedWithinPopover.current) {
@@ -266,17 +320,48 @@ const DevToolbar: FC<DevToolbarProps> = ({
     setMinimized(value);
   };
   const showPanel = (next: Panel) => {
+    if (!open) {
+      opener.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     movedWithinPopover.current = open && next !== panel;
     setPanel(next);
     setOpen(true);
+    setLingering(true);
   };
   const openFlags = () => showPanel('flags');
   const openSummary = () => showPanel('summary');
   const openMrRouter = () => showPanel('mrRouter');
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <div ref={dockRef} data-dev-toolbar-dock className='fixed' style={drag.style}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        // Escape and Close close from inside the panel; an outside click moves focus itself.
+        restoreFocus.current =
+          !next && (panelRef.current?.contains(document.activeElement) ?? false);
+        setOpen(next);
+      }}>
+      <div
+        ref={dockRef}
+        data-dev-toolbar-dock
+        className='fixed'
+        style={drag.style}
+        onPointerEnter={() => {
+          setHovered(true);
+          setLingering(true);
+        }}
+        onPointerLeave={() => setHovered(false)}
+        onFocus={(event) => {
+          const keyboard = event.target.matches(':focus-visible');
+          setKeyboardFocused(keyboard);
+          setLingering((current) => current || keyboard);
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setKeyboardFocused(false);
+          }
+        }}>
         <PopoverAnchor asChild>
           <div
             className={`flex ${vertical ? 'flex-col' : ''} items-center padding-xsmall select-none shadow-transient-high bg-surface-100 radius-large stroke-thin stroke-default content-emphasis`}
@@ -286,6 +371,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
             onPointerDown={drag.onPointerDown}
             onClickCapture={drag.onClickCapture}>
             <Button
+              ref={markRef}
               size='Small'
               variant='Utility'
               aria-label={minimized ? labels.restore : labels.minimize}
@@ -295,7 +381,12 @@ const DevToolbar: FC<DevToolbarProps> = ({
               aria-keyshortcuts='ArrowUp ArrowDown ArrowLeft ArrowRight Home'
               style={markStyle}
               className='group'
-              onKeyDown={drag.onMoveKeyDown}
+              onKeyDown={(event) => {
+                // Moving the dock with the keys after a mouse click focused the mark is keyboard use.
+                setKeyboardFocused(true);
+                setLingering(true);
+                drag.onMoveKeyDown(event);
+              }}
               onClick={() => changeMinimized(!minimized)}>
               {/* On hover or keyboard focus, a chevron shows that the mark collapses or expands. */}
               <RobloxMark className='group-hover:hidden group-focus-visible:hidden' />
@@ -307,9 +398,12 @@ const DevToolbar: FC<DevToolbarProps> = ({
                 className='hidden group-hover:flex group-focus-visible:flex'
               />
             </Button>
-            {/* An active environment is easy to forget, so it stays in view while minimized. */}
+            {/* Overrides are easy to forget, so they stay in view, compactly, while minimized. */}
+            {minimized && overridden.length > 0 && (
+              <FlagsButton count={overridden.length} compact onClick={openFlags} />
+            )}
             {minimized && mrRouterName !== '' && (
-              <MrRouterButton envName={mrRouterName} vertical={vertical} onClick={openMrRouter} />
+              <MrRouterButton envName={mrRouterName} compact onClick={openMrRouter} />
             )}
             {/* Stays mounted so it can animate; `inert` keeps it out of focus and the a11y tree. */}
             <div
@@ -332,8 +426,8 @@ const DevToolbar: FC<DevToolbarProps> = ({
                         }
                         showPanel('summary');
                       }}
-                      // A vertical dock shows only the priority; the label keeps the page name.
-                      aria-label={vertical ? `${priority} ${name}` : undefined}>
+                      // A compact dock shows only the priority; the label keeps the page name.
+                      aria-label={compact ? `${priority} ${name}` : undefined}>
                       <ButtonContent>
                         <Badge
                           label={priority}
@@ -341,12 +435,12 @@ const DevToolbar: FC<DevToolbarProps> = ({
                           size='XSmall'
                           shape='Box'
                         />
-                        {!vertical && <span>{name}</span>}
+                        {!compact && <span>{name}</span>}
                       </ButtonContent>
                     </Button>
                   </PopoverTrigger>
-                  {/* Too wide for a vertical dock; the summary shows the same values. */}
-                  {headline && !vertical && (
+                  {/* Too wide for a compact dock; the summary shows the same values. */}
+                  {headline && !compact && (
                     <span className='flex items-center gap-xxsmall max-medium:hidden'>
                       <DockDivider vertical={false} />
                       <span className='flex items-center gap-xsmall padding-x-small text-label-small'>
@@ -364,29 +458,14 @@ const DevToolbar: FC<DevToolbarProps> = ({
                       </span>
                     </span>
                   )}
-                  {flagItems.length > 0 && (
+                  {flagItems.length > 0 && !(minimized && overridden.length > 0) && (
                     <>
                       <DockDivider vertical={vertical} />
-                      <Button
-                        size='Small'
-                        variant='Utility'
-                        icon='icon-filled-flag'
-                        aria-label={
-                          vertical ? `${labels.flags} ${overridden.length || ''}`.trim() : undefined
-                        }
-                        onClick={openFlags}>
-                        <ButtonContent>
-                          {!vertical && <span>{labels.flags}</span>}
-                          {/* The dock counts what you changed; the panel shows the catalog size. */}
-                          {overridden.length > 0 && (
-                            <Badge
-                              label={overridden.length.toLocaleString()}
-                              variant='Warning'
-                              size='XSmall'
-                            />
-                          )}
-                        </ButtonContent>
-                      </Button>
+                      <FlagsButton
+                        count={overridden.length}
+                        compact={compact}
+                        onClick={openFlags}
+                      />
                     </>
                   )}
                   {mrRouter && !(minimized && mrRouterName !== '') && (
@@ -394,7 +473,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
                       <DockDivider vertical={vertical} />
                       <MrRouterButton
                         envName={mrRouterName}
-                        vertical={vertical}
+                        compact={compact}
                         onClick={openMrRouter}
                       />
                     </>
@@ -473,6 +552,7 @@ const DevToolbar: FC<DevToolbarProps> = ({
                 version={version}
                 codeowners={codeowners}
                 rosId={rosId}
+                rosTeams={rosTeams}
                 links={links}
                 metrics={metrics}
                 metricsSource={metricsSource}

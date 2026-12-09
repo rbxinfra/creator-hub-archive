@@ -8,6 +8,10 @@ import {
 import { DevToolbar } from '@rbx/dev-toolbar';
 import codeowners from '@generated/dev-toolbar/codeowners.json';
 import { generatedFlags } from '@generated/flags/allFlags';
+// RoS names and Slack channels by RoS ID, refreshed with `pnpm ros-teams:update` (channels are
+// picked in `configs/ros-teams/channels.ts`). Only this lazily loaded chunk imports them; the main
+// bundle keeps `RosTeams` as bare IDs.
+import rosTeams from '../../configs/ros-teams/snapshot.json';
 import type { DevToolbarPageConfig } from './types';
 import { useFlagContexts } from './useFlagContexts';
 
@@ -46,6 +50,7 @@ const CreatorHubDevToolbar: FC<DevToolbarPageConfig> = ({ priority, rosId }) => 
       version={version}
       codeowners={{ ownership: codeowners, pagesDir: 'apps/creator-hub/pages' }}
       rosId={rosId}
+      rosTeams={rosTeams}
       vitals={{ baseUrl: telemetryApi, environment }}
       flags={{ items: generatedFlags, contexts: flagContexts }}
       mrRouter={mrRouter}

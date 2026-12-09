@@ -37,8 +37,9 @@ function pageOwnership(route: string, codeowners: DevToolbarProps['codeowners'])
   return { sourcePath, rule };
 }
 
+// A step up from the muted captions beneath it, so headers don't read as more caption text.
 export const SectionLabel: FC<{ children: ReactNode }> = ({ children }) => (
-  <span className='text-caption-small content-muted'>{children}</span>
+  <span className='text-caption-medium content-default'>{children}</span>
 );
 
 const MetricCard: FC<{ metric: ToolbarMetric }> = ({ metric }) => {
@@ -120,7 +121,7 @@ const OverriddenFlags: FC<{
 
 type SummaryPanelProps = Pick<
   DevToolbarProps,
-  'route' | 'version' | 'codeowners' | 'rosId' | 'links' | 'flags'
+  'route' | 'version' | 'codeowners' | 'rosId' | 'rosTeams' | 'links' | 'flags'
 > & {
   metrics: readonly ToolbarMetric[];
   metricsSource: string;
@@ -128,14 +129,50 @@ type SummaryPanelProps = Pick<
   onOpenFlags: () => void;
 };
 
+// The page's RoS team, by its RoS name (or, without one, its ID) linked to its RoS page, beside its
+// Slack channel.
+const RosTeam: FC<{
+  id: number;
+  team: { name: string; slack?: string } | undefined;
+  rosUrl: string;
+  slackUrl: string;
+}> = ({ id, team, rosUrl, slackUrl }) => {
+  const idLabel = formatLabel(labels.rosId, { id: id.toString() });
+  return (
+    <div className='flex gap-medium'>
+      <Fact label={labels.rosTeam}>
+        <Link href={`${rosUrl}/peoplehub/orgs/${id}`} isExternal size='Small'>
+          {team?.name ?? idLabel}
+        </Link>
+        {team && <span className='text-caption-small content-muted'>{idLabel}</span>}
+      </Fact>
+      {team?.slack !== undefined && (
+        <>
+          <VerticalDivider />
+          <Fact label={labels.slack}>
+            <Link
+              href={`${slackUrl}/app_redirect?channel=${encodeURIComponent(team.slack)}`}
+              isExternal
+              size='Small'>
+              {`#${team.slack}`}
+            </Link>
+          </Fact>
+        </>
+      )}
+    </div>
+  );
+};
+
 const DEFAULT_GITHUB_URL = 'https://github.rbx.com';
 const DEFAULT_ROS_URL = 'https://ros.rbx.com';
+const DEFAULT_SLACK_URL = 'https://roblox.slack.com';
 
 export const SummaryPanel: FC<SummaryPanelProps> = ({
   route,
   version,
   codeowners,
   rosId,
+  rosTeams,
   links,
   metrics,
   metricsSource,
@@ -144,7 +181,11 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
   onOpenFlags,
 }) => {
   const pendingId = useId();
-  const { github = DEFAULT_GITHUB_URL, ros = DEFAULT_ROS_URL } = links ?? {};
+  const {
+    github = DEFAULT_GITHUB_URL,
+    ros = DEFAULT_ROS_URL,
+    slack = DEFAULT_SLACK_URL,
+  } = links ?? {};
   const ownership = pageOwnership(route, codeowners);
 
   return (
@@ -182,14 +223,7 @@ export const SummaryPanel: FC<SummaryPanelProps> = ({
         <OverriddenFlags flags={flags} overridden={overridden} onOpenFlags={onOpenFlags} />
       )}
       {rosId !== undefined && (
-        <div className='flex flex-col gap-xsmall'>
-          <SectionLabel>{labels.rosTeam}</SectionLabel>
-          <span className='text-body-small content-emphasis'>
-            <Link href={`${ros}/peoplehub/orgs/${rosId}`} isExternal size='Small'>
-              {formatLabel(labels.rosId, { id: rosId.toString() })}
-            </Link>
-          </span>
-        </div>
+        <RosTeam id={rosId} team={rosTeams?.[rosId]} rosUrl={ros} slackUrl={slack} />
       )}
       <div className='flex flex-col gap-xsmall'>
         <SectionLabel>{labels.codeowners}</SectionLabel>
