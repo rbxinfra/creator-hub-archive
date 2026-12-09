@@ -149,11 +149,11 @@ function parseGroupId(groupId?: string): number | undefined {
 function narrowBeneficiaryEmbeddingResponse(
   response: GeneratedInitializeBeneficiaryEmbeddingResponse,
 ): InitializeBeneficiaryEmbeddingResponse {
-  const { clientId, authCode } = response;
+  const { clientId, authCode, loginAs } = response;
   if (typeof clientId !== 'string' || typeof authCode !== 'string') {
     throw new TypeError('InitializeBeneficiaryEmbedding returned an unexpected payload');
   }
-  return { clientId, authCode };
+  return { clientId, authCode, loginAs };
 }
 
 /**

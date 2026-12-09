@@ -320,7 +320,9 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
           if (!isCurrentLifecycle()) {
             return;
           }
-          const { clientId, authCode } = await initializeBeneficiaryEmbedding({ codeChallenge });
+          const { clientId, authCode, loginAs } = await initializeBeneficiaryEmbedding({
+            codeChallenge,
+          });
           if (!isCurrentLifecycle()) {
             return;
           }
@@ -333,6 +335,7 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
             authCode,
             clientId,
             codeVerifier,
+            loginAs,
             enabledElements: [...ENABLED_ELEMENTS],
             env: environment,
             locale,

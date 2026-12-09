@@ -251,7 +251,7 @@ const AirwallexOnboardingEmbed = ({
           return;
         }
         isInitializing = true;
-        const { clientId, authCode } = await initializeEmbedding(codeChallenge);
+        const { clientId, authCode, loginAs } = await initializeEmbedding(codeChallenge);
         isInitializing = false;
         if (!isCurrent()) {
           return;
@@ -264,6 +264,7 @@ const AirwallexOnboardingEmbed = ({
           authCode,
           clientId,
           codeVerifier,
+          loginAs,
           enabledElements: mode === 'kycRfi' ? ['onboarding', 'risk'] : ['onboarding'],
           env: process.env.targetEnvironment === 'production' ? 'prod' : 'demo',
           locale: airwallexLocale,
