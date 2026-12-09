@@ -91,11 +91,17 @@ const RecommendationServiceLandingPageContainer: FC<
   const title = translate(
     translationKey('Heading.RecommendationService', TranslationNamespace.RecommendationService),
   );
-  const subtitle = translateHTML(
+  // Keep the previous sentence until the new one is translated in the current locale.
+  const subtitleKey = translate(
     translationKey(
-      'Description.RecommendationServiceDescription',
+      'Description.RecommendationServiceDescriptionViewDetails',
       TranslationNamespace.RecommendationService,
     ),
+  )
+    ? 'Description.RecommendationServiceDescriptionViewDetails'
+    : 'Description.RecommendationServiceDescription';
+  const subtitle = translateHTML(
+    translationKey(subtitleKey, TranslationNamespace.RecommendationService),
     [
       {
         opening: 'linkStart',
@@ -182,6 +188,7 @@ const RecommendationServiceLandingPageContainer: FC<
 
 export default withNamespaceSwitchedTranslation(RecommendationServiceLandingPageContainer, [
   TranslationNamespace.RecommendationService,
+  TranslationNamespace.Controls,
   TranslationNamespace.Analytics,
   TranslationNamespace.Error,
 ]);

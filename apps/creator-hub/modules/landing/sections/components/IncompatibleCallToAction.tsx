@@ -8,7 +8,7 @@ import useStudioStyles from './StudioV2.styles';
 
 const { docs } = creatorHub;
 const IncompatibleCallToAction: FunctionComponent = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const {
     classes: { buttonLarge },
   } = useStudioStyles();
@@ -25,9 +25,13 @@ const IncompatibleCallToAction: FunctionComponent = () => {
           window.open(docs.getSettingUpStudioUrl(), '_self');
         }, 100);
       }}>
-      {translate('Action.StartCreating')}
+      {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted') ||
+        translate('Action.StartCreating')}
     </Button>
   );
 };
 
-export default withTranslation(IncompatibleCallToAction, [TranslationNamespace.Landing]);
+export default withTranslation(IncompatibleCallToAction, [
+  TranslationNamespace.Landing,
+  TranslationNamespace.Controls,
+]);

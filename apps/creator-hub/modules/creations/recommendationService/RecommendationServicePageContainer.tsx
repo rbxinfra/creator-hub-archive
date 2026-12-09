@@ -197,6 +197,7 @@ const RecommendationServicePageContainer: FunctionComponent = () => {
 
 export default withNamespaceSwitchedTranslation(RecommendationServicePageContainer, [
   TranslationNamespace.RecommendationService,
+  TranslationNamespace.Controls,
   TranslationNamespace.Analytics,
   TranslationNamespace.Error,
 ]);

@@ -153,7 +153,7 @@ function CommunityStories() {
             startIcon={<ChatIcon />}
             href={developerForum.getBaseUrl()}
             onClick={() => logActionClick(eventNames.joinCommunityForum)}>
-            {translate('Action.JoinCommunityForum')}
+            {translate('Action.JoinForum') || translate('Action.JoinCommunityForum')}
           </Button>
           <Button
             size='large'
@@ -162,7 +162,7 @@ function CommunityStories() {
             startIcon={<EventNoteIcon />}
             href={events.getUrl()}
             onClick={() => logActionClick(eventNames.viewCommunityEvents)}>
-            {translate('Action.ViewCommunityEvents')}
+            {translate('Action.ViewEvents') || translate('Action.ViewCommunityEvents')}
           </Button>
         </Flex>
         <Flex classes={{ root: mediaColumn }} alignItems='center'>

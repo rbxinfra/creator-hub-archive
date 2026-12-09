@@ -18,7 +18,7 @@ const UpdatesPage: FunctionComponent = () => {
   const { classes } = useUpdatesPageStyles();
   const router = useRouter();
   const { hasSecondaryRail } = useRailContext();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const isSmallScreen = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   const routeTab: TabType = router.pathname.includes('/roadmap') ? 'roadmap' : 'changelog';
   const [pendingTab, setPendingTab] = useState<TabType | null>(null);
@@ -90,7 +90,8 @@ const UpdatesPage: FunctionComponent = () => {
                     onClick={() =>
                       captureUpdatesPageEvent('clickRequestFeature', EUpdatesPageSection.TabActions)
                     }>
-                    {translate('Action.RequestFeature')}
+                    {translateWithNamespace(TranslationNamespace.Controls, 'Action.SendRequest') ||
+                      translate('Action.RequestFeature')}
                   </Button>
                 )}
                 <Button
@@ -139,6 +140,7 @@ const UpdatesPage: FunctionComponent = () => {
 };
 
 export default withTranslation(UpdatesPage, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Home,
   TranslationNamespace.RoadMap,
 ]);

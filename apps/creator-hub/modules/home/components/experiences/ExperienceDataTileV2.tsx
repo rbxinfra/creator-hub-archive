@@ -302,7 +302,7 @@ const ExperienceDataTileV2: FunctionComponent<
               size='Small'
               onClick={handleOpenInStudio}
               style={{ flex: 1 }}>
-              {translate('Label.OpenStudio')}
+              {translate('Label.EditInStudio')}
             </Button>
           )}
           <Button

@@ -53,6 +53,7 @@ export default function BeginnerToolCard({
   titleKey,
   descriptionKey,
   buttonTextKey,
+  buttonTextFallbackKey,
   link,
   getImgSrc,
   imgAlt,
@@ -91,7 +92,8 @@ export default function BeginnerToolCard({
           color='secondary'
           href={link}
           onClick={onClick}>
-          {translate(buttonTextKey)}
+          {translate(buttonTextKey) ||
+            (buttonTextFallbackKey ? translate(buttonTextFallbackKey) : '')}
         </Button>
       </Flex>
       <CardMedia className={cardMedia} component='img' image={getImgSrc(themeMode)} alt={imgAlt} />

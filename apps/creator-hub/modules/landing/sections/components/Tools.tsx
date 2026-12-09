@@ -24,7 +24,7 @@ type ToolsProps = {
 };
 
 const Tools: FunctionComponent<React.PropsWithChildren<ToolsProps>> = ({ loginUrl }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { disableProducts } = useNavigationConfigs();
   const hideCreatorStore = disableProducts?.includes('Store') ?? false;
   const {
@@ -89,11 +89,15 @@ const Tools: FunctionComponent<React.PropsWithChildren<ToolsProps>> = ({ loginUr
       </Grid>
       <Grid className={manageContentContainer} container justifyContent='center'>
         <Button variant='outlined' color='primary' size='large' href={loginUrl}>
-          {translate('Action.AccessCreatorHub')}
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted') ||
+            translate('Action.AccessCreatorHub')}
         </Button>
       </Grid>
     </Grid>
   );
 };
 
-export default withTranslation(Tools, [TranslationNamespace.Landing]);
+export default withTranslation(Tools, [
+  TranslationNamespace.Landing,
+  TranslationNamespace.Controls,
+]);

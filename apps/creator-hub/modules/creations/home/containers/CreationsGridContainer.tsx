@@ -9,6 +9,7 @@ import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboar
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { Asset, assetTypeToItemType, Item } from '@modules/miscellaneous/common';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import type { IdToActiveUsers } from '../../collaborativeTools/utils/loadActiveUsers';
 import loadActiveUsersForGames from '../../collaborativeTools/utils/loadActiveUsers';
@@ -45,7 +46,7 @@ const CreationsGridContainer: FunctionComponent<
   } = useCreationsGridContainerStyles();
   const { sort, sortOrder, isArchived, isAgeRestrictedCollaboration, isPublicOnly } =
     useCreationsFilters();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const [hasData, setHasData] = useState<boolean>(false);
   const [loadResult, setLoadResult] = useState<{
     parameters: CreationsGridPagingParameters;
@@ -189,16 +190,24 @@ const CreationsGridContainer: FunctionComponent<
           endIcon={<LaunchIcon />}
           onClick={handleCreateExperienceButtonClick}>
           <span>
-            {translate('Button.CreateNewItem', {
-              itemType: translate(creationsMenuManager.getAssetFullNameKey(assetType)),
-            })}
+            {translateWithNamespace(TranslationNamespace.Home, 'Action.CreateInStudio') ||
+              translate('Button.CreateNewItem', {
+                itemType: translate(creationsMenuManager.getAssetFullNameKey(assetType)),
+              })}
           </span>
         </Button>
       );
     }
 
     return null;
-  }, [isCompatible, pagingParameters, handleCreateExperienceButtonClick, assetType, translate]);
+  }, [
+    isCompatible,
+    pagingParameters,
+    handleCreateExperienceButtonClick,
+    assetType,
+    translate,
+    translateWithNamespace,
+  ]);
 
   useEffect(() => {
     if (shouldShowCreateEventButton) {

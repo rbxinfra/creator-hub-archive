@@ -523,6 +523,7 @@ export default withTranslation(CreationsContainer, [
   TranslationNamespace.Controls,
   TranslationNamespace.Creations,
   TranslationNamespace.Error,
+  TranslationNamespace.Home,
   TranslationNamespace.Navigation,
   TranslationNamespace.ShareLinksManagement,
   TranslationNamespace.ExperienceReleases,

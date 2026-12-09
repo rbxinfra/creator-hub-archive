@@ -8,7 +8,7 @@ import { makingPath } from '../constants/assetConstants';
 import useMakeAnythingStyles from './MakeAnything.styles';
 
 const Making: FunctionComponent<React.PropsWithChildren> = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { open, isCompatible, dialog } = useStudio();
   const {
     classes: { root, imageContainer, contentContainer },
@@ -18,7 +18,7 @@ const Making: FunctionComponent<React.PropsWithChildren> = () => {
     <Grid className={root} container>
       <Grid className={contentContainer}>
         <Typography variant='h1' component='h1' align='center'>
-          {translate('Heading.WorldIsOurs')}
+          {translate('Heading.UnlockCreativityWithStudio') || translate('Heading.WorldIsOurs')}
         </Typography>
         <NoSSR>
           {isCompatible && (
@@ -31,7 +31,8 @@ const Making: FunctionComponent<React.PropsWithChildren> = () => {
                   task: EStudioTaskType.Default,
                 });
               }}>
-              {translate('Action.StartCreatingWithStudio')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted') ||
+                translate('Action.StartCreatingWithStudio')}
             </Button>
           )}
         </NoSSR>
@@ -47,4 +48,5 @@ const Making: FunctionComponent<React.PropsWithChildren> = () => {
 export default withTranslation(Making, [
   TranslationNamespace.Landing,
   TranslationNamespace.Creations,
+  TranslationNamespace.Controls,
 ]);

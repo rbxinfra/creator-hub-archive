@@ -16,7 +16,7 @@ import useStudioStyles from './StudioV2.styles';
 const StudioV2: FunctionComponent = () => {
   const { open, isCompatible: isStudioSupported, dialog } = useStudio();
   const { trackerClient } = useEventTrackerProvider();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const studioDownloadURL = studio.getDownloadUrl();
   const [{ directDownload }] = useQueryParams(['directDownload']);
   const parsedDirectDownload = Boolean(directDownload);
@@ -60,7 +60,9 @@ const StudioV2: FunctionComponent = () => {
               size='Small'
               as='a'
               href='/build'>
-              Learn More
+              {/* English fallback keeps the link named while translations load or if they fail. */}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails') ||
+                'View details'}
             </FoundationButton>
           </div>
           {/* oxlint-enable rbx/no-hardcoded-translation-string */}
@@ -108,7 +110,8 @@ const StudioV2: FunctionComponent = () => {
                       });
                       captureLandingPageEvent('clickStartCreating');
                     }}>
-                    {translate('Action.StartCreating')}
+                    {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted') ||
+                      translate('Action.StartCreating')}
                   </Button>
                 ))}
               {!isStudioSupported && <IncompatibleCallToAction />}
@@ -124,4 +127,5 @@ const StudioV2: FunctionComponent = () => {
 export default withTranslation(StudioV2, [
   TranslationNamespace.Creations,
   TranslationNamespace.Landing,
+  TranslationNamespace.Controls,
 ]);

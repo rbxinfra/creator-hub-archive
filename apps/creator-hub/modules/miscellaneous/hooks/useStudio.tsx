@@ -69,7 +69,8 @@ const useStudio = (translations?: TUseRbxStudioParameters[0], options?: TUseStud
     'Action.DownloadStudio': translate('Action.DownloadStudio'),
     'Message.CheckingStudio': translate('Message.CheckingStudio'),
     'Message.OpenStudioError': translate('Message.OpenStudioError'),
-    'Message.StartYourCreation': translate('Message.StartYourCreation'),
+    'Message.StartYourCreation':
+      translate('Message.DownloadStudioModalBody') || translate('Message.StartYourCreation'),
   };
 
   const { isCompatible, open, dialog, getStudioDownloadUrlAsync } = useRbxStudio(
@@ -129,6 +130,7 @@ const useStudio = (translations?: TUseRbxStudioParameters[0], options?: TUseStud
     open: openSync,
     dialog: (
       <>
+        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- `dialog` is a React element (or null) from @rbx/studio, not text */}
         {dialog}
         <ExperienceLockedDialog
           open={experienceLockedDialogOpen}

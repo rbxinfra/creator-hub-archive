@@ -41,9 +41,10 @@ const RecommendationServiceEmptyState = () => {
           variant='Emphasis'
           size='Large'
           onClick={() => window.open(recommendationServiceDocLink, '_blank')}>
-          {translate(
-            translationKey('Action.SeeDocumentation', TranslationNamespace.RecommendationService),
-          )}
+          {translate(translationKey('Action.ViewDetails', TranslationNamespace.Controls)) ||
+            translate(
+              translationKey('Action.SeeDocumentation', TranslationNamespace.RecommendationService),
+            )}
         </Button>
       </EmptyState>
     </EmptyStateBorder>
