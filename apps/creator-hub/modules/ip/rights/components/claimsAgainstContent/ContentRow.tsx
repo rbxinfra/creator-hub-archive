@@ -1,6 +1,6 @@
+import type { FunctionComponent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import type { FunctionComponent } from 'react';
 import type { ClaimItem } from '@rbx/client-rights/v1';
 import {
   ClaimContentContentTypeEnum,
@@ -12,11 +12,13 @@ import { Typography, TableCell, TableRow, Checkbox, Link as UILink } from '@rbx/
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getGroupUrl, getUserUrl } from '@modules/miscellaneous/urls/www';
+import getOriginalTrademarkId from '../../helpers/getOriginalTrademarkId';
 import useContentDetails from '../../hooks/useContentDetails';
 import { VIEW_CLAIM_ITEM_HREF } from '../../urls';
 import useClaimItemDetailStyles from '../claimItem/useClaimItemDetailStyles';
 import { ClaimPages } from '../claimItem/ViewClaimItemContainer';
 import ContentGrid from '../common/ContentGrid';
+import TrademarkContentGridById from '../common/TrademarkContentGridById';
 import RightsApiErrorView from '../error/RightsApiErrorView';
 import StatusRow from './StatusRow';
 
@@ -49,7 +51,9 @@ const ContentRow: FunctionComponent<ContentRowProps> = ({
   let creatorLink = '';
   let creatorName = '';
   const isExternal = claimItem?.source !== ClaimItemSourceEnum.OnRoblox;
-  if (isExternal) {
+  const originalTrademarkId = getOriginalTrademarkId(claimItem);
+  // A trademark has no Roblox creator, so credit the claimant account as for off-platform content.
+  if (isExternal || originalTrademarkId !== undefined) {
     if (claimItem.account?.ownerType === 'RobloxGroup') {
       creatorLink = getGroupUrl(Number(claimItem.account?.ownerId));
       creatorName = translate('Message.ClaimantGroup');
@@ -68,7 +72,7 @@ const ContentRow: FunctionComponent<ContentRowProps> = ({
 
   const handleClaimItemRouter = () => {
     if (claimItem.claimId && claimItem.id) {
-      router.push({
+      void router.push({
         pathname: VIEW_CLAIM_ITEM_HREF(claimItem.claimId, claimItem.id),
         query: { claim: ClaimPages.AgainstMe },
       });
@@ -113,21 +117,29 @@ const ContentRow: FunctionComponent<ContentRowProps> = ({
         />
       </TableCell>
       <TableCell>
-        <ContentGrid
-          contentId={contentId}
-          contentType={contentType}
-          originalLink={contentURL}
-          sourceOfCreation={claimItem.source}
-          showCreatorName={false}
-        />
+        {originalTrademarkId !== undefined ? (
+          <TrademarkContentGridById
+            accountId={claimItem.accountId ?? ''}
+            trademarkId={originalTrademarkId}
+            // IP content can only be read by members of the claimant's account, so alleged
+            // infringers see the trademark id instead of a request that would be rejected.
+            enabled={false}
+          />
+        ) : (
+          <ContentGrid
+            contentId={contentId}
+            contentType={contentType}
+            originalLink={contentURL}
+            sourceOfCreation={claimItem.source}
+            showCreatorName={false}
+          />
+        )}
       </TableCell>
       <TableCell>
         <Typography noWrap variant='body2' onClick={(event) => event.stopPropagation()}>
-          <Link href={creatorLink} passHref legacyBehavior>
-            <UILink color='inherit' target='_blank'>
-              {creatorName}
-            </UILink>
-          </Link>
+          <UILink component={Link} href={creatorLink} color='inherit' target='_blank'>
+            {creatorName}
+          </UILink>
         </Typography>
       </TableCell>
       <TableCell>

@@ -2,7 +2,7 @@ import React from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { AccountAccountTypeEnum, ClaimItemSourceEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Grid, MenuItem, Select, TextField, Typography } from '@rbx/ui';
+import { Grid, MenuItem, Select, TextField } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import parseContentUrl, { ContentURLType } from '../../helpers/parseContentUrl';
@@ -22,9 +22,10 @@ export interface MyCreationSectionProps {
 }
 
 /**
- * MyCreationSection renders the "Your Creation" heading, creation source select,
- * and my creation link field with validation. Must be used within a FormProvider
- * whose fields extend MyCreationFormFields.
+ * MyCreationSection renders the copyright creation source select and my creation link field
+ * with validation. The "Your creation" heading is rendered by OriginalContentSection, so this
+ * should be rendered as its children. Must be used within a FormProvider whose fields extend
+ * MyCreationFormFields.
  */
 const MyCreationSection = ({ largeColumnSize = 12 }: MyCreationSectionProps) => {
   const { translate } = useTranslation();
@@ -64,9 +65,6 @@ const MyCreationSection = ({ largeColumnSize = 12 }: MyCreationSectionProps) => 
 
   return (
     <>
-      <Grid item XSmall={12} Large={12}>
-        <Typography variant='h5'>{translate('Heading.YourCreation')}</Typography>
-      </Grid>
       {isOffPlatformSourceEnabled && (
         <Grid item XSmall={12} Large={largeColumnSize}>
           <Controller

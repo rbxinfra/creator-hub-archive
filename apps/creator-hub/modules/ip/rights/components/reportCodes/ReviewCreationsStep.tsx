@@ -4,15 +4,15 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
 import type { Doc } from '@modules/miscellaneous/components/uploaders/components/MultiDocumentUploader/MultiDocumentUploader';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { OriginalContent } from '../../helpers/parseOriginalContent';
 import { usePagination } from '../../hooks/usePagination';
 import ApplyFooter from '../registration/ApplyFooter';
 import SnapshotCreationsTable from './SnapshotCreationsTable';
+import type { SnapshotOriginalContent } from './SnapshotCreationsTable';
 
 export interface ReviewCreationsStepProps {
   cartItems: SnapshotContent[];
   rootPlaceId?: number;
-  originalContent: OriginalContent | null;
+  originalContent: SnapshotOriginalContent | null;
   description: string;
   documents: Doc[];
   enableClaimsAndDisputes: boolean;

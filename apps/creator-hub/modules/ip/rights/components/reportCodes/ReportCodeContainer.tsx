@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import {
@@ -18,6 +18,7 @@ import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import useCreateClaimHandler from '../../hooks/useCreateClaimHandler';
+import useReportType from '../../hooks/useReportType';
 import type { TakedownRequest } from '../../types/types';
 import { ACCOUNTS_HREF, CLAIMS_HREF } from '../../urls';
 import ConflictClaimSubmittedDialog from '../createRemovalRequest/ConflictClaimSubmittedDialog';
@@ -138,6 +139,7 @@ const UseReportCodeContainer: FunctionComponent<UseReportCodeContainerProps> = (
     isFetched: isIXPFetched,
     params: { enableInExperienceIpReporting },
   } = useIXPParameters(IXPLayers.RightsManager, { restoreInitialValueFromCache: true });
+  const { isFetched: isReportTypeFetched, reportType, setReportType, claimType } = useReportType();
   const [requestName, setRequestName] = useState('');
 
   const [rootPlaceId, setRootPlaceId] = useState(0);
@@ -213,12 +215,14 @@ const UseReportCodeContainer: FunctionComponent<UseReportCodeContainerProps> = (
       snapshotId: snapshotView?.snapshot?.id ?? '',
       description: requestName,
       takedownRequests: buildTakedownRequests(selectCartItems, addDetails, rootPlaceId),
+      claimType,
     }),
     [
       account?.id,
       user?.id,
       snapshotView?.snapshot?.id,
       requestName,
+      claimType,
       selectCartItems,
       addDetails,
       rootPlaceId,
@@ -309,7 +313,7 @@ const UseReportCodeContainer: FunctionComponent<UseReportCodeContainerProps> = (
     }
   }, [handlerIsSuccess, shouldToastConflict, reset]);
 
-  if (!isIXPFetched || !account || !user || !ready) {
+  if (!isIXPFetched || !isReportTypeFetched || !account || !user || !ready) {
     return <PageLoading />;
   }
 
@@ -332,7 +336,7 @@ const UseReportCodeContainer: FunctionComponent<UseReportCodeContainerProps> = (
     ) : null;
   }
 
-  const HandlerErrorDialog = createClaimHandlerErrorDialog({
+  const handlerErrorDialog: ReactElement | null = createClaimHandlerErrorDialog({
     open: isErrorDialogOpen,
     reset: handlerReset,
     onClose: handlerReset,
@@ -396,7 +400,12 @@ const UseReportCodeContainer: FunctionComponent<UseReportCodeContainerProps> = (
           />
         </Grid>
         <Grid item sx={activeStep !== ADD_DETAILS_STEP ? { display: 'none' } : undefined}>
-          <AddDetailsStep onNext={handleAddDetailsNext} onBack={handleClickBack} />
+          <AddDetailsStep
+            reportType={reportType}
+            setReportType={setReportType}
+            onNext={handleAddDetailsNext}
+            onBack={handleClickBack}
+          />
         </Grid>
         <Grid item sx={activeStep !== REVIEW_CREATIONS_STEP ? { display: 'none' } : undefined}>
           <ReviewCreationsStep
@@ -413,6 +422,8 @@ const UseReportCodeContainer: FunctionComponent<UseReportCodeContainerProps> = (
         </Grid>
         <Grid item sx={activeStep !== SUBMIT_REQUEST_STEP ? { display: 'none' } : undefined}>
           <LegalAgreementsContainer
+            key={claimType}
+            claimType={claimType}
             requestName={requestName}
             setRequestName={setRequestName}
             onClickBack={() => {
@@ -425,7 +436,7 @@ const UseReportCodeContainer: FunctionComponent<UseReportCodeContainerProps> = (
           />
         </Grid>
       </Grid>
-      {HandlerErrorDialog}
+      {handlerErrorDialog}
     </>
   );
 };

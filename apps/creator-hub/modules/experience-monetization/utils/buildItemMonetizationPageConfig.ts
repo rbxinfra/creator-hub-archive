@@ -123,6 +123,7 @@ const buildGetNameData = (
               text: name,
               link,
               width: 40,
+              height: 40,
             },
             rowData: data,
           };
@@ -138,6 +139,7 @@ const buildGetNameData = (
             type: ColumnType.Image,
             src: '',
             width: 40,
+            height: 40,
           },
           rowData: data,
         }),

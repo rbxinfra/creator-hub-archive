@@ -178,21 +178,24 @@ export type ActionCellType<ActionType extends string, ActionOn = string> = BaseC
   actions: ActionCellAction<ActionType, ActionOn>[];
 };
 
-type ImageCellType = BaseCellType & {
-  type: ColumnType.Image;
-  src: string;
-  displayTextForSummaryRow?: string;
-  width?: number;
-  height?: number;
-  onClick?: () => void;
-  // custom data-id attribute, not shown in the UI
-  dataId?: string;
-  description?: string;
-  // Optional text to display alongside the image
-  text?: string;
-  // Optional link for the text (not the image)
-  link?: string;
-};
+// Width and height go together: a cell with only a width falls back to `height: 100%`,
+// which crops the image in Edge (CREATORBUG-30781).
+type ImageCellSize = { width: number; height: number } | { width?: never; height?: never };
+
+type ImageCellType = BaseCellType &
+  ImageCellSize & {
+    type: ColumnType.Image;
+    src: string;
+    displayTextForSummaryRow?: string;
+    onClick?: () => void;
+    // custom data-id attribute, not shown in the UI
+    dataId?: string;
+    description?: string;
+    // Optional text to display alongside the image
+    text?: string;
+    // Optional link for the text (not the image)
+    link?: string;
+  };
 
 type StatusCellType = BaseCellType & {
   type: ColumnType.Status;

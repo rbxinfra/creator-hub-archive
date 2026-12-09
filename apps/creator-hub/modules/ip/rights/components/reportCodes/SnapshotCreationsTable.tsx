@@ -21,18 +21,51 @@ import {
 } from '@rbx/ui';
 import type { Doc } from '@modules/miscellaneous/components/uploaders/components/MultiDocumentUploader/MultiDocumentUploader';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { OriginalContent } from '../../helpers/parseOriginalContent';
 import type { UsePaginationActions, UsePaginationState } from '../../hooks/usePagination';
+import type { TakedownRequest } from '../../types/types';
 import ContentGrid from '../common/ContentGrid';
+import TrademarkContentGrid from '../common/TrademarkContentGrid';
 import FileDisplay from '../createRemovalRequest/FileDisplay';
 import ExpandableText from '../removalRequests/ExpandableText';
 import SnapshotContentGridTile from './SnapshotContentGrid';
 import getSnapshotContentKey from './snapshotContentKeyUtils';
 
+/** Copyright content parsed from the creation link, or the selected trademark content. */
+export type SnapshotOriginalContent = NonNullable<TakedownRequest['myContent']>;
+
+interface OriginalContentCellProps {
+  originalContent: SnapshotOriginalContent | null;
+}
+
+const OriginalContentCell: FunctionComponent<OriginalContentCellProps> = ({ originalContent }) => {
+  const { translate } = useTranslation();
+
+  if (!originalContent) {
+    return <Typography>{translate('Label.OriginalContentNotProvided')}</Typography>;
+  }
+
+  if (originalContent.myTrademarkContent) {
+    return <TrademarkContentGrid content={originalContent.myTrademarkContent} />;
+  }
+
+  return (
+    <ContentGrid
+      contentId={originalContent.contentId}
+      contentType={originalContent.contentType}
+      originalLink={originalContent.originalLink}
+      sourceOfCreation={ClaimItemSourceEnum.OnRoblox}
+      isMyCreation
+    />
+  );
+};
+
+const getMyCreationLabelKey = (originalContent: SnapshotOriginalContent | null) =>
+  originalContent?.myTrademarkContent ? 'Label.MyTrademark' : 'Label.MyCreation';
+
 interface CreationsTableProps {
   items: SnapshotContent[];
   rootPlaceId?: number;
-  originalContent: OriginalContent | null;
+  originalContent: SnapshotOriginalContent | null;
   description: string;
   documents: Doc[];
   isClaim?: boolean;
@@ -42,7 +75,7 @@ interface CreationsTableProps {
 
 interface ContentRowProps {
   item: SnapshotContent;
-  originalContent: OriginalContent | null;
+  originalContent: SnapshotOriginalContent | null;
   description: string;
   documents: Doc[];
   index: number;
@@ -74,17 +107,7 @@ const ContentRow: FunctionComponent<React.PropsWithChildren<ContentRowProps>> = 
         <SnapshotContentGridTile item={item} />
       </TableCell>
       <TableCell>
-        {originalContent ? (
-          <ContentGrid
-            contentId={originalContent.contentId}
-            contentType={originalContent.contentType}
-            originalLink={originalContent.originalLink}
-            sourceOfCreation={ClaimItemSourceEnum.OnRoblox}
-            isMyCreation
-          />
-        ) : (
-          <Typography>{translate('Label.OriginalContentNotProvided')}</Typography>
-        )}
+        <OriginalContentCell originalContent={originalContent} />
       </TableCell>
       <TableCell>
         <ExpandableText>{description}</ExpandableText>
@@ -125,7 +148,7 @@ const ContentRow: FunctionComponent<React.PropsWithChildren<ContentRowProps>> = 
 
 interface ExperienceRootTableProps {
   rootPlaceId: number;
-  originalContent: OriginalContent | null;
+  originalContent: SnapshotOriginalContent | null;
   description: string;
   documents: Doc[];
   isClaim?: boolean;
@@ -146,7 +169,9 @@ const ExperienceRootTable: FunctionComponent<ExperienceRootTableProps> = ({
           <TableCell sx={{ width: '25%' }}>
             {translate(isClaim ? 'Label.ClaimedCreation' : 'Label.ReportedCreation')}
           </TableCell>
-          <TableCell sx={{ width: '25%' }}>{translate('Label.MyCreation')}</TableCell>
+          <TableCell sx={{ width: '25%' }}>
+            {translate(getMyCreationLabelKey(originalContent))}
+          </TableCell>
           <TableCell sx={{ width: '25%' }}>{translate('Label.Description')}</TableCell>
           <TableCell sx={{ width: '25%' }}>{translate('Label.SupportingFiles')}</TableCell>
         </TableRow>
@@ -157,17 +182,7 @@ const ExperienceRootTable: FunctionComponent<ExperienceRootTableProps> = ({
             <ContentGrid contentId={rootPlaceId} contentType={ClaimContentContentTypeEnum.Asset} />
           </TableCell>
           <TableCell>
-            {originalContent ? (
-              <ContentGrid
-                contentId={originalContent.contentId}
-                contentType={originalContent.contentType}
-                originalLink={originalContent.originalLink}
-                sourceOfCreation={ClaimItemSourceEnum.OnRoblox}
-                isMyCreation
-              />
-            ) : (
-              <Typography>{translate('Label.OriginalContentNotProvided')}</Typography>
-            )}
+            <OriginalContentCell originalContent={originalContent} />
           </TableCell>
           <TableCell>
             <ExpandableText>{description}</ExpandableText>
@@ -248,7 +263,9 @@ const SnapshotCreationsTable: FunctionComponent<React.PropsWithChildren<Creation
           <TableCell sx={{ width: '23%' }}>
             {translate(isClaim ? 'Label.ClaimedCreation' : 'Label.ReportedCreation')}
           </TableCell>
-          <TableCell sx={{ width: '23%' }}>{translate('Label.MyCreation')}</TableCell>
+          <TableCell sx={{ width: '23%' }}>
+            {translate(getMyCreationLabelKey(originalContent))}
+          </TableCell>
           <TableCell sx={{ width: '23%' }}>{translate('Label.Description')}</TableCell>
           <TableCell sx={{ width: '23%' }}>{translate('Label.SupportingFiles')}</TableCell>
           <TableCell sx={{ width: '8%' }}>{translate('Label.Actions')}</TableCell>

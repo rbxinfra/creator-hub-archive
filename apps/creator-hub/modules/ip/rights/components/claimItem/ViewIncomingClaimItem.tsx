@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import type { Account } from '@rbx/client-rights/v1';
 import { ClaimContentContentTypeEnum, ClaimItemStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -7,6 +7,7 @@ import { Typography, Grid, Breadcrumbs, Link as UILink, Button, Tooltip } from '
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useIpLayoutContext } from '../../../IpAppNavigationLayout';
+import getOriginalTrademarkId from '../../helpers/getOriginalTrademarkId';
 import useContentDetails from '../../hooks/useContentDetails';
 import useIncomingClaimItem from '../../hooks/useIncomingClaimItem';
 import { CLAIMS_AGAINST_CONTENT_HREF, RIGHTS_MANAGEMENT_HREF } from '../../urls';
@@ -50,8 +51,11 @@ const ViewIncomingClaimItem = ({ account, claimId, claimItemId }: ViewIncomingCl
   const originalContentType = claimItem?.content?.contentType ?? ClaimContentContentTypeEnum.Asset;
   const { contentDetails: originalContentDetails, isPending: originalContentLoading } =
     useContentDetails(originalContentId, originalContentType);
-  const originalContentName =
-    originalContentDetails?.contentName || translate('Label.OffPlatformCreation');
+  // Trademark details are only readable by the claimant's account, so name it generically.
+  const isOriginalTrademark = getOriginalTrademarkId(claimItem) !== undefined;
+  const originalContentName = isOriginalTrademark
+    ? translate('Label.Trademark')
+    : originalContentDetails?.contentName || translate('Label.OffPlatformCreation');
 
   const disputedStatuses: ClaimItemStatusEnum[] = [
     ClaimItemStatusEnum.Dispute,
@@ -75,18 +79,18 @@ const ViewIncomingClaimItem = ({ account, claimId, claimItemId }: ViewIncomingCl
     setPageTitle(
       <Breadcrumbs maxItems={3} separator='/'>
         <Typography>
-          <Link href={RIGHTS_MANAGEMENT_HREF} passHref legacyBehavior>
-            <UILink color='inherit'>{translate('Label.ClaimsAgainstMe')}</UILink>
-          </Link>
+          <UILink component={Link} href={RIGHTS_MANAGEMENT_HREF} color='inherit'>
+            {translate('Label.ClaimsAgainstMe')}
+          </UILink>
         </Typography>
         {!contentError && (
           <Typography variant='largeLabel1'>
-            <Link
+            <UILink
+              component={Link}
               href={CLAIMS_AGAINST_CONTENT_HREF(contentType, contentId.toString())}
-              passHref
-              legacyBehavior>
-              <UILink color='inherit'>{contentDetails?.contentName}</UILink>
-            </Link>
+              color='inherit'>
+              {contentDetails?.contentName}
+            </UILink>
           </Typography>
         )}
         {!!contentError && (

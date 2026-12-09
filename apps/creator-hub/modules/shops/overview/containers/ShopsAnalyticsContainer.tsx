@@ -147,6 +147,7 @@ const buildTopItemsNameAndThumbnail =
             src: thumbnailSrcs[index],
             text: name,
             width: 40,
+            height: 40,
           },
           rowData: data,
         };
@@ -155,7 +156,7 @@ const buildTopItemsNameAndThumbnail =
     } catch {
       const values = parsedRows.map(({ id, data }) => ({
         rowId: id,
-        data: { type: ColumnType.Image as const, src: '', width: 40 },
+        data: { type: ColumnType.Image as const, src: '', width: 40, height: 40 },
         rowData: data,
       }));
       return { values, total: values.length, nextPaginationToken: '' };
