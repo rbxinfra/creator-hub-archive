@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { ClaimItemDiscoveredFromEnum, ClaimItemSourceEnum } from '@rbx/client-rights/v1';
 import { uuidService } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -7,9 +7,11 @@ import { Grid } from '@rbx/ui';
 import { FormMode } from '@modules/miscellaneous/common';
 import type { Doc } from '@modules/miscellaneous/components/uploaders/components/MultiDocumentUploader/MultiDocumentUploader';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import usePagination from '../../hooks/usePagination';
+import { getTrademarkContent } from '../../helpers/getTrademarkContent';
+import { usePagination } from '../../hooks/usePagination';
 import useParseLinks from '../../hooks/useParseLinks';
 import type { ClaimRequest } from '../../types/types';
+import { ReportType } from '../createRemovalRequest/ReportTypeSection';
 import ApplyFooter from '../registration/ApplyFooter';
 import ClaimCreationsTable from './ClaimCreationsTable';
 import EditCreationModal from './EditCreationModal/EditCreationModal';
@@ -30,13 +32,26 @@ interface ReviewCreationsProps {
   onClickBack: () => void;
   onClickNext: () => void;
   setActiveStep: (activeStep: number) => void;
+  /** The report type of the claim, which determines the original content shown when editing. */
+  reportType?: ReportType;
 }
+
+/** Copies original content, including a selected trademark, so a duplicate shares no objects. */
+const cloneOriginalContent = (content: ClaimRequest['myContent']): ClaimRequest['myContent'] => {
+  if (!content) {
+    return undefined;
+  }
+  if (content.myTrademarkContent) {
+    return { ...content, myTrademarkContent: { ...content.myTrademarkContent } };
+  }
+  return { ...content };
+};
 
 const cloneTakedownRequest = (originalRequest: ClaimRequest): ClaimRequest => {
   return {
     creationSource: originalRequest.creationSource,
-    infringingContent: JSON.parse(JSON.stringify(originalRequest.infringingContent)),
-    myContent: originalRequest.myContent && JSON.parse(JSON.stringify(originalRequest.myContent)),
+    infringingContent: { ...originalRequest.infringingContent },
+    myContent: cloneOriginalContent(originalRequest.myContent),
     description: originalRequest.description,
     supportingFiles: originalRequest.supportingFiles.map((doc) => {
       const clonedFile = new File([doc.file ?? ''], doc.file?.name ?? '', { type: doc.file?.type });
@@ -51,6 +66,18 @@ const cloneTakedownRequest = (originalRequest: ClaimRequest): ClaimRequest => {
   };
 };
 
+const convertClaimRequestToFormData = (claimRequest: ClaimRequest): SingleCreationFields => {
+  return {
+    creationSource: claimRequest.creationSource,
+    myCreationLink: claimRequest.myContent?.originalLink || '',
+    myTrademarkContent: claimRequest.myContent?.myTrademarkContent,
+    description: claimRequest.description,
+    documents: claimRequest.supportingFiles,
+    infringingCreationsLink: claimRequest.infringingContent.originalLink,
+    discoveredFrom: claimRequest.discoveredFrom,
+  };
+};
+
 /**
  * ReviewCreations displays the Creations table, with an Edit modal Form for duplicating/editing.
  */
@@ -60,7 +87,9 @@ const ReviewCreations = ({
   onClickNext,
   onClickBack,
   setActiveStep,
+  reportType = ReportType.CopyrightInfringement,
 }: ReviewCreationsProps) => {
+  const isTrademarkReport = reportType === ReportType.TrademarkInfringement;
   const [isOpen, setIsOpen] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [editIndex, setEditIndex] = useState<undefined | number>();
@@ -84,16 +113,6 @@ const ReviewCreations = ({
     [claimRequests, setClaimRequests, setPage, rowsPerPage, setActiveStep],
   );
 
-  const convertClaimRequestToFormData = (claimRequest: ClaimRequest): SingleCreationFields => {
-    return {
-      creationSource: claimRequest.creationSource,
-      myCreationLink: claimRequest.myContent?.originalLink || '',
-      description: claimRequest.description,
-      documents: claimRequest.supportingFiles,
-      infringingCreationsLink: claimRequest.infringingContent.originalLink,
-      discoveredFrom: claimRequest.discoveredFrom,
-    };
-  };
   const isNextButtonEnabled = claimRequests && claimRequests.length > 0;
 
   const defaultValues: SingleCreationFields = {
@@ -111,10 +130,10 @@ const ReviewCreations = ({
     defaultValues,
   });
 
-  const { handleSubmit, watch, reset: resetModal } = formMethods;
+  const { handleSubmit, control, reset: resetModal } = formMethods;
   // watching edit modal
-  const myLink = watch('myCreationLink');
-  const infringingLink = watch('infringingCreationsLink');
+  const myLink = useWatch({ control, name: 'myCreationLink' });
+  const infringingLink = useWatch({ control, name: 'infringingCreationsLink' });
   const { myContent, infringingContents } = useParseLinks(myLink, [infringingLink]);
 
   const onEditRequest = useCallback(
@@ -150,9 +169,24 @@ const ReviewCreations = ({
         closeModal();
         return;
       }
+      if (isTrademarkReport && !formData.myTrademarkContent) {
+        return;
+      }
       const infringingContent = infringingContents[0];
+      let originalContent: ClaimRequest['myContent'];
+      if (isTrademarkReport && formData.myTrademarkContent) {
+        originalContent = getTrademarkContent(formData.myTrademarkContent);
+      } else if (!isTrademarkReport && !!formData.myCreationLink?.trim() && myContent) {
+        originalContent = {
+          contentId: myContent.contentId,
+          contentType: myContent.contentType,
+          originalLink: formData.myCreationLink,
+        };
+      }
       const newClaimRequest = {
-        creationSource: formData.creationSource || '',
+        creationSource: isTrademarkReport
+          ? ClaimItemSourceEnum.OnRoblox
+          : formData.creationSource || '',
         infringingContent: {
           contentId: infringingContent.contentId,
           contentType: infringingContent.contentType,
@@ -162,14 +196,7 @@ const ReviewCreations = ({
         supportingFiles: formData.documents,
         key: uuidService.generateRandomUuid(),
         discoveredFrom: formData.discoveredFrom,
-        ...(!!formData.myCreationLink?.trim() &&
-          myContent && {
-            myContent: {
-              contentId: myContent.contentId,
-              contentType: myContent.contentType,
-              originalLink: formData.myCreationLink,
-            },
-          }),
+        ...(originalContent && { myContent: originalContent }),
       } as ClaimRequest;
 
       let newClaimRequests = [...claimRequests];
@@ -184,6 +211,7 @@ const ReviewCreations = ({
     },
     [
       infringingContents,
+      isTrademarkReport,
       myContent,
       claimRequests,
       isDuplicating,
@@ -204,6 +232,7 @@ const ReviewCreations = ({
           claimRequests={claimRequests}
           isDuplicating={isDuplicating}
           isOpen={isOpen}
+          reportType={reportType}
           onClose={closeModal}
           onSubmit={handleSubmit(submitEditClaimRequest)}
         />

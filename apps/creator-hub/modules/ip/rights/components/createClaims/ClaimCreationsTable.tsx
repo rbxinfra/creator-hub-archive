@@ -24,6 +24,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { UsePaginationActions, UsePaginationState } from '../../hooks/usePagination';
 import type { ClaimRequest } from '../../types/types';
 import ContentGrid from '../common/ContentGrid';
+import TrademarkContentGrid from '../common/TrademarkContentGrid';
 import FileDisplay from '../createRemovalRequest/FileDisplay';
 import ExpandableText from '../removalRequests/ExpandableText';
 
@@ -100,13 +101,17 @@ const ContentRow: FunctionComponent<React.PropsWithChildren<ContentRowProps>> = 
       </TableCell>
       <TableCell>
         {creation.myContent ? (
-          <ContentGrid
-            contentId={creation.myContent.contentId}
-            contentType={creation.myContent.contentType}
-            originalLink={creation.myContent.originalLink}
-            sourceOfCreation={creation.creationSource}
-            isMyCreation
-          />
+          creation.myContent.myTrademarkContent ? (
+            <TrademarkContentGrid content={creation.myContent.myTrademarkContent} />
+          ) : (
+            <ContentGrid
+              contentId={creation.myContent.contentId}
+              contentType={creation.myContent.contentType}
+              originalLink={creation.myContent.originalLink}
+              sourceOfCreation={creation.creationSource}
+              isMyCreation
+            />
+          )
         ) : (
           <Typography>{translate('Label.OriginalContentNotProvided')}</Typography>
         )}
@@ -192,6 +197,10 @@ const ClaimCreationsTable: FunctionComponent<React.PropsWithChildren<CreationsTa
     page * rowsPerPage + rowsPerPage,
   );
 
+  const isTrademarkClaim = creations.some(
+    (creation) => creation.myContent?.myTrademarkContent !== undefined,
+  );
+
   const tableContents = currentPageCreations.map((creation, index) => {
     const globalIndex = page * rowsPerPage + index;
     return (
@@ -213,7 +222,9 @@ const ClaimCreationsTable: FunctionComponent<React.PropsWithChildren<CreationsTa
           <TableCell className={claimItemDescription}>
             {translate('Label.ClaimedCreation')}
           </TableCell>
-          <TableCell className={claimItemDescription}>{translate('Label.MyCreation')}</TableCell>
+          <TableCell className={claimItemDescription}>
+            {isTrademarkClaim ? translate('Label.MyTrademark') : translate('Label.MyCreation')}
+          </TableCell>
           <TableCell className={claimItemDescription}>{translate('Label.Description')}</TableCell>
           <TableCell className={claimItemDescription}>
             {translate('Label.SupportingFiles')}

@@ -3,6 +3,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Container, Drawer, Grid } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ClaimRequest } from '../../../types/types';
+import { ReportType } from '../../createRemovalRequest/ReportTypeSection';
 import type { SingleCreationFields } from './EditSingleCreationForm';
 import EditSingleCreationForm from './EditSingleCreationForm';
 import ModalHeader from './ModalHeader';
@@ -13,6 +14,7 @@ export interface EditCreationsModalProps {
   isDuplicating: boolean;
   claimRequests: ClaimRequest[];
   onSubmit: () => void;
+  reportType: ReportType;
 }
 
 /**
@@ -24,12 +26,16 @@ const EditCreationModal = ({
   isDuplicating,
   claimRequests,
   onSubmit,
+  reportType,
 }: EditCreationsModalProps) => {
   const { ready, translate } = useTranslation();
 
   const {
     formState: { isDirty },
+    watch,
   } = useFormContext<SingleCreationFields>();
+  const isMissingTrademark =
+    reportType === ReportType.TrademarkInfringement && !watch('myTrademarkContent');
 
   if (!ready) {
     return null;
@@ -43,7 +49,7 @@ const EditCreationModal = ({
       sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
       <Container>
         <ModalHeader isDuplicating={isDuplicating} />
-        <EditSingleCreationForm claimRequests={claimRequests} />
+        <EditSingleCreationForm claimRequests={claimRequests} reportType={reportType} />
         <Grid item container spacing={1}>
           <Grid item>
             <Button variant='outlined' color='primary' size='medium' onClick={onClose}>
@@ -52,7 +58,7 @@ const EditCreationModal = ({
           </Grid>
           <Grid item>
             <Button
-              disabled={!isDuplicating && !isDirty}
+              disabled={(!isDuplicating && !isDirty) || isMissingTrademark}
               variant='contained'
               color='primary'
               size='medium'

@@ -1,7 +1,6 @@
-import { useState } from 'react';
-import type { FieldError } from 'react-hook-form';
+import { useCallback, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
-import type { ClaimItemDiscoveredFromEnum } from '@rbx/client-rights/v1';
+import type { ClaimItemDiscoveredFromEnum, IPContent } from '@rbx/client-rights/v1';
 import { AccountAccountTypeEnum, ClaimItemSourceEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, MenuItem, Select, TextField, Typography, makeStyles } from '@rbx/ui';
@@ -12,6 +11,8 @@ import parseContentUrl, { ContentURLType } from '../../../helpers/parseContentUr
 import parseUrl from '../../../helpers/parseUrl';
 import useContentPermissions from '../../../hooks/useContentPermissions';
 import type { ClaimRequest } from '../../../types/types';
+import OriginalContentSection from '../../common/OriginalContentSection';
+import type { ReportType } from '../../createRemovalRequest/ReportTypeSection';
 import { DocumentUploader } from '../../documents/DocumentForm';
 
 const PlaceholderCreationLink = `https://www.${process.env.robloxSiteDomain}/games/1234567891/Roblox-Game`;
@@ -21,6 +22,8 @@ const MaxClaimRequests = 250;
 export interface SingleCreationFields {
   creationSource: ClaimItemSourceEnum;
   myCreationLink: string;
+  /** The trademark selected as original content when reporting trademark infringement. */
+  myTrademarkContent?: IPContent;
   description: string;
   documents: Doc[];
   infringingCreationsLink: string;
@@ -29,6 +32,7 @@ export interface SingleCreationFields {
 
 export interface AddClaimStepOneProps {
   claimRequests: ClaimRequest[];
+  reportType: ReportType;
 }
 
 const useStyles = makeStyles()(() => ({
@@ -40,7 +44,7 @@ const useStyles = makeStyles()(() => ({
 /**
  * EditSingleCreationForm presents a separate form that lets you edit a single creation
  */
-const EditSingleCreationForm = ({ claimRequests }: AddClaimStepOneProps) => {
+const EditSingleCreationForm = ({ claimRequests, reportType }: AddClaimStepOneProps) => {
   const { ready, translate } = useTranslation();
   const contentPermissions = useContentPermissions();
   const [infCreationsErrorLines, setInfCreationsErrorLines] = useState<number[]>([]);
@@ -53,14 +57,27 @@ const EditSingleCreationForm = ({ claimRequests }: AddClaimStepOneProps) => {
     formState: { errors },
     trigger,
     watch,
+    setValue,
   } = useFormContext<SingleCreationFields>();
   const remainingClaimRequests = Math.max(0, MaxClaimRequests - claimRequests.length);
+  const selectedTrademark = watch('myTrademarkContent');
+
+  const handleSelectTrademark = useCallback(
+    (trademark: IPContent) => {
+      setValue('myTrademarkContent', trademark, { shouldDirty: true });
+    },
+    [setValue],
+  );
+
+  const handleRemoveTrademark = useCallback(() => {
+    setValue('myTrademarkContent', undefined, { shouldDirty: true });
+  }, [setValue]);
 
   const infringingCreationsLinkError = () => {
     if (!errors.infringingCreationsLink) {
       return null;
     }
-    const fieldError = errors.infringingCreationsLink as unknown as FieldError;
+    const fieldError = errors.infringingCreationsLink;
     if (fieldError.type === 'required') {
       return translate('Error.InfringingLinksRequiredClaims', {
         limit: remainingClaimRequests.toString(),
@@ -124,93 +141,100 @@ const EditSingleCreationForm = ({ claimRequests }: AddClaimStepOneProps) => {
   return (
     <Grid container direction='column'>
       <Grid item XSmall container spacing={3} marginBottom='40px'>
-        <Grid item XSmall={12} Large={12}>
-          <Typography variant='h5'>{translate('Heading.YourCreation')}</Typography>
-        </Grid>
-        {isOffPlatformSourceEnabled && (
-          <Grid item XSmall={12} Large={12}>
-            <Controller
-              name='creationSource'
-              control={control}
-              rules={{
-                validate: {
-                  required: (value) => !!value,
-                },
-              }}
-              render={({ field }) => (
-                <Select
-                  {...field}
-                  className={styles.select}
-                  error={!!errors.creationSource}
-                  required
-                  id='typeSelect'
-                  label={translate('Label.SourceOfYourCreation')}
-                  onChange={(e) => {
-                    field.onChange(e);
-                    trigger(['myCreationLink', 'infringingCreationsLink']);
+        <OriginalContentSection
+          reportType={reportType}
+          selectedTrademark={selectedTrademark}
+          onSelectTrademark={handleSelectTrademark}
+          onRemoveTrademark={handleRemoveTrademark}>
+          <>
+            {isOffPlatformSourceEnabled && (
+              <Grid item XSmall={12} Large={12}>
+                <Controller
+                  name='creationSource'
+                  control={control}
+                  rules={{
+                    validate: {
+                      required: (value) => !!value,
+                    },
                   }}
-                  helperText={errors.creationSource && translate('Error.SourceCreationRequired')}>
-                  <MenuItem value={ClaimItemSourceEnum.OnRoblox}>
-                    {translate('Label.OnRoblox')}
-                  </MenuItem>
-                  <MenuItem value={ClaimItemSourceEnum.OutsideOfRoblox}>
-                    {translate('Label.OutsideOfRoblox')}
-                  </MenuItem>
-                </Select>
-              )}
-            />
-          </Grid>
-        )}
-        <Grid item XSmall={12} Large={12}>
-          <Controller
-            name='myCreationLink'
-            control={control}
-            rules={{
-              validate: {
-                required: (value) => {
-                  return (
-                    watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox ||
-                    value.length > 0
-                  );
-                },
-                format: (value) => {
-                  // 'current' because it relies on the latest ref value
-                  const currentIsOffRoblox =
-                    watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
-                  return (
-                    (currentIsOffRoblox && value.length === 0) ||
-                    parseUrl(value) ||
-                    parseContentUrl(value, ContentURLType.Original).error.length === 0
-                  );
-                },
-                ownership: async (value) => {
-                  // 'current' because it relies on the latest ref value
-                  const currentIsOffRoblox =
-                    watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
-                  return currentIsOffRoblox || contentPermissions.mutateAsync(value);
-                },
-              },
-            }}
-            render={({ field }) => {
-              const label =
-                watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox
-                  ? translate('Label.LinkToYourNonRobloxCreation')
-                  : translate('Label.LinkToYourRobloxCreation');
-              return (
-                <TextField
-                  {...field}
-                  id='my-creation-link'
-                  data-testid='my-creation-link'
-                  label={label}
-                  placeholder={PlaceholderCreationLink}
-                  fullWidth
-                  error={!!errors.myCreationLink}
-                  helperText={myCreationLinkError()}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      className={styles.select}
+                      error={!!errors.creationSource}
+                      required
+                      id='typeSelect'
+                      label={translate('Label.SourceOfYourCreation')}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        void trigger(['myCreationLink', 'infringingCreationsLink']);
+                      }}
+                      helperText={
+                        errors.creationSource && translate('Error.SourceCreationRequired')
+                      }>
+                      <MenuItem value={ClaimItemSourceEnum.OnRoblox}>
+                        {translate('Label.OnRoblox')}
+                      </MenuItem>
+                      <MenuItem value={ClaimItemSourceEnum.OutsideOfRoblox}>
+                        {translate('Label.OutsideOfRoblox')}
+                      </MenuItem>
+                    </Select>
+                  )}
                 />
-              );
-            }}
-          />
-        </Grid>
+              </Grid>
+            )}
+            <Grid item XSmall={12} Large={12}>
+              <Controller
+                name='myCreationLink'
+                control={control}
+                rules={{
+                  validate: {
+                    required: (value) => {
+                      return (
+                        watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox ||
+                        value.length > 0
+                      );
+                    },
+                    format: (value) => {
+                      // 'current' because it relies on the latest ref value
+                      const currentIsOffRoblox =
+                        watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
+                      return (
+                        (currentIsOffRoblox && value.length === 0) ||
+                        parseUrl(value) ||
+                        parseContentUrl(value, ContentURLType.Original).error.length === 0
+                      );
+                    },
+                    ownership: async (value) => {
+                      // 'current' because it relies on the latest ref value
+                      const currentIsOffRoblox =
+                        watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox;
+                      return currentIsOffRoblox || contentPermissions.mutateAsync(value);
+                    },
+                  },
+                }}
+                render={({ field }) => {
+                  const label =
+                    watch('creationSource') === ClaimItemSourceEnum.OutsideOfRoblox
+                      ? translate('Label.LinkToYourNonRobloxCreation')
+                      : translate('Label.LinkToYourRobloxCreation');
+                  return (
+                    <TextField
+                      {...field}
+                      id='my-creation-link'
+                      data-testid='my-creation-link'
+                      label={label}
+                      placeholder={PlaceholderCreationLink}
+                      fullWidth
+                      error={!!errors.myCreationLink}
+                      helperText={myCreationLinkError()}
+                    />
+                  );
+                }}
+              />
+            </Grid>
+          </>
+        </OriginalContentSection>
         {/* This is to support 60% width for normal screens, 100% width for small ones or sliding modal */}
         <Grid item XSmall={0} Large={4} />
         <Grid item XSmall={12} Large={12}>

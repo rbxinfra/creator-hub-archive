@@ -39,13 +39,10 @@ type RequestBase = {
   discoveredFrom: ClaimItemDiscoveredFromEnum;
 };
 
-// TODO: [CDS-1449] Simplify these request types once claims support trademarks in Creator Hub. (williamwu)
 /** A removal request whose original content can be either asset or trademark content. */
 export type TakedownRequest = RequestBase & {
   myContent?: ContentInfo | TrademarkContentInfo;
 };
 
-/** A claim request whose original content can currently only be asset content. */
-export type ClaimRequest = RequestBase & {
-  myContent?: ContentInfo;
-};
+/** A claim request whose original content can be either asset or trademark content. */
+export type ClaimRequest = TakedownRequest;

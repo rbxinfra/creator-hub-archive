@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import type { ReactElement } from 'react';
 import { useRouter } from 'next/router';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -7,6 +8,7 @@ import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import useCreateClaimHandler from '../../hooks/useCreateClaimHandler';
+import useReportType from '../../hooks/useReportType';
 import type { ClaimRequest } from '../../types/types';
 import { ACCOUNT_HREF, CLAIMS_HREF } from '../../urls';
 import EuIpReportAlert from '../common/EuIpReportAlert';
@@ -37,6 +39,7 @@ const CreateClaimsContainer = () => {
   const [claimDescription, setClaimDescription] = useState('');
   const router = useRouter();
   const { account, user, features } = useCurrentAccountContext();
+  const { isFetched: isIXPFetched, reportType, setReportType, claimType } = useReportType();
   const {
     classes: { hiddenContainer, fullWidth },
   } = useStyles();
@@ -87,7 +90,7 @@ const CreateClaimsContainer = () => {
     }
   }, [handlerIsSuccess, shouldToastConflict, reset]);
 
-  if (!account || !user || !ready) {
+  if (!account || !user || !ready || !isIXPFetched) {
     return <PageLoading />;
   }
 
@@ -111,9 +114,10 @@ const CreateClaimsContainer = () => {
     userId: user?.id ?? '',
     description: claimDescription,
     takedownRequests: claimRequests,
+    claimType,
   };
 
-  const handlerErrorDialog = createClaimHandlerErrorDialog({
+  const handlerErrorDialog: ReactElement | null = createClaimHandlerErrorDialog({
     open: isErrorDialogOpen,
     reset: handlerReset,
     onClose: () => {
@@ -168,6 +172,8 @@ const CreateClaimsContainer = () => {
             }}
             claimRequests={claimRequests}
             setClaimRequests={setClaimRequests}
+            reportType={reportType}
+            setReportType={setReportType}
           />
         </Grid>
         <Grid item className={activeStep === 1 ? '' : hiddenContainer}>
@@ -177,10 +183,12 @@ const CreateClaimsContainer = () => {
             onClickNext={onClickNext}
             onClickBack={onClickBack}
             setActiveStep={setActiveStep}
+            reportType={reportType}
           />
         </Grid>
         <Grid item className={activeStep === 2 ? '' : hiddenContainer}>
           <LegalAgreementsContainer
+            key={claimType}
             requestName={claimDescription}
             setRequestName={setClaimDescription}
             onClickBack={() => {
@@ -190,6 +198,7 @@ const CreateClaimsContainer = () => {
             onClickNext={() => handler(submissionData)}
             isLoading={handlerIsPending && !isErrorDialogOpen}
             isClaimsEnabled
+            claimType={claimType}
           />
         </Grid>
       </Grid>

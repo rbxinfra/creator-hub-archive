@@ -10,11 +10,13 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
 import { FormMode } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { getTrademarkContent } from '../../../helpers/getTrademarkContent';
 import type { ParsedContentUrl } from '../../../helpers/parseContentUrl';
 import useCheckSelfContent from '../../../hooks/useCheckSelfContent';
 import useParseLinks from '../../../hooks/useParseLinks';
 import useValidateContentIds from '../../../hooks/useValidateContentIds';
 import type { ClaimRequest } from '../../../types/types';
+import { ReportType } from '../../createRemovalRequest/ReportTypeSection';
 import ApplyFooter from '../../registration/ApplyFooter';
 import BulkLinksForm from './BulkLinksForm';
 import { MAX_CHARACTER_COUNT } from './constants';
@@ -25,6 +27,9 @@ export type AddClaimCreationProps = {
   onBack: () => void;
   claimRequests: ClaimRequest[];
   setClaimRequests: (claimRequest: ClaimRequest[]) => void;
+  reportType: ReportType;
+  /** Renders the report type selector when provided. Undefined when `enableTrademark` is off. */
+  setReportType?: (reportType: ReportType) => void;
 };
 
 /**
@@ -36,8 +41,11 @@ const AddCreationsForm = ({
   onBack,
   claimRequests,
   setClaimRequests,
+  reportType,
+  setReportType,
 }: AddClaimCreationProps) => {
   const { ready, translate } = useTranslation();
+  const isTrademarkReport = reportType === ReportType.TrademarkInfringement;
 
   const defaultValues: AddCreationsFields = {
     creationSource: ClaimItemSourceEnum.OnRoblox,
@@ -61,15 +69,31 @@ const AddCreationsForm = ({
   const myLink = watch('myCreationLink');
   const infringingLinks = watch('infringingCreationsLinks');
   const descriptionLength = watch('description').length;
+  const selectedTrademark = watch('myTrademarkContent');
   const { myContent, infringingContents } = useParseLinks(myLink, infringingLinks);
 
   const [invalidIds, setInvalidIds] = useState<number[]>([]);
 
   const createClaimRequests = useCallback(
     (formData: AddCreationsFields) => {
+      if (isTrademarkReport && !formData.myTrademarkContent) {
+        return;
+      }
       const newClaimRequests = infringingContents.map((infringingContent: ParsedContentUrl) => {
+        let originalContent: ClaimRequest['myContent'];
+        if (isTrademarkReport && formData.myTrademarkContent) {
+          originalContent = getTrademarkContent(formData.myTrademarkContent);
+        } else if (!isTrademarkReport && !!formData.myCreationLink?.trim() && myContent) {
+          originalContent = {
+            contentId: myContent.contentId,
+            contentType: myContent.contentType,
+            originalLink: formData.myCreationLink,
+          };
+        }
         return {
-          creationSource: formData.creationSource || '',
+          creationSource: isTrademarkReport
+            ? ClaimItemSourceEnum.OnRoblox
+            : formData.creationSource || '',
           infringingContent: {
             contentId: infringingContent.contentId,
             contentType: infringingContent.contentType,
@@ -79,20 +103,13 @@ const AddCreationsForm = ({
           supportingFiles: formData.documents,
           key: uuidService.generateRandomUuid(),
           discoveredFrom: formData.discoveredFrom,
-          ...(!!formData.myCreationLink?.trim() &&
-            myContent && {
-              myContent: {
-                contentId: myContent.contentId,
-                contentType: myContent.contentType,
-                originalLink: formData.myCreationLink,
-              },
-            }),
+          ...(originalContent && { myContent: originalContent }),
         };
       });
       setClaimRequests(newClaimRequests);
       onNext();
     },
-    [infringingContents, myContent, onNext, setClaimRequests],
+    [infringingContents, isTrademarkReport, myContent, onNext, setClaimRequests],
   );
 
   const assetIds = infringingContents
@@ -125,12 +142,20 @@ const AddCreationsForm = ({
 
   const noBulkLinkErrors = (errors.infringingCreationsLinks ?? []).length === 0;
   const isNextButtonEnabled =
-    noBulkLinkErrors && infringingContents.length > 0 && descriptionLength <= MAX_CHARACTER_COUNT;
+    noBulkLinkErrors &&
+    infringingContents.length > 0 &&
+    descriptionLength <= MAX_CHARACTER_COUNT &&
+    (!isTrademarkReport || !!selectedTrademark);
   return (
     <FormProvider {...formMethods}>
       <Grid container direction='column' width='70%' spacing={4}>
         <Grid item>
-          <BulkLinksForm claimRequests={claimRequests} invalidIds={invalidIds} />
+          <BulkLinksForm
+            claimRequests={claimRequests}
+            invalidIds={invalidIds}
+            reportType={reportType}
+            setReportType={setReportType}
+          />
         </Grid>
         <Grid item>
           <ApplyFooter
