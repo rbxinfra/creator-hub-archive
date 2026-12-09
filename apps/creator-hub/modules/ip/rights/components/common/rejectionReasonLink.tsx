@@ -23,6 +23,18 @@ const REJECTION_REASON_LINKS: {
     linkText: 'here',
     url: 'https://about.roblox.com/newsroom/2026/07/how-in-game-reporting-works-on-roblox',
   },
+  {
+    match: 'Please review our IP Guidelines',
+    phrase: 'Please review our IP Guidelines',
+    linkText: 'IP Guidelines',
+    url: 'https://create.roblox.com/docs/production/publishing/ip-guidelines',
+  },
+  {
+    match: 'violation of our IP Policy',
+    phrase: 'our IP Policy',
+    linkText: 'IP Policy',
+    url: 'https://create.roblox.com/docs/production/publishing/ip-guidelines',
+  },
 ];
 
 type RejectionReasonLink = (typeof REJECTION_REASON_LINKS)[number];
@@ -52,11 +64,11 @@ export const renderReasonSegment = (
   const linkStart = phraseIndex + link.phrase.length - link.linkText.length;
   return (
     <>
-      {segment.slice(0, linkStart)}
+      <span>{segment.slice(0, linkStart)}</span>
       <Link href={link.url} target='_blank'>
         {link.linkText}
       </Link>
-      {segment.slice(linkStart + link.linkText.length)}
+      <span>{segment.slice(linkStart + link.linkText.length)}</span>
     </>
   );
 };
