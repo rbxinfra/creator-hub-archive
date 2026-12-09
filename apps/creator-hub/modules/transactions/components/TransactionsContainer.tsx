@@ -1,6 +1,8 @@
+import type { ParsedUrlQuery } from 'node:querystring';
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { ErrorBoundary } from '@sentry/nextjs';
 import { HubMeta, buildTitle } from '@rbx/creator-hub-history';
 import {
   Divider as FoundationDivider,
@@ -19,20 +21,85 @@ import {
   type WalletTransactionsTabSource,
 } from '@modules/creator-wallets/utils/walletTelemetry';
 import FiatServiceProvider from '@modules/marketplaceFiatService/MarketplaceFiatServiceProvider';
+import LoadError from '@modules/miscellaneous/error/LoadError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
+import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import VirtualTransactionsTab from '@modules/transactions-v2/components/virtual/VirtualTransactionsTab';
-import WalletTransactionsTab from '@modules/transactions-v2/components/wallet/WalletTransactionsTab';
-import { withoutTransactionFilterQuery } from '@modules/transactions-v2/utils/transactionFilterUrl';
-import CreatorStoreTransactions from '../creatorStore/components/CreatorStoreTransactions';
+import { InitialTransactionFilterQueryContext } from '@modules/transactions-v2/hooks/useTransactionFiltersUrlState';
+import {
+  hasTransactionFilterQuery,
+  transactionFilterQueryKey,
+  withoutTransactionFilterQuery,
+} from '@modules/transactions-v2/utils/transactionFilterUrl';
 import { StoreTableType } from '../creatorStore/constants/StoreTableType';
-import PaidAccessTransactions from '../paidAccess/components/PaidAccessTransactions/PaidAccessTransactions';
-import RobloxSelectTransactions from '../robloxSelectTransactions/components/RobloxSelectTransactions';
 import type { TransactionTabType } from '../types';
 import { TransactionTab } from '../types';
-import VirtualTransactions from '../virtualTransactions/components/VirtualTransactions';
 import useTransactionContainerStyles from './TransactionsContainer.styles';
+
+// Defer loading each panel's code until its tab is first opened.
+const WalletTransactionsTab = React.lazy(
+  () => import('@modules/transactions-v2/components/wallet/WalletTransactionsTab'),
+);
+
+const VirtualTransactionsTab = React.lazy(
+  () => import('@modules/transactions-v2/components/virtual/VirtualTransactionsTab'),
+);
+
+const CreatorStoreTransactions = React.lazy(
+  () => import('../creatorStore/components/CreatorStoreTransactions'),
+);
+
+const PaidAccessTransactions = React.lazy(
+  () => import('../paidAccess/components/PaidAccessTransactions/PaidAccessTransactions'),
+);
+
+const RobloxSelectTransactions = React.lazy(
+  () => import('../robloxSelectTransactions/components/RobloxSelectTransactions'),
+);
+
+const VirtualTransactions = React.lazy(
+  () => import('../virtualTransactions/components/VirtualTransactions'),
+);
+
+const reloadPage = () => window.location.reload();
+
+const TransactionPanel: FunctionComponent<React.PropsWithChildren> = ({ children }) => (
+  <ErrorBoundary fallback={<LoadError onReload={reloadPage} />}>
+    <Suspense fallback={<ProgressCircleLoader />}>{children}</Suspense>
+  </ErrorBoundary>
+);
+
+type RetainedTab = TransactionTab.Wallet | TransactionTab.Robux;
+
+const isRetainedTab = (tab: ParsedUrlQuery[string]): tab is RetainedTab =>
+  tab === TransactionTab.Wallet || tab === TransactionTab.Robux;
+
+interface PendingTabVisit {
+  groupId: number | undefined;
+  filterQuery?: ParsedUrlQuery;
+}
+
+interface RetainedPanelProps extends React.PropsWithChildren {
+  tab: RetainedTab;
+  filterQuery?: ParsedUrlQuery | null;
+  onCommit: (tab: RetainedTab) => void;
+}
+
+const RetainedPanelContent: FunctionComponent<RetainedPanelProps> = ({
+  tab,
+  filterQuery,
+  onCommit,
+  children,
+}) => {
+  // This content commits only once the lazy panel has read its initial filter query.
+  useEffect(() => onCommit(tab), [onCommit, tab]);
+  return (
+    <InitialTransactionFilterQueryContext.Provider value={filterQuery}>
+      {children}
+    </InitialTransactionFilterQueryContext.Provider>
+  );
+};
 
 export interface TransactionsContainerProps {
   tabs: TransactionTabType[];
@@ -75,6 +142,7 @@ const TransactionsContainer: FunctionComponent<
   const { translate } = useTranslation();
   const { classes: styles, cx } = useTransactionContainerStyles();
   const router = useRouter();
+  const groupId = currentGroup?.id;
   const {
     query: {
       tab: urlQueryTab,
@@ -95,6 +163,34 @@ const TransactionsContainer: FunctionComponent<
     const resolvedTab = resolveActiveTab(urlQueryTab, urlPaymentType, tabs);
     setActiveTab(tabs.some((tab) => tab.key === resolvedTab) ? resolvedTab : firstTab.key);
   }
+  // Undefined means unopened, a visit holds filters while the chunk loads, and null means opened.
+  const [tabVisits, setTabVisits] = useState<Partial<Record<RetainedTab, PendingTabVisit | null>>>(
+    {},
+  );
+  if (isRetainedTab(activeTab) && tabVisits[activeTab] === undefined) {
+    const filterQuery =
+      urlQueryTab === activeTab && hasTransactionFilterQuery(router.query)
+        ? { ...router.query }
+        : undefined;
+    setTabVisits({ ...tabVisits, [activeTab]: { groupId, filterQuery } });
+  } else if (isRetainedTab(urlQueryTab) && urlQueryTab !== activeTab) {
+    const visit = tabVisits[urlQueryTab];
+    // Hold the outgoing filters until the pending panel can read them on its first mount.
+    if (
+      visit &&
+      visit.groupId === groupId &&
+      hasTransactionFilterQuery(router.query) &&
+      (!visit.filterQuery ||
+        transactionFilterQueryKey(visit.filterQuery) !== transactionFilterQueryKey(router.query))
+    ) {
+      setTabVisits({ ...tabVisits, [urlQueryTab]: { ...visit, filterQuery: { ...router.query } } });
+    }
+  }
+  const onPanelCommit = useCallback((tab: RetainedTab) => {
+    setTabVisits((visits) => (visits[tab] === null ? visits : { ...visits, [tab]: null }));
+  }, []);
+  const walletVisit = tabVisits[TransactionTab.Wallet];
+  const robuxVisit = tabVisits[TransactionTab.Robux];
   const hasWalletTab = tabs.some((tab) => tab.key === TransactionTab.Wallet);
   const hasRobuxTab = tabs.some((tab) => tab.key === TransactionTab.Robux);
   const hasExternalTab = tabs.some((tab) => tab.key === TransactionTab.External);
@@ -103,7 +199,6 @@ const TransactionsContainer: FunctionComponent<
   const hasVirtualTab = tabs.some((tab) => tab.key === TransactionTab.Virtual);
   const hasAudienceReachTab = tabs.some((tab) => tab.key === TransactionTab.AudienceReach);
   const hasLegacyTab = tabs.some((tab) => tab.key === TransactionTab.Legacy);
-  const groupId = currentGroup?.id;
   const [walletTransactionId, setWalletTransactionId] = useState<string | null>(() =>
     hasWalletTab && activeTab === TransactionTab.Robux && typeof urlWalletTransactionId === 'string'
       ? urlWalletTransactionId
@@ -385,7 +480,7 @@ const TransactionsContainer: FunctionComponent<
             </Grid>
           )}
           <Grid item className={styles.tabContainer}>
-            {legacyContent}
+            <TransactionPanel key={activeTab}>{legacyContent}</TransactionPanel>
           </Grid>
         </Grid>
       </>
@@ -415,11 +510,22 @@ const TransactionsContainer: FunctionComponent<
             value={TransactionTab.Wallet}
             forceMount
             style={{ display: activeTab === TransactionTab.Wallet ? undefined : 'none' }}>
-            <WalletTransactionsTab
-              active={activeTab === TransactionTab.Wallet}
-              initialTransactionIds={activeWalletTransactionIds}
-              onRelatedRobuxClick={onRelatedRobuxClick}
-            />
+            {walletVisit !== undefined && (
+              <TransactionPanel>
+                <RetainedPanelContent
+                  tab={TransactionTab.Wallet}
+                  filterQuery={
+                    walletVisit && walletVisit.groupId !== groupId ? null : walletVisit?.filterQuery
+                  }
+                  onCommit={onPanelCommit}>
+                  <WalletTransactionsTab
+                    active={activeTab === TransactionTab.Wallet}
+                    initialTransactionIds={activeWalletTransactionIds}
+                    onRelatedRobuxClick={onRelatedRobuxClick}
+                  />
+                </RetainedPanelContent>
+              </TransactionPanel>
+            )}
           </TabsContent>
         )}
         {hasRobuxTab && (
@@ -427,34 +533,53 @@ const TransactionsContainer: FunctionComponent<
             value={TransactionTab.Robux}
             forceMount
             style={{ display: activeTab === TransactionTab.Robux ? undefined : 'none' }}>
-            <VirtualTransactionsTab
-              active={activeTab === TransactionTab.Robux}
-              walletTransactionId={activeWalletTransactionId}
-              onClearWalletTransactionId={onClearWalletTransactionId}
-              onViewWalletTransaction={onViewWalletTransaction}
-            />
+            {robuxVisit !== undefined && (
+              <TransactionPanel>
+                <RetainedPanelContent
+                  tab={TransactionTab.Robux}
+                  filterQuery={
+                    robuxVisit && robuxVisit.groupId !== groupId ? null : robuxVisit?.filterQuery
+                  }
+                  onCommit={onPanelCommit}>
+                  <VirtualTransactionsTab
+                    active={activeTab === TransactionTab.Robux}
+                    walletTransactionId={activeWalletTransactionId}
+                    onClearWalletTransactionId={onClearWalletTransactionId}
+                    onViewWalletTransaction={onViewWalletTransaction}
+                  />
+                </RetainedPanelContent>
+              </TransactionPanel>
+            )}
           </TabsContent>
         )}
         {hasVirtualTab && (
           <TabsContent value={TransactionTab.Virtual}>
-            <VirtualTransactions />
+            <TransactionPanel>
+              <VirtualTransactions />
+            </TransactionPanel>
           </TabsContent>
         )}
         {hasCreatorStoreTab && (
           <TabsContent value={TransactionTab.CreatorStore}>
-            <FiatServiceProvider>
-              <CreatorStoreTransactions />
-            </FiatServiceProvider>
+            <TransactionPanel>
+              <FiatServiceProvider>
+                <CreatorStoreTransactions />
+              </FiatServiceProvider>
+            </TransactionPanel>
           </TabsContent>
         )}
         {hasPaidAccessTab && (
           <TabsContent value={TransactionTab.PaidAccess}>
-            <PaidAccessTransactions groupId={groupId} />
+            <TransactionPanel>
+              <PaidAccessTransactions groupId={groupId} />
+            </TransactionPanel>
           </TabsContent>
         )}
         {hasAudienceReachTab && (
           <TabsContent value={TransactionTab.AudienceReach}>
-            <RobloxSelectTransactions />
+            <TransactionPanel>
+              <RobloxSelectTransactions />
+            </TransactionPanel>
           </TabsContent>
         )}
         {hasExternalTab && <TabsContent value={TransactionTab.External}>{null}</TabsContent>}

@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import type { ParsedUrlQuery } from 'node:querystring';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import type { TransactionFiltersConfig } from '../components/shared/TransactionFiltersDrawer';
 import {
   type TransactionFilterUrlState,
+  hasTransactionFilterQuery,
   parseTransactionFilterQuery,
   serializeTransactionFilterQuery,
   transactionFilterQueryKey,
   withoutTransactionFilterQuery,
 } from '../utils/transactionFilterUrl';
+
+// A null query skips URL hydration when the workspace changed before the panel mounted.
+export const InitialTransactionFilterQueryContext = createContext<
+  ParsedUrlQuery | null | undefined
+>(undefined);
 
 export interface UseTransactionFiltersUrlStateOptions {
   /** The `tab` query value whose filters the URL holds while that tab is active. */
@@ -39,11 +46,17 @@ const useTransactionFiltersUrlState = ({
 }: UseTransactionFiltersUrlStateOptions) => {
   const router = useRouter();
   const { query, isReady } = router;
-  const [initial] = useState(
-    () =>
+  const savedQuery = useContext(InitialTransactionFilterQueryContext);
+  const [initial] = useState(() => {
+    const currentTabQuery = query.tab === tab ? query : {};
+    const initialQuery = hasTransactionFilterQuery(currentTabQuery)
+      ? currentTabQuery
+      : (savedQuery ?? currentTabQuery);
+    return (
       initialState ??
-      parseTransactionFilterQuery(hydrateFromUrl && query.tab === tab ? query : {}, config),
-  );
+      parseTransactionFilterQuery(hydrateFromUrl && savedQuery !== null ? initialQuery : {}, config)
+    );
+  });
   const [filters, setFilters] = useState(initial.filters);
   const [dateRange, setDateRange] = useState(initial.dateRange);
   const [sortOrder, setSortOrder] = useState(initial.sortOrder);

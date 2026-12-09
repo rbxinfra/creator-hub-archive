@@ -266,6 +266,9 @@ export const parseTransactionFilterQuery = (
 
 const FilterQueryKeys: readonly string[] = TRANSACTION_FILTER_QUERY_KEYS;
 
+export const hasTransactionFilterQuery = (query: ParsedUrlQuery): boolean =>
+  TRANSACTION_FILTER_QUERY_KEYS.some((key) => query[key] !== undefined);
+
 export const withoutTransactionFilterQuery = (query: ParsedUrlQuery): ParsedUrlQuery =>
   Object.fromEntries(Object.entries(query).filter(([key]) => !FilterQueryKeys.includes(key)));
 
