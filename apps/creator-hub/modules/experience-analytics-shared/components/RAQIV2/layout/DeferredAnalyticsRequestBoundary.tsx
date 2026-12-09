@@ -2,6 +2,7 @@ import type { FC, PropsWithChildren } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Grid } from '@rbx/ui';
 import {
+  type AnalyticsRequestEligibility,
   AnalyticsRequestEligibilityContext,
   type AnalyticsRequestTrigger,
 } from '../../../context/AnalyticsRequestEligibilityContext';
@@ -25,8 +26,9 @@ const DeferredAnalyticsRequestBoundary: FC<PropsWithChildren> = ({ children }) =
     }
 
     if (!rolloutFlag.value) {
+      // Keep a flag that never became ready out of the flag-off cohort, so telemetry shows it.
       // oxlint-disable-next-line react/set-state-in-effect -- a disabled rollout must latch eager eligibility before the flag can change.
-      setActivationTrigger('eager');
+      setActivationTrigger(rolloutFlag.timedOut === true ? 'flag-timeout' : 'flag-off');
       return undefined;
     }
 
@@ -53,13 +55,13 @@ const DeferredAnalyticsRequestBoundary: FC<PropsWithChildren> = ({ children }) =
 
     observer.observe(boundary);
     return () => observer.disconnect();
-  }, [activationTrigger, rolloutFlag.ready, rolloutFlag.value]);
+  }, [activationTrigger, rolloutFlag.ready, rolloutFlag.timedOut, rolloutFlag.value]);
 
   const eligibility = useMemo(
-    () => ({
-      isEligible: activationTrigger !== null,
-      trigger: activationTrigger,
-    }),
+    (): AnalyticsRequestEligibility =>
+      activationTrigger === null
+        ? { isEligible: false, trigger: null }
+        : { isEligible: true, trigger: activationTrigger },
     [activationTrigger],
   );
 

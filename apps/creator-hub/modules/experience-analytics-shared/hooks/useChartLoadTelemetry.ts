@@ -11,6 +11,10 @@ import type { ChartResource } from '@modules/clients/analytics/analyticsRAQIShar
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { getPredefinedChartKey } from '../constants/RAQIV2PredefinedChartConfig';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
+import {
+  type AnalyticsRequestTrigger,
+  useAnalyticsRequestEligibility,
+} from '../context/AnalyticsRequestEligibilityContext';
 import type { MetricLike } from '../types/ComputedMetric';
 import {
   getTelemetryMetricNameFromMetricLike,
@@ -45,6 +49,14 @@ type ChartLoadOutcome =
   | 'responseFailed'
   | 'dependencyFailed'
   | 'dependencyTimeout';
+
+type ChartLoadRequestTrigger =
+  | 'eager'
+  | 'viewport'
+  | 'tabSelection'
+  | 'fallback'
+  | 'flagOff'
+  | 'flagTimeout';
 
 export type ChartDependencyStatus =
   | AnalyticsUiChartDependencyStatus
@@ -104,6 +116,18 @@ const flagGatedLoggerStates = new WeakMap<UnifiedLogger, FlagGatedLoggerState>()
 
 const getOptionalPresetKey = (componentConfig: ChartConfig | null): string | undefined =>
   componentConfig === null ? undefined : getPredefinedChartKey(componentConfig);
+
+// The wire values are mapped explicitly so that renaming an internal trigger can't change the
+// event contract. The chart telemetry processor (developer-analytics, `TryGetRequestTrigger`)
+// rejects the whole event for any other value, so add new triggers there before sending them.
+const TelemetryRequestTriggers: Record<AnalyticsRequestTrigger, ChartLoadRequestTrigger> = {
+  eager: 'eager',
+  viewport: 'viewport',
+  'tab-selection': 'tabSelection',
+  fallback: 'fallback',
+  'flag-off': 'flagOff',
+  'flag-timeout': 'flagTimeout',
+};
 
 const isMetricList = (
   metric: ChartTelemetryMetric,
@@ -225,6 +249,11 @@ const useChartLoadTelemetry = ({
   requiredRenderTargetCount?: number;
 }): ChartLoadTelemetryBundle => {
   const { unifiedLogger } = useUnifiedLoggerProvider();
+  const { trigger: requestTrigger } = useAnalyticsRequestEligibility();
+  const currentRequestTrigger = useRef(requestTrigger);
+  // A deferred chart can render cached data before it may request. Keep those renders until the
+  // chart's first status after eligibility shows whether it still displays them.
+  const waitingRenderStatuses = useRef(new Map<string, ChartRenderStatus>());
   const domCommittedAt = useRef<number | undefined>(undefined);
   const terminalEventSent = useRef(false);
   const lastSeenDataLoading = useRef(false);
@@ -317,11 +346,14 @@ const useChartLoadTelemetry = ({
     [clearDependencyTimeout, getAttemptMetadata],
   );
 
-  // Initialize before Highcharts can report a render from a descendant layout effect.
+  // Initialize before Highcharts can report a render from a descendant layout effect. A deferred
+  // chart has no attempt until it becomes eligible to request data.
   useInsertionEffect(() => {
     const committedAt = performance.now();
     domCommittedAt.current = committedAt;
-    beginAttempt(committedAt);
+    if (currentRequestTrigger.current !== null) {
+      beginAttempt(committedAt);
+    }
   }, [beginAttempt]);
 
   const emitTerminalEvent = useCallback(
@@ -330,7 +362,9 @@ const useChartLoadTelemetry = ({
       options?: { error?: Error | null; blockedOn?: ChartLoadDependency },
     ) => {
       clearDependencyTimeout();
-      if (terminalEventSent.current) {
+      const trigger = currentRequestTrigger.current;
+      // A chart that never became eligible never loaded, so it has nothing to report.
+      if (trigger === null || terminalEventSent.current) {
         return;
       }
       terminalEventSent.current = true;
@@ -364,6 +398,7 @@ const useChartLoadTelemetry = ({
             ? {}
             : { clientCacheStatus: attempt.clientCacheStatus }),
           ...(attempt.requestPath === undefined ? {} : { requestPath: attempt.requestPath }),
+          requestTrigger: TelemetryRequestTriggers[trigger],
           ...(options?.blockedOn === undefined ? {} : { blockedOn: options.blockedOn }),
           ...(errorType === undefined ? {} : { errorType }),
         },
@@ -414,7 +449,7 @@ const useChartLoadTelemetry = ({
     [emitTerminalEvent, getPendingDependency, startDependencyTimeout],
   );
 
-  const handleRAQIV2RequestResult = useCallback(
+  const recordRequestStatus = useCallback(
     ({
       isDataLoading,
       isUserForbidden,
@@ -519,14 +554,8 @@ const useChartLoadTelemetry = ({
     ],
   );
 
-  const completeChartRender = useCallback(
-    (status: ChartRenderStatus, target = DefaultRenderTarget) => {
-      if (!isSuccessfulChartRender(status)) {
-        return;
-      }
-      // A cached result can paint before the chart's passive request effect. Adopt its
-      // identity/version first so that effect cannot reset this completed render.
-      handleRAQIV2RequestResult(status);
+  const recordChartRender = useCallback(
+    (status: ChartRenderStatus, target: string) => {
       const clientCacheStatus = status.clientCacheStatus ?? status.getClientCacheStatus?.();
       if (clientCacheStatus !== undefined && currentAttempt.current !== undefined) {
         currentAttempt.current.clientCacheStatus = clientCacheStatus;
@@ -541,13 +570,65 @@ const useChartLoadTelemetry = ({
         emitTerminalEvent('success');
       }
     },
-    [
-      clearDependencyTimeout,
-      emitTerminalEvent,
-      handleRAQIV2RequestResult,
-      requiredRenderTargetCount,
-    ],
+    [clearDependencyTimeout, emitTerminalEvent, requiredRenderTargetCount],
   );
+
+  const handleRAQIV2RequestResult = useCallback(
+    (status: ChartLoadRequestStatus) => {
+      // A waiting chart reports its status again once eligible (see the returned bundle).
+      if (currentRequestTrigger.current === null) {
+        return;
+      }
+      recordRequestStatus(status);
+      if (waitingRenderStatuses.current.size === 0) {
+        return;
+      }
+      // This is the chart's first status since it became eligible. Count a render from while it
+      // waited only if the chart still shows it: not when becoming eligible started a refetch
+      // (stale cache, a cached error) or replaced the request (a filter change while waiting).
+      const waitingRenders = [...waitingRenderStatuses.current];
+      waitingRenderStatuses.current.clear();
+      if (!isSuccessfulChartRender(status)) {
+        return;
+      }
+      waitingRenders.forEach(([target, renderStatus]) => {
+        if (
+          renderStatus.requestIdentity === status.requestIdentity &&
+          renderStatus.requestVersion === status.requestVersion
+        ) {
+          recordChartRender(renderStatus, target);
+        }
+      });
+    },
+    [recordChartRender, recordRequestStatus],
+  );
+
+  const completeChartRender = useCallback(
+    (status: ChartRenderStatus, target = DefaultRenderTarget) => {
+      if (!isSuccessfulChartRender(status)) {
+        return;
+      }
+      if (currentRequestTrigger.current === null) {
+        waitingRenderStatuses.current.set(target, status);
+        return;
+      }
+      // A cached result can paint before the chart's passive request effect. Adopt its
+      // identity/version first so that effect cannot reset this completed render.
+      handleRAQIV2RequestResult(status);
+      recordChartRender(status, target);
+    },
+    [handleRAQIV2RequestResult, recordChartRender],
+  );
+
+  // Eligibility latches once. A deferred chart's attempt starts when it becomes eligible, so its
+  // request duration excludes the wait to scroll near the viewport.
+  useInsertionEffect(() => {
+    const wasWaiting = currentRequestTrigger.current === null;
+    currentRequestTrigger.current = requestTrigger;
+    if (wasWaiting && requestTrigger !== null) {
+      beginAttempt();
+    }
+  }, [beginAttempt, requestTrigger]);
 
   // Pair cleanup with the insertion-effect attempt setup. Strict Mode replays layout effects,
   // but not insertion effects: a layout cleanup would end an attempt without restarting it.
@@ -559,13 +640,22 @@ const useChartLoadTelemetry = ({
     };
   }, [emitLatestTerminalEvent]);
 
+  // Charts report their request status from an effect that depends on this bundle. A new bundle
+  // when the chart becomes eligible makes that effect report the status the chart now shows.
+  const isRequestEligible = requestTrigger !== null;
   return useMemo(
     () => ({
       completeChartRender,
       handleChartDependencyStatus,
       handleRAQIV2RequestResult,
     }),
-    [completeChartRender, handleChartDependencyStatus, handleRAQIV2RequestResult],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- eligibility must change the bundle's identity; see above.
+    [
+      completeChartRender,
+      handleChartDependencyStatus,
+      handleRAQIV2RequestResult,
+      isRequestEligible,
+    ],
   );
 };
 

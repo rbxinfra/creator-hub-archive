@@ -5,6 +5,7 @@ import {
   RAQIV2MetricGranularity,
 } from '@rbx/creator-hub-analytics-config';
 import { withTranslation } from '@rbx/intl';
+import type { PendingHtmlTextResolver } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
@@ -26,7 +27,20 @@ import {
   chartConfigBadgeServiceRequestsByStatus,
 } from './badgeServiceChartConfigs';
 
-const badgeServiceDocLink: AnalyticsDocLink = '/docs/production/publishing/badges';
+const badgeServiceDocLink: AnalyticsDocLink = '/docs/production/publishing/badge-observability';
+
+export const badgeServiceDescription: PendingHtmlTextResolver = (
+  { tPendingHtmlTranslation },
+  tags,
+  args,
+) =>
+  tPendingHtmlTranslation(
+    'Monitor BadgeService requests made by your experience, broken down by API, status, source, and place. {linkStart}View documentation{linkEnd}',
+    'Subtitle of the Badge Service monitoring page. BadgeService is the name of a Roblox engine service and should not be translated. {linkStart} and {linkEnd} wrap a link to the badge observability documentation.',
+    translationKey('Description.BadgeServiceObservabilityV2', TranslationNamespace.Analytics),
+    tags,
+    args,
+  );
 
 export const badgeServiceAnalyticsConfig: CreatorAnalyticsUntabbedPageConfig = {
   mode: CreatorAnalyticsPageMode.Untabbed,
@@ -35,10 +49,7 @@ export const badgeServiceAnalyticsConfig: CreatorAnalyticsUntabbedPageConfig = {
   resourceTypes: [RAQIV2ChartResourceType.Universe],
   title: translationKey('Heading.BadgeService', TranslationNamespace.Analytics),
   description: {
-    standard: translationKey(
-      'Description.BadgeServiceObservability',
-      TranslationNamespace.Analytics,
-    ),
+    standard: badgeServiceDescription,
   },
   timeRangeOptions: {
     type: 'dateRange',

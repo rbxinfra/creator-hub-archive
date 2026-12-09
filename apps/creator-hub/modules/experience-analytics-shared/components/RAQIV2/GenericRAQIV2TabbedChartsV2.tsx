@@ -18,7 +18,12 @@ import {
   getDefaultSummarySpec,
   noSummarySpec,
 } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
-import { useAnalyticsRequestEligibility } from '../../context/AnalyticsRequestEligibilityContext';
+import {
+  type AnalyticsRequestEligibility,
+  AnalyticsRequestEligibilityContext,
+  type AnalyticsRequestTrigger,
+  useAnalyticsRequestEligibility,
+} from '../../context/AnalyticsRequestEligibilityContext';
 import { RequestedBenchmarkBannerTargetsGate } from '../../context/RequestedBenchmarkBannerTargetsContext';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
@@ -80,6 +85,20 @@ export const shouldLoadFullChartForTabSummary = <TTabKey extends string | number
   tab: GenericRAQIV2TabbedChartSpec<TTabKey>,
 ): boolean => tab.quotaConfig?.type === 'Metric';
 
+// Only these triggers mean the deferral rollout is active for this card. A card that is still
+// waiting (`null`) also defers, so it does not mount every tab the moment it becomes eligible.
+const DeferringRequestTriggers: ReadonlySet<AnalyticsRequestTrigger | null> = new Set([
+  null,
+  'viewport',
+  'tab-selection',
+]);
+
+// A tab whose chart mounts only once selected reports that selection as its request trigger.
+const TabSelectionEligibility: AnalyticsRequestEligibility = {
+  isEligible: true,
+  trigger: 'tab-selection',
+};
+
 const useStyles = makeStyles()(() => ({
   nonActiveChartContainer: {
     display: 'none',
@@ -100,8 +119,12 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
   } = useStyles();
   const locale = useLocale();
   const translationDependencies = useRAQIV2TranslationDependencies();
-  const { trigger } = useAnalyticsRequestEligibility();
-  const shouldDeferInactiveTabs = trigger !== 'eager' && trigger !== 'fallback';
+  const cardEligibility = useAnalyticsRequestEligibility();
+  const shouldDeferInactiveTabs = DeferringRequestTriggers.has(cardEligibility.trigger);
+  // Before the card is eligible, a selected tab waits with the card rather than requesting early.
+  const selectedTabEligibility = cardEligibility.isEligible
+    ? TabSelectionEligibility
+    : cardEligibility;
   const [activeTabKey, setActiveTabKey] = useState<TTabKey>(tabs[0].key);
   const [activatedTabKeys, setActivatedTabKeys] = useState<ReadonlySet<TTabKey>>(
     () => new Set([tabs[0].key]),
@@ -303,19 +326,33 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
         throw new Error('Table is not supported in GenericRAQIV2TabbedCharts');
       }
       const Chart = chartTypeToGenericRAQIV2Chart(tab.chartType);
+      const chart = (
+        <Chart
+          {...tab}
+          ignoreCache={tab.ignoreCache ?? ignoreCache}
+          titleKey={undefined}
+          definitionTooltipKey={undefined}
+          summarySpec={undefined}
+          renderWithoutPeripherals
+          onChartDataUpdated={onChartDataUpdatedCallbacks[idx]}
+        />
+      );
+      // Same condition as the early return above, minus selection: this chart mounts only
+      // because the user selected its tab. Keep the provider in place for the tab's lifetime so
+      // the card becoming eligible updates its value instead of remounting the chart.
+      const mountsOnSelection =
+        shouldDeferInactiveTabs && key !== tabs[0].key && !fullChartSummaryTabKeys.has(key);
       return [
         <div key={key} className={key === currentTabKey ? undefined : nonActiveChartContainer}>
           {/* Mounted but hidden charts must not raise benchmark banners. */}
           <RequestedBenchmarkBannerTargetsGate active={key === currentTabKey}>
-            <Chart
-              {...tab}
-              ignoreCache={tab.ignoreCache ?? ignoreCache}
-              titleKey={undefined}
-              definitionTooltipKey={undefined}
-              summarySpec={undefined}
-              renderWithoutPeripherals
-              onChartDataUpdated={onChartDataUpdatedCallbacks[idx]}
-            />
+            {mountsOnSelection ? (
+              <AnalyticsRequestEligibilityContext.Provider value={selectedTabEligibility}>
+                {chart}
+              </AnalyticsRequestEligibilityContext.Provider>
+            ) : (
+              chart
+            )}
           </RequestedBenchmarkBannerTargetsGate>
         </div>,
       ];
@@ -327,6 +364,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
     ignoreCache,
     nonActiveChartContainer,
     onChartDataUpdatedCallbacks,
+    selectedTabEligibility,
     shouldDeferInactiveTabs,
     tabs,
   ]);

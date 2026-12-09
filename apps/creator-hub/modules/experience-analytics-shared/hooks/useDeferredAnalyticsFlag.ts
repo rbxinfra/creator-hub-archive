@@ -4,7 +4,16 @@ import { deferAnalyticsDataUntilVisible } from '@generated/flags/creatorAnalytic
 
 export const AnalyticsDeferFlagReadinessTimeoutMs = 5_000;
 
-type DeferredAnalyticsFlagState = { ready: true; value: boolean } | { ready: false; value: null };
+type DeferredAnalyticsFlagState =
+  | { ready: true; value: boolean; timedOut?: false }
+  | { ready: true; value: false; timedOut: true }
+  | { ready: false; value: null; timedOut?: false };
+
+const TimedOutDeferredAnalyticsFlag: DeferredAnalyticsFlagState = {
+  ready: true,
+  value: false,
+  timedOut: true,
+};
 
 const useDeferredAnalyticsFlag = (): DeferredAnalyticsFlagState => {
   const rolloutFlag = useFlag(deferAnalyticsDataUntilVisible);
@@ -21,8 +30,9 @@ const useDeferredAnalyticsFlag = (): DeferredAnalyticsFlagState => {
     return () => window.clearTimeout(timeoutId);
   }, [didTimeOut, rolloutFlag.ready]);
 
+  // Fail open, but say so: callers that report a rollout cohort must not count this as flag-off.
   if (didTimeOut) {
-    return { ready: true, value: false };
+    return TimedOutDeferredAnalyticsFlag;
   }
   return rolloutFlag;
 };
