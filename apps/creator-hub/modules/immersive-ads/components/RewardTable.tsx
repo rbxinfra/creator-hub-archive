@@ -31,9 +31,9 @@ const RewardTable = ({ rows }: RewardTableProps) => {
   const { translate } = useTranslationWrapper(useTranslation());
 
   return (
-    <div className='margin-top-small [&>div]:bg-none'>
-      <Table size='Medium' variant='Divided'>
-        <TableHeader>
+    <div className='margin-top-small'>
+      <Table size='Medium' variant='Divided' hasDivider={false}>
+        <TableHeader className='[&_th]:bg-none'>
           <TableRow>
             <TableHeaderCell className='!padding-left-xxlarge'>
               {translate(
