@@ -21,12 +21,15 @@ type ContentInfoBase = {
 /** Stores standard asset IP content as original creation. */
 export type ContentInfo = ContentInfoBase & {
   contentId: number;
+  /** Asset version from the link; unset means the backend pins a default version at submission. */
+  assetVersion?: number;
   myTrademarkContent?: never;
 };
 
 /** Stores trademark IP content as original creation. */
 export type TrademarkContentInfo = ContentInfoBase & {
   contentId?: never;
+  assetVersion?: never;
   myTrademarkContent: IPContent;
 };
 

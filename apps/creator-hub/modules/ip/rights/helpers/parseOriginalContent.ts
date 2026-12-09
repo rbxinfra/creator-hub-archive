@@ -6,6 +6,7 @@ export interface OriginalContent {
   contentId: number;
   contentType: ClaimContentContentTypeEnum;
   originalLink: string;
+  assetVersion?: number;
 }
 
 const parseOriginalContent = (link: string): OriginalContent | null => {
@@ -18,6 +19,7 @@ const parseOriginalContent = (link: string): OriginalContent | null => {
       contentId: parsed.contentId,
       contentType: parsed.contentType,
       originalLink: link,
+      assetVersion: parsed.assetVersion,
     };
   }
   if (parseUrl(link)) {

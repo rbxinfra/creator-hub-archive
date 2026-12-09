@@ -181,6 +181,7 @@ const ReviewCreations = ({
           contentId: myContent.contentId,
           contentType: myContent.contentType,
           originalLink: formData.myCreationLink,
+          assetVersion: myContent.assetVersion,
         };
       }
       const newClaimRequest = {
@@ -191,6 +192,7 @@ const ReviewCreations = ({
           contentId: infringingContent.contentId,
           contentType: infringingContent.contentType,
           originalLink: infringingContent.originalLink || '',
+          assetVersion: infringingContent.assetVersion,
         },
         description: formData.description,
         supportingFiles: formData.documents,

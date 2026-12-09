@@ -132,6 +132,7 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
         );
         let parsedMyContentId: number | null = null;
         let parsedMyContentType: ClaimContentContentTypeEnum | null = null;
+        let parsedMyAssetVersion: number | undefined;
         if (!isTrademarkReport && formData.myCreationLink?.length) {
           const parsedMyContentUrl = parseContentUrl(
             formData.myCreationLink,
@@ -140,6 +141,7 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
           if (parsedMyContentUrl.contentId !== -1) {
             parsedMyContentId = parsedMyContentUrl.contentId;
             parsedMyContentType = parsedMyContentUrl.contentType;
+            parsedMyAssetVersion = parsedMyContentUrl.assetVersion;
           } else if (parseUrl(formData.myCreationLink)) {
             parsedMyContentId = -1;
             parsedMyContentType = ClaimContentContentTypeEnum.External;
@@ -159,6 +161,7 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
             contentId: parsedMyContentId,
             contentType: parsedMyContentType,
             originalLink: formData.myCreationLink,
+            assetVersion: parsedMyAssetVersion,
           };
         }
 
@@ -170,6 +173,7 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
             contentId: parsedInfringingContentUrl.contentId,
             contentType: parsedInfringingContentUrl.contentType,
             originalLink: infringingCreationLink,
+            assetVersion: parsedInfringingContentUrl.assetVersion,
           },
           description: formData.description,
           supportingFiles: formData.documents,

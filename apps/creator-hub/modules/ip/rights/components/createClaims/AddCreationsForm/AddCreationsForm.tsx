@@ -88,6 +88,7 @@ const AddCreationsForm = ({
             contentId: myContent.contentId,
             contentType: myContent.contentType,
             originalLink: formData.myCreationLink,
+            assetVersion: myContent.assetVersion,
           };
         }
         return {
@@ -98,6 +99,7 @@ const AddCreationsForm = ({
             contentId: infringingContent.contentId,
             contentType: infringingContent.contentType,
             originalLink: infringingContent.originalLink ?? '',
+            assetVersion: infringingContent.assetVersion,
           },
           description: formData.description,
           supportingFiles: formData.documents,
