@@ -136,12 +136,39 @@ const getApis = (): QuestionnaireApis => {
   return apis;
 };
 
+// TODO (UCS-3327): Delete this type, the parser below and the `...Raw` call once
+// `@rbx/client-experience-questionnaire` is regenerated with `isLegacyQuestionnaire`. Until then the
+// typed method drops the field, because the generated model doesn't know it.
+export type LatestQuestionnaireIdWithLegacyFlag = GetLatestQuestionnaireIdResponse & {
+  isLegacyQuestionnaire?: boolean;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object';
+
+const parseLatestQuestionnaireIdResponse = (
+  value: unknown,
+): LatestQuestionnaireIdWithLegacyFlag => {
+  if (!isRecord(value)) {
+    return {};
+  }
+  return {
+    questionnaireId: typeof value.questionnaireId === 'string' ? value.questionnaireId : undefined,
+    isOverEighteenQuestionnaire:
+      typeof value.isOverEighteenQuestionnaire === 'boolean'
+        ? value.isOverEighteenQuestionnaire
+        : undefined,
+    isLegacyQuestionnaire:
+      typeof value.isLegacyQuestionnaire === 'boolean' ? value.isLegacyQuestionnaire : undefined,
+  };
+};
+
 export interface ExperienceQuestionnaireClient {
   getUniverseEligibility(universeId: number): Promise<GetUniverseEligibilityResponse>;
   getQuestionnaireStatus(): Promise<GetQuestionnaireStatusForUserResponse>;
   getLatestQuestionnaireIdForUniverse(
     universeId: number,
-  ): Promise<GetLatestQuestionnaireIdResponse>;
+  ): Promise<LatestQuestionnaireIdWithLegacyFlag>;
   getSubmissionLatest(universeId: number): Promise<GetLatestSubmissionResponse>;
   getQuestionnaireById(
     questionnaireId: string,
@@ -182,16 +209,18 @@ const experienceQuestionnaireClient: ExperienceQuestionnaireClient = {
   getQuestionnaireStatus(): Promise<GetQuestionnaireStatusForUserResponse> {
     return getApis().questionnaireApi.questionnairesGetQuestionnaireStatusForUser();
   },
-  getLatestQuestionnaireIdForUniverse(
+  async getLatestQuestionnaireIdForUniverse(
     universeId: number,
-  ): Promise<GetLatestQuestionnaireIdResponse> {
+  ): Promise<LatestQuestionnaireIdWithLegacyFlag> {
     const questionnairesGetLatestQuestionnaireIdForUniverseRequest: QuestionnairesGetLatestQuestionnaireIdForUniverseRequest =
       {
         universeId,
       };
-    return getApis().questionnaireApi.questionnairesGetLatestQuestionnaireIdForUniverse(
-      questionnairesGetLatestQuestionnaireIdForUniverseRequest,
-    );
+    const apiResponse =
+      await getApis().questionnaireApi.questionnairesGetLatestQuestionnaireIdForUniverseRaw(
+        questionnairesGetLatestQuestionnaireIdForUniverseRequest,
+      );
+    return parseLatestQuestionnaireIdResponse(await apiResponse.raw.json());
   },
   getSubmissionLatest(universeId: number): Promise<GetLatestSubmissionResponse> {
     const getLatestSubmissionRequest: ResponsesGetLatestSubmissionRequest = {

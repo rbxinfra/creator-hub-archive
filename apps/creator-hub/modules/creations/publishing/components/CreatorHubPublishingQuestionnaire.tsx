@@ -3,6 +3,7 @@ import {
   PublishingQuestionnaire,
   PublishingQuestionnaireV2,
   QuestionnaireHostProvider,
+  useUniverseQuestionnaireV2Gate,
   type QuestionnaireHostContextValue,
   type TPublishingQuestionnaireProps,
 } from '@rbx/creator-publishing/Questionnaire';
@@ -46,6 +47,11 @@ export type TCreatorHubPublishingQuestionnaireProps = TPublishingQuestionnairePr
 const CreatorHubPublishingQuestionnaire: FunctionComponent<
   TCreatorHubPublishingQuestionnaireProps
 > = ({ questionnaireVersion, ...props }) => {
+  const { isFetched, shouldUseV2 } = useUniverseQuestionnaireV2Gate(
+    props.universeId,
+    questionnaireVersion,
+  );
+
   let questionnaire = (
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
@@ -55,9 +61,9 @@ const CreatorHubPublishingQuestionnaire: FunctionComponent<
       <PublishingQuestionnaire {...props} />
     </QuestionnaireHostProvider>
   );
-  if (!questionnaireVersion.isFetched) {
+  if (!isFetched) {
     questionnaire = <TranslatedQuestionnaireLoading />;
-  } else if (questionnaireVersion.shouldUseV2) {
+  } else if (shouldUseV2) {
     questionnaire = (
       <QuestionnaireHostProvider
         scrollContainerId={SCROLL_CONTAINER_ID}

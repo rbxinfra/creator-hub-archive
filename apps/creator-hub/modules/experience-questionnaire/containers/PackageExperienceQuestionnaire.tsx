@@ -4,12 +4,14 @@ import {
   QuestionnaireContainer,
   QuestionnaireContainerV2,
   QuestionnaireHostProvider,
+  useUniverseQuestionnaireV2Gate,
   type QuestionnaireNotificationHandler,
 } from '@rbx/creator-publishing/Questionnaire';
 import { useFlag } from '@rbx/flags';
 import { enableProposedIarcQuestionnaire as enableProposedIarcQuestionnaireFlag } from '@generated/flags/contentSuitability';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
+import { PageLoading } from '@modules/miscellaneous/components';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import useQuestionnaireV2Gate from '../hooks/useQuestionnaireV2Gate';
 import showQuestionnaireNotification from '../utils/showQuestionnaireNotification';
@@ -75,7 +77,8 @@ const PackageQuestionnaireV1: FunctionComponent<PackageQuestionnaireProps> = ({
 
 /**
  * Renders the questionnaire from the shared `@rbx/creator-publishing` package. Picks v1 vs v2 from
- * the host `@rbx/flags` gate, then delegates to a version-specific child so each mounts only the
+ * the host `@rbx/flags` gate, with v1 for legacy Build universes, and shows a loading state until
+ * both are known. It then delegates to a version-specific child so each mounts only the
  * host hooks its container consumes (the package cannot depend on `@rbx/flags`/IXP/settings/layout,
  * so those values are injected via `QuestionnaireHostProvider`). Splitting the branches keeps the
  * v2-only `CreatorHubNavigationUser` IXP enrollment off the v1 path.
@@ -83,10 +86,17 @@ const PackageQuestionnaireV1: FunctionComponent<PackageQuestionnaireProps> = ({
 const PackageExperienceQuestionnaire: FunctionComponent<PackageExperienceQuestionnaireProps> = ({
   universeId,
 }) => {
-  const { shouldUseV2 } = useQuestionnaireV2Gate();
+  const { isFetched, shouldUseV2 } = useUniverseQuestionnaireV2Gate(
+    universeId,
+    useQuestionnaireV2Gate(),
+  );
   const { value: shouldEnableProposedIarcQuestionnaire } = useFlag(
     enableProposedIarcQuestionnaireFlag,
   );
+
+  if (!isFetched) {
+    return <PageLoading />;
+  }
 
   return shouldUseV2 ? (
     <PackageQuestionnaireV2

@@ -84,10 +84,17 @@ export const useUniverseEligibility = (universeId: number | undefined) => {
   });
 };
 
-export const useLatestQuestionnaireId = (universeId: number) => {
+export const useLatestQuestionnaireId = (
+  universeId: number | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
+) => {
+  const isValidUniverseId = typeof universeId === 'number' && !Number.isNaN(universeId);
   return useQuery({
+    enabled,
     queryKey: ['experienceQuestionnaire', 'getLatestQuestionnaireIdForUniverse', universeId],
-    queryFn: () => experienceQuestionnaireClient.getLatestQuestionnaireIdForUniverse(universeId),
+    queryFn: isValidUniverseId
+      ? () => experienceQuestionnaireClient.getLatestQuestionnaireIdForUniverse(universeId)
+      : skipToken,
     retry,
   });
 };
