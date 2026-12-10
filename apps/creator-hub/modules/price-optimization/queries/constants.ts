@@ -1,10 +1,6 @@
 export const rootQueryKey = 'priceExperimentationApi';
 export const currentExperimentQueryKey = 'currentExperiment';
 export const lastCompletedExperimentQueryKey = 'lastCompletedExperiment';
-export const getExperimentResultsQueryKey = 'getExperimentResults';
-export const getHoldoutMetricsQueryKey = 'getHoldoutMetrics';
-
-export const paginationLimit = 100;
 
 export const queryRetry = 1;
 

@@ -3,9 +3,7 @@ import {
   PriceExperimentationApiV2Api,
 } from '@rbx/client-price-experimentation-api/v1';
 import type {
-  PriceExperimentationApiGetExperimentResultsRequest,
   PriceExperimentationApiListExperimentsRequest,
-  PriceExperimentationApiListHoldoutMetricsRequest,
   PriceExperimentationApiStopHoldoutRequest,
   PriceExperimentationApiV2BatchGetProductTransactionVolumesRequest,
   PriceExperimentationApiV2GetExperimentSummaryRequest,
@@ -29,25 +27,11 @@ class PriceExperimentationApiClient {
     this.apiV2 = new PriceExperimentationApiV2Api(configuration);
   }
 
-  getExperimentResults(
-    request: PriceExperimentationApiGetExperimentResultsRequest,
-    options: RequestInit = {},
-  ) {
-    return this.api.priceExperimentationApiGetExperimentResults(request, options);
-  }
-
   listExperiments(
     request: PriceExperimentationApiListExperimentsRequest,
     options: RequestInit = {},
   ) {
     return this.api.priceExperimentationApiListExperiments(request, options);
-  }
-
-  listHoldoutMetrics(
-    request: PriceExperimentationApiListHoldoutMetricsRequest,
-    options: RequestInit = {},
-  ) {
-    return this.api.priceExperimentationApiListHoldoutMetrics(request, options);
   }
 
   stopHoldout(request: PriceExperimentationApiStopHoldoutRequest, options: RequestInit = {}) {
