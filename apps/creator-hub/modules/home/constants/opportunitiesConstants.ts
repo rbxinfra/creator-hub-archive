@@ -27,7 +27,7 @@ export const opportunityData: Array<TOpportunityData> = [
     descriptionKey: 'Description.OpportunityFunding',
     imageSrc: fundingImage,
     imgAlt: 'Funding Opportunity',
-    href: '/build',
+    href: '/creator-programs',
   },
   {
     id: 'ip-licensing',

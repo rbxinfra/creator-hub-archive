@@ -26,7 +26,7 @@ export const beginnerToolData: Array<TBeginnerToolData> = [
     descriptionKey: 'Description.BuildWithRoblox',
     buttonTextKey: 'Action.ViewMore',
     buttonTextFallbackKey: 'Action.BuildWithRoblox',
-    link: '/build',
+    link: '/creator-programs',
     getImgSrc: () => buildWithRobloxImage,
     imgAlt: 'build with roblox',
   },

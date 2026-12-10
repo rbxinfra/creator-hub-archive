@@ -64,7 +64,7 @@ const useProductUrls = () => {
         roadmap: `${creatorHubBasePath}updates/roadmap`,
         groupProfile: `${creatorHubBasePath}dashboard/group/profile`,
         licenses: `${creatorHubBasePath}explore/licenses`,
-        build: `${creatorHubBasePath}build`,
+        build: `${creatorHubBasePath}creator-programs`,
         groupModeration: `${creatorHubBasePath}dashboard/group/moderation`,
       },
       Store: {

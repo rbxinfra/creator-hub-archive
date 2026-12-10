@@ -46,7 +46,7 @@ const DeveloperOverview: FunctionComponent<React.PropsWithChildren> = () => {
     title: translate('Heading.CreatorPrograms'),
     description: translate('Description.CreatorPrograms'),
     link: translate('Action.LearnMore'),
-    url: `${process.env.baseUrl}/build`,
+    url: `${process.env.baseUrl}/creator-programs`,
     image: creatorProgramsImage,
     alt: translate('Heading.CreatorPrograms'),
     fullWidthImage: true,
