@@ -324,6 +324,7 @@ export const chartConfigL7AverageForwardD1Retention = {
 
 export const chartConfigForwardD1RetentionByTopAcquisitionSources = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewForwardD1RetentionByTopAcquisitionSources,
   titleKey: translationKey('Title.ForwardD1Retention', TranslationNamespace.Analytics),
   definitionTooltipKey: translationKey(
     'Description.ForwardD1Retention',
@@ -340,6 +341,7 @@ export const chartConfigForwardD1RetentionByTopAcquisitionSources = {
 
 export const chartConfigL7AverageForwardD1RetentionByTopAcquisitionSources = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageForwardD1RetentionByTopAcquisitionSources,
   titleKey: translationKey('Title.L7AverageForwardD1Retention', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -472,6 +474,7 @@ export const chartConfigDailyActiveUsers = {
 
 export const chartConfigL7AverageDailyActiveUsers = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageDailyActiveUsers,
   titleKey: translationKey('Title.L7AverageDailyActiveUsers', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -760,6 +763,7 @@ export const chartConfigDailyRevenue = {
 
 export const chartConfigL7AverageDailyRevenue = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageDailyRevenue,
   titleKey: translationKey('Title.L7AverageDailyRevenue', TranslationNamespace.Analytics),
   titleKeyByContext: {
     scorecard: translationKey(
@@ -982,6 +986,7 @@ export const chartConfigAcquisitionNewUsersWithPlaysV2 = {
 
 export const chartConfigL7AverageAcquisitionNewUsersWithPlaysV2 = {
   type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.OverviewL7AverageNewUsersWithPlays,
   titleKey: translationKey(
     'Title.L7AverageNewUsersWithPlaysPerSource',
     TranslationNamespace.Analytics,

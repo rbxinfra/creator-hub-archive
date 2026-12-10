@@ -1,20 +1,19 @@
-import { useCallback, useInsertionEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
 import type { ChartDependencyStatus as AnalyticsUiChartDependencyStatus } from '@rbx/analytics-ui';
 import { uuidService } from '@rbx/core';
 import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import { useStableCallback } from '@rbx/react-utilities';
-import type { TRawImpressionEvent, UnifiedLogger } from '@rbx/unified-logger';
-import { analyticsChartLoadEventstreamEnabled } from '@generated/flags/creatorAnalytics';
 import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { getPredefinedChartKey } from '../constants/RAQIV2PredefinedChartConfig';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
+import { useAnalyticsRequestEligibility } from '../context/AnalyticsRequestEligibilityContext';
 import {
-  type AnalyticsRequestTrigger,
-  useAnalyticsRequestEligibility,
-} from '../context/AnalyticsRequestEligibilityContext';
+  type AnalyticsVisibilityState,
+  useAnalyticsVisibility,
+} from '../context/AnalyticsVisibilityContext';
 import type { MetricLike } from '../types/ComputedMetric';
 import {
   getTelemetryMetricNameFromMetricLike,
@@ -23,6 +22,11 @@ import {
 import type { ChartConfig } from '../types/RAQIV2ChartConfig';
 import getExpectedChartDataPoints from '../utils/getExpectedChartDataPoints';
 import type { ChartLoadComparisonOptions } from '../utils/getExpectedChartDataPoints';
+import logAnalyticsTelemetryEvent, {
+  elapsedMilliseconds,
+  getTelemetryErrorType,
+  TelemetryRequestTriggers,
+} from '../utils/logAnalyticsTelemetryEvent';
 import type { RAQIV2RequestPath } from './useRAQIV2Request';
 
 export type ChartLoadRequestStatus = {
@@ -49,14 +53,6 @@ type ChartLoadOutcome =
   | 'responseFailed'
   | 'dependencyFailed'
   | 'dependencyTimeout';
-
-type ChartLoadRequestTrigger =
-  | 'eager'
-  | 'viewport'
-  | 'tabSelection'
-  | 'fallback'
-  | 'flagOff'
-  | 'flagTimeout';
 
 export type ChartDependencyStatus =
   | AnalyticsUiChartDependencyStatus
@@ -101,47 +97,17 @@ export type ChartLoadTelemetryBundle = {
 
 type ChartTelemetryMetric = MetricLike<TRAQIV2UIMetric> | readonly MetricLike<TRAQIV2UIMetric>[];
 
-type FlagGatedLoggerState = {
-  enabledDecision: boolean | undefined;
-  pendingEvents: TRawImpressionEvent[];
-  resolutionStarted: boolean;
-};
-
 const AnalyticsChartLoadEventType = 'analyticsChartLoad';
 const ChartLoadSchemaVersion = 2;
 const DefaultRenderTarget = 'chart';
 export const ChartDependencyTimeoutMilliseconds = 10_000;
-const KnownErrorTypes = new Set(['AbortError', 'NetworkError', 'TimeoutError', 'TypeError']);
-const flagGatedLoggerStates = new WeakMap<UnifiedLogger, FlagGatedLoggerState>();
 
 const getOptionalPresetKey = (componentConfig: ChartConfig | null): string | undefined =>
   componentConfig === null ? undefined : getPredefinedChartKey(componentConfig);
 
-// The wire values are mapped explicitly so that renaming an internal trigger can't change the
-// event contract. The chart telemetry processor (developer-analytics, `TryGetRequestTrigger`)
-// rejects the whole event for any other value, so add new triggers there before sending them.
-const TelemetryRequestTriggers: Record<AnalyticsRequestTrigger, ChartLoadRequestTrigger> = {
-  eager: 'eager',
-  viewport: 'viewport',
-  'tab-selection': 'tabSelection',
-  fallback: 'fallback',
-  'flag-off': 'flagOff',
-  'flag-timeout': 'flagTimeout',
-};
-
 const isMetricList = (
   metric: ChartTelemetryMetric,
 ): metric is readonly MetricLike<TRAQIV2UIMetric>[] => Array.isArray(metric);
-
-const elapsedMilliseconds = (start: number, end: number): number =>
-  Math.max(0, Math.round(end - start));
-
-const getErrorType = (error?: Error | null): string | undefined => {
-  if (!error?.name) {
-    return undefined;
-  }
-  return KnownErrorTypes.has(error.name) ? error.name : 'other';
-};
 
 export const isSuccessfulChartRender = ({
   isClassificationReady = true,
@@ -172,60 +138,6 @@ type ChartLoadAttempt = {
   requestPath?: RAQIV2RequestPath;
 };
 
-const getFlagGatedLoggerState = (unifiedLogger: UnifiedLogger): FlagGatedLoggerState => {
-  const existingState = flagGatedLoggerStates.get(unifiedLogger);
-  if (existingState) {
-    return existingState;
-  }
-
-  const state: FlagGatedLoggerState = {
-    enabledDecision: undefined,
-    pendingEvents: [],
-    resolutionStarted: false,
-  };
-  flagGatedLoggerStates.set(unifiedLogger, state);
-  return state;
-};
-
-const logFlagGatedImpressionEvent = (
-  unifiedLogger: UnifiedLogger,
-  event: TRawImpressionEvent,
-): void => {
-  const state = getFlagGatedLoggerState(unifiedLogger);
-  if (state.enabledDecision === true) {
-    unifiedLogger.logImpressionEvent(event);
-    return;
-  }
-  if (state.enabledDecision === false) {
-    return;
-  }
-
-  state.pendingEvents.push(event);
-  if (state.resolutionStarted) {
-    return;
-  }
-
-  state.resolutionStarted = true;
-  // Fail closed if a host or test double supplies an incomplete flags implementation.
-  const enabledPromise: Promise<boolean> =
-    typeof analyticsChartLoadEventstreamEnabled === 'function'
-      ? Promise.resolve(analyticsChartLoadEventstreamEnabled())
-      : Promise.resolve(false);
-  void enabledPromise
-    .then((isEnabled) => {
-      state.enabledDecision = isEnabled;
-      const pendingEvents = state.pendingEvents;
-      state.pendingEvents = [];
-      if (isEnabled) {
-        pendingEvents.forEach((pendingEvent) => unifiedLogger.logImpressionEvent(pendingEvent));
-      }
-    })
-    .catch(() => {
-      state.enabledDecision = false;
-      state.pendingEvents = [];
-    });
-};
-
 /** Emits one terminal EventStream event for each chart load attempt. */
 const useChartLoadTelemetry = ({
   metric,
@@ -250,7 +162,15 @@ const useChartLoadTelemetry = ({
 }): ChartLoadTelemetryBundle => {
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { trigger: requestTrigger } = useAnalyticsRequestEligibility();
+  const visibility = useAnalyticsVisibility();
+  // Read through a ref so a new visibility source (a tab's gate changing with its card) doesn't
+  // change the attempt callbacks' identity, which would restart the attempt.
+  const currentVisibility = useRef(visibility);
   const currentRequestTrigger = useRef(requestTrigger);
+  // When, during the current attempt, the chart was first visible in the real viewport. Inside a
+  // deferred boundary this measures how long a person looked at the loading chart.
+  const visibleSince = useRef<number | undefined>(undefined);
+  const isVisibilityKnown = useRef(false);
   // A deferred chart can render cached data before it may request. Keep those renders until the
   // chart's first status after eligibility shows whether it still displays them.
   const waitingRenderStatuses = useRef(new Map<string, ChartRenderStatus>());
@@ -342,9 +262,51 @@ const useChartLoadTelemetry = ({
         attemptId: uuidService.generateRandomUuid(),
         requestStartedAt: startedAt,
       };
+      const visibilityState = currentVisibility.current?.getState() ?? 'unknown';
+      isVisibilityKnown.current = visibilityState !== 'unknown';
+      visibleSince.current = visibilityState === 'visible' ? startedAt : undefined;
     },
     [clearDependencyTimeout, getAttemptMetadata],
   );
+
+  const recordVisibility = useCallback((visibilityState: AnalyticsVisibilityState) => {
+    if (visibilityState === 'unknown') {
+      return;
+    }
+    const wasVisibilityUnknown = !isVisibilityKnown.current;
+    isVisibilityKnown.current = true;
+    const attempt = currentAttempt.current;
+    if (
+      visibilityState !== 'visible' ||
+      visibleSince.current !== undefined ||
+      attempt === undefined ||
+      terminalEventSent.current
+    ) {
+      return;
+    }
+    // IntersectionObserver reports asynchronously, often after the attempt began. Content found
+    // visible by the first observation was on screen when it started, so count from the start.
+    visibleSince.current = wasVisibilityUnknown ? attempt.requestStartedAt : performance.now();
+  }, []);
+
+  // Runs before the attempt-setup insertion effects below, so a chart mounting under a new
+  // source (a tab just selected) begins its attempt with that source's state.
+  useInsertionEffect(() => {
+    currentVisibility.current = visibility;
+    if (visibility !== null) {
+      recordVisibility(visibility.getState());
+    }
+  }, [recordVisibility, visibility]);
+
+  useEffect(() => {
+    if (visibility === null) {
+      return undefined;
+    }
+    const unsubscribe = visibility.subscribe(recordVisibility);
+    // A change between commit and this effect subscribing would be missed.
+    recordVisibility(visibility.getState());
+    return unsubscribe;
+  }, [recordVisibility, visibility]);
 
   // Initialize before Highcharts can report a render from a descendant layout effect. A deferred
   // chart has no attempt until it becomes eligible to request data.
@@ -374,8 +336,23 @@ const useChartLoadTelemetry = ({
         attemptId: uuidService.generateRandomUuid(),
         requestStartedAt: completedAt,
       };
-      const errorType = getErrorType(options?.error);
-      logFlagGatedImpressionEvent(unifiedLogger, {
+      const errorType = getTelemetryErrorType(options?.error);
+      const visibilitySource = currentVisibility.current;
+      // Outside a deferred boundary visibility isn't measured, so both fields are omitted.
+      const visibleWaitStartedAt =
+        currentAttempt.current === undefined && visibilitySource?.getState() === 'visible'
+          ? completedAt
+          : visibleSince.current;
+      const visibilityParameters: Record<string, string> =
+        visibilitySource === null || !isVisibilityKnown.current
+          ? {}
+          : visibleWaitStartedAt === undefined
+            ? { visibleWhileLoading: 'false' }
+            : {
+                visibleWhileLoading: 'true',
+                visibleWaitMs: String(elapsedMilliseconds(visibleWaitStartedAt, completedAt)),
+              };
+      logAnalyticsTelemetryEvent(unifiedLogger, {
         eventName: AnalyticsChartLoadEventType,
         parameters: {
           schemaVersion: String(ChartLoadSchemaVersion),
@@ -399,6 +376,7 @@ const useChartLoadTelemetry = ({
             : { clientCacheStatus: attempt.clientCacheStatus }),
           ...(attempt.requestPath === undefined ? {} : { requestPath: attempt.requestPath }),
           requestTrigger: TelemetryRequestTriggers[trigger],
+          ...visibilityParameters,
           ...(options?.blockedOn === undefined ? {} : { blockedOn: options.blockedOn }),
           ...(errorType === undefined ? {} : { errorType }),
         },

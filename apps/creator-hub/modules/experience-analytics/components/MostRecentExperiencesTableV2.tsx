@@ -108,7 +108,7 @@ const MostRecentExperiencesTableV2Content: FC = () => {
 };
 
 const MostRecentExperiencesTableV2: FC = () => (
-  <DeferredAnalyticsRequestBoundary>
+  <DeferredAnalyticsRequestBoundary componentType='table'>
     <MostRecentExperiencesTableV2Content />
   </DeferredAnalyticsRequestBoundary>
 );

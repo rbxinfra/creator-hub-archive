@@ -120,7 +120,7 @@ const NewUserDownFunnelTableContent: FC<NewUserDownFunnelTableProps> = ({
 };
 
 const NewUserDownFunnelTable: FC<NewUserDownFunnelTableProps> = (props) => (
-  <DeferredAnalyticsRequestBoundary>
+  <DeferredAnalyticsRequestBoundary componentType='table'>
     <NewUserDownFunnelTableContent {...props} />
   </DeferredAnalyticsRequestBoundary>
 );

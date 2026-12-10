@@ -270,7 +270,7 @@ const ActiveAlertsTableContent: FC<{ chartContext: RAQIV2ChartContext }> = ({ ch
 };
 
 const ActiveAlertsTable: FC<{ chartContext: RAQIV2ChartContext }> = (props) => (
-  <DeferredAnalyticsRequestBoundary>
+  <DeferredAnalyticsRequestBoundary componentType='table'>
     <ActiveAlertsTableContent {...props} />
   </DeferredAnalyticsRequestBoundary>
 );

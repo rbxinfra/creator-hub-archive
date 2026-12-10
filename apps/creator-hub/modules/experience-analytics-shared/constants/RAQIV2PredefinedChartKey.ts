@@ -112,6 +112,13 @@ enum RAQIV2PredefinedChartKey {
   OverviewL7AverageRevenuePerPayingUser = 'OverviewL7AverageRevenuePerPayingUser',
   OverviewL7AverageRFYPlayThroughRate = 'OverviewL7AverageRFYPlayThroughRate',
 
+  // Overview snapshot tabs
+  OverviewForwardD1RetentionByTopAcquisitionSources = 'OverviewForwardD1RetentionByTopAcquisitionSources',
+  OverviewL7AverageForwardD1RetentionByTopAcquisitionSources = 'OverviewL7AverageForwardD1RetentionByTopAcquisitionSources',
+  OverviewL7AverageNewUsersWithPlays = 'OverviewL7AverageNewUsersWithPlays',
+  OverviewL7AverageDailyActiveUsers = 'OverviewL7AverageDailyActiveUsers',
+  OverviewL7AverageDailyRevenue = 'OverviewL7AverageDailyRevenue',
+
   QualifiedPTRAndImpressionComparison = 'QualifiedPTRAndImpressionComparison',
 
   // Game Ops - Player Feedback

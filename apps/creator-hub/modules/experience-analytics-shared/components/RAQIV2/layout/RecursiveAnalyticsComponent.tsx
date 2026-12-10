@@ -44,7 +44,7 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
   switch (config.type) {
     case AnalyticsComponentType.Chart:
       return (
-        <DeferredAnalyticsRequestBoundary>
+        <DeferredAnalyticsRequestBoundary componentType='chart'>
           <AnalyticsConfigChart
             key={`chart-${getReactKey(config)}`}
             chartConfig={config}
@@ -60,7 +60,7 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
       );
     case AnalyticsComponentType.TabbedChart:
       return (
-        <DeferredAnalyticsRequestBoundary>
+        <DeferredAnalyticsRequestBoundary componentType='tabbedChart'>
           <AnalyticsConfigTabbedChart
             key={`tabbed-chart-${getReactKey(config)}`}
             tabbedChartConfig={config}
@@ -74,7 +74,7 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
       );
     case AnalyticsComponentType.Table:
       return (
-        <DeferredAnalyticsRequestBoundary>
+        <DeferredAnalyticsRequestBoundary componentType='table'>
           <AnalyticsConfigTable
             key={`table-${getReactKey(config)}`}
             config={config}
@@ -85,7 +85,7 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
       );
     case AnalyticsComponentType.TabbedTable:
       return (
-        <DeferredAnalyticsRequestBoundary>
+        <DeferredAnalyticsRequestBoundary componentType='tabbedTable'>
           <AnalyticsConfigTabbedTable
             key={`tabbed-table-${getReactKey(config)}`}
             config={config}
@@ -96,7 +96,7 @@ const RecursiveAnalyticsComponent: React.FC<RecursiveAnalyticsComponentProps> = 
       );
     case AnalyticsComponentType.SummaryCard:
       return (
-        <DeferredAnalyticsRequestBoundary>
+        <DeferredAnalyticsRequestBoundary componentType='summaryCard'>
           <AnalyticsConfigSummaryCard
             key={`card-${getReactKey(config)}`}
             chartContext={chartContext}

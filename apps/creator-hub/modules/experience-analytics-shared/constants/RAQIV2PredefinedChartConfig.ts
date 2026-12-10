@@ -115,6 +115,11 @@ import {
   chartConfigCommerceUniqueOrders,
   chartConfigSponsoredAdPlays,
   chartConfigPerformanceExperienceLaunchTime,
+  chartConfigForwardD1RetentionByTopAcquisitionSources,
+  chartConfigL7AverageForwardD1RetentionByTopAcquisitionSources,
+  chartConfigL7AverageAcquisitionNewUsersWithPlaysV2,
+  chartConfigL7AverageDailyActiveUsers,
+  chartConfigL7AverageDailyRevenue,
 } from './chart-configs/PredefinedChartConfigLiterals';
 import RAQIV2PredefinedChartKey from './RAQIV2PredefinedChartKey';
 
@@ -287,6 +292,15 @@ const RAQIV2PredefinedChartConfig: Record<TRAQIV2PredefinedChartKey, ChartConfig
   [RAQIV2PredefinedChartKey.OverviewL7AverageRevenuePerPayingUser]:
     chartConfigL7AverageRevenuePerPayingUser,
   [RAQIV2PredefinedChartKey.OverviewL7AverageRFYPlayThroughRate]: chartConfigL7AverageRFYPTR,
+  [RAQIV2PredefinedChartKey.OverviewForwardD1RetentionByTopAcquisitionSources]:
+    chartConfigForwardD1RetentionByTopAcquisitionSources,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageForwardD1RetentionByTopAcquisitionSources]:
+    chartConfigL7AverageForwardD1RetentionByTopAcquisitionSources,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageNewUsersWithPlays]:
+    chartConfigL7AverageAcquisitionNewUsersWithPlaysV2,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageDailyActiveUsers]:
+    chartConfigL7AverageDailyActiveUsers,
+  [RAQIV2PredefinedChartKey.OverviewL7AverageDailyRevenue]: chartConfigL7AverageDailyRevenue,
   [RAQIV2PredefinedChartKey.PlayerFeedbackVotesCountByVoteType]:
     chartConfigPlayerFeedbackVotesCountByVoteType,
   [RAQIV2PredefinedChartKey.QualifiedPTRAndImpressionComparison]:

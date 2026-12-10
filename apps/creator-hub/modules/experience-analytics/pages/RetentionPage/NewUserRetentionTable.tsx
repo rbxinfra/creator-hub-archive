@@ -214,7 +214,7 @@ const NewUserRetentionTableContent: FC<NewUserRetentionTableProps> = ({
 };
 
 const NewUserRetentionTable: FC<NewUserRetentionTableProps> = (props) => (
-  <DeferredAnalyticsRequestBoundary>
+  <DeferredAnalyticsRequestBoundary componentType='table'>
     <NewUserRetentionTableContent {...props} />
   </DeferredAnalyticsRequestBoundary>
 );

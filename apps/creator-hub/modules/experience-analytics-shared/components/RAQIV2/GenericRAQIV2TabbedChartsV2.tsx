@@ -18,12 +18,18 @@ import {
   getDefaultSummarySpec,
   noSummarySpec,
 } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
+import { getPredefinedChartKey } from '../../constants/RAQIV2PredefinedChartConfig';
 import {
   type AnalyticsRequestEligibility,
   AnalyticsRequestEligibilityContext,
   type AnalyticsRequestTrigger,
   useAnalyticsRequestEligibility,
 } from '../../context/AnalyticsRequestEligibilityContext';
+import {
+  AnalyticsVisibilityContext,
+  createGatedAnalyticsVisibility,
+  useAnalyticsVisibility,
+} from '../../context/AnalyticsVisibilityContext';
 import { RequestedBenchmarkBannerTargetsGate } from '../../context/RequestedBenchmarkBannerTargetsContext';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
@@ -125,6 +131,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
   const selectedTabEligibility = cardEligibility.isEligible
     ? TabSelectionEligibility
     : cardEligibility;
+  const parentVisibility = useAnalyticsVisibility();
   const [activeTabKey, setActiveTabKey] = useState<TTabKey>(tabs[0].key);
   const [activatedTabKeys, setActivatedTabKeys] = useState<ReadonlySet<TTabKey>>(
     () => new Set([tabs[0].key]),
@@ -140,6 +147,23 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
   if (!activatedTabKeys.has(currentTabKey)) {
     setActivatedTabKeys(new Set([...activatedTabKeys, currentTabKey]));
   }
+
+  // A hidden tab's chart is mounted but can't be seen, so it's visible only while active. Each
+  // selection gives every tab a new source fixed to whether it's selected. A chart reads its
+  // source from context during commit, so a tab's chart mounting on selection starts its attempt
+  // as visible rather than waiting for an effect in this parent, which runs after the chart's own.
+  const tabVisibilities = useMemo(
+    () =>
+      parentVisibility === null
+        ? null
+        : new Map(
+            tabs.map((tab) => [
+              tab.key,
+              createGatedAnalyticsVisibility(parentVisibility, tab.key === currentTabKey),
+            ]),
+          ),
+    [currentTabKey, parentVisibility, tabs],
+  );
 
   const [tabChartData, setTabChartData] = useState<
     Map<
@@ -176,6 +200,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
                 key: tab.key,
                 spec: tab.spec,
                 summarySpec,
+                componentKey: tab.chartConfig ? getPredefinedChartKey(tab.chartConfig) : undefined,
                 comparison: tab.comparison,
                 overlays: tab.overlays,
                 ignoreCache: tab.ignoreCache ?? ignoreCache,
@@ -340,19 +365,22 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
       // Same condition as the early return above, minus selection: this chart mounts only
       // because the user selected its tab. Keep the provider in place for the tab's lifetime so
       // the card becoming eligible updates its value instead of remounting the chart.
+      const tabVisibility = tabVisibilities?.get(key) ?? null;
       const mountsOnSelection =
         shouldDeferInactiveTabs && key !== tabs[0].key && !fullChartSummaryTabKeys.has(key);
       return [
         <div key={key} className={key === currentTabKey ? undefined : nonActiveChartContainer}>
           {/* Mounted but hidden charts must not raise benchmark banners. */}
           <RequestedBenchmarkBannerTargetsGate active={key === currentTabKey}>
-            {mountsOnSelection ? (
-              <AnalyticsRequestEligibilityContext.Provider value={selectedTabEligibility}>
-                {chart}
-              </AnalyticsRequestEligibilityContext.Provider>
-            ) : (
-              chart
-            )}
+            <AnalyticsVisibilityContext.Provider value={tabVisibility}>
+              {mountsOnSelection ? (
+                <AnalyticsRequestEligibilityContext.Provider value={selectedTabEligibility}>
+                  {chart}
+                </AnalyticsRequestEligibilityContext.Provider>
+              ) : (
+                chart
+              )}
+            </AnalyticsVisibilityContext.Provider>
           </RequestedBenchmarkBannerTargetsGate>
         </div>,
       ];
@@ -366,6 +394,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
     onChartDataUpdatedCallbacks,
     selectedTabEligibility,
     shouldDeferInactiveTabs,
+    tabVisibilities,
     tabs,
   ]);
 

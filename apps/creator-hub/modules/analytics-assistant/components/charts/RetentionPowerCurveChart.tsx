@@ -322,7 +322,7 @@ const RetentionPowerCurveChartContent: FC<RetentionPowerCurveChartProps> = ({
 };
 
 const RetentionPowerCurveChart: FC<RetentionPowerCurveChartProps> = (props) => (
-  <DeferredAnalyticsRequestBoundary>
+  <DeferredAnalyticsRequestBoundary componentType='chart'>
     <RetentionPowerCurveChartContent {...props} />
   </DeferredAnalyticsRequestBoundary>
 );
