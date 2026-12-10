@@ -674,6 +674,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
                 useAnimatedIcons={isNavigationReorderReady && isNavigationReorderEnabled}
                 defaultExpanded={expandedItemsBySection[sectionKey]}
                 onExpandedItemsChange={handleExpandedItemsChange(sectionKey)}
+                searchableWhenCollapsed
               />
             </Grid>
           )

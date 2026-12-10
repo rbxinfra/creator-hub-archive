@@ -56,6 +56,8 @@ export interface FeaturesProps<T> {
   onExpandedItemsChange?: (event: React.SyntheticEvent | null, itemIds: string[]) => void;
   name?: string;
   getFeatureName?: (feature: Feature<T>) => string | undefined;
+  /** See `LeftNavigationMenuProps.searchableWhenCollapsed`. Applies to the `menu` variant. */
+  searchableWhenCollapsed?: boolean;
 }
 
 function Features<T>({
@@ -68,6 +70,7 @@ function Features<T>({
   onExpandedItemsChange,
   name = 'features',
   getFeatureName,
+  searchableWhenCollapsed,
 }: FeaturesProps<T>) {
   const { trackerClient } = useEventTrackerProvider();
   const router = useRouter();
@@ -147,6 +150,7 @@ function Features<T>({
       useAnimatedIcons={useAnimatedIcons}
       defaultExpanded={defaultExpanded}
       onExpandedItemsChange={onExpandedItemsChange}
+      searchableWhenCollapsed={searchableWhenCollapsed}
     />
   );
 }

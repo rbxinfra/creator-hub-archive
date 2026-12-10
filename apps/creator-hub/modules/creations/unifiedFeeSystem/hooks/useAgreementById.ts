@@ -1,16 +1,12 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { CreatorType } from '@rbx/client-content-licensing-api/v1';
-import contentLicensingClient from '@modules/clients/contentLicensing';
-import { isRelevantAgreement, listAgreementsByCreatorKey } from './useSelectableLicenseAgreements';
-
-// Marketplace-sale agreements per creator are few; a single generous page covers them
-// (same rationale/value as useSelectableLicenseAgreements' PAGE_SIZE).
-const PAGE_SIZE = 100;
-
-// Overrides the app-wide retry: false default so a single transient failure doesn't leave
-// this unresolved (and Save blocked) for the rest of the session.
-const AGREEMENT_LOOKUP_RETRY_COUNT = 2;
+import {
+  fetchAllCreatorAgreements,
+  isRelevantAgreement,
+  listAgreementsByCreatorKey,
+  shouldRetryAgreementList,
+} from './useSelectableLicenseAgreements';
 
 export interface UseAgreementByIdParams {
   creatorType: CreatorType;
@@ -23,7 +19,7 @@ export interface UseAgreementByIdParams {
  * Fetches a single hydrated agreement by ID, to hydrate the License Picker's selected
  * agreement from an already-licensed item's `collectibleDetails.licensingInfo.agreementId`.
  *
- * Goes through the creator-facing list endpoint (same call and query key as
+ * Goes through the creator-facing list endpoint (same call, retry predicate, and query key as
  * useSelectableLicenseAgreements, so the two share a cache entry) rather than the by-ID get
  * endpoint: the latter takes a Content Licensing Rights account ID, not the raw Roblox
  * user/group ID this component has on hand, and 403s when given one.
@@ -41,9 +37,8 @@ export function useAgreementById({
   const query = useQuery({
     queryKey: [listAgreementsByCreatorKey, creatorType, creatorId],
     enabled: enabled && creatorId !== '' && agreementId != null && agreementId !== '',
-    retry: AGREEMENT_LOOKUP_RETRY_COUNT,
-    queryFn: () =>
-      contentLicensingClient.listAgreementsByCreator(creatorType, creatorId, PAGE_SIZE),
+    retry: shouldRetryAgreementList,
+    queryFn: () => fetchAllCreatorAgreements(creatorType, creatorId),
   });
 
   const agreement = useMemo(

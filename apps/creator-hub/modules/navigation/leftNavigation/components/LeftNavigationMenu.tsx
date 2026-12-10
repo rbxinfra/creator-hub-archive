@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Typography, TreeItem, TreeView } from '@rbx/ui';
 import type { MenuItem } from '../interface/menuItem';
 import getCategoryItemId from '../utils/getCategoryItemId';
 import useLeftNavigationStyles from './LeftNavigation.styles';
 import LeftNavigationMenuLabel from './LeftNavigationMenuLabel';
 import LeftNavigationPlaceholder from './LeftNavigationPlaceholder';
+import { RevealCategoryContext } from './LeftNavigationSearchableGroup';
 import LeftNavigationSubMenu from './LeftNavigationSubMenu';
 
 // TODO (mbae, 10/25/22): CRF-1647 Make usages of LeftNavigation MenuItem and its usages generic
@@ -17,7 +18,15 @@ export interface LeftNavigationMenuProps<T = unknown> {
   defaultExpanded?: string[];
   useAnimatedIcons?: boolean;
   onExpandedItemsChange?: (event: React.SyntheticEvent | null, itemIds: string[]) => void;
+  /**
+   * Keeps collapsed categories' items in the page so find in page (Ctrl/Cmd+F) matches them, and
+   * expands a category when find matches inside it.
+   */
+  searchableWhenCollapsed?: boolean;
 }
+
+const NO_EXPANDED_ITEMS: string[] = [];
+
 // TODO: Figure out a way to fix LeftNavigationMenu so that the Link component actually works
 const LeftNavigationMenu = <T,>({
   header,
@@ -25,14 +34,36 @@ const LeftNavigationMenu = <T,>({
   activeKey,
   onSelectItem,
   sidebarSubHeaderClassNameOverride,
-  defaultExpanded,
+  defaultExpanded = NO_EXPANDED_ITEMS,
   useAnimatedIcons = false,
   onExpandedItemsChange,
+  searchableWhenCollapsed = false,
 }: React.PropsWithChildren<LeftNavigationMenuProps<T>>) => {
   const { classes: styles } = useLeftNavigationStyles();
+  // Held here rather than in the tree so find in page can expand a category. Like the tree's own
+  // state, it starts from `defaultExpanded` and starts over when the header changes.
+  const [expansion, setExpansion] = useState({ header, itemIds: defaultExpanded });
+  const expandedItems = expansion.header === header ? expansion.itemIds : defaultExpanded;
+
+  const handleExpandedItemsChange = useCallback(
+    (event: React.SyntheticEvent | null, itemIds: string[]) => {
+      setExpansion({ header, itemIds });
+      onExpandedItemsChange?.(event, itemIds);
+    },
+    [header, onExpandedItemsChange],
+  );
+
+  const revealCategory = useCallback(
+    (itemId: string) => {
+      if (!expandedItems.includes(itemId)) {
+        handleExpandedItemsChange(null, [...expandedItems, itemId]);
+      }
+    },
+    [expandedItems, handleExpandedItemsChange],
+  );
 
   return (
-    <>
+    <RevealCategoryContext.Provider value={searchableWhenCollapsed ? revealCategory : undefined}>
       {header && (
         <Typography
           className={sidebarSubHeaderClassNameOverride ?? styles.sidebarSubHeaderText}
@@ -47,8 +78,8 @@ const LeftNavigationMenu = <T,>({
         }}
         selectedItems={activeKey ?? ''}
         key={header}
-        defaultExpandedItems={defaultExpanded ?? []}
-        onExpandedItemsChange={onExpandedItemsChange}>
+        expandedItems={expandedItems}
+        onExpandedItemsChange={handleExpandedItemsChange}>
         {items.map((item, index) => {
           const { title, key, subItems = null } = item;
 
@@ -92,7 +123,7 @@ const LeftNavigationMenu = <T,>({
           );
         })}
       </TreeView>
-    </>
+    </RevealCategoryContext.Provider>
   );
 };
 
