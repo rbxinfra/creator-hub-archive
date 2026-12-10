@@ -1,7 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import { Controller, FormProvider, useForm } from 'react-hook-form';
+import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form';
 import type { RobloxGamesApiModelsResponsePlaceDetails } from '@rbx/client-games/v1';
+import type { IPContent } from '@rbx/client-rights/v1';
 import {
   ClaimContentContentTypeEnum,
   ClaimItemDiscoveredFromEnum,
@@ -15,9 +16,11 @@ import { FormMode } from '@modules/miscellaneous/common';
 import type { Doc } from '@modules/miscellaneous/components/uploaders/components/MultiDocumentUploader/MultiDocumentUploader';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
+import { getTrademarkContent } from '../../helpers/getTrademarkContent';
 import parseContentUrl, { ContentURLType } from '../../helpers/parseContentUrl';
 import parseUrl from '../../helpers/parseUrl';
-import type { TakedownRequest } from '../../types/types';
+import type { ContentInfo, TakedownRequest } from '../../types/types';
+import { ReportType } from '../createRemovalRequest/ReportTypeSection';
 import { DocumentUploader } from '../documents/DocumentForm';
 import ApplyFooter from '../registration/ApplyFooter';
 import OriginalContentDisplay from './OriginalContentDisplay';
@@ -42,6 +45,7 @@ function getExperienceLink(id: string) {
 interface CreationForRemovalFormType {
   creationSource: ClaimItemSourceEnum;
   myCreationLink: string;
+  myTrademarkContent?: IPContent;
   infringingCreationLink: string;
   description: string;
   documents: Doc[];
@@ -54,6 +58,10 @@ interface SearchRemovalFormProps {
   cart: ReturnType<typeof useCart>;
   originalContent: RobloxGamesApiModelsResponsePlaceDetails | null;
   isExperienceSearch: boolean;
+  /** Always copyright for experience searches. */
+  reportType: ReportType;
+  /** Renders the report type selector when provided. Undefined for experience searches. */
+  setReportType?: (reportType: ReportType) => void;
 }
 
 /**
@@ -67,13 +75,17 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
   cart,
   originalContent,
   isExperienceSearch,
+  reportType,
+  setReportType,
 }) => {
   const { ready, translate } = useTranslation();
+  const isTrademarkReport = reportType === ReportType.TrademarkInfringement;
   const { account } = useCurrentAccountContext();
 
   const defaultValues = {
     creationSource: ClaimItemSourceEnum.OnRoblox,
     myCreationLink: '',
+    myTrademarkContent: undefined,
     infringingCreationLink: '',
     description: '',
     documents: [],
@@ -87,15 +99,20 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
   });
 
   const { handleSubmit, control, formState } = formMethods;
+  const selectedTrademark = useWatch({ control, name: 'myTrademarkContent' });
 
   const { errors } = formState;
 
   const addCreations = (formData: CreationForRemovalFormType): void => {
+    const trademark = formData.myTrademarkContent;
+    if (isTrademarkReport && !trademark) {
+      return;
+    }
     const addedTakedownRequests = cart.items.map((match) => {
       const { searchContent } = match;
       let parsedMyContentId: number | null = null;
       let parsedMyContentType: ClaimContentContentTypeEnum | null = null;
-      if (formData.myCreationLink?.length) {
+      if (!isTrademarkReport && formData.myCreationLink?.length) {
         const parsedMyContentUrl = parseContentUrl(
           formData.myCreationLink,
           ContentURLType.Original,
@@ -111,12 +128,11 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
       // TODO FIX CLIENT
       let ctype: ClaimContentContentTypeEnum = 'Asset';
       switch (searchContent.contentType) {
-        case 'asset':
-          ctype = 'Asset';
-          break;
         case 'bundle':
           ctype = 'Bundle';
           break;
+        case 'asset':
+        case undefined:
         default:
           ctype = 'Asset';
           break;
@@ -128,8 +144,37 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
       if (isExperienceSearch) {
         infringingLink = getExperienceLink(searchContent.contentId || '');
       }
+      if (isTrademarkReport && trademark) {
+        return {
+          creationSource: ClaimItemSourceEnum.OnRoblox,
+          infringingContent: {
+            contentId: Number(searchContent.contentId),
+            contentType: ctype,
+            originalLink: infringingLink,
+          },
+          description: formData.description,
+          supportingFiles: formData.documents,
+          key: uuidService.generateRandomUuid(),
+          discoveredFrom: match.discoveredFrom,
+          myContent: getTrademarkContent(trademark),
+        } satisfies TakedownRequest;
+      }
+      let myContent: ContentInfo | undefined;
+      if (isExperienceSearch && originalContent) {
+        myContent = {
+          contentId: originalContent.universeRootPlaceId ?? 0,
+          contentType: ClaimContentContentTypeEnum.Asset,
+          originalLink: originalContent.url ?? '',
+        };
+      } else if (!!formData.myCreationLink?.trim() && parsedMyContentId && parsedMyContentType) {
+        myContent = {
+          contentId: parsedMyContentId,
+          contentType: parsedMyContentType,
+          originalLink: formData.myCreationLink,
+        };
+      }
       return {
-        creationSource: formData.creationSource || '',
+        creationSource: formData.creationSource,
         infringingContent: {
           contentId: Number(searchContent.contentId),
           contentType: ctype,
@@ -139,24 +184,8 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
         supportingFiles: formData.documents,
         key: uuidService.generateRandomUuid(),
         discoveredFrom: match.discoveredFrom,
-        ...(isExperienceSearch && originalContent
-          ? {
-              myContent: {
-                contentId: originalContent.universeRootPlaceId?.toString() ?? '',
-                contentType: ClaimContentContentTypeEnum.Asset,
-                originalLink: originalContent.url ?? '',
-              },
-            }
-          : !!formData.myCreationLink?.trim() &&
-            parsedMyContentId &&
-            parsedMyContentType && {
-              myContent: {
-                contentId: parsedMyContentId,
-                contentType: parsedMyContentType,
-                originalLink: formData.myCreationLink,
-              },
-            }),
-      } as TakedownRequest;
+        ...(myContent ? { myContent } : {}),
+      } satisfies TakedownRequest;
     });
     onClickNext(addedTakedownRequests);
   };
@@ -171,13 +200,12 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
         <FormProvider {...formMethods}>
           <Grid container direction='column' spacing={4}>
             <Grid item XSmall container spacing={3} marginBottom='40px'>
-              <Grid item XSmall={12} Large={12}>
-                <Typography variant='h5'>{translate('Heading.YourCreation')}</Typography>
-              </Grid>
               <OriginalContentDisplay
                 originalContent={originalContent}
                 isExperienceSearch={isExperienceSearch}
                 account={account}
+                reportType={reportType}
+                setReportType={setReportType}
               />
               {/* This is to support 60% width for normal screens, 100% width for small ones */}
               <Grid item XSmall={0} Large={4} />
@@ -229,7 +257,7 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
       <Grid item>
         <ApplyFooter
           primaryLabel={translate('Label.Next')}
-          primaryEnabled={formState.isValid}
+          primaryEnabled={isTrademarkReport ? !!selectedTrademark : formState.isValid}
           secondaryLabel={translate('Label.Back')}
           onNext={handleSubmit(addCreations)}
           onBack={onClickBack}

@@ -1,18 +1,20 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import type { RobloxGamesApiModelsResponsePlaceDetails } from '@rbx/client-games/v1';
-import type { Account } from '@rbx/client-rights/v1';
+import type { Account, IPContent } from '@rbx/client-rights/v1';
 import {
   AccountAccountTypeEnum,
   ClaimItemSourceEnum,
   SearchContentContentTypeEnum,
 } from '@rbx/client-rights/v1';
 import { useTranslation } from '@rbx/intl';
-import { Grid, MenuItem, Select, TextField } from '@rbx/ui';
+import { Grid, MenuItem, Select, TextField, Typography } from '@rbx/ui';
 import parseContentUrl, { ContentURLType } from '../../helpers/parseContentUrl';
 import parseUrl from '../../helpers/parseUrl';
 import useContentPermissions from '../../hooks/useContentPermissions';
+import OriginalContentSection from '../common/OriginalContentSection';
 import type { AddCreationsFields } from '../createClaims/AddCreationsForm/types';
+import { ReportType } from '../createRemovalRequest/ReportTypeSection';
 import ExperienceContentTile from './ExperienceContentTile';
 
 const PlaceholderCreationLink = `https://www.${process.env.robloxSiteDomain}/games/1234567891/Roblox-Game`;
@@ -22,16 +24,24 @@ export interface OriginalContentDisplayProps {
   originalContent: RobloxGamesApiModelsResponsePlaceDetails | null;
   isExperienceSearch: boolean;
   account: Account;
+  /** Always copyright for experience searches. */
+  reportType?: ReportType;
+  /** Renders the report type selector when provided. Ignored for experience searches. */
+  setReportType?: (reportType: ReportType) => void;
 }
 
 /**
- * OriginalContentDisplay either displays the preset original content for an experience search,
- * or the creation source/link fields for a normal search
+ * OriginalContentDisplay renders the "Your creation" section. It either displays the preset
+ * original content for an experience search, or the report type selector and the creation
+ * source/link fields (copyright) or trademark selection (trademark) for a normal search.
+ * Must be rendered inside a Grid container.
  */
 const OriginalContentDisplay = ({
   originalContent,
   isExperienceSearch,
   account,
+  reportType = ReportType.CopyrightInfringement,
+  setReportType,
 }: OriginalContentDisplayProps) => {
   const { ready, translate } = useTranslation();
   const {
@@ -39,6 +49,7 @@ const OriginalContentDisplay = ({
     formState: { errors },
     trigger,
     watch,
+    setValue,
   } = useFormContext<AddCreationsFields>();
   const contentPermissions = useContentPermissions();
   const isOffPlatformSourceEnabled = account.accountType === AccountAccountTypeEnum.Corporate;
@@ -63,30 +74,51 @@ const OriginalContentDisplay = ({
   };
 
   const showPresetContent = isExperienceSearch && originalContent !== null;
+  const selectedTrademark = watch('myTrademarkContent');
+
+  const handleSelectTrademark = useCallback(
+    (trademark: IPContent) => {
+      setValue('myTrademarkContent', trademark, { shouldDirty: true });
+    },
+    [setValue],
+  );
+
+  const handleRemoveTrademark = useCallback(() => {
+    setValue('myTrademarkContent', undefined, { shouldDirty: true });
+  }, [setValue]);
 
   if (!ready) {
     return null;
   }
 
+  const yourCreationHeading = (
+    <Grid item XSmall={12} Large={12}>
+      <Typography variant='h5'>{translate('Heading.YourCreation')}</Typography>
+    </Grid>
+  );
+
   if (showPresetContent) {
     return (
-      <Grid item XSmall={12} Large={12}>
-        <ExperienceContentTile
-          content={{
-            contentId: originalContent?.universeRootPlaceId?.toString() ?? '',
-            contentType: SearchContentContentTypeEnum.Asset,
-            contentName: originalContent?.name || '',
-            creator: {
-              displayName: originalContent?.builder || '',
-            },
-          }}
-          url={originalContent?.url ?? ''}
-        />
-      </Grid>
+      <>
+        {yourCreationHeading}
+        <Grid item XSmall={12} Large={12}>
+          <ExperienceContentTile
+            content={{
+              contentId: originalContent?.universeRootPlaceId?.toString() ?? '',
+              contentType: SearchContentContentTypeEnum.Asset,
+              contentName: originalContent?.name || '',
+              creator: {
+                displayName: originalContent?.builder || '',
+              },
+            }}
+            url={originalContent?.url ?? ''}
+          />
+        </Grid>
+      </>
     );
   }
 
-  return (
+  const copyrightFields = (
     <>
       {isOffPlatformSourceEnabled && (
         <Grid item XSmall={12} Large={12}>
@@ -108,7 +140,7 @@ const OriginalContentDisplay = ({
                 label={translate('Label.SourceOfYourCreation')}
                 onChange={(e) => {
                   field.onChange(e);
-                  trigger(['myCreationLink', 'infringingCreationsLinks']);
+                  void trigger(['myCreationLink', 'infringingCreationsLinks']);
                 }}
                 helperText={errors.creationSource && translate('Error.SourceCreationRequired')}>
                 <MenuItem value={ClaimItemSourceEnum.OnRoblox}>
@@ -173,6 +205,27 @@ const OriginalContentDisplay = ({
         />
       </Grid>
     </>
+  );
+
+  // Experience searches without preset content always report copyright
+  if (isExperienceSearch) {
+    return (
+      <>
+        {yourCreationHeading}
+        {copyrightFields}
+      </>
+    );
+  }
+
+  return (
+    <OriginalContentSection
+      reportType={reportType}
+      setReportType={setReportType}
+      selectedTrademark={selectedTrademark}
+      onSelectTrademark={handleSelectTrademark}
+      onRemoveTrademark={handleRemoveTrademark}>
+      <>{copyrightFields}</>
+    </OriginalContentSection>
   );
 };
 

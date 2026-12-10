@@ -1,4 +1,10 @@
-import { queryOptions, useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  skipToken,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query';
 import type { ConversationOrder } from './analyticsAssistantRequests';
 import {
   getConversationFirstUserMessage,
@@ -13,6 +19,17 @@ export const getConversationsQueryKey = (universeId: number) =>
 
 export const getOverviewQuestionQueryKey = (universeId: number, questionId: string) =>
   ['analyticsAssistantOverviewQuestion', universeId, questionId] as const;
+
+export const getSummaryReportQuestionQueryKey = (universeId: number, conversationId: string) =>
+  ['analyticsAssistantSummaryReportQuestion', universeId, conversationId] as const;
+
+export function usePendingSummaryReportQuestion(universeId: number, conversationId?: string) {
+  // Observe the local handoff so it cannot expire while conversation loading is retried.
+  return useQuery<string>({
+    queryKey: getSummaryReportQuestionQueryKey(universeId, conversationId ?? ''),
+    queryFn: skipToken,
+  });
+}
 
 export const getConversationFirstMessageQueryKey = (conversationId: string, universeId: number) =>
   ['conversationFirstMessage', conversationId, universeId] as const;

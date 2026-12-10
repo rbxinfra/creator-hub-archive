@@ -1,9 +1,12 @@
 import type { FC } from 'react';
-import { useCallback, useMemo, useState } from 'react';
-import { useRouter } from 'next/router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, type NextRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRailContext } from '@rbx/creator-hub-navigation';
-import { analyticsCreationOverviewNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
+import {
+  analyticsAgentNavigationItem,
+  analyticsCreationOverviewNavigationItem,
+} from '@modules/charts-generic/constants/analyticsNavigationItems';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import getResponseFromError from '@modules/clients/utils/getResponseFromError';
@@ -21,16 +24,20 @@ import ConversationHistorySidebar, {
 } from './ConversationHistorySidebar';
 import DeleteConversationDialog from './DeleteConversationDialog';
 
-interface ConversationHistorySidebarContainerProps {
-  activeConversationId?: string;
-  universeId: number;
-}
+const getActiveConversationId = (router: NextRouter) => {
+  if (!router.pathname.endsWith(analyticsAgentNavigationItem.path)) {
+    return undefined;
+  }
+  const id = router.query[AnalyticsQueryParams.ConversationId];
+  return Array.isArray(id) ? id[0] : id;
+};
 
-const ConversationHistorySidebarContainer: FC<ConversationHistorySidebarContainerProps> = ({
-  activeConversationId,
-  universeId,
-}) => {
+const ConversationHistorySidebarContainer: FC<{ universeId: number }> = ({ universeId }) => {
   const router = useRouter();
+  const currentRouter = useRef(router);
+  useEffect(() => {
+    currentRouter.current = router;
+  }, [router]);
   const [deletingConversation, setDeletingConversation] = useState<ConversationHistoryItem | null>(
     null,
   );
@@ -71,16 +78,16 @@ const ConversationHistorySidebarContainer: FC<ConversationHistorySidebarContaine
       onSuccess: (_, deletedId) => {
         setDeletingConversation(null);
         // Read the current URL: the creator may have navigated while deletion was pending.
-        const selectedId = router.query[AnalyticsQueryParams.ConversationId];
-        if ((Array.isArray(selectedId) ? selectedId[0] : selectedId) === deletedId) {
-          const query = { ...router.query };
+        const current = currentRouter.current;
+        if (getActiveConversationId(current) === deletedId) {
+          const query = { ...current.query };
           delete query[AnalyticsQueryParams.ConversationId];
           // Navigation follows a successful deletion, rather than a link click.
-          void router.replace({ pathname: router.pathname, query });
+          void current.replace({ pathname: current.pathname, query });
         }
       },
     });
-  }, [canDelete, deletingConversation, isDeleting, mutate, router]);
+  }, [canDelete, deletingConversation, isDeleting, mutate]);
   const { drawerVariant, setPrimaryRailOpen } = useRailContext();
   const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, refetch } =
     useGetConversations(universeId);
@@ -92,6 +99,22 @@ const ConversationHistorySidebarContainer: FC<ConversationHistorySidebarContaine
   );
   const firstMessages = useGetConversationFirstMessages(untitledConversationIds, universeId);
 
+  const newConversationHref = useMemo(() => {
+    if (!router.pathname.endsWith(analyticsAgentNavigationItem.path)) {
+      return {
+        pathname: buildExperienceAnalyticsUrlWithParams(
+          analyticsAgentNavigationItem,
+          {},
+          universeId,
+        ),
+        query: {},
+      };
+    }
+    const query = { ...router.query };
+    delete query[AnalyticsQueryParams.ConversationId];
+    return { pathname: router.pathname, query };
+  }, [router.pathname, router.query, universeId]);
+
   const conversations = useMemo(
     () =>
       history.map((conversation) => ({
@@ -102,21 +125,15 @@ const ConversationHistorySidebarContainer: FC<ConversationHistorySidebarContaine
           ? conversation.title.trim()
           : firstMessages[untitledConversationIds.indexOf(conversation.id)]?.data,
         href: {
-          pathname: router.pathname,
+          pathname: newConversationHref.pathname,
           query: {
-            ...router.query,
+            ...newConversationHref.query,
             [AnalyticsQueryParams.ConversationId]: conversation.id,
           },
         },
       })),
-    [history, firstMessages, untitledConversationIds, router.pathname, router.query],
+    [history, firstMessages, untitledConversationIds, newConversationHref],
   );
-
-  const newConversationHref = useMemo(() => {
-    const query = { ...router.query };
-    delete query[AnalyticsQueryParams.ConversationId];
-    return { pathname: router.pathname, query };
-  }, [router.pathname, router.query]);
 
   const handleLoadMore = useCallback(() => {
     void fetchNextPage();
@@ -135,7 +152,7 @@ const ConversationHistorySidebarContainer: FC<ConversationHistorySidebarContaine
   return (
     <>
       <ConversationHistorySidebar
-        activeConversationId={activeConversationId}
+        activeConversationId={getActiveConversationId(router)}
         backHref={buildExperienceAnalyticsUrlWithParams(
           analyticsCreationOverviewNavigationItem,
           {},

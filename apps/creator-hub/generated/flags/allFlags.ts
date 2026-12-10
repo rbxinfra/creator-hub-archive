@@ -566,6 +566,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isAnalyticsAssistantSummaryReportChatEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isAnalyticsAssistantSummaryReportChatEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isAnalyticsAssistantChatHistoryEnabled,
       metadata: {
         namespace: 'creator-analytics',

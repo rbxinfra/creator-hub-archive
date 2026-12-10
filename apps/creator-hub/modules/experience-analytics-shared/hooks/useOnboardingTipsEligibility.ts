@@ -15,7 +15,11 @@ const featureToEligibilityDefaultMap = featureKeys.reduce((maps, value) => {
   return maps;
 }, new Map<OnboardingFeatureKey, boolean>());
 
-const useOnboardingTipsEligibility = () => {
+const useOnboardingTipsEligibility = (featureKey?: OnboardingFeatureKey) => {
+  const requestedFeatureKeys = useMemo(
+    () => (featureKey ? [featureKey] : featureKeys),
+    [featureKey],
+  );
   const [eligibilityOverrides, setEligibilityOverrides] = useState<
     Map<OnboardingFeatureKey, boolean>
   >(new Map());
@@ -24,7 +28,10 @@ const useOnboardingTipsEligibility = () => {
     () => singleToMappedRequest(modelHistoryClient.shouldUserSeeModal),
     [],
   );
-  const { data: initialDataForAllFeatureKey } = useMappedApiRequest(featureKeys, makeMappedRequest);
+  const { data: initialDataForAllFeatureKey } = useMappedApiRequest(
+    requestedFeatureKeys,
+    makeMappedRequest,
+  );
 
   const revokeOnboardingTipsEligibility = useCallback(async (key: OnboardingFeatureKey) => {
     const updatedVisibility = await modelHistoryClient.recordUserSeenModal(key);

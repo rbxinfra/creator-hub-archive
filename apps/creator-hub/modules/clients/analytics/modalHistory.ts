@@ -16,6 +16,7 @@ export const ModalId = {
   CreatorHubAnalyticsAcquisitionRfy: 'creator-hub-analytics-acquisition-rfy',
   CreatorHubAnalyticsOverviewL7Metrics: 'creator-hub-analytics-overview-l7-metrics',
   CreatorHubAnalyticsHistoricalInsights: 'creator-hub-analytics-historical-insights',
+  CreatorHubAnalyticsSummaryReportChat: 'creator-hub-analytics-summary-report-chat',
   CreatorHubAnalyticsImmersiveAdsRewardedVideo:
     'creator-hub-analytics-immersive-ads-rewarded-video',
   CreatorHubAnalyticsErrorReportRules: 'creator-hub-analytics-error-report-rules',

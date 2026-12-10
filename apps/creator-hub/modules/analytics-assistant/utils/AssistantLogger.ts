@@ -21,6 +21,7 @@ export enum AssistantClickEventName {
   AssistantReportSectionClick = 'analytics/assistant/reportSectionClick',
   AssistantHistoricalReportSelect = 'analytics/assistant/historicalReportSelect',
   AssistantReportFeedback = 'analytics/assistant/reportFeedback',
+  AssistantReportChatSubmit = 'analytics/assistant/reportChatSubmit',
   AssistantChatFeedback = 'analytics/assistant/chatFeedback',
   AssistantReportProductRecommendationClick = 'analytics/assistant/reportProductRecommendationClick',
   AssistantReportProductRecommendationDismiss = 'analytics/assistant/reportProductRecommendationDismiss',

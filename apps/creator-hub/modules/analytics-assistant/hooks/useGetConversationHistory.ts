@@ -38,7 +38,7 @@ function getActiveMessageId(items: ConversationItem[], discoveredId: string | un
 }
 
 export function useGetConversationHistory(conversationId: string | undefined, universeId: number) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: getConversationHistoryQueryKey(conversationId, universeId),
     queryFn: async ({ signal }): Promise<ConversationHistoryData> => {
       if (!conversationId) {
@@ -78,6 +78,7 @@ export function useGetConversationHistory(conversationId: string | undefined, un
   return {
     isLoading,
     error,
+    refetch,
     conversationData: data?.conversationData,
     initialMessages,
     inProgressMessageId: data?.inProgressMessageId,

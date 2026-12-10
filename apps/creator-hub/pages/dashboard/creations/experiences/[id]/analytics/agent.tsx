@@ -1,20 +1,14 @@
 import type { NextLayoutPage } from 'next';
 import { analyticsAgentNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
-import GameLeftNavigation from '@modules/creations/common/components/GameLeftNavigation';
-import getAnalyticsPageLayout from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsPageLayout';
 import ExperienceAnalyticsAIChatPageContainer from '@modules/experience-analytics/pages/AIChat/AIChatPageContainer';
-import AnalyticsAssistantHistoryRail from '@modules/experience-analytics/pages/AIChat/AnalyticsAssistantHistoryRail';
+import getAnalyticsAssistantPageLayout from '@modules/experience-analytics/pages/AIChat/getAnalyticsAssistantPageLayout';
 
 const AnalyticsAgent: NextLayoutPage = () => {
   return <ExperienceAnalyticsAIChatPageContainer />;
 };
 
 AnalyticsAgent.getPageLayout = (page) =>
-  getAnalyticsPageLayout(page, {
-    navigationItem: analyticsAgentNavigationItem,
-    omitPageTitle: true,
-    secondaryRail: <AnalyticsAssistantHistoryRail fallback={<GameLeftNavigation />} />,
-  });
+  getAnalyticsAssistantPageLayout(page, analyticsAgentNavigationItem);
 AnalyticsAgent.loggerConfig = { rosId: RosTeams.Analytics };
 
 export default AnalyticsAgent;

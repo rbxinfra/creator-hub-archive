@@ -3004,6 +3004,9 @@
 .width-1100 {
   width: var(--size-1100);
 }
+.width-1200 {
+  width: var(--size-1200);
+}
 .width-1400 {
   width: var(--size-1400);
 }

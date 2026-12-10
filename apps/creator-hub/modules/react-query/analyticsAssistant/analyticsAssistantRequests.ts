@@ -54,6 +54,14 @@ export const createConversation = async (
   });
 };
 
+export const createSummaryReportConversation = (universeId: number, insightId: string) =>
+  conversationsApi.conversationsCreateConversationWithContext({
+    conversationsCreateConversationWithContextRequest: {
+      universeId,
+      context: { type: 'summaryReport', source: { insightId } },
+    },
+  });
+
 /**
  * Send a new user turn as structured content parts. The API requires exactly
  * one of `content` or `input`, and `input` is deprecated (the server normalizes

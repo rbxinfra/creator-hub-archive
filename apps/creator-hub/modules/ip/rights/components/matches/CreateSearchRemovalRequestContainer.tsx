@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import type { RobloxGamesApiModelsResponsePlaceDetails } from '@rbx/client-games/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -17,6 +18,7 @@ import RemovalRequestForm from '../createRemovalRequest/RemovalRequestForm';
 import createClaimHandlerErrorDialog from '../error/CreateClaimHandlerErrorDialog';
 import SearchRemovalForm from './SearchRemovalForm';
 import type useCart from './useCart';
+import useSearchReportType from './useSearchReportType';
 
 const LAST_STEP = 2;
 
@@ -52,6 +54,12 @@ const CreateSearchRemovalRequestContainer = ({
   const { ready, translate } = useTranslation();
   const { account, user } = useCurrentAccountContext();
   const {
+    isFetched: isIXPFetched,
+    reportType,
+    setReportType,
+    claimType,
+  } = useSearchReportType(isExperienceSearch);
+  const {
     classes: { hiddenContainer, fullWidth },
   } = useStyles();
   const [takedownRequests, setTakedownRequests] = useState<TakedownRequest[]>([]);
@@ -69,6 +77,11 @@ const CreateSearchRemovalRequestContainer = ({
     shouldRetryCreateClaim,
     shouldToastRateLimit,
   } = useCreateClaimHandler();
+  // Open the error dialog as soon as the handler errors. It stays open (e.g. while retrying)
+  // until the user closes it. Adjusting state during render avoids an extra effect pass.
+  if (handlerIsError && !isErrorDialogOpen) {
+    setIsErrorDialogOpen(true);
+  }
   const [backtrackToSearch, setBacktrackToSearch] = useState(true);
   const { scrollRef } = useScrollRef();
   const onClickNext = useCallback(() => {
@@ -93,12 +106,6 @@ const CreateSearchRemovalRequestContainer = ({
       }),
     [],
   );
-
-  useEffect(() => {
-    if (handlerIsError && !isErrorDialogOpen) {
-      setIsErrorDialogOpen(true);
-    }
-  }, [handlerIsError, isErrorDialogOpen]);
 
   const reset = useCallback(() => {
     onSuccess();
@@ -137,7 +144,7 @@ const CreateSearchRemovalRequestContainer = ({
     ) : null;
   }
 
-  if (!account || !user || !ready) {
+  if (!account || !user || !ready || !isIXPFetched) {
     return <PageLoading />;
   }
 
@@ -145,10 +152,11 @@ const CreateSearchRemovalRequestContainer = ({
     accountId: account?.id ?? '',
     userId: user?.id ?? '',
     description: claimDescription,
+    claimType,
     takedownRequests,
   };
 
-  const handlerErrorDialog = createClaimHandlerErrorDialog({
+  const handlerErrorDialog: ReactElement | null = createClaimHandlerErrorDialog({
     open: isErrorDialogOpen,
     reset: handlerReset,
     onClose: () => {
@@ -211,6 +219,8 @@ const CreateSearchRemovalRequestContainer = ({
             cart={cart}
             originalContent={originalContent}
             isExperienceSearch={isExperienceSearch}
+            reportType={reportType}
+            setReportType={setReportType}
           />
         </Grid>
         <Grid item className={linkFormActive ? '' : hiddenContainer}>
@@ -227,10 +237,12 @@ const CreateSearchRemovalRequestContainer = ({
             setActiveStep={setActiveStep}
             setBacktrackToSearch={setBacktrackToSearch}
             shouldHideCreation
+            reportType={reportType}
           />
         </Grid>
         <Grid item className={activeStep === 2 ? '' : hiddenContainer}>
           <LegalAgreementsContainer
+            key={submissionData.claimType}
             requestName={claimDescription}
             setRequestName={setClaimDescription}
             onClickBack={() => {
@@ -239,6 +251,7 @@ const CreateSearchRemovalRequestContainer = ({
             }}
             onClickNext={() => handler(submissionData)}
             isLoading={handlerIsPending && !isErrorDialogOpen}
+            claimType={submissionData.claimType}
             isClaimsEnabled={false}
           />
         </Grid>

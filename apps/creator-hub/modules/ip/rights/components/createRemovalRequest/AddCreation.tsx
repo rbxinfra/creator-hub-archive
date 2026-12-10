@@ -4,7 +4,6 @@ import type { UseFormReturn } from 'react-hook-form';
 import { Controller, FormProvider } from 'react-hook-form';
 import {
   ClaimItemSourceEnum,
-  ClaimItemDiscoveredFromEnum,
   ClaimContentContentTypeEnum,
   AccountAccountTypeEnum,
   type IPContent,
@@ -178,9 +177,8 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
           description: formData.description,
           supportingFiles: formData.documents,
           key: uuidService.generateRandomUuid(),
-          discoveredFrom: isTrademarkReport
-            ? ClaimItemDiscoveredFromEnum.BulkEntry
-            : formData.discoveredFrom,
+          // New rows default to BulkEntry, edited and duplicated rows keep their own attribution
+          discoveredFrom: formData.discoveredFrom,
           ...(myContent ? { myContent } : {}),
         };
       });

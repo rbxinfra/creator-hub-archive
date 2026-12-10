@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useRailContext } from '@rbx/creator-hub-navigation';
 
-const useAssistantNavigationRail = (preserveNavigationRail: boolean, enabled = true) => {
+const useAssistantNavigationRail = (canViewHistory: boolean, enabled = true) => {
   const { primaryRailOpen, setPrimaryRailOpen, drawerVariant } = useRailContext();
   const initialRailOpenRef = useRef(primaryRailOpen);
-  const shouldOpenNavigationRail = preserveNavigationRail && drawerVariant === 'persistent';
+  const shouldOpenNavigationRail = canViewHistory && drawerVariant === 'persistent';
 
   useEffect(() => {
     if (!enabled) {

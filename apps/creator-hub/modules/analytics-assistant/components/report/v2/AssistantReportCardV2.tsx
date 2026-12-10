@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import React, { Fragment, useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FeedbackRating } from '@rbx/conv-ai-provider';
 import { Icon } from '@rbx/foundation-ui';
 import {
@@ -25,18 +25,17 @@ import {
 } from '@modules/experience-analytics-shared/constants/onboardingTipsConfigs';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
-import type {
-  SummaryReport7DaysCardSpec,
-  SummaryReportCardSpec,
-} from '@modules/experience-analytics-shared/types/insights';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import AssistantSummaryDisplayConfigs from '../../../constants/AssistantSummaryDisplayConfigs';
 import { useAssistantSurfaceContext } from '../../../context/AssistantSurfaceContextProvider';
 import type { AssistantSummaryInsightSpec } from '../../../types/AssistantSummaryInsightSpec';
-import { isPlayerFeedbackReport } from '../../../types/AssistantSummaryInsightType';
+import {
+  isPlayerFeedbackReport,
+  isSummaryReport,
+} from '../../../types/AssistantSummaryInsightType';
 import {
   logAssistantEvent,
   AssistantClickEventName,
@@ -49,6 +48,7 @@ import FeedbackNegativeIcon from '../../feedback/FeedbackNegativeIcon';
 import FeedbackPositiveIcon from '../../feedback/FeedbackPositiveIcon';
 import AssistantReportV2 from './AssistantReportV2';
 import InsightDisclaimerAlertV2 from './InsightDisclaimerAlertV2';
+import SummaryReportChat from './SummaryReportChat';
 
 const FEEDBACK_DIALOGUE_CHARACTER_LIMIT = 500;
 
@@ -244,7 +244,7 @@ const AssistantReportCardV2: FC<{
             insightId: selectedInsightId,
             startDate: assistantSummarySpec.startDate,
             endDate: assistantSummarySpec.endDate,
-          } as SummaryReportCardSpec | SummaryReport7DaysCardSpec,
+          },
           ...baseOptions,
         ];
     return (
@@ -254,10 +254,12 @@ const AssistantReportCardV2: FC<{
           onChange={handleHistoricalReportChange}
           SelectProps={{
             MenuProps: {
-              PaperProps: {
-                sx: {
-                  maxHeight: HISTORICAL_REPORT_SELECT_MENU_MAX_HEIGHT_PX,
-                  overflow: 'auto',
+              slotProps: {
+                paper: {
+                  sx: {
+                    maxHeight: HISTORICAL_REPORT_SELECT_MENU_MAX_HEIGHT_PX,
+                    overflow: 'auto',
+                  },
                 },
               },
             },
@@ -346,6 +348,16 @@ const AssistantReportCardV2: FC<{
             {feedbackActions}
           </CardContent>
         </Card>
+        {isSummaryReport(assistantSummarySpec.type) &&
+          universeId > 0 &&
+          assistantSummarySpec.insightId &&
+          selectedInsightId === assistantSummarySpec.insightId && (
+            <SummaryReportChat
+              key={`${universeId}-${selectedInsightId}`}
+              universeId={universeId}
+              insightId={assistantSummarySpec.insightId}
+            />
+          )}
         <AssistantDisclaimer />
       </div>
       {feedbackDialogueOpen && rating ? (

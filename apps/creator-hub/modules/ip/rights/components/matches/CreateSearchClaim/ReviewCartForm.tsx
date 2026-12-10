@@ -39,9 +39,6 @@ const ReviewCartForm = ({
   return (
     <Grid container direction='column'>
       <Grid item XSmall container spacing={3} marginBottom='40px'>
-        <Grid item XSmall={12} Large={12}>
-          <Typography variant='h5'>{translate('Heading.YourCreation')}</Typography>
-        </Grid>
         <OriginalContentDisplay
           originalContent={originalContent}
           isExperienceSearch={isExperienceSearch}

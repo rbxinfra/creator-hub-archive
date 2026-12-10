@@ -9,7 +9,6 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import { defaultAnalyticsPageSurfaceConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import useAssistantNavigationRail from './useAssistantNavigationRail';
 
 const useAssistantPageStyles = makeStyles()((theme) => ({
   root: {
@@ -50,7 +49,6 @@ const useAssistantPageStyles = makeStyles()((theme) => ({
 
 type GenericAssistantPageLayoutProps = {
   banner?: React.JSX.Element | null;
-  preserveNavigationRail?: boolean;
   assistantPanel: React.JSX.Element | null;
   canvasPanel: React.JSX.Element | null;
   isLoading?: boolean;
@@ -58,7 +56,6 @@ type GenericAssistantPageLayoutProps = {
 
 const GenericAssistantPageLayout: FC<GenericAssistantPageLayoutProps> = ({
   banner,
-  preserveNavigationRail = false,
   assistantPanel,
   canvasPanel,
   isLoading = false,
@@ -71,8 +68,6 @@ const GenericAssistantPageLayout: FC<GenericAssistantPageLayoutProps> = ({
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Large'));
 
   const { translate } = useRAQIV2TranslationDependencies();
-  // Chat pages own rail state above their loading and conversation-remount boundaries.
-  useAssistantNavigationRail(false, !preserveNavigationRail);
 
   // Desktop view content with motion layout animations
   const desktopContent = useMemo(() => {
@@ -144,7 +139,6 @@ const GenericAssistantPageLayout: FC<GenericAssistantPageLayoutProps> = ({
   return (
     <AnalyticsContextLayerInnerProvider config={defaultAnalyticsPageSurfaceConfig}>
       <div className={root}>
-        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- banner is typed as a JSX element or null */}
         {banner}
         <div className={contentArea}>{content}</div>
       </div>

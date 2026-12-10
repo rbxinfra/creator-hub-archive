@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
+import type { QueryKey } from '@tanstack/react-query';
 import { StatusCodes } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import {
@@ -13,7 +14,7 @@ import {
 import AIChatPage from '@modules/ai-chat/components/layout/AIChatPage';
 import { AIChatProvider, useAIChatContext } from '@modules/ai-chat/providers/AIChatProvider';
 import ConversationUnavailableState from '@modules/analytics-assistant/components/history/ConversationUnavailableState';
-import useAssistantNavigationRail from '@modules/analytics-assistant/components/layout/useAssistantNavigationRail';
+import type { ChatSendSource } from '@modules/analytics-assistant/hooks/useAnalyticsChat';
 import { useGetConversationHistory } from '@modules/analytics-assistant/hooks/useGetConversationHistory';
 import type { AnalyticsChatMessage } from '@modules/analytics-assistant/types/AnalyticsChatTypes';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
@@ -21,11 +22,14 @@ import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
+import LoadError from '@modules/miscellaneous/error/LoadError';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import {
   getConversationFirstMessageQueryKey,
   getConversationsQueryKey,
   getOverviewQuestionQueryKey,
+  getSummaryReportQuestionQueryKey,
+  usePendingSummaryReportQuestion,
 } from '@modules/react-query/analyticsAssistant/analyticsAssistantQueries';
 import {
   createAnalyticsAssistantChatSession,
@@ -37,20 +41,23 @@ import {
 const EMPTY_MESSAGES: AnalyticsChatMessage[] = [];
 
 // Taking the question out of the cache before sending also makes effect replays safe.
-const SendOverviewQuestion: FC<{ universeId: number; questionId: string }> = ({
-  universeId,
-  questionId,
-}) => {
+const SendEntrypointQuestion: FC<{
+  queryKey: QueryKey;
+  firstMessageKey?: QueryKey;
+  source?: ChatSendSource;
+}> = ({ queryKey, firstMessageKey, source }) => {
   const queryClient = useQueryClient();
   const { sendMessage } = useAIChatContext();
   useEffect(() => {
-    const queryKey = getOverviewQuestionQueryKey(universeId, questionId);
     const text = queryClient.getQueryData<string>(queryKey);
     if (text) {
       queryClient.removeQueries({ queryKey, exact: true });
-      sendMessage({ text });
+      sendMessage({ text }, { source });
+      if (firstMessageKey) {
+        queryClient.setQueryData(firstMessageKey, text);
+      }
     }
-  }, [questionId, queryClient, sendMessage, universeId]);
+  }, [queryKey, firstMessageKey, queryClient, sendMessage, source]);
   return null;
 };
 
@@ -67,8 +74,6 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
   } = useFlag(isAnalyticsAssistantChatHistoryEnabledFlag);
   const isAnalyticsAssistantChatHistoryEnabled =
     isAnalyticsAssistantChatHistoryReady && isAnalyticsAssistantChatHistoryEnabledValue;
-  // Snapshot once for the page visit, including loading states and provider remounts.
-  useAssistantNavigationRail(isAnalyticsAssistantChatHistoryEnabled);
   const shouldRedirectToNotFound = isFetched && !isAnalyticsAssistantChatEnabledValue;
 
   const [queryParamValues, setQueryParamValues] = useQueryParams([
@@ -98,9 +103,15 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
       ? urlSynchronizedChatSession.conversationId
       : undefined;
 
+  const { data: pendingReportQuestion } = usePendingSummaryReportQuestion(
+    universeId,
+    existingConversationId,
+  );
+
   const {
     isLoading: isHistoryLoading,
     error: historyError,
+    refetch: refetchHistory,
     conversationData,
     initialMessages,
     inProgressMessageId,
@@ -178,6 +189,10 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
     [isAnalyticsAssistantChatHistoryEnabled, queryClient, setQueryParamValues, universeId],
   );
 
+  const handleRetryHistory = useCallback(() => {
+    void refetchHistory();
+  }, [refetchHistory]);
+
   if (!isFetched || isLoading || shouldRedirectToNotFound) {
     return <PageLoading />;
   }
@@ -187,6 +202,9 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
   }
 
   if (error) {
+    if (pendingReportQuestion) {
+      return <LoadError onReload={handleRetryHistory} />;
+    }
     return <ErrorPage errorCode={StatusCodes.BAD_REQUEST} />;
   }
 
@@ -206,9 +224,22 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
       onConversationCreated={handleConversationCreated}
       canSendMessage={effectiveCanSendMessage}>
       {isFreshChat && !conversationId && typeof questionId === 'string' && (
-        <SendOverviewQuestion universeId={universeId} questionId={questionId} />
+        <SendEntrypointQuestion queryKey={getOverviewQuestionQueryKey(universeId, questionId)} />
       )}
-      <AIChatPage preserveNavigationRail />
+      {resolvedChatSession.kind === 'existing' && effectiveCanSendMessage && (
+        <SendEntrypointQuestion
+          source='summaryReport'
+          queryKey={getSummaryReportQuestionQueryKey(
+            universeId,
+            resolvedChatSession.conversationId,
+          )}
+          firstMessageKey={getConversationFirstMessageQueryKey(
+            resolvedChatSession.conversationId,
+            universeId,
+          )}
+        />
+      )}
+      <AIChatPage />
     </AIChatProvider>
   );
 };

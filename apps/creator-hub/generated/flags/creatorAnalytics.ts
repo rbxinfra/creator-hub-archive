@@ -67,6 +67,11 @@ export const isPlayerFeedbackExampleCommentsEnabled = defineFlag({
     name: 'isPlayerFeedbackExampleCommentsEnabled',
     defaultValue: false,
   });
+export const isAnalyticsAssistantSummaryReportChatEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isAnalyticsAssistantSummaryReportChatEnabled',
+    defaultValue: false,
+  });
 export const isAnalyticsAssistantChatHistoryEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isAnalyticsAssistantChatHistoryEnabled',
