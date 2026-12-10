@@ -7,9 +7,13 @@ import {
   getConversationsQueryKey,
   getSummaryReportQuestionQueryKey,
 } from './analyticsAssistantQueries';
-import { createSummaryReportConversation } from './analyticsAssistantRequests';
+import { createReportConversation, type ReportContextType } from './analyticsAssistantRequests';
 
-export function useStartSummaryReportChat(universeId: number, insightId: string) {
+export function useStartReportChat(
+  universeId: number,
+  insightId: string,
+  contextType: ReportContextType,
+) {
   const router = useRouter();
   const queryClient = useQueryClient();
   // A navigation retry can use the conversation already created for this report.
@@ -27,7 +31,7 @@ export function useStartSummaryReportChat(universeId: number, insightId: string)
     retry: false,
     mutationFn: async (question: string) => {
       if (!createdConversationId.current) {
-        const { conversation } = await createSummaryReportConversation(universeId, insightId);
+        const { conversation } = await createReportConversation(universeId, insightId, contextType);
         createdConversationId.current = conversation.id;
         void queryClient.invalidateQueries({ queryKey: getConversationsQueryKey(universeId) });
       }

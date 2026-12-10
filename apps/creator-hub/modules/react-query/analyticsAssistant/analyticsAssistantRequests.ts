@@ -54,11 +54,17 @@ export const createConversation = async (
   });
 };
 
-export const createSummaryReportConversation = (universeId: number, insightId: string) =>
+export type ReportContextType = 'summaryReport' | 'playerFeedbackReport';
+
+export const createReportConversation = (
+  universeId: number,
+  insightId: string,
+  contextType: ReportContextType,
+) =>
   conversationsApi.conversationsCreateConversationWithContext({
     conversationsCreateConversationWithContextRequest: {
       universeId,
-      context: { type: 'summaryReport', source: { insightId } },
+      context: { type: contextType, source: { insightId } },
     },
   });
 

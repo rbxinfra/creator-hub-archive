@@ -48,7 +48,7 @@ import FeedbackNegativeIcon from '../../feedback/FeedbackNegativeIcon';
 import FeedbackPositiveIcon from '../../feedback/FeedbackPositiveIcon';
 import AssistantReportV2 from './AssistantReportV2';
 import InsightDisclaimerAlertV2 from './InsightDisclaimerAlertV2';
-import SummaryReportChat from './SummaryReportChat';
+import ReportChat from './ReportChat';
 
 const FEEDBACK_DIALOGUE_CHARACTER_LIMIT = 500;
 
@@ -348,12 +348,18 @@ const AssistantReportCardV2: FC<{
             {feedbackActions}
           </CardContent>
         </Card>
-        {isSummaryReport(assistantSummarySpec.type) &&
+        {(isSummaryReport(assistantSummarySpec.type) ||
+          isPlayerFeedbackReport(assistantSummarySpec.type)) &&
           universeId > 0 &&
           assistantSummarySpec.insightId &&
           selectedInsightId === assistantSummarySpec.insightId && (
-            <SummaryReportChat
+            <ReportChat
               key={`${universeId}-${selectedInsightId}`}
+              contextType={
+                isPlayerFeedbackReport(assistantSummarySpec.type)
+                  ? 'playerFeedbackReport'
+                  : 'summaryReport'
+              }
               universeId={universeId}
               insightId={assistantSummarySpec.insightId}
             />

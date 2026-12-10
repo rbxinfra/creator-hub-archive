@@ -12,14 +12,16 @@ import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useStartSummaryReportChat } from '@modules/react-query/analyticsAssistant/useStartSummaryReportChat';
+import type { ReportContextType } from '@modules/react-query/analyticsAssistant/analyticsAssistantRequests';
+import { useStartReportChat } from '@modules/react-query/analyticsAssistant/useStartReportChat';
 import { AssistantClickEventName, logAssistantEvent } from '../../../utils/AssistantLogger';
 import SummaryReportChatOnboarding from './SummaryReportChatOnboarding';
 
-const SummaryReportChat: FC<{ universeId: number; insightId: string }> = ({
-  universeId,
-  insightId,
-}) => {
+const ReportChat: FC<{
+  universeId: number;
+  insightId: string;
+  contextType: ReportContextType;
+}> = ({ universeId, insightId, contextType }) => {
   const chat = useFlag(isAnalyticsAssistantChatEnabled);
   const reportChat = useFlag(isAnalyticsAssistantSummaryReportChatEnabled);
   const { userCanViewAnalyticsForUniverse } = useAnalyticsExperiencePermissions(universeId);
@@ -27,7 +29,7 @@ const SummaryReportChat: FC<{ universeId: number; insightId: string }> = ({
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const [question, setQuestion] = useState('');
   const submitting = useRef(false);
-  const startChat = useStartSummaryReportChat(universeId, insightId);
+  const startChat = useStartReportChat(universeId, insightId, contextType);
 
   if (
     !chat.ready ||
@@ -83,7 +85,7 @@ const SummaryReportChat: FC<{ universeId: number; insightId: string }> = ({
   );
 };
 
-export default withTranslation(SummaryReportChat, [
+export default withTranslation(ReportChat, [
   TranslationNamespace.AnalyticsAssistant,
   TranslationNamespace.Analytics,
   TranslationNamespace.Controls,
