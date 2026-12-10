@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles, Typography } from '@rbx/ui';
 import { useSearchConfig } from '../contexts/SearchConfigContext';
@@ -7,7 +7,7 @@ import { ESearchInteraction } from '../eventStream/enum/DocsSiteSearch';
 import { getCreatorHubBaseUrl } from '../utilities/getBasePaths';
 import { ESearchNavigationElement, useSearchNavigation } from './hooks/useSearchNavigation';
 import type { TStoreNavClickedInteraction } from './searchEvents';
-import { getModifierKeyInteraction, isRealMouseClickEvent } from './searchEvents';
+import { getModifierKeyInteraction, isRealMouseClickEvent, onMiddleClick } from './searchEvents';
 import { SvgIconKeyboardReturn, SvgIconSearch } from './searchIcons';
 import { buildStoreCategoryUrl } from './utils/storeCategoryTiles';
 
@@ -119,6 +119,11 @@ export const SearchInStoreItem: FunctionComponent<SearchInStoreItemProps> = ({
     );
   };
 
+  const onAuxClick = useMemo(
+    () => onMiddleClick((interaction) => onClickItem(href, interaction)),
+    [href, onClickItem],
+  );
+
   if (!trimmed) {
     return null;
   }
@@ -135,6 +140,7 @@ export const SearchInStoreItem: FunctionComponent<SearchInStoreItemProps> = ({
       tabIndex={0}
       data-search-navigation-element={ESearchNavigationElement.ListItem}
       onClick={onClick}
+      onAuxClick={onAuxClick}
       onKeyDown={onKeyDownSearch}
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}

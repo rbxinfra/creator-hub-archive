@@ -33,8 +33,10 @@ export const SEARCH_CONTINUES_MS = 30_000;
 /** A dialog session opened within this long of the last one ending continues its search task. */
 export const TASK_GAP_MS = 120_000;
 export const TASK_STORAGE_KEY = 'rbx.creatorHubSearch.task';
-/** A same-tab pick, until the creator comes back to the page they searched from, or a minute. */
-export const PICK_STORAGE_KEY = 'rbx.creatorHubSearch.pick';
+/** Same-tab picks, by selectionId, until the creator comes back to where they searched, or a minute. */
+export const PICK_STORAGE_KEY = 'rbx.creatorHubSearch.picks';
+/** A pick's mark on the history entry it was made from: Back to that entry is a return. */
+export const HISTORY_MARK = 'rbxSearchPick';
 /** Back on the page searched from within this long of a pick is a return; under 10s, a bounce. */
 export const RETURN_WINDOW_MS = 60_000;
 
@@ -203,6 +205,69 @@ const isPendingPick = (value: unknown): value is PendingPick =>
   'ids' in value &&
   typeof value.ids === 'object';
 
+/** Pending picks, without those over a minute old (or unreadable). */
+const readPicks = (now: number): Record<string, PendingPick> => {
+  let stored: unknown;
+  try {
+    stored = JSON.parse(window.sessionStorage.getItem(PICK_STORAGE_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+  const picks: Record<string, PendingPick> = {};
+  if (typeof stored === 'object' && stored !== null) {
+    Object.entries(stored).forEach(([id, pick]: [string, unknown]) => {
+      if (isPendingPick(pick) && now - pick.at <= RETURN_WINDOW_MS) {
+        picks[id] = pick;
+      }
+    });
+  }
+  return picks;
+};
+
+const writePicks = (picks: Record<string, PendingPick>) => {
+  try {
+    if (Object.keys(picks).length > 0) {
+      window.sessionStorage.setItem(PICK_STORAGE_KEY, JSON.stringify(picks));
+    } else {
+      window.sessionStorage.removeItem(PICK_STORAGE_KEY);
+    }
+  } catch {
+    // Storage unavailable: returns can't be seen.
+  }
+};
+
+/** The pick the current history entry was made from, if any. */
+const markOf = (state: unknown): string | undefined => {
+  if (typeof state === 'object' && state !== null && HISTORY_MARK in state) {
+    const mark: unknown = state[HISTORY_MARK];
+    return typeof mark === 'string' ? mark : undefined;
+  }
+  return undefined;
+};
+
+/**
+ * The mark of the entry this document loaded into, as the browser restored it. Read as this
+ * module loads, before Next's Pages Router replaces history.state with its own as it starts
+ * (asynchronously, after the app's modules load), so a page loaded by Back knows its entry. If
+ * the module loads later, the mark is missed: a return isn't seen, rather than a wrong one.
+ */
+const loadedMark = typeof window === 'undefined' ? undefined : markOf(window.history.state);
+
+/** Marks the current history entry with a pick, or clears its mark, keeping the router's state. */
+const markEntry = (selectionId?: string) => {
+  const state: unknown = window.history.state;
+  const rest = Object.fromEntries(
+    Object.entries(typeof state === 'object' && state !== null ? state : {}).filter(
+      ([key]) => key !== HISTORY_MARK,
+    ),
+  );
+  try {
+    window.history.replaceState(selectionId ? { ...rest, [HISTORY_MARK]: selectionId } : rest, '');
+  } catch {
+    // History unavailable: Back within the app can't be seen.
+  }
+};
+
 /** Whether this document loaded by Back or Forward: only then is landing on a page a return. */
 const loadedByHistory = (): boolean => {
   const [entry] = performance.getEntriesByType?.('navigation') ?? [];
@@ -365,11 +430,13 @@ export class SearchQualityTracker {
           this.checkReturn();
         }
       });
-    // Back within this document (client-side navigation), to the page searched from.
+    // Back within this document (client-side navigation), to the entry searched from.
     const onPopState = () => guarded(() => this.checkReturn());
     if (!loadChecked) {
       loadChecked = true;
-      guarded(() => this.checkReturn(!loadedByHistory()));
+      if (loadedByHistory()) {
+        guarded(() => this.checkReturn(loadedMark));
+      }
     }
     const onVisibilityChange = () => guarded(() => this.onVisibilityChange());
     this.logger.events.on('click', onClick);
@@ -576,7 +643,7 @@ export class SearchQualityTracker {
     }
     // A modifier key opens a new tab; so does an external docs link (SearchListItemLink).
     const opensNewTab =
-      /:(ctrl|cmd)$/.test(where.interaction ?? '') ||
+      /:(ctrl|cmd|shift|middle)$/.test(where.interaction ?? '') ||
       (target === 'result' && !!where.url?.startsWith('http'));
     const selectionId = uuidv4();
     this.telemetry.searchResultSelected({
@@ -605,11 +672,9 @@ export class SearchQualityTracker {
         ids: { searchSessionId, searchTaskId, currentProduct, locale },
         searchVersion: this.searchVersion,
       };
-      try {
-        window.sessionStorage.setItem(PICK_STORAGE_KEY, JSON.stringify(pick));
-      } catch {
-        // Storage unavailable: returns can't be seen.
-      }
+      // Several can be pending: a pick, then a pick from the page it went to, then Back twice.
+      writePicks({ ...readPicks(now), [selectionId]: pick });
+      markEntry(selectionId);
     }
   }
 
@@ -636,24 +701,20 @@ export class SearchQualityTracker {
   }
 
   /**
-   * If the creator is back on the page they searched from, within a minute of a same-tab pick,
-   * say so. `landed` is a page load that wasn't Back or Forward: being on the page then isn't a
-   * return, and nor is a pick over a minute old.
+   * If the creator is back on the history entry they searched from, within a minute of a
+   * same-tab pick, say so. The entry carries the pick's mark, so the same page reached another
+   * way (a link: a new entry) isn't a return, and a pick from an entry that's still reachable
+   * stays pending until it's a minute old. `mark` is the entry's: by default, the current
+   * history.state's (Back within the app, a bfcache restore); for a page loaded by Back, as it
+   * loaded.
    */
-  private checkReturn(landed = false) {
-    let pick: unknown;
-    try {
-      pick = JSON.parse(window.sessionStorage.getItem(PICK_STORAGE_KEY) ?? 'null');
-    } catch {
-      return;
-    }
-    if (!isPendingPick(pick)) {
-      return;
-    }
-    const msToReturn = Date.now() - pick.at;
-    const expired = msToReturn > RETURN_WINDOW_MS;
-    const back = !landed && !expired && window.location.pathname === pick.from;
-    if (back) {
+  private checkReturn(mark = markOf(window.history.state)) {
+    const now = Date.now();
+    const picks = readPicks(now);
+    const found = mark === undefined ? undefined : picks[mark];
+    const pick = found?.from === window.location.pathname ? found : undefined;
+    if (pick) {
+      const msToReturn = now - pick.at;
       this.telemetry.searchResultReturned({
         ...pick.ids,
         refPageUrl: pick.from,
@@ -666,10 +727,10 @@ export class SearchQualityTracker {
         msToReturn,
         returnBucket: bucket(msToReturn, RETURN_BUCKETS),
       });
+      delete picks[pick.selectionId];
+      markEntry();
     }
-    if (back || expired) {
-      window.sessionStorage.removeItem(PICK_STORAGE_KEY);
-    }
+    writePicks(picks);
   }
 
   private endQuery(endReason: EndReason) {

@@ -42,6 +42,11 @@ export const enablePlayerSupportSpamManagement = defineFlag({
     name: 'enablePlayerSupportSpamManagement',
     defaultValue: false,
   });
+export const enablePlayerSupportLegacyTicketDeletionNotice = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enablePlayerSupportLegacyTicketDeletionNotice',
+    defaultValue: false,
+  });
 export const enableEarlyTestersUserOwnedGame = defineFlag({
     namespace: 'creator-gameops',
     name: 'enableEarlyTestersUserOwnedGame',

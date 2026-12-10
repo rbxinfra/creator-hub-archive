@@ -92,6 +92,7 @@ import {
 import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import { getSpamChangeMessage, setPendingSpamChangeToast } from '../utils/spamToast';
 import { updateTicketDetailCache } from '../utils/updateTicketDetailCache';
+import PlayerSupportLegacyTicketDeletionAlert from './PlayerSupportLegacyTicketDeletionAlert';
 import TicketActionsMenu from './TicketActionsMenu';
 import TicketTranslationButton from './TicketTranslationButton';
 
@@ -1428,6 +1429,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
               </div>
             )}
           </div>
+          <PlayerSupportLegacyTicketDeletionAlert />
           {isSpamTicket && (
             <ContextBanner
               className='!bg-surface-100'

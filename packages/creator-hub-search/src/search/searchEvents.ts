@@ -156,6 +156,8 @@ export type TClickedInteraction =
   | ESearchInteraction.Click
   | ESearchInteraction.ClickWithCtrl
   | ESearchInteraction.ClickWithCmd
+  | ESearchInteraction.ClickWithShift
+  | ESearchInteraction.ClickMiddle
   | ESearchInteraction.KeyboardEnter
   | ESearchInteraction.KeyboardEnterWithCtrl
   | ESearchInteraction.KeyboardEnterWithCmd;
@@ -188,13 +190,31 @@ export const getModifierKeyInteraction = (
     return ESearchInteraction.KeyboardEnter;
   }
 
+  // Shift-click opens a link in a new window.
+  if (e.shiftKey) {
+    return ESearchInteraction.ClickWithShift;
+  }
+
   return ESearchInteraction.Click;
 };
+
+/**
+ * A link's onAuxClick: a middle-click opens it in a new tab, which fires no click event, so this
+ * reports it, leaving the browser to open the tab.
+ */
+export const onMiddleClick =
+  (report: (interaction: ESearchInteraction.ClickMiddle) => void) => (e: React.MouseEvent) => {
+    if (e.button === 1) {
+      report(ESearchInteraction.ClickMiddle);
+    }
+  };
 
 export const isModifierKeyInteraction = (interaction: TResultClickedInteraction): boolean => {
   return (
     interaction === ESearchInteraction.ClickWithCtrl ||
     interaction === ESearchInteraction.ClickWithCmd ||
+    interaction === ESearchInteraction.ClickWithShift ||
+    interaction === ESearchInteraction.ClickMiddle ||
     interaction === ESearchInteraction.KeyboardEnterWithCtrl ||
     interaction === ESearchInteraction.KeyboardEnterWithCmd
   );

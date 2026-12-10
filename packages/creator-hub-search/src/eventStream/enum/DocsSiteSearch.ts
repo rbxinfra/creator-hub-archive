@@ -44,6 +44,10 @@ export enum ESearchInteraction {
   ClickCategoryTitle = 'click:categoryTitle',
   ClickWithCtrl = 'click:ctrl',
   ClickWithCmd = 'click:cmd',
+  /** Shift-click: a link opens in a new window. */
+  ClickWithShift = 'click:shift',
+  /** Middle-click (auxclick, button 1): a link opens in a new tab. */
+  ClickMiddle = 'click:middle',
   Input = 'input',
   KeyboardBackspace = 'kbBackspace',
   KeyboardEnter = 'kbEnter',

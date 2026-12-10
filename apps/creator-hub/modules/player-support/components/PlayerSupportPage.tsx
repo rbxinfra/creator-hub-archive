@@ -90,6 +90,7 @@ import PlayerSupportExportMenu, {
   PlayerSupportExportScope,
   type PlayerSupportExportResult,
 } from './PlayerSupportExportMenu';
+import PlayerSupportLegacyTicketDeletionAlert from './PlayerSupportLegacyTicketDeletionAlert';
 import PlayerSupportTable from './PlayerSupportTable';
 import PlayerSupportToolbar from './PlayerSupportToolbar';
 
@@ -813,6 +814,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       {!isPending && !isNotFoundError && (
         <TableSelectionProvider store={selectionStore}>
           <div className='flex flex-col'>
+            <PlayerSupportLegacyTicketDeletionAlert className='margin-bottom-medium' />
             <div className='width-full [box-shadow:inset_0_calc(-1*var(--stroke-thick))_0_var(--color-stroke-muted)]'>
               <Tabs
                 value={selectedTab}

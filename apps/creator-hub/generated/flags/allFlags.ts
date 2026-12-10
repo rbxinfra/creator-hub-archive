@@ -1066,6 +1066,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enablePlayerSupportLegacyTicketDeletionNotice,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enablePlayerSupportLegacyTicketDeletionNotice',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorGameopsFlags.enableEarlyTestersUserOwnedGame,
       metadata: {
         namespace: 'creator-gameops',

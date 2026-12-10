@@ -29,6 +29,7 @@ import {
   isRealMouseClickEvent,
   getModifierKeyInteraction,
   isModifierKeyInteraction,
+  onMiddleClick,
 } from './searchEvents';
 import { SvgIconKeyboardReturn } from './searchIcons';
 import SearchItemIcon from './SearchItemIcon';
@@ -321,6 +322,10 @@ export const SearchListItemLink = React.memo<SearchListItemLinkWrapperProps>(
         onClickItem(item, ESearchInteraction.KeyboardEnter);
       }
     };
+    const onAuxClick = useMemo(
+      () => onMiddleClick((interaction) => onClickItem(item, interaction)),
+      [item, onClickItem],
+    );
 
     return (
       // The search quality tracker reads the results' order shown from data-search-result-url.
@@ -329,6 +334,7 @@ export const SearchListItemLink = React.memo<SearchListItemLinkWrapperProps>(
           tabIndex={-1}
           href={item.path ?? ''}
           onClick={onClickItemLink}
+          onAuxClick={onAuxClick}
           isDocSiteUrl={item.documentationContentType !== DocumentationContentType.CreatorHub}
           skipLocalePrefix
           target={shouldOpenInNewTab ? '_blank' : undefined}

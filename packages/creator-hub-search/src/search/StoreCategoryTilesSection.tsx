@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles, Typography } from '@rbx/ui';
 import { useSearchConfig } from '../contexts/SearchConfigContext';
@@ -7,7 +7,7 @@ import { ESearchInteraction } from '../eventStream/enum/DocsSiteSearch';
 import { getCreatorHubBaseUrl } from '../utilities/getBasePaths';
 import { ESearchNavigationElement, useSearchNavigation } from './hooks/useSearchNavigation';
 import type { TStoreNavClickedInteraction } from './searchEvents';
-import { getModifierKeyInteraction, isRealMouseClickEvent } from './searchEvents';
+import { getModifierKeyInteraction, isRealMouseClickEvent, onMiddleClick } from './searchEvents';
 import type { StoreCategoryTile } from './utils/storeCategoryTiles';
 import { STORE_CATEGORY_TILES, buildStoreCategoryUrl } from './utils/storeCategoryTiles';
 
@@ -121,6 +121,10 @@ const StoreCategoryTileLink: FunctionComponent<StoreCategoryTileLinkProps> = ({
       : ESearchInteraction.KeyboardEnter;
     onClickItem({ id, label, href, index }, interaction);
   };
+  const onAuxClick = useMemo(
+    () => onMiddleClick((interaction) => onClickItem({ id, label, href, index }, interaction)),
+    [id, label, href, index, onClickItem],
+  );
   return (
     <a
       ref={tileRef}
@@ -128,6 +132,7 @@ const StoreCategoryTileLink: FunctionComponent<StoreCategoryTileLinkProps> = ({
       tabIndex={0}
       data-search-navigation-element={ESearchNavigationElement.ListItem}
       onClick={onClick}
+      onAuxClick={onAuxClick}
       onKeyDown={onKeyDownSearch}
       aria-label={ariaLabel}
       className={classes.tile}>

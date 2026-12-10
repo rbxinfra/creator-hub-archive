@@ -4,7 +4,7 @@ import { CloseIcon } from '@rbx/ui';
 import { ESearchInteraction } from '../eventStream/enum/DocsSiteSearch';
 import { isInteractKey } from '../layout/layout/utils/keyboardNavigationHandler';
 import type { TResultClickedInteraction } from './searchEvents';
-import { isRealMouseClickEvent, getModifierKeyInteraction } from './searchEvents';
+import { isRealMouseClickEvent, getModifierKeyInteraction, onMiddleClick } from './searchEvents';
 import { SearchListItem } from './SearchListItem';
 import type { EndAdornment } from './searchListItemUtils';
 import { getSearchListItemLabelTranslated, getDefaultAriaLabel } from './searchListItemUtils';
@@ -55,6 +55,10 @@ export const RecentlyVisitedItem = React.memo<RecentlyVisitedItemProps>(
         onClickItem(item, ESearchInteraction.KeyboardEnter);
       }
     };
+    const onAuxClick = useMemo(
+      () => onMiddleClick((interaction) => onClickItem(item, interaction)),
+      [item, onClickItem],
+    );
 
     const itemLabel = useMemo(
       () => getSearchListItemLabelTranslated(item, translate),
@@ -68,6 +72,7 @@ export const RecentlyVisitedItem = React.memo<RecentlyVisitedItemProps>(
         tabIndex={-1}
         href={item.path}
         onClick={onClickItemLink}
+        onAuxClick={onAuxClick}
         aria-label={computedAriaLabel}
         style={{ textDecoration: 'none', color: 'inherit' }}>
         <SearchListItem item={item} className={className} endAdornment={removeAdornment} />
