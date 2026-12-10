@@ -806,16 +806,25 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     );
   }
 
+  // With no targeting, the start date fills the breakdown row's empty left side, so it shares a
+  // line with the breakdown prompt instead of sitting alone above it.
+  const isStartedTimeInBreakdownRow = !targetingSegments && areSegmentsAvailable;
+
   return (
     <Grid container item XSmall={12} gap='40px'>
       {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
-      {startedTime && (
+      {startedTime && !isStartedTimeInBreakdownRow && (
         <div className='width-full'>
           <ExperimentStartedTime startedTime={startedTime} withDate />
         </div>
       )}
       {isExperimentSegmentationEnabled && (targetingSegments ?? areSegmentsAvailable) && (
-        <div className='flex flex-row items-end gap-small width-full'>
+        <div
+          className='flex flex-row items-end gap-small width-full'
+          data-testid='experiment-results-breakdown-row'>
+          {isStartedTimeInBreakdownRow && startedTime && (
+            <ExperimentStartedTime startedTime={startedTime} withDate />
+          )}
           {targetingSegments && (
             // Takes the room the dropdown leaves and may shrink below its content, so the chips
             // measure that width and truncate instead of pushing the dropdown off the edge.

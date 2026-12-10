@@ -4,9 +4,11 @@ import {
   creatorKnowledge,
   type CreatorKnowledgeTelemetry,
   type SearchQueryEndedParams,
+  type SearchResultSelectedParams,
   type SearchSessionEndedParams,
 } from '@rbx/barista-telemetry/creator-knowledge';
 import type { UnifiedLogger } from '@rbx/unified-logger';
+import { getDisplayCategory, SearchDisplayCategory } from '../../clients/docSiteSearchType';
 import { ESearchEventName } from '../../eventStream/enum/DocsSiteSearch';
 import type { TSearchResult } from '../types/SearchResult';
 
@@ -15,16 +17,33 @@ import type { TSearchResult } from '../types/SearchResult';
 // The tracker listens to the existing DocsSearch_* events, which are unchanged, and derives
 // per-query and per-session events from them; the dialog only reports the results it shows.
 
-/** A result set counts as looked at (settled) after this long on screen, a pick, or being the last. */
-export const SETTLE_MS = 1000;
+/**
+ * A search counts as looked at (settled) after its final results are on screen this long, a pick,
+ * or being the last. 2s is the classic deliberate-pause threshold in typing research: longer than
+ * most pauses mid-query, short enough to keep a zero-result query the creator quickly rewrites.
+ */
+export const SETTLE_MS = 2000;
+/**
+ * Results for a query that starts with the last one's, or that it starts with (typing on, or
+ * backspacing), within this long, and before the last ones were looked at, continue the same
+ * search, as Algolia's analytics aggregates as-you-type searches within 30s: dev → developer →
+ * developer products, typed with short pauses, is one search.
+ */
+export const SEARCH_CONTINUES_MS = 30_000;
 /** A dialog session opened within this long of the last one ending continues its search task. */
 export const TASK_GAP_MS = 120_000;
 export const TASK_STORAGE_KEY = 'rbx.creatorHubSearch.task';
+/** A same-tab pick, until the creator comes back to the page they searched from, or a minute. */
+export const PICK_STORAGE_KEY = 'rbx.creatorHubSearch.pick';
+/** Back on the page searched from within this long of a pick is a return; under 10s, a bounce. */
+export const RETURN_WINDOW_MS = 60_000;
 
 type Relation = SearchQueryEndedParams['relationToPrevious'];
 type Change = Exclude<Relation, 'first' | 'sameQuery'>;
 type EndReason = SearchQueryEndedParams['endReason'];
-type Target = NonNullable<SearchQueryEndedParams['firstSelectionTarget']> | 'recentlyVisited';
+type Target = SearchResultSelectedParams['target'];
+type Section = SearchResultSelectedParams['section'];
+type QuerySection = NonNullable<SearchQueryEndedParams['lastSelectionSection']>;
 type Outcome = SearchSessionEndedParams['outcome'];
 type Params = Record<string, string>;
 type QueryText = { id?: string; text: string; filter: string };
@@ -63,6 +82,11 @@ const NUM_QUERIES_BUCKETS = { maxes: [0, 1, 2, 3], labels: ['0', '1', '2', '3', 
 const GAP_BUCKETS = {
   maxes: [10_000, 30_000, 60_000],
   labels: ['under10s', '10to30s', '30to60s', '60to120s'],
+} as const;
+/** From a pick to being back on the page searched from: under 10s is a bounce. */
+const RETURN_BUCKETS = {
+  maxes: [10_000, 30_000],
+  labels: ['under10s', '10to30s', '30to60s'],
 } as const;
 const OPEN_INTERACTIONS = ['landingSearchButton', 'shortcut', 'navSearchIcon'] as const;
 const CLOSE_INTERACTIONS = ['kbEscape', 'modalClickOut', 'searchCompleted', 'shortcut'] as const;
@@ -103,6 +127,90 @@ export const classifyRelation = (previous: QueryText | undefined, next: QueryTex
   return classifyChange(previous, next);
 };
 
+/** A result's section, as the dialog groups its results: Creator Hub, Learn or the Store. */
+const sectionOf = (result: TSearchResult): 'hub' | 'learn' | 'store' => {
+  if (result.storeSearchCategory) {
+    return 'store';
+  }
+  const category = getDisplayCategory(result.documentationContentType);
+  if (category === SearchDisplayCategory.Hub) {
+    return 'hub';
+  }
+  return category === SearchDisplayCategory.Store ? 'store' : 'learn';
+};
+
+/** The sections a query's results were in, as one value: hubLearn, all, none, … */
+const sectionsShown = (results: TSearchResult[]): SearchQueryEndedParams['sectionsShown'] => {
+  const shown = new Set(results.map(sectionOf));
+  const [hub, learn, store] = [shown.has('hub'), shown.has('learn'), shown.has('store')];
+  if (hub && learn && store) {
+    return 'all';
+  }
+  if (hub) {
+    return learn ? 'hubLearn' : store ? 'hubStore' : 'hub';
+  }
+  if (learn) {
+    return store ? 'learnStore' : 'learn';
+  }
+  return store ? 'store' : 'none';
+};
+
+/** A same-origin URL's path, to tell where a pick goes; else undefined. */
+const pathOf = (url: string | undefined): string | undefined => {
+  if (!url) {
+    return undefined; // Not a page: new URL('', origin) would be the site's root.
+  }
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.origin === window.location.origin ? parsed.pathname : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** The docs site's base path, which its links add (Next's basePath; DynamicallyRouted on Creator Hub). */
+const DOCS_BASE_PATH = /^\/docs(?=\/|$)/;
+/** A locale prefix, as the search client puts on docs results' URLs: /en-us/… */
+const LOCALE_PREFIX = /^\/[a-z]{2}-[a-z0-9]{2}(?=\/|$)/;
+
+/**
+ * The page a path shows, whichever app links it: without the docs site's base path or a locale.
+ * A docs result's URL is /en-us/a, its link /docs/en-us/a, and the docs site's own path the same.
+ */
+const pageOf = (path: string): string =>
+  path.replace(DOCS_BASE_PATH, '').replace(LOCALE_PREFIX, '').replace(/\/$/, '') || '/';
+
+interface PendingPick {
+  selectionId: string;
+  queryId?: string;
+  section: Section;
+  target: Target;
+  resultUrl?: string;
+  /** The page searched from, and when the pick was. */
+  from: string;
+  at: number;
+  ids: { searchSessionId: string; searchTaskId: string; currentProduct: string; locale: string };
+  searchVersion: number;
+}
+
+const isPendingPick = (value: unknown): value is PendingPick =>
+  typeof value === 'object' &&
+  value !== null &&
+  'from' in value &&
+  typeof value.from === 'string' &&
+  'at' in value &&
+  typeof value.at === 'number' &&
+  'ids' in value &&
+  typeof value.ids === 'object';
+
+/** Whether this document loaded by Back or Forward: only then is landing on a page a return. */
+const loadedByHistory = (): boolean => {
+  const [entry] = performance.getEntriesByType?.('navigation') ?? [];
+  return entry !== undefined && 'type' in entry && entry.type === 'back_forward';
+};
+/** A document's load is checked once, by the first tracker to attach. */
+let loadChecked = false;
+
 const bucket = <T extends string>(value: number, { maxes, labels }: BucketSpec<T>): T => {
   const index = maxes.findIndex((max) => value <= max);
   return labels[index === -1 ? maxes.length : index] ?? labels[0];
@@ -126,6 +234,8 @@ interface ActiveQuery {
   selections: number;
   /** A result (docs, Creator Hub or Store) was picked: what Query CTR counts. */
   resultPicked: boolean;
+  /** The last pick's section: a section's CTR counts it. */
+  lastSection?: QuerySection;
   first?: {
     target: NonNullable<SearchQueryEndedParams['firstSelectionTarget']>;
     position?: number;
@@ -203,14 +313,30 @@ export class SearchQualityTracker {
       this.select(p.storeSearchCategory ? 'storeResult' : 'result', {
         url: p.resultUrl,
         position: position(p.rank),
+        interaction: p.interaction,
       }),
     // The Store shortcuts search the live input, which can be ahead of the results shown.
     [ESearchEventName.SearchInStoreClicked]: (p) =>
-      this.select('searchInStore', { query: p.query }),
+      this.select('searchInStore', {
+        query: p.query,
+        url: p.resultUrl,
+        interaction: p.interaction,
+      }),
     [ESearchEventName.StoreCategoryTileClicked]: (p) =>
-      this.select('storeCategoryTile', { position: position(p.positionIndex), query: p.query }),
-    [ESearchEventName.AskAssistantClicked]: () => this.select('askAssistant'),
-    [ESearchEventName.RecentlyVisitedClicked]: () => this.select('recentlyVisited'),
+      this.select('storeCategoryTile', {
+        position: position(p.positionIndex),
+        query: p.query,
+        url: p.resultUrl,
+        interaction: p.interaction,
+      }),
+    [ESearchEventName.AskAssistantClicked]: (p) =>
+      this.select('askAssistant', { interaction: p.interaction }),
+    [ESearchEventName.RecentlyVisitedClicked]: (p) =>
+      this.select('recentlyVisited', {
+        position: position(p.rank),
+        url: p.visitedUrl,
+        interaction: p.interaction,
+      }),
   };
 
   constructor(private readonly logger: UnifiedLogger) {
@@ -235,16 +361,27 @@ export class SearchQualityTracker {
         if (event.persisted && this.restorable && !this.session) {
           this.openSession(this.restorable);
         }
+        if (event.persisted) {
+          this.checkReturn();
+        }
       });
+    // Back within this document (client-side navigation), to the page searched from.
+    const onPopState = () => guarded(() => this.checkReturn());
+    if (!loadChecked) {
+      loadChecked = true;
+      guarded(() => this.checkReturn(!loadedByHistory()));
+    }
     const onVisibilityChange = () => guarded(() => this.onVisibilityChange());
     this.logger.events.on('click', onClick);
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('popstate', onPopState);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       this.logger.events.off('click', onClick);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('popstate', onPopState);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }
@@ -287,15 +424,36 @@ export class SearchQualityTracker {
       }
       return;
     }
+    const now = Date.now();
+    const { active } = session;
     const next = { text, filter: input.typeFilter };
-    if (session.active) {
-      const { text: activeText, typeFilter } = session.active;
-      this.endQuery(classifyChange({ text: activeText, filter: typeFilter }, next));
+    // A recommendation picked is a search of its own; a failed one ends the search below.
+    if (
+      active &&
+      !failed &&
+      !input.isRecommended &&
+      this.continues(active, text, next.filter, now)
+    ) {
+      // Still being typed: the same search, with this query, and its results on screen from now.
+      active.key = key;
+      active.text = text;
+      active.query = input.query.trim();
+      active.results = input.results;
+      active.isSemantic = input.isSemantic;
+      active.isRecommended = input.isRecommended;
+      active.shownAt = now;
+      active.hiddenAt = document.hidden ? now : undefined;
+      active.hiddenMs = 0;
+      // Against the query before the search, not its first keystroke's.
+      active.relation = classifyRelation(this.lastSettled, next);
+      return;
+    }
+    if (active) {
+      this.endQuery(classifyChange({ text: active.text, filter: active.typeFilter }, next));
     }
     if (failed) {
       return;
     }
-    const now = Date.now();
     session.active = {
       ...input,
       id: uuidv4(),
@@ -310,6 +468,31 @@ export class SearchQualityTracker {
       selections: 0,
       resultPicked: false,
     };
+  }
+
+  /**
+   * Whether results for this query continue the active search, as its creator types on: nothing
+   * picked from it, the same filter, within 30s, and not yet looked at (on screen for SETTLE_MS:
+   * results looked at, a zero-result query among them, are a query of their own). Typing on
+   * continues it; backspacing does while SHARED_PREFIX_LENGTH characters are left, so `doors` →
+   * `d` → `dragons` is two searches, not one.
+   */
+  private continues(active: ActiveQuery, text: string, typeFilter: string, now: number): boolean {
+    const typingOn = text.startsWith(active.text);
+    const backspacing = active.text.startsWith(text) && text.length >= SHARED_PREFIX_LENGTH;
+    return (
+      active.selections === 0 &&
+      active.typeFilter === typeFilter &&
+      now - active.shownAt <= SEARCH_CONTINUES_MS &&
+      this.visibleDwell(active, now) < SETTLE_MS &&
+      (typingOn || backspacing)
+    );
+  }
+
+  /** How long a search's results have been on screen while the tab was visible. */
+  private visibleDwell(query: ActiveQuery, now: number): number {
+    const stillHidden = query.hiddenAt === undefined ? 0 : now - query.hiddenAt;
+    return now - query.shownAt - query.hiddenMs - stillHidden;
   }
 
   private onVisibilityChange() {
@@ -354,7 +537,10 @@ export class SearchQualityTracker {
     };
   }
 
-  private select(target: Target, where: { position?: number; url?: string; query?: string } = {}) {
+  private select(
+    target: Target,
+    where: { position?: number; url?: string; query?: string; interaction?: string } = {},
+  ) {
     const session = this.session;
     if (!session) {
       return;
@@ -363,24 +549,127 @@ export class SearchQualityTracker {
     session.selections += 1;
     if (target === 'recentlyVisited') {
       session.nullState = true;
-      return;
     }
     if (target === 'askAssistant') {
       session.assistant = true;
     }
-    const query = session.active;
+    const active = session.active;
     // No query on screen to credit it to, or a Store shortcut for a query not shown yet.
-    if (!query || (where.query !== undefined && normalizeQuery(where.query) !== query.text)) {
+    const query =
+      target === 'recentlyVisited' ||
+      (where.query !== undefined && normalizeQuery(where.query) !== active?.text)
+        ? undefined
+        : active;
+    const shownAt = where.url && query ? query.results.findIndex((r) => r.url === where.url) : -1;
+    const shown = shownAt === -1 ? undefined : query?.results[shownAt];
+    const at = shownAt === -1 ? where.position : shownAt + 1;
+    const section = this.sectionOfPick(target, shown, where.url);
+    if (query && target !== 'recentlyVisited') {
+      if (target !== 'askAssistant') {
+        // A pick settles its query, so it's the next settled one.
+        session.success ??= { at: now, queryIndex: session.settledCount + 1 };
+      }
+      query.selections += 1;
+      query.resultPicked ||= target === 'result' || target === 'storeResult';
+      query.lastSection = section === 'recentlyVisited' ? undefined : section;
+      query.first ??= { target, position: at, at: now };
+    }
+    // A modifier key opens a new tab; so does an external docs link (SearchListItemLink).
+    const opensNewTab =
+      /:(ctrl|cmd)$/.test(where.interaction ?? '') ||
+      (target === 'result' && !!where.url?.startsWith('http'));
+    const selectionId = uuidv4();
+    this.telemetry.searchResultSelected({
+      ...this.ids(session),
+      selectionId,
+      queryId: query?.id,
+      section,
+      target,
+      position: at,
+      resultUrl: where.url,
+      opensNewTab,
+    });
+    // A same-tab pick to another page: watch for the creator coming back.
+    const to = pathOf(where.url);
+    const from = window.location.pathname;
+    if (!opensNewTab && to !== undefined && pageOf(to) !== pageOf(from)) {
+      const { searchSessionId, searchTaskId, currentProduct, locale } = this.ids(session);
+      const pick: PendingPick = {
+        selectionId,
+        queryId: query?.id,
+        section,
+        target,
+        resultUrl: where.url,
+        from,
+        at: now,
+        ids: { searchSessionId, searchTaskId, currentProduct, locale },
+        searchVersion: this.searchVersion,
+      };
+      try {
+        window.sessionStorage.setItem(PICK_STORAGE_KEY, JSON.stringify(pick));
+      } catch {
+        // Storage unavailable: returns can't be seen.
+      }
+    }
+  }
+
+  /** Where a pick was in the dialog: its result's section, or the Store, Ask Assistant, … */
+  private sectionOfPick(target: Target, shown: TSearchResult | undefined, url?: string): Section {
+    if (target === 'recentlyVisited' || target === 'askAssistant') {
+      return target;
+    }
+    if (target !== 'result') {
+      return 'store';
+    }
+    if (shown) {
+      return sectionOf(shown);
+    }
+    // Not in the snapshot (shown after it): by its URL, as the search client builds them. A docs
+    // result's is locale-prefixed (/en-us/…), or on another site (videos, the DevForum); a Creator
+    // Hub result's is neither.
+    const path = pathOf(url);
+    if (path === undefined) {
+      return 'learn';
+    }
+    const inDocs = DOCS_BASE_PATH.test(path) || LOCALE_PREFIX.test(path);
+    return inDocs ? 'learn' : 'hub';
+  }
+
+  /**
+   * If the creator is back on the page they searched from, within a minute of a same-tab pick,
+   * say so. `landed` is a page load that wasn't Back or Forward: being on the page then isn't a
+   * return, and nor is a pick over a minute old.
+   */
+  private checkReturn(landed = false) {
+    let pick: unknown;
+    try {
+      pick = JSON.parse(window.sessionStorage.getItem(PICK_STORAGE_KEY) ?? 'null');
+    } catch {
       return;
     }
-    if (target !== 'askAssistant') {
-      // A pick settles its query, so it's the next settled one.
-      session.success ??= { at: now, queryIndex: session.settledCount + 1 };
+    if (!isPendingPick(pick)) {
+      return;
     }
-    const shown = where.url ? query.results.findIndex((result) => result.url === where.url) : -1;
-    query.selections += 1;
-    query.resultPicked ||= target === 'result' || target === 'storeResult';
-    query.first ??= { target, position: shown === -1 ? where.position : shown + 1, at: now };
+    const msToReturn = Date.now() - pick.at;
+    const expired = msToReturn > RETURN_WINDOW_MS;
+    const back = !landed && !expired && window.location.pathname === pick.from;
+    if (back) {
+      this.telemetry.searchResultReturned({
+        ...pick.ids,
+        refPageUrl: pick.from,
+        searchVersion: pick.searchVersion,
+        selectionId: pick.selectionId,
+        queryId: pick.queryId,
+        section: pick.section,
+        target: pick.target,
+        resultUrl: pick.resultUrl,
+        msToReturn,
+        returnBucket: bucket(msToReturn, RETURN_BUCKETS),
+      });
+    }
+    if (back || expired) {
+      window.sessionStorage.removeItem(PICK_STORAGE_KEY);
+    }
   }
 
   private endQuery(endReason: EndReason) {
@@ -391,8 +680,7 @@ export class SearchQualityTracker {
     }
     session.active = undefined;
     const now = Date.now();
-    const stillHidden = query.hiddenAt === undefined ? 0 : now - query.hiddenAt;
-    const dwellMs = now - query.shownAt - query.hiddenMs - stillHidden;
+    const dwellMs = this.visibleDwell(query, now);
     const settled =
       dwellMs >= SETTLE_MS ||
       query.selections > 0 ||
@@ -431,6 +719,8 @@ export class SearchQualityTracker {
       selectionCount: query.selections,
       hasSelection: query.selections > 0,
       hasResultSelection: query.resultPicked,
+      sectionsShown: sectionsShown(query.results),
+      lastSelectionSection: query.lastSection,
       firstSelectionTarget: first?.target,
       firstSelectionPosition: first?.position,
       firstSelectionPositionBucket: first?.position
