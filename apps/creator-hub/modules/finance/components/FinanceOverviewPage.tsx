@@ -14,12 +14,14 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { newTransactionsFlag } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TaxOnboardingStatus } from '@modules/clients/creatorTaxApi';
 import {
   FinanceOverviewRoute,
   RobloxWalletRoute,
 } from '@modules/creator-wallets/consts/robloxWalletRoutes';
 import { isWalletSetupTaxSubmitted } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import {
+  isAwaitingPersonalTaxVerdict,
   useOnboardingState,
   useTaxRestrictionState,
 } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
@@ -28,6 +30,7 @@ import {
   isWalletAccountOpen,
 } from '@modules/creator-wallets/types/creatorWalletsApi';
 import { canViewWalletOverview } from '@modules/creator-wallets/utils/onboardingLanding';
+import { useTaxSubmissionStatus } from '@modules/devex/global/taxes/hooks/useTaxSubmissionStatus';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -104,17 +107,20 @@ export function getPayoutPausedReason({
   isTaxTreatyInfoRequired,
   isTaxUnderReview,
 }: PayoutPausedInputs): PayoutPausedReason | undefined {
-  const isRestricted =
-    restrictionState === CreatorTaxRestrictionState.PaymentPaused ||
-    restrictionState === CreatorTaxRestrictionState.PaymentBlocked;
-  const isKnown = isRestricted || restrictionState === CreatorTaxRestrictionState.NotRestricted;
-  if (isTaxTreatyInfoRequired && (isRestricted || !isKnown)) {
+  if (restrictionState === CreatorTaxRestrictionState.NotRestricted) {
+    return undefined;
+  }
+  if (isTaxTreatyInfoRequired) {
     return 'taxTreaty';
   }
   if (isTaxUnderReview) {
     return 'taxUnderReview';
   }
-  if (isRestricted || (!isKnown && isTaxActionRequired)) {
+  if (
+    restrictionState === CreatorTaxRestrictionState.PaymentPaused ||
+    restrictionState === CreatorTaxRestrictionState.PaymentBlocked ||
+    isTaxActionRequired
+  ) {
     return 'taxIncomplete';
   }
   return undefined;
@@ -133,7 +139,10 @@ const FinanceOverviewPage: FunctionComponent = () => {
     () => (currentGroup ? { groupId: String(currentGroup.id) } : undefined),
     [currentGroup],
   );
-  const onboardingState = useOnboardingState(walletTarget, { staleTime: 0 });
+  const onboardingState = useOnboardingState(walletTarget, {
+    staleTime: 0,
+    requireLiveTaxVerdict: !walletTarget,
+  });
   const onboardingStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
@@ -143,7 +152,6 @@ const FinanceOverviewPage: FunctionComponent = () => {
     onboardingState.refetch().catch(() => undefined);
   }, [onboardingState]);
   const isOverviewHidden =
-    !onboardingState.isError &&
     onboardingState.data !== undefined &&
     !canViewWalletOverview(
       onboardingStatus,
@@ -152,7 +160,8 @@ const FinanceOverviewPage: FunctionComponent = () => {
   // The cached state can predate an allowlist change, so only state fetched since mount redirects.
   // Restoring counts as a fetch but keeps the stored update time, so compare that to the mount time.
   const [mountedAt] = useState(Date.now);
-  const shouldRedirect = isOverviewHidden && onboardingState.dataUpdatedAt >= mountedAt;
+  const shouldRedirect =
+    !onboardingState.isError && isOverviewHidden && onboardingState.dataUpdatedAt >= mountedAt;
   useEffect(() => {
     if (shouldRedirect) {
       router.replace(RobloxWalletRoute).catch(() => undefined);
@@ -160,11 +169,24 @@ const FinanceOverviewPage: FunctionComponent = () => {
   }, [shouldRedirect, router]);
 
   const isSelfOpenWallet = !walletTarget && isWalletAccountOpen(onboardingStatus);
-  const setupStatus = useWalletSetupStatus({ enabled: isSelfOpenWallet });
   const taxRestriction = useTaxRestrictionState({
     enabled: isSelfOpenWallet,
     refetchOnWindowFocus: 'always',
   });
+  const { refetch: refetchOnboarding } = onboardingState;
+  const { refetch: refetchRestriction } = taxRestriction;
+  const refetchWallet = useCallback(
+    (options: { cancelRefetch: boolean }) =>
+      Promise.all([refetchOnboarding(options), refetchRestriction(options)]),
+    [refetchOnboarding, refetchRestriction],
+  );
+  const tax = useTaxSubmissionStatus({
+    enabled: isSelfOpenWallet,
+    showInvalidTaxInfo: onboardingState.data?.showInvalidTaxInfo,
+    hasOpenWallet: isSelfOpenWallet,
+    refetchWallet,
+  });
+  const setupStatus = useWalletSetupStatus({ enabled: isSelfOpenWallet, tax });
   const setupFlow = useWalletSetupFlow(setupStatus);
   const isSetupFinished = setupStatus.isSecurityOn && setupStatus.isTaxSubmitted;
   const isTaxReturnReady =
@@ -203,16 +225,26 @@ const FinanceOverviewPage: FunctionComponent = () => {
     ],
   );
 
-  if (onboardingState.isLoading || setupStatus.isLoading || isOverviewHidden) {
+  if (
+    onboardingState.isError &&
+    (!onboardingState.data ||
+      isOverviewHidden ||
+      (!walletTarget && onboardingState.data.showInvalidTaxInfo === undefined))
+  ) {
+    return <LoadError onReload={retryOnboarding} />;
+  }
+
+  if (
+    onboardingState.isLoading ||
+    (!walletTarget && isAwaitingPersonalTaxVerdict(onboardingState)) ||
+    setupStatus.isLoading ||
+    isOverviewHidden
+  ) {
     return (
       <div className='flex min-height-[60vh] items-center justify-center'>
         <ProgressCircle ariaLabel={loadingLabel} size='Large' variant='Indeterminate' />
       </div>
     );
-  }
-
-  if (onboardingState.isError) {
-    return <LoadError onReload={retryOnboarding} />;
   }
 
   const viewProps = {
@@ -224,7 +256,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
         restrictionState: taxRestriction.data?.state,
         isTaxActionRequired: setupStatus.isTaxActionRequired,
         isTaxTreatyInfoRequired: setupStatus.isTaxTreatyInfoRequired,
-        isTaxUnderReview: setupStatus.isTaxSubmitted && !setupStatus.isTaxComplete,
+        isTaxUnderReview: tax.status === TaxOnboardingStatus.InReview,
       })
     : undefined;
   // Only until this page's first read settles. A failed read is retried when the paused dialog

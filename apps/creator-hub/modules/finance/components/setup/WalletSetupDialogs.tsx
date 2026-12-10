@@ -3,7 +3,6 @@ import { Snackbar } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { WalletSetupTaxSubmissionHref } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SecurityMethodDialog from './SecurityMethodDialog';
 import SecurityOnDialog from './SecurityOnDialog';
@@ -53,7 +52,7 @@ const WalletSetupDialogs: React.FC<WalletSetupDialogsProps> = ({
       <SecurityOnDialog
         open={dialog.kind === 'securityOn'}
         variant={dialog.kind === 'securityOn' ? dialog.variant : 'nextTax'}
-        taxHref={WalletSetupTaxSubmissionHref}
+        taxHref={flow.taxSubmissionHref}
         onOpenChange={onOpenChange}
       />
       <WalletReadyDialog open={isWalletReadyOpen} onClose={closeWalletReady} />

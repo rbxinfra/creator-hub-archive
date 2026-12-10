@@ -1,17 +1,17 @@
 import { TaxOnboardingStatus } from '@modules/clients/creatorTaxApi';
+import { isTaxActionRequired } from './taxDocumentationStatus';
 
-/**
- * How long a tax form the creator just submitted counts as submitted while the tax service still
- * reports the status it had before the submission.
- */
+/** How long to refresh backend statuses after a tax submission. */
 export const RECENT_TAX_SUBMISSION_MS = 5 * 60_000;
 
 export const recentTaxSubmissionKey = (userId: number) => `creatorTax.${userId}.recentSubmission`;
 
 export type RecentTaxSubmission = {
-  /** The onboarding status the tax service reported when the creator submitted. */
+  /** The tax status the creator submitted the form to address. */
   previousStatus: string;
+  submittedAt: number;
   expiresAt: number;
+  refreshWallet: boolean;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -36,36 +36,72 @@ export const readRecentTaxSubmission = (
     const expiresAt = parsed.submittedAt + RECENT_TAX_SUBMISSION_MS;
     // A submission time in the future means the clock moved, so the record is not trusted.
     if (parsed.submittedAt > now || expiresAt <= now) {
+      window.localStorage.removeItem(recentTaxSubmissionKey(userId));
       return null;
     }
-    return { previousStatus: parsed.previousStatus, expiresAt };
+    return {
+      previousStatus: parsed.previousStatus,
+      submittedAt: parsed.submittedAt,
+      refreshWallet: parsed.refreshWallet === true,
+      expiresAt,
+    };
   } catch {
     return null;
   }
 };
 
-export const recordTaxSubmission = (userId: number, previousStatus: string, now = Date.now()) => {
-  // A form replaced while in review or complete is already submitted, so there is nothing to bridge.
+export const recordTaxSubmission = (
+  userId: number,
+  previousStatus: string,
+  {
+    submittedAt = Date.now(),
+    refreshWallet = false,
+  }: { submittedAt?: number; refreshWallet?: boolean } = {},
+) => {
+  const recent = readRecentTaxSubmission(userId, submittedAt);
+  let statusToRefresh = previousStatus;
   if (
     previousStatus === TaxOnboardingStatus.InReview ||
     previousStatus === TaxOnboardingStatus.Complete
   ) {
-    return;
+    // A voluntary replacement only extends polling when it follows an active correction.
+    if (!recent || !isTaxActionRequired(recent.previousStatus)) {
+      return;
+    }
+    statusToRefresh = recent.previousStatus;
   }
   try {
     window.localStorage.setItem(
       recentTaxSubmissionKey(userId),
-      JSON.stringify({ previousStatus, submittedAt: now }),
+      JSON.stringify({
+        previousStatus: statusToRefresh,
+        submittedAt,
+        refreshWallet: refreshWallet || recent?.refreshWallet === true,
+      }),
     );
   } catch {
-    // Without site storage, the wallet shows the tax service's status as soon as it loads.
+    // Post-submission polling is optional when site storage is unavailable.
   }
 };
 
-export const clearRecentTaxSubmission = (userId: number) => {
+/** Clears this submission and returns any newer record written by another tab instead. */
+export const clearRecentTaxSubmission = (
+  userId: number,
+  submission: RecentTaxSubmission,
+): RecentTaxSubmission | null => {
+  const current = readRecentTaxSubmission(userId);
+  if (
+    !current ||
+    current.submittedAt !== submission.submittedAt ||
+    current.previousStatus !== submission.previousStatus ||
+    current.refreshWallet !== submission.refreshWallet
+  ) {
+    return current;
+  }
   try {
     window.localStorage.removeItem(recentTaxSubmissionKey(userId));
   } catch {
-    // Blocked site storage has nothing to remove.
+    // The current page can stop polling even if storage no longer allows writes.
   }
+  return null;
 };

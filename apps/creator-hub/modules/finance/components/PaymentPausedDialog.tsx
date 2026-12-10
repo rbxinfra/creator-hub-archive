@@ -18,13 +18,12 @@ import {
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { WalletTaxProfileHref } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import {
   useOptOutTaxRestrictionCase,
   useTaxRestrictionState,
 } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-
-const TAX_PROFILE_HREF = '/dashboard/devex/taxes';
 
 type PaymentPausedDialogProps = {
   open: boolean;
@@ -236,7 +235,7 @@ const PaymentPausedDialog: React.FC<PaymentPausedDialogProps> = ({
             </DialogBody>
             <DialogFooter className='flex gap-small padding-top-large'>
               <Button asChild variant='Emphasis' size='Medium' className='grow-1 basis-0'>
-                <Link href={TAX_PROFILE_HREF}>
+                <Link href={WalletTaxProfileHref}>
                   {tPendingTranslation(
                     'View tax profile',
                     'Button that opens the creator’s tax profile',

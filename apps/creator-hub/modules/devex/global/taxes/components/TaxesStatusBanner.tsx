@@ -9,7 +9,7 @@ import TaxTreatyBanner from './TaxTreatyBanner';
 
 const TaxesStatusBanner: FunctionComponent<{
   statusVariant: TaxDocumentationStatusVariant;
-  isCertificationExpired: boolean;
+  showSubmissionPrompt: boolean;
   newTaxFormHref: string;
   onNewTaxFormClick: () => void;
   onReplaceForm: () => void;
@@ -17,7 +17,7 @@ const TaxesStatusBanner: FunctionComponent<{
   isEditLocked?: boolean;
 }> = ({
   statusVariant,
-  isCertificationExpired,
+  showSubmissionPrompt,
   newTaxFormHref,
   onNewTaxFormClick,
   onReplaceForm,
@@ -48,15 +48,11 @@ const TaxesStatusBanner: FunctionComponent<{
     translationKey('Taxes.Action.SubmitNewTaxForm', TranslationNamespace.TaxDocumentation),
   );
 
-  if (!ready || (statusVariant === 'approved' && !isCertificationExpired)) {
+  if (!ready || (statusVariant === 'approved' && !showSubmissionPrompt)) {
     return null;
   }
 
-  if (
-    isCertificationExpired ||
-    statusVariant === 'notStarted' ||
-    statusVariant === 'curingRequired'
-  ) {
+  if (showSubmissionPrompt) {
     return (
       <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
         {submitMessage}

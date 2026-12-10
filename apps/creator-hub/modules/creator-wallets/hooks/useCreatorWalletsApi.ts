@@ -36,6 +36,20 @@ const getLocalStorage = () => {
   }
 };
 
+const getOnboardingStorage = (requireLiveTaxVerdict: boolean) => {
+  const storage = getLocalStorage();
+  if (!storage || !requireLiveTaxVerdict) {
+    return storage;
+  }
+
+  // These pages need a live read on reload. Save it for other pages that can use the snapshot.
+  return {
+    getItem: () => null,
+    setItem: (key: string, value: string) => storage.setItem(key, value),
+    removeItem: (key: string) => storage.removeItem(key),
+  };
+};
+
 const isPersistedQuery = (value: unknown): value is PersistedQuery =>
   typeof value === 'object' &&
   value !== null &&
@@ -49,7 +63,7 @@ const isPersistedQuery = (value: unknown): value is PersistedQuery =>
  */
 const deserializeOnboardingState = (value: string): PersistedQuery => {
   const persisted: unknown = JSON.parse(value);
-  if (!isPersistedQuery(persisted)) {
+  if (!isPersistedQuery(persisted) || persisted.state.dataUpdatedAt > Date.now()) {
     throw new Error('Malformed stored onboarding state');
   }
   return {
@@ -87,21 +101,27 @@ type OnboardingStateParams = Parameters<typeof useOnboardingStateQuery>;
  */
 export const useOnboardingState = (
   target?: OnboardingStateParams[0],
-  options?: OnboardingStateParams[1],
+  options?: OnboardingStateParams[1] & { requireLiveTaxVerdict?: boolean },
 ) => {
+  const { requireLiveTaxVerdict = false, ...queryOptions } = options ?? {};
   const { user } = useAuthentication();
   const userPrefix = user ? `${ONBOARDING_STATE_STORAGE_PREFIX}:${user.id}` : undefined;
   const persister = useMemo(
     () =>
       userPrefix
         ? experimental_createQueryPersister({
-            storage: getLocalStorage(),
+            storage: getOnboardingStorage(requireLiveTaxVerdict),
             maxAge: ONBOARDING_STATE_CACHE_MS,
             prefix: userPrefix,
+            buster: 'omit-tax-verdict',
+            serialize: (query) =>
+              JSON.stringify(query, (key, value: unknown) =>
+                key === 'showInvalidTaxInfo' ? undefined : value,
+              ),
             deserialize: deserializeOnboardingState,
           }).persisterFn
         : undefined,
-    [userPrefix],
+    [requireLiveTaxVerdict, userPrefix],
   );
 
   useEffect(() => {
@@ -111,9 +131,17 @@ export const useOnboardingState = (
   }, [userPrefix]);
 
   return useOnboardingStateQuery(target, {
-    staleTime: ONBOARDING_STATE_CACHE_MS,
+    staleTime: requireLiveTaxVerdict ? 0 : ONBOARDING_STATE_CACHE_MS,
+    ...(requireLiveTaxVerdict && { refetchOnWindowFocus: true }),
     persister,
-    ...options,
-    enabled: user ? (options?.enabled ?? true) : false,
+    ...queryOptions,
+    enabled: user ? (queryOptions.enabled ?? true) : false,
   });
 };
+
+/** A restored personal wallet snapshot omits the tax verdict until the live read settles. */
+export const isAwaitingPersonalTaxVerdict = (query: ReturnType<typeof useOnboardingState>) =>
+  query.data !== undefined &&
+  query.data.showInvalidTaxInfo === undefined &&
+  !query.isError &&
+  !query.isPaused;

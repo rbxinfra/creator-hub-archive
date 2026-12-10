@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { WalletSetupTaxSubmissionHref } from '@modules/creator-wallets/consts/walletSetupNavigation';
+import {
+  getTaxSubmissionHref,
+  TaxReturnTo,
+} from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { getAccountSecurityMethodUrl } from '@modules/miscellaneous/urls/www';
 import type { WalletSetupStatus } from '../../hooks/useWalletSetupStatus';
 import type { SecurityMethod, SecurityMethodDialogVariant } from './SecurityMethodDialog';
@@ -21,6 +24,7 @@ const SECURITY_METHOD_DISPLAY = {
 
 export type WalletSetupFlow = {
   dialog: WalletSetupDialogState;
+  taxSubmissionHref: string;
   /**
    * Opens the next setup step. Account security takes priority over tax information; when security
    * is already on, the creator goes straight to the tax form.
@@ -47,14 +51,18 @@ export const useWalletSetupFlow = (status: WalletSetupStatus): WalletSetupFlow =
     stopSecurityPolling,
   } = status;
 
+  const taxSubmissionHref = getTaxSubmissionHref(
+    TaxReturnTo.WalletOverview,
+    status.taxSubmissionMode,
+  );
   const openSetup = useCallback(() => {
     setAwaitingSecurity(null);
     if (!isSecurityOn) {
       setDialog({ kind: 'securityMethod', variant: 'setup', showReturnWarning: false });
     } else if (!isTaxSubmitted) {
-      router.push(WalletSetupTaxSubmissionHref).catch(() => undefined);
+      router.push(taxSubmissionHref).catch(() => undefined);
     }
-  }, [isSecurityOn, isTaxSubmitted, router]);
+  }, [isSecurityOn, isTaxSubmitted, router, taxSubmissionHref]);
 
   const openUnlock = useCallback(() => {
     setAwaitingSecurity(null);
@@ -109,6 +117,7 @@ export const useWalletSetupFlow = (status: WalletSetupStatus): WalletSetupFlow =
 
   return {
     dialog: getSecuredDialog(awaitingSecurity, isSecurityOn, isTaxSubmitted) ?? dialog,
+    taxSubmissionHref,
     openSetup,
     openUnlock,
     continueToAccountSecurity,

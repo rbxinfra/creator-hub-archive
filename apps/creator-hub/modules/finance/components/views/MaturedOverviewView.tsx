@@ -244,9 +244,16 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
 
   const upcomingPayout = useUpcomingWalletPayout(walletTarget);
   const { refetch: refetchUpcomingPayout } = upcomingPayout;
-  const retryUpcomingPayout = useCallback(() => {
+  const refreshUpcomingPayout = useCallback(() => {
     refetchUpcomingPayout().catch(() => undefined);
   }, [refetchUpcomingPayout]);
+  const wasPayoutPaused = useRef(Boolean(payoutPausedReason));
+  useEffect(() => {
+    if (wasPayoutPaused.current && !payoutPausedReason) {
+      refreshUpcomingPayout();
+    }
+    wasPayoutPaused.current = Boolean(payoutPausedReason);
+  }, [payoutPausedReason, refreshUpcomingPayout]);
   const buyRobuxLabel = tPendingTranslation(
     'Buy Robux',
     'Button that opens the Robux purchase page.',
@@ -375,7 +382,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                 isManageActionsLoading={isFinanceActionsPermissionLoading}
               />
             ) : upcomingPayout.isError ? (
-              <FinanceLoadError onRetry={retryUpcomingPayout} />
+              <FinanceLoadError onRetry={refreshUpcomingPayout} />
             ) : !upcomingPayout.data ? (
               <Skeleton variant='Text' isAnimated className='width-full height-full' />
             ) : (

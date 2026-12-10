@@ -104,7 +104,13 @@ export function useOnboardingState(target?: WalletTarget, options?: OnboardingSt
 
   return useQuery<GetOnboardingStateResponse, CreatorWalletsApiError>({
     queryKey: creatorWalletsKeys.onboardingState(groupId),
-    queryFn: ({ signal }) => client.getOnboardingState(groupId, { signal }),
+    queryFn: async ({ signal }) => {
+      const state = await client.getOnboardingState(groupId, { signal });
+      // A live personal response can omit the default false. A restored snapshot has no verdict.
+      return groupId === undefined
+        ? { ...state, showInvalidTaxInfo: state.showInvalidTaxInfo ?? false }
+        : state;
+    },
     ...options,
   });
 }

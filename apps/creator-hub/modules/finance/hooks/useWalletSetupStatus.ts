@@ -3,17 +3,13 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthentication } from '@modules/authentication/providers';
 import { AccessManagementClient } from '@modules/clients/accessManagement';
 import { TaxOnboardingStatus } from '@modules/clients/creatorTaxApi';
+import type { TaxResubmissionMode } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { creatorWalletsKeys } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
-import { useGetTaxOnboardingStatus } from '@modules/devex/global/taxes/queries/useGetTaxOnboardingStatus';
-import {
-  clearRecentTaxSubmission,
-  readRecentTaxSubmission,
-  type RecentTaxSubmission,
-} from '@modules/devex/global/taxes/utils/recentTaxSubmission';
+import type { useTaxSubmissionStatus } from '@modules/devex/global/taxes/hooks/useTaxSubmissionStatus';
+import { isTaxActionRequired } from '@modules/devex/global/taxes/utils/taxDocumentationStatus';
 
 export const SECURITY_POLL_INTERVAL_MS = 5_000;
 export const SECURITY_POLL_TIMEOUT_MS = 5 * 60_000;
-export const TAX_SUBMISSION_POLL_INTERVAL_MS = 5_000;
 
 /*
   AMP V2 `account_authentication/AccountAuthentication` feature. True when the
@@ -55,12 +51,6 @@ export const walletAccountSecurityQueryKey = (userId?: number) =>
 export const isTaxInformationSubmitted = (status: string | undefined): boolean =>
   status === TaxOnboardingStatus.InReview || status === TaxOnboardingStatus.Complete;
 
-/** Statuses the tax service marks as action required; payouts are paused until the creator fixes them. */
-export const isTaxActionRequired = (status: string | undefined): boolean =>
-  status === TaxOnboardingStatus.CuringRequired ||
-  status === TaxOnboardingStatus.ResubmissionRequired ||
-  status === TaxOnboardingStatus.AdditionalInfoRequired;
-
 export type WalletSetupStatus = {
   isSecurityOn: boolean;
   /** True once 2-step verification data is available, even if a later refetch failed. */
@@ -68,6 +58,7 @@ export type WalletSetupStatus = {
   isTaxSubmitted: boolean;
   isTaxComplete: boolean;
   isTaxActionRequired: boolean;
+  taxSubmissionMode: TaxResubmissionMode | 'default';
   /** The tax form needs treaty information (`ADDITIONAL_INFO_REQUIRED`); a subset of `isTaxActionRequired`. */
   isTaxTreatyInfoRequired: boolean;
   completedCount: number;
@@ -81,29 +72,18 @@ export type WalletSetupStatus = {
   stopSecurityPolling: () => void;
 };
 
-type LocalTaxSubmission = {
-  userId: number | undefined;
-  submission: RecentTaxSubmission | null;
-  /** Set once the tax service reports a new status, so the stored record is removed too. */
-  isSuperseded: boolean;
-};
-
-const readLocalTaxSubmission = (userId: number | undefined): LocalTaxSubmission => ({
-  userId,
-  submission: userId === undefined ? null : readRecentTaxSubmission(userId),
-  isSuperseded: false,
-});
-
 /**
  * Tracks the self wallet's setup requirements: account security and tax
  * information. When either requirement changes, the onboarding state is refetched so the wallet
  * backend can move an `accountCreated` wallet to `verified` on read.
- *
- * The tax service takes a while to reflect a new tax form. For a few minutes after the creator
- * submits one, a status still matching the one they submitted from counts as in review, and the
- * status is polled until it changes.
  */
-export const useWalletSetupStatus = ({ enabled }: { enabled: boolean }): WalletSetupStatus => {
+export const useWalletSetupStatus = ({
+  enabled,
+  tax,
+}: {
+  enabled: boolean;
+  tax: ReturnType<typeof useTaxSubmissionStatus>;
+}): WalletSetupStatus => {
   const queryClient = useQueryClient();
   const { user } = useAuthentication();
   const [isPollRequested, setIsPollRequested] = useState(false);
@@ -120,59 +100,12 @@ export const useWalletSetupStatus = ({ enabled }: { enabled: boolean }): WalletS
     refetchInterval: (query) =>
       isPollRequested && query.state.data !== true ? SECURITY_POLL_INTERVAL_MS : false,
   });
-  const [localTaxSubmission, setLocalTaxSubmission] = useState(() =>
-    readLocalTaxSubmission(userId),
-  );
-  if (localTaxSubmission.userId !== userId) {
-    setLocalTaxSubmission(readLocalTaxSubmission(userId));
-  }
-  const recentTaxSubmission = localTaxSubmission.submission;
-  const taxQuery = useGetTaxOnboardingStatus({
-    enabled,
-    refetchOnWindowFocus: 'always',
-    refetchInterval: (query) =>
-      recentTaxSubmission !== null &&
-      query.state.data?.onboardingStatus === recentTaxSubmission.previousStatus
-        ? TAX_SUBMISSION_POLL_INTERVAL_MS
-        : false,
-  });
-
+  const { query: taxQuery, status: taxStatus } = tax;
+  const serverTaxStatus = taxQuery.data?.onboardingStatus;
   const isSecurityOn = securityQuery.data === true;
   const isSecurityPolling = isPollRequested && !isSecurityOn;
-  const serverTaxStatus = taxQuery.data?.onboardingStatus;
-  const isAwaitingTaxSubmission =
-    recentTaxSubmission !== null && serverTaxStatus === recentTaxSubmission.previousStatus;
-  const taxStatus = isAwaitingTaxSubmission ? TaxOnboardingStatus.InReview : serverTaxStatus;
   const isTaxSubmitted = isTaxInformationSubmitted(taxStatus);
-  const isTaxComplete = taxStatus === TaxOnboardingStatus.Complete;
-
-  const recentTaxSubmissionExpiresAt = recentTaxSubmission?.expiresAt;
-  useEffect(() => {
-    if (recentTaxSubmissionExpiresAt === undefined) {
-      return undefined;
-    }
-    const timeout = setTimeout(
-      () => setLocalTaxSubmission((current) => ({ ...current, submission: null })),
-      Math.max(0, recentTaxSubmissionExpiresAt - Date.now()),
-    );
-    return () => clearTimeout(timeout);
-  }, [recentTaxSubmissionExpiresAt]);
-
-  // Any other status means the tax service has processed the submission, so it takes over for
-  // good, even if the status later returns to the one the creator submitted from.
-  if (
-    recentTaxSubmission !== null &&
-    serverTaxStatus !== undefined &&
-    serverTaxStatus !== recentTaxSubmission.previousStatus
-  ) {
-    setLocalTaxSubmission({ userId, submission: null, isSuperseded: true });
-  }
-  const isTaxSubmissionSuperseded = localTaxSubmission.isSuperseded;
-  useEffect(() => {
-    if (isTaxSubmissionSuperseded && userId !== undefined) {
-      clearRecentTaxSubmission(userId);
-    }
-  }, [isTaxSubmissionSuperseded, userId]);
+  const isTaxComplete = serverTaxStatus === TaxOnboardingStatus.Complete;
 
   const stopSecurityPolling = useCallback(() => {
     if (pollTimeoutRef.current) {
@@ -206,7 +139,10 @@ export const useWalletSetupStatus = ({ enabled }: { enabled: boolean }): WalletS
       previousRequirementsRef.current !== requirements
     ) {
       queryClient
-        .invalidateQueries({ queryKey: creatorWalletsKeys.onboardingState() })
+        .invalidateQueries(
+          { queryKey: creatorWalletsKeys.onboardingState() },
+          { cancelRefetch: !tax.isPollingWallet },
+        )
         .catch(() => undefined);
     }
     previousRequirementsRef.current = requirements;
@@ -217,6 +153,7 @@ export const useWalletSetupStatus = ({ enabled }: { enabled: boolean }): WalletS
     securityQuery.isPending,
     serverTaxStatus,
     taxQuery.isPending,
+    tax.isPollingWallet,
   ]);
 
   const { refetch: refetchSecurityQuery } = securityQuery;
@@ -241,10 +178,12 @@ export const useWalletSetupStatus = ({ enabled }: { enabled: boolean }): WalletS
     isTaxSubmitted,
     isTaxComplete,
     isTaxActionRequired: isTaxActionRequired(taxStatus),
+    taxSubmissionMode:
+      taxStatus === TaxOnboardingStatus.ResubmissionRequired ? tax.resubmissionMode : 'default',
     isTaxTreatyInfoRequired: taxStatus === TaxOnboardingStatus.AdditionalInfoRequired,
     completedCount: Number(isSecurityOn) + Number(isTaxSubmitted),
     isLoading: enabled && (securityQuery.isLoading || taxQuery.isLoading),
-    isError: enabled && (securityQuery.isError || taxQuery.isError),
+    isError: enabled && (securityQuery.isError || taxQuery.isLoadingError),
     isSecurityPolling,
     retry,
     refetchSecurity,

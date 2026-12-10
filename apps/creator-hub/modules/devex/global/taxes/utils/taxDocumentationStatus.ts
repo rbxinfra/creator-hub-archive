@@ -1,3 +1,16 @@
+import { TaxOnboardingStatus } from '@modules/clients/creatorTaxApi';
+
+/** Statuses the tax service marks as action required; payouts are paused until the creator fixes them. */
+export const isTaxActionRequired = (status: string | undefined): boolean =>
+  status === TaxOnboardingStatus.CuringRequired ||
+  status === TaxOnboardingStatus.ResubmissionRequired ||
+  status === TaxOnboardingStatus.AdditionalInfoRequired;
+
+export const getDisplayedTaxOnboardingStatus = (
+  status: TaxOnboardingStatus | undefined,
+  showInvalidTaxInfo: boolean | undefined,
+) => (showInvalidTaxInfo === true ? TaxOnboardingStatus.ResubmissionRequired : status);
+
 export type TaxDocumentationStatusVariant =
   | 'notStarted'
   | 'underReview'

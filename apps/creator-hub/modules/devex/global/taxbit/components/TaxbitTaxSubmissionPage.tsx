@@ -27,6 +27,7 @@ import {
   getTaxSubmissionDoneHref,
   getTaxSubmissionExitHref,
 } from '@modules/creator-wallets/consts/walletSetupNavigation';
+import { creatorWalletsKeys } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import TaxesErrorState from '../../taxes/components/TaxesErrorState';
@@ -261,7 +262,11 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
   } = useGetTaxOnboardingStatus({ enabled: ready });
   const sdkToken = taxOnboarding?.sdkToken;
   const tokenExpiryTime = taxOnboarding?.tokenExpiryTime;
-  const forceNewForm = router.query.forceNewForm === '1';
+  const userId = user?.id;
+  const formRequest = router.query.forceNewForm;
+  const isWalletCorrection = formRequest === 'walletResubmit';
+  const isRequiredReplacement = isWalletCorrection || formRequest === 'resubmit';
+  const forceNewForm = isRequiredReplacement || formRequest === '1';
   const exitHref = getTaxSubmissionExitHref(router.query, TAXES_ROUTE);
   const doneHref = getTaxSubmissionDoneHref(router.query, TAXES_ROUTE);
   const submissionMode = resolveTaxbitSubmissionMode(
@@ -288,8 +293,12 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
   const flowType: TaxFlowType = submissionMode === 'curing' ? 'curing' : 'tax_form';
   const errorFlowType: TaxFlowType | 'unknown' =
     taxOnboardingStatus?.onboardingStatus === undefined ? 'unknown' : flowType;
+  const serverStatus = taxOnboardingStatus?.onboardingStatus;
+  const previousOnboardingStatus = isRequiredReplacement
+    ? TaxOnboardingStatus.ResubmissionRequired
+    : serverStatus;
   const taxStatus = mapTaxDocumentationStatusToTelemetryStatus(
-    resolveTaxDocumentationStatusVariant(taxOnboardingStatus?.onboardingStatus),
+    resolveTaxDocumentationStatusVariant(previousOnboardingStatus),
   );
   const durationContext = useRef<{ flowType: TaxFlowType; taxStatus: TaxTelemetryStatus }>({
     flowType,
@@ -373,13 +382,11 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
     },
     [taxStatus, unifiedLogger],
   );
-  const userId = user?.id;
-  const previousOnboardingStatus = taxOnboardingStatus?.onboardingStatus;
   const recordSubmission = useCallback(() => {
     if (userId !== undefined && previousOnboardingStatus !== undefined) {
-      recordTaxSubmission(userId, previousOnboardingStatus);
+      recordTaxSubmission(userId, previousOnboardingStatus, { refreshWallet: isWalletCorrection });
     }
-  }, [previousOnboardingStatus, userId]);
+  }, [isWalletCorrection, previousOnboardingStatus, userId]);
   const handleTaxFormSubmissionComplete = useCallback(() => {
     recordSubmission();
     logTaxHubFlowCompleted(unifiedLogger, { flowType: 'tax_form', taxStatus });
@@ -394,6 +401,7 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
   }, [logFlowDuration, recordSubmission, taxStatus, unifiedLogger]);
   const handleCompletionDone = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: getTaxOnboardingStatusQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingState() });
     void queryClient.invalidateQueries({
       queryKey: getWithholdingRateQueryKey(PaymentType.Royalty),
     });

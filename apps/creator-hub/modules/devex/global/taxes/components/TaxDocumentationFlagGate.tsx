@@ -2,7 +2,7 @@ import type { FC, PropsWithChildren } from 'react';
 import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
-import { isWalletOverviewTaxReturn } from '@modules/creator-wallets/consts/walletSetupNavigation';
+import { getWalletTaxReturn } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import {
   getOnboardingStatus,
@@ -67,7 +67,7 @@ const TaxDocumentationFlagGate: FC<PropsWithChildren> = ({ children }) => {
     return <PageNotFound />;
   }
 
-  if (process.env.buildTarget === 'global' && isWalletOverviewTaxReturn(router.query ?? {})) {
+  if (process.env.buildTarget === 'global' && getWalletTaxReturn(router.query ?? {})) {
     return <WalletSetupTaxAccessGate>{children}</WalletSetupTaxAccessGate>;
   }
 

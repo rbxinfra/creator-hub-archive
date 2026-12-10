@@ -16,6 +16,11 @@ import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { WithholdingBasis } from '@modules/clients/creatorTaxApi';
+import {
+  getTaxSubmissionHref,
+  type WalletTaxReturn,
+  type TaxResubmissionMode,
+} from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useDevexWithholdingRollout } from '../../cashOut/hooks/useDevexWithholdingEnabled';
@@ -35,8 +40,6 @@ import AutomaticTaxFormDeliveryConsentDialog from './AutomaticTaxFormDeliveryCon
 import PaperlessDeliveryField from './PaperlessDeliveryField';
 import TaxesStatusBanner from './TaxesStatusBanner';
 
-const TAX_SUBMISSION_ROUTE = '/dashboard/devex/taxes/taxsubmission';
-const NEW_TAX_FORM_ROUTE = `${TAX_SUBMISSION_ROUTE}?forceNewForm=1`;
 const TAX_SUPPORT_URL = `https://${process.env.robloxSiteDomain}/support`;
 const BASIS_POINTS_PER_PERCENT = 100;
 const fitContentButtonStyle = { width: 'fit-content' };
@@ -101,6 +104,8 @@ const StatusBadge: FunctionComponent<StatusBadgeProps> = ({ label, tone }) => (
 );
 
 const TaxesPageContent: FunctionComponent<{
+  walletReturn?: WalletTaxReturn;
+  resubmissionMode?: TaxResubmissionMode;
   hasTaxProfile?: boolean;
   statusVariant?: TaxDocumentationStatusVariant;
   lastUpdatedTime?: Date;
@@ -109,6 +114,8 @@ const TaxesPageContent: FunctionComponent<{
   /** Set when a verified wallet's account security is off; tax information can't be edited. */
   onTurnOnAccountSecurity?: () => void;
 }> = ({
+  walletReturn,
+  resubmissionMode = 'resubmit',
   hasTaxProfile = false,
   isCertificationExpired = false,
   lastUpdatedTime,
@@ -127,6 +134,15 @@ const TaxesPageContent: FunctionComponent<{
   const isAdditionalInfoNeeded = statusVariant === 'additionalInfoNeeded';
   const isCuringRequired = statusVariant === 'curingRequired';
   const isFailed = statusVariant === 'failed';
+  const showSubmissionPrompt =
+    (isCertificationExpired && resubmissionMode !== 'walletResubmit') ||
+    statusVariant === 'notStarted' ||
+    isCuringRequired;
+  const taxSubmissionHref = getTaxSubmissionHref(walletReturn);
+  const newTaxFormHref = getTaxSubmissionHref(
+    walletReturn,
+    isFailed ? resubmissionMode : 'replace',
+  );
   const isSubmitted =
     isApproved || isUnderReview || isAdditionalInfoNeeded || isCuringRequired || isFailed;
   const isEditLocked = onTurnOnAccountSecurity !== undefined;
@@ -463,7 +479,7 @@ const TaxesPageContent: FunctionComponent<{
             certification_expired: String(isCertificationExpired),
             banner: !showTaxStatusBanners
               ? `legacy_${taxStatus}`
-              : isCertificationExpired || statusVariant === 'notStarted' || isCuringRequired
+              : showSubmissionPrompt
                 ? 'action_required'
                 : isApproved
                   ? 'none'
@@ -484,7 +500,7 @@ const TaxesPageContent: FunctionComponent<{
       isAdditionalInfoNeeded,
       isCertificationExpired,
       showTaxStatusBanners,
-      statusVariant,
+      showSubmissionPrompt,
       isCuringRequired,
       isApproved,
       isSubmitted,
@@ -533,8 +549,8 @@ const TaxesPageContent: FunctionComponent<{
           (showTaxStatusBanners ? (
             <TaxesStatusBanner
               statusVariant={statusVariant}
-              isCertificationExpired={isCertificationExpired}
-              newTaxFormHref={NEW_TAX_FORM_ROUTE}
+              showSubmissionPrompt={showSubmissionPrompt}
+              newTaxFormHref={newTaxFormHref}
               onNewTaxFormClick={handleTaxStatusBannerClick}
               onReplaceForm={handleTreatyBannerClick}
               isEditLocked={isEditLocked}
@@ -630,7 +646,7 @@ const TaxesPageContent: FunctionComponent<{
                 <div>
                   <Button
                     as='a'
-                    href={isFailed ? NEW_TAX_FORM_ROUTE : TAX_SUBMISSION_ROUTE}
+                    href={isFailed ? newTaxFormHref : taxSubmissionHref}
                     variant='Emphasis'
                     size='Medium'
                     style={fitContentButtonStyle}
@@ -650,7 +666,7 @@ const TaxesPageContent: FunctionComponent<{
                 <div>
                   <Button
                     as='a'
-                    href={TAX_SUBMISSION_ROUTE}
+                    href={taxSubmissionHref}
                     variant='Emphasis'
                     size='Medium'
                     style={fitContentButtonStyle}
@@ -705,7 +721,7 @@ const TaxesPageContent: FunctionComponent<{
         {isSubmitted && !isFailed && !isAdditionalInfoNeeded && !isEditLocked && (
           <p className='text-body-medium content-default margin-none'>
             <span>{informationChangedLabel}</span>{' '}
-            <Link href={NEW_TAX_FORM_ROUTE} size='Medium' onClick={openReplaceFormDialog}>
+            <Link href={newTaxFormHref} size='Medium' onClick={openReplaceFormDialog}>
               {submitNewTaxFormLabel}
             </Link>
           </p>
@@ -748,7 +764,7 @@ const TaxesPageContent: FunctionComponent<{
           <DialogFooter className='flex gap-xsmall padding-top-large'>
             <Button
               as='a'
-              href={NEW_TAX_FORM_ROUTE}
+              href={newTaxFormHref}
               variant='Emphasis'
               size='Medium'
               className='fill basis-0'

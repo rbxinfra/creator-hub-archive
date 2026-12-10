@@ -4,13 +4,13 @@ import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { getWalletTaxReturn } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import WalletSetupDialogs from '@modules/finance/components/setup/WalletSetupDialogs';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
 import { getTaxStatusForImpression } from '../../telemetry/utils/taxImpressionState';
-import { useTaxEditSecurityLock } from '../hooks/useTaxEditSecurityLock';
-import { useGetTaxOnboardingStatus } from '../queries/useGetTaxOnboardingStatus';
+import { useTaxWalletState } from '../hooks/useTaxWalletState';
 import {
   isTaxFormDeliveryConsentEligible,
   resolveTaxDocumentationStatusVariant,
@@ -25,28 +25,40 @@ const noop = () => undefined;
 const TaxesPageContainer: FunctionComponent = () => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const { data, isError, isFetching, isLoading, refetch } = useGetTaxOnboardingStatus();
-  const securityLock = useTaxEditSecurityLock();
+  const walletState = useTaxWalletState();
+  const {
+    query: { data, isLoadingError, isFetching, isLoading, refetch },
+    status: displayedStatus,
+  } = walletState.tax;
+  const isPageLoading = isLoading || walletState.isLoading;
   const { query, isReady: isRouterReady } = useRouter();
   const statusImpressionRef = useRef<string | undefined>(undefined);
-  const taxStatus = isError ? 'unavailable' : getTaxStatusForImpression(data?.onboardingStatus);
+  const taxStatus = isLoadingError ? 'unavailable' : getTaxStatusForImpression(displayedStatus);
   const isCertificationExpired = data?.activeCertificationStatus === 'CERTIFICATION_STATUS_EXPIRED';
   const source = getTaxHubNavigationSource(query.source);
   const pageImpressionParameters = useMemo(
     () =>
-      !ready || !isRouterReady || isLoading
+      !ready || !isRouterReady || isPageLoading
         ? undefined
         : {
-            page_state: isError ? 'error' : 'ready',
+            page_state: isLoadingError ? 'error' : 'ready',
             tax_status: taxStatus,
             certification_expired: String(isCertificationExpired),
             source,
           },
-    [ready, isRouterReady, isLoading, isError, taxStatus, isCertificationExpired, source],
+    [
+      ready,
+      isRouterReady,
+      isPageLoading,
+      isLoadingError,
+      taxStatus,
+      isCertificationExpired,
+      source,
+    ],
   );
   useTaxImpression('tax_hub_page_impression', pageImpressionParameters);
   const hasLoggedLoadError = useRef(false);
-  const isRetryingLoadError = isError && isFetching;
+  const isRetryingLoadError = isLoadingError && isFetching;
   const handleRetry = useCallback(() => {
     void refetch();
   }, [refetch]);
@@ -56,7 +68,7 @@ const TaxesPageContainer: FunctionComponent = () => {
       return;
     }
 
-    if (!isError) {
+    if (!isLoadingError) {
       hasLoggedLoadError.current = false;
       return;
     }
@@ -67,13 +79,13 @@ const TaxesPageContainer: FunctionComponent = () => {
 
     hasLoggedLoadError.current = true;
     logTaxHubErrorOut(unifiedLogger, 'tax_center_load', 'unknown', true);
-  }, [isError, ready, unifiedLogger]);
+  }, [isLoadingError, ready, unifiedLogger]);
 
-  if (!ready || isLoading || isRetryingLoadError || securityLock.isLoading) {
+  if (!ready || isPageLoading || isRetryingLoadError) {
     return <TaxesLoading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     const loadErrorMessage = tPendingTranslation(
       'Failed to load tax information. Please refresh the page and try again.',
       'Error shown when the DevEx tax center cannot load tax information.',
@@ -94,23 +106,25 @@ const TaxesPageContainer: FunctionComponent = () => {
     );
   }
 
-  const statusVariant = resolveTaxDocumentationStatusVariant(data?.onboardingStatus);
+  const statusVariant = resolveTaxDocumentationStatusVariant(displayedStatus);
 
   return (
     <>
       <TaxesPageContent
+        walletReturn={getWalletTaxReturn(query)}
+        resubmissionMode={walletState.tax.resubmissionMode}
         isCertificationExpired={isCertificationExpired}
         hasTaxProfile={isTaxFormDeliveryConsentEligible(data?.onboardingStatus)}
         lastUpdatedTime={data?.lastUpdatedTime}
         statusVariant={statusVariant}
         statusImpressionRef={statusImpressionRef}
         onTurnOnAccountSecurity={
-          securityLock.isLocked ? securityLock.setupFlow.openUnlock : undefined
+          walletState.isLocked ? walletState.setupFlow.openUnlock : undefined
         }
       />
-      {securityLock.hasVerifiedWallet ? (
+      {walletState.hasVerifiedWallet ? (
         <WalletSetupDialogs
-          flow={securityLock.setupFlow}
+          flow={walletState.setupFlow}
           isTaxReturnReady={false}
           onTaxReturnDismissed={noop}
         />
