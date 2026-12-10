@@ -2,13 +2,17 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { useFlag } from '@rbx/flags';
-import { isUnifiedMatchesEnabled } from '@generated/flags/contentLicensing';
+import {
+  enableIpHolderContentApprovals,
+  isUnifiedMatchesEnabled,
+} from '@generated/flags/contentLicensing';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import { IPH_APPROVALS_HREF } from '../license-manager/urls';
 import { useCurrentAccount } from '../rights/hooks/useCurrentAccount';
 import type { IpSettings } from '../types';
 import { LICENSE_REQUESTS_HREF, UNIFIED_MATCHES_HREF } from '../unified-matches/urls';
@@ -87,6 +91,16 @@ const menuItems: Feature<IpSettings>[] = [
           settings?.rightsAccountStatus !== AccountStatusEnum.Verified,
       },
       {
+        key: 'iph-approvals',
+        nameKey: 'Heading.ContentApprovals',
+        nameTranslation: {
+          namespace: TranslationNamespace.AgreementsManager,
+          key: 'Heading.ContentApprovals',
+        },
+        path: IPH_APPROVALS_HREF,
+        isEnabledOnSettings: (settings) => settings?.enableIpHolderApprovals === true,
+      },
+      {
         key: 'license-requests',
         nameKey: 'Heading.LicenseRequests',
         nameTranslation: {
@@ -136,6 +150,10 @@ const useIpNavSettings = () => {
   const { accountStatus: rightsAccountStatus, isLoading, features } = useCurrentAccount();
   const { ready: isUnifiedMatchesReady, value: isUnifiedMatchesEnabledValue } =
     useFlag(isUnifiedMatchesEnabled);
+  const { ready: isApprovalsReady, value: isApprovalsEnabled } = useFlag(
+    enableIpHolderContentApprovals,
+  );
+  const enableIpHolderApprovals = isApprovalsReady && isApprovalsEnabled;
 
   const ipNavSettings: IpSettings = useMemo(() => {
     return {
@@ -144,6 +162,7 @@ const useIpNavSettings = () => {
       groupId: currentGroup?.id,
       rightsAccountStatus,
       enableAgreementManager: features?.enableAgreements,
+      enableIpHolderApprovals,
       enableUnifiedMatches: isUnifiedMatchesReady && isUnifiedMatchesEnabledValue,
       enableMatchesPage: // All of these are in the matches page:
         features?.enableTopExperienceMatch || // experience owners can see matches
@@ -156,6 +175,7 @@ const useIpNavSettings = () => {
     isLoading,
     isUnifiedMatchesReady,
     isUnifiedMatchesEnabledValue,
+    enableIpHolderApprovals,
     currentGroup?.id,
     rightsAccountStatus,
     features,
@@ -238,7 +258,7 @@ const useIpFeatures = (enableIA = false) => {
       });
     }
 
-    if (settings.enableUnifiedMatches) {
+    if (settings.enableUnifiedMatches && !settings.enableIpHolderApprovals) {
       overriddenFeatures = overriddenFeatures.flatMap((feature) =>
         feature.key === 'licenses-agreements' && feature.subFeatures?.length
           ? feature.subFeatures

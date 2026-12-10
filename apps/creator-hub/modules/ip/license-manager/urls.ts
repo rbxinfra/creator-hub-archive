@@ -26,6 +26,7 @@ export const LICENSE_CREATE_HREF = (listingId: string, copyFromLicenseId?: strin
 export const LICENSE_EDIT_HREF = (id: string) => `/dashboard/license-manager/license/${id}/edit`;
 
 export const AGREEMENTS_HREF = '/dashboard/license-manager/licenses';
+export const IPH_APPROVALS_HREF = `${LICENSE_MANAGER_BASE_HREF}/approvals`;
 
 export const IPH_AGREEMENT_DETAILS_HREF = (id: string) =>
   `/dashboard/license-manager/agreements/${id}`;

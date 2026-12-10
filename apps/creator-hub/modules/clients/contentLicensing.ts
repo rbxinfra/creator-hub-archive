@@ -67,6 +67,8 @@ import type {
   ListingsReplaceListingShowcaseContentRequest,
   AgreementWorkflowImagesResponse,
   GetMarketplaceEarningsBucketResponse,
+  ApprovalAction,
+  ApprovalsListApprovalsByAccountRequest,
   ApprovalContentType,
   ContentApprovalResponse,
 } from '@rbx/client-content-licensing-api/v1';
@@ -1436,6 +1438,23 @@ export class ContentLicensingApiClient {
    */
   async exportEarnings(accountId: string, startDate: string, endDate: string): Promise<Blob> {
     return this.earningsApi.earningsExportEarnings({ accountId, startDate, endDate });
+  }
+
+  async listIphApprovals(request: ApprovalsListApprovalsByAccountRequest, signal?: AbortSignal) {
+    return this.approvalsApi.approvalsListApprovalsByAccount(request, { signal });
+  }
+
+  async processIphApprovalDecision(
+    accountId: string,
+    approvalId: string,
+    action: ApprovalAction,
+    decisionNote?: string,
+  ): Promise<void> {
+    await this.approvalsApi.approvalsProcessApprovalAction({
+      accountId,
+      approvalId,
+      approvalsProcessApprovalActionRequest: { action, decisionNote },
+    });
   }
 
   /**
