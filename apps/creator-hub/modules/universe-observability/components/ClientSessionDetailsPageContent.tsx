@@ -6,6 +6,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useUniverseRelatedSession from '../hooks/useUniverseRelatedSession';
 import ClientSessionLogsTable from './ClientSessionLogsTable';
+import ObservabilityInsightMockCard from './ObservabilityInsightMockCard';
 
 const ClientSessionDetailsPageContent: FC = () => {
   const { sessionId, universeId } = useUniverseRelatedSession();
@@ -18,6 +19,7 @@ const ClientSessionDetailsPageContent: FC = () => {
 
   return (
     <div className='flex flex-col gap-xxlarge padding-top-small'>
+      <ObservabilityInsightMockCard universeId={universeId} />
       <h2 className='text-heading-small margin-none'>{logsHeading}</h2>
       <ClientSessionLogsTable universeId={universeId} sessionId={sessionId} />
     </div>

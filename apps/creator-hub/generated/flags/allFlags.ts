@@ -826,6 +826,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.observabilityInsightMock,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'observabilityInsightMock',
+        defaultValue: "",
+        valueType: 'string',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isRaqiv2RequestQueryEnabled,
       metadata: {
         namespace: 'creator-analytics',

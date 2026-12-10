@@ -13,6 +13,7 @@ import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import ClientSessionDetailsDraggableCards from './ClientSessionDetailsDraggableCards';
 import ClientSessionTimeline from './ClientSessionTimeline';
 import ClientSessionTimelineControls from './ClientSessionTimelineControls';
+import ObservabilityInsightMockCard from './ObservabilityInsightMockCard';
 
 /**
  * Rebuilt Client Session details content, gated by `isClientSessionDetailsV2Enabled`.
@@ -67,6 +68,7 @@ const ClientSessionDetailsPageContentV2: FC = () => {
     <ClientSessionTimelineProvider key={sessionId}>
       <ClientSessionDetailsCardsProvider universeId={universeId} sessionId={sessionId}>
         <div className='flex flex-col gap-xxlarge padding-top-small'>
+          <ObservabilityInsightMockCard universeId={universeId} />
           <section className='flex flex-col gap-xlarge'>
             <h2 className='text-heading-small margin-none'>{controlsHeading}</h2>
             {/* No gap: the timeline chart keeps its own spacing above the axis labels. */}

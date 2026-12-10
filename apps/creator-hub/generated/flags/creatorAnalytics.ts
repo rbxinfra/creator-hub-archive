@@ -197,6 +197,11 @@ export const isObservabilityDataCapturesEnabled = defineFlag({
     name: 'isObservabilityDataCapturesEnabled',
     defaultValue: false,
   });
+export const observabilityInsightMock = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'observabilityInsightMock',
+    defaultValue: "",
+  });
 export const isRaqiv2RequestQueryEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isRaqiv2RequestQueryEnabled',
