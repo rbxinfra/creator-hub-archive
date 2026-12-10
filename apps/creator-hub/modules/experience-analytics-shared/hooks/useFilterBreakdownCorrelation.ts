@@ -13,7 +13,7 @@ import { useExperienceAnalyticsGameDetails } from '../context/ExperienceAnalytic
 import type { UIFilters } from '../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { updateFilterSingleValue } from '../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 
-function isPlaceVersionBreakdownActive(breakdown: readonly TRAQIV2Dimension[]): boolean {
+export function isPlaceVersionBreakdownActive(breakdown: readonly TRAQIV2Dimension[]): boolean {
   return (
     (breakdown?.includes(RAQIV2UIPseudoDimension.LatestPlaceVersion) ||
       breakdown?.includes(RAQIV2Dimension.PlaceVersion)) ??

@@ -30,6 +30,26 @@ export type UIFilterChangeOptions = {
   readonly hydrate?: boolean;
 };
 
+/**
+ * Options for a single control's change. Apply with `applyFilterValueChange`,
+ * then pass only `toUIFilterChangeOptions(options)` on to the filter store.
+ */
+export type UIFilterValueChangeOptions = UIFilterChangeOptions & {
+  /**
+   * Parent filters to write together with this change. Place Version can use
+   * the only Place option as an implied parent that is not in filter state;
+   * picking a version writes that Place alongside it so the saved query stays
+   * scoped to it.
+   */
+  readonly parentFilters?: Readonly<UIFilters>;
+};
+
+/** Narrow a control's change options to what the filter store accepts. */
+export const toUIFilterChangeOptions = (
+  options?: UIFilterValueChangeOptions,
+): UIFilterChangeOptions | undefined =>
+  options?.hydrate === undefined ? undefined : { hydrate: options.hydrate };
+
 export function getCurrentDimensionValues<T extends string>(
   filters: Readonly<UIFilters>,
   target: UIFilterDimension,
@@ -85,6 +105,23 @@ export function updateFilterValues<T extends string>(
     result.push({ dimension: target, values });
   }
   return result;
+}
+
+/**
+ * Apply a single control's change, writing any `options.parentFilters` first
+ * so the changed dimension and its parent land in one filter update.
+ */
+export function applyFilterValueChange(
+  filters: Readonly<UIFilters>,
+  target: UIFilterDimension,
+  values: string[] | null,
+  options?: UIFilterValueChangeOptions,
+): UIFilters {
+  const withParents = (options?.parentFilters ?? []).reduce<UIFilters>(
+    (acc, parent) => updateFilterValues(acc, parent.dimension, parent.values),
+    [...filters],
+  );
+  return updateFilterValues(withParents, target, values);
 }
 
 export function updateFilterSingleValue<T extends string>(

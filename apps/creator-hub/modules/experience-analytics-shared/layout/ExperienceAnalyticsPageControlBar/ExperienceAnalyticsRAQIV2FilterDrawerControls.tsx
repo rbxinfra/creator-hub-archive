@@ -25,8 +25,12 @@ import type { FilterBarControlProps } from './ExperienceAnalyticsPageFilterBarCo
 import ExperienceAnalyticsPageFilterChoice from './ExperienceAnalyticsPageFilterChoice';
 import ExperienceAnalyticsPageFilterDrawerButton from './ExperienceAnalyticsPageFilterDrawerButton';
 import ExperienceAnalyticsRAQIV2RightSideControls from './ExperienceAnalyticsRAQIV2RightSideControls';
-import { clearDependentFiltersOnDimensionChange, updateFilterValues } from './filterUtils';
-import type { NonRAQIUIDimension, UIFilterChangeOptions } from './filterUtils';
+import {
+  applyFilterValueChange,
+  clearDependentFiltersOnDimensionChange,
+  toUIFilterChangeOptions,
+} from './filterUtils';
+import type { NonRAQIUIDimension, UIFilterValueChangeOptions } from './filterUtils';
 
 type ExperienceAnalyticsFilterDrawerControlsProps = {
   controls: Array<ExperienceAnalyticsPageControl>;
@@ -154,13 +158,13 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
     (
       newFilterValue: string[] | null,
       dimension: TSupportedFilterBarDimensions,
-      options?: UIFilterChangeOptions,
+      options?: UIFilterValueChangeOptions,
     ) => {
       const updatedFilters = clearDependentFiltersOnDimensionChange(
-        updateFilterValues(filters, dimension, newFilterValue),
+        applyFilterValueChange(filters, dimension, newFilterValue, options),
         dimension,
       );
-      onFiltersChange(updatedFilters, options);
+      onFiltersChange(updatedFilters, toUIFilterChangeOptions(options));
     },
     [filters, onFiltersChange],
   );

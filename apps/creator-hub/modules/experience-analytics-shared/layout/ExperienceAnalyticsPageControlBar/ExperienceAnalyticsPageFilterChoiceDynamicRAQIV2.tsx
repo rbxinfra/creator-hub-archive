@@ -9,24 +9,26 @@ import FilterStringChoice, {
   BlankHandlingType,
 } from '@modules/charts-generic/components/FilterStringChoice';
 import MultiComboboxTypeahead from '@modules/charts-generic/components/MultiComboboxTypeahead';
-import type { RAQIV2APIQueryFilter } from '@modules/clients/analytics';
+import type { RAQIV2APIQueryFilter, RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import legacyFiltersToRAQIV2 from '../../adapters/legacyFiltersToRAQIV2';
 import getDimensionRenderer from '../../components/getDimensionRenderer';
 import OnboardingTipsCarousel from '../../components/OnboardingTips/OnboardingTipsCarousel';
 import type { DynamicEnumFilterDimensionConfigV2 } from '../../constants/FilterDimensionConfig';
 import { OnboardingFeatureKey, OnboardingStepKey } from '../../constants/onboardingTipsConfigs';
+import { useAnalyticsCurrentBreakdownBundleUnfiltered } from '../../context/AnalyticsCurrentBreakdownBundleProvider';
 import useCurrentAnalyticsPageContextMetrics from '../../hooks/useCurrentAnalyticsPageContextMetrics';
+import { isPlaceVersionBreakdownActive } from '../../hooks/useFilterBreakdownCorrelation';
 import useRAQIV2DimensionChoiceRenderBundle from '../../hooks/useRAQIV2DimensionChoiceRenderBundle';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import RAQIV2FilterRenderPosition from '../../types/RAQIV2FilterRenderPosition';
 import filterPositionOnPageByDimension, {
   SearchableControlsFilterBarDimensions,
 } from '../../utils/filterPositionOnPageByDimension';
-import { coercePlaceFilterValues, isForcedSinglePlaceFilter } from '../../utils/placeFilterLock';
+import { coercePlaceFilterValues, getImpliedParentPlaceId } from '../../utils/placeFilterOptions';
 import sortPlaceVersionFilterOptionsDescending from '../../utils/sortPlaceVersionFilterOptionsDescending';
 import type ExperienceAnalyticsPageFilterChoiceProps from './ExperienceAnalyticsPageFilterChoiceProps';
-import type { UIFilterChangeOptions } from './filterUtils';
+import type { UIFilters, UIFilterValueChangeOptions } from './filterUtils';
 
 const REQUIRED_PREREQUISITE_DIMENSIONS: Partial<
   Record<TRAQIV2Dimension, readonly TRAQIV2Dimension[]>
@@ -73,6 +75,33 @@ const NON_SCOPING_DIMENSIONS: ReadonlySet<TRAQIV2Dimension> = new Set<TRAQIV2Dim
 const isKnownDimension = (dimension: string): dimension is TRAQIV2Dimension =>
   dimension in RAQIV2DimensionDisplayConfig;
 
+/**
+ * The filters that narrow `dimension`'s option lookup: the user's other
+ * selections, minus `dimension` itself, its dependent children, and
+ * dimensions that never scope.
+ */
+const getScopingFilters = (
+  filtersV2: readonly RAQIV2QueryFilter[],
+  dimension: TRAQIV2Dimension,
+): RAQIV2APIQueryFilter[] => {
+  const excludedDimensions = SCOPING_FILTER_EXCLUSIONS[dimension] ?? [];
+  return filtersV2.filter((f): f is RAQIV2APIQueryFilter => {
+    if (f.dimension === dimension) {
+      return false;
+    }
+    if (!isKnownDimension(f.dimension)) {
+      return false;
+    }
+    if (excludedDimensions.includes(f.dimension)) {
+      return false;
+    }
+    if (NON_SCOPING_DIMENSIONS.has(f.dimension)) {
+      return false;
+    }
+    return Array.isArray(f.values) && f.values.length > 0;
+  });
+};
+
 const ErrorReportNewErrorsSinceOnboardingAnchor = () => (
   <OnboardingTipsCarousel
     featureKey={OnboardingFeatureKey.CreatorHubAnalyticsErrorReportRules}
@@ -115,36 +144,12 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
     [filtersV2, raqiDimension],
   );
 
-  // Build the scoping filter set forwarded to the dimension-values request so
-  // dependent dimensions can be narrowed by the user's other selections (e.g.
-  // PlaceVersion options scoped to the currently selected Place
-  const scopingFilters = useMemo<RAQIV2APIQueryFilter[]>(() => {
-    const excludedDimensions = SCOPING_FILTER_EXCLUSIONS[raqiDimension] ?? [];
-    return filtersV2.filter((f): f is RAQIV2APIQueryFilter => {
-      if (f.dimension === raqiDimension) {
-        return false;
-      }
-      if (!isKnownDimension(f.dimension)) {
-        return false;
-      }
-      if (excludedDimensions.includes(f.dimension)) {
-        return false;
-      }
-      if (NON_SCOPING_DIMENSIONS.has(f.dimension)) {
-        return false;
-      }
-      return Array.isArray(f.values) && f.values.length > 0;
-    });
-  }, [filtersV2, raqiDimension]);
-  const onChangeSubmit = useCallback(
-    (value: Array<string>, options?: UIFilterChangeOptions) => {
-      if (options === undefined) {
-        onUIFilterValueChange(value, filterBarDimension);
-        return;
-      }
-      onUIFilterValueChange(value, filterBarDimension, options);
-    },
-    [filterBarDimension, onUIFilterValueChange],
+  // The user's own selections that narrow this dimension's option lookup (e.g.
+  // a selected Place scoping PlaceVersion options). `scopingFilters` below adds
+  // the implied parent Place on top of these.
+  const selectedScopingFilters = useMemo(
+    () => getScopingFilters(filtersV2, raqiDimension),
+    [filtersV2, raqiDimension],
   );
   const {
     name: dimensionNameKey,
@@ -172,6 +177,74 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
   const safeContextMetrics = useMemo(() => contextMetrics ?? [], [contextMetrics]);
   const isContextMetricsUnresolved = contextMetrics === null || contextMetrics.length === 0;
 
+  // Place Version needs a parent Place. With no Place selected and exactly one
+  // Place option, use that place as an implied parent: it scopes the version
+  // lookup and is written only together with a version the user picks, never
+  // on its own (see `getImpliedParentPlaceId`).
+  const requiresParentPlace =
+    REQUIRED_PREREQUISITE_DIMENSIONS[raqiDimension]?.includes(RAQIV2Dimension.Place) ?? false;
+  const needsImpliedParentPlace =
+    requiresParentPlace &&
+    !selectedScopingFilters.some((f) => f.dimension === RAQIV2Dimension.Place);
+  // Same scoping as the Place control itself, so the two lookups share a request.
+  const placeScopingFilters = useMemo(
+    () => getScopingFilters(filtersV2, RAQIV2Dimension.Place),
+    [filtersV2],
+  );
+  // No metrics skips the request when no implied parent is needed.
+  const impliedParentPlaceLookupMetrics = useMemo(
+    () => (needsImpliedParentPlace ? safeContextMetrics : []),
+    [needsImpliedParentPlace, safeContextMetrics],
+  );
+  const { enumOptions: placeOptions, isDataLoading: isPlaceOptionsLoading } =
+    useRAQIV2DimensionChoiceRenderBundle(
+      resource,
+      RAQIV2Dimension.Place,
+      impliedParentPlaceLookupMetrics,
+      undefined,
+      // Report loading on every refetch (e.g. a new date range), so the previous
+      // range's place is never used as the parent while the new one loads.
+      {
+        onlyFilterSupportedValues: true,
+        filter: placeScopingFilters,
+        refetchShouldSetLoading: true,
+      },
+    );
+  const impliedParentPlaceId =
+    needsImpliedParentPlace && !isPlaceOptionsLoading
+      ? getImpliedParentPlaceId(placeOptions)
+      : undefined;
+  const isResolvingImpliedParentPlace =
+    needsImpliedParentPlace && (isPlaceOptionsLoading || isContextMetricsUnresolved);
+
+  const scopingFilters = useMemo<RAQIV2APIQueryFilter[]>(
+    () =>
+      impliedParentPlaceId === undefined
+        ? selectedScopingFilters
+        : [
+            ...selectedScopingFilters,
+            { dimension: RAQIV2Dimension.Place, values: [impliedParentPlaceId] },
+          ],
+    [impliedParentPlaceId, selectedScopingFilters],
+  );
+
+  const onChangeSubmit = useCallback(
+    (value: Array<string>, options?: UIFilterValueChangeOptions) => {
+      const parentFilters: UIFilters | undefined =
+        impliedParentPlaceId !== undefined && value.length > 0
+          ? [{ dimension: RAQIV2Dimension.Place, values: [impliedParentPlaceId] }]
+          : undefined;
+      const effectiveOptions =
+        parentFilters === undefined ? options : { ...options, parentFilters };
+      if (effectiveOptions === undefined) {
+        onUIFilterValueChange(value, filterBarDimension);
+        return;
+      }
+      onUIFilterValueChange(value, filterBarDimension, effectiveOptions);
+    },
+    [filterBarDimension, impliedParentPlaceId, onUIFilterValueChange],
+  );
+
   const arePrerequisitesSatisfied = useMemo(() => {
     const required = REQUIRED_PREREQUISITE_DIMENSIONS[raqiDimension];
     if (!required || required.length === 0) {
@@ -195,7 +268,13 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
     raqiDimension,
     metricsForDimensionRequest,
     undefined,
-    { onlyFilterSupportedValues: true, filter: scopingFilters },
+    {
+      onlyFilterSupportedValues: true,
+      filter: scopingFilters,
+      // Versions belong to one place. Report loading while the options for a new
+      // parent load, so the previous parent's versions can't be picked.
+      refetchShouldSetLoading: requiresParentPlace,
+    },
   );
 
   const enumOptions = useMemo(() => {
@@ -212,46 +291,49 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
   }, [raqiDimension, rawEnumOptions]);
 
   const effectiveIsLoading =
-    arePrerequisitesSatisfied && (isDataLoading || isContextMetricsUnresolved);
+    isResolvingImpliedParentPlace ||
+    (arePrerequisitesSatisfied && (isDataLoading || isContextMetricsUnresolved));
 
-  // A single-place experience has exactly one Place option. Auto-select it
-  // for queries (Place Version still needs a parent), hide Experience / All
-  // Places, and do not render the control.
-  const isSinglePlaceExperience = isForcedSinglePlaceFilter(raqiDimension, enumOptions.length);
+  const values = useMemo(() => filter?.values ?? [], [filter?.values]);
+
+  // A Place Version breakdown needs a Place. `useFilterBreakdownConstraint`
+  // writes the root place when one turns on; if the root place has no data in
+  // range but one other place does, use that place instead of clearing Place
+  // (which would reset the breakdown).
+  const { breakdown } = useAnalyticsCurrentBreakdownBundleUnfiltered();
+  const isPlaceRequiredByBreakdown = isPlaceVersionBreakdownActive(breakdown);
   const blankValue = renderEmpty && renderEmpty(translationDependencies);
   const tooltipOnDisabled =
     !enumOptions.length && !effectiveIsLoading
       ? getEmptyFilterValuesTooltip?.(translationDependencies)
       : undefined;
 
-  const blankHandling =
-    blankValue && !isSinglePlaceExperience
-      ? { type: BlankHandlingType.Value as const, value: blankValue }
-      : undefined;
-
-  const values = useMemo(() => filter?.values ?? [], [filter?.values]);
+  const blankHandling = blankValue
+    ? { type: BlankHandlingType.Value as const, value: blankValue }
+    : undefined;
 
   useEffect(() => {
     if (raqiDimension === RAQIV2Dimension.Place) {
-      const result = coercePlaceFilterValues(values, enumOptions);
+      const result = coercePlaceFilterValues(values, enumOptions, {
+        requiresPlace: isPlaceRequiredByBreakdown,
+      });
       if (result.kind === 'unchanged') {
         return;
       }
-      if (result.kind === 'hydrate') {
-        onChangeSubmit([...result.values], { hydrate: true });
-        return;
-      }
-      onChangeSubmit([...result.values]);
+      onChangeSubmit([...result.values], { hydrate: true });
       return;
     }
     if (effectiveSingular && values.length === 0 && enumOptions.length > 0) {
       onChangeSubmit([enumOptions[0]]);
     }
-  }, [effectiveSingular, enumOptions, onChangeSubmit, raqiDimension, values]);
-
-  if (isSinglePlaceExperience) {
-    return null;
-  }
+  }, [
+    effectiveSingular,
+    enumOptions,
+    isPlaceRequiredByBreakdown,
+    onChangeSubmit,
+    raqiDimension,
+    values,
+  ]);
 
   const position = filterPositionOnPageByDimension(filterBarDimension, filterPositionOverrides);
   switch (position) {

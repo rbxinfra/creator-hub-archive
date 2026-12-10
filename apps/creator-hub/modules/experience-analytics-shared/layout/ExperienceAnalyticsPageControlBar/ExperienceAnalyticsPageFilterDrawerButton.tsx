@@ -26,10 +26,12 @@ import type { FilterPositionOverrides } from '../../utils/filterPositionOnPageBy
 import useAnalyticsPageControlBarStyles from './ExperienceAnalyticsPageControlBar.styles';
 import ExperienceAnalyticsPageFilterChoice from './ExperienceAnalyticsPageFilterChoice';
 import {
+  applyFilterValueChange,
   clearDependentFiltersOnDimensionChange,
-  updateFilterValues,
+  toUIFilterChangeOptions,
   type UIFilterChangeOptions,
   type UIFilters,
+  type UIFilterValueChangeOptions,
 } from './filterUtils';
 
 type ExperienceAnalyticsFilterDrawerButtonProps = {
@@ -71,13 +73,13 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
     (
       newFilterValue: string[] | null,
       dimension: TSupportedFilterBarDimensions,
-      options?: UIFilterChangeOptions,
+      options?: UIFilterValueChangeOptions,
     ) => {
       filtersOnSubmitRef.current = clearDependentFiltersOnDimensionChange(
-        updateFilterValues(filtersOnSubmitRef.current, dimension, newFilterValue),
+        applyFilterValueChange(filtersOnSubmitRef.current, dimension, newFilterValue, options),
         dimension,
       );
-      onFiltersChange(filtersOnSubmitRef.current, options);
+      onFiltersChange(filtersOnSubmitRef.current, toUIFilterChangeOptions(options));
     },
     [onFiltersChange],
   );
@@ -160,7 +162,6 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
           ) : (
             foundationButton
           )}
-          {/* eslint-disable-next-line rbx/no-unwrapped-react-text -- createPortal returns a React portal, never a text node. */}
           {createPortal(
             <FilterDrawer
               title={translate(

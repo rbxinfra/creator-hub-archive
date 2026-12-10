@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useEffect } from 'react';
-import _sodium from 'libsodium-wrappers';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation } from '@rbx/intl';
 import type { TTableSortLabelProps } from '@rbx/ui';
@@ -42,7 +41,6 @@ import useSecretsTableStyles from './SecretsTable.styles';
 
 type Order = TTableSortLabelProps['direction'];
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- There is no single root for exceptions
 async function translateError(err: unknown): Promise<ApiError> {
   if (
     err != null &&
@@ -83,12 +81,30 @@ async function translateError(err: unknown): Promise<ApiError> {
   }
 }
 
+type Sodium = typeof import('libsodium-wrappers');
+
+let sodiumPromise: Promise<Sodium> | undefined;
+
+function loadSodium(): Promise<Sodium> {
+  sodiumPromise ??= import('libsodium-wrappers')
+    .then(async ({ default: sodium }) => {
+      await sodium.ready;
+      return sodium;
+    })
+    .catch((error: unknown) => {
+      // A failed load should not block subsequent submissions from retrying.
+      sodiumPromise = undefined;
+      throw error;
+    });
+  return sodiumPromise;
+}
+
 async function encryptSecret(
   universeId: number,
   plaintext: string,
 ): Promise<{ keyId: string; encrypted: string }> {
-  await _sodium.ready;
-  const { from_base64, to_base64, from_string, base64_variants, crypto_box_seal } = _sodium;
+  const { from_base64, to_base64, from_string, base64_variants, crypto_box_seal } =
+    await loadSodium();
 
   const pubKey = await secretsClient.getPublicKey(universeId);
   // The check below is made to pacify type checker. Roots of this problem is
@@ -386,7 +402,7 @@ const SecretsTable: FunctionComponent<React.PropsWithChildren<SecretsTableProps>
                           {row.label}
                         </TableSortLabel>
                       ) : (
-                        <>{row.label}</>
+                        <span>{row.label}</span>
                       )}
                     </TableCell>
                   ))}

@@ -13,9 +13,11 @@ import type { TSupportedFilterBarDimensions } from '@modules/experience-analytic
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import ExperienceAnalyticsPageFilterChoice from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/ExperienceAnalyticsPageFilterChoice';
 import {
-  updateFilterValues,
+  applyFilterValueChange,
+  toUIFilterChangeOptions,
   type UIFilterChangeOptions,
   type UIFilters,
+  type UIFilterValueChangeOptions,
 } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import getAppLayoutContentContainerElement from '@modules/navigation/utils/getAppLayoutContentContainerElement';
@@ -65,14 +67,15 @@ const ExplorePageFilterButton: FC<ExplorePageFilterButtonProps> = ({
     (
       newFilterValue: string[] | null,
       dimension: TSupportedFilterBarDimensions,
-      options?: UIFilterChangeOptions,
+      options?: UIFilterValueChangeOptions,
     ) => {
-      pendingFiltersRef.current = updateFilterValues(
+      pendingFiltersRef.current = applyFilterValueChange(
         pendingFiltersRef.current,
         dimension,
         newFilterValue,
+        options,
       );
-      onFiltersChange(pendingFiltersRef.current, options);
+      onFiltersChange(pendingFiltersRef.current, toUIFilterChangeOptions(options));
     },
     [onFiltersChange],
   );
@@ -115,7 +118,6 @@ const ExplorePageFilterButton: FC<ExplorePageFilterButtonProps> = ({
       <Button variant='Standard' size='Medium' onClick={handleToggleDrawer}>
         {buttonLabel}
       </Button>
-      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- createPortal returns a React portal, never a text node. */}
       {createPortal(
         <FilterDrawer
           title={drawerTitle}

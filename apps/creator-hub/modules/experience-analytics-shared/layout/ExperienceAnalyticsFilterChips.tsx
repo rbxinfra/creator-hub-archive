@@ -1,6 +1,6 @@
 'use memo';
 
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { Grid } from '@rbx/ui';
 import FilterChip from '@modules/charts-generic/components/FilterChip';
@@ -21,7 +21,10 @@ import {
 import { useMixedAnalyticsCurrentFilterBundle } from '../context/AnalyticsCurrentFilterBundleProvider';
 import useRAQIV2TranslationDependencies from '../hooks/useRAQIV2TranslationDependencies';
 import type { UIFilterDimension } from './ExperienceAnalyticsPageControlBar/filterUtils';
-import { updateFilterValues } from './ExperienceAnalyticsPageControlBar/filterUtils';
+import {
+  clearDependentFiltersOnDimensionChange,
+  updateFilterValues,
+} from './ExperienceAnalyticsPageControlBar/filterUtils';
 
 interface ExperienceAnalyticsFilterChipsProps {
   dimensions: readonly TSupportedFilterBarDimensions[];
@@ -76,6 +79,17 @@ function ExperienceAnalyticsFilterChips({
     );
   }, [knownRAQIDimensionsShownElsewhere, raqiFilters, supportedRAQIDimensions]);
 
+  // Removing a parent (e.g. Place) also removes the filters that depend on it
+  // (e.g. Place Version), the same as changing it in its dropdown.
+  const removeFilterAndDependents = useCallback(
+    (dimension: UIFilterDimension) =>
+      clearDependentFiltersOnDimensionChange(
+        updateFilterValues(filters, dimension, null),
+        dimension,
+      ),
+    [filters],
+  );
+
   const chips = useMemo(() => {
     const result = dimensions.reduce((components: React.ReactNode[], dimension) => {
       const filter = filters.find((f) => f.dimension === dimension);
@@ -105,8 +119,7 @@ function ExperienceAnalyticsFilterChips({
               <FilterChip
                 label={`${name}: ${value.join(', ')}`}
                 onDelete={() => {
-                  const newFilters = updateFilterValues(filters, dimension, null);
-                  onFiltersChange(newFilters);
+                  onFiltersChange(removeFilterAndDependents(dimension));
                 }}
               />
             </Grid>,
@@ -122,8 +135,7 @@ function ExperienceAnalyticsFilterChips({
               <FilterChip
                 label={`${key}: ${value}`}
                 onDelete={() => {
-                  const newFilters = updateFilterValues(filters, dimension, null);
-                  onFiltersChange(newFilters);
+                  onFiltersChange(removeFilterAndDependents(dimension));
                 }}
               />
             </Grid>,
@@ -158,6 +170,7 @@ function ExperienceAnalyticsFilterChips({
     filters,
     onFiltersChange,
     onUnsupportedDimensionFilterDelete,
+    removeFilterAndDependents,
     translate,
     translationDependencies,
     unsupportedRAQIFilters,

@@ -5,7 +5,7 @@ import {
   getFilterBarDimensionForRAQIV2Dimension,
   type TSupportedFilterBarDimensions,
 } from '@modules/experience-analytics-shared/constants/FilterDimensionConfig';
-import ExperienceAnalyticsFilterChipsWithPlaceLock from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsFilterChipsWithPlaceLock';
+import ExperienceAnalyticsFilterChips from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsFilterChips';
 import type { CreatorAnalyticsUntabbedPageConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 
 type DashboardFilterChipsProps = {
@@ -30,7 +30,7 @@ const DashboardFilterChips: FC<DashboardFilterChipsProps> = ({ pageConfig }) => 
     return null;
   }
 
-  return <ExperienceAnalyticsFilterChipsWithPlaceLock dimensions={filterChipDimensions} />;
+  return <ExperienceAnalyticsFilterChips dimensions={filterChipDimensions} />;
 };
 
 export default DashboardFilterChips;
