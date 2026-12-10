@@ -5,6 +5,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, TextField, Typography } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { AddCreationsFields } from '../../createClaims/AddCreationsForm/types';
+import type { ReportType } from '../../createRemovalRequest/ReportTypeSection';
 import { DocumentUploader } from '../../documents/DocumentForm';
 import OriginalContentDisplay from '../OriginalContentDisplay';
 import SelectedContentsDisplay from '../SelectedContentsDisplay';
@@ -15,6 +16,8 @@ export interface ReviewCartFormProps {
   originalContent: RobloxGamesApiModelsResponsePlaceDetails | null;
   isExperienceSearch: boolean;
   account: Account;
+  reportType: ReportType;
+  setReportType?: (reportType: ReportType) => void;
 }
 
 /**
@@ -25,6 +28,8 @@ const ReviewCartForm = ({
   originalContent,
   isExperienceSearch,
   account,
+  reportType,
+  setReportType,
 }: ReviewCartFormProps) => {
   const { ready, translate } = useTranslation();
   const {
@@ -43,6 +48,8 @@ const ReviewCartForm = ({
           originalContent={originalContent}
           isExperienceSearch={isExperienceSearch}
           account={account}
+          reportType={reportType}
+          setReportType={setReportType}
         />
         {/* This is to support 60% width for normal screens, 100% width for small ones */}
         <Grid item XSmall={0} Large={4} />

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import type { RobloxGamesApiModelsResponsePlaceDetails } from '@rbx/client-games/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -16,6 +17,7 @@ import ConflictClaimSubmittedDialog from '../../createRemovalRequest/ConflictCla
 import LegalAgreementsContainer from '../../createRemovalRequest/LegalAgreementsContainer';
 import createClaimHandlerErrorDialog from '../../error/CreateClaimHandlerErrorDialog';
 import type useCart from '../useCart';
+import useSearchReportType from '../useSearchReportType';
 import AddSearchCreationsForm from './AddSearchCreationsForm';
 
 const LAST_STEP = 2;
@@ -51,6 +53,12 @@ const CreateSearchClaimContainer = ({
   const [claimDescription, setClaimDescription] = useState('');
   const { ready, translate } = useTranslation();
   const { account, user } = useCurrentAccountContext();
+  const {
+    isFetched: isIXPFetched,
+    reportType,
+    setReportType,
+    claimType,
+  } = useSearchReportType(isExperienceSearch);
   const {
     classes: { hiddenContainer, fullWidth },
   } = useStyles();
@@ -93,11 +101,11 @@ const CreateSearchClaimContainer = ({
     [],
   );
 
-  useEffect(() => {
-    if (handlerIsError && !isErrorDialogOpen) {
-      setIsErrorDialogOpen(true);
-    }
-  }, [handlerIsError, isErrorDialogOpen]);
+  // The dialog opens on a create claim error and stays open (e.g. while retrying) until it is
+  // closed, so the open state is adjusted while rendering instead of in an effect.
+  if (handlerIsError && !isErrorDialogOpen) {
+    setIsErrorDialogOpen(true);
+  }
 
   const reset = useCallback(() => {
     onSuccess();
@@ -136,7 +144,7 @@ const CreateSearchClaimContainer = ({
     ) : null;
   }
 
-  if (!account || !user || !ready) {
+  if (!account || !user || !ready || !isIXPFetched) {
     return <PageLoading />;
   }
 
@@ -144,10 +152,11 @@ const CreateSearchClaimContainer = ({
     accountId: account?.id ?? '',
     userId: user?.id ?? '',
     description: claimDescription,
+    claimType,
     takedownRequests: claimRequests,
   };
 
-  const handlerErrorDialog = createClaimHandlerErrorDialog({
+  const handlerErrorDialog: ReactElement | null = createClaimHandlerErrorDialog({
     open: isErrorDialogOpen,
     reset: handlerReset,
     onClose: () => {
@@ -202,6 +211,8 @@ const CreateSearchClaimContainer = ({
             setClaimRequests={setClaimRequests}
             originalContent={originalContent}
             isExperienceSearch={isExperienceSearch}
+            reportType={reportType}
+            setReportType={setReportType}
             account={account}
           />
         </Grid>
@@ -212,10 +223,12 @@ const CreateSearchClaimContainer = ({
             onClickNext={onClickNext}
             onClickBack={onClickBack}
             setActiveStep={setActiveStep}
+            reportType={reportType}
           />
         </Grid>
         <Grid item className={activeStep === 2 ? '' : hiddenContainer}>
           <LegalAgreementsContainer
+            key={submissionData.claimType}
             requestName={claimDescription}
             setRequestName={setClaimDescription}
             onClickBack={() => {
@@ -224,6 +237,7 @@ const CreateSearchClaimContainer = ({
             }}
             onClickNext={() => handler(submissionData)}
             isLoading={handlerIsPending && !isErrorDialogOpen}
+            claimType={submissionData.claimType}
             isClaimsEnabled
           />
         </Grid>
