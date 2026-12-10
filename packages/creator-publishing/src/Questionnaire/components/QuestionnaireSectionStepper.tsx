@@ -24,6 +24,7 @@ type TQuestionnaireSectionStepperProps = {
   send: VoidFunction;
   save: (answers?: ValidatedAnswer[]) => Promise<boolean>;
   goToLanding: VoidFunction;
+  initialStepIndex?: number;
 };
 
 const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionStepperProps> = ({
@@ -35,11 +36,18 @@ const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionSteppe
   send,
   save,
   goToLanding,
+  initialStepIndex,
 }) => {
   const { translate } = useTranslation();
   const queryClient = useQueryClient();
   const { sections } = questionnaire;
-  const navigation = useQuestionnaireSectionStepper({ sections, answers, setAnswers, save });
+  const navigation = useQuestionnaireSectionStepper({
+    sections,
+    answers,
+    setAnswers,
+    save,
+    initialStepIndex,
+  });
   const {
     activeStepIndex,
     activeSection,

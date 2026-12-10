@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { V1Beta1ModerationStatus as ModerationStatus } from '@rbx/client-experience-guidelines-service/v1';
 import { Button } from '@rbx/foundation-ui';
@@ -34,6 +34,8 @@ export interface QuestionnaireProgressProps {
   isActionHidden?: boolean;
   /** Replaces the built-in increase-maturity dialog; see `AgeRecommendationTable`. */
   onIncreaseMaturity?: VoidFunction;
+  /** Shown under the guidelines tables, e.g. the latest Build pre-fill rating. */
+  estimatedRating?: ReactElement | null;
 }
 
 const reloadPage = () => window.location.reload();
@@ -49,6 +51,7 @@ const QuestionnaireProgress: FunctionComponent<
   isIncreaseMaturityEnabled,
   isActionHidden = false,
   onIncreaseMaturity,
+  estimatedRating,
 }) => {
   const { translate, translateHTML } = useTranslation();
   // `QuestionnaireContainer` awaits this same query in its gate, so this is cache-warm on mount.
@@ -167,6 +170,7 @@ const QuestionnaireProgress: FunctionComponent<
             onIncreaseMaturity={onIncreaseMaturity}
           />
         )}
+        {estimatedRating}
         <div className='padding-bottom-small'>
           <h2 className='text-heading-small content-emphasis margin-none'>
             {moderation?.moderationStatus === ModerationStatus.Rejected

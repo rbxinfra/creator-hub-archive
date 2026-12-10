@@ -13,6 +13,8 @@ export interface UseQuestionnaireSectionStepperParams {
   answers: ValidatedAnswer[];
   setAnswers: (questionId: string, answers: ValidatedAnswer[]) => void;
   save: (answers?: ValidatedAnswer[]) => Promise<boolean>;
+  /** Opens on this step instead of the first incomplete one. */
+  initialStepIndex?: number;
 }
 
 export interface QuestionnaireSectionStepperNavigation {
@@ -43,6 +45,7 @@ const useQuestionnaireSectionStepper = ({
   answers,
   setAnswers,
   save,
+  initialStepIndex,
 }: UseQuestionnaireSectionStepperParams): QuestionnaireSectionStepperNavigation => {
   const sectionsCount = sections.length;
   const answerRevisionRef = useRef(0);
@@ -59,6 +62,9 @@ const useQuestionnaireSectionStepper = ({
   const [activeStep, setActiveStep] = useState(() => {
     if (!sections.length) {
       return 0;
+    }
+    if (initialStepIndex !== undefined) {
+      return initialStepIndex;
     }
     const firstIncompleteIndex = sections.findIndex(
       (section) => !isSectionComplete(section, answers),

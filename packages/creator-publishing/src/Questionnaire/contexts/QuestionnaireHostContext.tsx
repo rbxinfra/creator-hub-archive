@@ -44,6 +44,11 @@ export interface QuestionnaireHostContextValue {
   isHostReady: boolean;
   /** When true, the v1 questionnaire opens directly on its form, skipping the landing sub-page. */
   startOnQuestionnaire: boolean;
+  /**
+   * When true, the v1 questionnaire shows the latest Build pre-fill rating on its landing sub-page
+   * and pre-selects the rated descriptors' answers when the form opens.
+   */
+  isBuildPreFillEnabled: boolean;
   /** v1-vs-v2 questionnaire selection, from the host's `@rbx/flags` gate. */
   questionnaireVersion: {
     shouldUseV2: boolean;
@@ -79,6 +84,7 @@ const DEFAULT_HOST_VALUE: QuestionnaireHostContextValue = {
   scrollContainerId: 'applayout-scroll-container',
   isHostReady: true,
   startOnQuestionnaire: false,
+  isBuildPreFillEnabled: false,
   questionnaireVersion: {
     shouldUseV2: true,
     isFetched: true,
@@ -107,6 +113,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
   scrollContainerId = DEFAULT_HOST_VALUE.scrollContainerId,
   isHostReady = DEFAULT_HOST_VALUE.isHostReady,
   startOnQuestionnaire = DEFAULT_HOST_VALUE.startOnQuestionnaire,
+  isBuildPreFillEnabled = DEFAULT_HOST_VALUE.isBuildPreFillEnabled,
   questionnaireVersion,
   questionnaireTypography,
   questionnaireStepper,
@@ -121,6 +128,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       scrollContainerId,
       isHostReady,
       startOnQuestionnaire,
+      isBuildPreFillEnabled,
       onNotify,
       surface,
       onGuidancePanelOpenChange,
@@ -143,6 +151,7 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       scrollContainerId,
       isHostReady,
       startOnQuestionnaire,
+      isBuildPreFillEnabled,
       onNotify,
       surface,
       onGuidancePanelOpenChange,

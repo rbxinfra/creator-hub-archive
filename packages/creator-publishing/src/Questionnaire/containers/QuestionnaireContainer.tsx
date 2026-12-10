@@ -1,7 +1,9 @@
 import type { FunctionComponent, PropsWithChildren } from 'react';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { V1Beta1BuildPreFillRatingState as BuildPreFillRatingState } from '@rbx/client-experience-guidelines-service/v1';
 import { withTranslation, useLocalization } from '@rbx/intl';
+import BuildPreFillRating from '../components/BuildPreFillRating';
 import QuestionnaireAccordions from '../components/QuestionnaireAccordions';
 import QuestionnaireProgress from '../components/QuestionnaireProgress';
 import QuestionnaireSectionStepper from '../components/QuestionnaireSectionStepper';
@@ -17,9 +19,11 @@ import useQuestionnaireTelemetry from '../hooks/useQuestionnaireTelemetry';
 import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
 import type { ValidatedAnswer, QuestionnaireResponseErrors } from '../interfaces/types';
+import applyBuildPreFillAnswers from '../utils/buildPreFillAnswers';
 import convertToRobloxLocale from '../utils/localizationHelper';
 import {
   useAnswers,
+  useBuildPreFillRating,
   useDetailedGuidelines,
   useLatestQuestionnaireId,
   useLatestSubmission,
@@ -45,6 +49,15 @@ enum SubPage {
   Preview,
 }
 
+/**
+ * Build pre-fill states that can pre-select answers on a fresh questionnaire: `Rated` can still be
+ * accepted, and `Accepted` is already the universe's rating before any manual submission.
+ */
+const PRE_FILLABLE_BUILD_PRE_FILL_STATES: ReadonlySet<string> = new Set([
+  BuildPreFillRatingState.Rated,
+  BuildPreFillRatingState.Accepted,
+]);
+
 const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireContainerProps>> = ({
   universeId,
 }) => {
@@ -55,6 +68,9 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   const [editedAnswers, setEditedAnswers] = useState<ValidatedAnswer[] | null>(null);
   const [subPage, setSubPage] = useState<SubPage>(SubPage.Landing);
   const [isEditingFromPreview, setIsEditingFromPreview] = useState(false);
+  const [startOnFirstSection, setStartOnFirstSection] = useState(false);
+  const [submittedUniverseId, setSubmittedUniverseId] = useState<number | null>(null);
+  const startedUniverseIdRef = useRef<number | null>(null);
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
   const explicitEntryPoint =
@@ -105,6 +121,27 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   );
 
   const { data: submissionData, isLoading: isSubmissionLoading } = useLatestSubmission(universeId);
+
+  const hasSubmittedInSession = submittedUniverseId === universeId;
+  const canUseBuildPreFill =
+    host.isBuildPreFillEnabled &&
+    !hasSubmittedInSession &&
+    submissionData !== undefined &&
+    submissionData?.submission == null;
+  // Not part of the loading gate: the pre-fill rating is optional and must not delay the page.
+  const { data: buildPreFillRating } = useBuildPreFillRating(universeId, localeCode, {
+    enabled:
+      host.isBuildPreFillEnabled && !hasSubmittedInSession && submissionData?.submission == null,
+  });
+  const preFillableBuildRating =
+    canUseBuildPreFill &&
+    buildPreFillRating?.state &&
+    PRE_FILLABLE_BUILD_PRE_FILL_STATES.has(buildPreFillRating.state)
+      ? buildPreFillRating
+      : null;
+  // An `Accepted` rating is already shown in the guidelines table above, so only `Rated` renders a preview card.
+  const previewBuildRating =
+    preFillableBuildRating?.state === BuildPreFillRatingState.Rated ? preFillableBuildRating : null;
 
   // Unused here on purpose: awaiting it in this gate is what runs it alongside the queries above
   // rather than after them, and leaves `QuestionnaireProgress` with no loading state of its own.
@@ -215,6 +252,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
         }
         return false;
       }
+      setStartOnFirstSection(false);
       setSubPage(SubPage.Preview);
       return true;
     } catch (e) {
@@ -236,8 +274,39 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
 
   const handleStartQuestionnaire = useCallback(() => {
     setIsEditingFromPreview(false);
+    // Only pre-fill on first entry after confirming there is no saved draft. A slow rating must
+    // not change answers when the creator has already started.
+    if (
+      startedUniverseIdRef.current !== universeId &&
+      answersData?.length === 0 &&
+      pendingAnswers.length === 0 &&
+      preFillableBuildRating &&
+      questionnaireData
+    ) {
+      const prefilledAnswers = applyBuildPreFillAnswers(
+        questionnaireData.sections,
+        [],
+        preFillableBuildRating.ageRecommendationDetails?.experienceDescriptorUsages?.items ?? [],
+        preFillableBuildRating.restrictedCountries ?? [],
+      );
+      if (prefilledAnswers.length > 0) {
+        setEditedAnswers(prefilledAnswers);
+        setStartOnFirstSection(true);
+      }
+    } else {
+      setStartOnFirstSection(false);
+    }
+    startedUniverseIdRef.current = universeId;
     startAttempt({ onStarted: goToQuestionnaire });
-  }, [goToQuestionnaire, startAttempt]);
+  }, [
+    answersData?.length,
+    goToQuestionnaire,
+    pendingAnswers.length,
+    preFillableBuildRating,
+    questionnaireData,
+    startAttempt,
+    universeId,
+  ]);
 
   const isInitialDataLoading =
     isLatestQuestionnaireIdLoading ||
@@ -282,6 +351,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
       setIsSaving(true);
       await submitAnswers({ questionnaireId, answers: pendingAnswers });
       completeAttempt();
+      setSubmittedUniverseId(universeId);
       setEditedAnswers(null);
       showToastSuccess(true);
       setSubPage(SubPage.Landing);
@@ -336,6 +406,9 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
           submissionState={submissionState}
           isContentMaturityEnabled
           isIncreaseMaturityEnabled
+          estimatedRating={
+            previewBuildRating ? <BuildPreFillRating rating={previewBuildRating} /> : null
+          }
         />
       )}
 
@@ -349,6 +422,8 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
           ) : (
             <QuestionnaireSectionStepper
               questionnaire={questionnaireData}
+              // Let creators review the pre-fill from the beginning even if every step is complete.
+              initialStepIndex={startOnFirstSection ? 0 : undefined}
               {...questionnaireFormProps}
             />
           )}

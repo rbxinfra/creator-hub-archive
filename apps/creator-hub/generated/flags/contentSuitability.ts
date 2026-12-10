@@ -22,3 +22,8 @@ export const enableStudioQuestionnaireV2 = defineFlag({
     name: 'enableStudioQuestionnaireV2',
     defaultValue: true,
   });
+export const buildPreFillRating = defineFlag({
+    namespace: 'content-suitability',
+    name: 'buildPreFillRating',
+    defaultValue: false,
+  });

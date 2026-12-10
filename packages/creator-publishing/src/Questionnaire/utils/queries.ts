@@ -146,6 +146,27 @@ export const useAnswers = (universeId: number) => {
   });
 };
 
+export const getBuildPreFillRatingQueryKeyPrefix = (universeId: number) =>
+  ['experienceGuidelines', 'getBuildPreFillRating', universeId] as const;
+
+export const getBuildPreFillRatingQueryKey = (universeId: number, localeCode: string | null) =>
+  [...getBuildPreFillRatingQueryKeyPrefix(universeId), localeCode] as const;
+
+// Reads the latest Build pre-fill run, which is started outside Creator Hub.
+export const useBuildPreFillRating = (
+  universeId: number,
+  localeCode: string | null,
+  { enabled = true } = {},
+) => {
+  return useQuery({
+    enabled,
+    queryKey: getBuildPreFillRatingQueryKey(universeId, localeCode),
+    queryFn: () =>
+      experienceGuidelinesServiceApiClient.getBuildPreFillRating(universeId, localeCode),
+    retry,
+  });
+};
+
 export const useLatestSubmission = (universeId: number, { enabled = true } = {}) => {
   return useQuery({
     enabled,
@@ -207,7 +228,12 @@ export const useSubmitAnswers = (
       });
     },
     // Used to updating submissionState and progressState so landing shows the correct text.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['experienceQuestionnaire'] }),
+    onSuccess: () => {
+      queryClient.removeQueries({
+        queryKey: getBuildPreFillRatingQueryKeyPrefix(universeId),
+      });
+      return queryClient.invalidateQueries({ queryKey: ['experienceQuestionnaire'] });
+    },
     ...options,
   });
 };

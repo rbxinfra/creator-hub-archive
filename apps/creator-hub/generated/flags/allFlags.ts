@@ -436,6 +436,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentSuitabilityFlags.buildPreFillRating,
+      metadata: {
+        namespace: 'content-suitability',
+        name: 'buildPreFillRating',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.analyticsChartLoadEventstreamEnabled,
       metadata: {
         namespace: 'creator-analytics',

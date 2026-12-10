@@ -28,6 +28,8 @@ import type {
   V1Beta1SubmitSimplifiedRatingRequest,
   V1beta1SimplifiedRatingSubmitPostRequest,
   V2beta1DetailedGuidelinesPostRequest,
+  V1Beta1GetBuildPreFillRatingResponse as GetBuildPreFillRatingResponse,
+  V1beta1BuildPreFillRatingUniverseIdGetRequest as BuildPreFillRatingUniverseIdGetRequest,
 } from '@rbx/client-experience-guidelines-service/v1';
 import { ExperienceGuidelinesServiceAPIApi } from '@rbx/client-experience-guidelines-service/v1';
 import { StatusCodes } from '@rbx/core';
@@ -41,8 +43,8 @@ export type {
   V1Beta1CreatorControlsGeoRestriction as CreatorControlsGeoRestriction,
   V1Beta1CountryInfo,
   V2Beta1GetDetailedGuidelinesResponse as GetDetailedGuidelinesResponseV2,
+  V1Beta1GetBuildPreFillRatingResponse as GetBuildPreFillRatingResponse,
 } from '@rbx/client-experience-guidelines-service/v1';
-
 export enum CreatorEligibility {
   NotEligible = 0,
   NotEligibleUpsell = 1,
@@ -121,6 +123,17 @@ class ExperienceGuidelinesServiceApiClient {
       v1Beta1SubmitSimplifiedRatingRequest,
     };
     return this.getApi().v1beta1SimplifiedRatingSubmitPost(req);
+  }
+
+  getBuildPreFillRating(
+    universeId: number,
+    localeCode: string | null,
+  ): Promise<GetBuildPreFillRatingResponse> {
+    const req: BuildPreFillRatingUniverseIdGetRequest = {
+      universeId,
+      localeCode: localeCode ?? undefined,
+    };
+    return this.getApi().v1beta1BuildPreFillRatingUniverseIdGet(req);
   }
 
   saveCreatorOverrides(

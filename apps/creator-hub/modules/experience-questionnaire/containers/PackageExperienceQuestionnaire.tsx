@@ -8,7 +8,10 @@ import {
   type QuestionnaireNotificationHandler,
 } from '@rbx/creator-publishing/Questionnaire';
 import { useFlag } from '@rbx/flags';
-import { enableProposedIarcQuestionnaire as enableProposedIarcQuestionnaireFlag } from '@generated/flags/contentSuitability';
+import {
+  buildPreFillRating as buildPreFillRatingFlag,
+  enableProposedIarcQuestionnaire as enableProposedIarcQuestionnaireFlag,
+} from '@generated/flags/contentSuitability';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -56,16 +59,19 @@ const PackageQuestionnaireV2: FunctionComponent<PackageQuestionnaireProps> = ({
 };
 
 /**
- * V1 branch. Supplies the scroll container, typography, and version. Does not touch the
- * `CreatorHubNavigationUser` layer or host settings.
+ * V1 branch. Supplies the scroll container, typography, version, and the Build pre-fill gate. Does
+ * not touch the `CreatorHubNavigationUser` layer or host settings.
  */
 const PackageQuestionnaireV1: FunctionComponent<PackageQuestionnaireProps> = ({
   universeId,
   onNotify,
 }) => {
+  const { ready: isBuildPreFillReady, value: isBuildPreFillOn } = useFlag(buildPreFillRatingFlag);
+
   return (
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
+      isBuildPreFillEnabled={isBuildPreFillReady && isBuildPreFillOn}
       onNotify={onNotify}
       questionnaireStepper={{ size: 'Medium' as const }}
       questionnaireTypography={{ questionPrompt: 'BodyMedium' as const }}
