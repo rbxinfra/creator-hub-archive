@@ -5,6 +5,7 @@ import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation } from '@rbx/intl';
 import { Button, Dialog, DialogTemplate, Grid, Typography } from '@rbx/ui';
 import { Link } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { DeleteWebhook, ToggleWebhook, Webhook } from '@modules/react-query/webhooks';
 import useWebhooksOverviewStyles from './WebhooksOverview.styles';
 import WebhooksTable from './WebhooksTable';
@@ -26,7 +27,7 @@ const WebhooksOverview: FunctionComponent<React.PropsWithChildren<WebhooksOvervi
   deleteWebhook,
   toggleWebhook,
 }) => {
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const { classes: styles } = useWebhooksOverviewStyles();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [togglingWebhookId, setTogglingWebhookId] = useState<string>();
@@ -111,7 +112,7 @@ const WebhooksOverview: FunctionComponent<React.PropsWithChildren<WebhooksOvervi
               color='primaryBrand'
               onClick={handleAddWebhook}
               disabled={webhooks.length >= 5}>
-              {translate('Action.AddWebhook')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Add')}
             </Button>
           </Grid>
           {webhooks.length >= 5 && (

@@ -31,7 +31,7 @@ export type OnboardingFormType = {
 const AudioDistribution: FunctionComponent<React.PropsWithChildren> = () => {
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { showError } = useMessageSnackbar();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const {
     classes: { eligibilityContainer },
   } = useAudioDistributionStyles();
@@ -66,8 +66,10 @@ const AudioDistribution: FunctionComponent<React.PropsWithChildren> = () => {
   const isIdVerified =
     !!onboardingRestrictions &&
     !onboardingRestrictions.onboardingRestrictions.includes(Restriction.Verification);
+  // oxlint-disable-next-line react/refs -- existing ref read during render; refactor is out of scope for a copy change
   const isTosSigned = isAgreementFetched.current && updateAgreements.length === 0;
 
+  // oxlint-disable-next-line react/refs -- isTosSigned reads a ref (see above)
   const [distributionStatus, setDistributionStatus] = useState<EDistributionStatus>(() =>
     getDistributionStatus(isIdVerified, isTosSigned),
   );
@@ -168,8 +170,18 @@ const AudioDistribution: FunctionComponent<React.PropsWithChildren> = () => {
                   <Grid data-testid='eligibility-container-id' container direction='row' item>
                     <Grid className={eligibilityContainer} container spacing={3}>
                       <EligibilityRow
+                        isLowerCaseLink
+                        linkIconPosition='start'
                         headerText={translate('Label.IdAndAgeVerification')}
-                        linkText={isIdVerified ? undefined : translate('Action.Verify')}
+                        linkText={
+                          isIdVerified
+                            ? undefined
+                            : // Falls back to the old label where Get started isn't translated yet (Luobu has no locale fallback).
+                              translateWithNamespace(
+                                TranslationNamespace.Controls,
+                                'Action.GetStarted',
+                              ) || translate('Action.Verify')
+                        }
                         onClickLink={isIdVerified ? undefined : onClickIdVerifyLink}
                         status={
                           isIdVerified ? EligibilityStatus.Completed : EligibilityStatus.Warning
@@ -261,7 +273,7 @@ const AudioDistribution: FunctionComponent<React.PropsWithChildren> = () => {
                     }
                     loading={updatingAgreements}
                     onClick={handleConfirm}>
-                    {translate('Button.Submit')}
+                    {translateWithNamespace(TranslationNamespace.Controls, 'Action.Agree')}
                   </Button>
                 </Grid>
               </Grid>
@@ -274,6 +286,7 @@ const AudioDistribution: FunctionComponent<React.PropsWithChildren> = () => {
 };
 
 export default withTranslation(AudioDistribution, [
+  TranslationNamespace.Controls,
   TranslationNamespace.AgreementsUpdate,
   TranslationNamespace.DeveloperQuestionnaire,
   TranslationNamespace.Error,

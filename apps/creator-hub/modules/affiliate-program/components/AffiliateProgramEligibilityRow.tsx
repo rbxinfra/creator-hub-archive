@@ -24,13 +24,24 @@ const AffiliateProgramEligibilityRow: FunctionComponent<AffiliateProgramEligibil
   const { translate } = useTranslation();
   const isVerified = useMemo(() => status === EligibilityStatus.Completed, [status]);
 
-  const { title, titleShort, description, descriptionShort, buttonText, buttonTextVerified } =
-    EligibilityCheckIntlKeys[eligibilityCheckType];
+  const {
+    title,
+    titleShort,
+    description,
+    descriptionShort,
+    buttonText,
+    buttonTextFallback,
+    buttonTextVerified,
+    linkIconPosition,
+  } = EligibilityCheckIntlKeys[eligibilityCheckType];
 
   const showButton =
     (!isVerified && verifyLink !== undefined) || (isVerified && buttonTextVerified !== undefined);
 
   const buttonKey = isVerified && buttonTextVerified ? buttonTextVerified : buttonText;
+  const buttonLabel =
+    translate(buttonKey) ||
+    (buttonKey === buttonText && buttonTextFallback ? translate(buttonTextFallback) : '');
 
   return (
     <EligibilityRow
@@ -42,9 +53,10 @@ const AffiliateProgramEligibilityRow: FunctionComponent<AffiliateProgramEligibil
         </Typography>
       }
       status={status}
-      linkText={showButton ? translate(buttonKey) : undefined}
+      linkText={showButton ? buttonLabel : undefined}
       onClickLink={showButton ? verifyLink : undefined}
       isLowerCaseLink
+      linkIconPosition={linkIconPosition}
       isOpenInNewLink={isOpenInNewLink === true}
       buttonSize={isCardComponent ? 'small' : 'medium'}
       buttonStyle={{ marginLeft: isCardComponent ? '12px' : '24px', alignSelf: 'center' }}

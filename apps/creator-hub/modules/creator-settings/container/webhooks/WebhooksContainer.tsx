@@ -144,6 +144,7 @@ const WebhooksContainer: FunctionComponent<React.PropsWithChildren<WebhooksConta
 };
 
 export default withTranslation(WebhooksContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Notifications,
   TranslationNamespace.Settings,
   TranslationNamespace.SendrNotificationPreferences,

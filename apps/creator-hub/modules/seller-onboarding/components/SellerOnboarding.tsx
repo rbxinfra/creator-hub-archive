@@ -60,7 +60,7 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
   const { classes: styles } = useSellerOnboardingStyles();
   const { user } = useAuthentication();
   const { enqueue } = useSnackbar();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { open, close: closeDialog, configure } = useDialog();
 
   const [currentCountryCode, setCurrentCountryCode] = useState<RobloxLocaleApiCountryRegion | null>(
@@ -412,12 +412,22 @@ const SellerOnboarding: FunctionComponent<React.PropsWithChildren> = () => {
                     }
                   />
                   <EligibilityRow
+                    isLowerCaseLink
+                    linkIconPosition='start'
                     headerText={translate(
                       ageBracket === AgeBracketEnum.Under13
                         ? 'Label.ParentVerification'
                         : 'Label.IdAndAgeVerification',
                     )}
-                    linkText={isVerified ? undefined : translate('Action.Verify')}
+                    linkText={
+                      isVerified
+                        ? undefined
+                        : // Falls back to the old label where Get started isn't translated yet (Luobu has no locale fallback).
+                          translateWithNamespace(
+                            TranslationNamespace.Controls,
+                            'Action.GetStarted',
+                          ) || translate('Action.Verify')
+                    }
                     onClickLink={isVerified ? undefined : onClickIdVerifyLink}
                     status={isVerified ? EligibilityStatus.Completed : EligibilityStatus.Warning}
                   />

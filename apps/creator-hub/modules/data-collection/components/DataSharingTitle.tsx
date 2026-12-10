@@ -15,16 +15,15 @@ const DataSharingTitle: FunctionComponent = () => {
   const {
     classes: { description },
   } = useStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   return (
     <Flex classes={{ root: description }} flexDirection='column'>
       <Body>
         <Typography component='p' marginBottom={2}>
-          <span>
-            {translate('Description.DataSharing1')}
-            &nbsp;
-          </span>
-          <Link href={docs.getAiDataSharingUrl()}>{translate('Action.LearnMore')}</Link>
+          <span>{`${translate('Description.DataSharing1')}\u00A0`}</span>
+          <Link href={docs.getAiDataSharingUrl()}>
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
+          </Link>
         </Typography>
         <Typography component='p'>{translate('Description.DataSharing2')}</Typography>
       </Body>
@@ -32,4 +31,7 @@ const DataSharingTitle: FunctionComponent = () => {
   );
 };
 
-export default withTranslation(DataSharingTitle, [TranslationNamespace.DataSharingSettingsV2]);
+export default withTranslation(DataSharingTitle, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.DataSharingSettingsV2,
+]);

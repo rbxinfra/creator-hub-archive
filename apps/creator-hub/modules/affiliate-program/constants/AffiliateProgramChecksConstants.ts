@@ -6,7 +6,11 @@ export interface EligibilityCheckIntlKeyProps {
   description: string;
   descriptionShort: string;
   buttonText: string;
+  /** Previous label, used while buttonText isn't translated yet (Luobu has no locale fallback). */
+  buttonTextFallback?: string;
   buttonTextVerified?: string;
+  /** Which side of the label the open-in-new icon sits on. */
+  linkIconPosition?: 'start' | 'end';
 }
 
 export enum EligibilityCheckType {
@@ -27,7 +31,9 @@ export const EligibilityCheckIntlKeys: Record<EligibilityCheckType, EligibilityC
       titleShort: 'Title.VerifyIdShort',
       description: 'Description.VerifyId',
       descriptionShort: 'Description.VerifyIdShort',
-      buttonText: 'Action.VerifyId',
+      buttonText: 'Action.StartVerification',
+      buttonTextFallback: 'Action.VerifyId',
+      linkIconPosition: 'start',
     },
     [EligibilityCheckType.Moderation]: {
       title: 'Title.ModerationHistory',

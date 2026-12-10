@@ -21,6 +21,7 @@ import { sendAssetDraftStatusOptOutSurveySubmittedEvent } from '@modules/asset-p
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { ASSET_DRAFT_STATUS } from '@modules/miscellaneous/common/constants/linkConstants';
 import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   useGetUserAssetDraftStatusEnabled,
   useUpdateUserAssetDraftStatus,
@@ -46,7 +47,7 @@ const AssetDraftStatusSection: FunctionComponent<AssetDraftStatusSectionProps> =
   userId,
   isAssetPrivacyOn,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const copy = useAssetDraftStatusCopy();
   const showSnackbarMessage = useSnackbarAdvancedResponse();
   const formSubmissionAnalytics = useFormSubmissionAnalytics('configure_asset_draft_status');
@@ -123,7 +124,9 @@ const AssetDraftStatusSection: FunctionComponent<AssetDraftStatusSectionProps> =
         <Button
           className='padding-x-xsmall padding-y-none'
           onClick={handleSeeHowItWorksButtonClicked}>
-          <Typography variant='subtitle2'>{translate('Label.SeeHowItWorks')}</Typography>
+          <Typography variant='subtitle2'>
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
+          </Typography>
         </Button>
       </Grid>
       <Grid item container direction='row' alignItems='center'>

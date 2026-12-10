@@ -4,6 +4,8 @@ export interface EligibilityCheckIntlKeyProps {
   titleShort: string;
   descriptionShort: string;
   buttonText: string;
+  /** Previous label, used while buttonText isn't translated yet (Luobu has no locale fallback). */
+  buttonTextFallback?: string;
 }
 
 export enum EligibilityCheckType {
@@ -57,7 +59,8 @@ export const EligibilityCheckIntlKeys = new Map<EligibilityCheckType, Eligibilit
         description: 'Description.ConnectTipalti',
         titleShort: 'Title.PaymentInformation',
         descriptionShort: 'Description.ConnectTipaltiShort',
-        buttonText: 'Label.SendRequest',
+        buttonText: 'Action.SendRequest',
+        buttonTextFallback: 'Label.SendRequest',
       },
     ],
   ],

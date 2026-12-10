@@ -90,10 +90,12 @@ const EligibilityForm: FunctionComponent<TEligibilityFormProps> = ({ eligibility
   const eligibilityMap = eligibilityRequirements.reduce(
     (acc, curr) => {
       if (curr.eligibilityRequirement) {
+        // oxlint-disable-next-line typescript/no-unsafe-enum-assignment, typescript/no-unsafe-type-assertion -- existing API enum mapping
         acc[curr.eligibilityRequirement as EligibilityRequirement] = curr.eligible;
       }
       return acc;
     },
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing accumulator typing
     {} as Record<EligibilityRequirement, boolean | undefined>,
   );
 
@@ -114,6 +116,7 @@ const EligibilityForm: FunctionComponent<TEligibilityFormProps> = ({ eligibility
           key !== EligibilityRequirement.Age &&
           key !== EligibilityRequirement.IdVerified,
       )
+      // oxlint-disable-next-line typescript/no-unsafe-enum-assignment, typescript/no-unsafe-type-assertion -- existing Object.entries key typing
       .map(([key, item]) => ({ key: key as EligibilityRequirement, item }));
 
   // To display warning or success on the check icon
@@ -127,7 +130,8 @@ const EligibilityForm: FunctionComponent<TEligibilityFormProps> = ({ eligibility
   };
 
   useEffect(() => {
-    fetchUpdateUserAgreements();
+    // oxlint-disable-next-line react/set-state-in-effect -- existing fetch-on-mount; refactor is out of scope for a copy change
+    void fetchUpdateUserAgreements();
   }, [fetchUpdateUserAgreements]);
 
   return (
@@ -310,11 +314,14 @@ const EligibilityForm: FunctionComponent<TEligibilityFormProps> = ({ eligibility
           color='primaryBrand'
           onClick={() => handleConfirm()}
           className={submitTermsButton}>
-          {translate(translationKey('Label.Submit', TranslationNamespace.CloudServices))}
+          {translate(translationKey('Action.Send', TranslationNamespace.Controls))}
         </Button>
       </Grid>
     </Grid>
   );
 };
 
-export default withTranslation(EligibilityForm, [TranslationNamespace.CloudServices]);
+export default withTranslation(EligibilityForm, [
+  TranslationNamespace.CloudServices,
+  TranslationNamespace.Controls,
+]);

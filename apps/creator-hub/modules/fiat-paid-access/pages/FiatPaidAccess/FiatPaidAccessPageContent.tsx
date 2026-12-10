@@ -37,6 +37,7 @@ const FiatPaidAccessPageContent = () => {
 };
 
 export default withTranslation(FiatPaidAccessPageContent, [
+  TranslationNamespace.Controls,
   TranslationNamespace.FiatPaidAccess,
   TranslationNamespace.Error,
 ]);

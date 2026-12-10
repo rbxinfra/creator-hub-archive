@@ -170,7 +170,8 @@ const PaymentSetupModal = ({
           variant='contained'
           onClick={submitInfo}
           disabled={!isValidating && !isValid}>
-          {translate('Label.SendRequest')}
+          {/* Falls back to the old label while Send request isn't translated yet (Luobu has no locale fallback). */}
+          {translate('Action.SendRequest') || translate('Label.SendRequest')}
         </Button>
       </DialogActions>
     </Dialog>

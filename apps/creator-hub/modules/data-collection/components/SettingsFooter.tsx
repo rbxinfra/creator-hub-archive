@@ -80,7 +80,7 @@ const SettingsFooter: FunctionComponent<SettingsFooterProps> = ({
     classes: { statusContainer, itemsList },
   } = useStyle();
 
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
 
   const translateChangedDataToString = useCallback(
     (changedData: ChangedDataCount) => {
@@ -228,7 +228,7 @@ const SettingsFooter: FunctionComponent<SettingsFooterProps> = ({
             disabled={!isDirty || isSubmitting}
             loading={isSubmitting}
             data-testid='data-sharing-footer-save'>
-            {translate('Action.Save')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
           </Button>
         </Grid>
       </Grid>
@@ -236,4 +236,7 @@ const SettingsFooter: FunctionComponent<SettingsFooterProps> = ({
   );
 };
 
-export default withTranslation(SettingsFooter, [TranslationNamespace.DataSharingSettingsV2]);
+export default withTranslation(SettingsFooter, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.DataSharingSettingsV2,
+]);

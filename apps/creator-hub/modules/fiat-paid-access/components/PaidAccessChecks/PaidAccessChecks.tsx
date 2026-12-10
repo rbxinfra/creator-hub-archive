@@ -1,5 +1,5 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { RobloxPaidAccessFiatPaidAccessServiceV1FiatPayoutAccountStatus as PayoutAccountStatus } from '@rbx/client-fiat-paid-access-service/v1';
 import { Restriction } from '@rbx/client-marketplace-publishing-requirements-api/v1';
 import { useTranslation } from '@rbx/intl';
@@ -8,6 +8,7 @@ import { AccountSettingsClient } from '@modules/clients/accountSettings';
 import EligibilityRow, { EligibilityStatus } from '@modules/eligibility/components/EligibilityRow';
 import { useFetchOnboardingRestrictions } from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsProvider';
 import { PageLoading } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
 import { useGetPayoutAccountStatus } from '@modules/react-query/fiatPaidAccess/fiatPaidAccessQueries';
 import { EligibilitySettingsLink } from '../../constants/links';
@@ -37,12 +38,14 @@ const PayoutStatusMap = new Map<string, PayoutAccountStatus>([
   ['FIAT_PAYOUT_ACCOUNT_STATUS_INACTIVE', PayoutAccountStatus.Inactive],
 ]);
 
+const noop = () => {};
+
 const FiatPaidAccessChecks = ({
   isCardComponent = false,
   isOpen = true,
-  setIsEligible = () => {},
+  setIsEligible = noop,
 }: PaidAccessChecksProps) => {
-  const { ready: areTranslationsReady, translate } = useTranslation();
+  const { ready: areTranslationsReady, translate, translateWithNamespace } = useTranslation();
 
   const { classes } = useFiatPaidAccessChecksStyles();
 
@@ -80,6 +83,7 @@ const FiatPaidAccessChecks = ({
 
   // Check moderation history and id verification
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- existing derivation from fetched restrictions; refactor is out of scope for a copy change
     setIsModerationHistoryClean(
       !!onboardingRestrictions &&
         ![Restriction.Authorization, Restriction.Moderation, Restriction.ModerationHistory].some(
@@ -100,7 +104,7 @@ const FiatPaidAccessChecks = ({
       setEmailAddress(emailResponse.emailAddress ?? '');
       setIsEmailVerificationLoading(false);
     };
-    fetchEmailStatus();
+    void fetchEmailStatus();
   }, []);
 
   // Check tipalti setup
@@ -116,7 +120,7 @@ const FiatPaidAccessChecks = ({
       });
       setIsTipaltiConnectionLoading(false);
     };
-    fetchTipaltiStatus();
+    void fetchTipaltiStatus();
   }, [getPayoutAccountStatus]);
 
   // Check if all eligibilty checks are complete to pass back to parent
@@ -135,7 +139,7 @@ const FiatPaidAccessChecks = ({
   }, [setIsPaymentSetupModalOpen]);
 
   const onEligibilitySettingsClick = useCallback(() => {
-    router.push(EligibilitySettingsLink);
+    void router.push(EligibilitySettingsLink);
   }, [router]);
 
   const isEligibleForTipaltiSetup = isIdVerified && isEmailVerified && isModerationHistoryClean;
@@ -185,6 +189,7 @@ const FiatPaidAccessChecks = ({
   ]);
 
   const renderEligibilityCheck = (type: EligibilityCheckType) => {
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- every EligibilityCheckType has an entry in this map
     const { isVerified, verifyLink } = eligibilityCheckPropsMap.get(type)!;
     const showButton = !isVerified && !!verifyLink;
     const canSendTipalti =
@@ -192,13 +197,18 @@ const FiatPaidAccessChecks = ({
       (tipaltiAccountStatus === PayoutAccountStatus.NotRequested ||
         tipaltiAccountStatus === PayoutAccountStatus.Rejected ||
         tipaltiAccountStatus === PayoutAccountStatus.Inactive);
-    const { title, description, titleShort, descriptionShort, buttonText } =
+    const { title, description, titleShort, descriptionShort, buttonText, buttonTextFallback } =
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every EligibilityCheckType has intl keys
       EligibilityCheckIntlKeys.get(type) as EligibilityCheckIntlKeyProps;
     const linkText =
       type === EligibilityCheckType.ConnectTipalti &&
       tipaltiAccountStatus === PayoutAccountStatus.Requested
         ? translate('Label.RequestSent')
-        : translate(buttonText);
+        : type === EligibilityCheckType.IDVerification
+          ? // Falls back to the old label where Get started isn't translated yet (Luobu has no locale fallback).
+            translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted') ||
+            translate(buttonText)
+          : translate(buttonText) || (buttonTextFallback ? translate(buttonTextFallback) : '');
     return (
       <EligibilityRow
         key={type}
@@ -212,6 +222,7 @@ const FiatPaidAccessChecks = ({
         linkText={showButton ? linkText : undefined}
         onClickLink={showButton ? verifyLink : undefined}
         isLowerCaseLink
+        linkIconPosition={type === EligibilityCheckType.IDVerification ? 'start' : 'end'}
         isOpenInNewLink={type !== EligibilityCheckType.ConnectTipalti}
         buttonSize={isCardComponent ? 'small' : 'medium'}
         buttonDisabled={type === EligibilityCheckType.ConnectTipalti && !canSendTipalti}
@@ -279,4 +290,5 @@ const FiatPaidAccessChecks = ({
   ) : null;
 };
 
+// Inherits namespaces from its page: FiatPaidAccessPageContent and ExperienceAccessContainer both load Controls.
 export default FiatPaidAccessChecks;

@@ -10,6 +10,7 @@ import { Button, Divider, Grid, PlayArrowIcon, Typography } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { FormMode } from '@modules/miscellaneous/common';
 import { Link } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type {
   CreateWebhook,
   TriggerWebhook,
@@ -71,7 +72,7 @@ const WebhooksConfigureForm: FunctionComponent<
   experienceId,
 }) => {
   const { classes: styles } = useWebhooksConfigureFormStyles();
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const { user } = useAuthentication();
   const [isUpdating, setIsUpdating] = useState(false);
   const [isSendingTestResponse, setIsSendingTestResponse] = useState(false);
@@ -309,7 +310,7 @@ const WebhooksConfigureForm: FunctionComponent<
                   disabled={!isValid}
                   onClick={handleSubmit(handleFormSubmit)}
                   loading={isUpdating}>
-                  {translate('Action.SaveChanges')}
+                  {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
                 </Button>
               </Grid>
             </Grid>
@@ -325,7 +326,7 @@ const WebhooksConfigureForm: FunctionComponent<
                   color='primary'
                   className={styles.buttonFormat}
                   onClick={handleViewWebhookResponseFormat}>
-                  {translate('Action.ViewWebhookResponseFormat')}
+                  {translate('Action.ViewDocumentation')}
                 </Button>
               </Grid>
               <Grid item className={styles.testResponse} onClick={triggerUrlValidation}>
@@ -341,7 +342,7 @@ const WebhooksConfigureForm: FunctionComponent<
                   loading={isSendingTestResponse}
                   startIcon={<PlayArrowIcon />}
                   onClick={handleTestWebhookResponse}>
-                  {translate('Action.TestWebhookResponse')}
+                  {translate('Action.SendSampleResponse')}
                 </Button>
                 <Typography
                   style={{

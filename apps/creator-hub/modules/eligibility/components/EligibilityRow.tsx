@@ -22,6 +22,8 @@ export interface EligibilityRowProps {
   headerText: string;
   isLowerCaseLink?: boolean;
   isOpenInNewLink?: boolean;
+  /** Which side of the link text the open-in-new icon sits on. Defaults to 'end'. */
+  linkIconPosition?: 'start' | 'end';
   linkText?: string;
   onClickLink?: () => void;
   status: EligibilityStatus;
@@ -36,6 +38,7 @@ const EligibilityRow: FunctionComponent<React.PropsWithChildren<EligibilityRowPr
   descriptionText,
   isLowerCaseLink,
   isOpenInNewLink = true,
+  linkIconPosition = 'end',
   linkText,
   onClickLink,
   status,
@@ -70,13 +73,13 @@ const EligibilityRow: FunctionComponent<React.PropsWithChildren<EligibilityRowPr
               <Typography variant='h6'>{headerText}</Typography>
             </Grid>
 
-            {descriptionText && (
+            {descriptionText ? (
               <Grid item>
                 <Typography variant='body1' color='secondary'>
                   {descriptionText}
                 </Typography>
               </Grid>
-            )}
+            ) : null}
           </Grid>
           {linkText && onClickLink && (
             <Grid display='flex' alignItems='flex-start' item XSmall={3}>
@@ -87,7 +90,10 @@ const EligibilityRow: FunctionComponent<React.PropsWithChildren<EligibilityRowPr
                 size={buttonSize}
                 disabled={buttonDisabled}
                 sx={buttonStyle}
-                endIcon={isOpenInNewLink ? <OpenInNewIcon /> : null}>
+                startIcon={
+                  isOpenInNewLink && linkIconPosition === 'start' ? <OpenInNewIcon /> : null
+                }
+                endIcon={isOpenInNewLink && linkIconPosition === 'end' ? <OpenInNewIcon /> : null}>
                 {linkText}
               </Button>
             </Grid>

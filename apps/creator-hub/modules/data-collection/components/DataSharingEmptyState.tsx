@@ -72,7 +72,7 @@ const DataSharingEmptyState: FC<DataSharingEmptyStateProps> = ({ tab }) => {
         illustration: 'avatarItem',
         description: (
           <Typography variant='body2'>
-            {translateWithLink('Message.BundlesEmpty', docs.getAvatarItemsUrl())}
+            {translateWithLink('Message.BundlesEmptyViewDetails', docs.getAvatarItemsUrl())}
           </Typography>
         ),
       },

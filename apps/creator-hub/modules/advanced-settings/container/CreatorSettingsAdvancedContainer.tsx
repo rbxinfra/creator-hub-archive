@@ -44,7 +44,7 @@ const handleSeeHowItWorksButtonClicked = () => {
 };
 
 const CreatorSettingsAdvancedContainer: FunctionComponent<React.PropsWithChildren> = () => {
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const { classes: styles } = useCreatorSettingsAdvancedContainerStyles();
   const { user } = useAuthentication();
   const { value: showAssetPrivacyOptOutSurvey } = useFlag(isAssetPrivacyOptOutSurveyEnabled);
@@ -173,7 +173,9 @@ const CreatorSettingsAdvancedContainer: FunctionComponent<React.PropsWithChildre
               {translate('Description.AssetPrivacy')}
             </Typography>
             <Button className={styles.dialogButton} onClick={handleSeeHowItWorksButtonClicked}>
-              <Typography variant='subtitle2'>{translate('Label.SeeHowItWorks')}</Typography>
+              <Typography variant='subtitle2'>
+                {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
+              </Typography>
             </Button>
           </Grid>
           <Grid item container direction='row' alignItems='center'>
@@ -255,6 +257,7 @@ const CreatorSettingsAdvancedContainer: FunctionComponent<React.PropsWithChildre
 };
 
 export default withTranslation(CreatorSettingsAdvancedContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Advanced,
   TranslationNamespace.Settings,
   TranslationNamespace.DevEx,
