@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { withTranslation } from '@rbx/intl';
 import { Grid, UIThemeProvider } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -20,6 +20,7 @@ import LandingDivider from './LandingDivider';
 
 const LandingV2: FunctionComponent = () => {
   const [loginUrl, setLoginUrl] = useState('');
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     captureLandingPageImpression();
@@ -36,12 +37,12 @@ const LandingV2: FunctionComponent = () => {
 
   return (
     <UIThemeProvider theme='dark'>
-      <BasicLayout product='CreatorHub'>
+      <BasicLayout product='CreatorHub' scrollContainerRef={scrollContainerRef}>
         <LandingHead />
         <Grid>
           <StudioV2 />
           <LandingDivider showHighlight />
-          <Experiences />
+          <Experiences scrollContainerRef={scrollContainerRef} />
           <LandingDivider showHighlight />
           <StudioOverview />
           <LandingDivider />

@@ -8,7 +8,7 @@ import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvid
 import { useQueryParams, useStudio, EStudioTaskType } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { studio } from '@modules/miscellaneous/urls';
-import { backDropPath } from '../constants/assetConstants';
+import { backDropDimensions, backDropPath } from '../constants/assetConstants';
 import { captureLandingPageEvent } from '../utils/eventUtils';
 import IncompatibleCallToAction from './IncompatibleCallToAction';
 import useStudioStyles from './StudioV2.styles';
@@ -34,9 +34,17 @@ const StudioV2: FunctionComponent = () => {
   } = useStudioStyles();
 
   return (
-    <Grid className={root} container>
+    <Grid className={root} container data-testid='landing-hero'>
       <Grid container justifyContent='center'>
-        <img className={backgroundImage} src={backDropPath} alt={translate('Label.Experiences')} />
+        <img
+          className={backgroundImage}
+          src={backDropPath}
+          width={backDropDimensions.width}
+          height={backDropDimensions.height}
+          fetchPriority='high'
+          decoding='async'
+          alt={translate('Label.Experiences')}
+        />
         <Grid className={content} container direction='column' wrap='nowrap' alignItems='center'>
           {/* oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing promo banner; strings not yet registered in Translations Hub */}
           <div

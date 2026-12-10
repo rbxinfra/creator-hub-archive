@@ -36,7 +36,7 @@ const mockGameDetailsResponse: Record<number, GameDetailResponse> = {
   },
   3317771874: {
     id: 3317771874,
-    rootPlaceId: 6284583030,
+    rootPlaceId: 8737899170,
     name: '🏀 Pet Simulator 99! 🎯',
     creator: {
       id: 3959677,
@@ -69,7 +69,7 @@ const mockGameDetailsResponse: Record<number, GameDetailResponse> = {
   },
   5750914919: {
     id: 5750914919,
-    rootPlaceId: 4924922222,
+    rootPlaceId: 16732694052,
     name: 'Fisch🦈[JURASSIC]',
     creator: {
       id: 7381705,

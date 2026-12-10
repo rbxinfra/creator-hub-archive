@@ -1,5 +1,5 @@
-import type { FunctionComponent } from 'react';
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import {
   IconButton,
@@ -13,6 +13,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { useAuthentication } from '@modules/authentication/providers';
 import { CreatorEligibility } from '@modules/clients/experienceGuidelinesService';
 import gamejoinClient from '@modules/clients/gamejoin';
+import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import AgeRestrictedDialog from '@modules/experience-guidelines/components/AgeRestrictedDialog';
 import useCreatorEligibility, {
   CONTENT_RESTRICTED,
@@ -47,6 +48,8 @@ import useItemCardMenuOpenState from '../hooks/useItemCardMenuOpenState';
 import type CreationData from '../interfaces/CreationData';
 import type { ItemDetails } from '../interfaces/ItemDetails';
 
+const THUMBNAIL_LOAD_MARGIN = '200px 0px';
+
 export type ItemCardContainerProps = ItemDetails<CreationData>;
 const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardContainerProps>> = ({
   item,
@@ -54,16 +57,54 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   updateItem,
   isLoading,
   toggleEnableItem,
+  deferThumbnail = false,
 }) => {
   const router = useRouter();
   const { translate } = useTranslation();
   const { creatorEligibility, getCreatorEligibility, setCreatorEligibility } =
     useCreatorEligibility(item.ageRecommendation?.contentMaturity);
   const { isMenuOpen, setIsMenuOpen, onMenuOpenChange } = useItemCardMenuOpenState();
-  const { isCompatible, open, dialog } = useStudio();
+  const studio = useStudio();
+  const { isCompatible, open } = studio;
+  const studioDialog: ReactElement = studio.dialog;
   const [isMarketplaceAssetType, setIsMarketplaceAssetType] = useState<boolean>(false);
 
   const { user } = useAuthentication();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const shouldDeferThumbnail =
+    deferThumbnail &&
+    item.itemType !== ItemType.Event &&
+    item.itemType !== ItemType.AvatarCreationToken;
+  const [showThumbnail, setShowThumbnail] = useState(!shouldDeferThumbnail);
+  if (!shouldDeferThumbnail && !showThumbnail) {
+    // Once an eager or observed thumbnail mounts, keep it mounted through reordering.
+    setShowThumbnail(true);
+  }
+  const loadThumbnail = useCallback(() => setShowThumbnail(true), []);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (showThumbnail || card === null) {
+      return undefined;
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+      // oxlint-disable-next-line react/set-state-in-effect -- Detect observer support on the client to keep the initial server and client renders consistent.
+      loadThumbnail();
+      return undefined;
+    }
+    // Apply the preload margin to Creator Hub's scrolling content, where the cards are clipped.
+    const root = card.closest(`#${SCROLL_CONTAINER_ID}`);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadThumbnail();
+        }
+      },
+      { root, rootMargin: THUMBNAIL_LOAD_MARGIN },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [showThumbnail, loadThumbnail]);
 
   useEffect(() => {
     const setFromDynamicSets = () => {
@@ -238,40 +279,39 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   }, [user, getCreatorEligibility, item, setCreatorEligibility]);
 
   const itemCardContent = useMemo(() => {
+    const card = (
+      <ItemCard
+        item={item}
+        isLoading={isLoading}
+        isMarketplaceAssetType={isMarketplaceAssetType}
+        showThumbnail={showThumbnail}
+      />
+    );
     if (item.isClickable) {
       if (creatorEligibility === CreatorEligibility.Eligible) {
         return (
           <Link className='[color:inherit] hover:[text-decoration:none]' href={itemPageLink}>
-            <ItemCard
-              item={item}
-              isLoading={isLoading}
-              isMarketplaceAssetType={isMarketplaceAssetType}
-            />
+            {card}
           </Link>
         );
       }
 
       return (
-        <AgeRestrictedDialog creatorEligibility={creatorEligibility}>
-          <ItemCard
-            item={item}
-            isLoading={isLoading}
-            isMarketplaceAssetType={isMarketplaceAssetType}
-          />
-        </AgeRestrictedDialog>
+        <AgeRestrictedDialog creatorEligibility={creatorEligibility}>{card}</AgeRestrictedDialog>
       );
     }
-    return (
-      <ItemCard item={item} isLoading={isLoading} isMarketplaceAssetType={isMarketplaceAssetType} />
-    );
-  }, [item, isLoading, creatorEligibility, itemPageLink, isMarketplaceAssetType]);
+    return card;
+  }, [item, isLoading, creatorEligibility, itemPageLink, isMarketplaceAssetType, showThumbnail]);
 
   // Variant is allowed if the item type is durable, non-limited, and has been published before
   const isVariantAllowed =
     getIsDurableType(item.assetType, item.bundleType) && !item.isLimited2 && item.isCollectible;
 
   return (
-    <div className='relative cursor-pointer group'>
+    <div
+      ref={cardRef}
+      className='relative cursor-pointer group'
+      onFocusCapture={showThumbnail ? undefined : loadThumbnail}>
       {itemCardContent}
       {!isLoading && (
         <>
@@ -374,7 +414,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
               linkToShareLinksPage
             />
           )}
-          {dialog}
+          {studioDialog}
         </>
       )}
     </div>

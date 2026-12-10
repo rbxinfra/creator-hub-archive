@@ -1,11 +1,18 @@
 import React, { useEffect, useState } from 'react';
 
-const useHasIntersected = (sectionRef: React.RefObject<HTMLElement | null>, threshold: number) => {
+type IntersectionOptions = Pick<IntersectionObserverInit, 'rootMargin' | 'threshold'> & {
+  rootRef?: React.RefObject<HTMLElement | null>;
+};
+
+const useHasIntersected = (
+  sectionRef: React.RefObject<HTMLElement | null>,
+  { rootRef, rootMargin, threshold }: IntersectionOptions = {},
+) => {
   const [hasIntersected, setHasIntersected] = useState(false);
 
   useEffect(() => {
     // Only fire if we haven't intersected yet
-    if (sectionRef.current && !hasIntersected) {
+    if (sectionRef.current && !hasIntersected && typeof IntersectionObserver !== 'undefined') {
       const observer = new IntersectionObserver(
         ([entry]) => {
           if (!hasIntersected && entry.isIntersecting) {
@@ -13,8 +20,8 @@ const useHasIntersected = (sectionRef: React.RefObject<HTMLElement | null>, thre
           }
         },
         {
-          root: null,
-          rootMargin: '0px',
+          root: rootRef?.current,
+          rootMargin,
           threshold,
         },
       );
@@ -24,7 +31,7 @@ const useHasIntersected = (sectionRef: React.RefObject<HTMLElement | null>, thre
       };
     }
     return () => {};
-  }, [sectionRef, threshold, hasIntersected]);
+  }, [sectionRef, rootRef, rootMargin, threshold, hasIntersected]);
 
   return hasIntersected;
 };

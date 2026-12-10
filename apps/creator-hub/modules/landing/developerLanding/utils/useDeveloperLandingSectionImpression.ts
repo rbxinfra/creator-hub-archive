@@ -12,7 +12,7 @@ const useDeveloperLandingSectionImpression = (
   section: EDeveloperLandingSection,
   threshold = DEVELOPER_LANDING_PAGE_IMPRESSION_THRESHOLD,
 ) => {
-  const hasIntersected = useHasIntersected(intersectionMarkerRef, threshold);
+  const hasIntersected = useHasIntersected(intersectionMarkerRef, { threshold });
 
   const hasCapturedImpression = useRef<boolean>(false);
 

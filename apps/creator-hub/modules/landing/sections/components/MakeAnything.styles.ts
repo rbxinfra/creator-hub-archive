@@ -7,6 +7,7 @@ const useMakeAnythingStyles = makeStyles()((theme) => ({
     width: '100%',
     '& img': {
       width: '100%',
+      height: 'auto',
       objectFit: 'fill',
       [theme.breakpoints.down('XLarge')]: {
         marginLeft: -32,

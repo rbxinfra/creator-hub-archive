@@ -42,12 +42,14 @@ export interface ItemCardProps {
   item: CreationData;
   isLoading: boolean;
   isMarketplaceAssetType?: boolean;
+  showThumbnail?: boolean;
 }
 
 const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
   item,
   isLoading,
   isMarketplaceAssetType,
+  showThumbnail = true,
 }) => {
   const {
     classes: { itemCardContainer, itemCardImg, itemCardInfoContainer, thumbnailContainer },
@@ -104,7 +106,10 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
   const containerRef = useRef(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const showTeamCreatePresenceIndicator =
-    item.itemType === ItemType.Game && item.activeUsers && item.activeUsers.length > 0;
+    showThumbnail &&
+    item.itemType === ItemType.Game &&
+    item.activeUsers &&
+    item.activeUsers.length > 0;
 
   const isOnLookPage = useMemo(() => {
     return router.pathname?.includes('/look/') ?? false;
@@ -298,19 +303,21 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
       )}
       {item.itemType !== ItemType.Event && item.itemType !== ItemType.AvatarCreationToken && (
         <Grid item className={thumbnailContainer}>
-          <ItemThumbnail
-            containerClass={itemCardImg}
-            moderatedContainerClass={itemCardImg}
-            type={thumbnailType}
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- IDs are int64 and cannot be safely converted to JS number
-            targetId={thumbnailTargetId as number}
-            bundleModerationStatus={item.bundleModerationStatus}
-            isUpdating={item.isUpdating}
-            returnPolicy={returnPolicy}
-            alt={item.name ?? ''}
-            isPendingNewTarget={isLoading}
-            itemType={item.itemType}
-          />
+          {showThumbnail && (
+            <ItemThumbnail
+              containerClass={itemCardImg}
+              moderatedContainerClass={itemCardImg}
+              type={thumbnailType}
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- IDs are int64 and cannot be safely converted to JS number
+              targetId={thumbnailTargetId as number}
+              bundleModerationStatus={item.bundleModerationStatus}
+              isUpdating={item.isUpdating}
+              returnPolicy={returnPolicy}
+              alt={item.name ?? ''}
+              isPendingNewTarget={isLoading}
+              itemType={item.itemType}
+            />
+          )}
           {showTeamCreatePresenceIndicator && (
             <TeamCreatePresenceIndicator
               isLoading={isLoading}

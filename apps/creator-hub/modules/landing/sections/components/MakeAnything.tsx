@@ -4,7 +4,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Button, NoSSR } from '@rbx/ui';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { makingPath } from '../constants/assetConstants';
+import { makingDimensions, makingPath } from '../constants/assetConstants';
 import useMakeAnythingStyles from './MakeAnything.styles';
 
 const Making: FunctionComponent<React.PropsWithChildren> = () => {
@@ -38,7 +38,14 @@ const Making: FunctionComponent<React.PropsWithChildren> = () => {
         </NoSSR>
       </Grid>
       <Grid classes={{ root: imageContainer }} item>
-        <img src={makingPath} alt={translate('Label.Experience')} />
+        <img
+          src={makingPath}
+          width={makingDimensions.width}
+          height={makingDimensions.height}
+          loading='lazy'
+          decoding='async'
+          alt={translate('Label.Experience')}
+        />
       </Grid>
       {dialog}
     </Grid>

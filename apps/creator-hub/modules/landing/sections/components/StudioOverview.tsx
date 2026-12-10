@@ -3,7 +3,7 @@ import React from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { studioImagePath } from '../constants/assetConstants';
+import { studioImageDimensions, studioImagePath } from '../constants/assetConstants';
 import useStudioOverviewStyles from './StudioOverview.styles';
 
 const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
@@ -19,7 +19,15 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
           {translate('Heading.EverythingYouNeed')}
         </Typography>
       </Grid>
-      <img className={video} src={studioImagePath} alt={translate('Heading.RobloxStudioEngine')} />
+      <img
+        className={video}
+        src={studioImagePath}
+        width={studioImageDimensions.width}
+        height={studioImageDimensions.height}
+        loading='lazy'
+        decoding='async'
+        alt={translate('Heading.RobloxStudioEngine')}
+      />
       <Grid className={informationContainer}>
         <Grid className={information} id='robloxStudioEngine'>
           <Typography variant='h5' component='h5'>

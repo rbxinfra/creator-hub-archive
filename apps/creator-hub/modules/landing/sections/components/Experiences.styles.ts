@@ -12,6 +12,9 @@ const useExperiencesStyles = makeStyles()((theme) => ({
 
   heading: {
     marginBottom: 32,
+    '& a': {
+      fontWeight: 'inherit',
+    },
   },
 
   experiencesContainer: {
@@ -72,6 +75,9 @@ const useExperiencesStyles = makeStyles()((theme) => ({
     width: 'calc(100% - 30px)',
     opacity: 0,
     transition: 'all 200ms ease',
+    '&:focus-within': {
+      opacity: 1,
+    },
   },
 
   blur: {

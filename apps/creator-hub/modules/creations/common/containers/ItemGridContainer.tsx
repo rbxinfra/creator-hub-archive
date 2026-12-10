@@ -135,6 +135,16 @@ function ItemGridContainer<T, P extends PagingParameters>({
     }
   }, [currentPageItems, updateItems]);
 
+  // Kept stable so it does not invalidate every memoized grid item on each container render.
+  const onToggleEnableItem = useCallback(
+    async (item: T, enable: boolean) => {
+      if (toggleEnableItem && (await toggleEnableItem(item, enable))) {
+        reloadCurrentPage();
+      }
+    },
+    [toggleEnableItem, reloadCurrentPage],
+  );
+
   const errorPage = useMemo(
     () => (
       <FailureView
@@ -157,11 +167,7 @@ function ItemGridContainer<T, P extends PagingParameters>({
         isLoading={isLoading}
         emptyMessage={error !== null ? errorPage : emptyMessage}
         useWideIcons={useWideIcons}
-        toggleEnableItem={async (item: T, enable: boolean) => {
-          if (toggleEnableItem && (await toggleEnableItem(item, enable))) {
-            reloadCurrentPage();
-          }
-        }}
+        toggleEnableItem={onToggleEnableItem}
       />
 
       {error === null && !isEmpty && <Pagination {...paginationProps} />}

@@ -3,7 +3,12 @@ import React from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Card } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { globalNetworkPath, avatarProfilesPath } from '../constants/assetConstants';
+import {
+  globalNetworkPath,
+  avatarProfilesPath,
+  globalNetworkDimensions,
+  avatarProfilesDimensions,
+} from '../constants/assetConstants';
 import useGlobalCommunityStyles from './GlobalCommunity.styles';
 
 const GlobalCommunity: FunctionComponent<React.PropsWithChildren> = () => {
@@ -29,6 +34,10 @@ const GlobalCommunity: FunctionComponent<React.PropsWithChildren> = () => {
         <img
           className={globalNetworkImg}
           src={globalNetworkPath}
+          width={globalNetworkDimensions.width}
+          height={globalNetworkDimensions.height}
+          loading='lazy'
+          decoding='async'
           alt={translate('Label.Network')}
         />
       </Grid>
@@ -50,13 +59,22 @@ const GlobalCommunity: FunctionComponent<React.PropsWithChildren> = () => {
         </Grid>
         <Grid className={avatarContainer} container direction='row' wrap='nowrap'>
           <Grid className={avatarsImg} item>
-            <img src={avatarProfilesPath} alt={translate('Label.Avatars')} />
+            <img
+              src={avatarProfilesPath}
+              width={avatarProfilesDimensions.width}
+              height={avatarProfilesDimensions.height}
+              loading='lazy'
+              decoding='async'
+              alt={translate('Label.Avatars')}
+            />
             <Card classes={{ root: tooltip }}>
               <Typography variant='body1'>{translate('Label.AnneShoemakerQuote')} </Typography>
               <br />
+              {/* oxlint-disable rbx/no-hardcoded-translation-string -- credit the creator by her published name */}
               <Typography color='secondary' variant='body1' italics>
                 Anne Shoemaker
               </Typography>
+              {/* oxlint-enable rbx/no-hardcoded-translation-string */}
             </Card>
           </Grid>
           <Grid container direction='column'>

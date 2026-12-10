@@ -13,6 +13,7 @@ const useGlobalCommunityStyles = makeStyles()((theme) => ({
     top: -150,
     left: '50%',
     width: '100%',
+    height: 'auto',
     maxWidth: 1250,
     transform: 'translate(-50%)',
   },
@@ -56,6 +57,7 @@ const useGlobalCommunityStyles = makeStyles()((theme) => ({
     },
     '& img': {
       width: '100%',
+      height: 'auto',
     },
   },
 

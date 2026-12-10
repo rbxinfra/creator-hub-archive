@@ -1,8 +1,18 @@
-import type { FunctionComponent, ReactElement, ReactNode } from 'react';
-import React, { useCallback } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
+import React from 'react';
 import { Grid, Typography } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
+import {
+  eagerGridRowCount,
+  gridGapThemeValue,
+  gridGapThemeValueCompact,
+  imgSize,
+  numberOfColumnsCompact,
+  wideImgSize,
+} from '../constants/commonConstants';
+import useNumberOfColumns from '../hooks/useNumberOfColumns';
 import type { ItemDetails } from '../interfaces/ItemDetails';
+import ItemGridItem from './ItemGridItem';
 import useItemGridStyles from './Items.styles';
 
 export interface ItemGridProps<T> {
@@ -31,14 +41,15 @@ function ItemGrid<T>({
   const {
     classes: { itemGrid, itemGridContent },
   } = useItemGridStyles({ useWideIcons: useWideIcons ?? false });
-  const updateItem = useCallback(
-    (index: number): ((item: T) => void) => {
-      return (item: T) => {
-        updateItemAtIndex(index, item);
-      };
-    },
-    [updateItemAtIndex],
+
+  // Estimate which cards should load their thumbnails eagerly using the same math as the pager.
+  const numColumns = useNumberOfColumns(
+    useWideIcons ? wideImgSize : imgSize,
+    numberOfColumnsCompact,
+    gridGapThemeValue,
+    gridGapThemeValueCompact,
   );
+  const eagerItemCount = numColumns * eagerGridRowCount;
 
   if (isLoading && data.length === 0) {
     return <PageLoading />;
@@ -59,19 +70,22 @@ function ItemGrid<T>({
         </Grid>
       );
     }
-    return emptyMessage as ReactElement;
+    return emptyMessage;
   }
 
   return (
     <Grid container className={itemGrid}>
       {data.map((item, index) => (
-        <GridItemComponent
+        <ItemGridItem
           key={getItemKey(item)}
           item={item}
-          removeItem={() => removeItemAtIndex(index)}
-          updateItem={updateItem(index)}
+          index={index}
           isLoading={isLoading}
-          toggleEnableItem={(enable: boolean) => toggleEnableItem && toggleEnableItem(item, enable)}
+          GridItemComponent={GridItemComponent}
+          removeItemAtIndex={removeItemAtIndex}
+          updateItemAtIndex={updateItemAtIndex}
+          toggleEnableItem={toggleEnableItem}
+          deferThumbnail={index >= eagerItemCount}
         />
       ))}
     </Grid>

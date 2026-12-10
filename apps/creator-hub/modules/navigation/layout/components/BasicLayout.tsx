@@ -28,6 +28,7 @@ export interface BasicLayoutProps {
   product?: 'CreatorHub' | 'CreatorDashboard' | 'RoadMap' | 'DataCollection';
   showHeader?: boolean;
   showNotificationTray?: boolean;
+  scrollContainerRef?: React.Ref<HTMLDivElement>;
 }
 
 const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> = ({
@@ -37,6 +38,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
   classes,
   showHeader = true,
   showNotificationTray = true,
+  scrollContainerRef,
 }) => {
   const router = useRouter();
   const footerBehavior = useFooterBehavior();
@@ -67,6 +69,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
             />
           )}
           <Grid
+            ref={scrollContainerRef}
             container
             flexDirection='column'
             flexWrap='nowrap'
