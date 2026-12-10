@@ -183,6 +183,7 @@ const TranslationContainer: FunctionComponent<React.PropsWithChildren> = () => {
 };
 
 export default withTranslation(TranslationContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.GameLocalization,
   TranslationNamespace.GameTranslation,
   TranslationNamespace.GameInfoTranslation,

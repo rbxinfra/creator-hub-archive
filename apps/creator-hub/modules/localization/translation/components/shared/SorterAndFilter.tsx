@@ -175,7 +175,7 @@ const SorterAndFilter = ({
             size='small'
             variant='contained'
             onClick={clearAllFilters}>
-            {translate('Label.ClearAll')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Reset')}
           </Button>
           <Button
             className={buttonContainer}
@@ -183,7 +183,7 @@ const SorterAndFilter = ({
             size='small'
             variant='contained'
             onClick={handleApplyChangesClicked}>
-            {translate('Label.ApplyChanges')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           </Button>
         </Grid>
       </Grid>

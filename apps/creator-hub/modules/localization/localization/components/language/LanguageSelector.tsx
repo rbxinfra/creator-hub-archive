@@ -12,6 +12,7 @@ import {
   IconButton,
   InfoOutlinedIcon,
 } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { LanguageBriefInfo } from '../../types/LanguageInfo';
 import useLanguageSelectorStyles from './LanguageSelector.styles';
 
@@ -29,7 +30,7 @@ const LanguageSelector: FunctionComponent<
   const [openDialog, setOpenDialog] = useState<boolean>(false);
   const [targetLanguage, setTargetLanguage] = useState<LanguageBriefInfo | null>(null);
   const { locale } = useLocalization();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const {
     classes: { grid, select, error },
   } = useLanguageSelectorStyles();
@@ -55,7 +56,7 @@ const LanguageSelector: FunctionComponent<
       <Dialog maxWidth='Medium' open={openDialog}>
         <DialogTemplate
           cancelText={translate('Action.Cancel')}
-          confirmText={translate('Action.Confirm')}
+          confirmText={translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           onCancel={handleDialogClose}
           onConfirm={handleConfirm}
           title={translate('Title.ChangeSourceLanguage')}

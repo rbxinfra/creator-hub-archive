@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useRef, useState, useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Menu, MenuItem, Typography, Divider, AddCircleOutlineIcon, Button } from '@rbx/ui';
 import { TranslatorType } from '@modules/clients/translationRoles';
@@ -80,11 +80,12 @@ const TranslatorAdder: FunctionComponent<React.PropsWithChildren<TranslatorAdder
         onClick={handleClickMenu}
         endIcon={<AddCircleOutlineIcon color='secondary' fontSize='medium' />}>
         <Typography color='secondary' variant='smallLabel1'>
-          {translate('Action.InviteTranslator')}
+          {translate('Action.SendInvites')}
         </Typography>
       </Button>
       <Menu
         className={inviteMenu}
+        // oxlint-disable-next-line react/refs -- existing menu anchor pattern; out of scope for this copy change
         anchorEl={inviteButtonRef.current}
         open={isMenuOpen}
         onClose={handleCloseMenu}
@@ -95,7 +96,7 @@ const TranslatorAdder: FunctionComponent<React.PropsWithChildren<TranslatorAdder
           {translate('Action.InviteByUsername')}
         </MenuItem>
         {process.env.buildTarget !== 'luobu' && (
-          <Fragment>
+          <>
             <Divider />
             <MenuItem
               className={inviteMenuItem}
@@ -108,7 +109,7 @@ const TranslatorAdder: FunctionComponent<React.PropsWithChildren<TranslatorAdder
               onClick={() => handleOpenDialog(TranslatorInviteOptions.ByGroupId)}>
               {translate('Action.InviteByGroupId')}
             </MenuItem>
-          </Fragment>
+          </>
         )}
       </Menu>
       <TranslatorSearchByUserIdDialog

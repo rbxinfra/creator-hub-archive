@@ -13,6 +13,7 @@ import {
   Tooltip,
 } from '@rbx/ui';
 import { enableSharedTranslationListComponents } from '@generated/flags/localization';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SharedSorterAndFilter from '../../translation/components/shared/SorterAndFilter';
 import { sortingOptionsLabelMap } from '../constants';
 import EntryFilterOptions from '../enums/EntryFilterOptions';
@@ -35,7 +36,7 @@ const LegacySorterAndFilter: FunctionComponent<React.PropsWithChildren<SorterAnd
   setFilterOptions,
   onMenuToggled,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const {
     classes: {
       spacing,
@@ -160,7 +161,7 @@ const LegacySorterAndFilter: FunctionComponent<React.PropsWithChildren<SorterAnd
             size='small'
             variant='contained'
             onClick={clearAllFilters}>
-            {translate('Label.ClearAll')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Reset')}
           </Button>
           <Button
             className={buttonContainer}
@@ -168,7 +169,7 @@ const LegacySorterAndFilter: FunctionComponent<React.PropsWithChildren<SorterAnd
             size='small'
             variant='contained'
             onClick={handleApplyChangesClicked}>
-            {translate('Label.ApplyChanges')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           </Button>
         </Grid>
       </Grid>
@@ -188,14 +189,14 @@ const StringSorterAndFilter: FunctionComponent<React.PropsWithChildren<SorterAnd
 }) => {
   const handleSetSortingOption = useCallback(
     (option: string) => {
-      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- the shared component only emits values from this enum
       setSortingOption(option as EntrySortingOptions);
     },
     [setSortingOption],
   );
   const handleSetFilterOptions = useCallback(
     (options: string[]) => {
-      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- the shared component only emits values from this enum
       setFilterOptions(options as EntryFilterOptions[]);
     },
     [setFilterOptions],

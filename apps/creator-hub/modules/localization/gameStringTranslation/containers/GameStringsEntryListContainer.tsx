@@ -8,6 +8,7 @@ import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboar
 import CreatorDashboardSource from '@modules/eventStream/enum/CreatorDashboardSource';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { PageLoading } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ListStateMessage from '../../translation/components/ListStateMessage';
 import useEntryManagementMetadata from '../../translation/hooks/useEntryManagementMetadata';
 import EntryList from '../components/EntryList';
@@ -58,7 +59,7 @@ const GameStringsEntryListContainer: FunctionComponent<
 
     cx,
   } = useGameStringsEntryListContainerStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const [sortingOption, setSortingOption] = useState<EntrySortingOptions>(
     EntrySortingOptions.Default,
   );
@@ -192,7 +193,7 @@ const GameStringsEntryListContainer: FunctionComponent<
                     size='small'
                     color='primary'
                     onClick={onAddEntryClick}>
-                    {translate('Label.AddEntry')}
+                    {translateWithNamespace(TranslationNamespace.Controls, 'Action.Add')}
                   </Button>
                 </Grid>
               )}

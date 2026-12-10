@@ -22,6 +22,7 @@ import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboar
 import CreatorDashboardSource from '@modules/eventStream/enum/CreatorDashboardSource';
 import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashboardUserResponse';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import type { LanguageBriefInfo } from '../../types/LanguageInfo';
 import useLanguageAdderStyles from './LanguageAdder.styles';
@@ -49,7 +50,7 @@ const LanguageAdder: FunctionComponent<React.PropsWithChildren<LanguageAdderProp
   } = props;
   const [customizedOpen, setCustomizedOpen] = useState(false);
   const [languageSelected, setLanguageSelected] = useState<LanguageBriefInfo | null>(null);
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { locale } = useLocalization();
   const {
     classes: { grid, successText, notSupportedText },
@@ -146,7 +147,7 @@ responsible for triaging issue. */
           <DialogTemplate
             title={translate('Label.AddLanguage')}
             cancelText={translate('Action.Cancel')}
-            confirmText={translate('Action.Confirm')}
+            confirmText={translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
             onCancel={handleCustomizedCancel}
             onConfirm={handleCustomizedConfirm}
             content={

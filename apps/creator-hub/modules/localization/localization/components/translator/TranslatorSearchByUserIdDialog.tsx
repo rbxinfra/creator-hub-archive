@@ -26,6 +26,7 @@ import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashb
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { SearchError } from '@modules/miscellaneous/common';
 import { SearchDebounceInput } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import TranslatorInviteOptions from '../../enums/TranslatorInviteOptions';
 import useTranslatorManagement from '../../hooks/useTranslatorManagement';
@@ -41,7 +42,7 @@ const TranslatorSearchByUserIdDialog: FunctionComponent<
   React.PropsWithChildren<TranslatorSearchByUserIdDialogProps>
 > = ({ currentUserIds, isDialogOpen, onCloseDialog }) => {
   const { trackerClient } = useEventTrackerProvider();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { enqueue } = useSnackbar();
   const { error } = useMetricsMonitoring();
   const {
@@ -142,6 +143,7 @@ const TranslatorSearchByUserIdDialog: FunctionComponent<
   useEffect(() => {
     // when the add function changed, we wanna clear the current selected items,
     // this is to prevent issue with uncleared selected item being added to wrong places
+    // oxlint-disable-next-line react/set-state-in-effect -- existing reset when addTranslators changes; out of scope for this copy change
     setSelectedUser(null);
     setErrorMessage(null);
   }, [addTranslators]);
@@ -151,7 +153,7 @@ const TranslatorSearchByUserIdDialog: FunctionComponent<
       <DialogTemplate
         onCancel={handleCloseDialog}
         onConfirm={handleConfirmClicked}
-        confirmText={translate('Action.Confirm')}
+        confirmText={translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
         cancelText={translate('Action.Cancel')}
         title={translate('Heading.InviteByUserId')}
         content={

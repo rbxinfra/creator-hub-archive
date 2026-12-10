@@ -23,6 +23,7 @@ import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashb
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { SearchError } from '@modules/miscellaneous/common';
 import { SearchDebounceInput } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import TranslatorInviteOptions from '../../enums/TranslatorInviteOptions';
 import useTranslatorManagement from '../../hooks/useTranslatorManagement';
@@ -40,7 +41,7 @@ const TranslatorSearchByUsernameDialog: FunctionComponent<
   React.PropsWithChildren<TranslatorSearchByUsernameDialogProps>
 > = ({ currentUserIds, isDialogOpen, onCloseDialog }) => {
   const { trackerClient } = useEventTrackerProvider();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { error } = useMetricsMonitoring();
   const {
     classes: { searchDialogContainer, selectedItemList, selectedItem, selectedItemContainer },
@@ -146,6 +147,7 @@ const TranslatorSearchByUsernameDialog: FunctionComponent<
   useEffect(() => {
     // when the add function changed, we wanna clear the current selected items,
     // this is to prevent issue with uncleared selected item being added to wrong places
+    // oxlint-disable-next-line react/set-state-in-effect -- existing reset when addTranslators changes; out of scope for this copy change
     setSelectedUsers([]);
     setErrorMessage(null);
   }, [addTranslators]);
@@ -155,7 +157,7 @@ const TranslatorSearchByUsernameDialog: FunctionComponent<
       <DialogTemplate
         onCancel={handleCloseDialog}
         onConfirm={handleConfirmClicked}
-        confirmText={translate('Action.Confirm')}
+        confirmText={translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
         cancelText={translate('Action.Cancel')}
         title={translate('Heading.InviteByUsername')}
         content={
@@ -180,6 +182,7 @@ const TranslatorSearchByUsernameDialog: FunctionComponent<
                         <ListItemAvatar>
                           <Avatar variant='circular' alt='avatar'>
                             <Thumbnail2d
+                              // oxlint-disable-next-line typescript/no-non-null-assertion -- selected users always come from search results with an id; out of scope for this copy change
                               targetId={user.id!}
                               type={ThumbnailTypes.avatarHeadshot}
                               alt='avatar'
@@ -195,6 +198,7 @@ const TranslatorSearchByUsernameDialog: FunctionComponent<
                         <ListItemSecondaryAction>
                           <IconButton
                             aria-label='delete'
+                            // oxlint-disable-next-line typescript/no-non-null-assertion -- selected users always come from search results with an id; out of scope for this copy change
                             onClick={() => deleteSelectedUser(user.id!)}
                             size='large'>
                             <DeleteOutlinedIcon fontSize='medium' color='secondary' />

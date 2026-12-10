@@ -40,7 +40,7 @@ const LocalizationTitle: FunctionComponent<React.PropsWithChildren> = () => {
           variant='contained'
           size={isCompactView ? 'small' : 'large'}
           onClick={handleClickTranslate}>
-          {translate('Action.Translate')}
+          {translate('Action.ViewTranslations')}
         </Button>
       </Grid>
     </Grid>

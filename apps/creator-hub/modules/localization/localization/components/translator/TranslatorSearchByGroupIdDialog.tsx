@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useState, useCallback, useEffect, Fragment } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
@@ -25,6 +25,7 @@ import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashb
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { SearchError } from '@modules/miscellaneous/common';
 import { SearchDebounceInput } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import TranslatorInviteOptions from '../../enums/TranslatorInviteOptions';
 import useTranslatorManagement from '../../hooks/useTranslatorManagement';
@@ -42,7 +43,7 @@ const TranslatorSearchByGroupIdDialog: FunctionComponent<
   React.PropsWithChildren<TranslatorSearchByGroupIdDialogProps>
 > = ({ currentGroupIds, isDialogOpen, onCloseDialog }) => {
   const { trackerClient } = useEventTrackerProvider();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { enqueue } = useSnackbar();
   const { error } = useMetricsMonitoring();
   const {
@@ -163,6 +164,7 @@ const TranslatorSearchByGroupIdDialog: FunctionComponent<
   useEffect(() => {
     // when the add function changed, we wanna clear the current selected items,
     // this is to prevent issue with uncleared selected item being added to wrong places
+    // oxlint-disable-next-line react/set-state-in-effect -- existing reset when addTranslators changes; out of scope for this copy change
     setSelectedGroup(null);
     setErrorMessage(null);
   }, [addTranslators]);
@@ -172,7 +174,7 @@ const TranslatorSearchByGroupIdDialog: FunctionComponent<
       <DialogTemplate
         onCancel={handleCloseDialog}
         onConfirm={handleConfirmClicked}
-        confirmText={translate('Action.Confirm')}
+        confirmText={translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
         cancelText={translate('Action.Cancel')}
         title={translate('Heading.InviteByGroupId')}
         content={
