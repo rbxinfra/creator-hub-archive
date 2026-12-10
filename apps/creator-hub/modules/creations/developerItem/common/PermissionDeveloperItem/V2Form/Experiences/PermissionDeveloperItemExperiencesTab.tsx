@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
 import { Grid } from '@rbx/ui';
 import type { TUser } from '@modules/authentication/types';
+import type AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import type { DeveloperItemDetails } from '../../../types';
 import PermissionEmptyState from '../Shared/PermissionEmptyState';
 import type { PermissionToastMessage, SharedSubjectDetails } from '../Shared/types';
@@ -11,7 +12,7 @@ import AddExperiencesModal from './AddModal/AddExperiencesModal';
 import usePermissionDeveloperItemExperiencesTabStyles from './PermissionDeveloperItemExperiencesTab.styles';
 
 export type PermissionDeveloperItemExperiencesTabProps = {
-  developerItemDetails: DeveloperItemDetails;
+  developerItemDetails: DeveloperItemDetails<AssetCreator>;
   user: TUser;
   handleShowToastMessage: (messages: PermissionToastMessage[]) => void;
 };

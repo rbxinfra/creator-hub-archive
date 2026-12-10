@@ -13,7 +13,7 @@ import friendsApiClient from '@modules/clients/friends';
 import groupsClient from '@modules/clients/groups';
 import userProfileApiClient, { COMBINED_NAME_FIELD_MASK } from '@modules/clients/userProfile';
 import usersClient from '@modules/clients/users';
-import { CreatorType } from '@modules/miscellaneous/common';
+import AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import useEnsurePublishedThenExpose from '@modules/react-query/assetPermissions/useEnsurePublishedThenExpose';
 import { MAX_PAGE_SIZE } from '../../../../../asset/components/asset-permissions/common';
@@ -117,7 +117,7 @@ const splitExperienceIds = (cleanedInput: string) => {
 };
 
 const useAssetPermissions = (
-  developerItemDetails: DeveloperItemDetails,
+  developerItemDetails: DeveloperItemDetails<AssetCreator>,
   user: TUser,
 ): AssetPermissionsContext => {
   const { translate } = useTranslation();
@@ -132,7 +132,7 @@ const useAssetPermissions = (
   const groupIsCreator = useCallback(
     (groupId: number) => {
       return (
-        developerItemDetails.creator.type === CreatorType.Group &&
+        developerItemDetails.creator.type === AssetCreator.Group &&
         groupId === developerItemDetails.creator.id
       );
     },

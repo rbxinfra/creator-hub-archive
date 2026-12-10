@@ -4,7 +4,7 @@ import { StatusCodes } from '@rbx/core';
 import { withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
-import { CreatorType } from '@modules/miscellaneous/common';
+import AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -19,7 +19,7 @@ const PermissionDeveloperItemContainer: FunctionComponent<React.PropsWithChildre
   const { user, isFetched } = useAuthentication();
 
   const { data: groupPermissions } = useGroupResolvedPermissionsQuery(
-    developerItemDetails?.creator?.type === CreatorType.Group
+    developerItemDetails?.creator?.type === AssetCreator.Group
       ? developerItemDetails?.creator?.id
       : 0,
     user?.id,

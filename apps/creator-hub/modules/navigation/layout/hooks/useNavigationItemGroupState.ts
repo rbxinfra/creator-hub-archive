@@ -12,6 +12,7 @@ import useCurrentLook from '@modules/creations/look/hooks/useCurrentLook';
 import { useCurrentPass } from '@modules/creations/pass/contexts/PassContext';
 import useCurrentPlace from '@modules/creations/places/hooks/useCurrentPlace';
 import { Item, itemTypeToPath } from '@modules/miscellaneous/common';
+import AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import Creator from '@modules/miscellaneous/common/enums/Creator';
 import { isItem } from '@modules/miscellaneous/common/enums/Item';
 import queryToString from '@modules/miscellaneous/utils/queryToString';
@@ -202,8 +203,9 @@ export default function useNavigationItemGroupState() {
 
     if (currentItemType === Item.DeveloperProduct || currentItemType === Item.LibraryAsset) {
       return {
+        // An experience-owned item has no owning group, so it keeps the active workspace's group.
         currentItemGroupId:
-          developerItemDetails?.creator?.type === Creator.Group
+          developerItemDetails?.creator?.type === AssetCreator.Group
             ? developerItemDetails?.creator?.id
             : groupId,
         isCurrentItemLoading: isLoadingDeveloperItem,

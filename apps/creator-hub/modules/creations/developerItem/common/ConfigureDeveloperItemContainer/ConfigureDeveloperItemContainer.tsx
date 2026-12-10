@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -18,6 +18,7 @@ import { ASSET_ACCESS_FORM_ASSETS, EDIT_PERMISSION_ASSETS } from '../../constant
 import CreatorStoreConfiguration from '../../creatorStore/components/CreatorStoreConfiguration/CreatorStoreConfiguration';
 import ConfigureGenericNoDistributionContainer from '../../genericDeveloperItem/ConfigureGenericNoDistributionContainer/ConfigureGenericNoDistributionContainer';
 import ConfigureMediaFiatContainer from '../../media/ConfigureMediaFiatContainer/ConfigureMediaFiatContainer';
+import { toAccountOwnedItem } from '../common';
 import { useCurrentDeveloperItem } from '../DeveloperItemProvider';
 import type { TConfigureDeveloperItemProps } from '../types';
 
@@ -91,6 +92,11 @@ const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren
   }>();
 
   const developerItemId = developerItemDetails?.id;
+  // Configure forms act as the owner's account. Owners that aren't accounts get none here.
+  const accountOwnedItem = useMemo(
+    () => (developerItemDetails ? toAccountOwnedItem(developerItemDetails) : null),
+    [developerItemDetails],
+  );
   const handlePageSettled = useCallback(
     (outcome: TPageSettledOutcome | undefined) => {
       if (developerItemId !== undefined) {
@@ -114,10 +120,10 @@ const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren
     (shouldCheckIfUserCanManageAsset && isUserCanManageAssetLoading) ||
     (enableAssetAccessForm && isAssetOpenUseLoading);
   let DeveloperItemContainer: DeveloperItemTypeToContainerType[string] | undefined;
-  if (developerItemDetails) {
+  if (accountOwnedItem) {
     DeveloperItemContainer = ConfigureGenericNoDistributionContainer;
     if (userCanManageAsset) {
-      DeveloperItemContainer = getDeveloperItemTypeToContainer()[developerItemDetails.type];
+      DeveloperItemContainer = getDeveloperItemTypeToContainer()[accountOwnedItem.type];
     }
   }
   const isPageError =
@@ -163,11 +169,11 @@ const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren
     !isDeveloperItemInfoFetchFailed &&
     (!enableAssetAccessForm || !isAssetOpenUseFetchFailed)
   ) {
-    if (DeveloperItemContainer) {
+    if (DeveloperItemContainer && accountOwnedItem) {
       return (
         <DeveloperItemContainer
-          key={developerItemDetails.id}
-          developerItemDetails={developerItemDetails}
+          key={accountOwnedItem.id}
+          developerItemDetails={accountOwnedItem}
           enableAssetAccessForm={enableAssetAccessForm}
           onDataFetchFailed={handleDataFetchFailed}
           onPageSettled={handlePageSettled}

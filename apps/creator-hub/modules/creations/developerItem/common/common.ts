@@ -10,9 +10,11 @@ import developClient from '@modules/clients/develop';
 import gamesClient from '@modules/clients/games';
 import type { DeveloperItemDistributionQuota } from '@modules/clients/publish';
 import publishClient, { QuotaDuration } from '@modules/clients/publish';
+import AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import Creator from '@modules/miscellaneous/common/enums/Creator';
+import { toCreator } from '@modules/miscellaneous/utils/assetCreatorUtils';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import { buildCreationsUrl } from '../../common/utils/creationsSectionRoutes';
+import { buildCreationsUrl, CREATIONS_BASE_PATH } from '../../common/utils/creationsSectionRoutes';
 import type { DefaultDeveloperItemRequest, PermissionAllowedUniverseDetailsType } from './types';
 import type { DeveloperItemDetails } from './types';
 
@@ -123,17 +125,45 @@ export const getExperienceDetails = async (universeIds: number[]) => {
   return null;
 };
 
-export const getBackToCreationsPageLink = (developerItemDetails: DeveloperItemDetails | null) => {
+/**
+ * Returns the item with its owner as the account (`Creator`) that configure forms act as, or null
+ * when the owner isn't an account, such as an experience.
+ */
+export const toAccountOwnedItem = (
+  developerItemDetails: DeveloperItemDetails<AssetCreator>,
+): DeveloperItemDetails | null => {
+  const creatorType = toCreator(developerItemDetails.creator.type);
+  if (!creatorType) {
+    return null;
+  }
+  return {
+    ...developerItemDetails,
+    creator: { id: developerItemDetails.creator.id, type: creatorType },
+  };
+};
+
+export const getBackToCreationsPageLink = (
+  developerItemDetails: DeveloperItemDetails<AssetCreator | Creator> | null,
+) => {
   if (!developerItemDetails?.type) {
     return buildCreationsUrl();
   }
-  return buildCreationsUrl({
-    activeTab: developerItemDetails.type,
-    groupId:
-      developerItemDetails.creator.type === Creator.Group
-        ? developerItemDetails.creator.id
-        : undefined,
-  });
+  const { creator } = developerItemDetails;
+  switch (creator.type) {
+    case AssetCreator.User:
+    case Creator.User:
+      return buildCreationsUrl({ activeTab: developerItemDetails.type });
+    case AssetCreator.Group:
+    case Creator.Group:
+      return buildCreationsUrl({ activeTab: developerItemDetails.type, groupId: creator.id });
+    case AssetCreator.Experience:
+      // TODO(STM-10359): Link to the experience's inventory page once Creator Hub has one.
+      return `${CREATIONS_BASE_PATH}/experiences/${creator.id}/overview`;
+    default: {
+      const unhandled: never = creator.type;
+      return unhandled;
+    }
+  }
 };
 
 export enum DistributionErrorState {

@@ -7,15 +7,17 @@ import { useAuthentication } from '@modules/authentication/providers';
 import assetsUploadApiClient, { FieldMask } from '@modules/clients/assetsupload';
 import developClient from '@modules/clients/develop';
 import type { DevelopAssetDetailsResponse } from '@modules/clients/develop';
-import { AllSettlePromiseSuccess, Asset, CreatorType } from '@modules/miscellaneous/common';
+import { AllSettlePromiseSuccess, Asset } from '@modules/miscellaneous/common';
+import AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import useThumbnailImage from '@modules/miscellaneous/components/ThumbnailImage/useThumbnailImage';
+import { parseAssetCreator } from '@modules/miscellaneous/utils/assetCreatorUtils';
 import { reconcileDeveloperItemDetailsMetadata } from '../../common/utils/developmentItemsInventoryCache';
 import { getUserHasEditPermissionForAsset } from './common';
 import type { DeveloperItemDetails } from './types';
 
 export type DeveloperItemContextValue = {
   canConfigureDeveloperItem: boolean | undefined;
-  developerItemDetails: DeveloperItemDetails | null;
+  developerItemDetails: DeveloperItemDetails<AssetCreator> | null;
   developerItemId: number | undefined;
   developerItemImage: ReactNode;
   iconAssetId: number | null;
@@ -47,9 +49,8 @@ export const DeveloperItemProvider: FunctionComponent<React.PropsWithChildren> =
   const [canConfigureDeveloperItem, setCanConfigureDeveloperItem] = useState<boolean | undefined>(
     undefined,
   );
-  const [developerItemDetails, setDeveloperItemDetails] = useState<DeveloperItemDetails | null>(
-    null,
-  );
+  const [developerItemDetails, setDeveloperItemDetails] =
+    useState<DeveloperItemDetails<AssetCreator> | null>(null);
   const [metadataOverrideExpiresAt, setMetadataOverrideExpiresAt] = useState<number>();
 
   const queryClient = useQueryClient();
@@ -120,16 +121,15 @@ export const DeveloperItemProvider: FunctionComponent<React.PropsWithChildren> =
         const developDetail = developDetailResponse.value.data?.[0];
         if (developDetail && isValidDeveloperItemDetail(developDetail)) {
           const assetType = Object.values(Asset).find((v) => v === developDetail.type);
-          const creatorType = Object.values(CreatorType).find(
-            (v) => v === developDetail.creator?.type,
-          );
-          if (!assetType || !creatorType) {
+          const creatorType = parseAssetCreator(developDetail.creator?.type);
+          // Experience-owned items are not supported by these pages yet, so they fail closed.
+          if (!assetType || !creatorType || creatorType === AssetCreator.Experience) {
             setDeveloperItemDetails(null);
             setMetadataOverrideExpiresAt(undefined);
             setIsLoadingDeveloperItem(false);
             return;
           }
-          const resultInfo: DeveloperItemDetails = {
+          const resultInfo: DeveloperItemDetails<AssetCreator> = {
             id: (developDetail.id ?? 0).toString(),
             type: assetType,
             name: developDetail.name ?? '',

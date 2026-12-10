@@ -3,12 +3,14 @@ import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import type { RobloxApiDevelopAssetVersion } from '@rbx/client-develop/v1';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { TableRow, TableCell, Button, RestoreIcon, Typography, Grid, Divider } from '@rbx/ui';
+import developClient from '@modules/clients/develop';
 import groupsClient from '@modules/clients/groups';
 import usersClient from '@modules/clients/users';
 import { getResponseFromError } from '@modules/clients/utils';
 import type { Asset } from '@modules/miscellaneous/common';
-import { CreatorType } from '@modules/miscellaneous/common';
+import AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
+import { parseAssetCreator } from '@modules/miscellaneous/utils/assetCreatorUtils';
 import useVersionHistory from '../hooks/useVersionHistory';
 import useVersionHistoryStyles from './VersionHistory.styles';
 
@@ -97,17 +99,47 @@ const VersionHistoryRow: FunctionComponent<React.PropsWithChildren<VersionHistor
     }
   }, [error, version]);
 
+  // Experience creators use the universe ID as creatorTargetId.
+  const getAndSetExperienceDisplayName = useCallback(async () => {
+    try {
+      const universeDetails =
+        version.creatorTargetId &&
+        (await developClient.getUniversesDetails([version.creatorTargetId]));
+      const experienceName = universeDetails && universeDetails.data?.[0]?.name;
+      if (experienceName) {
+        setDisplayName(experienceName);
+      }
+    } catch (e) {
+      const err = getResponseFromError(e);
+      error(`Version history - getUniversesDetails failed with ${err?.status}`);
+    }
+  }, [error, version]);
+
   useEffect(() => {
     void (async () => {
       setIsDisplayNameLoading(true);
-      if (version.creatorType === CreatorType.Group) {
-        await getAndSetGroupDisplayName();
-      } else {
-        await getAndSetUserDisplayName();
+      const creatorType = parseAssetCreator(version.creatorType);
+      switch (creatorType) {
+        case AssetCreator.Group:
+          await getAndSetGroupDisplayName();
+          break;
+        case AssetCreator.Experience:
+          await getAndSetExperienceDisplayName();
+          break;
+        case AssetCreator.User:
+        case undefined:
+          // Unknown or missing types keep the historical user lookup.
+          await getAndSetUserDisplayName();
+          break;
       }
       setIsDisplayNameLoading(false);
     })();
-  }, [version, getAndSetUserDisplayName, getAndSetGroupDisplayName]);
+  }, [
+    version,
+    getAndSetUserDisplayName,
+    getAndSetGroupDisplayName,
+    getAndSetExperienceDisplayName,
+  ]);
 
   const lastUpdated =
     !displayName || isDisplayNameLoading ? (

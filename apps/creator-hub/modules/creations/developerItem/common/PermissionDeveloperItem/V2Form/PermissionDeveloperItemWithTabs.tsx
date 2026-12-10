@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Alert, CloseIcon, Grid, IconButton, Tab, Tabs, Typography, useSnackbar } from '@rbx/ui';
 import type { TUser } from '@modules/authentication/types';
+import type AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import type { DeveloperItemDetails } from '../../types';
 import PermissionDeveloperItemCollaboratorsTab from './Collaborators/PermissionDeveloperItemCollaboratorsTab';
 import PermissionDeveloperItemExperiencesTab from './Experiences/PermissionDeveloperItemExperiencesTab';
@@ -11,8 +12,21 @@ import type { PermissionToastMessage } from './Shared/types';
 import { PermissionTab } from './Shared/types';
 
 export type PermissionDeveloperItemWithTabsProps = {
-  developerItemDetails: DeveloperItemDetails;
+  developerItemDetails: DeveloperItemDetails<AssetCreator>;
   user: TUser;
+};
+
+const createToastMessage = (title: string, description: string) => {
+  return (
+    <>
+      <Grid>
+        <Typography component='alert-title'>{title}</Typography>
+      </Grid>
+      <Grid>
+        <Typography component='alert-description'>{description}</Typography>
+      </Grid>
+    </>
+  );
 };
 
 const PermissionDeveloperItemWithTabs: FunctionComponent<
@@ -59,19 +73,6 @@ const PermissionDeveloperItemWithTabs: FunctionComponent<
   const handleTabChange = useCallback((event: React.SyntheticEvent, newValue: PermissionTab) => {
     setCurrentTab(newValue);
   }, []);
-
-  const createToastMessage = (title: string, description: string) => {
-    return (
-      <>
-        <Grid>
-          <Typography component='alert-title'>{title}</Typography>
-        </Grid>
-        <Grid>
-          <Typography component='alert-description'>{description}</Typography>
-        </Grid>
-      </>
-    );
-  };
 
   const handleShowToastMessages = useCallback(
     (messages: PermissionToastMessage[]) => {

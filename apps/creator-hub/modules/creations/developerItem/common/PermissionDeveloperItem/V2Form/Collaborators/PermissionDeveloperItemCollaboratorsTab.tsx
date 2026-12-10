@@ -6,6 +6,7 @@ import { useTranslation } from '@rbx/intl';
 import { Chip, CircularProgress, Grid } from '@rbx/ui';
 import { isAssetAccessRequestsEnabled } from '@generated/flags/contentAccessAndInventory';
 import type { TUser } from '@modules/authentication/types';
+import type AssetCreator from '@modules/miscellaneous/common/enums/AssetCreator';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { EDIT_PERMISSION_ASSETS } from '../../../../constants';
 import type { DeveloperItemDetails } from '../../../types';
@@ -17,7 +18,7 @@ import CollaboratorAccessActiveView from './CollaboratorAccessActiveView';
 import usePermissionDeveloperItemCollaboratorsTabStyles from './PermissionDeveloperItemCollaboratorsTab.styles';
 
 export type PermissionDeveloperItemCollaboratorsTabProps = {
-  developerItemDetails: DeveloperItemDetails;
+  developerItemDetails: DeveloperItemDetails<AssetCreator>;
   user: TUser;
   handleShowToastMessage: (messages: PermissionToastMessage[]) => void;
 };
