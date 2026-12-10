@@ -202,6 +202,11 @@ export const observabilityInsightMock = defineFlag({
     name: 'observabilityInsightMock',
     defaultValue: "",
   });
+export const observabilityInsightMockSessionList = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'observabilityInsightMockSessionList',
+    defaultValue: "",
+  });
 export const isRaqiv2RequestQueryEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isRaqiv2RequestQueryEnabled',

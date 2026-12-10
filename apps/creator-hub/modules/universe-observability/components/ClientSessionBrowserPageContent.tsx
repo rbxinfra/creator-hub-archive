@@ -8,6 +8,7 @@ import ClientSessionBrowserExitReasonFilter from './ClientSessionBrowserExitReas
 import ClientSessionBrowserFilterChips from './ClientSessionBrowserFilterChips';
 import ClientSessionBrowserFilterDrawer from './ClientSessionBrowserFilterDrawer';
 import ClientSessionBrowserTable from './ClientSessionBrowserTable';
+import ObservabilityInsightMockCard from './ObservabilityInsightMockCard';
 import SessionBrowserTimeRangeControl from './SessionBrowserTimeRangeControl';
 
 const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeId }) => {
@@ -52,6 +53,7 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
 
   return (
     <div className='flex flex-col gap-medium padding-top-small'>
+      <ObservabilityInsightMockCard universeId={universeId} placement='sessionList' />
       <div className='flex flex-col gap-medium width-full large:flex-row large:items-end'>
         <SessionBrowserTimeRangeControl value={dateRange} onChange={updateDateRange} />
         <ClientSessionBrowserExitReasonFilter
