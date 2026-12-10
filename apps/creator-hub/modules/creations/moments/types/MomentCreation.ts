@@ -1,3 +1,4 @@
+import type { ViolationStateEnum } from '@rbx/client-moderation-appeal-service/v1';
 import type { Locale } from '@rbx/intl';
 
 export const MomentCreationStatus = {
@@ -10,6 +11,18 @@ export const MomentCreationStatus = {
 export type MomentCreationStatus = (typeof MomentCreationStatus)[keyof typeof MomentCreationStatus];
 
 export type MomentCreationStatusTab = MomentCreationStatus;
+
+/**
+ * The violation states the Removed tab shows a distinct status for. Every other state is shown as
+ * `VIOLATION_STATE_INITIATED` (Removed).
+ */
+export type RemovedMomentViolationState = Extract<
+  ViolationStateEnum,
+  | 'VIOLATION_STATE_INITIATED'
+  | 'VIOLATION_STATE_APPEAL_ACTIVE'
+  | 'VIOLATION_STATE_APPEAL_ACCEPTED'
+  | 'VIOLATION_STATE_APPEAL_DENIED'
+>;
 
 export type MomentCreationStatusFilterTab =
   | typeof MomentCreationStatus.ACTIVE
@@ -83,6 +96,8 @@ export type MomentModerationDetails = {
   abuseTypeLabelKeys: string[];
   /** ISO timestamp of the moderated upload, when the violation's evidence includes one. */
   uploadedAt?: string;
+  /** The violation `state`, which drives the Removed tab's status label and dot. */
+  state?: ViolationStateEnum;
 };
 
 export type ServerMomentCreation = MomentCreationBase & {

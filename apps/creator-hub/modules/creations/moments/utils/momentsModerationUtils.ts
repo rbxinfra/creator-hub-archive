@@ -1,7 +1,8 @@
+import type { ViolationStateEnum } from '@rbx/client-moderation-appeal-service/v1';
 import type { TTranslationKey } from '@rbx/intl';
 import type { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { MomentViolation } from '../clients/momentsModerationClient';
-import type { ServerMomentCreation } from '../types/MomentCreation';
+import type { RemovedMomentViolationState, ServerMomentCreation } from '../types/MomentCreation';
 import { MomentCreationStatus } from '../types/MomentCreation';
 
 const UNKNOWN_MODIFIED_AT = new Date(0).toISOString();
@@ -43,8 +44,28 @@ export const parseViolationToRemovedCreation = (
     violationUid: violation.uid,
     abuseTypeLabelKeys: violation.abuseTypeLabelKeys,
     ...(violation.uploadedAt != null ? { uploadedAt: violation.uploadedAt } : {}),
+    ...(violation.state != null ? { state: violation.state } : {}),
   },
 });
+
+const REMOVED_MOMENT_VIOLATION_STATES: Record<ViolationStateEnum, RemovedMomentViolationState> = {
+  VIOLATION_STATE_INITIATED: 'VIOLATION_STATE_INITIATED',
+  VIOLATION_STATE_APPEAL_ACTIVE: 'VIOLATION_STATE_APPEAL_ACTIVE',
+  VIOLATION_STATE_APPEAL_ACCEPTED: 'VIOLATION_STATE_APPEAL_ACCEPTED',
+  VIOLATION_STATE_APPEAL_DENIED: 'VIOLATION_STATE_APPEAL_DENIED',
+  VIOLATION_STATE_UNSPECIFIED: 'VIOLATION_STATE_INITIATED',
+  VIOLATION_STATE_EDUCATIONAL_PASS: 'VIOLATION_STATE_INITIATED',
+  VIOLATION_STATE_INACTIVE: 'VIOLATION_STATE_INITIATED',
+};
+
+/**
+ * Narrows a violation `state` to one the Removed tab shows a distinct status for. Any other or
+ * missing state (unspecified, educational pass, inactive) shows as Removed.
+ */
+export const getRemovedMomentViolationState = (
+  state: ViolationStateEnum | undefined,
+): RemovedMomentViolationState =>
+  state != null ? REMOVED_MOMENT_VIOLATION_STATES[state] : 'VIOLATION_STATE_INITIATED';
 
 /**
  * Builds the report and appeals portal link for one violation, for example

@@ -31,6 +31,8 @@ export type DevelopmentItemArchiveStateChangeHandler = (
 ) => void;
 
 export type DevelopmentItemActionsProps = {
+  /** Analytics surface for menu actions. Defaults to development_items. */
+  analyticsSurface?: string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
@@ -46,6 +48,7 @@ export type DevelopmentItemActionsMenuContentProps = DevelopmentItemActionsProps
 const DevelopmentItemActionsMenuContent: FunctionComponent<
   DevelopmentItemActionsMenuContentProps
 > = ({
+  analyticsSurface,
   getConfigureAssetUrl,
   isArchivable,
   item,
@@ -106,9 +109,9 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
       : undefined;
 
   const handleConfigureAsset = useCallback(() => {
-    logDevelopmentItemsMenuAction(item, 'configure_asset', menuSource);
+    logDevelopmentItemsMenuAction(item, 'configure_asset', menuSource, analyticsSurface);
     onClose();
-  }, [item, menuSource, onClose]);
+  }, [analyticsSurface, item, menuSource, onClose]);
   const handleConfigureAssetClick = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
@@ -120,24 +123,29 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
     [configureAssetUrl, router],
   );
   const handleOpenAssetDetails = useCallback(() => {
-    logDevelopmentItemsMenuAction(item, 'open_asset_details', menuSource);
+    logDevelopmentItemsMenuAction(item, 'open_asset_details', menuSource, analyticsSurface);
     onClose();
-  }, [item, menuSource, onClose]);
+  }, [analyticsSurface, item, menuSource, onClose]);
   const copyId = useCallback(
     (value: number, itemName: string, action: DevelopmentItemsMenuAction) => {
-      logDevelopmentItemsMenuAction(item, action, menuSource);
+      logDevelopmentItemsMenuAction(item, action, menuSource, analyticsSurface);
       onClose();
       void navigator.clipboard.writeText(value.toString()).then(() => {
         toast({ title: translate('Message.CopySuccess', { item: itemName }) });
       });
     },
-    [item, menuSource, onClose, translate],
+    [analyticsSurface, item, menuSource, onClose, translate],
   );
   const handleCopyAssetId = useCallback(() => {
     copyId(item.assetId, assetIdItemName, 'copy_asset_id');
   }, [assetIdItemName, copyId, item.assetId]);
   const handleToggleArchiveState = useCallback(async () => {
-    logDevelopmentItemsMenuAction(item, isArchived ? 'restore_asset' : 'archive_asset', menuSource);
+    logDevelopmentItemsMenuAction(
+      item,
+      isArchived ? 'restore_asset' : 'archive_asset',
+      menuSource,
+      analyticsSurface,
+    );
     setIsUpdatingArchiveState(true);
     try {
       if (isArchived) {
@@ -164,7 +172,7 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
     } finally {
       setIsUpdatingArchiveState(false);
     }
-  }, [isArchived, item, menuSource, onArchiveStateChange, onClose, translate]);
+  }, [analyticsSurface, isArchived, item, menuSource, onArchiveStateChange, onClose, translate]);
 
   return (
     <Menu className='padding-small' size='Medium'>

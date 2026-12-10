@@ -28,15 +28,24 @@ import {
   MOMENTS_LIST_PAGE_SIZE,
   MOMENTS_TABLE_ROWS_PER_PAGE_OPTIONS,
 } from '../constants/momentsCreationsConstants';
+import {
+  MOMENT_STATUS_DOT_CLASS,
+  REMOVED_MOMENT_STATUS_DOT_CLASS,
+} from '../constants/momentStatusDotStyles';
 import { useMomentsStatusFilter } from '../hooks/useMomentsStatusFilter';
 import useMomentsUploadLanguageSelectEnabled from '../hooks/useMomentsUploadLanguageSelectEnabled';
-import type { MomentCreation, MomentCreationStatusFilterTab } from '../types/MomentCreation';
+import type {
+  MomentCreation,
+  MomentCreationStatusFilterTab,
+  RemovedMomentViolationState,
+} from '../types/MomentCreation';
 import { MomentCreationStatus } from '../types/MomentCreation';
 import { formatMomentModifiedAt } from '../utils/momentsDateUtils';
 import { getMomentRowKey } from '../utils/momentsIdentityUtils';
 import type { MomentMetadataUpdate } from '../utils/momentsLocalDraftStorage';
 import {
   FALLBACK_ABUSE_TYPE_LABEL_KEY,
+  getRemovedMomentViolationState,
   getViolationDetailsUrl,
   isAbuseTypeLabelKey,
 } from '../utils/momentsModerationUtils';
@@ -46,6 +55,23 @@ import MomentStatusIndicator from './MomentStatusIndicator';
 import MomentVideoThumbnail from './MomentVideoThumbnail';
 
 const MOMENTS_TABLE_ROWS_PER_PAGE_OPTIONS_MUTABLE = [...MOMENTS_TABLE_ROWS_PER_PAGE_OPTIONS];
+
+const MOMENT_STATUS_LABEL_KEYS: Record<
+  Exclude<MomentCreationStatus, typeof MomentCreationStatus.REMOVED>,
+  string
+> = {
+  [MomentCreationStatus.ACTIVE]: 'MomentsTable.Pills.Active',
+  [MomentCreationStatus.PENDING]: 'MomentsTable.Pills.Pending',
+  [MomentCreationStatus.DRAFT]: 'MomentsTable.Pills.Draft',
+};
+
+/** Removed tab rows are labeled by their violation state instead of their moment status. */
+const REMOVED_MOMENT_STATUS_LABEL_KEYS: Record<RemovedMomentViolationState, string> = {
+  VIOLATION_STATE_INITIATED: 'MomentsTable.Status.Removed',
+  VIOLATION_STATE_APPEAL_ACTIVE: 'MomentsTable.Status.AppealReceived',
+  VIOLATION_STATE_APPEAL_ACCEPTED: 'MomentsTable.Status.AppealAccepted',
+  VIOLATION_STATE_APPEAL_DENIED: 'MomentsTable.Status.AppealDenied',
+};
 
 const EMPTY_FILTER_MESSAGE_KEYS: Record<MomentCreationStatusFilterTab, string> = {
   [MomentCreationStatus.ACTIVE]: 'MomentsTable.NoActiveMoments',
@@ -117,7 +143,6 @@ type MomentTableRowProps = {
   showModerationColumns: boolean;
   moreDetailsLabel: string;
   reportAppealsUrl: string;
-  statusLabel: string;
   onEditMoment: (moment: MomentCreation) => void;
   onDescriptionBlur: (moment: MomentCreation, event: FocusEvent<HTMLInputElement>) => void;
   onPublishMoment?: (draftId: string) => void;
@@ -133,7 +158,6 @@ const MomentTableRow: FC<MomentTableRowProps> = ({
   showModerationColumns,
   moreDetailsLabel,
   reportAppealsUrl,
-  statusLabel,
   onEditMoment,
   onDescriptionBlur,
   onPublishMoment,
@@ -172,9 +196,22 @@ const MomentTableRow: FC<MomentTableRowProps> = ({
   const violationDetailsUrl =
     moderation != null ? getViolationDetailsUrl(reportAppealsUrl, moderation.violationUid) : null;
 
+  const violationState = getRemovedMomentViolationState(moderation?.state);
+  const statusLabelKey =
+    moment.status === MomentCreationStatus.REMOVED
+      ? REMOVED_MOMENT_STATUS_LABEL_KEYS[violationState]
+      : MOMENT_STATUS_LABEL_KEYS[moment.status];
+  const dotClassName =
+    moment.status === MomentCreationStatus.REMOVED
+      ? REMOVED_MOMENT_STATUS_DOT_CLASS[violationState]
+      : MOMENT_STATUS_DOT_CLASS[moment.status];
+
   const statusCell = (
     <TableCell>
-      <MomentStatusIndicator label={statusLabel} status={moment.status} />
+      <MomentStatusIndicator
+        label={translate(statusLabelKey /* TranslationNamespace.Creations */)}
+        dotClassName={dotClassName}
+      />
     </TableCell>
   );
 
@@ -313,24 +350,6 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
   } = useCreationsGridContainerStyles();
   const { statusTab } = useMomentsStatusFilter();
   const isContentLanguageEnabled = useMomentsUploadLanguageSelectEnabled();
-
-  const getStatusLabel = useCallback(
-    (status: MomentCreation['status']) => {
-      switch (status) {
-        case MomentCreationStatus.ACTIVE:
-          return translate('MomentsTable.Pills.Active' /* TranslationNamespace.Creations */);
-        case MomentCreationStatus.PENDING:
-          return translate('MomentsTable.Pills.Pending' /* TranslationNamespace.Creations */);
-        case MomentCreationStatus.DRAFT:
-          return translate('MomentsTable.Pills.Draft' /* TranslationNamespace.Creations */);
-        case MomentCreationStatus.REMOVED:
-          return translate('MomentsTable.Pills.Removed' /* TranslationNamespace.Creations */);
-        default:
-          return status;
-      }
-    },
-    [translate],
-  );
 
   const isActiveTab = statusTab === MomentCreationStatus.ACTIVE;
   const showModerationColumns = statusTab === MomentCreationStatus.REMOVED;
@@ -505,7 +524,6 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
                     showModerationColumns={showModerationColumns}
                     moreDetailsLabel={moreDetailsLabel}
                     reportAppealsUrl={reportAppealsUrl}
-                    statusLabel={getStatusLabel(moment.status)}
                     onEditMoment={onEditMoment}
                     onDescriptionBlur={handleDescriptionBlur}
                     onPublishMoment={onPublishMoment}

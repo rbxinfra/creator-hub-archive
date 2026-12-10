@@ -62,6 +62,8 @@ export type DevelopmentItemsListSorting = {
 };
 
 export type DevelopmentItemsListProps = {
+  /** Analytics surface for item and menu events. Defaults to development_items. */
+  analyticsSurface?: string;
   archivableAssetIds: ReadonlySet<number>;
   /** Adds an asset type column with these translated labels. Omitted hides the column. */
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
@@ -71,7 +73,8 @@ export type DevelopmentItemsListProps = {
    * match Asset Manager. Omitted hides the column and keeps the source before the dates.
    */
   getCreatorName?: (item: DevelopmentItemsInventoryItem) => string;
-  getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
+  /** Adds a source column with these translated labels. Omitted hides the column. */
+  getSourceLabel?: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   items: readonly DevelopmentItemsInventoryItem[];
   labels: DevelopmentItemsListLabels;
@@ -135,10 +138,11 @@ const STICKY_ACTIONS_CELL_CLASS =
   'sticky [right:0] [z-index:1] min-width-1400 !padding-left-small !padding-right-small';
 
 type DevelopmentItemsListRowProps = {
+  analyticsSurface?: string;
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getCreatorName?: (item: DevelopmentItemsInventoryItem) => string;
-  getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
+  getSourceLabel?: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
@@ -156,6 +160,7 @@ type DevelopmentItemsListRowProps = {
 
 const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> = memo(
   ({
+    analyticsSurface,
     getAssetTypeLabel,
     getConfigureAssetUrl,
     getCreatorName,
@@ -182,9 +187,10 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         pageNumber,
         pageSize,
         position,
+        surface: analyticsSurface,
         view: 'list',
       });
-    }, [item, pageNumber, pageSize, position]);
+    }, [analyticsSurface, item, pageNumber, pageSize, position]);
     const itemRef = useVisibleImpression<HTMLTableRowElement>(logImpression);
     const handleSelect = useCallback(
       (event?: MouseEvent<HTMLElement>) => {
@@ -206,11 +212,12 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
           pageNumber,
           pageSize,
           position,
+          surface: analyticsSurface,
           view: 'list',
         });
         onSelectItem(item);
       },
-      [item, onSelectItem, pageNumber, pageSize, position],
+      [analyticsSurface, item, onSelectItem, pageNumber, pageSize, position],
     );
     const handleItemLinkClick = useCallback(
       (event: MouseEvent<HTMLAnchorElement>) => {
@@ -220,6 +227,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             pageNumber,
             pageSize,
             position,
+            surface: analyticsSurface,
             view: 'list',
           });
           return;
@@ -227,7 +235,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         event.preventDefault();
         handleSelect();
       },
-      [handleSelect, item, pageNumber, pageSize, position],
+      [analyticsSurface, handleSelect, item, pageNumber, pageSize, position],
     );
     const handleNonNavigatingCellClick = useCallback((event: MouseEvent<HTMLTableCellElement>) => {
       event.stopPropagation();
@@ -238,12 +246,12 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         if (window.getSelection()?.isCollapsed === false) {
           return;
         }
-        logDevelopmentItemsMenuAction(item, 'copy_asset_id', 'table_cell');
+        logDevelopmentItemsMenuAction(item, 'copy_asset_id', 'table_cell', analyticsSurface);
         void navigator.clipboard.writeText(item.assetId.toString()).then(() => {
           toast({ title: labels.assetIdCopied });
         });
       },
-      [item, labels.assetIdCopied],
+      [analyticsSurface, item, labels.assetIdCopied],
     );
     const handleContextMenu = useCallback((event: MouseEvent<HTMLElement>) => {
       event.preventDefault();
@@ -254,7 +262,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
       setContextMenuPosition(undefined);
     }, []);
     const showsSourceWithCreator = getCreatorName != null;
-    const sourceCell = (
+    const sourceCell = getSourceLabel != null && (
       <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
         <a
           aria-hidden
@@ -401,6 +409,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
           onClick={handleNonNavigatingCellClick}>
           <div className='flex justify-end'>
             <DevelopmentItemActionsMenu
+              analyticsSurface={analyticsSurface}
               isArchivable={isArchivable}
               item={item}
               getConfigureAssetUrl={getConfigureAssetUrl}
@@ -410,6 +419,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             />
           </div>
           <DevelopmentItemContextMenu
+            analyticsSurface={analyticsSurface}
             isArchivable={isArchivable}
             item={item}
             getConfigureAssetUrl={getConfigureAssetUrl}
@@ -425,6 +435,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
 );
 
 const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
+  analyticsSurface,
   archivableAssetIds,
   getAssetTypeLabel,
   getConfigureAssetUrl,
@@ -443,7 +454,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   versionLabels,
 }) => {
   const showsSourceWithCreator = getCreatorName != null;
-  const sourceHeader = (
+  const sourceHeader = getSourceLabel != null && (
     <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.source}</TableHeaderCell>
   );
 
@@ -494,6 +505,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
           <TableBody>
             {items.map((item, index) => (
               <DevelopmentItemsListRow
+                analyticsSurface={analyticsSurface}
                 getAssetTypeLabel={getAssetTypeLabel}
                 getConfigureAssetUrl={getConfigureAssetUrl}
                 getCreatorName={getCreatorName}

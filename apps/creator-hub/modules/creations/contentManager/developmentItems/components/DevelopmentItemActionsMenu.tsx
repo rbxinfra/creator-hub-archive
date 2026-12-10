@@ -23,6 +23,7 @@ export type DevelopmentItemActionsMenuProps = DevelopmentItemActionsProps & {
 };
 
 const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuProps> = ({
+  analyticsSurface,
   getConfigureAssetUrl,
   isArchivable,
   item,
@@ -51,7 +52,7 @@ const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuPr
       setIsOpen(open);
       if (open) {
         if (!wasOpen) {
-          logDevelopmentItemsMenuOpen(item, 'overflow');
+          logDevelopmentItemsMenuOpen(item, 'overflow', analyticsSurface);
         }
       } else {
         // Drop focus/active styles that Radix leaves on the trigger after dismiss.
@@ -60,7 +61,7 @@ const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuPr
         });
       }
     },
-    [item],
+    [analyticsSurface, item],
   );
 
   return (
@@ -92,6 +93,7 @@ const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuPr
         </PopoverTrigger>
         <PopoverContent align='end' ariaLabel={assetActionsLabel} side='bottom'>
           <DevelopmentItemActionsMenuContent
+            analyticsSurface={analyticsSurface}
             getConfigureAssetUrl={getConfigureAssetUrl}
             isArchivable={isArchivable}
             item={item}

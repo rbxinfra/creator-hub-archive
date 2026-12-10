@@ -20,6 +20,7 @@ export type DevelopmentItemContextMenuProps = DevelopmentItemActionsProps & {
 };
 
 const DevelopmentItemContextMenu: FunctionComponent<DevelopmentItemContextMenuProps> = ({
+  analyticsSurface,
   getConfigureAssetUrl,
   isArchivable,
   item,
@@ -50,10 +51,10 @@ const DevelopmentItemContextMenu: FunctionComponent<DevelopmentItemContextMenuPr
   useEffect(() => {
     const isOpen = position != null;
     if (isOpen && !isOpenRef.current) {
-      logDevelopmentItemsMenuOpen(item, 'context_menu');
+      logDevelopmentItemsMenuOpen(item, 'context_menu', analyticsSurface);
     }
     isOpenRef.current = isOpen;
-  }, [item, position]);
+  }, [analyticsSurface, item, position]);
 
   return (
     <div onClick={stopPropagation} onKeyDown={stopPropagation} role='presentation'>
@@ -72,6 +73,7 @@ const DevelopmentItemContextMenu: FunctionComponent<DevelopmentItemContextMenuPr
         )}
         <PopoverContent align='start' ariaLabel={assetActionsLabel} side='bottom' sideOffset={0}>
           <DevelopmentItemActionsMenuContent
+            analyticsSurface={analyticsSurface}
             getConfigureAssetUrl={getConfigureAssetUrl}
             isArchivable={isArchivable}
             item={item}

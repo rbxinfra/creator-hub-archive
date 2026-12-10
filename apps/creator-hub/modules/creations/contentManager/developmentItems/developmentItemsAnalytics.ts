@@ -66,12 +66,16 @@ const stringifyParameters = (parameters: AnalyticsParameters): Record<string, st
     return result;
   }, {});
 
-const logClickEvent = (eventName: CreatorDashboardEventType, parameters: AnalyticsParameters) => {
+const logClickEvent = (
+  eventName: CreatorDashboardEventType,
+  parameters: AnalyticsParameters,
+  surface: string = CREATOR_INVENTORY_SURFACE,
+) => {
   unifiedLoggerClient.logClickEvent({
     eventName,
     parameters: stringifyParameters({
       ...parameters,
-      surface: CREATOR_INVENTORY_SURFACE,
+      surface,
     }),
   });
 };
@@ -79,12 +83,13 @@ const logClickEvent = (eventName: CreatorDashboardEventType, parameters: Analyti
 const logImpressionEvent = (
   eventName: CreatorDashboardEventType,
   parameters: AnalyticsParameters,
+  surface: string = CREATOR_INVENTORY_SURFACE,
 ) => {
   unifiedLoggerClient.logImpressionEvent({
     eventName,
     parameters: stringifyParameters({
       ...parameters,
-      surface: CREATOR_INVENTORY_SURFACE,
+      surface,
     }),
   });
 };
@@ -153,6 +158,7 @@ type DevelopmentItemDisplayEventParameters = {
   pageNumber: number;
   pageSize: number;
   position: number;
+  surface?: string;
   view: DevelopmentItemsView;
 };
 
@@ -161,15 +167,20 @@ export const logDevelopmentItemImpression = ({
   pageNumber,
   pageSize,
   position,
+  surface,
   view,
 }: DevelopmentItemDisplayEventParameters) => {
-  logImpressionEvent(CreatorDashboardEventType.CreatorInventoryItemImpression, {
-    ...getItemParameters(item),
-    page_number: pageNumber,
-    page_size: pageSize,
-    position,
-    view_mode: view,
-  });
+  logImpressionEvent(
+    CreatorDashboardEventType.CreatorInventoryItemImpression,
+    {
+      ...getItemParameters(item),
+      page_number: pageNumber,
+      page_size: pageSize,
+      position,
+      view_mode: view,
+    },
+    surface,
+  );
 };
 
 export const logDevelopmentItemClick = ({
@@ -177,15 +188,20 @@ export const logDevelopmentItemClick = ({
   pageNumber,
   pageSize,
   position,
+  surface,
   view,
 }: DevelopmentItemDisplayEventParameters) => {
-  logClickEvent(CreatorDashboardEventType.CreatorInventoryItemClick, {
-    ...getItemParameters(item),
-    page_number: pageNumber,
-    page_size: pageSize,
-    position,
-    view_mode: view,
-  });
+  logClickEvent(
+    CreatorDashboardEventType.CreatorInventoryItemClick,
+    {
+      ...getItemParameters(item),
+      page_number: pageNumber,
+      page_size: pageSize,
+      position,
+      view_mode: view,
+    },
+    surface,
+  );
 };
 
 /** The browse context is the one the search runs with, so a scope select carries its new type. */
@@ -307,23 +323,33 @@ export const logDevelopmentItemsPagination = (parameters: {
 export const logDevelopmentItemsMenuOpen = (
   item: DevelopmentItemsInventoryItem,
   source: DevelopmentItemsMenuSource,
+  surface?: string,
 ) => {
-  logClickEvent(CreatorDashboardEventType.CreatorInventoryMenuOpen, {
-    ...getItemParameters(item),
-    menu_source: source,
-  });
+  logClickEvent(
+    CreatorDashboardEventType.CreatorInventoryMenuOpen,
+    {
+      ...getItemParameters(item),
+      menu_source: source,
+    },
+    surface,
+  );
 };
 
 export const logDevelopmentItemsMenuAction = (
   item: DevelopmentItemsInventoryItem,
   action: DevelopmentItemsMenuAction,
   source: DevelopmentItemsMenuSource | 'table_cell',
+  surface?: string,
 ) => {
-  logClickEvent(CreatorDashboardEventType.CreatorInventoryMenuAction, {
-    ...getItemParameters(item),
-    action,
-    menu_source: source,
-  });
+  logClickEvent(
+    CreatorDashboardEventType.CreatorInventoryMenuAction,
+    {
+      ...getItemParameters(item),
+      action,
+      menu_source: source,
+    },
+    surface,
+  );
 };
 
 export const logDevelopmentItemsRetry = ({

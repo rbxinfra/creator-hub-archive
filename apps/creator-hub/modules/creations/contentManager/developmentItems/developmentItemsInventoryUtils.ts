@@ -199,6 +199,32 @@ export const developmentItemsAssetTypeToAsset: Record<CreatorInventoryAssetType,
   [CreatorInventoryAssetType.Video]: Asset.Video,
 };
 
+export const developmentItemsAssetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
+  [CreatorInventoryAssetType.Animation]: 'Label.Animations',
+  [CreatorInventoryAssetType.Audio]: 'Label.Audios',
+  [CreatorInventoryAssetType.Decal]: 'Label.Decals',
+  [CreatorInventoryAssetType.Image]: 'Label.Images',
+  [CreatorInventoryAssetType.Mesh]: 'Label.Meshes',
+  [CreatorInventoryAssetType.MeshPart]: 'Label.MeshParts',
+  [CreatorInventoryAssetType.Model]: 'Label.ModelsAndPackages',
+  [CreatorInventoryAssetType.Plugin]: 'Label.Plugins',
+  [CreatorInventoryAssetType.TextDocument]: 'Label.Text',
+  [CreatorInventoryAssetType.Video]: 'Label.Videos',
+};
+
+export const developmentItemsItemAssetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
+  [CreatorInventoryAssetType.Animation]: 'Label.Animation',
+  [CreatorInventoryAssetType.Audio]: 'Label.Audio',
+  [CreatorInventoryAssetType.Decal]: 'Label.Decal',
+  [CreatorInventoryAssetType.Image]: 'Label.Image',
+  [CreatorInventoryAssetType.Mesh]: 'Label.Mesh',
+  [CreatorInventoryAssetType.MeshPart]: 'Label.MeshPart',
+  [CreatorInventoryAssetType.Model]: 'Label.Model',
+  [CreatorInventoryAssetType.Plugin]: 'Label.Plugin',
+  [CreatorInventoryAssetType.TextDocument]: 'Label.Text',
+  [CreatorInventoryAssetType.Video]: 'Label.Video',
+};
+
 const assetTypeToApiAssetType: Record<
   CreatorInventoryAssetType,
   CreatorInventoryApiAssetTypeValue

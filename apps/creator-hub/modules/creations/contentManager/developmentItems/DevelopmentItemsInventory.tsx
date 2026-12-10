@@ -56,6 +56,8 @@ import {
   canConfigureDevelopmentItem,
   DEFAULT_DEVELOPMENT_ITEMS_SORT,
   DevelopmentItemsAssetTypeFilter,
+  developmentItemsAssetTypeLabelKeys,
+  developmentItemsItemAssetTypeLabelKeys,
   type DevelopmentItemsSort,
   DevelopmentItemsSourceFilter,
   DevelopmentItemsStatusFilter,
@@ -112,32 +114,6 @@ const INVENTORY_QUERY_KEYS = [
 
 const DEFAULT_INVENTORY_VIEW: DevelopmentItemsView = 'list';
 const INVENTORY_VIEW_STORAGE_KEY = 'developmentItemsInventoryView';
-
-const assetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
-  [CreatorInventoryAssetType.Animation]: 'Label.Animations',
-  [CreatorInventoryAssetType.Audio]: 'Label.Audios',
-  [CreatorInventoryAssetType.Decal]: 'Label.Decals',
-  [CreatorInventoryAssetType.Image]: 'Label.Images',
-  [CreatorInventoryAssetType.Mesh]: 'Label.Meshes',
-  [CreatorInventoryAssetType.MeshPart]: 'Label.MeshParts',
-  [CreatorInventoryAssetType.Model]: 'Label.ModelsAndPackages',
-  [CreatorInventoryAssetType.Plugin]: 'Label.Plugins',
-  [CreatorInventoryAssetType.TextDocument]: 'Label.Text',
-  [CreatorInventoryAssetType.Video]: 'Label.Videos',
-};
-
-const itemAssetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
-  [CreatorInventoryAssetType.Animation]: 'Label.Animation',
-  [CreatorInventoryAssetType.Audio]: 'Label.Audio',
-  [CreatorInventoryAssetType.Decal]: 'Label.Decal',
-  [CreatorInventoryAssetType.Image]: 'Label.Image',
-  [CreatorInventoryAssetType.Mesh]: 'Label.Mesh',
-  [CreatorInventoryAssetType.MeshPart]: 'Label.MeshPart',
-  [CreatorInventoryAssetType.Model]: 'Label.Model',
-  [CreatorInventoryAssetType.Plugin]: 'Label.Plugin',
-  [CreatorInventoryAssetType.TextDocument]: 'Label.Text',
-  [CreatorInventoryAssetType.Video]: 'Label.Video',
-};
 
 const LEGACY_ASSET_TYPE_DROPDOWN_CLASS = '[width:192px]';
 const EMPTY_ARCHIVABLE_ASSET_IDS: ReadonlySet<number> = new Set();
@@ -654,12 +630,16 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   );
   const getAssetTypeLabel = useCallback(
     (value: CreatorInventoryAssetType | undefined) =>
-      value == null ? translate('Label.Unknown') : translate(assetTypeLabelKeys[value]),
+      value == null
+        ? translate('Label.Unknown')
+        : translate(developmentItemsAssetTypeLabelKeys[value]),
     [translate],
   );
   const getItemAssetTypeLabel = useCallback(
     (value: CreatorInventoryAssetType | undefined) =>
-      value == null ? translate('Label.Unknown') : translate(itemAssetTypeLabelKeys[value]),
+      value == null
+        ? translate('Label.Unknown')
+        : translate(developmentItemsItemAssetTypeLabelKeys[value]),
     [translate],
   );
   const getMixedResultsAssetTypeLabel =

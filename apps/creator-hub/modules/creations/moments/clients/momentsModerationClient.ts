@@ -1,3 +1,4 @@
+import type { ViolationStateEnum } from '@rbx/client-moderation-appeal-service/v1';
 import moderationAppealServiceClient from '@modules/clients/moderationAppealService';
 
 /** The fields the Removed tab reads from a moderation-appeal-service violation. */
@@ -12,6 +13,8 @@ export type MomentViolation = {
   uploadedAt?: string;
   /** Text of the `Label.MomentDescription` evidence element: the moment's caption. */
   description?: string;
+  /** The violation `state`, such as `VIOLATION_STATE_APPEAL_ACTIVE`, when it is a known value. */
+  state?: ViolationStateEnum;
 };
 
 const UPLOAD_TIME_EVIDENCE_LABEL_KEY = 'Label.UploadTime';
@@ -19,6 +22,19 @@ const MOMENT_DESCRIPTION_EVIDENCE_LABEL_KEY = 'Label.MomentDescription';
 /** `evidence.display_meta` keys that mark a violation's content as a Moments post. */
 const POST_EVIDENCE_CAPITALIZED_KEY = 'Label.Type.Post';
 const POST_EVIDENCE_LOWERCASE_KEY = 'Label.TypeLower.Post';
+
+const VIOLATION_STATES: ReadonlySet<string> = new Set<ViolationStateEnum>([
+  'VIOLATION_STATE_UNSPECIFIED',
+  'VIOLATION_STATE_INITIATED',
+  'VIOLATION_STATE_APPEAL_ACTIVE',
+  'VIOLATION_STATE_APPEAL_ACCEPTED',
+  'VIOLATION_STATE_APPEAL_DENIED',
+  'VIOLATION_STATE_EDUCATIONAL_PASS',
+  'VIOLATION_STATE_INACTIVE',
+]);
+
+const isViolationState = (value: string): value is ViolationStateEnum =>
+  VIOLATION_STATES.has(value);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -146,12 +162,15 @@ export const normalizeMomentViolation = (json: unknown): MomentViolation | null 
 
   const uploadedAt = parseCreateTime(json) ?? parseUploadedAt(json);
   const description = parseDescription(json);
+  const rawState = readString(json, 'state');
+  const state = rawState != null && isViolationState(rawState) ? rawState : undefined;
 
   return {
     uid,
     abuseTypeLabelKeys: parseAbuseTypeLabelKeys(json),
     ...(uploadedAt != null ? { uploadedAt } : {}),
     ...(description != null ? { description } : {}),
+    ...(state != null ? { state } : {}),
   };
 };
 
