@@ -1,15 +1,21 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import { TableBody, TableHeader, TableRow } from '@rbx/foundation-ui';
+import { StatusIndicator, TableBody, TableHeader, TableRow } from '@rbx/foundation-ui';
 import { useLocalization, useTranslationWithNamespace } from '@rbx/intl';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
 import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
+import {
+  QuestionnaireCard,
+  QuestionnaireCardList,
+} from '../../components/shared/QuestionnaireCard';
 import {
   QuestionnaireTable,
   QuestionnaireTableCell,
   QuestionnaireTableHeaderCell,
 } from '../../components/shared/QuestionnaireTable';
+import RatingIcon from '../../components/shared/RatingIcon';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
+import useIsBelowMediumViewport from '../../hooks/useIsBelowMediumViewport';
 import { authorityIDByRegion, authorityIDToEffectiveDate } from './constants';
 
 type RobloxProduct =
@@ -22,6 +28,30 @@ type IarcRating =
         NonNullable<PreviewSubmissionsResponse['robloxProducts']>[number]['iarcProduct']
       >['ratingList']
     >[number];
+
+const getRatingKey = (product: RobloxProduct, rating: IarcRating) =>
+  `${product.productId ?? ''}-${rating.ratingAuthorityID ?? ''}-${rating.ageRatingID ?? ''}`;
+
+const getRatingLabel = (rating: IarcRating) =>
+  `${rating.localizedDisplayText ?? '—'} (${rating.ratingAuthorityShortText ?? '—'})`;
+
+const getInteractiveElementTexts = (rating: IarcRating) =>
+  (rating.interactiveElementList ?? [])
+    .map((el) => el.localizedDisplayText ?? el.interactiveElementText)
+    .filter((text): text is string => Boolean(text));
+
+const getIarcDescriptorTexts = (rating: IarcRating) =>
+  rating.descriptorList?.map((d) => d.localizedDisplayText ?? d.descriptorText);
+
+const getEffectiveDate = (rating: IarcRating) =>
+  rating.ratingAuthorityID === undefined
+    ? undefined
+    : authorityIDToEffectiveDate[rating.ratingAuthorityID];
+
+const renderRatingIcon = (rating: IarcRating) =>
+  rating.ageRatingIconUrl && (
+    <RatingIcon src={rating.ageRatingIconUrl} alt={rating.localizedDisplayText ?? ''} />
+  );
 
 interface IarcRatingsTableProps {
   ratings: Array<{ product: RobloxProduct; rating: IarcRating }>;
@@ -36,6 +66,7 @@ const IarcRatingsTable: FunctionComponent<IarcRatingsTableProps> = ({
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
   const { locale } = useLocalization();
+  const isMobile = useIsBelowMediumViewport();
   const sortedRatings = [...ratings].sort(({ rating: first }, { rating: second }) => {
     const firstIsIarc = first.ratingAuthorityID === authorityIDByRegion.Generic;
     const secondIsIarc = second.ratingAuthorityID === authorityIDByRegion.Generic;
@@ -48,6 +79,70 @@ const IarcRatingsTable: FunctionComponent<IarcRatingsTableProps> = ({
       locale ?? undefined,
     );
   });
+  const effectiveDateFormat = new Intl.DateTimeFormat(locale ?? undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const getStatusLabel = (effectiveDate: Date | undefined) =>
+    effectiveDate
+      ? translate('Label.EffectiveDate', { date: effectiveDateFormat.format(effectiveDate) })
+      : translate('Label.DatePending');
+
+  if (isMobile) {
+    // The table's row of dashes, so an empty list still reads as "no ratings".
+    if (sortedRatings.length === 0) {
+      return (
+        <QuestionnaireCardList>
+          <QuestionnaireCard title='—' />
+        </QuestionnaireCardList>
+      );
+    }
+    const robloxDescriptorsLabel = robloxDescriptors.join(', ') || '—';
+    return (
+      <QuestionnaireCardList>
+        {sortedRatings.map(({ product, rating }) => {
+          const effectiveDate = getEffectiveDate(rating);
+          return (
+            <QuestionnaireCard
+              key={getRatingKey(product, rating)}
+              title={rating.localizedRegionText ?? '—'}
+              subtitle={getRatingLabel(rating)}
+              leading={renderRatingIcon(rating)}
+              sections={[
+                {
+                  label: translate('Label.InteractiveElements'),
+                  content: getInteractiveElementTexts(rating).join(', ') || '—',
+                },
+                {
+                  label: translate('Label.IARCDescriptors'),
+                  content: getIarcDescriptorTexts(rating)?.join(', ') || '—',
+                },
+                { label: translate('Label.RobloxDescriptors'), content: robloxDescriptorsLabel },
+                ...(enableProposedIarcQuestionnaire
+                  ? [
+                      {
+                        label: translate('Label.Status'),
+                        content: (
+                          <span className='flex items-center gap-xsmall'>
+                            <StatusIndicator
+                              color={effectiveDate ? 'Success' : 'Neutral'}
+                              size='Small'
+                            />
+                            <span>{getStatusLabel(effectiveDate)}</span>
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          );
+        })}
+      </QuestionnaireCardList>
+    );
+  }
 
   return (
     <QuestionnaireTable>
@@ -72,35 +167,23 @@ const IarcRatingsTable: FunctionComponent<IarcRatingsTableProps> = ({
       <TableBody>
         {sortedRatings.length > 0 ? (
           sortedRatings.map(({ product, rating }) => (
-            <TableRow
-              key={`${product.productId ?? ''}-${rating.ratingAuthorityID ?? ''}-${rating.ageRatingID ?? ''}`}>
+            <TableRow key={getRatingKey(product, rating)}>
               <QuestionnaireTableCell>
                 <span className='text-body-medium'>{rating.localizedRegionText ?? '—'}</span>
               </QuestionnaireTableCell>
               <QuestionnaireTableCell>
                 <div className='flex wrap items-center gap-small'>
-                  {rating.ageRatingIconUrl && (
-                    <img
-                      src={rating.ageRatingIconUrl}
-                      alt={rating.localizedDisplayText ?? ''}
-                      className='height-[32px] width-[32px] radius-small'
-                    />
-                  )}
-                  <span className='text-body-medium'>
-                    {`${rating.localizedDisplayText ?? '—'} (${rating.ratingAuthorityShortText ?? '—'})`}
-                  </span>
+                  {renderRatingIcon(rating)}
+                  <span className='text-body-medium'>{getRatingLabel(rating)}</span>
                 </div>
               </QuestionnaireTableCell>
               <QuestionnaireTableCell>
                 <div className='flex flex-col'>
-                  {(rating.interactiveElementList ?? [])
-                    .map((el) => el.localizedDisplayText ?? el.interactiveElementText)
-                    .filter(Boolean)
-                    .map((text) => (
-                      <span key={text} className='text-body-medium'>
-                        {text}
-                      </span>
-                    ))}
+                  {getInteractiveElementTexts(rating).map((text) => (
+                    <span key={text} className='text-body-medium'>
+                      {text}
+                    </span>
+                  ))}
                   {!rating.interactiveElementList?.length && (
                     <span className='text-body-medium'>—</span>
                   )}
@@ -108,9 +191,7 @@ const IarcRatingsTable: FunctionComponent<IarcRatingsTableProps> = ({
               </QuestionnaireTableCell>
               <QuestionnaireTableCell>
                 <span className='text-body-medium'>
-                  {rating.descriptorList
-                    ?.map((d) => d.localizedDisplayText ?? d.descriptorText)
-                    .join(', ') ?? '—'}
+                  {getIarcDescriptorTexts(rating)?.join(', ') ?? '—'}
                 </span>
               </QuestionnaireTableCell>
               <QuestionnaireTableCell>
@@ -126,17 +207,7 @@ const IarcRatingsTable: FunctionComponent<IarcRatingsTableProps> = ({
               {enableProposedIarcQuestionnaire && (
                 <QuestionnaireTableCell>
                   <span className='text-body-medium'>
-                    {rating.ratingAuthorityID !== undefined &&
-                    authorityIDToEffectiveDate[rating.ratingAuthorityID]
-                      ? translate('Label.EffectiveDate', {
-                          date: new Intl.DateTimeFormat(locale ?? undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                            timeZone: 'UTC',
-                          }).format(authorityIDToEffectiveDate[rating.ratingAuthorityID]),
-                        })
-                      : translate('Label.DatePending')}
+                    {getStatusLabel(getEffectiveDate(rating))}
                   </span>
                 </QuestionnaireTableCell>
               )}

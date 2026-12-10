@@ -116,10 +116,10 @@ const ChartConfiguratorDateRangeControl: FC<ChartConfiguratorDateRangeControlPro
           if (offset <= 0) {
             return [maxEndDate, maxEndDate];
           }
-          return [
-            toDateTimePickerDate(subDays(maxEndDate, offset - 1)),
-            toDateTimePickerDate(maxEndDate),
-          ];
+          // Subtract in the picker's calendar frame so both boundaries stay at
+          // local midnight even if the preset crosses a daylight-saving transition.
+          const pickerEnd = toDateTimePickerDate(maxEndDate);
+          return [subDays(pickerEnd, offset - 1), pickerEnd];
         },
       })),
     [presetOptions, translate, maxEndDate],

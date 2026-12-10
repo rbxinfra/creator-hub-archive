@@ -17,6 +17,15 @@ const IN_GAME_CREATED_PLACE_ID = '-1';
 const WEBSITE_UNIVERSE_ID = '0';
 const MILLISECOND_EPOCH_THRESHOLD = 1e12;
 const MS_PER_SECOND = 1000;
+/**
+ * Wire/sentinel value for the synthetic TopN remainder bucket.
+ *
+ * This is intentionally not localized here: chart/table adapters and dimension
+ * renderers treat this sentinel as data and translate it at display time
+ * (e.g. `Label.Other` in pie/series adapters, place-version-specific labels in
+ * `getDimensionRenderer`). Localizing in the query-result layer would break
+ * sentinel matching and filter exclusion of the synthetic bucket.
+ */
 export const TOP_N_OTHER_BREAKDOWN_VALUE = 'Other';
 
 const WORKFLOW_TYPE_DESCRIPTORS: Readonly<Record<string, TranslationDescriptor>> = {

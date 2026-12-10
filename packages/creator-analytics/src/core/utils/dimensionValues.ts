@@ -13,6 +13,6 @@ export const getSelectableDimensionPresetValues = (
 
 /** Unknown backend values remain filterable unless explicitly denied. */
 export const getUnsupportedDimensionFilterValues = (
-  metadata: DimensionMetadata,
+  metadata: Pick<DimensionMetadata, 'values'>,
 ): ReadonlySet<string> =>
   new Set(metadata.values?.filter((entry) => !entry.filterSupported).map((entry) => entry.value));

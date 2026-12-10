@@ -6,13 +6,19 @@ import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGu
 import type { PreviewSubmissionsResponse } from '../../clients/experienceQuestionnaire';
 import ExpandableText from '../../components/shared/ExpandableText';
 import {
+  QuestionnaireCard,
+  QuestionnaireCardList,
+} from '../../components/shared/QuestionnaireCard';
+import {
   QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME,
   QuestionnaireTable,
   QuestionnaireTableCell,
   QuestionnaireTableHeaderCell,
 } from '../../components/shared/QuestionnaireTable';
+import RatingIcon from '../../components/shared/RatingIcon';
 import { CONTENT_UNRATED } from '../../constants/links';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
+import useIsBelowMediumViewport from '../../hooks/useIsBelowMediumViewport';
 import { authorityIDByRegion, authorityIDToEffectiveDate } from './constants';
 
 // Truncate to two lines. The webkit tags are needed to make the ellipsis work, text-truncate-end and max-height:2lh alone won't do the job
@@ -36,6 +42,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
   const { locale } = useLocalization();
+  const isMobile = useIsBelowMediumViewport();
   const ageRecommendationDetails = detailedGuidelines?.ageRecommendationDetails;
   const detailedAgeRecommendation =
     ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation;
@@ -141,6 +148,48 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
       <span className={clampedTextClassName}>{text}</span>
     );
 
+  const australiaRatingIcon = australiaIarcRating?.ageRatingIconUrl && (
+    <RatingIcon
+      src={australiaIarcRating.ageRatingIconUrl}
+      alt={australiaIarcRating.ageRatingShortText ?? ''}
+    />
+  );
+
+  // Studio's embedded preview already splits its Summary columns to fit narrow panels (see
+  // `isEmbedded`), and Studio has no separate phone layout.
+  if (isMobile && !isEmbedded) {
+    const australiaRegion = australiaIarcRating?.localizedRegionText || '—';
+    return (
+      <QuestionnaireCardList>
+        <QuestionnaireCard
+          title={translate('Label.GlobalRating')}
+          subtitle={rating}
+          sections={[{ label: translate('TableHead.Descriptors'), content: descriptors || '—' }]}
+        />
+        {australiaIarcRating && (
+          <QuestionnaireCard
+            title={
+              formattedAustraliaEffectiveDate
+                ? translate('Label.RegionEffectiveDate', {
+                    region: australiaRegion,
+                    date: formattedAustraliaEffectiveDate,
+                  })
+                : australiaRegion
+            }
+            subtitle={australiaRating}
+            leading={australiaRatingIcon}
+            sections={[
+              { label: translate('TableHead.Descriptors'), content: australiaDescriptors || '—' },
+            ]}
+          />
+        )}
+        {restrictedLocationNames.length > 0 && (
+          <QuestionnaireCard title={restrictedLocationsLabel} body={restrictedReasonLabel} />
+        )}
+      </QuestionnaireCardList>
+    );
+  }
+
   return (
     <QuestionnaireTable>
       {isEmbedded ? (
@@ -193,13 +242,7 @@ const IarcSummaryTable: FunctionComponent<IarcSummaryTableProps> = ({
                 className={
                   isEmbedded ? 'flex items-start gap-small' : 'flex wrap items-center gap-small'
                 }>
-                {australiaIarcRating.ageRatingIconUrl && (
-                  <img
-                    src={australiaIarcRating.ageRatingIconUrl}
-                    alt={australiaIarcRating.ageRatingShortText ?? ''}
-                    className='height-[32px] width-[32px] radius-small shrink-0'
-                  />
-                )}
+                {australiaRatingIcon}
                 <span className={QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME}>{australiaRating}</span>
               </div>
             </QuestionnaireTableCell>

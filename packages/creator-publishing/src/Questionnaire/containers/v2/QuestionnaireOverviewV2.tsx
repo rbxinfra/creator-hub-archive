@@ -36,6 +36,11 @@ const CONTENT_RATINGS_DOCS_URL =
   'https://create.roblox.com/docs/production/publishing/content-ratings';
 const reloadPage = () => window.location.reload();
 
+// Foundation's tab trigger is a `<button>` with no text color, so iOS Safari draws its label in the
+// system blue.
+const TAB_TRIGGER_CLASS_NAME =
+  'padding-x-small content-default data-[state=active]:content-emphasis';
+
 /** A real link (Ctrl/middle-click work) for an `Alert` action that opens in a new tab. */
 const newTabLink = (href: string, label: string) => (
   <a href={href} target='_blank' rel='noopener noreferrer'>
@@ -366,7 +371,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         </Alert>
       )}
 
-      <div className='flex items-center justify-between'>
+      <div className='flex flex-col gap-medium medium:flex-row medium:items-center medium:justify-between medium:gap-none'>
         <div>
           <h1 className='text-heading-large margin-none'>
             {translate('Heading.MaturityAndComplianceQuestionnaireV2')}
@@ -399,7 +404,7 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
         </div>
 
         {enableProposedIarcQuestionnaire && !shouldShowEmptyState && (
-          <div className='flex gap-medium self-start padding-top-medium'>
+          <div className='flex flex-col gap-medium medium:flex-row medium:self-start medium:padding-top-medium'>
             {hasProposedPreview && (
               <Button
                 size='Medium'
@@ -510,10 +515,10 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
           variant='Contained'
           fitBehavior='Fit'>
           <TabsList>
-            <TabsTrigger value='ratings' className='padding-x-small'>
+            <TabsTrigger value='ratings' className={TAB_TRIGGER_CLASS_NAME}>
               {translate('Tab.Ratings')}
             </TabsTrigger>
-            <TabsTrigger value='activity' className='padding-x-small'>
+            <TabsTrigger value='activity' className={TAB_TRIGGER_CLASS_NAME}>
               {translate('Tab.Activity')}
             </TabsTrigger>
           </TabsList>

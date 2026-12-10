@@ -4,11 +4,17 @@ import { TableBody, TableHeader, TableRow } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { PreviewSubmissionsResponse } from '../../../clients/experienceQuestionnaire';
 import {
+  QuestionnaireCard,
+  QuestionnaireCardList,
+} from '../../../components/shared/QuestionnaireCard';
+import {
   QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME,
   QuestionnaireTable,
   QuestionnaireTableCell,
   QuestionnaireTableHeaderCell,
 } from '../../../components/shared/QuestionnaireTable';
+import RatingIcon from '../../../components/shared/RatingIcon';
+import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
 import type { PreviewPolicy, PreviewRatingEntry } from './questionnairePreviewData';
 import {
   generatePreviewVersions,
@@ -17,10 +23,19 @@ import {
 
 const EMPTY_CELL = '—';
 
-/** Forwarded to `QuestionnaireTable`; the embedded preview sets it on tables of 3+ columns. */
 interface PreviewTableProps {
+  /** Forwarded to `QuestionnaireTable`; the embedded preview sets it on tables of 3+ columns. */
   hasFixedWidthColumns?: boolean;
+  /** Shows one card per row at phone widths. Studio's embedded preview keeps its tables. */
+  hasPhoneCards?: boolean;
 }
+
+/** Stands in for a table's row of dashes when it has no rows. */
+const EmptyCardList: FunctionComponent = () => (
+  <QuestionnaireCardList>
+    <QuestionnaireCard title={EMPTY_CELL} />
+  </QuestionnaireCardList>
+);
 
 const EmptyRow: FunctionComponent<{ columnCount: number }> = ({ columnCount }) => (
   <TableRow>
@@ -32,15 +47,31 @@ const EmptyRow: FunctionComponent<{ columnCount: number }> = ({ columnCount }) =
   </TableRow>
 );
 
-export const PreviewMaturityRatingTable: FunctionComponent<{
-  preview: PreviewSubmissionsResponse | undefined;
-}> = ({ preview }) => {
+export const PreviewMaturityRatingTable: FunctionComponent<
+  Pick<PreviewTableProps, 'hasPhoneCards'> & { preview: PreviewSubmissionsResponse | undefined }
+> = ({ preview, hasPhoneCards = false }) => {
   const { translate } = useTranslation();
+  const isMobile = useIsBelowMediumViewport();
   const ratingLabel =
     preview?.ageRecommendationDetails?.summary?.ageRecommendation?.displayName ?? '';
   const descriptorNames = getPreviewRobloxDescriptorNames(preview);
   // The dash marks no usages at all, as the content-rating page always has.
   const hasDescriptorUsages = !!preview?.ageRecommendationDetails?.descriptorUsages?.length;
+  if (hasPhoneCards && isMobile) {
+    return (
+      <QuestionnaireCardList>
+        <QuestionnaireCard
+          title={ratingLabel || EMPTY_CELL}
+          sections={[
+            {
+              label: translate('TableHead.Descriptors'),
+              content: hasDescriptorUsages ? descriptorNames.join(', ') : EMPTY_CELL,
+            },
+          ]}
+        />
+      </QuestionnaireCardList>
+    );
+  }
   return (
     <QuestionnaireTable>
       <TableHeader>
@@ -76,8 +107,44 @@ export const PreviewMaturityRatingTable: FunctionComponent<{
 
 export const PreviewIarcRatingsTable: FunctionComponent<
   PreviewTableProps & { ratings: PreviewRatingEntry[] }
-> = ({ ratings, hasFixedWidthColumns }) => {
+> = ({ ratings, hasFixedWidthColumns, hasPhoneCards = false }) => {
   const { translate } = useTranslation();
+  const isMobile = useIsBelowMediumViewport();
+  if (hasPhoneCards && isMobile) {
+    if (ratings.length === 0) {
+      return <EmptyCardList />;
+    }
+    return (
+      <QuestionnaireCardList>
+        {ratings.map((rating) => (
+          <QuestionnaireCard
+            key={`${rating.systemName}-${rating.ratingCode}`}
+            title={rating.regionName || rating.systemName || EMPTY_CELL}
+            subtitle={`${rating.ratingLabel || EMPTY_CELL} (${rating.systemName || EMPTY_CELL})`}
+            leading={
+              rating.ageRatingIconUrl && (
+                <RatingIcon src={rating.ageRatingIconUrl} alt={rating.ratingCode} />
+              )
+            }
+            sections={[
+              {
+                label: translate('Label.InteractiveElements'),
+                content: rating.interactiveElements || EMPTY_CELL,
+              },
+              {
+                label: translate('Label.IARCDescriptors'),
+                content: rating.iarcDescriptors || EMPTY_CELL,
+              },
+              {
+                label: translate('Label.RobloxDescriptors'),
+                content: rating.robloxDescriptors.join(', ') || EMPTY_CELL,
+              },
+            ]}
+          />
+        ))}
+      </QuestionnaireCardList>
+    );
+  }
   return (
     <QuestionnaireTable hasFixedWidthColumns={hasFixedWidthColumns}>
       <TableHeader>
@@ -157,8 +224,34 @@ export const PreviewRegionalLimitationsTable: FunctionComponent<
   PreviewTableProps & {
     restrictedCountries: NonNullable<PreviewSubmissionsResponse['restrictedCountries']>;
   }
-> = ({ restrictedCountries, hasFixedWidthColumns }) => {
+> = ({ restrictedCountries, hasFixedWidthColumns, hasPhoneCards = false }) => {
   const { translate } = useTranslation();
+  const isMobile = useIsBelowMediumViewport();
+  if (hasPhoneCards && isMobile) {
+    if (restrictedCountries.length === 0) {
+      return <EmptyCardList />;
+    }
+    return (
+      <QuestionnaireCardList>
+        {restrictedCountries.map((country, index) => (
+          <QuestionnaireCard
+            key={country.countryCode ?? index}
+            title={country.displayCountryName ?? EMPTY_CELL}
+            sections={[
+              {
+                label: translate('TableHead.Descriptors'),
+                content: country.displayDescriptorName ?? EMPTY_CELL,
+              },
+              {
+                label: translate('Title.GuidelinesAgeRestriction'),
+                content: country.displayAgeRangeName ?? EMPTY_CELL,
+              },
+            ]}
+          />
+        ))}
+      </QuestionnaireCardList>
+    );
+  }
   return (
     <QuestionnaireTable hasFixedWidthColumns={hasFixedWidthColumns}>
       <TableHeader>

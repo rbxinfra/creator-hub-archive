@@ -451,7 +451,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                       {translate('Description.RobloxMaturityLabel')}
                     </p>
 
-                    <PreviewMaturityRatingTable preview={preview} />
+                    <PreviewMaturityRatingTable preview={preview} hasPhoneCards />
                   </div>
                 </AccordionItemContent>
               </AccordionItem>
@@ -491,7 +491,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                       />
                     )}
 
-                    <PreviewIarcRatingsTable ratings={sortedRatings} />
+                    <PreviewIarcRatingsTable ratings={sortedRatings} hasPhoneCards />
                   </div>
                 </AccordionItemContent>
               </AccordionItem>
@@ -524,6 +524,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
 
                     <PreviewRegionalLimitationsTable
                       restrictedCountries={preview?.restrictedCountries ?? []}
+                      hasPhoneCards
                     />
                   </div>
                 </AccordionItemContent>

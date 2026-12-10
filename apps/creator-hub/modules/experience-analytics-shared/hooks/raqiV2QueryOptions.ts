@@ -1,5 +1,14 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import {
+  AnalyticsQueryGcTime,
+  AnalyticsQueryStaleTime,
+  RaqiV2QueryKeyRoot,
+  getAnalyticsQueryRetryDelay,
+  getExecutionAnalyticsQueryRequest,
+  getSemanticAnalyticsQueryRequest,
+  shouldRetryCoreAnalyticsQuery as shouldRetryAnalyticsQuery,
+} from '@rbx/creator-analytics/core';
 import { createCachedAnalyticsQueryGatewayClient } from '../context/AnalyticsQueryGatewayProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
@@ -9,15 +18,9 @@ import makeRAQIV2Request from '../utils/makeRAQIV2Request';
 import { resolveRAQIV2RequestOptions } from '../utils/resolveRAQIV2RequestOptions';
 import { validateRAQIV2Request } from '../utils/validateRAQIV2Request';
 import { assertRAQIV2TransportScope, withRAQIV2Transport } from '../utils/withRAQIV2Transport';
-import {
-  AnalyticsQueryGcTime,
-  AnalyticsQueryStaleTime,
-  getAnalyticsQueryRetryDelay,
-  shouldRetryAnalyticsQuery,
-} from './analyticsQueryPolicy';
 import type { RAQIV2ExecutionScope } from './useRAQIV2ExecutionScope';
 
-export const RaqiV2QueryKeyRoot = ['analytics', 'raqi', 2] as const;
+export { RaqiV2QueryKeyRoot };
 
 // Keyed by the cache entry, so observer churn does not renew reused gateway data.
 // Removed entries can be collected along with their deadlines.
@@ -32,32 +35,11 @@ export type SemanticRAQIV2QueryRequest = Pick<
 
 export const getSemanticRAQIV2QueryRequest = (
   request: RAQIV2UIQueryRequest,
-): SemanticRAQIV2QueryRequest => ({
-  resource: {
-    id: request.resource.id,
-    type: request.resource.type,
-  },
-  metric: request.metric,
-  timeSpec: request.timeSpec,
-  ...(request.metricVariant === undefined ? {} : { metricVariant: request.metricVariant }),
-  granularity: request.granularity,
-  ...(request.breakdown === undefined
-    ? {}
-    : {
-        breakdown: Array.from(request.breakdown).sort((left, right) =>
-          left < right ? -1 : left > right ? 1 : 0,
-        ),
-      }),
-  ...(request.filter === undefined ? {} : { filter: request.filter }),
-  ...(request.limit === undefined ? {} : { limit: request.limit }),
-});
+): SemanticRAQIV2QueryRequest => getSemanticAnalyticsQueryRequest(request);
 
 export const getExecutionRAQIV2QueryRequest = (
   request: RAQIV2UIQueryRequest,
-): SemanticRAQIV2QueryRequest => ({
-  ...getSemanticRAQIV2QueryRequest(request),
-  ...(request.breakdown === undefined ? {} : { breakdown: request.breakdown }),
-});
+): SemanticRAQIV2QueryRequest => getExecutionAnalyticsQueryRequest(request);
 
 type GetRAQIV2QueryOptionsParameters = {
   request: RAQIV2UIQueryRequest;

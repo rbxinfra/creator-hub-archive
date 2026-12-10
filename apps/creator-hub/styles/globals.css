@@ -7037,6 +7037,9 @@ html.studio-webview,
 .data-\[state\=open\]\:stroke-system-emphasis[data-state="open"] {
   border-color: var(--color-system-emphasis);
 }
+.data-\[state\=active\]\:content-emphasis[data-state="active"] {
+  color: var(--color-content-emphasis);
+}
 .data-\[state\=active\]\:content-inverse-emphasis[data-state="active"] {
   color: var(--inverse-content-emphasis);
 }
@@ -7465,6 +7468,9 @@ html.studio-webview,
   .medium\:self-auto {
     align-self: auto;
   }
+  .medium\:self-start {
+    align-self: flex-start;
+  }
   .medium\:self-end {
     align-self: flex-end;
   }
@@ -7521,6 +7527,9 @@ html.studio-webview,
   }
   .medium\:gap-medium {
     gap: var(--gap-medium);
+  }
+  .medium\:gap-none {
+    gap: var(--gap-none);
   }
   .medium\:gap-small {
     gap: var(--gap-small);

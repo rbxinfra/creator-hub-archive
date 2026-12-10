@@ -2,6 +2,10 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import {
+  cleanDimensionValueScopingFilters,
+  mergeDimensionValuesResponse,
+} from '@rbx/creator-analytics/core';
+import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
@@ -57,15 +61,10 @@ const useRAQIV2DimensionValuesRequest = (
   // we want the full set of available values, not just ones already
   // selected — and drop empty-value entries so we don't no-op filter on
   // the backend.
-  const cleanedScopingFilters = useMemo<readonly RAQIV2APIQueryFilter[] | undefined>(() => {
-    if (!filter || filter.length === 0) {
-      return undefined;
-    }
-    const cleaned = filter.filter(
-      (f) => f.dimension !== dimension && f.values && f.values.length > 0,
-    );
-    return cleaned.length > 0 ? cleaned : undefined;
-  }, [filter, dimension]);
+  const cleanedScopingFilters = useMemo(
+    () => cleanDimensionValueScopingFilters(filter, dimension),
+    [filter, dimension],
+  );
 
   // Callers often build `filter` as a fresh array literal each render. Keep the
   // previous identity while the contents are unchanged so `makeRequest` (and
@@ -117,29 +116,8 @@ const useRAQIV2DimensionValuesRequest = (
       endTime,
       filter: scopingFilters ? [...scopingFilters] : undefined,
     });
-    if (!responseValues) {
-      return null;
-    }
-    const matchingEntries = responseValues.filter(({ dimension: dim }) => dim?.name === dimension);
-    if (matchingEntries.length === 0) {
-      return null;
-    }
-
-    const seen = new Set<string>();
-    const mergedValues: Array<RAQIV2BreakdownValue> = [];
-    matchingEntries
-      .flatMap((entry) => entry.values ?? [])
-      .forEach((breakdownValue) => {
-        const key = breakdownValue.value;
-        if (key === undefined || key === '') {
-          return;
-        }
-        if (!seen.has(key)) {
-          seen.add(key);
-          mergedValues.push(breakdownValue);
-        }
-      });
-    return { values: mergedValues };
+    const values = mergeDimensionValuesResponse(responseValues, dimension);
+    return values ? { values } : null;
   }, [
     resource,
     platformGetDimension,

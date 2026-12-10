@@ -2,6 +2,13 @@ import {
   NodeType as AceNodeType,
   ResourceType as AceResourceType,
 } from '@rbx/client-analytics-query-gateway/v1';
+import {
+  buildSnappedTimeSpec,
+  determineLatestAvailableTime,
+  fillMissingDataPointsForResponses,
+  isSupportedFillGranularity as isSupportedGranularityForFillMissingDatapoints,
+  normalizeTotalSeries,
+} from '@rbx/creator-analytics/core';
 import type {
   TRAQIV2APIMetric,
   TRAQIV2Dimension,
@@ -12,13 +19,11 @@ import type {
 } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2AggregationType,
-  RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
   RAQIV2MetricToSupportedDimensions,
-  RAQIV2MetricValueType,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
@@ -35,10 +40,7 @@ import type {
   AnalyticsQueryGatewayAPIMetricMetadataResult as RAQIV2MetricMetadataResult,
 } from '@modules/clients/analytics/analyticsQueryGateway';
 import { AnalyticsQueryGatewayAPIFilterOperation as RAQIV2FilterOperation } from '@modules/clients/analytics/analyticsQueryGateway';
-import type {
-  AnalyticsQueryGatewayClientWrapper,
-  AnalyticsQueryGatewayAPIDataPoint,
-} from '@modules/clients/analytics/analyticsQueryGateway';
+import type { AnalyticsQueryGatewayClientWrapper } from '@modules/clients/analytics/analyticsQueryGateway';
 import type {
   QueryFilter as RAQIV2APIQueryFilter,
   TQueryFilter as RAQIV2QueryFilter,
@@ -47,7 +49,7 @@ import {
   mapChartResourceTypeToTargetResourceType,
   type RAQIV2CombinedAPIQueryRequest,
 } from '@modules/clients/analytics/analyticsRAQIShared';
-import { isValidEnumValue, isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
   getPeriodSummaryBaseMetricForL7,
   isIdentityFormulaComputedMetric,
@@ -76,7 +78,6 @@ import {
   buildComputedMetricDag,
   MAIN_OUTPUT_NODE_ID,
 } from './computedMetrics/buildComputedMetricDag';
-import { PRESET_DATE_RANGE_DURATION_MS } from './dateRangeUtils';
 import { executeWithPeriodSummaries } from './executeWithPeriodSummaries';
 import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
@@ -96,7 +97,6 @@ import {
 } from './metricVariant';
 import { resolveOtherSeriesSelection, withoutOtherSeriesSelection } from './otherSeriesSelection';
 import sliceRAQIV2QueryResultByTimeRange from './sliceRAQIV2QueryResultByTimeRange';
-import { snapToLatestEndTime, snapToLatestStartTime } from './snapToLatestTimestep';
 import { processUngroupedOtherResponse } from './topNResponseUtils';
 import { RAQIV2ValidationError, RAQIV2ValidationErrorType } from './validateRAQIV2Request';
 
@@ -151,35 +151,6 @@ const timeSpecToQueryTime = (
     ...snappedRequestBase,
     startTime: timeSpec.startTime,
     endTime: timeSpec.endTime,
-  };
-};
-
-const buildSnappedTimeSpec = (
-  givenTimeSpec: ExactRAQIV2UIQueryRequest<RAQIV2UIQueryRequest>['timeSpec'],
-  snapGranularity: RAQIV2MetricGranularity,
-  latestAvailableTime?: Date,
-): ExactRAQIV2UIQueryRequest<RAQIV2UIQueryRequest>['timeSpec'] => {
-  let startTime = givenTimeSpec.startTime;
-  let endTime = givenTimeSpec.endTime;
-
-  const presetDuration = PRESET_DATE_RANGE_DURATION_MS[givenTimeSpec.rangeType];
-  if (
-    latestAvailableTime &&
-    givenTimeSpec.rangeType !== RAQIV2DateRangeType.Custom &&
-    presetDuration !== undefined &&
-    latestAvailableTime.getTime() < endTime.getTime()
-  ) {
-    endTime = latestAvailableTime;
-    startTime = new Date(endTime.getTime() - presetDuration);
-  }
-
-  // Keep the original rangeType. Snapping only rewrites start/end; collapsing
-  // to Custom would make getComparisonWindowGranularity treat Last1Hour/Last1Day
-  // as end-inclusive day ranges and insert a one-day gap on the fetch path.
-  return {
-    ...givenTimeSpec,
-    startTime: snapToLatestStartTime(startTime, snapGranularity),
-    endTime: snapToLatestEndTime(endTime, snapGranularity),
   };
 };
 
@@ -811,224 +782,16 @@ export type MakeRAQIV2RequestOptions = {
 /** Other complements exactly one selected value set per breakdown dimension. */
 const MAX_OTHER_SERIES_SELECTION_FILTERS = 1;
 
-const SupportedGranularitiesForFillMissingDatapoints = [
-  RAQIV2MetricGranularity.OneMinute,
-  RAQIV2MetricGranularity.OneHour,
-  RAQIV2MetricGranularity.HalfHour,
-  RAQIV2MetricGranularity.OneDay,
-  RAQIV2MetricGranularity.OneWeek,
-] as const;
-type TSupportedGranularitiesForFillMissingDatapoints =
-  (typeof SupportedGranularitiesForFillMissingDatapoints)[number];
-
-const isSupportedGranularityForFillMissingDatapoints = (
-  granularity: RAQIV2MetricGranularity,
-): granularity is TSupportedGranularitiesForFillMissingDatapoints => {
-  return isValidArrayEnumValue(SupportedGranularitiesForFillMissingDatapoints, granularity);
-};
-
-const granularityToMilliseconds: Record<TSupportedGranularitiesForFillMissingDatapoints, number> = {
-  [RAQIV2MetricGranularity.OneMinute]: 1000 * 60,
-  [RAQIV2MetricGranularity.OneHour]: 1000 * 60 * 60,
-  [RAQIV2MetricGranularity.HalfHour]: 1000 * 60 * 30,
-  [RAQIV2MetricGranularity.OneDay]: 1000 * 60 * 60 * 24,
-  [RAQIV2MetricGranularity.OneWeek]: 1000 * 60 * 60 * 24 * 7,
-};
-
-const getValueType = (metric: TRAQIV2APIMetric): RAQIV2MetricValueType => {
-  return getAnalyticsMetricDisplayConfig(getUIMetric(metric)).valueType;
-};
-
-const createDefaultDataPoint = (
-  time: Date,
-  valueType: RAQIV2MetricValueType,
-): AnalyticsQueryGatewayAPIDataPoint => {
-  switch (valueType) {
-    case RAQIV2MetricValueType.Numeric:
-      return {
-        time: time.toISOString(),
-        value: 0,
-      };
-    case RAQIV2MetricValueType.String:
-    case RAQIV2MetricValueType.StringArray:
-      return {
-        time: time.toISOString(),
-        stringValues: [],
-      };
-    default: {
-      const exhaustiveCheck: never = valueType;
-      throw new Error(`Unsupported value type: ${String(exhaustiveCheck)}`);
-    }
-  }
-};
-
-const generateTimestamps = (
-  startTime: Date,
-  endTime: Date,
-  granularity: TSupportedGranularitiesForFillMissingDatapoints,
-): Date[] => {
-  const timeSpan = granularityToMilliseconds[granularity];
-  const timestamps: Date[] = [];
-  const endTimestamp = endTime.getTime();
-
-  for (let current = startTime.getTime(); current <= endTimestamp; current += timeSpan) {
-    timestamps.push(new Date(current));
-  }
-
-  return timestamps;
-};
-
-const findLatestTimestampInResponse = (
-  mainResponse: RAQIV2QueryResultWithComparison,
-  totalResponse: RAQIV2QueryResultWithComparison | undefined | null,
-): Date | null => {
-  let latestTimestamp: Date | null = null;
-
-  // Collect timestamps from all response types
-  const responses = [
-    mainResponse.result,
-    mainResponse.comparisonResult,
-    totalResponse?.result,
-    totalResponse?.comparisonResult,
-  ].filter((response): response is RAQIV2QueryResult => response != null);
-
-  responses.forEach((response) => {
-    response.values?.forEach((metricValue) => {
-      metricValue.dataPoints?.forEach((dataPoint) => {
-        if (dataPoint.time) {
-          const currentTimestamp = new Date(dataPoint.time);
-          if (latestTimestamp === null || currentTimestamp > latestTimestamp) {
-            latestTimestamp = currentTimestamp;
-          }
-        }
-      });
-    });
-  });
-
-  return latestTimestamp;
-};
-
-export const determineLatestAvailableTime = (
-  metricMetadata: RAQIV2MetricMetadataResult | null,
-): Date | undefined => {
-  if (!metricMetadata) {
-    return undefined;
-  }
-
-  const latestAvailableTimes =
-    metricMetadata.metadata
-      ?.map((m) => (m.latestAvailableTime ? new Date(m.latestAvailableTime) : null))
-      .filter((time): time is Date => time !== null) ?? [];
-
-  if (latestAvailableTimes.length > 0) {
-    const latestAvailableOnAnySeries = new Date(
-      Math.max(...latestAvailableTimes.map((t) => t.getTime())),
-    );
-    return latestAvailableOnAnySeries;
-  }
-  return undefined;
-};
-
-const determineFillEndTime = (
-  metricMetadata: RAQIV2MetricMetadataResult | null,
-  requestedEndTime: Date,
-  mainResponse: RAQIV2QueryResultWithComparison,
-  totalResponse: RAQIV2QueryResultWithComparison | undefined | null,
-): Date | null => {
-  const latestAvailableOnAnySeries = determineLatestAvailableTime(metricMetadata);
-  if (latestAvailableOnAnySeries) {
-    return new Date(Math.min(requestedEndTime.getTime(), latestAvailableOnAnySeries.getTime()));
-  }
-
-  // Streaming metric sources (e.g. VictoriaMetrics) have no landing-time concept and return
-  // metadata successfully without latestAvailableTime entries. Only then trust the
-  // requested end time. If metadata fetch failed (null), type is unknown — cap at the
-  // last observed point so we do not fabricate zeros past landed batch data.
-  const latestResponseTimestamp = findLatestTimestampInResponse(mainResponse, totalResponse);
-  if (latestResponseTimestamp) {
-    if (metricMetadata !== null) {
-      return requestedEndTime;
-    }
-    return new Date(Math.min(requestedEndTime.getTime(), latestResponseTimestamp.getTime()));
-  }
-
-  return null;
-};
-
-const fillMissingDataPoints = (
-  result: RAQIV2QueryResult | null,
-  startTime: Date,
-  endTime: Date,
-  granularity: RAQIV2MetricGranularity,
-  metrics: TRAQIV2APIMetric[],
-): RAQIV2QueryResult | null => {
-  if (!result?.values || !isSupportedGranularityForFillMissingDatapoints(granularity)) {
-    return result;
-  }
-
-  const allRequiredTimestamps = generateTimestamps(startTime, endTime, granularity).map((date) => ({
-    date,
-    time: date.getTime(),
-  }));
-
-  try {
-    let valueType: RAQIV2MetricValueType | undefined;
-    const updatedValues = result.values.map((metricValue) => {
-      const existingPoints = (metricValue.dataPoints ?? []).map((point) => ({
-        point,
-        time: point.time ? new Date(point.time).getTime() : null,
-      }));
-      const existingTimestamps = new Set(existingPoints.map(({ time }) => time));
-
-      const missingTimestamps = allRequiredTimestamps.filter(
-        ({ time }) => !existingTimestamps.has(time),
-      );
-
-      if (missingTimestamps.length === 0) {
-        return metricValue;
-      }
-
-      if (valueType === undefined) {
-        valueType = getValueType(metrics[0]);
-        if (!metrics.every((m) => getValueType(m) === valueType)) {
-          logAnalyticsError(
-            'All metrics must have the same value type to fill missing data points',
-          );
-          throw new Error('All metrics must have the same value type to fill missing data points');
-        }
-      }
-
-      const fillValueType = valueType;
-      const newDataPoints = missingTimestamps.map(({ date, time }) => ({
-        point: createDefaultDataPoint(date, fillValueType),
-        time,
-      }));
-
-      // Combine existing and new data points, then sort by time
-      const allDataPoints = [...existingPoints, ...newDataPoints]
-        .sort((a, b) => (a.time ?? 0) - (b.time ?? 0))
-        .map(({ point }) => point);
-
-      return {
-        ...metricValue,
-        dataPoints: allDataPoints,
-      };
-    });
-
-    return {
-      ...result,
-      values: updatedValues,
-    };
-  } catch {
-    return result;
-  }
-};
+export { determineLatestAvailableTime };
 
 type FillComparisonSpec = {
   granularity: RAQIV2MetricGranularity;
   relativeOffset?: TComparisonOffset;
   customStartDate?: Date;
 };
+
+const resolveConfiguredMetricValueType = (metric: TRAQIV2APIMetric) =>
+  getAnalyticsMetricDisplayConfig(getUIMetric(metric)).valueType;
 
 const fillMissingDataPointsForResponse = (
   snappedRequestBase: RAQIV2CombinedUIQueryRequestWithoutMetric,
@@ -1038,72 +801,19 @@ const fillMissingDataPointsForResponse = (
   fetchComparison: FillComparisonSpec | undefined,
   granularity: RAQIV2MetricGranularity,
   allAPIMetrics: TRAQIV2APIMetric[],
-): RAQIV2QueryResponses => {
-  const {
-    timeSpec: { startTime, endTime },
-  } = snappedRequestBase;
-  const fillEndTime = determineFillEndTime(metricMetadata, endTime, mainResponse, totalResponse);
+): RAQIV2QueryResponses =>
+  fillMissingDataPointsForResponses({
+    timeSpec: snappedRequestBase.timeSpec,
+    metricMetadata,
+    mainResponse,
+    totalResponse,
+    fetchComparison,
+    granularity,
+    metrics: allAPIMetrics,
+    resolveValueType: resolveConfiguredMetricValueType,
+    onMismatchError: logAnalyticsError,
+  });
 
-  if (!fillEndTime) {
-    return {
-      response: mainResponse.result,
-      comparisonResponse: mainResponse.comparisonResult,
-      totalSeriesResponse: totalResponse?.result ?? undefined,
-      totalSeriesComparisonResponse: totalResponse?.comparisonResult,
-    };
-  }
-
-  let comparisonFillStartTime = startTime;
-  let comparisonFillEndTime = fillEndTime;
-
-  if (fetchComparison) {
-    const { comparisonStartDate, comparisonEndDate } = getComparisonRange(
-      snappedRequestBase.timeSpec,
-      fetchComparison.granularity,
-      fetchComparison.relativeOffset,
-      fetchComparison.customStartDate,
-    );
-    comparisonFillStartTime = comparisonStartDate;
-    comparisonFillEndTime = new Date(Math.min(fillEndTime.getTime(), comparisonEndDate.getTime()));
-  }
-
-  return {
-    response: fillMissingDataPoints(
-      mainResponse.result,
-      startTime,
-      fillEndTime,
-      granularity,
-      allAPIMetrics,
-    ),
-    comparisonResponse:
-      fillMissingDataPoints(
-        mainResponse.comparisonResult ?? null,
-        comparisonFillStartTime,
-        comparisonFillEndTime,
-        granularity,
-        allAPIMetrics,
-      ) ?? undefined,
-    totalSeriesResponse:
-      fillMissingDataPoints(
-        totalResponse?.result ?? null,
-        startTime,
-        fillEndTime,
-        granularity,
-        allAPIMetrics,
-      ) ?? undefined,
-    totalSeriesComparisonResponse:
-      fillMissingDataPoints(
-        totalResponse?.comparisonResult ?? null,
-        comparisonFillStartTime,
-        comparisonFillEndTime,
-        granularity,
-        allAPIMetrics,
-      ) ?? undefined,
-  };
-};
-
-// Fills an ACE DAG response, which arrives already split into main, comparison,
-// and total series rather than as per-request results.
 const fillMissingDataPointsForQueryResponses = (
   snappedRequestBase: RAQIV2CombinedUIQueryRequestWithoutMetric,
   metricMetadata: RAQIV2MetricMetadataResult | null,
@@ -1232,27 +942,12 @@ const makeMainRequestAndOtherRequest = async (
   return { mainResponse, totalResponse };
 };
 
-const maybeRemoveBreakdownValueForTotalSeries = (result: RAQIV2QueryResult) => {
-  return {
-    values: result.values?.map((value) => {
-      // Total series for a duration request relies on duration bucket dimension breakdown values to construct data points.
-      // We should remove the breakdown value if it's not a duration request.
-      // But if it's a duration request, meaning its respone values contain duration bucket dimension breakdown values, we should keep them.
-      const breakdownValue =
-        value.breakdownValue?.filter(
-          ({ dimension }) =>
-            dimension &&
-            isValidEnumValue(RAQIV2Dimension, dimension) &&
-            isDurationBucketDimension(dimension),
-        ) ?? [];
-
-      return {
-        ...value,
-        breakdownValue,
-      };
-    }),
-  };
-};
+const maybeRemoveBreakdownValueForTotalSeries = (result: RAQIV2QueryResult) =>
+  normalizeTotalSeries(
+    result,
+    (dimension) =>
+      isValidEnumValue(RAQIV2Dimension, dimension) && isDurationBucketDimension(dimension),
+  );
 
 const buildTotalRequestIfNecessary = (
   snappedRequestBase: RAQIV2CombinedUIQueryRequestWithoutMetric,

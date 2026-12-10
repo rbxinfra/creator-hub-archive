@@ -1,20 +1,10 @@
 'use memo';
 
-/**
- * Layer 2: Page Config Aware Filter Provider
- *
- * This provider consumes raw query params from Layer 1 and applies page-config-based defaults
- * for filters. It provides to the EXISTING AnalyticsCurrentFilterBundleContext so that
- * existing hooks continue to work unchanged.
- */
-
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useEffect, useRef } from 'react';
-import {
-  RAQIV2DimensionDisplayConfig,
-  RAQIV2DimensionValueType,
-  type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+import { filterConfiguredValuesSupportedByDimension } from '@rbx/creator-analytics/configured';
+import { resolveSurfaceFilterMigrationAndDefaults } from '@rbx/creator-analytics/core';
+import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { toSupportedReplacementDimension } from '../../chartConfigurator/ChartConfiguratorDimensions';
 import { getFilterBarDimensionForRAQIV2Dimension } from '../../constants/FilterDimensionConfig';
 import type {
@@ -25,23 +15,9 @@ import type { CreatorAnalyticsPageSurfaceConfig } from '../../types/RAQIV2PageCo
 import { AnalyticsCurrentFilterBundleContext } from '../AnalyticsCurrentFilterBundleProvider';
 import { useRawAnalyticsQueryParams } from '../rawQueryParams/RawAnalyticsQueryParamsProvider';
 
-// Re-export for convenience
 type PageConfigAwareFilterProviderProps = {
   children: React.ReactNode;
   config?: CreatorAnalyticsPageSurfaceConfig;
-};
-
-/** Drops values an enum dimension doesn't define, e.g. ContinueToPlay for FirstPlayAcquisitionSource. */
-const getValuesSupportedByDimension = (
-  dimension: TRAQIV2Dimension,
-  values: readonly string[],
-): string[] => {
-  const displayConfig = RAQIV2DimensionDisplayConfig[dimension];
-  if (displayConfig.valueType !== RAQIV2DimensionValueType.Enum) {
-    return [...values];
-  }
-  const supportedValues = new Set<string>(Object.values(displayConfig.dimensionValues));
-  return values.filter((value) => supportedValues.has(value));
 };
 
 export const PageConfigAwareFilterProvider: FC<PageConfigAwareFilterProviderProps> = ({
@@ -51,64 +27,36 @@ export const PageConfigAwareFilterProvider: FC<PageConfigAwareFilterProviderProp
   const rawParams = useRawAnalyticsQueryParams();
   const hasAppliedDefaultsRef = useRef(false);
 
-  // Get filter config from surface config
   const filterDimensions = useMemo(() => config?.filterDimensions ?? [], [config]);
   const defaultFilters = useMemo(() => config?.defaultFilters ?? [], [config]);
 
-  // Convert RAQI dimensions to filter bar dimensions
-  const knownDimensions = useMemo(() => {
-    return filterDimensions.flatMap((dim) => getFilterBarDimensionForRAQIV2Dimension(dim) ?? []);
-  }, [filterDimensions]);
+  const knownDimensions = useMemo(
+    () => filterDimensions.flatMap((dim) => getFilterBarDimensionForRAQIV2Dimension(dim) ?? []),
+    [filterDimensions],
+  );
 
-  // Get raw filters from Layer 1
   const knownFilters = rawParams.filters;
 
-  // On initialization, migrate superseded filters from old URLs (e.g.
-  // AcquisitionSource on a page that now offers FirstPlayAcquisitionSource)
-  // and apply default filters. Both go through one setFilters call: two calls
-  // in the same tick would each merge into the same stale query params.
   useEffect(() => {
     if (hasAppliedDefaultsRef.current) {
       return;
     }
     hasAppliedDefaultsRef.current = true;
 
-    const knownDimensionSet = new Set<UIFilterDimension>(knownDimensions);
-    const currentFilters = knownFilters.filter(({ dimension }) => knownDimensionSet.has(dimension));
+    const { shouldUpdate, nextFilters, updatedKnownDimensions } =
+      resolveSurfaceFilterMigrationAndDefaults<UIFilterDimension, TRAQIV2Dimension>({
+        knownFilters,
+        knownDimensions,
+        defaultFilters,
+        resolveReplacementDimension: toSupportedReplacementDimension,
+        filterValuesForDimension: filterConfiguredValuesSupportedByDimension,
+      });
 
-    const supersededDimensions: UIFilterDimension[] = [];
-    const migratedFilters: UIFilters = [];
-    knownFilters.forEach(({ dimension, values }) => {
-      const replacement = toSupportedReplacementDimension(dimension, knownDimensionSet);
-      if (replacement === null) {
-        return;
-      }
-      supersededDimensions.push(dimension);
-      const isReplacementSet = [...currentFilters, ...migratedFilters].some(
-        (filter) => filter.dimension === replacement,
-      );
-      const replacementValues = getValuesSupportedByDimension(replacement, values);
-      if (!isReplacementSet && replacementValues.length > 0) {
-        migratedFilters.push({ dimension: replacement, values: replacementValues });
-      }
-    });
-
-    // Only apply defaults if there are no existing filters for those dimensions
-    const filtersBeforeDefaults = [...currentFilters, ...migratedFilters];
-    const initFilters = defaultFilters.filter(
-      (filter) =>
-        knownDimensionSet.has(filter.dimension) &&
-        !filtersBeforeDefaults.some((f) => f.dimension === filter.dimension),
-    );
-
-    if (supersededDimensions.length > 0 || initFilters.length > 0) {
-      const newFilters: UIFilters = [...filtersBeforeDefaults, ...initFilters];
-      // Listing the superseded dimensions as known clears their legacy URL keys.
-      rawParams.setFilters(newFilters, [...knownDimensions, ...supersededDimensions]);
+    if (shouldUpdate) {
+      rawParams.setFilters(nextFilters, updatedKnownDimensions);
     }
   }, [defaultFilters, knownDimensions, knownFilters, rawParams]);
 
-  // Callback to change known filters
   const onKnownFiltersChange = useCallback(
     (newFilters: UIFilters, dims: Readonly<Array<UIFilterDimension>>) => {
       rawParams.setFilters(newFilters, dims);
@@ -130,7 +78,6 @@ export const PageConfigAwareFilterProvider: FC<PageConfigAwareFilterProviderProp
     [rawParams],
   );
 
-  // Provide to the existing context with the raw type
   const rawBundle = useMemo(
     () => ({
       knownFilters,

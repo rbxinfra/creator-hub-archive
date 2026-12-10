@@ -1,17 +1,14 @@
 'use memo';
 
 import { useMemo, useCallback } from 'react';
+import { getConfiguredVisibleDimensionOptions } from '@rbx/creator-analytics/configured';
 import {
-  RAQIV2BreakdownValueOrder,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
 } from '@rbx/creator-hub-analytics-config';
-import type {
-  TDimensionSortConfig,
-  TRAQIV2APIMetric,
-  TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2APIMetric, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type {
   RAQIV2APIQueryFilter,
   RAQIV2BreakdownValue,
@@ -19,145 +16,25 @@ import type {
 } from '@modules/clients/analytics';
 import { getSingleDimensionBreakdownLabel } from '../adapters/genericRAQIV2ChartAdapter';
 import type TDateRangeSelection from '../types/DateRangeSelection';
-import { makePartialOrderSortFunction } from '../utils/breakdownValueOrdering';
 import { getSupportedFilterDimensionOptions } from '../utils/getAPIMetricFromUIMetric';
 import { getUIMetric } from '../utils/getUIMetric';
 import isMetricFanoutDimension from '../utils/isMetricFanoutDimension';
 import useRAQIV2DimensionValuesRequest from './useRAQIV2DimensionValuesRequest';
 import useRAQIV2TranslationDependencies from './useRAQIV2TranslationDependencies';
 
-const sortByBreakdownOrdering = <T extends string>(
-  values: T[],
-  breakdownOrdering: RAQIV2BreakdownValueOrder | TDimensionSortConfig<string>,
-): T[] => {
-  // Option lists have no metric values to sum, so SortBySum keeps the incoming order.
-  if (breakdownOrdering === RAQIV2BreakdownValueOrder.SortBySum) {
-    return values;
-  }
-  const completeOrPartialOrder =
-    typeof breakdownOrdering === 'string'
-      ? []
-      : (breakdownOrdering?.completeOrder ?? breakdownOrdering?.partialOrder ?? []);
-  const fallbackSort =
-    typeof breakdownOrdering === 'string'
-      ? breakdownOrdering
-      : (breakdownOrdering?.remainingSort ?? RAQIV2BreakdownValueOrder.Unsorted);
-  const sortFunction = makePartialOrderSortFunction({
-    ordering: completeOrPartialOrder,
-    remainingSort: fallbackSort,
-  });
-  const toSort = [...values];
-  toSort.sort((a, b) => sortFunction({ value: a }, { value: b }));
-  return toSort;
-};
-
-const getEnumOptions = <T extends string, TDimension extends TRAQIV2Dimension>(
-  config: (typeof RAQIV2DimensionDisplayConfig)[TDimension],
-): T[] => {
-  const { valueType: dimensionValueType, breakdownOrdering } = config;
-
-  // Need to guard against Dynamic dimension value type to enable typescript unpacking
-  switch (dimensionValueType) {
-    case RAQIV2DimensionValueType.Dynamic:
-      throw new Error('Dynamic dimension value type does not have enum options');
-    case RAQIV2DimensionValueType.DynamicWithPreset:
-    case RAQIV2DimensionValueType.Enum:
-      break;
-    default: {
-      const exhaustiveCheck: never = dimensionValueType;
-      throw new Error(`Unknown dimension value type ${String(exhaustiveCheck)}.`);
-    }
-  }
-
-  const { dimensionValues } = config;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- RAQI enum configs are keyed by this dimension's value type.
-  const supportedValues = Object.values(dimensionValues) as T[];
-
-  // If ordering is specified, that will be used for the order of the options
-  return sortByBreakdownOrdering(supportedValues, breakdownOrdering);
-};
-
-const filterUnsupportedValues = <T extends string, TDimension extends TRAQIV2Dimension>(
-  config: (typeof RAQIV2DimensionDisplayConfig)[TDimension],
-  values: T[],
-): T[] => {
-  const { valueType: dimensionValueType } = config;
-  switch (dimensionValueType) {
-    case RAQIV2DimensionValueType.Dynamic:
-      return values;
-    case RAQIV2DimensionValueType.DynamicWithPreset:
-    case RAQIV2DimensionValueType.Enum: {
-      const { filterSupported } = config;
-      const filterSupportByValue = new Map<string, boolean>();
-      Object.entries(filterSupported ?? {}).forEach(([value, supported]) => {
-        if (typeof supported === 'boolean') {
-          filterSupportByValue.set(value, supported);
-        }
-      });
-      return values.filter((value) => filterSupportByValue.get(value) !== false);
-    }
-    default: {
-      const exhaustiveCheck: never = dimensionValueType;
-      throw new Error(`Unknown dimension value type ${String(exhaustiveCheck)}.`);
-    }
-  }
-};
-
-const getVisibleOptions = <T extends string, TDimension extends TRAQIV2Dimension>(
+const getVisibleOptions = <TDimension extends TRAQIV2Dimension>(
   config: (typeof RAQIV2DimensionDisplayConfig)[TDimension],
   dataValues: RAQIV2BreakdownValue[] | undefined,
   {
     onlyFilterSupportedValues = false,
     supportedValues,
   }: { onlyFilterSupportedValues?: boolean; supportedValues?: readonly string[] } = {},
-): T[] => {
-  const { valueType: dimensionValueType, breakdownOrdering } = config;
-  const applyFilterSupport = (values: T[]): T[] => {
-    const filterSupportedValues = onlyFilterSupportedValues
-      ? filterUnsupportedValues(config, values)
-      : values;
-    return supportedValues === undefined
-      ? filterSupportedValues
-      : filterSupportedValues.filter((value) => supportedValues.includes(value));
-  };
-
-  switch (dimensionValueType) {
-    case RAQIV2DimensionValueType.DynamicWithPreset:
-    case RAQIV2DimensionValueType.Dynamic: {
-      const result: T[] = [];
-      const seen = new Set<T>();
-      if (dimensionValueType === RAQIV2DimensionValueType.DynamicWithPreset) {
-        const enumOptions = getEnumOptions<T, TDimension>(config);
-        enumOptions.forEach((preset) => {
-          result.push(preset);
-          seen.add(preset);
-        });
-      }
-
-      // Collect dynamic values that aren't presets
-      const dynamicValues: T[] = [];
-      dataValues?.forEach((value: RAQIV2BreakdownValue) => {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- gateway values are already scoped to this RAQI dimension.
-        const option: T | undefined = value.value as T | undefined;
-        if (option && !seen.has(option)) {
-          dynamicValues.push(option);
-          seen.add(option);
-        }
-      });
-      // Sort dynamic values if SortByValueAlphabetically is configured
-      const toSort = sortByBreakdownOrdering(dynamicValues, breakdownOrdering);
-      result.push(...toSort);
-
-      return applyFilterSupport(result);
-    }
-    case RAQIV2DimensionValueType.Enum: {
-      return applyFilterSupport(getEnumOptions(config));
-    }
-    default: {
-      const exhaustiveCheck: never = dimensionValueType;
-      throw new Error(`What options for dimension value type ${String(exhaustiveCheck)}?`);
-    }
-  }
+): string[] => {
+  return getConfiguredVisibleDimensionOptions(config, dataValues, {
+    onlyFilterSupportedValues,
+    supportedValues,
+    onUnsupportedRemainingSort: logAnalyticsError,
+  });
 };
 
 /**
@@ -177,7 +54,7 @@ const getVisibleOptions = <T extends string, TDimension extends TRAQIV2Dimension
  * NOTE(gperkins@20250319): I am not sure that would be valuable enough to be worth it.
  */
 
-const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
+const useRAQIV2DimensionChoiceRenderBundle = (
   resource: RAQIV2ChartResource,
   raqiDimension: TRAQIV2Dimension,
   contextMetrics: TRAQIV2APIMetric[],
@@ -194,9 +71,9 @@ const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
     refetchShouldSetLoading?: boolean;
   },
 ): {
-  enumOptions: T[];
+  enumOptions: string[];
   isDataLoading: boolean;
-  formatOption: (option: T) => FormattedText;
+  formatOption: (option: string) => FormattedText;
 } => {
   // TODO(gperkins@20250319): DSA-4195 We should be able to "Go to definition"
   // into RAQIV2DimensionDisplayConfig in creator-analytics-config source
@@ -222,19 +99,18 @@ const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
     filter,
     requestOptions,
   );
-  const visibleOptions: T[] = useMemo(
+  const visibleOptions = useMemo(
     () =>
-      getVisibleOptions<T, typeof raqiDimension>(
-        RAQIV2DimensionDisplayConfig[raqiDimension],
-        data?.values,
-        { onlyFilterSupportedValues, supportedValues },
-      ),
+      getVisibleOptions(RAQIV2DimensionDisplayConfig[raqiDimension], data?.values, {
+        onlyFilterSupportedValues,
+        supportedValues,
+      }),
     [raqiDimension, data?.values, onlyFilterSupportedValues, supportedValues],
   );
 
   const formatOption = useCallback(
     // TODO(gperkins@20240725): DSA-2963 -- option: TDimensionToBreakdownValues<T>
-    (option: T) => {
+    (option: string) => {
       switch (dimensionValueType) {
         case RAQIV2DimensionValueType.DynamicWithPreset:
         case RAQIV2DimensionValueType.Dynamic: {

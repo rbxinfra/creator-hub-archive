@@ -1,3 +1,4 @@
+import { getComparisonTimeRange as getCoreComparisonTimeRange } from '@rbx/creator-analytics/core';
 import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type {
   TranslationKeyToFormattedText,
@@ -7,10 +8,6 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ComparisonChipSpec } from '../charts/ComparisonChip';
 import type { TNumberContextMetadata } from '../charts/numberFormatters';
-import {
-  millisecondsInInterval,
-  shouldAlignComparisonSeriesEndWithMainSeriesStart,
-} from './granularityUtils';
 export const getComparisonChipTooltip = ({
   translate,
   startDate,
@@ -49,23 +46,8 @@ export const getComparisonTimeRange = (
   endDate: Date,
   granularity: RAQIV2MetricGranularity,
   offsetForInclusiveDateRange?: comparisonTimeRangeOffset,
-): { comparisonStartDate: Date; comparisonEndDate: Date } => {
-  const duration = endDate.getTime() - startDate.getTime();
-  const offsetType =
-    offsetForInclusiveDateRange ??
-    (shouldAlignComparisonSeriesEndWithMainSeriesStart(granularity)
-      ? comparisonTimeRangeOffset.disableOffsetForExclusiveDateRange
-      : comparisonTimeRangeOffset.useOffsetForInclusiveDateRange);
-  const offset =
-    offsetType === comparisonTimeRangeOffset.useOffsetForInclusiveDateRange
-      ? millisecondsInInterval(granularity)
-      : 0;
-  const comparisonEndDate = new Date(startDate.getTime() - offset);
-  return {
-    comparisonStartDate: new Date(comparisonEndDate.getTime() - duration),
-    comparisonEndDate,
-  };
-};
+): { comparisonStartDate: Date; comparisonEndDate: Date } =>
+  getCoreComparisonTimeRange(startDate, endDate, granularity, offsetForInclusiveDateRange);
 
 export const getComparisonChipSpec = ({
   isPositiveGood,

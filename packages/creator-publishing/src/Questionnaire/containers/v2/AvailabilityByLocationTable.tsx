@@ -3,10 +3,15 @@ import React from 'react';
 import { TableBody, TableHeader, TableRow } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
+  QuestionnaireCard,
+  QuestionnaireCardList,
+} from '../../components/shared/QuestionnaireCard';
+import {
   QuestionnaireTable,
   QuestionnaireTableCell,
   QuestionnaireTableHeaderCell,
 } from '../../components/shared/QuestionnaireTable';
+import useIsBelowMediumViewport from '../../hooks/useIsBelowMediumViewport';
 
 export interface AvailabilityByLocationTableRow {
   countryCode?: string;
@@ -23,6 +28,27 @@ const AvailabilityByLocationTable: FunctionComponent<AvailabilityByLocationTable
   countries,
 }) => {
   const { translate } = useTranslation();
+  const isMobile = useIsBelowMediumViewport();
+
+  if (isMobile) {
+    return (
+      <QuestionnaireCardList>
+        {countries.map((country, index) => (
+          <QuestionnaireCard
+            key={country.countryCode ?? index}
+            title={country.countryName || '—'}
+            sections={[
+              { label: translate('TableHead.Descriptors'), content: country.descriptors || '—' },
+              {
+                label: translate('Title.GuidelinesAgeRestriction'),
+                content: country.ageRange || '—',
+              },
+            ]}
+          />
+        ))}
+      </QuestionnaireCardList>
+    );
+  }
 
   return (
     <QuestionnaireTable>

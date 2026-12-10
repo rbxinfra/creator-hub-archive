@@ -1,19 +1,8 @@
 'use memo';
 
-/**
- * Layer 2: Page Config Aware Annotation Provider
- *
- * This provider consumes raw query params from Layer 1 and applies page-config-based defaults
- * for annotation types. It provides to the EXISTING annotation bundle contexts so that existing
- * hooks continue to work unchanged:
- * - For Universe resource types: ExperienceAnalyticsCurrentAnnotationsBundleContext
- * - For Group/User resource types: CreatorAnalyticsCurrentAnnotationsBundleContext
- *
- * This uses explicit page config rather than URL-based inference.
- */
-
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useEffect, useRef } from 'react';
+import { resolveSurfaceAnnotationTypes } from '@rbx/creator-analytics/core';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { useFlag } from '@rbx/flags';
 import { adsActivityAnnotationsEnabled } from '@generated/flags/advertiserPublisherExperience';
@@ -41,18 +30,12 @@ import { CreatorAnalyticsCurrentAnnotationsBundleContext } from '../CreatorAnaly
 import { ExperienceAnalyticsCurrentAnnotationsBundleContext } from '../ExperienceAnalyticsCurrentAnnotationsBundleProvider';
 import { useRawAnalyticsQueryParams } from '../rawQueryParams/RawAnalyticsQueryParamsProvider';
 
-// Default resource types to try if none are specified in the config.
-// Include all resource types to support both universe pages (via UniverseResourceProvider)
-// and creator pages (via CreatorResourceProvider which handles Group/User).
 const DEFAULT_RESOURCE_TYPES: ChartResourceType[] = [
   ChartResourceType.Universe,
   ChartResourceType.Group,
   ChartResourceType.User,
 ];
 
-/**
- * Convert RAQIV2ChartResourceType to ChartResourceType used by the resource hooks.
- */
 function toChartResourceType(raqiType: RAQIV2ChartResourceType): ChartResourceType {
   switch (raqiType) {
     case RAQIV2ChartResourceType.Universe:
@@ -85,7 +68,6 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
   const { startDate, endDate } = useAnalyticsCurrentDateRangeBundle();
   const hasAppliedDefaultsRef = useRef(false);
 
-  // Get resource types from config
   const configuredResourceTypes = config.resourceTypes;
   const resourceTypes = useMemo(() => {
     if (configuredResourceTypes && configuredResourceTypes.length > 0) {
@@ -101,7 +83,6 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     ? `${user.id}:${currentGroup?.id ?? 'personal'}:${resource.id}`
     : undefined;
 
-  // Determine if this is a universe resource type (for choosing the right context provider)
   const isUniverseResourceType = resource.type === ChartResourceType.Universe;
 
   const { ready: adsActivityFlagReady, value: adsActivityFlagValue } = useFlag(
@@ -119,41 +100,19 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     };
   }, [config.surfaceAnnotationOptions, adsActivityEnabled]);
 
-  // Check if the URL params should trigger default application:
-  // - No annotation params
   const shouldApplyDefaults = !rawParams.annotations?.length;
 
-  // Derive the effective annotation types (pure computation — no side effects)
-  const queriedAnnotationTypes = useMemo<AnnotationTypeOrNone[]>(() => {
-    const rawAnnotations = rawParams.annotations ?? [];
-    const defaultAlertAnnotations = defaultAnnotationTypes.filter(isAnnotationAlertType);
+  const queriedAnnotationTypes = useMemo<AnnotationTypeOrNone[]>(
+    () =>
+      resolveSurfaceAnnotationTypes({
+        rawAnnotations: rawParams.annotations,
+        supportedAnnotationTypes,
+        defaultAnnotationTypes,
+        isAlertType: isAnnotationAlertType,
+      }),
+    [rawParams.annotations, supportedAnnotationTypes, defaultAnnotationTypes],
+  );
 
-    if (shouldApplyDefaults) {
-      if (defaultAnnotationTypes.length > 0) {
-        return [...defaultAnnotationTypes];
-      }
-      return [];
-    }
-
-    const userSelectedTypes = rawAnnotations.filter(
-      (type) => type === 'None' || supportedAnnotationTypes.includes(type),
-    );
-
-    if (userSelectedTypes.length === 1 && userSelectedTypes[0] === 'None') {
-      return defaultAlertAnnotations.length > 0 ? defaultAlertAnnotations : ['None'];
-    }
-
-    const merged = [...userSelectedTypes];
-    defaultAlertAnnotations.forEach((alertType) => {
-      if (!merged.includes(alertType)) {
-        merged.push(alertType);
-      }
-    });
-
-    return merged;
-  }, [rawParams, supportedAnnotationTypes, defaultAnnotationTypes, shouldApplyDefaults]);
-
-  // Sync defaults to the URL query params as a side effect
   useEffect(() => {
     if (
       shouldApplyDefaults &&
@@ -165,21 +124,19 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     }
   }, [rawParams, defaultAnnotationTypes, shouldApplyDefaults]);
 
-  // Types to request from the backend (excluding 'None')
-  const requestAnnotationTypes = useMemo(() => {
-    return queriedAnnotationTypes.filter((value) => value !== 'None');
-  }, [queriedAnnotationTypes]);
+  const requestAnnotationTypes = useMemo(
+    () => queriedAnnotationTypes.filter((value) => value !== 'None'),
+    [queriedAnnotationTypes],
+  );
 
-  // For display purposes, filter out alert types
-  const queriedAnnotationWithoutAlertType = useMemo(() => {
-    return queriedAnnotationTypes.filter((type) => type === 'None' || !isAnnotationAlertType(type));
-  }, [queriedAnnotationTypes]);
+  const queriedAnnotationWithoutAlertType = useMemo(
+    () => queriedAnnotationTypes.filter((type) => type === 'None' || !isAnnotationAlertType(type)),
+    [queriedAnnotationTypes],
+  );
 
   const { gameDetails } = useCurrentGame();
   const { filters: placeFilters } = useRAQIAnalyticsCurrentFilterBundle(dimensionDependencies);
   const placeId = useMemo(() => {
-    // place filters must only have one ID, so pick the first one
-    // if there is no current place filter, we use the game's root place ID
     const strNum = placeFilters[0]?.values[0] || gameDetails?.rootPlaceId;
     return strNum ? Number(strNum) : undefined;
   }, [gameDetails?.rootPlaceId, placeFilters]);
@@ -234,9 +191,6 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     ],
   );
 
-  // Select the correct context provider depending on the resource type.
-  // TODO(DSA-5283): Merge ExperienceAnalyticsCurrentAnnotationsBundleContext and
-  // CreatorAnalyticsCurrentAnnotationsBundleContext into a single provider.
   const ContextProvider = isUniverseResourceType
     ? ExperienceAnalyticsCurrentAnnotationsBundleContext.Provider
     : CreatorAnalyticsCurrentAnnotationsBundleContext.Provider;

@@ -21,7 +21,7 @@ import { clsx, Table, TableCell, TableHeaderCell } from '@rbx/foundation-ui';
 // when a single word is still wider than its column. `overflow-wrap: anywhere` needs Safari 15.4 /
 // Chrome 80; `word-break: break-word` gives the same result in the older Studio WebViews we support
 // (Safari 12, Chrome 64).
-const BREAK_LONG_WORDS_CLASS_NAME = '[overflow-wrap:anywhere] [word-break:break-word]';
+export const BREAK_LONG_WORDS_CLASS_NAME = '[overflow-wrap:anywhere] [word-break:break-word]';
 
 /** Body text for questionnaire table cells; Studio's WebView uses the smaller size. */
 export const QUESTIONNAIRE_TABLE_TEXT_CLASS_NAME =

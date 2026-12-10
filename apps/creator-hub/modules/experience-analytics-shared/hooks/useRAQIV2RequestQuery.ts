@@ -2,87 +2,32 @@
 
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  getQueryClientCacheStatus,
+  initialQueryAttemptTracking,
+  isAnalyticsAbortError,
+  trackQueryAttempt,
+  type CoreQueryAttemptTracking,
+} from '@rbx/creator-analytics/core';
 import { getResponseFromError } from '@modules/clients/utils';
 import { HttpStatusCodes } from '@modules/miscellaneous/common';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
-import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
 import type { MakeRAQIV2RequestOptions } from '../utils/makeRAQIV2Request';
 import useRAQIV2Query from './useRAQIV2Query';
 import type { RAQIV2RequestResult } from './useRAQIV2Request';
 
-export type RAQIV2QueryAttemptTracking = {
-  queryHash: string;
-  /** Whether this composed query executed since the observer adopted its key. */
-  fetched: boolean;
-  /** Monotonic attempt token; key adoption or starting a fetch increments it.
-   * A mount that starts active uses zero; activating after flag readiness can start at one.
-   */
-  version: number;
-  wasFetching: boolean;
-};
+export type RAQIV2QueryAttemptTracking = CoreQueryAttemptTracking;
 
-export const initialRAQIV2QueryAttemptTracking = (
-  queryHash: string,
-  isFetching: boolean,
-): RAQIV2QueryAttemptTracking => ({
-  queryHash,
-  fetched: isFetching,
-  version: 0,
-  wasFetching: isFetching,
-});
+export const initialRAQIV2QueryAttemptTracking = initialQueryAttemptTracking;
 
-/**
- * Advances attempt tracking when the query's fetching state changes. Returns `previous` when
- * nothing changed so the caller can skip a state update. A key change is a new request even when
- * it is served from cache; a fetch starting under an unchanged key is a refetch of the same request.
- */
-export const trackRAQIV2QueryAttempt = (
-  previous: RAQIV2QueryAttemptTracking,
-  queryHash: string,
-  isFetching: boolean,
-): RAQIV2QueryAttemptTracking => {
-  if (previous.queryHash !== queryHash) {
-    return {
-      queryHash,
-      fetched: isFetching,
-      version: previous.version + 1,
-      wasFetching: isFetching,
-    };
-  }
-  const fetched = previous.fetched || isFetching;
-  const version = isFetching && !previous.wasFetching ? previous.version + 1 : previous.version;
-  if (fetched === previous.fetched && version === previous.version) {
-    return previous.wasFetching === isFetching
-      ? previous
-      : { ...previous, wasFetching: isFetching };
-  }
-  return { ...previous, fetched, version, wasFetching: isFetching };
-};
+export const trackRAQIV2QueryAttempt = trackQueryAttempt;
 
-/**
- * Frontend cache status of a request. This is the query cache only; whether the backend served the
- * response from its own cache is not visible to the client. `hit` means the composed result was
- * reused, `miss` that the query executed (possibly sharing gateway sub-requests),
- * `disabled` that the caller opted out of caching.
- */
-export const getRAQIV2QueryClientCacheStatus = ({
-  ignoreCache,
-  fetched,
-  hasData,
-}: {
+export const getRAQIV2QueryClientCacheStatus = (params: {
   ignoreCache: boolean;
   fetched: boolean;
   hasData: boolean;
-}): ClientCacheStatus | undefined => {
-  if (ignoreCache) {
-    return 'disabled';
-  }
-  if (fetched) {
-    return 'miss';
-  }
-  return hasData ? 'hit' : undefined;
-};
+}): ClientCacheStatus | undefined => getQueryClientCacheStatus(params);
 
 /**
  * Implements the `useRAQIV2Request` contract with TanStack Query for fetching and caching.
