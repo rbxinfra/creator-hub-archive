@@ -1,5 +1,5 @@
 // Renders shared review layout with optional chrome, pending-acceptance banner, split diff table, and footer actions.
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import { VisuallyHidden } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -10,15 +10,15 @@ import RevShareBanner from './RevShareBanner';
 import RevShareDiffTable, { type RevShareDiffRowData } from './tables/RevShareDiffTable';
 
 type RevShareReviewShellProps = {
-  chrome?: ReactNode;
+  chrome?: ReactElement;
   heading?: string;
   description?: string;
   rows: readonly RevShareDiffRowData[];
-  banner?: ReactNode;
+  banner?: ReactElement;
   /** Propose-review only: allow foreshadowed Accepted ME to prepend auto-accept copy. */
   foreshadowCurrentUserAutoAccept?: boolean;
   replacesOpenProposal?: boolean;
-  footer: ReactNode;
+  footer: ReactElement;
   stepFocusRef?: (element: HTMLElement | null) => void;
   stepFocusFallbackLabel?: string;
 };
@@ -116,7 +116,7 @@ const RevShareReviewShell: FunctionComponent<RevShareReviewShellProps> = ({
         TranslationNamespace.RevenueShareAgreements,
       ),
     );
-  const resolvedBanner =
+  const resolvedBanner: ReactElement | null =
     banner ??
     (replacesOpenProposal ? (
       <RevShareBanner

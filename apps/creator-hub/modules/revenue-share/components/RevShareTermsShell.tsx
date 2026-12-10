@@ -1,5 +1,5 @@
 // Provides shared payout terms body, consent checkbox, and controlled back and submit actions for revenue-share consent steps.
-import { useCallback, useId, type FunctionComponent, type ReactNode } from 'react';
+import { useCallback, useId, type FunctionComponent, type ReactElement } from 'react';
 import { Button, Checkbox, type TCheckboxCheckState } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -7,16 +7,16 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { RevShareTermsActionProps } from './revShareTermsActionProps';
 
-type RevShareTermsShellProps = RevShareTermsActionProps & {
-  chrome?: ReactNode;
-  footerBanner?: ReactNode;
+interface RevShareTermsShellProps extends RevShareTermsActionProps {
+  chrome?: ReactElement;
+  footerBanner?: ReactElement;
   description: string;
   termsHeading?: string;
   consentLabel: string;
   backLabel: string;
   submitLabel: string;
   submitVariant?: 'Emphasis' | 'Alert';
-};
+}
 
 const RevShareTermsShell: FunctionComponent<RevShareTermsShellProps> = ({
   chrome,

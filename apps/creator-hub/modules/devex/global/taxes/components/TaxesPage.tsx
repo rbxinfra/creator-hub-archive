@@ -704,7 +704,7 @@ const TaxesPageContent: FunctionComponent<{
         ) : null}
         {isSubmitted && !isFailed && !isAdditionalInfoNeeded && !isEditLocked && (
           <p className='text-body-medium content-default margin-none'>
-            {informationChangedLabel}{' '}
+            <span>{informationChangedLabel}</span>{' '}
             <Link href={NEW_TAX_FORM_ROUTE} size='Medium' onClick={openReplaceFormDialog}>
               {submitNewTaxFormLabel}
             </Link>

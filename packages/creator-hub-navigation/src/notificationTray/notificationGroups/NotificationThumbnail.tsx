@@ -43,7 +43,7 @@ const NotificationThumbnail: React.FC<NotificationThumbnailProps> = ({
           <M2IconWrapper>
             <Thumbnail2d
               data-target-id={targetId}
-              targetId={Number(targetId) ?? 0}
+              targetId={Number(targetId)}
               type={ThumbnailTypes.gameIcon}
               imgClassName='radius-medium'
               alt={translate('Label.UniverseThumbnailAltString')}
@@ -57,7 +57,7 @@ const NotificationThumbnail: React.FC<NotificationThumbnailProps> = ({
           variant='rounded'
           className={styles.m1Thumbnail}>
           <Thumbnail2d
-            targetId={Number(targetId) ?? 0}
+            targetId={Number(targetId)}
             type={ThumbnailTypes.gameIcon}
             imgClassName='radius-medium'
             alt={translate('Label.UniverseThumbnailAltString')}
@@ -70,7 +70,7 @@ const NotificationThumbnail: React.FC<NotificationThumbnailProps> = ({
           <Avatar className={styles.m2Thumbnail}>
             <Thumbnail2d
               data-target-id={targetId}
-              targetId={Number(targetId) ?? 0}
+              targetId={Number(targetId)}
               type={ThumbnailTypes.avatarHeadshot}
               imgClassName='radius-medium'
               alt={translate('Label.AvatarThumbnail')}
@@ -84,7 +84,7 @@ const NotificationThumbnail: React.FC<NotificationThumbnailProps> = ({
           variant='rounded'
           className={styles.m1Thumbnail}>
           <Thumbnail2d
-            targetId={Number(targetId) ?? 0}
+            targetId={Number(targetId)}
             type={ThumbnailTypes.avatarHeadshot}
             imgClassName='radius-medium'
             alt={translate('Label.AvatarThumbnail')}
@@ -102,7 +102,7 @@ const NotificationThumbnail: React.FC<NotificationThumbnailProps> = ({
         <M2IconWrapper>
           <Thumbnail2d
             data-target-id={targetId}
-            targetId={Number(targetId) ?? 0}
+            targetId={Number(targetId)}
             type={ThumbnailTypes.assetThumbnail}
             imgClassName='radius-medium'
             alt={translate('Label.AssetIconAltString')}
@@ -114,13 +114,14 @@ const NotificationThumbnail: React.FC<NotificationThumbnailProps> = ({
         <M2IconWrapper>
           <Thumbnail2d
             data-target-id={targetId}
-            targetId={Number(targetId) ?? 0}
+            targetId={Number(targetId)}
             type={ThumbnailTypes.groupIcon}
             imgClassName='radius-medium'
             alt={translate('Label.GroupIconAltString')}
           />
         </M2IconWrapper>
       );
+    case undefined:
     default:
       return (
         <M2IconWrapper>

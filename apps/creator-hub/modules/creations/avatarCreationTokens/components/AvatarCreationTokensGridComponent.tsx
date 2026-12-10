@@ -14,8 +14,9 @@ import {
 } from '@modules/miscellaneous/common';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import type { BundleType } from '../../avatarItem/constants/avatarItemConstants';
+import { BundleType } from '../../avatarItem/constants/avatarItemConstants';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
 import useEnabledIecItemTypes from '../../common/hooks/useEnabledIecItemTypes';
@@ -100,18 +101,16 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
 
   const onItemTypeChange = useCallback(
     (value: string) => {
-      let parsedType = value;
-
       // Tshirt is returned from the BE as TshirtAccessory, but we need to use TShirtAccessory
-      if (parsedType === 'TshirtAccessory') {
-        parsedType = 'TShirtAccessory';
-      }
+      const parsedType = value === 'TshirtAccessory' ? 'TShirtAccessory' : value;
 
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- assertion only for Object.values membership check; result is the source of truth
-      const isAssetType = Object.values(Asset).includes(parsedType as Asset);
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by `isAssetType` and `Number(...)` coercion
-      const newItemType = isAssetType ? (parsedType as Asset) : Number(parsedType);
-      setItemType(newItemType);
+      const isAssetType = isValidEnumValue(Asset, parsedType);
+      if (isAssetType) {
+        setItemType(parsedType);
+      } else {
+        const bundleType = Number(parsedType);
+        setItemType(isValidEnumValue(BundleType, bundleType) ? bundleType : BundleType.Unknown);
+      }
       setIsAssetType(isAssetType);
     },
     [setIsAssetType, setItemType],

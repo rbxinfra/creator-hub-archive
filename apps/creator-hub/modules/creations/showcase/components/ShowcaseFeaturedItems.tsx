@@ -56,16 +56,18 @@ const ShowcaseFeaturedItems = ({
       </div>
 
       <div className='flex wrap gap-medium'>
-        {!isReadOnly && onAddItem !== undefined && (
-          <button
-            type='button'
-            aria-label={translate('Action.AddShowcaseItem')}
-            disabled={items.length >= MAX_SHOWCASE_ITEMS}
-            onClick={onAddItem}
-            className='flex flex-col items-center justify-center gap-small size-[88px] radius-medium bg-shift-200 content-muted'>
-            <Icon name='icon-filled-plus-large' size='Medium' />
-          </button>
-        )}
+        {!isReadOnly &&
+          onAddItem !== undefined && (
+            // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
+            <button
+              type='button'
+              aria-label={translate('Action.AddShowcaseItem')}
+              disabled={items.length >= MAX_SHOWCASE_ITEMS}
+              onClick={onAddItem}
+              className='flex flex-col items-center justify-center gap-small size-[88px] radius-medium bg-shift-200 content-muted'>
+              <Icon name='icon-filled-plus-large' size='Medium' />
+            </button>
+          )}
 
         {items.map((item) => (
           <div key={item.assetId} className='relative flex flex-col gap-xsmall width-[88px]'>
@@ -81,7 +83,7 @@ const ShowcaseFeaturedItems = ({
             {item.price !== null && (
               <span className='flex items-center gap-xxsmall text-label-small content-emphasis'>
                 <RobuxIcon fontSize='small' />
-                {item.price}
+                <span>{item.price}</span>
               </span>
             )}
             {canReorder && (

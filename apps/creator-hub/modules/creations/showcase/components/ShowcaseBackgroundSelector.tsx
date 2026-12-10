@@ -73,7 +73,7 @@ const ShowcaseBackgroundSelector = ({
       </div>
       {!isReadOnly && !hasCommunityCoverPhoto && (
         <span className='text-body-small content-muted'>
-          {translate('Description.ShowcaseNoCoverPhoto')}{' '}
+          <span>{translate('Description.ShowcaseNoCoverPhoto')}</span>{' '}
           {coverPhotoUploadHref !== undefined && (
             <Link href={coverPhotoUploadHref} target='_blank'>
               {translate('Action.UploadCoverPhoto')}

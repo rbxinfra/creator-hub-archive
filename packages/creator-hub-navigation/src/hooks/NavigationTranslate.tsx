@@ -4,7 +4,7 @@ import { useTranslation } from '@rbx/intl';
 
 const NavigationTranslate: FunctionComponent<{ content: string }> = ({ content }) => {
   const { translate } = useTranslation();
-  return <>{translate(content)}</>;
+  return <span>{translate(content)}</span>;
 };
 
 export default NavigationTranslate;

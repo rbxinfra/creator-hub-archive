@@ -201,11 +201,13 @@ const SecurityMethodDialog: React.FC<SecurityMethodDialogProps> = ({
         <DialogFooter className='flex padding-top-large'>
           <Button variant='Emphasis' size='Medium' className='width-full' onClick={handleContinue}>
             <span className='flex items-center gap-small'>
-              {tPendingTranslation(
-                'Continue',
-                'Button that opens Roblox.com account security in a new tab.',
-                translationKey('Action.ContinueToAccountSecurity', TranslationNamespace.Wallet),
-              )}
+              <span>
+                {tPendingTranslation(
+                  'Continue',
+                  'Button that opens Roblox.com account security in a new tab.',
+                  translationKey('Action.ContinueToAccountSecurity', TranslationNamespace.Wallet),
+                )}
+              </span>
               <Icon name='icon-regular-arrow-up-right-from-square' />
             </span>
           </Button>

@@ -12,6 +12,7 @@ interface FooterGrid {
 
 const useStyle = makeStyles()((theme) => ({
   title: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.disabled,
   },
 

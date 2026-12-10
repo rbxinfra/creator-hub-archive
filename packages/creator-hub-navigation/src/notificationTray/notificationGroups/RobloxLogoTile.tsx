@@ -1,6 +1,6 @@
 import React from 'react';
 
-const RobloxLogoTile: React.FC<{ size: number }> = ({ size = 48 }) => {
+const RobloxLogoTile: React.FC<{ size: number }> = ({ size }) => {
   return (
     <svg
       width={size}

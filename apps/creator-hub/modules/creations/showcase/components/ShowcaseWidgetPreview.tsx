@@ -96,19 +96,21 @@ const ShowcaseWidgetPreview = ({
               {item.price !== null && (
                 <span className='flex items-center gap-xxsmall text-label-small content-emphasis'>
                   <RobuxIcon fontSize='small' />
-                  {item.price}
+                  <span>{item.price}</span>
                 </span>
               )}
             </div>
           ))}
-          {Array.from({ length: placeholderCount }, (_, index) => (
-            <div
-              aria-hidden
-              key={`placeholder-${index}`}
-              className='size-[80px] radius-small bg-shift-300 shrink-0'
-              data-testid='showcase-preview-placeholder'
-            />
-          ))}
+          {Array.from({ length: placeholderCount }, (_, index) => `placeholder-${index}`).map(
+            (placeholderKey) => (
+              <div
+                aria-hidden
+                key={placeholderKey}
+                className='size-[80px] radius-small bg-shift-300 shrink-0'
+                data-testid='showcase-preview-placeholder'
+              />
+            ),
+          )}
         </div>
       </div>
     </div>

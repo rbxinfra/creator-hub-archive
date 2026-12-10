@@ -1,5 +1,5 @@
 // Provides the shared agreement detail layout with target header, optional banner, and split table and pie chart.
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -31,8 +31,8 @@ type RevShareDetailViewProps = {
   backLabel?: string;
   tableAccessibleLabel?: string;
   emptyMessage?: string;
-  banner?: ReactNode;
-  headerAction?: ReactNode;
+  banner?: ReactElement | null;
+  headerAction?: ReactElement | null;
   onBack?: () => void;
 };
 

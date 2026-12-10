@@ -3,7 +3,8 @@ import React, { useMemo } from 'react';
 import { Dropdown, Menu, MenuItem, TextArea, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Asset } from '@modules/miscellaneous/common';
-import type { BundleType } from '../../avatarItem/constants/avatarItemConstants';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { BundleType } from '../../avatarItem/constants/avatarItemConstants';
 import type {
   TAvatarCreationTokenDisplayInformation,
   TItemTypeMetadata,
@@ -69,7 +70,13 @@ const DisplayInformationComponent: FC<
       handleValueChange({ ...value, itemType: MakeupGroup, makeupAssetTypes: enabledMakeupTypes });
       return;
     }
-    const newItemType = isAsset(selectedType) ? selectedType : Number(selectedType);
+    const bundleType = Number(selectedType);
+    let newItemType: Asset | BundleType = BundleType.Unknown;
+    if (isAsset(selectedType)) {
+      newItemType = selectedType;
+    } else if (isValidEnumValue(BundleType, bundleType)) {
+      newItemType = bundleType;
+    }
     handleValueChange({ ...value, itemType: newItemType, makeupAssetTypes: [] });
   };
 

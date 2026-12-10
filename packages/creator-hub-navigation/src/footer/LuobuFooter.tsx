@@ -37,7 +37,7 @@ const LuoboFooter: FunctionComponent<TFooterProps> = ({ className }) => {
               <Typography component='p'>
                 <Link href='https://beian.miit.gov.cn/' rel='noreferrer' target='_blank'>
                   <Typography variant='footer' color='secondary' align='inherit'>
-                    {/* This is a website license string from governments, not needing translation, only need for Luobu usage */}
+                    {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- China ICP website license number shown only on Luobu; a government registration string, not translatable copy */}
                     粤ICP备20013629号
                   </Typography>
                 </Link>

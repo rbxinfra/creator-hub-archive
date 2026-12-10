@@ -41,7 +41,7 @@ const LookLeftNavigationMenu: FunctionComponent<React.PropsWithChildren<object>>
   const { translate } = useTranslation();
   const { lookDetail } = useCurrentLook();
 
-  const lookId = lookDetail?.lookId ? (lookDetail?.lookId as unknown as number) : 0;
+  const lookId = lookDetail?.lookId ? Number(lookDetail.lookId) : 0;
   const name = lookDetail?.name;
 
   const menuItems = [

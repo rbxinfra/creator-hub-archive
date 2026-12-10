@@ -212,7 +212,7 @@ const ShowcaseItemPickerDialog = ({
                       {item.price !== null && (
                         <span className='flex items-center gap-xxsmall text-label-medium content-emphasis shrink-0'>
                           <RobuxIcon fontSize='small' />
-                          {item.price}
+                          <span>{item.price}</span>
                         </span>
                       )}
                     </li>

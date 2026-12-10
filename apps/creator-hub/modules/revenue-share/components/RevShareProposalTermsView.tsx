@@ -1,5 +1,5 @@
 // Presents proposal submission terms with wizard chrome, consent checkbox, and controlled submit for the propose wizard.
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -12,7 +12,7 @@ import type { RevShareTermsActionProps } from './revShareTermsActionProps';
 import RevShareTermsShell from './RevShareTermsShell';
 
 type RevShareProposalTermsViewProps = RevShareTermsActionProps & {
-  stepIndicator?: ReactNode;
+  stepIndicator?: ReactElement;
   submissionError?: ClassifiedRevShareMutationError | null;
   onRefreshSubmissionError?: RevShareRefreshStaleErrorHandler;
 };

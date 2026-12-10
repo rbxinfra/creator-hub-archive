@@ -54,6 +54,7 @@ const RevShareBanner = forwardRef<HTMLDivElement, RevShareBannerProps>(
       action !== undefined ? <div className='max-width-max shrink-0'>{action}</div> : undefined;
 
     return (
+      // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
       <FeedbackBanner
         ref={ref}
         id={id}

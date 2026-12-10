@@ -27,10 +27,12 @@ function AddVariantDialog(props: AddVariantDialogProps) {
         confirmText={translate('Action.Continue')}
         onCancel={() => setShowAddVariantDialog(false)}
         cancelText={translate('Action.Cancel')}
+        // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- placeholder copy (TODO @mryumae); deferred to the systematic translation migration
         title='Lorem ipsum' // TODO @mryumae: replace with translation
         content={
           <DialogContentText>
             {/* TODO @mryumae: replace with translation */}
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- placeholder copy; deferred to the systematic translation migration */}
             <Typography variant='body1'>Lorem ipsum</Typography>
           </DialogContentText>
         }

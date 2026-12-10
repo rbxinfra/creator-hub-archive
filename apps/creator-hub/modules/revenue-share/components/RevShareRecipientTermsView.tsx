@@ -1,5 +1,5 @@
 // Presents dialog-owned recipient acceptance terms with controlled back and submit actions.
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -13,7 +13,7 @@ import RevShareTermsShell from './RevShareTermsShell';
 
 export type RevShareRecipientTermsViewProps = RevShareTermsActionProps & {
   /** Optional wizard progress supplied by the flow that owns this presentational step. */
-  stepIndicator?: ReactNode;
+  stepIndicator?: ReactElement;
   mutationError?: ClassifiedRevShareMutationError | null;
   onRefreshStaleError?: RevShareRefreshStaleErrorHandler;
 };

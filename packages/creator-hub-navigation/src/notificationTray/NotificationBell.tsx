@@ -768,7 +768,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
           </div>
         </div>
         {createPortal(
-          // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-element-interactions
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
           <div
             tabIndex={-1}
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- non-modal portalled popover toggled via `display`; a native <dialog> would add UA inset/border/background and display:none-unless-open semantics that don't fit this tray.

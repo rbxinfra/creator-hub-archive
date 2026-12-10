@@ -37,6 +37,7 @@ const RevShareBackNav: FunctionComponent<RevShareBackNavProps> = ({
 
   return (
     <nav aria-label={navAriaLabel} className='flex items-center gap-small'>
+      {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
       <button
         ref={buttonRef}
         type='button'

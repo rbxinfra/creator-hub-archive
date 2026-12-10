@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { ErrorBoundary } from '@sentry/nextjs';
@@ -22,7 +22,8 @@ const NotificationCtaButtonContent: FunctionComponent<TNotificationCtaButtonProp
 }) => {
   const { action, httpRequest, timeoutMs, buttonText, successText, errorText } = button;
 
-  const { launchStudioAction, dialog: studioDialog } = useLaunchStudioAction();
+  const { launchStudioAction, dialog } = useLaunchStudioAction();
+  const studioDialog: ReactElement = dialog;
   const { mutate, reset, isPending, isSuccess, isError, submittedAt } =
     useSendNotificationCtaRequest();
 

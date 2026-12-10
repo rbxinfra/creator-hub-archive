@@ -52,8 +52,10 @@ const BundledNotification: FunctionComponent<TBundledNotificationProps> = ({
   return (
     <Grid className={styles.container}>
       <div className={`${styles.bundleLabel} ${expanded ? '' : styles.hidden}`}>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
         <Typography variant='footer'>Bundle</Typography>
         <Typography variant='footer' color='info' onClick={expandBundle}>
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
           Show Less
         </Typography>
       </div>

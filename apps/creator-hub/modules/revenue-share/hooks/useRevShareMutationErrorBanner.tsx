@@ -1,5 +1,5 @@
 // Builds the alert banner rendered in a terms-step footer when a revenue-share mutation fails.
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -25,7 +25,7 @@ const useRevShareMutationErrorBanner = ({
   operation,
   mutationError = null,
   onRefreshStaleError,
-}: RevShareMutationErrorBannerOptions): ReactNode | undefined => {
+}: RevShareMutationErrorBannerOptions): ReactElement | undefined => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const bannerRef = useRef<HTMLDivElement>(null);
   const refreshLabel = tPendingTranslation(

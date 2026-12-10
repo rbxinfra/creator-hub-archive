@@ -25,7 +25,7 @@ import { FULL_REV_SHARE_ACCESS } from '@modules/revenue-share/utils/revSharePerm
 const RecipientRevShareAgreementsTitle: FunctionComponent = () => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   return (
-    <>
+    <span>
       {tPendingTranslation(
         'Revenue Share Agreements',
         'Layout title for the recipient revenue share agreements page.',
@@ -34,7 +34,7 @@ const RecipientRevShareAgreementsTitle: FunctionComponent = () => {
           TranslationNamespace.RevenueShareAgreements,
         ),
       )}
-    </>
+    </span>
   );
 };
 
