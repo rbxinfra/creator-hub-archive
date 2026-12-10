@@ -26,6 +26,8 @@ type TGameDetailsMediaFieldsProps = {
   mediaError?: TMediaError;
   isIconMediaPending: boolean;
   isThumbnailMediaPending: boolean;
+  showIcon?: boolean;
+  showThumbnail?: boolean;
 };
 
 const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = ({
@@ -43,6 +45,8 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
   mediaError,
   isIconMediaPending,
   isThumbnailMediaPending,
+  showIcon = true,
+  showThumbnail = true,
 }) => {
   const { translate } = useTranslationWithNamespace(PublishingNamespace);
   const imageFormatLine = translate('Label.ImageFormatSpec', { formats: ImageFormats });
@@ -53,49 +57,49 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
   return (
     <>
       <div className='flex gap-medium'>
-        <EditableMedia
-          imageUrl={iconUrl}
-          fitIconAspectRatio
-          label={translate('Label.Icon')}
-          menuLabel={translate('Label.IconMenu')}
-          infoLabel={translate('Label.IconInfo')}
-          infoTooltipTitle={
-            <div className='flex flex-col'>
-              <span>{imageFormatLine}</span>
-              <span>{imageSizeLine}</span>
-              <span>{iconRatioLine}</span>
-            </div>
-          }
-          infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${iconRatioLine}`}
-          creatorHubUrl={iconCreatorHubUrl}
-          useInAppRouting={useInAppRouting}
-          onUpload={onEditIcon}
-          onRevertToDefault={onRevertIcon}
-          isMenuDisabled={isIconMediaPending}
-          isRevertDisabled={isIconRevertDisabled}
-          className='width-[150px] shrink-0 [.studio-webview_&]:width-[110px]'
-        />
-        <EditableMedia
-          imageUrl={thumbnailUrl}
-          label={translate('Label.Thumbnail')}
-          menuLabel={translate('Label.ThumbnailMenu')}
-          infoLabel={translate('Label.ThumbnailInfo')}
-          infoTooltipTitle={
-            <div className='flex flex-col'>
-              <span>{imageFormatLine}</span>
-              <span>{imageSizeLine}</span>
-              <span>{thumbnailRatioLine}</span>
-            </div>
-          }
-          infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${thumbnailRatioLine}`}
-          creatorHubUrl={thumbnailCreatorHubUrl}
-          useInAppRouting={useInAppRouting}
-          onUpload={onEditThumbnails}
-          onRevertToDefault={onRevertThumbnails}
-          isMenuDisabled={isThumbnailMediaPending}
-          isRevertDisabled={isThumbnailRevertDisabled}
-          className='width-[267px] shrink-0 [.studio-webview_&]:width-[196px]'
-        />
+        {showIcon && (
+          <EditableMedia
+            imageUrl={iconUrl}
+            fitIconAspectRatio
+            label={translate('Label.Icon')}
+            menuLabel={translate('Label.IconMenu')}
+            infoTooltipTitle={
+              <div className='flex flex-col'>
+                <span>{imageFormatLine}</span>
+                <span>{imageSizeLine}</span>
+                <span>{iconRatioLine}</span>
+              </div>
+            }
+            infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${iconRatioLine}`}
+            creatorHubUrl={iconCreatorHubUrl}
+            useInAppRouting={useInAppRouting}
+            onUpload={onEditIcon}
+            onRevertToDefault={onRevertIcon}
+            isMenuDisabled={isIconMediaPending}
+            isRevertDisabled={isIconRevertDisabled}
+          />
+        )}
+        {showThumbnail && (
+          <EditableMedia
+            imageUrl={thumbnailUrl}
+            label={translate('Label.Thumbnail')}
+            menuLabel={translate('Label.ThumbnailMenu')}
+            infoTooltipTitle={
+              <div className='flex flex-col'>
+                <span>{imageFormatLine}</span>
+                <span>{imageSizeLine}</span>
+                <span>{thumbnailRatioLine}</span>
+              </div>
+            }
+            infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${thumbnailRatioLine}`}
+            creatorHubUrl={thumbnailCreatorHubUrl}
+            useInAppRouting={useInAppRouting}
+            onUpload={onEditThumbnails}
+            onRevertToDefault={onRevertThumbnails}
+            isMenuDisabled={isThumbnailMediaPending}
+            isRevertDisabled={isThumbnailRevertDisabled}
+          />
+        )}
       </div>
       {mediaError !== undefined && (
         <div className='padding-top-medium'>

@@ -101,6 +101,7 @@ const useGameDetailsEditor = ({
   const [stagedThumbnail, setStagedThumbnail] = useState<TStagedMediaChange | undefined>();
   const [mediaError, setMediaError] = useState<TMediaError | undefined>();
   const [submissionErrorKey, setSubmissionErrorKey] = useState<string | undefined>();
+  const [isSaving, setIsSaving] = useState(false);
 
   // Invalidate only the medium that changed so a mixed save cannot refetch the other medium's pin.
   const invalidateIconQuery = useCallback(
@@ -115,7 +116,7 @@ const useGameDetailsEditor = ({
 
   // Game details and genre live in different services, so `handleSave` owns the shared submission
   // error instead of each write racing to report its own.
-  const { save: saveFields, isSaving: isSavingFields } = useSaveGameDetailsFields({
+  const { save: saveFields } = useSaveGameDetailsFields({
     universeId,
     rootPlaceId,
     name,
@@ -138,7 +139,7 @@ const useGameDetailsEditor = ({
   // A failed commit keeps its staged change and preview, so Save stays enabled and a retry is one
   // click rather than re-picking the same file. `handleSave` clears `mediaError` before committing
   // so a success here cannot wipe out the failure reported by the media commit running alongside it.
-  const { mutateAsync: uploadIconAsync, isPending: isUploadIconPending } = useMutation({
+  const { mutateAsync: uploadIconAsync } = useMutation({
     ...getUploadGameIconMutationOptions(universeId),
     onSuccess: () => {
       setStagedIcon(undefined);
@@ -149,7 +150,7 @@ const useGameDetailsEditor = ({
     },
   });
 
-  const { mutateAsync: uploadThumbnailAsync, isPending: isUploadThumbnailPending } = useMutation({
+  const { mutateAsync: uploadThumbnailAsync } = useMutation({
     ...getUploadGameThumbnailMutationOptions(universeId),
     onSuccess: () => {
       setStagedThumbnail(undefined);
@@ -162,44 +163,36 @@ const useGameDetailsEditor = ({
     },
   });
 
-  const { mutateAsync: uploadDefaultIconAsync, isPending: isUploadDefaultIconPending } =
-    useMutation({
-      ...getUploadGameIconMutationOptions(universeId),
-      onSuccess: () => {
-        setStagedIcon(undefined);
-        showDefaultIcon();
-      },
-      onError: () => {
-        setMediaError('requestFailed');
-      },
-    });
+  const { mutateAsync: uploadDefaultIconAsync } = useMutation({
+    ...getUploadGameIconMutationOptions(universeId),
+    onSuccess: () => {
+      setStagedIcon(undefined);
+      showDefaultIcon();
+    },
+    onError: () => {
+      setMediaError('requestFailed');
+    },
+  });
 
-  const { mutateAsync: uploadDefaultThumbnailAsync, isPending: isUploadDefaultThumbnailPending } =
-    useMutation({
-      ...getUploadGameThumbnailMutationOptions(universeId),
-      onSuccess: () => {
-        setStagedThumbnail(undefined);
-        showDefaultThumbnail();
-        void invalidateThumbnailQuery().then(showDefaultThumbnail);
-      },
-      onError: () => {
-        setMediaError('requestFailed');
-        // The upload may have landed before removing the thumbnails it replaced failed.
-        void invalidateThumbnailQuery();
-      },
-    });
+  const { mutateAsync: uploadDefaultThumbnailAsync } = useMutation({
+    ...getUploadGameThumbnailMutationOptions(universeId),
+    onSuccess: () => {
+      setStagedThumbnail(undefined);
+      showDefaultThumbnail();
+      void invalidateThumbnailQuery().then(showDefaultThumbnail);
+    },
+    onError: () => {
+      setMediaError('requestFailed');
+      // The upload may have landed before removing the thumbnails it replaced failed.
+      void invalidateThumbnailQuery();
+    },
+  });
 
   const isIconQueryFetching = useIsFetching({ queryKey: getGameIconQueryKey(universeId) }) > 0;
   const isThumbnailQueryFetching =
     useIsFetching({ queryKey: getGameThumbnailQueryKey(universeId) }) > 0;
   // A save commits the media staged when it started, so staging is locked for its whole duration
   // rather than only while that media type has its own request in flight.
-  const isSaving =
-    isSavingFields ||
-    isUploadIconPending ||
-    isUploadThumbnailPending ||
-    isUploadDefaultIconPending ||
-    isUploadDefaultThumbnailPending;
   const isIconMediaPending = isSaving || isIconQueryFetching;
   const isThumbnailMediaPending = isSaving || isThumbnailQueryFetching;
 
@@ -360,28 +353,33 @@ const useGameDetailsEditor = ({
 
   const handleSave = useCallback(
     async (values: TGameDetailsFields) => {
-      onSaveStarted();
-      setSubmissionErrorKey(undefined);
-      setMediaError(undefined);
+      setIsSaving(true);
+      try {
+        onSaveStarted();
+        setSubmissionErrorKey(undefined);
+        setMediaError(undefined);
 
-      const hasMediaFailure = await commitStagedMedia();
-      const fieldsResult = await saveFields(values);
-      if (fieldsResult.status === 'failure') {
-        setSubmissionErrorKey(fieldsResult.submissionErrorKey);
+        const hasMediaFailure = await commitStagedMedia();
+        const fieldsResult = await saveFields(values);
+        if (fieldsResult.status === 'failure') {
+          setSubmissionErrorKey(fieldsResult.submissionErrorKey);
+        }
+
+        // Whatever failed stays staged behind its own error, so the editor stays open and the next
+        // Save retries only the part that did not land.
+        if (fieldsResult.status === 'failure' || hasMediaFailure) {
+          onSaveCompleted(PublishingOperationStatus.Failure);
+          return;
+        }
+
+        onSaveCompleted(PublishingOperationStatus.Success);
+        // A success closes the editor without going through `handleClose`, so anything staged while
+        // the save was in flight has to be dropped here or the next save would commit it unasked.
+        reset();
+        onSaveSucceeded();
+      } finally {
+        setIsSaving(false);
       }
-
-      // Whatever failed stays staged behind its own error, so the editor stays open and the next
-      // Save retries only the part that did not land.
-      if (fieldsResult.status === 'failure' || hasMediaFailure) {
-        onSaveCompleted(PublishingOperationStatus.Failure);
-        return;
-      }
-
-      onSaveCompleted(PublishingOperationStatus.Success);
-      // A success closes the editor without going through `handleClose`, so anything staged while
-      // the save was in flight has to be dropped here or the next save would commit it unasked.
-      reset();
-      onSaveSucceeded();
     },
     [commitStagedMedia, onSaveCompleted, onSaveStarted, onSaveSucceeded, reset, saveFields],
   );

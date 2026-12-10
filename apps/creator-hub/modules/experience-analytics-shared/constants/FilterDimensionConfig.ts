@@ -1,3 +1,4 @@
+import { isConfiguredFilterableDimension } from '@rbx/creator-analytics/configured';
 import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
@@ -59,13 +60,7 @@ export type TRAQISupportedFilterBarDimensions =
 
 export const isFilterableDimension = (
   dimension: TRAQIV2Dimension,
-): dimension is TRAQISupportedFilterBarDimensions => {
-  return (
-    !isDurationBucketDimension(dimension) &&
-    !isAlertAnnotationSeverityDimension(dimension) &&
-    !isExperimentDimension(dimension)
-  );
-};
+): dimension is TRAQISupportedFilterBarDimensions => isConfiguredFilterableDimension(dimension);
 
 export const raqiSupportedFilterBarDimensions: TRAQISupportedFilterBarDimensions[] = [
   ...Object.values(RAQIV2Dimension),

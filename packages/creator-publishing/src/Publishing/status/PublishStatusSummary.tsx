@@ -1,4 +1,10 @@
-import React, { type FunctionComponent, useCallback, useEffect, useState } from 'react';
+import React, {
+  type FunctionComponent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
 import {
   Button,
   clsx,
@@ -34,6 +40,11 @@ type TPublishStatusSummaryProps = {
   isUnrated?: boolean;
   /** Hides playtest/edit/copy and the Creator Hub overflow menu. Manage access stays up when passed. */
   hideActions?: boolean;
+  /** Hides the experience icon without hiding the status icon beside the heading. */
+  hideExperienceIcon?: boolean;
+  /** Hides the copy game link button while keeping other status actions available. */
+  hideGameLink?: boolean;
+  subtitle?: ReactNode;
   /** Public studio status hides Edit details while game details are still the defaults. */
   hideEditDetails?: boolean;
   /** Creator Hub only: the experience was sequestered for a policy violation. */
@@ -88,6 +99,9 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   onManageAccess,
   isUnrated = false,
   hideActions = false,
+  hideExperienceIcon = false,
+  hideGameLink = false,
+  subtitle,
   hideEditDetails = false,
   isRestricted = false,
   useStudioV2Layout = false,
@@ -134,6 +148,8 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   }, [hasCopiedExperienceUrl]);
 
   const subtextKey = subtextKeys[variant];
+  const showInlineActions =
+    !hideActions && !useCreatorHubStatusLayout && (isPrivate || !hideGameLink || !hideEditDetails);
   const isCreatorHubPublic = useCreatorHubStatusLayout && !isPrivate;
   const editDetailsLabel = translateWithNamespace(PublishingNamespace, 'Action.EditDetails');
   const copyGameLinkLabel = translateWithNamespace(PublishingNamespace, 'Action.CopyGameLink');
@@ -173,7 +189,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
       className={clsx(
         '[.studio-webview_&]:padding-top-none',
         !useCreatorHubStatusLayout && 'padding-top-small',
-        isCreatorHubPublic
+        isCreatorHubPublic && !hideExperienceIcon
           ? 'grid width-full [grid-template-columns:auto_minmax(0,1fr)_auto] items-center gap-small'
           : clsx(
               'flex',
@@ -182,7 +198,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               isPrivate && !useStudioV2Layout ? 'gap-large' : 'gap-xlarge',
             ),
       )}>
-      {isPrivate && !hideActions ? (
+      {!hideExperienceIcon && isPrivate && !hideActions ? (
         // The icon is a second affordance for editing game details, per the design annotation. The
         // wrapper centers the pencil over it and keeps it hidden until hover or focus; the button
         // cannot position itself, since its own `relative` beats an `absolute` passed to className.
@@ -200,9 +216,9 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
             />
           </span>
         </div>
-      ) : (
+      ) : !hideExperienceIcon ? (
         icon
-      )}
+      ) : null}
 
       <div
         className={clsx(
@@ -269,9 +285,14 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               )}
             </span>
           )}
+          {subtitle && (
+            <div className={clsx('min-width-0', (!isPrivate || isUnplayable) && '[grid-column:2]')}>
+              {subtitle}
+            </div>
+          )}
         </div>
 
-        {!hideActions && !useCreatorHubStatusLayout && (
+        {showInlineActions && (
           <div className='flex gap-small'>
             {isPrivate ? (
               <>
@@ -290,7 +311,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               </>
             ) : (
               <>
-                {experienceUrl && (
+                {experienceUrl && !hideGameLink && (
                   <Button
                     type='button'
                     variant='Standard'

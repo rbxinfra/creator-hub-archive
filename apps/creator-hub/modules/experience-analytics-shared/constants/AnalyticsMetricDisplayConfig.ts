@@ -1,8 +1,10 @@
-import type {
-  TRAQIV2Metric,
-  TRAQIV2MetricDisplayConfig,
-  TRAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
+import {
+  isConfiguredNumericUIMetric,
+  isConfiguredRAQIV2UIMetric,
+  type ConfiguredNonNumericUIMetric,
+  type ConfiguredNumericUIMetric,
+} from '@rbx/creator-analytics/configured';
+import type { TRAQIV2Metric, TRAQIV2MetricDisplayConfig } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2Dimension,
   RAQIV2Metric,
@@ -22,7 +24,6 @@ import type { TableColumnConfig } from '@modules/charts-generic/tables/types/Gen
 import { CellBackgroundType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import { TableCellBackgroundColor } from '@modules/charts-generic/tables/types/TableCellBackgroundColor';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { RAQIV2CompoundSummaryType } from '../enums/RAQIV2SummaryType';
 // oxlint-disable-next-line import/no-named-as-default
 import RAQIV2SummaryType from '../enums/RAQIV2SummaryType';
@@ -67,16 +68,11 @@ const defaultBaseMetricDisplayConfig: BaseMetricDisplayConfig = {
   defaultTotalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
 };
 
-const RAQIV2NonNumericUIMetric = [RAQIV2Metric.ThumbnailWinningSegments] as const;
-export type TRAQIV2NonNumericUIMetric = (typeof RAQIV2NonNumericUIMetric)[number];
-export type TRAQIV2NumericUIMetric = Exclude<TRAQIV2UIMetric, TRAQIV2NonNumericUIMetric>;
+export type TRAQIV2NonNumericUIMetric = ConfiguredNonNumericUIMetric;
+export type TRAQIV2NumericUIMetric = ConfiguredNumericUIMetric;
 
-export const isRAQIV2UIMetric = (metric: string): metric is TRAQIV2UIMetric =>
-  isValidEnumValue(RAQIV2Metric, metric) || isValidEnumValue(RAQIV2UIMetric, metric);
-
-export const isNumericUIMetric = (metric: string): metric is TRAQIV2NumericUIMetric =>
-  isRAQIV2UIMetric(metric) &&
-  RAQIV2MetricDisplayConfig[metric]?.valueType === RAQIV2MetricValueType.Numeric;
+export const isRAQIV2UIMetric = isConfiguredRAQIV2UIMetric;
+export const isNumericUIMetric = isConfiguredNumericUIMetric;
 
 type NumericMetricDisplayConfig = BaseMetricDisplayConfig & {
   /**

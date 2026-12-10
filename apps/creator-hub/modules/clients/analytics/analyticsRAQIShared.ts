@@ -1,4 +1,3 @@
-import type { RAQIClientOptions } from '@rbx/analytics-query-gateway-helpers';
 import type { FilterOperation as APIFilterOperation } from '@rbx/client-analytics-query-gateway/v1';
 import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type {
@@ -92,11 +91,7 @@ export type RAQIV2CombinedAPIQueryRequest = RAQIV2CombinedAPIQueryRequestBase & 
   resource: ChartResource;
 };
 
-export const RAQIV2WithPollingDefaults: RAQIClientOptions = {
-  maxAttempts: 20,
-  initialPollingInterval: 1500, // 1.5 seconds
-  maxAccumulativeDelayToStartBackoff: 4500, // 4.5 seconds
-};
+export { ANALYTICS_GATEWAY_POLLING_DEFAULTS as RAQIV2WithPollingDefaults } from '@rbx/creator-analytics/core';
 
 export const RAQIV2MockUniverseResource = {
   type: ChartResourceType.Universe,

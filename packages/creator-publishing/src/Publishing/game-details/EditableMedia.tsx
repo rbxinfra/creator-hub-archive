@@ -1,7 +1,6 @@
 import React, {
   type ChangeEvent,
   type FunctionComponent,
-  type PointerEvent,
   type ReactNode,
   useCallback,
   useRef,
@@ -41,6 +40,8 @@ type TMediaOverflowMenuProps = {
   useInAppRouting: boolean;
   onUpload: VoidFunction;
   onRevertToDefault: VoidFunction;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
   isDisabled?: boolean;
   isRevertDisabled?: boolean;
 };
@@ -51,30 +52,31 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
   useInAppRouting,
   onUpload,
   onRevertToDefault,
+  isOpen,
+  onOpenChange,
   isDisabled = false,
   isRevertDisabled = false,
 }) => {
   const { translate } = useTranslationWithNamespace(PublishingNamespace);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleUpload = useCallback(() => {
     onUpload();
-    setIsMenuOpen(false);
-  }, [onUpload]);
+    onOpenChange(false);
+  }, [onOpenChange, onUpload]);
 
   const handleRevertToDefault = useCallback(() => {
     onRevertToDefault();
-    setIsMenuOpen(false);
-  }, [onRevertToDefault]);
+    onOpenChange(false);
+  }, [onOpenChange, onRevertToDefault]);
 
   return (
-    <Popover open={isMenuOpen && !isDisabled} onOpenChange={setIsMenuOpen}>
+    <Popover open={isOpen && !isDisabled} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <IconButton
           type='button'
-          icon='icon-regular-three-dots-horizontal'
+          icon='icon-regular-plus-large'
           ariaLabel={menuLabel}
-          variant='OverMedia'
+          variant='Standard'
           size='Small'
           isCircular
           isDisabled={isDisabled}
@@ -135,9 +137,8 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
 type TEditableMediaProps = {
   imageUrl?: string;
   fitIconAspectRatio?: boolean;
-  label: ReactNode;
+  label: string;
   menuLabel: string;
-  infoLabel: string;
   infoTooltipTitle: ReactNode;
   infoTooltipAriaLabel: string;
   creatorHubUrl?: string;
@@ -146,7 +147,6 @@ type TEditableMediaProps = {
   onRevertToDefault: VoidFunction;
   isMenuDisabled?: boolean;
   isRevertDisabled?: boolean;
-  className?: string;
 };
 
 const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
@@ -154,7 +154,6 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
   fitIconAspectRatio = false,
   label,
   menuLabel,
-  infoLabel,
   infoTooltipTitle,
   infoTooltipAriaLabel,
   creatorHubUrl,
@@ -163,29 +162,20 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
   onRevertToDefault,
   isMenuDisabled = false,
   isRevertDisabled = false,
-  className,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const infoTooltipRef = useRef<HTMLDivElement>(null);
-  const [isInfoTooltipOpen, setIsInfoTooltipOpen] = useState(false);
-  const handleInfoTooltipOpenChange = useCallback((open: boolean) => {
-    // Moving from the icon onto the label leaves the icon, which asks the tooltip to close.
-    // Keep it open while the pointer is still on the label row.
-    if (!open && (infoTooltipRef.current?.matches(':hover') ?? false)) {
-      return;
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+  const handleMenuOpenChange = useCallback((open: boolean) => {
+    setIsMenuOpen(open);
+    if (open) {
+      setIsTooltipOpen(false);
     }
-    setIsInfoTooltipOpen(open);
   }, []);
-  const handleInfoTooltipAreaLeave = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    const nextTarget = event.relatedTarget;
-    if (nextTarget instanceof Node && (infoTooltipRef.current?.contains(nextTarget) ?? false)) {
-      return;
-    }
-    if (nextTarget instanceof Element && nextTarget.closest('[role="tooltip"]') !== null) {
-      return;
-    }
-    setIsInfoTooltipOpen(false);
-  }, []);
+  const handleTooltipOpenChange = useCallback(
+    (open: boolean) => setIsTooltipOpen(open && !isMenuOpen),
+    [isMenuOpen],
+  );
 
   const handleOpenFilePicker = useCallback(() => {
     fileInputRef.current?.click();
@@ -202,42 +192,37 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
     [onUpload],
   );
 
-  return (
-    <div className={`flex flex-col gap-small ${className ?? ''}`}>
+  const mediaMenu = (
+    <MediaOverflowMenu
+      menuLabel={menuLabel}
+      creatorHubUrl={creatorHubUrl}
+      useInAppRouting={useInAppRouting}
+      onUpload={handleOpenFilePicker}
+      onRevertToDefault={onRevertToDefault}
+      isOpen={isMenuOpen}
+      onOpenChange={handleMenuOpenChange}
+      isDisabled={isMenuDisabled}
+      isRevertDisabled={isRevertDisabled}
+    />
+  );
+
+  const mediaCard = (
+    <div className='flex basis-0 grow-1 min-width-0 items-center gap-medium padding-medium stroke-standard [border-color:var(--color-stroke-contrast-alpha)] radius-medium'>
       <div
-        className={
-          fitIconAspectRatio
-            ? 'relative width-full'
-            : 'relative flex height-[150px] width-full items-center justify-center radius-medium bg-shift-200 clip [.studio-webview_&]:height-[110px]'
-        }>
+        className={`flex height-1600 shrink-0 items-center justify-center radius-medium bg-shift-200 clip ${fitIconAspectRatio ? 'aspect-1-1' : 'aspect-16-9'}`}>
         {imageUrl ? (
           <img
             src={imageUrl}
             alt=''
             className={
               fitIconAspectRatio
-                ? 'block width-full aspect-1-1 radius-medium bg-shift-200 [object-fit:cover] [.studio-webview_&]:[object-fit:contain]'
+                ? 'size-full [object-fit:cover] [.studio-webview_&]:[object-fit:contain]'
                 : 'size-full [object-fit:cover]'
             }
           />
-        ) : fitIconAspectRatio ? (
-          <div className='flex width-full aspect-1-1 items-center justify-center radius-medium bg-shift-200'>
-            <Icon name='icon-regular-image' size='Large' className='content-muted' />
-          </div>
         ) : (
           <Icon name='icon-regular-image' size='Large' className='content-muted' />
         )}
-        <div className='absolute right-[8px] top-[8px]'>
-          <MediaOverflowMenu
-            menuLabel={menuLabel}
-            creatorHubUrl={creatorHubUrl}
-            useInAppRouting={useInAppRouting}
-            onUpload={handleOpenFilePicker}
-            onRevertToDefault={onRevertToDefault}
-            isDisabled={isMenuDisabled}
-            isRevertDisabled={isRevertDisabled}
-          />
-        </div>
         {/* Foundation has no file picker; a hidden native input is required to open the OS dialog. */}
         <input
           ref={fileInputRef}
@@ -248,33 +233,22 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
           onChange={handleFileChange}
         />
       </div>
-      <div
-        ref={infoTooltipRef}
-        className='inline-flex items-center gap-xsmall'
-        onPointerEnter={() => setIsInfoTooltipOpen(true)}
-        onPointerLeave={handleInfoTooltipAreaLeave}>
-        <span className='text-body-medium content-default'>{label}</span>
-        <Tooltip
-          position='right-center'
-          title={infoTooltipTitle}
-          ariaLabel={infoTooltipAriaLabel}
-          delayDurationMs={TooltipOpenDelayMs}
-          open={isInfoTooltipOpen}
-          onOpenChange={handleInfoTooltipOpenChange}
-          contentClassName='text-wrap text-truncate-none no-clip text-align-x-left'>
-          {/* The icon stays the anchor so the tooltip keeps its original position. */}
-          <TooltipTrigger asChild>
-            <IconButton
-              type='button'
-              icon='icon-regular-circle-i'
-              ariaLabel={infoLabel}
-              variant='Utility'
-              size='XSmall'
-            />
-          </TooltipTrigger>
-        </Tooltip>
-      </div>
+      <span className='min-width-0 text-title-medium content-default'>{label}</span>
+      <div className='margin-left-auto shrink-0'>{mediaMenu}</div>
     </div>
+  );
+
+  return (
+    <Tooltip
+      position='bottom-center'
+      title={infoTooltipTitle}
+      ariaLabel={infoTooltipAriaLabel}
+      delayDurationMs={TooltipOpenDelayMs}
+      open={isTooltipOpen}
+      onOpenChange={handleTooltipOpenChange}
+      contentClassName='text-wrap text-truncate-none no-clip text-align-x-left'>
+      <TooltipTrigger asChild>{mediaCard}</TooltipTrigger>
+    </Tooltip>
   );
 };
 

@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { createContext, useContext, useMemo } from 'react';
+import { AnalyticsHostEntityMapOverride } from '@rbx/creator-analytics/core';
 
 type DeveloperProductNameMapBundle = {
   developerProductNamesMap: ReadonlyMap<string, string>;
@@ -30,7 +31,7 @@ export const DeveloperProductNameMapProvider: FunctionComponent<
   const value = useMemo(() => ({ developerProductNamesMap: namesMap }), [namesMap]);
   return (
     <DeveloperProductNameMapContext.Provider value={value}>
-      {children}
+      <AnalyticsHostEntityMapOverride entityMaps={value}>{children}</AnalyticsHostEntityMapOverride>
     </DeveloperProductNameMapContext.Provider>
   );
 };

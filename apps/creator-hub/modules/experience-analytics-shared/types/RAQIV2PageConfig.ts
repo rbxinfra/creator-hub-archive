@@ -1,4 +1,10 @@
 import React from 'react';
+import type {
+  GranularityConstraintRule as CoreGranularityConstraintRule,
+  GranularityDurationConstraintRule as CoreGranularityDurationConstraintRule,
+  GranularityFreshnessConstraintRule as CoreGranularityFreshnessConstraintRule,
+  GranularityUnavailableReason as CoreGranularityUnavailableReason,
+} from '@rbx/creator-analytics/core';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import type {
   RAQIV2Dimension,
@@ -97,11 +103,7 @@ export type RAQIV2PreControlComponent =
  * constraints: { [OneMinute]: [] }
  * ```
  */
-export type GranularityDurationConstraintRule = {
-  type?: 'duration';
-  minDurationMs?: number;
-  maxDurationMs?: number;
-};
+export type GranularityDurationConstraintRule = CoreGranularityDurationConstraintRule;
 
 /**
  * Matches when the range's `startDate` falls within the most-recent
@@ -125,10 +127,7 @@ export type GranularityDurationConstraintRule = {
  * }
  * ```
  */
-export type GranularityFreshnessConstraintRule = {
-  type: 'freshness';
-  startWithinDays: number;
-};
+export type GranularityFreshnessConstraintRule = CoreGranularityFreshnessConstraintRule;
 
 /**
  * A single matcher rule used to gate a granularity in `granularity.constraints`.
@@ -150,15 +149,10 @@ export type GranularityFreshnessConstraintRule = {
  * }
  * ```
  */
-export type GranularityConstraintRule =
-  | GranularityDurationConstraintRule
-  | GranularityFreshnessConstraintRule;
+export type GranularityConstraintRule = CoreGranularityConstraintRule;
 
 /** Explains why an explicitly configured granularity is unavailable in a range. */
-export type GranularityUnavailableReason = {
-  type: 'constraints';
-  rules: GranularityConstraintRule[];
-};
+export type GranularityUnavailableReason = CoreGranularityUnavailableReason;
 
 export enum EndDateBehavior {
   /**

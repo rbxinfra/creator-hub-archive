@@ -20,6 +20,8 @@ import {
   type TExperienceGenre,
   type TExperienceSubgenre,
 } from './experienceGenres';
+import GameDetailsSection from './GameDetailsSection';
+import type { TGameDetailsField } from './isGameDetailsComplete';
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ConfigureItemNamespace = 'CreatorDashboard.ConfigureItem';
@@ -29,6 +31,7 @@ const GenreNamespace = 'Experience.Genre';
 const GameNameMaxLength = 50;
 const GameDescriptionMaxLength = 1000;
 const DescriptionRows = 2;
+const GameDetailsUpsellDescriptionRows = 5;
 const ExperienceGenresDocsUrl = `${getProductionCreatorHubUrl(getBuildTarget())}/docs/production/publishing/experience-genres`;
 
 const GenreChangeLimitLinkTag = {
@@ -81,6 +84,7 @@ const GameDetailsRegisterOptions = {
 };
 
 type TGenreFieldProps = {
+  useGameDetailsUpsellLayout?: boolean;
   value?: TExperienceGenre;
   size: 'Small' | 'Medium';
   onChange: (value: TExperienceGenre) => void;
@@ -91,6 +95,7 @@ type TGenreFieldProps = {
 };
 
 export const GenreField: FunctionComponent<TGenreFieldProps> = ({
+  useGameDetailsUpsellLayout = false,
   value,
   size,
   onChange,
@@ -132,7 +137,8 @@ export const GenreField: FunctionComponent<TGenreFieldProps> = ({
     <Dropdown
       className={`width-full ${KeyboardOnlyFocusRing}`}
       size={size}
-      label={isRequired ? undefined : label}
+      label={isRequired || useGameDetailsUpsellLayout ? undefined : label}
+      ariaLabel={useGameDetailsUpsellLayout && !isRequired ? label : undefined}
       ariaLabelledBy={isRequired ? labelId : undefined}
       placeholder={translate('Placeholder.SelectGenre')}
       value={value}
@@ -197,6 +203,7 @@ export const GenreField: FunctionComponent<TGenreFieldProps> = ({
 };
 
 type TSubgenreFieldProps = {
+  useGameDetailsUpsellLayout?: boolean;
   value?: TExperienceSubgenre;
   options: readonly TExperienceSubgenre[];
   size: 'Small' | 'Medium';
@@ -205,6 +212,7 @@ type TSubgenreFieldProps = {
 };
 
 const SubgenreField: FunctionComponent<TSubgenreFieldProps> = ({
+  useGameDetailsUpsellLayout = false,
   value,
   options,
   size,
@@ -227,7 +235,16 @@ const SubgenreField: FunctionComponent<TSubgenreFieldProps> = ({
     <Dropdown
       className={`width-full ${KeyboardOnlyFocusRing}`}
       size={size}
-      label={translateWithNamespace(ConfigureItemNamespace, 'Label.Subgenre')}
+      label={
+        useGameDetailsUpsellLayout
+          ? undefined
+          : translateWithNamespace(ConfigureItemNamespace, 'Label.Subgenre')
+      }
+      ariaLabel={
+        useGameDetailsUpsellLayout
+          ? translateWithNamespace(ConfigureItemNamespace, 'Label.Subgenre')
+          : undefined
+      }
       placeholder={translate('Placeholder.SelectSubgenre')}
       value={value}
       isDisabled={isDisabled || options.length === 0}
@@ -249,6 +266,7 @@ const SubgenreField: FunctionComponent<TSubgenreFieldProps> = ({
 };
 
 type TGameDescriptionFieldProps = {
+  useGameDetailsUpsellLayout?: boolean;
   value: string;
   size: 'Small' | 'Medium';
   onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
@@ -261,8 +279,22 @@ type TGameDescriptionFieldProps = {
 };
 
 export const GameDescriptionField = forwardRef<HTMLTextAreaElement, TGameDescriptionFieldProps>(
-  ({ value, size, onChange, onBlur, name, hasError, error, isDisabled }, ref) => {
+  (
+    {
+      value,
+      size,
+      onChange,
+      onBlur,
+      name,
+      hasError,
+      error,
+      isDisabled,
+      useGameDetailsUpsellLayout = false,
+    },
+    ref,
+  ) => {
     const { translate } = useTranslationWithNamespace(PublishingNamespace);
+    const { translateWithNamespace } = useTranslation();
     return (
       <TextArea
         ref={ref}
@@ -271,10 +303,23 @@ export const GameDescriptionField = forwardRef<HTMLTextAreaElement, TGameDescrip
         onChange={onChange}
         onBlur={onBlur}
         size={size}
-        label={<Translate namespace={ConfigureItemNamespace} translationKey='Label.Description' />}
-        placeholder={translate('Placeholder.Description')}
+        label={
+          useGameDetailsUpsellLayout ? undefined : (
+            <Translate namespace={ConfigureItemNamespace} translationKey='Label.Description' />
+          )
+        }
+        aria-label={
+          useGameDetailsUpsellLayout
+            ? translateWithNamespace(ConfigureItemNamespace, 'Label.Description')
+            : undefined
+        }
+        placeholder={translate(
+          useGameDetailsUpsellLayout
+            ? 'Label.DescriptionTextboxPlaceholder'
+            : 'Placeholder.Description',
+        )}
         maxLength={GameDescriptionMaxLength}
-        rows={DescriptionRows}
+        rows={useGameDetailsUpsellLayout ? GameDetailsUpsellDescriptionRows : DescriptionRows}
         textareaClassName='[resize:none]'
         isDisabled={isDisabled}
         hasError={hasError}
@@ -306,6 +351,7 @@ type TGameDetailsFormFieldsProps = {
   isGenreLocked: boolean;
   genreLockExpirationTime?: Date;
   submissionErrorKey?: string;
+  missingFields?: readonly TGameDetailsField[];
 };
 
 const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
@@ -317,6 +363,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
   isGenreLocked,
   genreLockExpirationTime,
   submissionErrorKey,
+  missingFields,
 }) => {
   const fieldSize = variant === 'Dialog' ? 'Medium' : 'Small';
   const nameSubmissionErrorKey =
@@ -378,6 +425,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       control={control}
       render={({ field }) => (
         <GenreField
+          useGameDetailsUpsellLayout={missingFields !== undefined}
           value={field.value}
           size={fieldSize}
           onChange={onGenreChange}
@@ -394,6 +442,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       control={control}
       render={({ field }) => (
         <SubgenreField
+          useGameDetailsUpsellLayout={missingFields !== undefined}
           value={field.value}
           options={subgenreOptions}
           size={fieldSize}
@@ -412,6 +461,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       render={({ field }) => (
         <GameDescriptionField
           {...field}
+          useGameDetailsUpsellLayout={missingFields !== undefined}
           size={fieldSize}
           hasError={Boolean(errors.description) || descriptionSubmissionErrorKey !== undefined}
           error={
@@ -432,6 +482,46 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
     />
   );
 
+  const genreFields = (
+    <div className='flex gap-medium'>
+      <div className='min-width-0 grow basis-0'>{genreField}</div>
+      <div className='min-width-0 grow basis-0'>{subgenreField}</div>
+    </div>
+  );
+
+  if (missingFields !== undefined) {
+    return (
+      <>
+        {missingFields.includes('name') && nameField}
+        {missingFields.includes('genre') && (
+          <GameDetailsSection
+            heading={
+              <Translate namespace={PublishingNamespace} translationKey='Heading.AddGenre' />
+            }
+            description={
+              <Translate namespace={PublishingNamespace} translationKey='Description.AddGenre' />
+            }>
+            {genreFields}
+          </GameDetailsSection>
+        )}
+        {missingFields.includes('description') && (
+          <GameDetailsSection
+            heading={
+              <Translate namespace={PublishingNamespace} translationKey='Heading.AddDescription' />
+            }
+            description={
+              <Translate
+                namespace={PublishingNamespace}
+                translationKey='Description.AddDescription'
+              />
+            }>
+            {descriptionField}
+          </GameDetailsSection>
+        )}
+      </>
+    );
+  }
+
   return (
     <div
       className={
@@ -440,10 +530,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
           : 'flex flex-col gap-large padding-top-large [.studio-webview_&]:gap-medium'
       }>
       {nameField}
-      <div className='flex gap-medium'>
-        <div className='min-width-0 grow basis-0'>{genreField}</div>
-        <div className='min-width-0 grow basis-0'>{subgenreField}</div>
-      </div>
+      {genreFields}
       {descriptionField}
     </div>
   );

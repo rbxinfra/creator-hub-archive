@@ -16,7 +16,7 @@ import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import type { TAgeVerificationMethod } from '../age-verification/getAgeVerificationUrl';
 import { usePublishing, type TPublishingFlowState } from '../contexts/PublishingContext';
 import GameDetailsForm from '../game-details/GameDetailsForm';
-import useGameDetailsComplete from '../game-details/useGameDetailsComplete';
+import { useGameDetailsStatus } from '../game-details/useGameDetailsComplete';
 import Invite from '../invite/Invite';
 import PublishStatus from '../status/PublishStatus';
 import PublishingQuestionnaireStep from './PublishingQuestionnaireStep';
@@ -94,7 +94,7 @@ const StudioPublishingView: FunctionComponent = () => {
   const { logActionClicked, logDontShowAgainImpression } = usePublishingTelemetry();
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
   const hasLoggedDontShowAgainImpression = useRef(false);
-  const gameDetailsFulfillment = useGameDetailsComplete();
+  const { fulfillment: gameDetailsFulfillment, missingFields } = useGameDetailsStatus();
   const {
     doNotShowPublishingModalAgain,
     onDoNotShowPublishingModalAgain,
@@ -203,6 +203,8 @@ const StudioPublishingView: FunctionComponent = () => {
           showDontShowPublishingModal ? handleDoNotShowPublishingModalAgain : undefined
         }
         gameDetailsFulfillment={gameDetailsFulfillment}
+        missingGameDetails={missingFields}
+        gameDetailsFormProps={gameDetails.formProps}
         isPublishing={configuration.isPublishing}
         publishErrorKey={configuration.publishErrorKey}
         useStudioV2Layout={useStudioV2Layout}

@@ -1,7 +1,13 @@
-import React, { type FunctionComponent, useCallback, useEffect, useMemo } from 'react';
+import React, {
+  type FunctionComponent,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+} from 'react';
 import { type SubmitHandler, useForm, useWatch } from 'react-hook-form';
 import { Alert, Button } from '@rbx/foundation-ui';
-import { Translate } from '@rbx/intl';
+import { Translate, useTranslationWithNamespace } from '@rbx/intl';
 import {
   getExperienceSubgenres,
   isExperienceGenre,
@@ -11,10 +17,13 @@ import {
 } from './experienceGenres';
 import GameDetailsFormFields, { type TGameDetailsFormValues } from './GameDetailsFormFields';
 import GameDetailsMediaFields from './GameDetailsMediaFields';
+import GameDetailsSection from './GameDetailsSection';
+import type { TGameDetailsField } from './isGameDetailsComplete';
 import type { TMediaError } from './mediaUpload';
 
 const CreationsNamespace = 'CreatorDashboard.Creations';
 const ControlsNamespace = 'CreatorDashboard.Controls';
+const PublishingNamespace = 'CreatorDashboard.Publishing';
 
 const noop = () => {};
 
@@ -58,6 +67,10 @@ export type TGameDetailsFromProps = {
 
 type TGameDetailsFormProps = TGameDetailsFromProps & {
   variant?: 'Dialog' | 'Standalone';
+  /** When supplied, show only missing metadata in titled sections on the public status view. */
+  missingFields?: readonly TGameDetailsField[];
+  onSkip?: VoidFunction;
+  footerLeading?: ReactElement;
 };
 
 const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
@@ -87,7 +100,11 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
   isThumbnailMediaPending = false,
   hasUnsavedMediaChanges = false,
   variant = 'Standalone',
+  missingFields,
+  onSkip,
+  footerLeading,
 }) => {
+  const { translate } = useTranslationWithNamespace(PublishingNamespace);
   const defaultValues = useMemo<TGameDetailsFormValues>(
     () => ({
       name,
@@ -135,6 +152,9 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
   const hasValidationErrors = Boolean(errors.name ?? errors.description);
   const hasMissingRequiredFields = !watchedName;
   const isDialog = variant === 'Dialog';
+  const isInlineStatusForm = onSkip !== undefined;
+  const showIcon = missingFields === undefined || missingFields.includes('icon');
+  const showThumbnail = missingFields === undefined || missingFields.includes('thumbnail');
   const isDisabled =
     isSaveDisabled ||
     (!isDirty && !hasUnsavedMediaChanges) ||
@@ -143,22 +163,53 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
     hasMissingRequiredFields ||
     isSaving;
 
+  const mediaFields = (
+    <GameDetailsMediaFields
+      iconUrl={iconUrl}
+      thumbnailUrl={thumbnailUrl}
+      iconCreatorHubUrl={iconCreatorHubUrl}
+      thumbnailCreatorHubUrl={thumbnailCreatorHubUrl}
+      useInAppRouting={isDialog && !isInlineStatusForm}
+      onEditIcon={onEditIcon}
+      onEditThumbnails={onEditThumbnails}
+      onRevertIcon={onRevertIcon}
+      onRevertThumbnails={onRevertThumbnails}
+      isIconRevertDisabled={isIconRevertDisabled}
+      isThumbnailRevertDisabled={isThumbnailRevertDisabled}
+      mediaError={mediaError}
+      isIconMediaPending={isIconMediaPending}
+      isThumbnailMediaPending={isThumbnailMediaPending}
+      showIcon={showIcon}
+      showThumbnail={showThumbnail}
+    />
+  );
+
   return (
     <form
       className={
-        isDialog
-          ? 'flex min-height-0 grow flex-col'
-          : 'flex height-[560px] max-width-[640px] flex-col'
+        isInlineStatusForm
+          ? 'grid min-height-0 [grid-template-rows:minmax(0,1fr)_auto]'
+          : isDialog
+            ? 'flex min-height-0 grow flex-col'
+            : 'flex height-[560px] max-width-[640px] flex-col'
       }
       onSubmit={handleFormSubmit}>
       <div
         data-publishing-transition-content
-        className={isDialog ? 'min-height-0 grow scroll-y' : 'min-height-0 fill scroll-y'}>
+        className={
+          isInlineStatusForm
+            ? 'min-height-0 scroll-y'
+            : `min-height-0 scroll-y ${isDialog ? 'grow' : 'fill'}`
+        }>
         <div
           className={
-            isDialog
-              ? 'flex flex-col padding-bottom-large'
-              : 'flex flex-col padding-x-large padding-top-small [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-top-none'
+            missingFields !== undefined
+              ? `flex flex-col gap-xxlarge padding-bottom-large ${
+                  isInlineStatusForm ? 'padding-x-large [.studio-webview_&]:padding-x-xxlarge' : ''
+                }`
+              : isDialog
+                ? 'flex flex-col padding-bottom-large'
+                : 'flex flex-col padding-x-large padding-top-small [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-top-none'
           }>
           {submissionErrorKey !== undefined && (
             <div className='padding-y-medium'>
@@ -168,22 +219,25 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
             </div>
           )}
 
-          <GameDetailsMediaFields
-            iconUrl={iconUrl}
-            thumbnailUrl={thumbnailUrl}
-            iconCreatorHubUrl={iconCreatorHubUrl}
-            thumbnailCreatorHubUrl={thumbnailCreatorHubUrl}
-            useInAppRouting={isDialog}
-            onEditIcon={onEditIcon}
-            onEditThumbnails={onEditThumbnails}
-            onRevertIcon={onRevertIcon}
-            onRevertThumbnails={onRevertThumbnails}
-            isIconRevertDisabled={isIconRevertDisabled}
-            isThumbnailRevertDisabled={isThumbnailRevertDisabled}
-            mediaError={mediaError}
-            isIconMediaPending={isIconMediaPending}
-            isThumbnailMediaPending={isThumbnailMediaPending}
-          />
+          {missingFields !== undefined
+            ? (showIcon || showThumbnail) && (
+                <GameDetailsSection
+                  heading={
+                    showIcon && showThumbnail
+                      ? translate('Heading.AddIconAndThumbnail')
+                      : translate('Heading.AddMetadata', {
+                          metadata: translate(
+                            showIcon
+                              ? 'Description.MetadataAnIcon'
+                              : 'Description.MetadataAThumbnail',
+                          ),
+                        })
+                  }
+                  description={translate('Descrption.AddThumbnailAndIcon')}>
+                  {mediaFields}
+                </GameDetailsSection>
+              )
+            : mediaFields}
 
           <GameDetailsFormFields
             variant={variant}
@@ -194,11 +248,33 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
             isGenreLocked={isGenreLocked}
             genreLockExpirationTime={genreLockExpirationTime}
             submissionErrorKey={submissionErrorKey}
+            missingFields={missingFields}
           />
         </div>
       </div>
 
-      {isDialog ? (
+      {isInlineStatusForm ? (
+        <footer className='flex shrink-0 items-center gap-small padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-top-medium [.studio-webview_&]:padding-bottom-none'>
+          <span className='[display:contents]'>{footerLeading}</span>
+          <div className='grow' />
+          <Button
+            type='button'
+            variant='Standard'
+            size='Small'
+            onClick={onSkip}
+            isDisabled={isSaving}>
+            <Translate namespace={PublishingNamespace} translationKey='Action.Skip' />
+          </Button>
+          <Button
+            type='submit'
+            variant='Emphasis'
+            size='Small'
+            isDisabled={isDisabled}
+            isLoading={isSaving}>
+            <Translate namespace={ControlsNamespace} translationKey='Action.Save' />
+          </Button>
+        </footer>
+      ) : isDialog ? (
         <footer className='flex shrink-0 items-center  padding-y-xlarge'>
           <Button type='submit' size='Medium' isDisabled={isDisabled} isLoading={isSaving}>
             <Translate namespace={ControlsNamespace} translationKey='Action.Save' />

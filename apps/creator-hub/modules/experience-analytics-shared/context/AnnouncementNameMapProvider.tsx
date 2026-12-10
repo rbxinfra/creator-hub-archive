@@ -2,6 +2,7 @@
 
 import type { FunctionComponent } from 'react';
 import React, { useContext, createContext, useState, useMemo, useCallback } from 'react';
+import { AnalyticsHostEntityMapOverride } from '@rbx/creator-analytics/core';
 import groupsClient from '@modules/clients/groups';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { MAX_ANNOUNCEMENT_BATCH_SIZE } from '../constants/announcementDisplay';
@@ -83,9 +84,13 @@ export const AnnouncementNameMapProvider: FunctionComponent<React.PropsWithChild
     };
   }, [announcementNamesMap, addAnnouncementIds]);
 
+  const hostEntityMapOverride = useMemo(() => ({ announcementNamesMap }), [announcementNamesMap]);
+
   return (
     <AnnouncementNameMapContext.Provider value={context}>
-      {children}
+      <AnalyticsHostEntityMapOverride entityMaps={hostEntityMapOverride}>
+        {children}
+      </AnalyticsHostEntityMapOverride>
     </AnnouncementNameMapContext.Provider>
   );
 };

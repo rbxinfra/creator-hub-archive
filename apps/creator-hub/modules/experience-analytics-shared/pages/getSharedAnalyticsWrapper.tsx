@@ -4,6 +4,7 @@ import Authenticated from '@modules/authentication/Authenticated';
 import AnalyticsBenchmarkProvider from '../context/AnalyticsBenchmarkProvider';
 import AnalyticsTabLayoutBundleProvider from '../context/AnalyticsTabLayoutBundleProvider';
 import { CountryMapProvider } from '../context/CountryMapProvider';
+import CreatorHubAnalyticsHostBridge from '../context/CreatorHubAnalyticsHostBridge';
 import { LocaleMapProvider } from '../context/LocaleMapProvider';
 import { LocaleProvider } from '../context/LocaleProvider';
 import RAQIV2ClientProvider from '../context/RAQIV2ClientProvider';
@@ -21,9 +22,13 @@ export const SharedAnalyticsPageProviders = ({ children }: { children: React.Rea
             <ThumbnailUrlsMapProvider>
               <UniverseNameMapProvider>
                 <RAQIV2ClientProvider>
-                  <AnalyticsBenchmarkProvider>
-                    <AnalyticsTabLayoutBundleProvider>{children}</AnalyticsTabLayoutBundleProvider>
-                  </AnalyticsBenchmarkProvider>
+                  <CreatorHubAnalyticsHostBridge>
+                    <AnalyticsBenchmarkProvider>
+                      <AnalyticsTabLayoutBundleProvider>
+                        {children}
+                      </AnalyticsTabLayoutBundleProvider>
+                    </AnalyticsBenchmarkProvider>
+                  </CreatorHubAnalyticsHostBridge>
                 </RAQIV2ClientProvider>
               </UniverseNameMapProvider>
             </ThumbnailUrlsMapProvider>

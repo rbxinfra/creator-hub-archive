@@ -1,37 +1,19 @@
+import {
+  isConfiguredComparisonCompatibleDurationBucketDimension,
+  isConfiguredDurationBucketDimension,
+  type ConfiguredComparisonCompatibleDurationBucketDimension,
+  type ConfiguredDurationBucketDimension,
+} from '@rbx/creator-analytics/configured';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { DurationBucketType } from '@modules/charts-generic/charts/types/DurationSplineChartTypes';
 
-const DurationBucketDimensions = [
-  RAQIV2Dimension.SessionTimeBucket,
-  RAQIV2Dimension.ServerAgeBucket,
-  RAQIV2Dimension.CohortDay,
-] as const;
-export type TDurationBucketDimension = (typeof DurationBucketDimensions)[number];
-const DurationBucketDimensionSet: ReadonlySet<TRAQIV2Dimension> = new Set(DurationBucketDimensions);
-
-export function isDurationBucketDimension(
-  dimension: TRAQIV2Dimension,
-): dimension is TDurationBucketDimension {
-  return DurationBucketDimensionSet.has(dimension);
-}
-
-const ComparisonCompatibleDurationBucketDimensions = [
-  RAQIV2Dimension.SessionTimeBucket,
-  RAQIV2Dimension.CohortDay,
-] as const;
-
+export type TDurationBucketDimension = ConfiguredDurationBucketDimension;
 export type TComparisonCompatibleDurationBucketDimension =
-  (typeof ComparisonCompatibleDurationBucketDimensions)[number];
-const ComparisonCompatibleDurationBucketDimensionSet: ReadonlySet<TRAQIV2Dimension> = new Set(
-  ComparisonCompatibleDurationBucketDimensions,
-);
+  ConfiguredComparisonCompatibleDurationBucketDimension;
 
-export function isComparisonCompatibleDurationBucketDimension(
-  dimension: TRAQIV2Dimension,
-): dimension is TComparisonCompatibleDurationBucketDimension {
-  return ComparisonCompatibleDurationBucketDimensionSet.has(dimension);
-}
+export const isDurationBucketDimension = isConfiguredDurationBucketDimension;
+export const isComparisonCompatibleDurationBucketDimension =
+  isConfiguredComparisonCompatibleDurationBucketDimension;
 
 export const DurationBucketDimensionToBucketType: Record<
   TDurationBucketDimension,

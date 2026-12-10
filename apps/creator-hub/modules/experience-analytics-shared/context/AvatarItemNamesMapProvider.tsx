@@ -2,6 +2,7 @@
 
 import type { FC } from 'react';
 import React, { createContext, useContext, useMemo, useState, useCallback } from 'react';
+import { AnalyticsHostEntityMapOverride } from '@rbx/creator-analytics/core';
 import useBatchedNameMap from '../hooks/useBatchedNameMap';
 
 const MAX_BATCH_SIZE = 100;
@@ -127,9 +128,16 @@ export const AvatarItemNamesMapProvider: FC<AvatarItemNamesMapProviderProps> = (
     [mergedNamesMap, setAvatarItemNamesMap, addAvatarItems],
   );
 
+  const hostEntityMapOverride = useMemo(
+    () => ({ avatarItemNamesMap: mergedNamesMap }),
+    [mergedNamesMap],
+  );
+
   return (
     <AvatarItemNamesMapContext.Provider value={value}>
-      {children}
+      <AnalyticsHostEntityMapOverride entityMaps={hostEntityMapOverride}>
+        {children}
+      </AnalyticsHostEntityMapOverride>
     </AvatarItemNamesMapContext.Provider>
   );
 };
