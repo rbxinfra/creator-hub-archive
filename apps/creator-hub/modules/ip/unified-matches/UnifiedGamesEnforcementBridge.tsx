@@ -26,7 +26,7 @@ export const mapUnifiedGamesSelectionToMatch = (
         displayName: selection.creatorDisplayName?.replace(/^@/, '') ?? '',
       },
     },
-    discoveredFrom: ClaimItemDiscoveredFromEnum.Match,
+    discoveredFrom: ClaimItemDiscoveredFromEnum.AgreementCandidate,
     source: SearchSource.Experience,
     originalLink: EXTERNAL_EXPERIENCE_HREF(rootPlaceId),
     id: selection.id,
