@@ -55,6 +55,8 @@ interface ItemDetailsProps {
   isLicensedSaleBlocked?: boolean;
   /** Whether the instant (non-scheduled) on-sale toggle is allowed; delisting is always allowed. */
   canImmediateOnSale?: boolean;
+  /** Locks approval-gated fields (name, description) while an IP holder approval is active. */
+  isApprovalLocked?: boolean;
 }
 
 function ItemDetails(props: ItemDetailsProps) {
@@ -82,6 +84,7 @@ function ItemDetails(props: ItemDetailsProps) {
     agreementWindow,
     isLicensedSaleBlocked = false,
     canImmediateOnSale = true,
+    isApprovalLocked = false,
   } = props;
   const { value: isCoreContentGatedBannerEnabled } = useFlag(enableCoreContentGatedBanner);
   const theme = useTheme();
@@ -247,6 +250,7 @@ function ItemDetails(props: ItemDetailsProps) {
             label={translate('Label.ItemName')}
             maxLength={50}
             value={name}
+            isDisabled={isApprovalLocked}
             onChange={(event) => setName(event.target.value)}
             helperText={`${name.length}/50`}
           />
@@ -256,6 +260,7 @@ function ItemDetails(props: ItemDetailsProps) {
             textareaClassName='[resize:none] [field-sizing:content]'
             maxLength={1000}
             value={description}
+            isDisabled={isApprovalLocked}
             onChange={(event) => setDescription(event.target.value)}
             helperText={`${description.length}/1000`}
             hasError={!description}

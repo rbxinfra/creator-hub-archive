@@ -38,6 +38,8 @@ interface ItemAttributesProps {
   is2dAsset?: boolean;
   /** The selected license agreement's terms disallow reselling (UCP-1793/UCP-1794). */
   resaleDisallowedByAgreement?: boolean;
+  /** Locks approval-gated attribute fields while an IP holder approval is active. */
+  isApprovalLocked?: boolean;
 }
 
 function ItemAttributes(props: ItemAttributesProps) {
@@ -64,6 +66,7 @@ function ItemAttributes(props: ItemAttributesProps) {
     licensePickerProps,
     is2dAsset = false,
     resaleDisallowedByAgreement = false,
+    isApprovalLocked = false,
   } = props;
   const intl = useTranslation();
   const { translate } = intl;
@@ -110,6 +113,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                     label={translate('Label.NonLimited')}
                     description={translate('Label.UnlimitedQuantity')}
                     isSelected={!isLimited}
+                    isDisabled={isApprovalLocked}
                     onSelect={() => {
                       setIsLimited(false);
                       setQuantity(undefined);
@@ -126,8 +130,9 @@ function ItemAttributes(props: ItemAttributesProps) {
                     description={translate('Label.FixedQuantity')}
                     isSelected={isLimited}
                     isDisabled={
-                      isBundle &&
-                      !collectiblesMetadata?.isLimitedCollectibleBundlesPublishingEnabled
+                      isApprovalLocked ||
+                      (isBundle &&
+                        !collectiblesMetadata?.isLimitedCollectibleBundlesPublishingEnabled)
                     }
                     onSelect={() => setIsLimited(true)}
                   />
@@ -182,7 +187,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                     <TextInput
                       id='quantity'
                       label={translate('Label.QuantityAvailable')}
-                      isDisabled={!isLimited}
+                      isDisabled={!isLimited || isApprovalLocked}
                       value={isLimited ? (quantity?.toString() ?? '') : ''}
                       hasError={quantityHasError}
                       error={quantityErrorMessage}
@@ -202,7 +207,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                     <TextInput
                       id='limit'
                       label={translate('Label.LimitOptional')}
-                      isDisabled={!isLimited}
+                      isDisabled={!isLimited || isApprovalLocked}
                       hasError={limitHasError}
                       value={isLimited && (limit ?? 0) > 0 ? (limit?.toString() ?? '') : ''}
                       error={limitHasError ? translate('Label.LimitHelperQuantity') : undefined}
@@ -230,7 +235,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                       orientation='horizontal'
                       className='!flex-row gap-x-large'
                       size='Medium'
-                      isDisabled={!isLimited || (isLimited && isBundle)}
+                      isDisabled={!isLimited || (isLimited && isBundle) || isApprovalLocked}
                       value={isFree ? 'yes' : 'no'}
                       onValueChange={(value) => {
                         setIsFree(value === 'yes');
@@ -264,7 +269,8 @@ function ItemAttributes(props: ItemAttributesProps) {
                       isDisabled={
                         !isLimited ||
                         collectiblesMetadata?.isResellabilityEnabled === false ||
-                        resaleDisallowedByAgreement
+                        resaleDisallowedByAgreement ||
+                        isApprovalLocked
                       }
                       value={resaleDisallowedByAgreement ? 'no' : isResellable ? 'yes' : 'no'}
                       onValueChange={(value) => setIsResellable(value === 'yes')}>

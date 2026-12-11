@@ -185,6 +185,8 @@ interface TSaleLocationAndRevenueProps {
   isAvatarItemLicensingEnabled: boolean;
   /** License id of the agreement selected in the License Picker; scopes the IP-holder split. */
   licenseId?: string;
+  /** Locks approval-gated sale location controls while an IP holder approval is active. */
+  isApprovalLocked?: boolean;
 }
 
 function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
@@ -203,15 +205,24 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
     isFree,
     isAvatarItemLicensingEnabled,
     licenseId,
+    isApprovalLocked = false,
   } = props;
   const { translate } = useTranslation();
-  const [marketplaceEnabled, setMarketplaceEnabled] = useState(true);
-  const [experiencesEnabled, setExperiencesEnabled] = useState(true);
+  const [marketplaceEnabled, setMarketplaceEnabled] = useState(
+    saleLocation !== SaleLocationEnum.ExperiencesAndDevAPIOnly &&
+      saleLocation !== SaleLocationEnum.Invalid,
+  );
+  const [experiencesEnabled, setExperiencesEnabled] = useState(
+    saleLocation !== SaleLocationEnum.MarketplaceOnly && saleLocation !== SaleLocationEnum.Invalid,
+  );
   const [marketplaceRevenueSplit, setMarketplaceRevenueSplit] = useState<number[]>([]);
   const [experiencesRevenueSplit, setExperiencesRevenueSplit] = useState<number[]>([]);
   const [marketplaceIpHolderSplit, setMarketplaceIpHolderSplit] = useState(0);
   const [experiencesIpHolderSplit, setExperiencesIpHolderSplit] = useState(0);
-  const [allExperiencesEnabled, setAllExperiencesEnabled] = useState(true);
+  const [allExperiencesEnabled, setAllExperiencesEnabled] = useState(
+    saleLocation === SaleLocationEnum.MarketplaceAndAllExperiences ||
+      saleLocation === SaleLocationEnum.MarketplaceOnly,
+  );
   const [increaseSplitBannerDismissed, setIncreaseSplitBannerDismissed] = useLocalStorage<boolean>(
     'increaseSplitBannerDismissed',
     false,
@@ -351,6 +362,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
             <Toggle
               aria-label='Enable Marketplace Toggle'
               isChecked={marketplaceEnabled}
+              isDisabled={isApprovalLocked}
               onCheckedChange={() => {
                 setMarketplaceEnabled(!marketplaceEnabled);
               }}
@@ -382,6 +394,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
             <Toggle
               aria-label='Enable Experiences Toggle'
               isChecked={experiencesEnabled}
+              isDisabled={isApprovalLocked}
               onCheckedChange={() => {
                 setExperiencesEnabled(!experiencesEnabled);
               }}
@@ -410,18 +423,20 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
                 className='!flex-row gap-x-large'
                 size='Medium'
                 aria-label='Experience Locations Radio Group'
+                isDisabled={isApprovalLocked}
                 value={allExperiencesEnabled ? 'all' : 'specific'}
                 onValueChange={(value) => setAllExperiencesEnabled(value === 'all')}>
                 <Radio
                   value='all'
                   label={translate('Label.AllExperiences')}
                   aria-label='AllExperiencesRadioButton'
-                  isDisabled={!marketplaceEnabled}
+                  isDisabled={!marketplaceEnabled || isApprovalLocked}
                 />
                 <Radio
                   value='specific'
                   label={translate('Label.SpecificExperiences')}
                   aria-label='SpecificExperiencesRadioButton'
+                  isDisabled={isApprovalLocked}
                 />
               </RadioGroup>
             </div>
@@ -438,7 +453,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
             <div>
               <PlaceIdSelector
                 numAllowedPlaces={5}
-                disabled={false}
+                disabled={isApprovalLocked}
                 selectedPlaces={selectedPlaces}
                 availablePlaces={availablePlaces}
                 onValueChange={(value) => {

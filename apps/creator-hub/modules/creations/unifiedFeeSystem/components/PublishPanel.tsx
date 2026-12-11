@@ -2,7 +2,6 @@ import type { ReactElement } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   RobloxItemConfigurationApiGetItemResponse,
-  RobloxItemConfigurationApiModelsRequestCollectiblesSaleLocationConfigurationModel,
   RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
 } from '@rbx/client-itemconfiguration/v1';
 import { V1PermissionsActionAllowedForItemTypeGetActionEnum } from '@rbx/client-itemconfiguration/v1';
@@ -32,15 +31,19 @@ import {
   ROBLOX_COMMUNITY_STANDARDS,
 } from '@modules/miscellaneous/common/constants/linkConstants';
 import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
+import { buildPublishCollectiblePayload } from '../helper/approvalContentBodyMapper';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import {
   PUBLISHING_ADVANCE_THRESHOLD,
   SaleLocationEnum,
-  mapSaleLocationToType,
 } from '../helper/UnifiedFeeSystemConstants';
 import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
 import { getConfigurePageUrl, getIsDurableType } from '../helper/UnifiedFeeSystemHelper';
 import { useGetCollectiblePublishingFees } from '../hooks/useGetCollectiblePublishingFees';
+import type { ApprovalViewState } from './ApprovalStatusBanner';
+
+// CollectibleErrors 152-156 from Roblox.ItemConfiguration.Api.Enums.CollectibleErrors
+const APPROVAL_PUBLISH_ERROR_CODES: ReadonlySet<number> = new Set([152, 153, 154, 155, 156]);
 
 const formatPublishingFees = (fees: number | undefined) => {
   return fees ? fees.toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ',') : '-';
@@ -130,6 +133,16 @@ interface PublishPanelProps {
   /** The selected agreement's sale window, if any. Whenever it has an end time, the backend
    * requires an off-sale bound before allowing an on-sale publish under it. */
   agreementWindow?: AgreementWindow;
+  /** Whether the IP holder content approval flow is enabled for this item. */
+  isLicenseApprovalEnabled?: boolean;
+  /** Current IP holder content approval view state from UnifiedFeeSystemContainer. */
+  approvalViewState?: ApprovalViewState;
+  /** True when a known Pending or non-reset Approved record exists, even if listing hydration failed. */
+  hasKnownActiveApproval?: boolean;
+  /** True while item metadata is locked to an approval snapshot (pending, approved, or stale). */
+  isApprovalLocked?: boolean;
+  /** Invoked when publishing returns one of CollectibleErrors 152-156 so approval state can refresh. */
+  onApprovalPublishError?: (errorCode: number) => void;
 }
 
 function PublishPanel(props: PublishPanelProps) {
@@ -162,23 +175,45 @@ function PublishPanel(props: PublishPanelProps) {
     licenseAgreementQuotaExceeded = false,
     isLicensedSaleBlocked = false,
     agreementWindow,
+    isLicenseApprovalEnabled = false,
+    approvalViewState = 'disabled',
+    hasKnownActiveApproval = false,
+    isApprovalLocked = false,
+    onApprovalPublishError,
   } = props;
-  const publishingFeesEnabled = !isLimited || Boolean(quantity);
-  const { data: publishingFeesData } = useGetCollectiblePublishingFees({
-    isBundle,
-    targetId,
-    quantity: isLimited ? Math.trunc(quantity ?? 0) : 0,
-    publishingType: isLimited ? 1 : 2,
-    saleLocation,
-    isResellable,
-    isFree,
-    enabled: publishingFeesEnabled,
-  });
+  const shouldHidePublishingFees =
+    isLicenseApprovalEnabled &&
+    approvalViewState !== 'approved' &&
+    (Boolean(agreementId) ||
+      hasKnownActiveApproval ||
+      approvalViewState === 'pending' ||
+      approvalViewState === 'stale');
+  const publishingFeesEnabled = !shouldHidePublishingFees && (!isLimited || Boolean(quantity));
+  const { data: publishingFeesData, isPlaceholderData: isPublishingFeesPlaceholderData } =
+    useGetCollectiblePublishingFees({
+      isBundle,
+      targetId,
+      quantity: isLimited ? Math.trunc(quantity ?? 0) : 0,
+      publishingType: isLimited ? 1 : 2,
+      saleLocation,
+      isResellable,
+      isFree,
+      enabled: publishingFeesEnabled,
+    });
   // Ignore placeholder (keepPreviousData) fees while the query is disabled so a cleared quantity
   // shows `-` rather than the previously fetched amount.
   const publishingFees = publishingFeesEnabled
     ? publishingFeesData?.publishingFeeInRobux
     : undefined;
+  // Require a non-placeholder fee quote (including a confirmed 0) before Pay and Publish can
+  // submit for an approved item, so a slow quote after Pending -> Approved cannot send 0 or a
+  // prior config's fee.
+  const confirmedPublishingFees =
+    publishingFeesEnabled && !isPublishingFeesPlaceholderData
+      ? publishingFeesData?.publishingFeeInRobux
+      : undefined;
+  const requiresConfirmedPublishingFee =
+    isLicenseApprovalEnabled && approvalViewState === 'approved';
   const [showPrepublishDialog, setShowPrepublishDialog] = useState(false);
   const [publishErrorMessage, setPublishErrorMessage] = useState('');
   const [publishErrorCode, setPublishErrorCode] = useState<number | undefined>();
@@ -204,7 +239,7 @@ function PublishPanel(props: PublishPanelProps) {
     itemType as Asset,
     itemType as RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
   );
-  /* oxlint-enable typescript/no-unsafe-type-assertion */
+  /* oxlint-enable typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment */
 
   const isScheduled = useMemo(() => {
     return scheduledStartDate !== null || scheduledEndDate !== null;
@@ -221,6 +256,13 @@ function PublishPanel(props: PublishPanelProps) {
   const isMissingRequiredOffSaleTime =
     isOnSale && agreementWindow?.endTime != null && scheduledEndDate == null;
 
+  const isBlockedByApproval =
+    isLicenseApprovalEnabled &&
+    (approvalViewState === 'loading' ||
+      approvalViewState === 'pending' ||
+      approvalViewState === 'stale' ||
+      ((Boolean(agreementId) || hasKnownActiveApproval) && approvalViewState !== 'approved'));
+
   const isPublishAllowed =
     !(isLimited && !quantity) &&
     !!description &&
@@ -228,7 +270,10 @@ function PublishPanel(props: PublishPanelProps) {
     isMetadataAllowed &&
     !licenseAgreementQuotaExceeded &&
     !(isLicensedSaleBlocked && isOnSale) &&
-    !isMissingRequiredOffSaleTime;
+    !isMissingRequiredOffSaleTime &&
+    !isBlockedByApproval;
+  const isPublishConfirmAllowed =
+    isPublishAllowed && (!requiresConfirmedPublishingFee || confirmedPublishingFees !== undefined);
 
   const itemAssetType = itemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType;
   const itemBundleType = itemDetails?.item?.marketplaceItemDetails?.bundleDetails?.bundleType;
@@ -284,6 +329,9 @@ function PublishPanel(props: PublishPanelProps) {
   }, [isBundle, targetId]);
 
   const handleSaveChanges = async () => {
+    if (isApprovalLocked) {
+      return;
+    }
     try {
       await itemconfigurationClient.updateCollectibleItemDisplayInfo(
         isBundle,
@@ -300,63 +348,59 @@ function PublishPanel(props: PublishPanelProps) {
 
   const publishCollectibleItem = useCallback(async () => {
     setShowPrepublishDialog(false);
+    if (!isPublishConfirmAllowed) {
+      return;
+    }
     if (saleLocation === SaleLocationEnum.Invalid) {
       setPublishErrorMessage('Message.MissingSaleLocations');
       setShowPublishErrorDialog(true);
       return;
     }
 
-    const saleLocationModel: RobloxItemConfigurationApiModelsRequestCollectiblesSaleLocationConfigurationModel =
-      {
-        saleLocationType: mapSaleLocationToType(saleLocation),
-        places:
-          saleLocation === SaleLocationEnum.ExperiencesAndDevAPIOnly ||
-          saleLocation === SaleLocationEnum.MarketplaceAndExperiencesById
-            ? selectedPlaces.map(Number)
-            : [],
-      };
+    const basePayload = buildPublishCollectiblePayload({
+      targetId,
+      isBundle,
+      isLimited,
+      isGroup,
+      creatorTargetId,
+      publisherUserId: user?.id,
+      quantity,
+      limit,
+      isResellable,
+      priceOffset,
+      optionalPriceFloor,
+      isFree,
+      saleLocation,
+      selectedPlaces,
+      name,
+      description,
+      optOutFromRegionalPricing,
+      agreementId,
+    });
 
-    const publishUserId = isGroup ? undefined : creatorTargetId;
-    const publishGroupId = isGroup ? creatorTargetId : undefined;
-    const publishPublisherId = isGroup ? user?.id : undefined;
-    let priceInRobux;
-    if (isFree) {
-      priceInRobux = 0;
-    } else if (optionalPriceFloor && optionalPriceFloor > 0) {
-      priceInRobux = optionalPriceFloor;
-    } else {
-      priceInRobux = 1;
-    }
     try {
       // TODO @mryumae: durables - add wearTime to the request
       // TODO @mryumae: if publishing variant, call new endpoint
-      await itemconfigurationClient.publishCollectible(
-        uuidService.generateRandomUuid(),
-        targetId,
-        isBundle,
-        isLimited,
-        publishingFees ?? 0,
-        publishUserId,
-        publishGroupId,
-        publishPublisherId,
-        quantity ?? 0,
-        limit ?? 0,
-        isResellable,
-        priceInRobux,
-        priceOffset ?? 0,
-        isFree,
-        saleLocationModel,
-        name,
-        description,
-        scheduledStartDate,
-        scheduledEndDate,
-        optOutFromRegionalPricing,
-        agreementId,
-      );
+      await itemconfigurationClient.publishCollectible({
+        ...basePayload,
+        idempotencyToken: uuidService.generateRandomUuid(),
+        agreedPublishingFee:
+          (requiresConfirmedPublishingFee ? confirmedPublishingFees : publishingFees) ?? 0,
+        onSaleTime: scheduledStartDate ?? undefined,
+        offSaleTime: scheduledEndDate ?? undefined,
+      });
       showSuccessToast();
       navigateToConfigurePage();
     } catch (e) {
       const error = await tryParseResponseError(e);
+
+      if (
+        isLicenseApprovalEnabled &&
+        error?.code !== undefined &&
+        APPROVAL_PUBLISH_ERROR_CODES.has(error.code)
+      ) {
+        onApprovalPublishError?.(error.code);
+      }
 
       setPublishErrorCode(error?.code);
       setPublishErrorTimestamp(new Date());
@@ -476,6 +520,8 @@ function PublishPanel(props: PublishPanelProps) {
     targetId,
     isLimited,
     publishingFees,
+    confirmedPublishingFees,
+    requiresConfirmedPublishingFee,
     quantity,
     limit,
     isResellable,
@@ -486,6 +532,9 @@ function PublishPanel(props: PublishPanelProps) {
     scheduledEndDate,
     optOutFromRegionalPricing,
     agreementId,
+    isPublishConfirmAllowed,
+    isLicenseApprovalEnabled,
+    onApprovalPublishError,
     showSuccessToast,
     navigateToConfigurePage,
   ]);
@@ -495,26 +544,30 @@ function PublishPanel(props: PublishPanelProps) {
       {isOnSale || isScheduled ? (
         <div className='grid items-center gap-y-[16px] margin-top-[32px] large:[grid-template-columns:3fr_1fr]'>
           <div className='flex [flex-wrap:wrap] items-center gap-x-[16px] padding-right-[12px]'>
-            <div className='flex items-center'>
-              <span className='text-heading-medium margin-right-[12px]'>
-                {translate(isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance')}
-              </span>
-              <Icon name='icon-filled-robux' />
-              <span className='text-heading-medium margin-left-[8px]'>
-                {formatPublishingFees(publishingFees)}
-              </span>
-              <IconButton
-                as='button'
-                icon='icon-regular-circle-i'
-                size='Small'
-                variant='Utility'
-                className='margin-left-[8px]'
-                ariaLabel={translate(
-                  isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance',
-                )}
-                onClick={handleOpenPublishFeeInfoDialog}
-              />
-            </div>
+            {!shouldHidePublishingFees && (
+              <div className='flex items-center'>
+                <span className='text-heading-medium margin-right-[12px]'>
+                  {translate(
+                    isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance',
+                  )}
+                </span>
+                <Icon name='icon-filled-robux' />
+                <span className='text-heading-medium margin-left-[8px]'>
+                  {formatPublishingFees(publishingFees)}
+                </span>
+                <IconButton
+                  as='button'
+                  icon='icon-regular-circle-i'
+                  size='Small'
+                  variant='Utility'
+                  className='margin-left-[8px]'
+                  ariaLabel={translate(
+                    isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance',
+                  )}
+                  onClick={handleOpenPublishFeeInfoDialog}
+                />
+              </div>
+            )}
             <div className='text-body-medium content-muted margin-top-[8px]'>
               {translateHTML(
                 'Message.PolicyDisclaimer',
@@ -537,6 +590,7 @@ function PublishPanel(props: PublishPanelProps) {
       ) : (
         <Button
           variant='Emphasis'
+          isDisabled={isApprovalLocked}
           onClick={() => {
             void handleSaveChanges();
           }}>
@@ -631,6 +685,7 @@ function PublishPanel(props: PublishPanelProps) {
               <Button
                 variant='Emphasis'
                 type='button'
+                isDisabled={!isPublishConfirmAllowed}
                 onClick={() => {
                   void publishCollectibleItem();
                 }}>

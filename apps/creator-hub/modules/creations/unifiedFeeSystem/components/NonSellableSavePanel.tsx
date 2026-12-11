@@ -10,10 +10,18 @@ interface NonSellableSavePanelProps {
   description: string;
   isBundle: boolean;
   displayInfoChanged: boolean;
+  isSaveDisabled?: boolean;
 }
 
 function NonSellableSavePanel(props: NonSellableSavePanelProps) {
-  const { targetId, name, description, isBundle, displayInfoChanged } = props;
+  const {
+    targetId,
+    name,
+    description,
+    isBundle,
+    displayInfoChanged,
+    isSaveDisabled = false,
+  } = props;
   const { translate } = useTranslation();
   const router = useRouter();
 
@@ -46,7 +54,7 @@ function NonSellableSavePanel(props: NonSellableSavePanelProps) {
             isFree={false}
             saleLocation={SaleLocationEnum.MarketplaceOnly}
             selectedPlaces={[]}
-            isSaveDisabled={false}
+            isSaveDisabled={isSaveDisabled}
             collectiblesMetadata={undefined}
             optOutFromRegionalPricing={false}
             displayInfoChanged={displayInfoChanged}

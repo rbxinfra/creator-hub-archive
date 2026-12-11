@@ -1,7 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
-import { CreatorType, ResellingPermission } from '@rbx/client-content-licensing-api/v1';
+import {
+  ApprovalContentType,
+  ApprovalStatus,
+  CreatorType,
+  ResellingPermission,
+} from '@rbx/client-content-licensing-api/v1';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
 import type { RobloxItemConfigurationApiGetItemResponse } from '@rbx/client-itemconfiguration/v1';
 import {
@@ -17,6 +22,7 @@ import developClient from '@modules/clients/develop';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import ClassicItemVerificationAlert from '../../verification/components/ClassicItemVerificationAlert';
+import { parseApprovalCollectibleListing } from '../helper/approvalContentBodyMapper';
 import {
   getValidWearTimeTypes,
   mapAssetTypeToString,
@@ -35,8 +41,11 @@ import {
   isImmediateOnSaleAllowed,
 } from '../helper/UnifiedFeeSystemHelper';
 import { useAgreementById } from '../hooks/useAgreementById';
+import { useContentApproval } from '../hooks/useContentApproval';
 import { useRestockState } from '../hooks/useRestockState';
 import { useSelectableLicenseAgreements } from '../hooks/useSelectableLicenseAgreements';
+import type { ApprovalStaleReason, ApprovalViewState } from './ApprovalStatusBanner';
+import ApprovalStatusBanner from './ApprovalStatusBanner';
 import ItemAttributes from './ItemAttributes';
 import ItemAttributesPostPublish from './ItemAttributesPostPublish';
 import ItemDetails from './ItemDetails';
@@ -61,6 +70,9 @@ const SALE_LOCATION_TYPE_SHOP_AND_ALL_EXPERIENCES = 1;
 const SALE_LOCATION_EXPERIENCES_AND_DEV_API_ONLY = 2;
 const SALE_LOCATION_TYPE_SHOP_ONLY = 3;
 const SALE_LOCATION_TYPE_SHOP_AND_EXPERIENCES_BY_ID = 4;
+
+// CollectibleErrors.LicenseApprovalMetadataMismatch from Roblox.ItemConfiguration.Api
+const COLLECTIBLE_ERROR_LICENSE_APPROVAL_METADATA_MISMATCH = 156;
 
 // States where licensingInfo.agreementId is populated. A lapsed agreement (Expired/Terminated)
 // still needs to hydrate so its resale terms keep applying to the published item.
@@ -142,23 +154,50 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   // Hydrate selectedAgreement from it so the picker pre-selects/locks and the resale gating
   // below applies on edits too, not just at publish time.
   const isAvatarItemLicensingEnabled = collectiblesMetadata?.isAvatarItemLicensingEnabled ?? false;
+  const isLicenseApprovalEnabled =
+    isAvatarItemLicensingEnabled && (collectiblesMetadata?.isLicenseApprovalEnabled ?? false);
   const licensingInfo = itemDetails?.item?.collectibleDetails?.licensingInfo;
   const hasLinkedAgreementFromReadPath =
     isAvatarItemLicensingEnabled &&
     licensingInfo?.state != null &&
     LICENSING_STATES_WITH_AGREEMENT.has(licensingInfo.state);
   const isItemCollectible = itemDetails?.item?.isCollectible ?? false;
-  const { agreements: selectableAgreements } = useSelectableLicenseAgreements({
-    creatorType: isGroup ? CreatorType.Group : CreatorType.User,
-    creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
+  const creatorType = isGroup ? CreatorType.Group : CreatorType.User;
+  const creatorIdString = creatorTargetId != null ? creatorTargetId.toString() : '';
+  const {
+    agreements: selectableAgreements,
+    relevantAgreements,
+    targetAccountId,
+    isLoading: isAgreementsLoading,
+    isError: isAgreementsError,
+    refetch: refetchAgreements,
+  } = useSelectableLicenseAgreements({
+    creatorType,
+    creatorId: creatorIdString,
     enabled: isAvatarItemLicensingEnabled && !isItemCollectible,
   });
-  const shouldShowLicensePicker =
-    isAvatarItemLicensingEnabled &&
-    (isItemCollectible ? hasLinkedAgreementFromReadPath : selectableAgreements.length > 0);
+  const approvalContentType = isBundle ? ApprovalContentType.Bundle : ApprovalContentType.Asset;
+  const approvalContentId = Number.isInteger(targetId) && targetId > 0 ? targetId.toString() : '';
+  const {
+    approval,
+    isLoading: isApprovalLoading,
+    isError: isApprovalError,
+    errorStatus: approvalErrorStatus,
+    refetch: refetchContentApproval,
+  } = useContentApproval({
+    accountId: targetAccountId,
+    contentType: approvalContentType,
+    contentId: approvalContentId,
+    enabled: isLicenseApprovalEnabled && !isItemCollectible,
+  });
+  const [staleResetApprovalId, setStaleResetApprovalId] = useState<string | null>(null);
+  const [publishInvalidatedForApprovalId, setPublishInvalidatedForApprovalId] = useState<
+    string | null
+  >(null);
+  const hydratedScheduleApprovalIdRef = useRef<string | null>(null);
   const { agreement: agreementFromReadPathQuery } = useAgreementById({
-    creatorType: isGroup ? CreatorType.Group : CreatorType.User,
-    creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
+    creatorType,
+    creatorId: creatorIdString,
     agreementId: licensingInfo?.agreementId,
     enabled: hasLinkedAgreementFromReadPath,
   });
@@ -176,19 +215,179 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     }
   }, [hydratedAgreementFromReadPath]);
 
+  // Caps the scheduled-sale window to the linked/selected agreement's own start/end time.
+  // Mount-once, matching ScheduleReleaseDialog's own `new Date(Date.now())` convention.
+  // oxlint-disable-next-line react/purity -- this mount-time snapshot must not advance on rerenders
+  const now = useMemo(() => new Date(Date.now()), []);
+
+  const matchedApprovalAgreement = useMemo(() => {
+    const approvalAgreementId = approval?.agreementId;
+    if (!approvalAgreementId) {
+      return undefined;
+    }
+    return relevantAgreements.find((agreement) => agreement.id === approvalAgreementId);
+  }, [approval?.agreementId, relevantAgreements]);
+
+  const hydratedApprovalFields = useMemo(() => {
+    if (
+      approval?.status !== ApprovalStatus.Pending &&
+      approval?.status !== ApprovalStatus.Approved
+    ) {
+      return null;
+    }
+    return parseApprovalCollectibleListing(approval.collectibleListing);
+  }, [approval]);
+
+  const currentApprovalId = approval?.id ?? null;
+  const isStaleReset = currentApprovalId != null && staleResetApprovalId === currentApprovalId;
+  const isPublishInvalidated =
+    currentApprovalId != null && publishInvalidatedForApprovalId === currentApprovalId;
+
+  const { approvalViewState, approvalStaleReason } = useMemo((): {
+    approvalViewState: ApprovalViewState;
+    approvalStaleReason?: ApprovalStaleReason;
+  } => {
+    if (!isLicenseApprovalEnabled || isItemCollectible) {
+      return { approvalViewState: 'disabled' };
+    }
+    if (isAgreementsLoading || isApprovalLoading) {
+      return { approvalViewState: 'loading' };
+    }
+    if (isAgreementsError || isApprovalError) {
+      return { approvalViewState: 'unknown' };
+    }
+    if (approval == null) {
+      return { approvalViewState: 'none' };
+    }
+    switch (approval.status) {
+      case ApprovalStatus.Pending:
+        return hydratedApprovalFields == null
+          ? { approvalViewState: 'unknown' }
+          : { approvalViewState: 'pending' };
+      case ApprovalStatus.Approved: {
+        if (isStaleReset) {
+          return { approvalViewState: 'none' };
+        }
+        if (
+          hydratedApprovalFields == null ||
+          !hydratedApprovalFields.name.trim() ||
+          !hydratedApprovalFields.description.trim()
+        ) {
+          return {
+            approvalViewState: 'stale',
+            approvalStaleReason: 'publishInvalidated',
+          };
+        }
+        const agreementInvalid =
+          matchedApprovalAgreement == null ||
+          isAgreementSaleBlocked(matchedApprovalAgreement, now) ||
+          isAgreementQuotaExceeded(matchedApprovalAgreement.revenueTargetCounts);
+        if (isPublishInvalidated || agreementInvalid) {
+          return {
+            approvalViewState: 'stale',
+            approvalStaleReason: isPublishInvalidated ? 'publishInvalidated' : 'agreementInvalid',
+          };
+        }
+        return { approvalViewState: 'approved' };
+      }
+      case ApprovalStatus.Rejected:
+        return { approvalViewState: 'rejected' };
+      case ApprovalStatus.Cancelled:
+        return { approvalViewState: 'none' };
+      case ApprovalStatus.Invalid:
+      case undefined:
+      default:
+        return { approvalViewState: 'unknown' };
+    }
+  }, [
+    isLicenseApprovalEnabled,
+    isItemCollectible,
+    isAgreementsLoading,
+    isApprovalLoading,
+    isAgreementsError,
+    isApprovalError,
+    approval,
+    hydratedApprovalFields,
+    matchedApprovalAgreement,
+    now,
+    isPublishInvalidated,
+    isStaleReset,
+  ]);
+
+  // Keep Publish blocked whenever the backend has returned a known Pending or non-reset Approved
+  // record, even if approvalViewState degraded to 'unknown' (e.g. malformed listing or failed
+  // refetch) before an agreement was hydrated.
+  const hasKnownActiveApproval =
+    isLicenseApprovalEnabled &&
+    !isItemCollectible &&
+    (approval?.status === ApprovalStatus.Pending ||
+      (approval?.status === ApprovalStatus.Approved && !isStaleReset));
+
+  // Keep approval-gated fields and Save Changes locked whenever an active approval is shown or a
+  // refresh error degrades a known Pending/Approved record to 'unknown', so the cached parsed
+  // listing stays visible and draft edits are not lost when Retry recovers.
+  const isApprovalLocked =
+    approvalViewState === 'pending' ||
+    approvalViewState === 'approved' ||
+    approvalViewState === 'stale' ||
+    (approvalViewState === 'unknown' &&
+      hasKnownActiveApproval &&
+      (isAgreementsError || isApprovalError));
+
+  // Derive the 12 approval-gated fields directly from the parsed approval snapshot while locked so
+  // render always stays in sync without mirroring them through an effect; handleResetStaleApproval
+  // seeds the editable draft from these fields when unlocking.
+  const activeApprovalFields = isApprovalLocked ? hydratedApprovalFields : null;
+  const effectiveName = activeApprovalFields ? activeApprovalFields.name : name;
+  const effectiveDescription = activeApprovalFields
+    ? activeApprovalFields.description
+    : description;
+  const effectiveIsLimited = activeApprovalFields ? activeApprovalFields.isLimited : isLimited;
+  const effectiveQuantity = activeApprovalFields ? activeApprovalFields.quantity : quantity;
+  const effectiveLimit = activeApprovalFields ? activeApprovalFields.limit : limit;
+  const effectiveIsFree = activeApprovalFields ? activeApprovalFields.isFree : isFree;
+  const effectiveOptionalPriceFloor = activeApprovalFields
+    ? activeApprovalFields.optionalPriceFloor
+    : optionalPriceFloor;
+  const effectivePriceOffset = activeApprovalFields
+    ? activeApprovalFields.priceOffset
+    : priceOffset;
+  const effectiveRawIsResellable = activeApprovalFields
+    ? activeApprovalFields.isResellable
+    : isResellable;
+  const effectiveSaleLocation = activeApprovalFields
+    ? activeApprovalFields.saleLocation
+    : saleLocation;
+  const effectiveSelectedPlaces = activeApprovalFields
+    ? activeApprovalFields.selectedPlaces
+    : selectedPlaces;
+  const effectiveIsOptOutRegionalPricing = activeApprovalFields
+    ? activeApprovalFields.isOptOutRegionalPricing
+    : isOptOutRegionalPricing;
+
+  const effectiveSelectedAgreement =
+    isApprovalLocked && matchedApprovalAgreement != null
+      ? matchedApprovalAgreement
+      : selectedAgreement;
+  const shouldShowLicensePicker =
+    isAvatarItemLicensingEnabled &&
+    (isItemCollectible
+      ? hasLinkedAgreementFromReadPath
+      : selectableAgreements.length > 0 || effectiveSelectedAgreement != null);
+
   // No confirmed resale terms yet — still loading, the lookup failed, or the agreement wasn't
   // found. Used to fail the UI closed below; must never force a save value on its own.
   const isReadPathAgreementUnresolved =
     hasLinkedAgreementFromReadPath && !hydratedAgreementFromReadPath;
   // The agreement's resale terms override the creator's own choice once resolved. Read
-  // hydratedAgreementFromReadPath directly (falling back to selectedAgreement) instead of only
-  // selectedAgreement, which is one render behind via the effect above — using it alone would
+  // hydratedAgreementFromReadPath directly (falling back to effectiveSelectedAgreement) instead of
+  // only selectedAgreement, which is one render behind via the effect above — using it alone would
   // let a Save click slip through in that gap with a stale, unenforced value. Any value other
   // than the agreement's explicit Allowed counts as restrictive. selectedAgreement can only be
   // set while the picker is rendered (i.e. the flag is on), so ignore it once the flag is off
   // rather than enforce terms from a pick made before it was turned off.
   const relevantAgreement = isAvatarItemLicensingEnabled
-    ? (hydratedAgreementFromReadPath ?? selectedAgreement)
+    ? (hydratedAgreementFromReadPath ?? effectiveSelectedAgreement)
     : undefined;
   const isResaleKnownDisallowedByAgreement =
     relevantAgreement != null &&
@@ -200,17 +399,13 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   // raw value can't clobber it. Only gates new opt-ins — an item that's already resellable
   // keeps that value, since this can't retroactively revoke resale on a published item.
   const effectiveIsResellable =
-    isResaleKnownDisallowedByAgreement && !originalIsResellable ? false : isResellable;
+    isResaleKnownDisallowedByAgreement && !originalIsResellable ? false : effectiveRawIsResellable;
 
   // Block publishing a new collectible once the agreement has hit its registered-item limit.
   const licenseAgreementQuotaExceeded = isAgreementQuotaExceeded(
     relevantAgreement?.revenueTargetCounts,
   );
 
-  // Caps the scheduled-sale window to the linked/selected agreement's own start/end time.
-  // Mount-once, matching ScheduleReleaseDialog's own `new Date(Date.now())` convention.
-  // oxlint-disable-next-line react/purity -- this mount-time snapshot must not advance on rerenders
-  const now = useMemo(() => new Date(Date.now()), []);
   const agreementWindow = useMemo(() => getAgreementWindow(relevantAgreement), [relevantAgreement]);
   // Disables On Sale and Schedule Sale entirely — the agreement can no longer carry a sale.
   // Fails closed while the linked agreement is still resolving too (mirrors
@@ -257,6 +452,95 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       setIsOnSale(immediate);
     },
     [now, setIsOnSale, setScheduledEndDate, setScheduledStartDate, setSelectedAgreement],
+  );
+
+  // Apply agreement schedule defaults at most once per approval id so Pending -> Approved
+  // transitions and transient refetch failures/retries never wipe creator edits to non-gated
+  // schedule fields.
+  useEffect(() => {
+    if (
+      !isLicenseApprovalEnabled ||
+      isItemCollectible ||
+      approval?.id == null ||
+      (approvalViewState !== 'pending' && approvalViewState !== 'approved') ||
+      matchedApprovalAgreement == null
+    ) {
+      if (
+        approvalViewState === 'disabled' ||
+        approvalViewState === 'none' ||
+        approvalViewState === 'rejected'
+      ) {
+        hydratedScheduleApprovalIdRef.current = null;
+      }
+      return;
+    }
+
+    if (hydratedScheduleApprovalIdRef.current === approval.id) {
+      return;
+    }
+
+    hydratedScheduleApprovalIdRef.current = approval.id;
+    handleAgreementSelect(matchedApprovalAgreement);
+  }, [
+    isLicenseApprovalEnabled,
+    isItemCollectible,
+    approval?.id,
+    approvalViewState,
+    matchedApprovalAgreement,
+    handleAgreementSelect,
+  ]);
+
+  const handleResetStaleApproval = useCallback(() => {
+    if (approval?.id != null) {
+      setStaleResetApprovalId(approval.id);
+    }
+    if (hydratedApprovalFields != null) {
+      setName(hydratedApprovalFields.name);
+      setDescription(hydratedApprovalFields.description);
+      setIsLimited(hydratedApprovalFields.isLimited);
+      setQuantity(hydratedApprovalFields.quantity);
+      setLimit(hydratedApprovalFields.limit);
+      setIsFree(hydratedApprovalFields.isFree);
+      setOptionalPriceFloor(hydratedApprovalFields.optionalPriceFloor);
+      setPriceOffset(hydratedApprovalFields.priceOffset);
+      setIsResellable(hydratedApprovalFields.isResellable);
+      setSaleLocation(hydratedApprovalFields.saleLocation);
+      setSelectedPlaces(hydratedApprovalFields.selectedPlaces);
+      setIsOptOutRegionalPricing(hydratedApprovalFields.isOptOutRegionalPricing);
+    }
+    hydratedScheduleApprovalIdRef.current = null;
+    handleAgreementSelect(undefined);
+  }, [approval, hydratedApprovalFields, handleAgreementSelect]);
+
+  const handleRetryApproval = useCallback(() => {
+    if (isAgreementsError) {
+      void refetchAgreements();
+    }
+    if (isApprovalError || !isAgreementsError) {
+      void refetchContentApproval();
+    }
+  }, [isAgreementsError, isApprovalError, refetchAgreements, refetchContentApproval]);
+
+  const handleApprovalPublishError = useCallback(
+    (errorCode: number) => {
+      if (!isLicenseApprovalEnabled || isItemCollectible) {
+        return;
+      }
+      if (errorCode === COLLECTIBLE_ERROR_LICENSE_APPROVAL_METADATA_MISMATCH && approval?.id) {
+        setPublishInvalidatedForApprovalId(approval.id);
+      }
+      if (targetAccountId.trim() !== '' && approvalContentId.trim() !== '') {
+        void refetchContentApproval();
+      }
+    },
+    [
+      isLicenseApprovalEnabled,
+      isItemCollectible,
+      approval,
+      targetAccountId,
+      approvalContentId,
+      refetchContentApproval,
+    ],
   );
 
   // Single call site both instant-toggle surfaces (ItemDetails' plain Toggle and
@@ -416,13 +700,13 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       const priceFloorResponse = await itemconfigurationClient.getPriceFloor(
         targetId,
         isBundle,
-        isLimited,
+        effectiveIsLimited,
       );
       setPriceFloor(priceFloorResponse?.priceFloorInRobux ?? 0);
       setPriceFloorDisplayName(priceFloorResponse?.displayName ?? '');
     };
     void getPriceFloor();
-  }, [targetId, isLimited, isBundle]);
+  }, [targetId, effectiveIsLimited, isBundle]);
 
   useEffect(() => {
     if (collectiblesMetadata?.isRegionalPricingEnabled) {
@@ -545,13 +829,13 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   ]);
 
   useEffect(() => {
-    if (!description) {
+    if (!effectiveDescription) {
       // oxlint-disable-next-line react/set-state-in-effect -- preserve the existing form-disabled state synchronization
       setIsSaveDisabled(true);
     } else {
       setIsSaveDisabled(false);
     }
-  }, [description]);
+  }, [effectiveDescription]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- mirror the refreshed publication restriction into editable form state
@@ -581,16 +865,18 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   const itemAttributes: React.ReactElement = useMemo(() => {
     const displayInfoChanged =
-      name !== itemDetails?.item?.name || description !== itemDetails?.item?.description;
+      effectiveName !== itemDetails?.item?.name ||
+      effectiveDescription !== itemDetails?.item?.description;
 
     if (cannotBeSold) {
       return (
         <NonSellableSavePanel
           targetId={targetId}
-          name={name}
-          description={description}
+          name={effectiveName}
+          description={effectiveDescription}
           isBundle={isBundle}
           displayInfoChanged={displayInfoChanged}
+          isSaveDisabled={isApprovalLocked}
         />
       );
     }
@@ -607,10 +893,16 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             creatorType: isGroup ? CreatorType.Group : CreatorType.User,
             creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
             agreements: isItemCollectible ? undefined : selectableAgreements,
-            selectedAgreement,
+            selectedAgreement: effectiveSelectedAgreement,
             onSelect: handleAgreementSelect,
           }
         : null;
+
+    const isLicensePickerDisabled =
+      isItemCollectible ||
+      isApprovalLocked ||
+      approvalViewState === 'loading' ||
+      approvalViewState === 'unknown';
 
     return (
       <div>
@@ -623,21 +915,21 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 is2dAsset={is2dAsset}
                 licensePickerProps={
                   licensePickerBaseProps
-                    ? { ...licensePickerBaseProps, disabled: isItemCollectible }
+                    ? { ...licensePickerBaseProps, disabled: isLicensePickerDisabled }
                     : null
                 }
                 isBundle={isBundle}
-                isLimited={isLimited}
+                isLimited={effectiveIsLimited}
                 setIsLimited={setIsLimited}
-                quantity={quantity}
+                quantity={effectiveQuantity}
                 setQuantity={setQuantity}
-                limit={limit}
+                limit={effectiveLimit}
                 setLimit={setLimit}
-                isFree={isFree}
+                isFree={effectiveIsFree}
                 setIsFree={setIsFree}
                 setPriceOffset={setPriceOffset}
                 setOptionalPriceFloor={setOptionalPriceFloor}
-                isResellable={isResellable}
+                isResellable={effectiveRawIsResellable}
                 setIsResellable={setIsResellable}
                 resaleDisallowedByAgreement={resaleDisallowedByAgreement}
                 collectiblesMetadata={collectiblesMetadata}
@@ -646,6 +938,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 usedWearTimes={usedWearTimes}
                 isDurableType={isDurableType}
                 isCollectible={isCollectible}
+                isApprovalLocked={isApprovalLocked}
               />
             ) : (
               <ItemAttributesPostPublish
@@ -653,15 +946,15 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 licensePickerProps={
                   licensePickerBaseProps ? { ...licensePickerBaseProps, disabled: true } : null
                 }
-                isLimited={isLimited}
-                quantity={quantity}
+                isLimited={effectiveIsLimited}
+                quantity={effectiveQuantity}
                 setQuantity={setQuantity}
                 originalQuantity={originalQuantity}
-                limit={limit}
+                limit={effectiveLimit}
                 setLimit={setLimit}
                 initialLimit={initialLimit}
-                isFree={isFree}
-                isResellable={isResellable}
+                isFree={effectiveIsFree}
+                isResellable={effectiveRawIsResellable}
                 setIsResellable={setIsResellable}
                 resaleDisallowedByAgreement={resaleDisallowedByAgreement}
                 originalIsResellable={originalIsResellable}
@@ -689,14 +982,14 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
           }}>
           <Pricing
             isBundle={isBundle}
-            isFree={isFree}
+            isFree={effectiveIsFree}
             is2dAsset={is2dAsset}
-            isLimited={isLimited}
-            isOptOutRegionalPricing={isOptOutRegionalPricing}
+            isLimited={effectiveIsLimited}
+            isOptOutRegionalPricing={effectiveIsOptOutRegionalPricing}
             setIsOptOutRegionalPricing={setIsOptOutRegionalPricing}
-            priceOffset={priceOffset}
+            priceOffset={effectivePriceOffset}
             setPriceOffset={setPriceOffset}
-            optionalPriceFloor={optionalPriceFloor}
+            optionalPriceFloor={effectiveOptionalPriceFloor}
             setOptionalPriceFloor={setOptionalPriceFloor}
             itemTypeString={itemType}
             collectiblesMetadata={collectiblesMetadata}
@@ -704,24 +997,26 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             priceFloorDisplayName={priceFloorDisplayName}
             targetId={targetId}
             itemDetails={itemDetails}
-            name={name}
+            name={effectiveName}
+            isApprovalLocked={isApprovalLocked}
           />
           <Divider className='margin-y-[40px]' />
           <SaleLocationAndRevenue
             isBundle={isBundle}
             targetId={targetId.toString()}
-            isLimited={isLimited}
-            saleLocation={saleLocation}
+            isLimited={effectiveIsLimited}
+            saleLocation={effectiveSaleLocation}
             setSaleLocation={setSaleLocation}
-            selectedPlaces={selectedPlaces}
+            selectedPlaces={effectiveSelectedPlaces}
             setSelectedPlaces={setSelectedPlaces}
             availablePlaces={availablePlaces}
             setAvailablePlaces={setAvailablePlaces}
-            priceOffset={priceOffset ?? 0}
-            minimumPrice={optionalPriceFloor ?? 1}
-            isFree={isFree}
+            priceOffset={effectivePriceOffset ?? 0}
+            minimumPrice={effectiveOptionalPriceFloor ?? 1}
+            isFree={effectiveIsFree}
             isAvatarItemLicensingEnabled={isAvatarItemLicensingEnabled}
             licenseId={relevantAgreement?.licenseId ?? undefined}
+            isApprovalLocked={isApprovalLocked}
           />
         </div>
         <Divider className='margin-y-[40px]' />
@@ -731,23 +1026,23 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             isOnSale={isOnSale}
             itemType={itemType}
             isBundle={isBundle}
-            isLimited={isLimited}
+            isLimited={effectiveIsLimited}
             isGroup={isGroup || false}
             creatorTargetId={creatorTargetId}
             targetId={targetId}
-            quantity={quantity}
-            limit={limit}
+            quantity={effectiveQuantity}
+            limit={effectiveLimit}
             isResellable={effectiveIsResellable}
-            priceOffset={priceOffset}
-            optionalPriceFloor={optionalPriceFloor}
-            isFree={isFree}
-            saleLocation={saleLocation}
-            selectedPlaces={selectedPlaces}
-            name={name}
-            description={description}
+            priceOffset={effectivePriceOffset}
+            optionalPriceFloor={effectiveOptionalPriceFloor}
+            isFree={effectiveIsFree}
+            saleLocation={effectiveSaleLocation}
+            selectedPlaces={effectiveSelectedPlaces}
+            name={effectiveName}
+            description={effectiveDescription}
             scheduledStartDate={scheduledStartDate}
             scheduledEndDate={scheduledEndDate}
-            optOutFromRegionalPricing={isOptOutRegionalPricing}
+            optOutFromRegionalPricing={effectiveIsOptOutRegionalPricing}
             wearTime={wearTime}
             priceFloor={priceFloor}
             itemDetails={itemDetails}
@@ -756,24 +1051,29 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             licenseAgreementQuotaExceeded={licenseAgreementQuotaExceeded}
             isLicensedSaleBlocked={isLicensedSaleBlocked}
             agreementWindow={agreementWindow}
+            isLicenseApprovalEnabled={isLicenseApprovalEnabled}
+            approvalViewState={approvalViewState}
+            hasKnownActiveApproval={hasKnownActiveApproval}
+            isApprovalLocked={isApprovalLocked}
+            onApprovalPublishError={handleApprovalPublishError}
           />
         ) : (
           <SavePanel
             updateDisplayInfoOnly={cannotBeSold}
             isBundle={isBundle}
             targetId={targetId}
-            name={name}
-            description={description}
+            name={effectiveName}
+            description={effectiveDescription}
             collectibleItemId={collectibleItemId}
             isOnSale={isOnSale}
-            limit={limit}
+            limit={effectiveLimit}
             isResellable={effectiveIsResellable}
             originalIsResellable={originalIsResellable}
-            optionalPriceFloor={optionalPriceFloor}
-            priceOffset={priceOffset}
-            isFree={isFree}
-            saleLocation={saleLocation}
-            selectedPlaces={selectedPlaces}
+            optionalPriceFloor={effectiveOptionalPriceFloor}
+            priceOffset={effectivePriceOffset}
+            isFree={effectiveIsFree}
+            saleLocation={effectiveSaleLocation}
+            selectedPlaces={effectiveSelectedPlaces}
             isSaveDisabled={isSaveDisabled}
             licenseAgreementUnresolved={isReadPathAgreementUnresolved}
             isLicensedSaleBlocked={isLicensedSaleBlocked}
@@ -786,9 +1086,9 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             setOriginalIsResellable={setOriginalIsResellable}
             setPreSaveScheduledStartDate={setPreSaveScheduledStartDate}
             setPreSaveScheduledEndDate={setPreSaveScheduledEndDate}
-            optOutFromRegionalPricing={isOptOutRegionalPricing}
+            optOutFromRegionalPricing={effectiveIsOptOutRegionalPricing}
             displayInfoChanged={displayInfoChanged}
-            quantity={quantity}
+            quantity={effectiveQuantity}
             originalQuantity={originalQuantity}
             restockingFee={restockingFee}
             setQuantity={setQuantity}
@@ -800,20 +1100,20 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       </div>
     );
   }, [
-    name,
+    effectiveName,
     itemDetails,
-    description,
+    effectiveDescription,
     cannotBeSold,
     isDurableType,
     isPublishPage,
     isCollectible,
     is2dAsset,
     isBundle,
-    isLimited,
-    quantity,
-    limit,
-    isFree,
-    isResellable,
+    effectiveIsLimited,
+    effectiveQuantity,
+    effectiveLimit,
+    effectiveIsFree,
+    effectiveRawIsResellable,
     effectiveIsResellable,
     collectiblesMetadata,
     wearTime,
@@ -822,14 +1122,14 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     originalIsResellable,
     targetId,
     enableItemAttributes,
-    isOptOutRegionalPricing,
-    priceOffset,
-    optionalPriceFloor,
+    effectiveIsOptOutRegionalPricing,
+    effectivePriceOffset,
+    effectiveOptionalPriceFloor,
     itemType,
     priceFloor,
     priceFloorDisplayName,
-    saleLocation,
-    selectedPlaces,
+    effectiveSaleLocation,
+    effectiveSelectedPlaces,
     availablePlaces,
     isOnSale,
     isGroup,
@@ -847,7 +1147,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     restockIneligibilityReason,
     resaleUnlockTime,
     maxRestockQuantityPerOp,
-    selectedAgreement,
+    effectiveSelectedAgreement,
     handleAgreementSelect,
     relevantAgreement,
     isAvatarItemLicensingEnabled,
@@ -859,6 +1159,11 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     isReadPathAgreementUnresolved,
     isLicensedSaleBlocked,
     agreementWindow,
+    isLicenseApprovalEnabled,
+    approvalViewState,
+    hasKnownActiveApproval,
+    isApprovalLocked,
+    handleApprovalPublishError,
   ]);
 
   return (
@@ -866,15 +1171,25 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       {!isCollectible &&
         !cannotBeSold &&
         (is2dAsset ? <ClassicItemVerificationAlert /> : <VerificationAlert />)}
+      {isLicenseApprovalEnabled && !isItemCollectible && (
+        <ApprovalStatusBanner
+          status={approvalViewState}
+          staleReason={approvalStaleReason}
+          decisionNote={approval?.decisionNote}
+          errorStatus={approvalErrorStatus}
+          onReset={handleResetStaleApproval}
+          onRetry={handleRetryApproval}
+        />
+      )}
       <ItemDetails
         cannotBeSold={cannotBeSold}
         isBundle={isBundle}
         isCollectible={isCollectible}
         isOnSale={isOnSale}
         setIsOnSale={handleSetIsOnSale}
-        name={name}
+        name={effectiveName}
         setName={setName}
-        description={description}
+        description={effectiveDescription}
         setDescription={setDescription}
         targetId={targetId}
         itemDetails={itemDetails}
@@ -889,6 +1204,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
         agreementWindow={agreementWindow}
         isLicensedSaleBlocked={isLicensedSaleBlocked}
         canImmediateOnSale={canImmediateOnSale}
+        isApprovalLocked={isApprovalLocked}
       />
       {itemAttributes}
     </div>

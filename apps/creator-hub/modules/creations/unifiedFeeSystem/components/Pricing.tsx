@@ -26,6 +26,8 @@ interface PricingProps {
   targetId: number;
   itemDetails?: RobloxItemConfigurationApiGetItemResponse;
   name: string;
+  /** Locks approval-gated pricing controls while an IP holder approval is active. */
+  isApprovalLocked?: boolean;
 }
 
 const infoAdornment = (title: string) => (
@@ -67,6 +69,7 @@ function Pricing(props: PricingProps) {
     targetId,
     itemDetails,
     name,
+    isApprovalLocked = false,
   } = props;
   const { translate } = useTranslation();
   const [isRegionalPricingPanelOpen, setIsRegionalPricingPanelOpen] = useState(false);
@@ -108,7 +111,7 @@ function Pricing(props: PricingProps) {
             setPriceOffset(value);
           }
         }}
-        isDisabled={isFree}
+        isDisabled={isFree || isApprovalLocked}
         trailingIconNode={infoAdornment(translate('Message.PriceOffsetDescription'))}
       />
       <TextInput
@@ -121,7 +124,7 @@ function Pricing(props: PricingProps) {
             setOptionalPriceFloor(value);
           }
         }}
-        isDisabled={isFree}
+        isDisabled={isFree || isApprovalLocked}
         trailingIconNode={infoAdornment(translate('Message.OptionalPriceFloorDescription'))}
       />
     </>
@@ -144,6 +147,7 @@ function Pricing(props: PricingProps) {
           placement='Start'
           label={translate('Label.EnableRegionalPricing')}
           isChecked={!isOptOutRegionalPricing}
+          isDisabled={isApprovalLocked}
           onCheckedChange={(isChecked) => setIsOptOutRegionalPricing(!isChecked)}
         />
       </div>

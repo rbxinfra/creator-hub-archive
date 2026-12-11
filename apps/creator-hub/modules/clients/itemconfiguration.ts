@@ -86,10 +86,7 @@ import {
   RobloxItemConfigurationApiAssetCreationsDetailsResponseStatusEnum,
   RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
   RobloxItemConfigurationApiModelsResponseBundleBundleInfoModerationStatusEnum,
-  RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestTargetTypeEnum,
-  RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestPublishingTypeEnum,
   V1CollectiblesPublishingFeesGetTargetTypeEnum,
-  RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestResaleRestrictionEnum,
   V1CollectiblesPublishingFeesGetPublishingTypeEnum,
   RobloxItemConfigurationApiModelsRequestUpdateItemDisplayInformationRequestTargetTypeEnum,
   RobloxItemConfigurationApiModelsRequestUpdateCollectibleItemRequestSaleStatusEnum,
@@ -305,58 +302,8 @@ export class ItemConfigurationClient {
   }
 
   publishCollectible(
-    idempotencyToken: string | undefined,
-    targetId: number,
-    isBundle: boolean,
-    isLimited: boolean,
-    agreedPublishingFee: number,
-    creatorUserId: number | undefined,
-    creatorGroupId: number | undefined,
-    publisherUserId: number | undefined,
-    quantity: number,
-    quantityLimitPerUser: number,
-    isResellable: boolean,
-    priceInRobux: number,
-    priceOffset: number,
-    isFree: boolean,
-    saleLocationConfiguration: RobloxItemConfigurationApiModelsRequestCollectiblesSaleLocationConfigurationModel,
-    name: string | undefined,
-    description: string | undefined,
-    onSaleTime?: Date | null,
-    offSaleTime?: Date | null,
-    optOutFromRegionalPricing?: boolean,
-    agreementId?: string,
+    publishRequest: RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequest,
   ) {
-    const publishRequest: RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequest = {
-      idempotencyToken,
-      targetId,
-      targetType: isBundle
-        ? RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestTargetTypeEnum.NUMBER_1
-        : RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestTargetTypeEnum.NUMBER_0,
-      publishingType: isLimited
-        ? RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestPublishingTypeEnum.NUMBER_1
-        : RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestPublishingTypeEnum.NUMBER_2,
-      agreedPublishingFee,
-      creatorUserId,
-      creatorGroupId,
-      publisherUserId,
-      quantity,
-      quantityLimitPerUser,
-      resaleRestriction: isResellable
-        ? RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestResaleRestrictionEnum.NUMBER_1
-        : RobloxItemConfigurationApiModelsRequestPublishCollectibleItemRequestResaleRestrictionEnum.NUMBER_2,
-      priceInRobux,
-      priceOffset,
-      isFree,
-      saleLocationConfiguration,
-      name,
-      description,
-      onSaleTime: onSaleTime ?? undefined,
-      offSaleTime: offSaleTime ?? undefined,
-      optOutFromRegionalPricing: optOutFromRegionalPricing ?? false,
-      agreementId,
-    };
-
     const request: V1CollectiblesPostRequest = {
       request: publishRequest,
     };
