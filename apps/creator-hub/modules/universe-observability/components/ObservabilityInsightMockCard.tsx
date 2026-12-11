@@ -1,8 +1,10 @@
-import type { FC } from 'react';
+/* oxlint-disable rbx/no-hardcoded-translation-string -- Demo English, like the flag's text; unregistered keys render empty in prod. */
+import { useCallback, useState, type FC } from 'react';
+import NextLink from 'next/link';
 import { useRouter } from 'next/router';
 import { z } from 'zod';
 import { useFlag } from '@rbx/flags';
-import { Card, Icon } from '@rbx/foundation-ui';
+import { Button, Card, Icon, Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   observabilityInsightMock,
@@ -12,6 +14,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 
 // Browser overrides bypass flag targeting. This insight describes only the plant demo.
 const PLANT_DEMO_UNIVERSE_ID = 10_780_580_226;
@@ -23,12 +26,15 @@ const INSIGHT_FLAGS = {
 
 type InsightPlacement = keyof typeof INSIGHT_FLAGS;
 
+const relatedIdsSchema = z.array(z.string().trim().min(1)).min(1).optional().catch(undefined);
+
 const insightSchema = z.object({
   // The on/off switch: anything but true hides the card, so a placeholder can ship switched off.
   enabled: z.literal(true),
   title: z.string().trim().min(1),
   summary: z.string().trim().min(1).optional().catch(undefined),
   text: z.string().trim().min(1),
+  sessionIds: relatedIdsSchema,
 });
 
 const parseInsight = (value: string | null) => {
@@ -41,6 +47,76 @@ const parseInsight = (value: string | null) => {
     return null;
   }
 };
+
+type Insight = NonNullable<ReturnType<typeof parseInsight>>;
+
+const insightBody = ({ title, summary, text }: Insight) =>
+  [title, summary, '', text].filter((line) => line !== undefined).join('\n');
+
+// Demo stand-in for handing an insight to Studio Assistant: the button copies the prompt for the
+// demo's next act, which the presenter pastes into the agent.
+// Observations only: the agent decides how to diagnose them.
+const HANDOFF_PROMPTS: Record<InsightPlacement, (body: string) => string> = {
+  sessionList: (body) =>
+    `Creator Hub flagged these performance issues in my experience:\n\n${body}\n\n` +
+    "Can you look into the game and figure out what's causing them?",
+  default: (body) =>
+    `Creator Hub has this insight about my experience:\n\n${body}\n\n` +
+    'I agree with these findings. Fix these issues in the game.',
+};
+
+const COPIED_LABEL_MS = 2500;
+
+const HandoffButton: FC<{ prompt: string }> = ({ prompt }) => {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const handleClick = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setStatus('copied');
+    } catch {
+      setStatus('error');
+    }
+    window.setTimeout(() => setStatus('idle'), COPIED_LABEL_MS);
+  }, [prompt]);
+  const labels = {
+    idle: 'Hand off to Studio Assistant',
+    copied: 'Copied: paste it into Studio Assistant',
+    error: "Couldn't copy the prompt",
+  };
+  return (
+    <Button
+      type='button'
+      variant='Emphasis'
+      size='Medium'
+      className='self-start'
+      onClick={() => {
+        void handleClick();
+      }}>
+      {labels[status]}
+    </Button>
+  );
+};
+
+const RelatedLinks: FC<{ label: string; ids: string[]; getHref: (id: string) => string }> = ({
+  label,
+  ids,
+  getHref,
+}) => (
+  <div className='flex flex-col gap-xsmall'>
+    <h3 className='margin-none text-label-medium content-emphasis'>{label}</h3>
+    <ul className='flex wrap gap-small margin-none padding-none [list-style:none]'>
+      {ids.map((id) => (
+        <li key={id}>
+          <Link asChild size='Medium' color='Standard' underline='always'>
+            <NextLink href={getHref(id)} title={id}>
+              {id.slice(0, 8)}
+            </NextLink>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
 
 /** Demo-only insight. Its English text comes from the flag, so a YAML-only change can rewrite it. */
 const PlantInsight: FC<{ placement: InsightPlacement }> = ({ placement }) => {
@@ -67,6 +143,14 @@ const PlantInsight: FC<{ placement: InsightPlacement }> = ({ placement }) => {
         <p className='margin-none text-body-medium content-default [white-space:pre-line]'>
           {insight.text}
         </p>
+        {insight.sessionIds && (
+          <RelatedLinks
+            label='Related sessions'
+            ids={insight.sessionIds}
+            getHref={(id) => dashboard.getClientSessionDetailsUrl(PLANT_DEMO_UNIVERSE_ID, id)}
+          />
+        )}
+        <HandoffButton prompt={HANDOFF_PROMPTS[placement](insightBody(insight))} />
       </div>
     </Card>
   );

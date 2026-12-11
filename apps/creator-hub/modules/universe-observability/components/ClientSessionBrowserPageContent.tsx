@@ -54,6 +54,7 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
   return (
     <div className='flex flex-col gap-medium padding-top-small'>
       <ObservabilityInsightMockCard universeId={universeId} placement='sessionList' />
+      <ObservabilityInsightMockCard universeId={universeId} placement='default' />
       <div className='flex flex-col gap-medium width-full large:flex-row large:items-end'>
         <SessionBrowserTimeRangeControl value={dateRange} onChange={updateDateRange} />
         <ClientSessionBrowserExitReasonFilter

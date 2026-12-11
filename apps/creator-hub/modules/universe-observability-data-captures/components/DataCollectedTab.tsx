@@ -6,7 +6,6 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { EmptyState, PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import ObservabilityInsightMockCard from '@modules/universe-observability/components/ObservabilityInsightMockCard';
 import SessionBrowserTimeRangeControl from '@modules/universe-observability/components/SessionBrowserTimeRangeControl';
 import { DateRangePreset } from '@modules/universe-observability/types/Filters';
 import { useGetDataCaptureRequests } from '../hooks/useDataCaptureClientRequests';
@@ -121,7 +120,6 @@ const DataCollectedTab: FC<DataCollectedTabProps> = ({ universeId }) => {
       {isDownloadError ? (
         <Snackbar title={labels.downloadError} shouldAutoDismiss onClose={closeDownloadError} />
       ) : null}
-      <ObservabilityInsightMockCard universeId={universeId} />
       <div className='flex gap-medium' aria-label={labels.surfaceGroup}>
         {SURFACES.map((option) => (
           <Chip
