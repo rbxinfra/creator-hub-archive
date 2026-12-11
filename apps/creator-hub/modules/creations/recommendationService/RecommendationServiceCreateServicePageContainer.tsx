@@ -1,4 +1,4 @@
-import React, { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FC } from 'react';
 import { useRouter } from 'next/router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -213,7 +213,7 @@ const coerceContentTypeFilterValues = (value: unknown): ContentTypeFilterValue[]
   }
 
   const mapped = value
-    .map((v): ContentTypeFilterValue | null => {
+    .map((v: unknown): ContentTypeFilterValue | null => {
       if (v === 1 || v === 2 || v === 3) {
         return v;
       }
@@ -352,6 +352,9 @@ const buildWizardSteps = (
 
 type WizardMode = 'create' | 'edit';
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value != null;
+
 const parseRecommendationServiceFromStoredValue = (
   storedValue: unknown,
 ): Record<string, unknown> | null => {
@@ -363,10 +366,10 @@ const parseRecommendationServiceFromStoredValue = (
       return null;
     }
   }
-  if (typeof parsed !== 'object' || parsed == null) {
+  if (!isRecord(parsed)) {
     return null;
   }
-  const obj = parsed as Record<string, unknown>;
+  const obj = parsed;
 
   // New shape: flattened config object (no wrapper key).
   // Heuristic: must at least include a recognizable base template key.
@@ -387,7 +390,8 @@ export function RecommendationServiceServiceWizard({
 }) {
   const router = useRouter();
   const { id: universeId } = useUniverseResource();
-  const { ready, translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { ready, translate, translateWithNamespace, tPendingTranslation } =
+    useTranslationWrapper(useTranslation());
   const queryClient = useQueryClient();
 
   const experienceId = useMemo(() => {
@@ -419,6 +423,7 @@ export function RecommendationServiceServiceWizard({
     if (usesEngagementStyleConfig(baseTemplate)) {
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing reset effect; moving it to derived state is a behavior refactor outside this copy change.
     setLookbackWindow(null);
   }, [baseTemplate]);
 
@@ -426,6 +431,7 @@ export function RecommendationServiceServiceWizard({
     if (usesEngagementStyleConfig(baseTemplate)) {
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing reset effect; moving it to derived state is a behavior refactor outside this copy change.
     setHideSeen(false);
   }, [baseTemplate]);
 
@@ -433,6 +439,7 @@ export function RecommendationServiceServiceWizard({
     if (usesEngagementStyleConfig(baseTemplate)) {
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing reset effect; moving it to derived state is a behavior refactor outside this copy change.
     setIsExplorationEnabled(false);
     setExplorationSlotsInput('');
   }, [baseTemplate]);
@@ -441,6 +448,7 @@ export function RecommendationServiceServiceWizard({
     if (usesEngagementStyleConfig(baseTemplate)) {
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing reset effect; moving it to derived state is a behavior refactor outside this copy change.
     setTreatUpdatedAsNew(false);
   }, [baseTemplate]);
 
@@ -613,6 +621,7 @@ export function RecommendationServiceServiceWizard({
     const baseTemplateValue = rsRecord.base_template;
     const coercedBaseTemplate = coerceBaseTemplate(baseTemplateValue);
     if (coercedBaseTemplate != null) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing one-time hydration from the stored config; refactoring it is outside this copy change.
       setBaseTemplate(coercedBaseTemplate);
     }
 
@@ -626,9 +635,7 @@ export function RecommendationServiceServiceWizard({
     } else {
       const days =
         rsRecord.retrieval_window_in_days ??
-        (typeof allowableContent === 'object' && allowableContent != null
-          ? (allowableContent as Record<string, unknown>).retrieval_window_in_days
-          : null);
+        (isRecord(allowableContent) ? allowableContent.retrieval_window_in_days : null);
       const asWindow = daysToLookbackWindow(days);
       if (asWindow) {
         setLookbackWindow(asWindow);
@@ -638,34 +645,26 @@ export function RecommendationServiceServiceWizard({
     const hideSeenValue =
       rsRecord.hideSeen ??
       rsRecord.enable_seen_items_filter ??
-      (typeof allowableContent === 'object' && allowableContent != null
-        ? (allowableContent as Record<string, unknown>).enable_seen_items_filter
-        : null);
+      (isRecord(allowableContent) ? allowableContent.enable_seen_items_filter : null);
     if (typeof hideSeenValue === 'boolean') {
       setHideSeen(hideSeenValue);
-    } else if (typeof allowableContent === 'object' && allowableContent != null) {
-      setHideSeen(Boolean((allowableContent as Record<string, unknown>).hideSeen));
+    } else if (isRecord(allowableContent)) {
+      setHideSeen(Boolean(allowableContent.hideSeen));
     }
 
     const treatUpdatedValue =
       rsRecord.treatUpdatedAsNew ??
       rsRecord.treat_updated_item_as_new ??
-      (typeof allowableContent === 'object' && allowableContent != null
-        ? (allowableContent as Record<string, unknown>).treat_updated_item_as_new
-        : null);
+      (isRecord(allowableContent) ? allowableContent.treat_updated_item_as_new : null);
     if (typeof treatUpdatedValue === 'boolean') {
       setTreatUpdatedAsNew(treatUpdatedValue);
-    } else if (typeof allowableContent === 'object' && allowableContent != null) {
-      setTreatUpdatedAsNew(
-        Boolean((allowableContent as Record<string, unknown>).treatUpdatedAsNew),
-      );
+    } else if (isRecord(allowableContent)) {
+      setTreatUpdatedAsNew(Boolean(allowableContent.treatUpdatedAsNew));
     }
 
     const contentTypeSource =
       rsRecord.content_type_filter ??
-      (typeof allowableContent === 'object' && allowableContent != null
-        ? (allowableContent as Record<string, unknown>).content_type_filter
-        : null);
+      (isRecord(allowableContent) ? allowableContent.content_type_filter : null);
     const coercedContentTypes = coerceContentTypeFilterValues(contentTypeSource);
     if (coercedContentTypes) {
       setContentTypeFilter(coercedContentTypes);
@@ -673,11 +672,9 @@ export function RecommendationServiceServiceWizard({
 
     const multiObjectiveWeightsSource =
       rsRecord.multi_objective_weights ??
-      (typeof rankingAndBoosts === 'object' && rankingAndBoosts != null
-        ? (rankingAndBoosts as Record<string, unknown>).multi_objective_weights
-        : null);
-    if (typeof multiObjectiveWeightsSource === 'object' && multiObjectiveWeightsSource != null) {
-      const w = multiObjectiveWeightsSource as Record<string, unknown>;
+      (isRecord(rankingAndBoosts) ? rankingAndBoosts.multi_objective_weights : null);
+    if (isRecord(multiObjectiveWeightsSource)) {
+      const w = multiObjectiveWeightsSource;
       setRankingWeights({
         QualityViews: coerceIntegerString(w.QualityViews, '0'),
         QualityPlays: coerceIntegerString(w.QualityPlays, '0'),
@@ -685,12 +682,9 @@ export function RecommendationServiceServiceWizard({
       });
     } else {
       const legacyWeightsSource =
-        rsRecord.weights ??
-        (typeof rankingAndBoosts === 'object' && rankingAndBoosts != null
-          ? (rankingAndBoosts as Record<string, unknown>).weights
-          : null);
-      if (typeof legacyWeightsSource === 'object' && legacyWeightsSource != null) {
-        const w = legacyWeightsSource as Record<string, unknown>;
+        rsRecord.weights ?? (isRecord(rankingAndBoosts) ? rankingAndBoosts.weights : null);
+      if (isRecord(legacyWeightsSource)) {
+        const w = legacyWeightsSource;
         setRankingWeights({
           QualityViews: coerceIntegerString(w.qualityViews, '0'),
           QualityPlays: coerceIntegerString(w.joins, '0'),
@@ -705,8 +699,8 @@ export function RecommendationServiceServiceWizard({
       rsRecord.is_exploration_enabled;
     if (enabledValue != null) {
       setIsExplorationEnabled(Boolean(enabledValue));
-    } else if (typeof explorationAndDiscovery === 'object' && explorationAndDiscovery != null) {
-      const ed = explorationAndDiscovery as Record<string, unknown>;
+    } else if (isRecord(explorationAndDiscovery)) {
+      const ed = explorationAndDiscovery;
       const nestedEnabledValue =
         ed.isExplorationEnabled ?? ed.IsExplorationEnabled ?? ed.is_exploration_enabled;
       setIsExplorationEnabled(Boolean(nestedEnabledValue));
@@ -716,13 +710,11 @@ export function RecommendationServiceServiceWizard({
       rsRecord.explorationSlots ??
       rsRecord.ExplorationSlots ??
       rsRecord.exploration_slots ??
-      (typeof explorationAndDiscovery === 'object' && explorationAndDiscovery != null
-        ? (explorationAndDiscovery as Record<string, unknown>).exploration_slots
-        : null);
+      (isRecord(explorationAndDiscovery) ? explorationAndDiscovery.exploration_slots : null);
     if (Array.isArray(slotsValue)) {
       setExplorationSlotsInput(slotsValue.map((s) => String(s)).join(', '));
-    } else if (typeof explorationAndDiscovery === 'object' && explorationAndDiscovery != null) {
-      const ed = explorationAndDiscovery as Record<string, unknown>;
+    } else if (isRecord(explorationAndDiscovery)) {
+      const ed = explorationAndDiscovery;
       const nestedSlotsValue = ed.explorationSlots ?? ed.ExplorationSlots;
       if (Array.isArray(nestedSlotsValue)) {
         setExplorationSlotsInput(nestedSlotsValue.map((s) => String(s)).join(', '));
@@ -827,8 +819,14 @@ export function RecommendationServiceServiceWizard({
     },
   });
 
+  const {
+    error: persistError,
+    reset: resetPersistMutation,
+    mutateAsync: persistMutateAsync,
+  } = persistMutation;
+
   const createOrPublishErrorMessage = useMemo(() => {
-    const { error } = persistMutation;
+    const error = persistError;
     if (!error) {
       return null;
     }
@@ -845,12 +843,12 @@ export function RecommendationServiceServiceWizard({
     return translate(
       translationKey('Error.Unknown', TranslationNamespace.UniverseConfigAndExperimentation),
     );
-  }, [persistMutation, translate]);
+  }, [persistError, translate]);
 
   const persistServiceConfig = useCallback(async () => {
-    persistMutation.reset();
-    await persistMutation.mutateAsync();
-  }, [persistMutation]);
+    resetPersistMutation();
+    await persistMutateAsync();
+  }, [persistMutateAsync, resetPersistMutation]);
 
   const onNext = useCallback(async () => {
     if (step === 4) {
@@ -883,6 +881,7 @@ export function RecommendationServiceServiceWizard({
         }
         return 4;
       }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the guards above keep the step within the WizardStep range.
       return (prev + 1) as WizardStep;
     });
   }, [includeExploration, includeRanking, mode, onCancel, persistServiceConfig, step]);
@@ -907,6 +906,7 @@ export function RecommendationServiceServiceWizard({
         }
         return 1;
       }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the guards above keep the step within the WizardStep range.
       return (prev - 1) as WizardStep;
     });
   }, [includeExploration, includeRanking]);
@@ -924,11 +924,7 @@ export function RecommendationServiceServiceWizard({
           translationKey('Heading.CreateConfig', TranslationNamespace.RecommendationService),
         );
 
-  const nextLabel = tPendingTranslation(
-    'Next',
-    'Button to advance to the next wizard step',
-    translationKey('Action.Next', TranslationNamespace.RecommendationService),
-  );
+  const nextLabel = translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue');
   const confirmLabel =
     mode === 'edit'
       ? tPendingTranslation(
@@ -1021,7 +1017,7 @@ export function RecommendationServiceServiceWizard({
         if (hasInvalidConfigKeyChars) {
           return configKeyAllowedCharsError;
         }
-        return;
+        return undefined;
       })();
       const baseTemplateLabel = tPendingTranslation(
         'Base template',
@@ -1123,6 +1119,7 @@ export function RecommendationServiceServiceWizard({
             <RadioGroup
               size='Medium'
               value={baseTemplate}
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value comes from the fixed options rendered below.
               onValueChange={(v: string) => setBaseTemplate(v as BaseTemplate)}>
               <Radio value='maximize_engagement' label={optionMaxLabel} hint={optionMaxHint} />
               <Radio
@@ -1242,7 +1239,8 @@ export function RecommendationServiceServiceWizard({
         return (
           <div className={WIZARD_NARROW_SECTION_CLASSNAME}>
             <div className='text-body-large content-default'>
-              {lookbackLabel}{' '}
+              <span>{lookbackLabel}</span>{' '}
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
               <span className='content-system-error' aria-hidden='true'>
                 *
               </span>
@@ -1251,6 +1249,7 @@ export function RecommendationServiceServiceWizard({
               size='Large'
               placeholder={lookbackPlaceholder}
               value={lookbackWindow ?? undefined}
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value comes from the fixed options rendered below.
               onValueChange={(v: string) => setLookbackWindow(v as LookbackWindow)}>
               <Menu className='bg-action-soft-emphasis'>
                 <MenuItem value='7d' title={window7d} />
@@ -1491,6 +1490,7 @@ export function RecommendationServiceServiceWizard({
 
       return (
         <div className='flex flex-col gap-xxlarge' style={{ maxWidth: 900 }}>
+          {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
           <div className='border border-stroke-default radius-large overflow-hidden'>
             <div className='grid' style={{ gridTemplateColumns: '1fr 1fr' }}>
               <div className='padding-medium text-body-large content-emphasis'>
@@ -1506,9 +1506,11 @@ export function RecommendationServiceServiceWizard({
                 {tableRightHeader}
               </div>
             </div>
+            {/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys of a Record keyed by RankingFactorKey. */}
             {(Object.keys(RANKING_FACTOR_TRANSLATION_KEYS) as RankingFactorKey[]).map((key) => (
               <div
                 key={key}
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change.
                 className='grid border-t border-stroke-default'
                 style={{ gridTemplateColumns: '1fr 1fr' }}>
                 <div className='padding-medium text-body-large content-emphasis'>
@@ -1677,7 +1679,7 @@ export function RecommendationServiceServiceWizard({
               return '';
             default: {
               const exhaustiveCheck: never = lookbackWindow;
-              throw new Error(`Unexpected lookback window: ${exhaustiveCheck}`);
+              throw new Error(`Unexpected lookback window: ${String(exhaustiveCheck)}`);
             }
           }
         })();
@@ -1685,6 +1687,7 @@ export function RecommendationServiceServiceWizard({
         return (
           <>
             <div className='text-title-large content-emphasis'>{lookbackWindowLabel}</div>
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
             <div className='text-body-large content-default text-right'>{lookbackWindowValue}</div>
           </>
         );
@@ -1697,6 +1700,7 @@ export function RecommendationServiceServiceWizard({
         return (
           <>
             <div className='text-title-large content-emphasis'>{hideSeenLabel}</div>
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
             <div className='text-body-large content-default text-right'>{hideSeenValue}</div>
           </>
         );
@@ -1709,6 +1713,7 @@ export function RecommendationServiceServiceWizard({
         return (
           <>
             <div className='text-title-large content-emphasis'>{treatUpdatedLabel}</div>
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
             <div className='text-body-large content-default text-right'>{treatUpdatedValue}</div>
           </>
         );
@@ -1773,8 +1778,10 @@ export function RecommendationServiceServiceWizard({
       return (
         <div className='flex flex-col gap-xlarge' style={WIZARD_MAX_WIDTH_STYLE}>
           {createOrPublishErrorMessage ? (
+            // oxlint-disable-next-line typescript/no-deprecated -- migrating FeedbackBanner to Alert needs design review; out of scope for this copy change.
             <FeedbackBanner severity='Error' layout='Inline' title={createOrPublishErrorMessage} />
           ) : null}
+          {/* oxlint-disable-next-line typescript/no-deprecated -- migrating FeedbackBanner to Alert needs design review; out of scope for this copy change. */}
           <FeedbackBanner
             severity='Info'
             layout='Inline'
@@ -1785,9 +1792,11 @@ export function RecommendationServiceServiceWizard({
           <div className='flex flex-col gap-xxlarge' style={{ maxWidth: 400 }}>
             <div className='grid gap-large' style={{ gridTemplateColumns: '1fr auto' }}>
               <div className='text-title-large content-emphasis'>{nameLabel}</div>
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
               <div className='text-body-large content-default text-right'>{serviceName.trim()}</div>
 
               <div className='text-title-large content-emphasis'>{templateNameLabel}</div>
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
               <div className='text-body-large content-default text-right'>
                 {baseTemplateDisplay}
               </div>
@@ -1802,6 +1811,7 @@ export function RecommendationServiceServiceWizard({
               {treatUpdatedRow}
 
               <div className='text-title-large content-emphasis'>{contentTypeFilterLabel}</div>
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
               <div className='text-body-large content-default text-right'>
                 {contentTypeFilterValue}
               </div>
@@ -1818,12 +1828,13 @@ export function RecommendationServiceServiceWizard({
                       ),
                     )}
                   </div>
+                  {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
                   <div className='text-body-large content-default text-right'>
                     {explorationEnabledValue}
                   </div>
 
                   {isExplorationEnabled ? (
-                    <Fragment>
+                    <>
                       <div className='text-title-large content-emphasis'>
                         {tPendingTranslation(
                           'Exploration slots',
@@ -1834,10 +1845,11 @@ export function RecommendationServiceServiceWizard({
                           ),
                         )}
                       </div>
+                      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
                       <div className='text-body-large content-default text-right'>
                         {explorationSlotsValue}
                       </div>
-                    </Fragment>
+                    </>
                   ) : null}
                 </>
               ) : null}
@@ -1849,11 +1861,10 @@ export function RecommendationServiceServiceWizard({
                   </div>
 
                   <div className='text-title-large content-emphasis'>{rankingLabel}</div>
+                  {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change. */}
                   <div className='text-body-large content-default text-right flex flex-col gap-xsmall'>
                     {rankingSummaryRows.map(({ label, value }) => (
-                      <div key={label}>
-                        {label}: {value}
-                      </div>
+                      <div key={label}>{`${label}: ${value}`}</div>
                     ))}
                   </div>
                 </>
@@ -1938,6 +1949,7 @@ export function RecommendationServiceServiceWizard({
       ),
     );
     return (
+      // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing classes; swapping them for Foundation tokens would change the rendered layout, out of scope for this copy change.
       <div className='sticky border-t border-stroke-default padding-y-large' style={{ bottom: 16 }}>
         <div className='flex flex-col gap-medium'>
           {!canAdvanceFromStep && step < 5 && !isPersisting ? (
@@ -2010,6 +2022,7 @@ export function RecommendationServiceServiceWizard({
     if (!editKey) {
       return (
         <div className='flex flex-col gap-medium padding-xlarge'>
+          {/* oxlint-disable-next-line typescript/no-deprecated -- migrating FeedbackBanner to Alert needs design review; out of scope for this copy change. */}
           <FeedbackBanner severity='Error' layout='Inline' title={configNotFoundTitle} />
           <div>
             <Button variant='Standard' size='Large' onClick={onCancel}>
@@ -2027,6 +2040,7 @@ export function RecommendationServiceServiceWizard({
     if (!hasHydratedFromExisting) {
       return (
         <div className='flex flex-col gap-medium padding-xlarge'>
+          {/* oxlint-disable-next-line typescript/no-deprecated -- migrating FeedbackBanner to Alert needs design review; out of scope for this copy change. */}
           <FeedbackBanner severity='Error' layout='Inline' title={configNotFoundTitle} />
           <div className='flex items-center gap-small'>
             <Button
@@ -2085,6 +2099,9 @@ const RecommendationServiceCreateServicePageContainer: FC = () => {
 };
 
 export default withNamespaceSwitchedTranslation(RecommendationServiceCreateServicePageContainer, [
+  // Controls goes first so the wizard's existing unqualified Back/Cancel lookups keep resolving
+  // to RecommendationService; the last namespace containing a key wins.
+  TranslationNamespace.Controls,
   TranslationNamespace.RecommendationService,
   TranslationNamespace.UniverseConfigAndExperimentation,
   TranslationNamespace.Error,
