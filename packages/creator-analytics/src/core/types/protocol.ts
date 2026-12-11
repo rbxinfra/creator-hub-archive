@@ -168,3 +168,27 @@ export const AnalyticsSeverity = {
   Warning: 'Warning',
 } as const;
 export type AnalyticsSeverity = (typeof AnalyticsSeverity)[keyof typeof AnalyticsSeverity];
+
+export const AnalyticsAnnotationType = {
+  PlaceIcon: 'PlaceIcon',
+  PlaceThumbnail: 'PlaceThumbnail',
+  PlaceVideo: 'PlaceVideo',
+  PlaceVersion: 'PlaceVersion',
+  Benchmark: 'Benchmark',
+  FunnelStepNameChange: 'FunnelStepNameChange',
+  LiveEvent: 'LiveEvent',
+  CustomMatchmaking: 'CustomMatchmaking',
+  EngineRelease: 'EngineRelease',
+  MemoryStoreMemoryUsageAlert: 'MemoryStoreMemoryUsageAlert',
+  MemoryStoreRequestsAlert: 'MemoryStoreRequestsAlert',
+  ClientCrashRateNotStableAlert: 'ClientCrashRateNotStableAlert',
+  RetentionCorhortDisclaimer: 'RetentionCorhortDisclaimer',
+  ConfigVersion: 'ConfigVersion',
+  Announcement: 'Announcement',
+  ExtendedServicesEnablement: 'ExtendedServicesEnablement',
+  ConfiguredAlertIncident: 'ConfiguredAlertIncident',
+  CreatorRegexChange: 'CreatorRegexChange',
+  AdsActivity: 'AdsActivity',
+} as const;
+export type AnalyticsAnnotationType =
+  (typeof AnalyticsAnnotationType)[keyof typeof AnalyticsAnnotationType];

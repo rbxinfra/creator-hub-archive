@@ -1,24 +1,41 @@
 'use memo';
 
 import type { FC } from 'react';
-import { useCallback, useMemo } from 'react';
-import { DatePresetPopoverControl } from '@rbx/date-range-picker';
-import type { TDatePresetOption } from '@rbx/date-range-picker';
-import { DateTimePicker } from '@rbx/foundation-ui';
-import type { TDateTimePickerLabelsSingleActions } from '@rbx/foundation-ui';
+import { useCallback } from 'react';
+import { AnalyticsSingleDateControl, AnalyticsSingleDateType } from '@rbx/creator-analytics/core';
 import { Grid } from '@rbx/ui';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';
-import singleDateStrings from '@modules/charts-generic/constants/singleDateStrings';
 import { useAnalyticsCurrentSingleDateBundle } from '@modules/charts-generic/context/AnalyticsQuerySingleDateBundleContext';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import SingleDateType from '@modules/charts-generic/enums/SingleDateType';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useAnalyticsDescriptorTranslate from '../../hooks/useAnalyticsDescriptorTranslate';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import useAnalyticsPageControlBarStyles from './ExperienceAnalyticsPageControlBar.styles';
 
 type ExperienceAnalyticsPageSingleDateControlProps = {
   singleDateOptions: SingleDateType[];
+};
+
+const toSingleDateType = (value: AnalyticsSingleDateType): SingleDateType => {
+  switch (value) {
+    case AnalyticsSingleDateType.MostRecent:
+      return SingleDateType.MostRecent;
+    case AnalyticsSingleDateType.SevenDaysAgo:
+      return SingleDateType.SevenDaysAgo;
+    case AnalyticsSingleDateType.ThirtyDaysAgo:
+      return SingleDateType.ThirtyDaysAgo;
+    case AnalyticsSingleDateType.SixtyDaysAgo:
+      return SingleDateType.SixtyDaysAgo;
+    case AnalyticsSingleDateType.NinetyDaysAgo:
+      return SingleDateType.NinetyDaysAgo;
+    case AnalyticsSingleDateType.ThreeSixtyFiveDaysAgo:
+      return SingleDateType.ThreeSixtyFiveDaysAgo;
+    case AnalyticsSingleDateType.Custom:
+      return SingleDateType.Custom;
+    default: {
+      const exhaustive: never = value;
+      throw new Error(`Unknown single date type: ${String(exhaustive)}`);
+    }
+  }
 };
 
 const ExperienceAnalyticsPageSingleDateControl: FC<
@@ -32,57 +49,13 @@ const ExperienceAnalyticsPageSingleDateControl: FC<
     classes: { foundationControlBarSelector },
   } = useAnalyticsPageControlBarStyles();
 
-  const presetOptions = useMemo(
-    () => singleDateOptions.filter((t) => t !== SingleDateType.Custom),
-    [singleDateOptions],
-  );
-  const supportsCustom = singleDateOptions.includes(SingleDateType.Custom);
+  const translateLabel = useAnalyticsDescriptorTranslate(translate);
 
-  const presets = useMemo<TDatePresetOption[]>(
-    () =>
-      presetOptions.map((type) => ({
-        key: type,
-        label: translate(singleDateStrings[type]),
-        selected: singleDateType === type,
-        onSelect: () => onChangeDateType(type),
-      })),
-    [presetOptions, translate, singleDateType, onChangeDateType],
-  );
-
-  const triggerLabel = useMemo(() => {
-    if (singleDateType === SingleDateType.Custom) {
-      return formatSingleDate(locale, date);
-    }
-    return translate(singleDateStrings[singleDateType]);
-  }, [singleDateType, locale, date, translate]);
-
-  const applyPickedDate = useCallback(
-    (selected: Date | null) => {
-      if (selected) {
-        onChangeDate(selected);
-      }
+  const handleDateTypeChange = useCallback(
+    (nextType: AnalyticsSingleDateType) => {
+      onChangeDateType(toSingleDateType(nextType));
     },
-    [onChangeDate],
-  );
-
-  const dateLabel =
-    translate(translationKey('Label.Date', TranslationNamespace.Analytics)) || 'Date';
-  const customLabel =
-    translate(translationKey('Label.DateCustom', TranslationNamespace.Analytics)) || 'Custom';
-
-  const pickerLabels = useMemo<TDateTimePickerLabelsSingleActions>(
-    () => ({
-      previousMonth:
-        translate(translationKey('Label.PreviousMonth', TranslationNamespace.Analytics)) ||
-        'Previous month',
-      nextMonth:
-        translate(translationKey('Label.NextMonth', TranslationNamespace.Analytics)) ||
-        'Next month',
-      apply: translate(translationKey('Action.Apply', TranslationNamespace.Analytics)) || 'Apply',
-      cancel:
-        translate(translationKey('Action.Cancel', TranslationNamespace.Analytics)) || 'Cancel',
-    }),
-    [translate],
+    [onChangeDateType],
   );
 
   if (singleDateOptions?.length === 1) {
@@ -91,28 +64,17 @@ const ExperienceAnalyticsPageSingleDateControl: FC<
 
   return (
     <Grid item>
-      <DatePresetPopoverControl
-        label={dateLabel}
-        triggerLabel={triggerLabel}
-        presets={presets}
-        customLabel={supportsCustom ? customLabel : undefined}
-        customSelected={singleDateType === SingleDateType.Custom}
+      <AnalyticsSingleDateControl
+        singleDateOptions={singleDateOptions}
+        singleDateType={singleDateType}
+        date={date}
+        minStartDate={minStartDate}
+        maxEndDate={maxEndDate}
+        locale={locale}
         className={foundationControlBarSelector}
-        renderPicker={({ closePopover, backToPresets }) => (
-          <DateTimePicker
-            variant='Single'
-            labels={pickerLabels}
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- useLocale returns the same locale strings supported by DateTimePicker, but with a wider app-level type.
-            locale={locale as Parameters<typeof DateTimePicker>[0]['locale']}
-            defaultDates={date}
-            selectableDateRange={{ startDate: minStartDate, endDate: maxEndDate }}
-            onChanged={(selected) => {
-              applyPickedDate(selected);
-              closePopover();
-            }}
-            onCancel={backToPresets}
-          />
-        )}
+        translateLabel={translateLabel}
+        onChangeDate={onChangeDate}
+        onChangeDateType={handleDateTypeChange}
       />
     </Grid>
   );

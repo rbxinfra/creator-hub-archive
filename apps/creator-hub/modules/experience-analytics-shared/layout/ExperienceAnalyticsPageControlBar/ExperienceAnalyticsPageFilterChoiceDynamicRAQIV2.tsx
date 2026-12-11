@@ -1,8 +1,12 @@
 'use memo';
 
 import { useMemo, useCallback, useEffect } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import { RAQIV2Dimension, RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import {
+  areCoreFilterPrerequisitesSatisfied,
+  computeCoreScopingFilters,
+  getCoreDynamicFilterMultipleSelectConfig,
+} from '@rbx/creator-analytics/core';
+import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import FilterDrawerEnumChoice from '@modules/charts-generic/components/FilterDrawer/FilterDrawerEnumChoice';
 import FilterStringChoice, {
@@ -11,6 +15,7 @@ import FilterStringChoice, {
 import MultiComboboxTypeahead from '@modules/charts-generic/components/MultiComboboxTypeahead';
 import type { RAQIV2APIQueryFilter, RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import legacyFiltersToRAQIV2 from '../../adapters/legacyFiltersToRAQIV2';
 import getDimensionRenderer from '../../components/getDimensionRenderer';
 import OnboardingTipsCarousel from '../../components/OnboardingTips/OnboardingTipsCarousel';
@@ -28,52 +33,17 @@ import filterPositionOnPageByDimension, {
 import { coercePlaceFilterValues, getImpliedParentPlaceId } from '../../utils/placeFilterOptions';
 import sortPlaceVersionFilterOptionsDescending from '../../utils/sortPlaceVersionFilterOptionsDescending';
 import type ExperienceAnalyticsPageFilterChoiceProps from './ExperienceAnalyticsPageFilterChoiceProps';
-import type { UIFilters, UIFilterValueChangeOptions } from './filterUtils';
+import {
+  FILTER_PREREQUISITES,
+  type UIFilters,
+  type UIFilterValueChangeOptions,
+} from './filterUtils';
 
-const REQUIRED_PREREQUISITE_DIMENSIONS: Partial<
-  Record<TRAQIV2Dimension, readonly TRAQIV2Dimension[]>
-> = {
-  [RAQIV2Dimension.PlaceVersion]: [RAQIV2Dimension.Place],
-  [RAQIV2Dimension.FirstSeenPlaceVersion]: [RAQIV2Dimension.Place],
-};
+const NON_SCOPING_DIMENSIONS: ReadonlySet<string> = new Set([RAQIV2Dimension.Keyword]);
 
-/**
- * Typed `Object.entries` for `Partial<Record<K, V>>` source objects whose key
- * type is statically known. Encapsulates the unavoidable cast in a single
- * trusted helper (TS's `Object.entries` always widens keys to `string`).
- */
-const partialRecordEntries = <K extends string, V>(
-  obj: Partial<Record<K, V>>,
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- documented contract
-): Array<[K, V]> => Object.entries(obj) as Array<[K, V]>;
-
-// Exclude child filters from the scoping set when looking up parent options
-const SCOPING_FILTER_EXCLUSIONS: Partial<Record<TRAQIV2Dimension, readonly TRAQIV2Dimension[]>> =
-  (() => {
-    const result: Partial<Record<TRAQIV2Dimension, TRAQIV2Dimension[]>> = {};
-    partialRecordEntries(REQUIRED_PREREQUISITE_DIMENSIONS).forEach(([child, parents]) => {
-      parents.forEach((parent) => {
-        const list = result[parent] ?? [];
-        list.push(child);
-        result[parent] = list;
-      });
-    });
-    return result;
-  })();
-
-// Dimensions whose selections should never narrow another dimension's option lookup.
-const NON_SCOPING_DIMENSIONS: ReadonlySet<TRAQIV2Dimension> = new Set<TRAQIV2Dimension>([
-  RAQIV2Dimension.Keyword,
-]);
-
-/**
- * Type guard for a filter dimension being one of the known
- * (base + pseudo) dimensions advertised in `RAQIV2DimensionDisplayConfig`.
- * Narrows `string` to `TRAQIV2Dimension` so downstream calls don't need
- * inline `as TRAQIV2Dimension` casts.
- */
-const isKnownDimension = (dimension: string): dimension is TRAQIV2Dimension =>
-  dimension in RAQIV2DimensionDisplayConfig;
+// UI pseudo-dimensions (e.g. percentile) are not valid gateway filters.
+const isApiDimension = (dimension: string): dimension is RAQIV2Dimension =>
+  isValidEnumValue(RAQIV2Dimension, dimension);
 
 /**
  * The filters that narrow `dimension`'s option lookup: the user's other
@@ -82,25 +52,15 @@ const isKnownDimension = (dimension: string): dimension is TRAQIV2Dimension =>
  */
 const getScopingFilters = (
   filtersV2: readonly RAQIV2QueryFilter[],
-  dimension: TRAQIV2Dimension,
-): RAQIV2APIQueryFilter[] => {
-  const excludedDimensions = SCOPING_FILTER_EXCLUSIONS[dimension] ?? [];
-  return filtersV2.filter((f): f is RAQIV2APIQueryFilter => {
-    if (f.dimension === dimension) {
-      return false;
-    }
-    if (!isKnownDimension(f.dimension)) {
-      return false;
-    }
-    if (excludedDimensions.includes(f.dimension)) {
-      return false;
-    }
-    if (NON_SCOPING_DIMENSIONS.has(f.dimension)) {
-      return false;
-    }
-    return Array.isArray(f.values) && f.values.length > 0;
-  });
-};
+  dimension: DynamicEnumFilterDimensionConfigV2['raqiDimension'],
+): RAQIV2APIQueryFilter[] =>
+  computeCoreScopingFilters(
+    filtersV2,
+    dimension,
+    FILTER_PREREQUISITES,
+    NON_SCOPING_DIMENSIONS,
+    isApiDimension,
+  );
 
 const ErrorReportNewErrorsSinceOnboardingAnchor = () => (
   <OnboardingTipsCarousel
@@ -117,10 +77,12 @@ type ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2Props =
 export const getDynamicFilterMultipleSelectConfig = (
   raqiDimension: DynamicEnumFilterDimensionConfigV2['raqiDimension'],
   effectiveSingular: boolean,
-) => ({
-  controlBarMultipleSelect: raqiDimension === RAQIV2Dimension.PlaceVersion,
-  filterDrawerMultipleSelect: !effectiveSingular,
-});
+) =>
+  getCoreDynamicFilterMultipleSelectConfig(
+    raqiDimension,
+    effectiveSingular,
+    RAQIV2Dimension.PlaceVersion,
+  );
 
 const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
   resource,
@@ -182,7 +144,7 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
   // lookup and is written only together with a version the user picks, never
   // on its own (see `getImpliedParentPlaceId`).
   const requiresParentPlace =
-    REQUIRED_PREREQUISITE_DIMENSIONS[raqiDimension]?.includes(RAQIV2Dimension.Place) ?? false;
+    FILTER_PREREQUISITES[raqiDimension]?.includes(RAQIV2Dimension.Place) ?? false;
   const needsImpliedParentPlace =
     requiresParentPlace &&
     !selectedScopingFilters.some((f) => f.dimension === RAQIV2Dimension.Place);
@@ -245,15 +207,10 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
     [filterBarDimension, impliedParentPlaceId, onUIFilterValueChange],
   );
 
-  const arePrerequisitesSatisfied = useMemo(() => {
-    const required = REQUIRED_PREREQUISITE_DIMENSIONS[raqiDimension];
-    if (!required || required.length === 0) {
-      return true;
-    }
-    return required.every((reqDim) =>
-      scopingFilters.some((f) => f.dimension === reqDim && f.values.length > 0),
-    );
-  }, [raqiDimension, scopingFilters]);
+  const arePrerequisitesSatisfied = useMemo(
+    () => areCoreFilterPrerequisitesSatisfied(raqiDimension, scopingFilters, FILTER_PREREQUISITES),
+    [raqiDimension, scopingFilters],
+  );
   const metricsForDimensionRequest = useMemo(
     () => (arePrerequisitesSatisfied ? safeContextMetrics : []),
     [arePrerequisitesSatisfied, safeContextMetrics],
@@ -271,9 +228,8 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
     {
       onlyFilterSupportedValues: true,
       filter: scopingFilters,
-      // Versions belong to one place. Report loading while the options for a new
-      // parent load, so the previous parent's versions can't be picked.
-      refetchShouldSetLoading: requiresParentPlace,
+      // Neither version choices nor Place hydration can use another range's options.
+      refetchShouldSetLoading: requiresParentPlace || raqiDimension === RAQIV2Dimension.Place,
     },
   );
 

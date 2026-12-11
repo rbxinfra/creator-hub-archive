@@ -154,4 +154,5 @@ export default withTranslation(GenericAssistantPageLayout, [
   TranslationNamespace.Creations,
   TranslationNamespace.Insights,
   TranslationNamespace.AdsUnifiedAttribution,
+  TranslationNamespace.AdIntegration,
 ]);

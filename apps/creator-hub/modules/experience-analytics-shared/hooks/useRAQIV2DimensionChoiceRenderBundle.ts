@@ -91,7 +91,7 @@ const useRAQIV2DimensionChoiceRenderBundle = (
   const refetchShouldSetLoading = options?.refetchShouldSetLoading ?? false;
   const requestOptions = useMemo(() => ({ refetchShouldSetLoading }), [refetchShouldSetLoading]);
 
-  const { data, isDataLoading } = useRAQIV2DimensionValuesRequest(
+  const { data, isDataLoading, isResponseFailed } = useRAQIV2DimensionValuesRequest(
     resource,
     raqiDimension,
     contextMetrics,
@@ -99,13 +99,17 @@ const useRAQIV2DimensionChoiceRenderBundle = (
     filter,
     requestOptions,
   );
+  // useApiRequest retains the last success while a replacement is pending or
+  // failed. Scoped pickers must not treat a previous range's values as current.
+  const currentValues =
+    refetchShouldSetLoading && (isDataLoading || isResponseFailed) ? undefined : data?.values;
   const visibleOptions = useMemo(
     () =>
-      getVisibleOptions(RAQIV2DimensionDisplayConfig[raqiDimension], data?.values, {
+      getVisibleOptions(RAQIV2DimensionDisplayConfig[raqiDimension], currentValues, {
         onlyFilterSupportedValues,
         supportedValues,
       }),
-    [raqiDimension, data?.values, onlyFilterSupportedValues, supportedValues],
+    [raqiDimension, currentValues, onlyFilterSupportedValues, supportedValues],
   );
 
   const formatOption = useCallback(

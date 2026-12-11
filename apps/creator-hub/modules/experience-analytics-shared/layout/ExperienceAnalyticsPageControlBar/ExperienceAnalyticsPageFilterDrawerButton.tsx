@@ -27,7 +27,6 @@ import useAnalyticsPageControlBarStyles from './ExperienceAnalyticsPageControlBa
 import ExperienceAnalyticsPageFilterChoice from './ExperienceAnalyticsPageFilterChoice';
 import {
   applyFilterValueChange,
-  clearDependentFiltersOnDimensionChange,
   toUIFilterChangeOptions,
   type UIFilterChangeOptions,
   type UIFilters,
@@ -75,9 +74,11 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
       dimension: TSupportedFilterBarDimensions,
       options?: UIFilterValueChangeOptions,
     ) => {
-      filtersOnSubmitRef.current = clearDependentFiltersOnDimensionChange(
-        applyFilterValueChange(filtersOnSubmitRef.current, dimension, newFilterValue, options),
+      filtersOnSubmitRef.current = applyFilterValueChange(
+        filtersOnSubmitRef.current,
         dimension,
+        newFilterValue,
+        options,
       );
       onFiltersChange(filtersOnSubmitRef.current, toUIFilterChangeOptions(options));
     },

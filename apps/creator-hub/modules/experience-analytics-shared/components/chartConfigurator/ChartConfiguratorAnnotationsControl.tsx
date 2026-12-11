@@ -1,24 +1,21 @@
 'use memo';
 
 import type { FC, ReactNode, RefObject } from 'react';
-import { useCallback, useMemo } from 'react';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { FoundationLikeMultiSelect } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelect';
 import {
-  Menu,
-  MenuItem,
-  MenuSection,
-} from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelectMenu';
+  AnalyticsAnnotationsControl,
+  getCoreAnnotationOptionDescriptor,
+  reconcileCoreAnnotationSelection,
+} from '@rbx/creator-analytics/core';
 import { AnnotationType } from '@modules/clients/analytics';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
-  AnnotationCategoryLabelKey,
   AnnotationConfig,
   AnnotationSelectableCategory,
   type AnnotationOptions,
 } from '../../constants/annotationConfig';
+import useAnalyticsDescriptorTranslate from '../../hooks/useAnalyticsDescriptorTranslate';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
+import { descriptorToTranslationKey } from '../../utils/descriptorToTranslationKey';
 
 export type ChartConfiguratorAnnotationOptionRendererArgs = {
   readonly option: AnnotationOptions;
@@ -40,24 +37,12 @@ type ChartConfiguratorAnnotationsControlProps = {
 
 type TranslationDependencies = ReturnType<typeof useRAQIV2TranslationDependencies>;
 
-const EMPTY_FORMAT_VALUE_EXTRA_LABELS: readonly string[] = [];
-
 export const reconcileAnnotationSelection = (
   current: readonly AnnotationOptions[],
   next: readonly AnnotationOptions[],
   defaults?: readonly AnnotationOptions[],
-): AnnotationOptions[] => {
-  if (next.length === 0 && current.length === 0) {
-    return defaults ? [...defaults] : [];
-  }
-  if (
-    (!current.includes('None') && next.includes('None')) ||
-    (current.length > 0 && next.length === 0)
-  ) {
-    return ['None'];
-  }
-  return next.filter((o) => o !== 'None');
-};
+): AnnotationOptions[] =>
+  reconcileCoreAnnotationSelection<AnnotationOptions>(current, next, defaults, 'None');
 
 export const isAnnotationOption = (value: string): value is AnnotationOptions => {
   if (value === 'None') {
@@ -73,13 +58,8 @@ export const getAnnotationOptionLabel = (
   option: AnnotationOptions,
   translate: TranslationDependencies['translate'],
 ): string => {
-  if (option === 'None') {
-    return translate(translationKey('Label.None', TranslationNamespace.Analytics)) || 'None';
-  }
-  if (isValidEnumValue(AnnotationSelectableCategory, option)) {
-    return translate(AnnotationCategoryLabelKey[option]) || option;
-  }
-  return translate(AnnotationConfig[option].labelKey) || option;
+  const descriptor = getCoreAnnotationOptionDescriptor(option);
+  return translate(descriptorToTranslationKey(descriptor));
 };
 
 const ChartConfiguratorAnnotationsControl: FC<ChartConfiguratorAnnotationsControlProps> = ({
@@ -89,74 +69,29 @@ const ChartConfiguratorAnnotationsControl: FC<ChartConfiguratorAnnotationsContro
   defaultValue,
   onChange,
   onOpenChange,
-  formatValueExtraLabels = EMPTY_FORMAT_VALUE_EXTRA_LABELS,
+  formatValueExtraLabels,
   hasValueOverride,
   additionalInsidePointerRefs,
   renderOption,
 }) => {
   const { translate } = useRAQIV2TranslationDependencies();
-  const label =
-    translate(translationKey('Label.Dimension.Annotations', TranslationNamespace.Analytics)) ||
-    'Annotations';
 
-  const getOptionLabel = useCallback(
-    (option: AnnotationOptions): string => getAnnotationOptionLabel(option, translate),
-    [translate],
-  );
-
-  const handleChange = useCallback(
-    (nextValues: string[]) => {
-      const cleanedNext = nextValues.filter(isAnnotationOption);
-      onChange(reconcileAnnotationSelection(value, cleanedNext, defaultValue));
-    },
-    [defaultValue, onChange, value],
-  );
-
-  const formatValue = useCallback(
-    (values: string[]) => {
-      const labelled = values
-        .filter(isAnnotationOption)
-        .filter((v) => v !== 'None')
-        .map((v) => getOptionLabel(v));
-      labelled.push(...formatValueExtraLabels);
-      if (labelled.length === 0) {
-        return getOptionLabel('None');
-      }
-      return labelled.join(', ');
-    },
-    [formatValueExtraLabels, getOptionLabel],
-  );
-
-  const renderedOptions = useMemo(
-    () =>
-      options.map((option) => {
-        const optionLabel = getOptionLabel(option);
-        const renderedOption = renderOption?.({ option, label: optionLabel });
-        if (renderedOption !== undefined) {
-          return renderedOption;
-        }
-        return <MenuItem key={option} value={option} title={optionLabel} />;
-      }),
-    [getOptionLabel, options, renderOption],
-  );
-  const mutableValue = useMemo(() => [...value], [value]);
+  const translateLabel = useAnalyticsDescriptorTranslate(translate);
 
   return (
-    <FoundationLikeMultiSelect
+    <AnalyticsAnnotationsControl
       className={className}
-      label={label}
-      size='Medium'
-      placeholder={label}
-      value={mutableValue}
-      onValueChange={handleChange}
+      options={options}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
       onOpenChange={onOpenChange}
-      formatValue={formatValue}
-      hasValue={hasValueOverride ?? value.length > 0}
-      additionalInsidePointerRefs={additionalInsidePointerRefs}>
-      <Menu>
-        <MenuSection>{renderedOptions}</MenuSection>
-      </Menu>
-    </FoundationLikeMultiSelect>
+      formatValueExtraLabels={formatValueExtraLabels}
+      hasValueOverride={hasValueOverride}
+      additionalInsidePointerRefs={additionalInsidePointerRefs}
+      translateLabel={translateLabel}
+      renderOption={renderOption}
+    />
   );
 };
 

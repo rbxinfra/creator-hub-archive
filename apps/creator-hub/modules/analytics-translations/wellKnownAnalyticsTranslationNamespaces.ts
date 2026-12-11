@@ -25,6 +25,7 @@ const wellKnownAnalyticsTranslationNamespaces = [
   TranslationNamespace.RecommendationService,
   TranslationNamespace.ExperienceAlerts,
   TranslationNamespace.AdsUnifiedAttribution,
+  TranslationNamespace.AdIntegration,
   // The analytics namespace must be last since it's an analytics component.
   // We don't store resources by namespace; when common keys appear in multiple
   // namespaces, the values from the last namespace override the earlier ones.
