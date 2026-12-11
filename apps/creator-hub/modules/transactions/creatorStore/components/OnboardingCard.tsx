@@ -3,13 +3,14 @@ import React, { useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import { Button, Card, CardContent, CheckCircleOutlineIcon, Grid, Typography } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import useOnboardingCardStyles from './OnboardingCard.styles';
 
 const { dashboard } = creatorHub;
 
 const OnboardingCard: FunctionComponent<React.PropsWithChildren> = () => {
-  const { translate } = useTranslation();
+  const { translateWithNamespace } = useTranslation();
   const router = useRouter();
   const { classes: styles } = useOnboardingCardStyles();
 
@@ -27,10 +28,20 @@ const OnboardingCard: FunctionComponent<React.PropsWithChildren> = () => {
           <Grid item XSmall>
             <Grid container direction='column'>
               <Grid item>
-                <Typography variant='body1'>{translate('Heading.StoreOnboarding')}</Typography>
+                <Typography variant='body1'>
+                  {translateWithNamespace(
+                    TranslationNamespace.Transactions,
+                    'Heading.StoreOnboardingSetPrices',
+                  )}
+                </Typography>
               </Grid>
               <Grid item>
-                <Typography variant='body2'>{translate('Description.StoreOnboarding')}</Typography>
+                <Typography variant='body2'>
+                  {translateWithNamespace(
+                    TranslationNamespace.Transactions,
+                    'Description.StoreOnboardingNeedApproval',
+                  )}
+                </Typography>
               </Grid>
             </Grid>
           </Grid>
@@ -41,7 +52,7 @@ const OnboardingCard: FunctionComponent<React.PropsWithChildren> = () => {
               onClick={onClickOnboard}
               size='small'
               variant='text'>
-              {translate('Action.RedirectToStoreOnboarding')}
+              {translateWithNamespace(TranslationNamespace.Transactions, 'Action.GetApproval')}
             </Button>
           </Grid>
         </Grid>

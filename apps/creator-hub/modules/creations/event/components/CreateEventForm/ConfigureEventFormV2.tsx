@@ -20,6 +20,7 @@ import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboar
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import { useRouteChange } from '@modules/miscellaneous/hooks';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import sendEventsAnalyticsEvent from '../../utils/eventsAnalyticsHelper';
@@ -137,7 +138,7 @@ const ConfigureEventFormV2: FunctionComponent<PropsWithChildren<ConfigureEventFo
     classes: { errorMessageStyles, inputsContainer },
   } = useConfigureEventFormStyles();
   const router = useRouter();
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const { enqueue: enqueueToast } = useSnackbar();
   const currentGroup = useCurrentGroup();
   const { open, close: closeDialog, configure } = useDialog();
@@ -306,13 +307,13 @@ const ConfigureEventFormV2: FunctionComponent<PropsWithChildren<ConfigureEventFo
       <DialogTemplate
         onCancel={closeDialog}
         onConfirm={handleConfirmDiscardChanges}
-        title={translate('Heading.ConfirmDiscardChanges')}
-        content={translate('Message.ConfirmDiscardChanges')}
-        confirmText={translate('Action.Discard')}
-        cancelText={translate('Action.Cancel')}
+        title={translate('Heading.UnsavedChangesDialog')}
+        content={translate('Description.UnsavedChangesDialog')}
+        confirmText={translateWithNamespace(TranslationNamespace.Creations, 'Action.Continue')}
+        cancelText={translateWithNamespace(TranslationNamespace.Controls, 'Action.Back')}
       />
     ),
-    [closeDialog, handleConfirmDiscardChanges, translate],
+    [closeDialog, handleConfirmDiscardChanges, translate, translateWithNamespace],
   );
 
   const handlePublishButtonClick = useCallback(() => {

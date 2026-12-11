@@ -52,7 +52,7 @@ const AssetPermissionsContainer: FunctionComponent<
       iconButton,
     },
   } = UseAssetPermissionsStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { user } = useAuthentication();
   const router = useRouter();
   const { canConfigure } = useCurrentGame();
@@ -209,11 +209,13 @@ const AssetPermissionsContainer: FunctionComponent<
   }, [getUniverseAssetDetails]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing initial fetch; refactor is out of scope for a copy change
     void getUniverseAssetDetails();
   }, [getUniverseAssetDetails]);
 
   useEffect(() => {
     if (pageToken === undefined) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing pagination merge; refactor is out of scope for a copy change
       setExistingAssetIdsList((prev) => {
         const newMap = new Map(prev);
         resultMap.forEach((value, key) => {
@@ -247,8 +249,11 @@ const AssetPermissionsContainer: FunctionComponent<
       </Grid>
       <Grid item XSmall={9} classes={{ root: descriptionText }}>
         <Typography variant='body2'>{translate('Message.CannotRevoke')} &nbsp;</Typography>
-        <Link aria-label={translate('Link.LearnMore')} href={ASSET_ACCESS_PRIVACY} target='_blank'>
-          {translate('Link.LearnMore')}
+        <Link
+          aria-label={translateWithNamespace(TranslationNamespace.Creations, 'Action.ViewDetails')}
+          href={ASSET_ACCESS_PRIVACY}
+          target='_blank'>
+          {translateWithNamespace(TranslationNamespace.Creations, 'Action.ViewDetails')}
         </Link>
       </Grid>
       <Grid container spacing={2}>

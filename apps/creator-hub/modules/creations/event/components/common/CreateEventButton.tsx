@@ -27,11 +27,11 @@ const CreateEventButton: FunctionComponent<CreateEventButtonProps> = ({ color })
       variant='contained'
       size='large'
       color={color}
-      aria-label={translate('Action.EECreateEventOrUpdate')}
+      aria-label={translate('Action.Create')}
       onClick={handleCreateEventButtonClick}>
       <AddIcon />
       <span>&nbsp;</span>
-      <span>{translate('Action.EECreateEventOrUpdate')}</span>
+      <span>{translate('Action.Create')}</span>
     </Button>
   );
 };

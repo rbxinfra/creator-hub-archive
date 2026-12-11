@@ -46,7 +46,7 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
   onCreateLink,
   isAllowedToCreateForAnyExperience = false,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const group = useCurrentGroup();
   const methods = useForm<TAffiliateLinkForm>({
     mode: 'all',
@@ -254,11 +254,14 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
           onClick={handleSubmit(onSubmit)}
           isDisabled={!isValid}
           isLoading={isSubmitting || isPending}>
-          {translate('Action.GenerateLink')}
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')}
         </Button>
       </DialogFooter>
     </FormProvider>
   );
 };
 
-export default withTranslation(CreateShareLinkDialog, [TranslationNamespace.ShareLinksManagement]);
+export default withTranslation(CreateShareLinkDialog, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.ShareLinksManagement,
+]);

@@ -42,8 +42,10 @@ const PlayerFeedbackSummaryContainer = () => {
   );
 };
 
+// PlayerFeedback is listed last so its keys win plain lookups: Analytics also defines
+// Action.ViewReport ("View Report"), and the card needs PlayerFeedback's "View report".
 export default withNamespaceSwitchedTranslation(PlayerFeedbackSummaryContainer, [
-  TranslationNamespace.PlayerFeedback,
   TranslationNamespace.Analytics,
   TranslationNamespace.AnalyticsAssistant,
+  TranslationNamespace.PlayerFeedback,
 ]);

@@ -42,6 +42,7 @@ const CreateEventContainer: FunctionComponent<React.PropsWithChildren> = () => {
 };
 
 export default withTranslation(CreateEventContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Creations,
   TranslationNamespace.Error,
   TranslationNamespace.ConfigureItem,

@@ -61,9 +61,7 @@ const PlayerFeedbackSummaryInsightCard = ({
         content: <Typography variant='body1'>{reportSummary.replace(/^\n+/, '')}</Typography>,
       }}
       primaryAction={{
-        label: translate(
-          translationKey('Action.DeepDiveWithAssistant', TranslationNamespace.PlayerFeedback),
-        ),
+        label: translate(translationKey('Action.ViewReport', TranslationNamespace.PlayerFeedback)),
         onClick: handleClick,
       }}
       disclaimer={translate(

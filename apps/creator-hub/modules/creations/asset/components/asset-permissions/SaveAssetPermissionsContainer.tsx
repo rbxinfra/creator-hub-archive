@@ -7,6 +7,7 @@ import { useTranslation } from '@rbx/intl';
 import { Grid, Button } from '@rbx/ui';
 import assetPermissionsApiClient from '@modules/clients/assetPermissions';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useAssetPermissionsStyles from './AssetPermissionsContainer.styles';
 import type { TAssetDetails } from './types';
 
@@ -24,7 +25,7 @@ const SaveAssetPermissionsContainer: FunctionComponent<
     classes: { actionContainer, buttonText },
   } = useAssetPermissionsStyles();
   const router = useRouter();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { unifiedLogger } = useUnifiedLoggerProvider();
 
   const emitSaveChangesSuccessEvent = useCallback(
@@ -157,7 +158,7 @@ const SaveAssetPermissionsContainer: FunctionComponent<
           disabled={pendingAssetIdsList.size === 0}
           onClick={handleFormSubmit}
           variant='contained'>
-          {translate('Action.SaveChanges')}
+          {translateWithNamespace(TranslationNamespace.Creations, 'Action.Save')}
         </Button>
       </Grid>
     </Grid>
