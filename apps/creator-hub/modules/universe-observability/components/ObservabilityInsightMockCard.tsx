@@ -1,5 +1,5 @@
 /* oxlint-disable rbx/no-hardcoded-translation-string -- Demo English, like the flag's text; unregistered keys render empty in prod. */
-import { useCallback, useState, type FC } from 'react';
+import { useCallback, useEffect, useRef, useState, type FC } from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/router';
 import { z } from 'zod';
@@ -53,7 +53,7 @@ type Insight = NonNullable<ReturnType<typeof parseInsight>>;
 const insightBody = ({ title, summary, text }: Insight) =>
   [title, summary, '', text].filter((line) => line !== undefined).join('\n');
 
-// Demo stand-in for handing an insight to Studio Assistant: the button copies the prompt for the
+// Demo stand-in for handing an insight to Build: the button copies the prompt for the
 // demo's next act, which the presenter pastes into the agent.
 // Observations only: the agent decides how to diagnose them.
 const HANDOFF_PROMPTS: Record<InsightPlacement, (body: string) => string> = {
@@ -67,35 +67,48 @@ const HANDOFF_PROMPTS: Record<InsightPlacement, (body: string) => string> = {
 
 const COPIED_LABEL_MS = 2500;
 
+const HANDOFF_LABELS = {
+  idle: 'Hand off to Build',
+  copied: 'Copied: paste it into Build',
+  error: "Couldn't copy the prompt",
+};
+
 const HandoffButton: FC<{ prompt: string }> = ({ prompt }) => {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-  const handleClick = useCallback(async () => {
+  const [status, setStatus] = useState<keyof typeof HANDOFF_LABELS>('idle');
+  // One pending reset at a time, so a second click's label isn't cut short by the first click's timer.
+  const resetTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
+  const copyPrompt = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(prompt);
       setStatus('copied');
     } catch {
       setStatus('error');
     }
-    window.setTimeout(() => setStatus('idle'), COPIED_LABEL_MS);
+    window.clearTimeout(resetTimer.current);
+    resetTimer.current = window.setTimeout(() => setStatus('idle'), COPIED_LABEL_MS);
   }, [prompt]);
-  const labels = {
-    idle: 'Hand off to Studio Assistant',
-    copied: 'Copied: paste it into Studio Assistant',
-    error: "Couldn't copy the prompt",
-  };
+  const handleClick = useCallback(() => {
+    void copyPrompt();
+  }, [copyPrompt]);
   return (
     <Button
       type='button'
       variant='Emphasis'
       size='Medium'
       className='self-start'
-      onClick={() => {
-        void handleClick();
-      }}>
-      {labels[status]}
+      onClick={handleClick}>
+      {HANDOFF_LABELS[status]}
     </Button>
   );
 };
+
+// Session IDs are UUIDs; their first 8 characters tell the few related sessions apart, and the link's
+// title carries the full ID.
+const SESSION_ID_PREVIEW_LENGTH = 8;
+
+const getSessionHref = (id: string) =>
+  dashboard.getClientSessionDetailsUrl(PLANT_DEMO_UNIVERSE_ID, id);
 
 const RelatedLinks: FC<{ label: string; ids: string[]; getHref: (id: string) => string }> = ({
   label,
@@ -109,7 +122,7 @@ const RelatedLinks: FC<{ label: string; ids: string[]; getHref: (id: string) => 
         <li key={id}>
           <Link asChild size='Medium' color='Standard' underline='always'>
             <NextLink href={getHref(id)} title={id}>
-              {id.slice(0, 8)}
+              {id.slice(0, SESSION_ID_PREVIEW_LENGTH)}
             </NextLink>
           </Link>
         </li>
@@ -147,7 +160,7 @@ const PlantInsight: FC<{ placement: InsightPlacement }> = ({ placement }) => {
           <RelatedLinks
             label='Related sessions'
             ids={insight.sessionIds}
-            getHref={(id) => dashboard.getClientSessionDetailsUrl(PLANT_DEMO_UNIVERSE_ID, id)}
+            getHref={getSessionHref}
           />
         )}
         <HandoffButton prompt={HANDOFF_PROMPTS[placement](insightBody(insight))} />
