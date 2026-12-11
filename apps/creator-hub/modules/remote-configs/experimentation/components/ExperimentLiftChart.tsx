@@ -39,6 +39,7 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import type { RAQIV2UIQueryRequest } from '@modules/experience-analytics-shared/types/RAQIV2UIQueryRequest';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ValidExperimentVariantBase } from '../../api/validExperimentationTypes';
+import { isHiddenSegmentValue } from '../constants/experimentSegmentation';
 import type { ExportedLiftSeries } from '../utils/ExperimentLiftChartExporter';
 import ExperimentLiftChartExporter from '../utils/ExperimentLiftChartExporter';
 import { resultsMetricLiftMetric } from '../utils/liftMetric';
@@ -295,13 +296,16 @@ const ExperimentLiftChart: FC<ExperimentLiftChartProps> = ({
         experimentMetricKey,
         treatmentLabels,
         segmentDimension,
-      ).map((series) => ({
-        ...series,
-        segmentLabel: getSingleDimensionBreakdownLabel(
-          { dimension: segmentDimension, value: series.segmentValue },
-          translationDependencies,
-        ).name,
-      })),
+      )
+        // Hidden values, like engagement level's "Inactive", get no line, as in the table.
+        .filter(({ segmentValue }) => !isHiddenSegmentValue(segmentDimension, segmentValue))
+        .map((series) => ({
+          ...series,
+          segmentLabel: getSingleDimensionBreakdownLabel(
+            { dimension: segmentDimension, value: series.segmentValue },
+            translationDependencies,
+          ).name,
+        })),
       segmentDimension,
     );
   }, [

@@ -55,7 +55,7 @@ import {
   DEFAULT_EARLY_HARM_DURATION_HRS,
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
-import { MaxSegmentRowCount } from '../constants/experimentSegmentation';
+import { isHiddenSegmentValue, MaxSegmentRowCount } from '../constants/experimentSegmentation';
 import { getRaqiConfidenceInterval, getRaqiSignificance } from '../utils/raqiConfidenceInterval';
 import type { ResultsMetric } from '../utils/resultsMetric';
 import {
@@ -1009,11 +1009,17 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       // A segment with no results still gets a row, which reads N/A, so a dimension always lists
       // its segments, such as both genders when only one has data. It's only for a metric that has
       // some segments, as with none the whole response is missing and not just a segment.
+      // Hidden values, like engagement level's "Inactive", get no row, even with data.
+      const resultSegmentValues = [...segmentedResults.keys()].filter(
+        (segmentValue) => !isHiddenSegmentValue(segmentDimension, segmentValue),
+      );
       const segmentValues = [
-        ...segmentedResults.keys(),
-        ...(segmentedResults.size > 0
+        ...resultSegmentValues,
+        ...(resultSegmentValues.length > 0
           ? getSegmentDimensionValues(segmentDimension).filter(
-              (segmentValue) => !segmentedResults.has(segmentValue),
+              (segmentValue) =>
+                !segmentedResults.has(segmentValue) &&
+                !isHiddenSegmentValue(segmentDimension, segmentValue),
             )
           : []),
       ];

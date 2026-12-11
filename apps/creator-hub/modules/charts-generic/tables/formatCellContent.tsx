@@ -319,10 +319,12 @@ const formatCellContent = <
       const { inlineText, inlineInfoTooltip } = cellValue;
       const statusChip =
         inlineText || inlineInfoTooltip ? (
-          <div className='flex items-center gap-medium'>
+          // With little room, the text moves under the chip as a whole instead of breaking up
+          // into one or two characters a line.
+          <div className='flex items-center [flex-wrap:wrap] gap-x-medium gap-y-xsmall'>
             <StatusChip status={cellValue} />
             {inlineText ? (
-              <span className='text-body-small'>{inlineText}</span>
+              <span className='text-body-small [white-space:nowrap]'>{inlineText}</span>
             ) : (
               <Tooltip title={inlineInfoTooltip} position='top-center' delayDurationMs={100}>
                 <TooltipTrigger asChild>
