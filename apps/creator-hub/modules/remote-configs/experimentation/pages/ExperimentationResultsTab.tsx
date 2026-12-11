@@ -850,6 +850,20 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
                     TranslationNamespace.UniverseConfigAndExperimentation,
                   ),
                 )}
+                // Explains how to read segment results, so it only shows once a breakdown is
+                // selected.
+                labelTooltip={
+                  selectedSegmentationDimension
+                    ? {
+                        title: translate(
+                          translationKey(
+                            'Description.ExperimentResults.SegmentBreakdownInfo',
+                            TranslationNamespace.UniverseConfigAndExperimentation,
+                          ),
+                        ),
+                      }
+                    : undefined
+                }
                 placeholder={translate(
                   translationKey('Label.None', TranslationNamespace.Analytics),
                 )}
