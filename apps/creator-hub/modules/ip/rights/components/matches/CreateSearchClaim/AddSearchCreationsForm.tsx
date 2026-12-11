@@ -14,6 +14,7 @@ import { Grid } from '@rbx/ui';
 import { FormMode } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getTrademarkContent } from '../../../helpers/getTrademarkContent';
+import parseOriginalContent from '../../../helpers/parseOriginalContent';
 import type { ClaimRequest } from '../../../types/types';
 import type { AddCreationsFields } from '../../createClaims/AddCreationsForm/types';
 import { ReportType } from '../../createRemovalRequest/ReportTypeSection';
@@ -73,7 +74,7 @@ const AddSearchCreationsForm = ({
 
   const myLink = useWatch({ control: formMethods.control, name: 'myCreationLink' });
   const selectedTrademark = useWatch({ control: formMethods.control, name: 'myTrademarkContent' });
-  const { myContent, infringingContents } = useParseCart(myLink, cart.items);
+  const { infringingContents } = useParseCart(myLink, cart.items);
 
   /**
    * createClaimRequests is called when submitting the form.
@@ -86,6 +87,9 @@ const AddSearchCreationsForm = ({
       if (isTrademarkReport && !trademark) {
         return;
       }
+      const myOriginalContent = isTrademarkReport
+        ? null
+        : parseOriginalContent(formData.myCreationLink);
       const newClaimRequests = cart.items.flatMap((match: Match) => {
         const infringingContent = infringingContents.find((content) => {
           const matchID = parseInt(match.searchContent.contentId || '-1', 10);
@@ -107,12 +111,8 @@ const AddSearchCreationsForm = ({
             contentType: ClaimContentContentTypeEnum.Asset,
             originalLink: originalContent.url ?? '',
           };
-        } else if (formData.myCreationLink?.trim() && myContent) {
-          originalCreation = {
-            contentId: myContent.contentId,
-            contentType: myContent.contentType,
-            originalLink: formData.myCreationLink,
-          };
+        } else if (myOriginalContent) {
+          originalCreation = myOriginalContent;
         }
         const claimRequest: ClaimRequest = {
           creationSource: isTrademarkReport
@@ -139,7 +139,6 @@ const AddSearchCreationsForm = ({
       setClaimRequests,
       onNext,
       infringingContents,
-      myContent,
       isExperienceSearch,
       originalContent,
       isTrademarkReport,

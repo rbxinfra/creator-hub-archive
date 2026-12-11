@@ -17,8 +17,7 @@ import type { Doc } from '@modules/miscellaneous/components/uploaders/components
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { getTrademarkContent } from '../../helpers/getTrademarkContent';
-import parseContentUrl, { ContentURLType } from '../../helpers/parseContentUrl';
-import parseUrl from '../../helpers/parseUrl';
+import parseOriginalContent from '../../helpers/parseOriginalContent';
 import type { ContentInfo, TakedownRequest } from '../../types/types';
 import { ReportType } from '../createRemovalRequest/ReportTypeSection';
 import { DocumentUploader } from '../documents/DocumentForm';
@@ -108,23 +107,11 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
     if (isTrademarkReport && !trademark) {
       return;
     }
+    const myOriginalContent = isTrademarkReport
+      ? null
+      : parseOriginalContent(formData.myCreationLink);
     const addedTakedownRequests = cart.items.map((match) => {
       const { searchContent } = match;
-      let parsedMyContentId: number | null = null;
-      let parsedMyContentType: ClaimContentContentTypeEnum | null = null;
-      if (!isTrademarkReport && formData.myCreationLink?.length) {
-        const parsedMyContentUrl = parseContentUrl(
-          formData.myCreationLink,
-          ContentURLType.Original,
-        );
-        if (parsedMyContentUrl.contentId !== -1) {
-          parsedMyContentId = parsedMyContentUrl.contentId;
-          parsedMyContentType = parsedMyContentUrl.contentType;
-        } else if (parseUrl(formData.myCreationLink)) {
-          parsedMyContentId = -1;
-          parsedMyContentType = ClaimContentContentTypeEnum.External;
-        }
-      }
       // TODO FIX CLIENT
       let ctype: ClaimContentContentTypeEnum = 'Asset';
       switch (searchContent.contentType) {
@@ -166,12 +153,8 @@ const SearchRemovalForm: FunctionComponent<React.PropsWithChildren<SearchRemoval
           contentType: ClaimContentContentTypeEnum.Asset,
           originalLink: originalContent.url ?? '',
         };
-      } else if (!!formData.myCreationLink?.trim() && parsedMyContentId && parsedMyContentType) {
-        myContent = {
-          contentId: parsedMyContentId,
-          contentType: parsedMyContentType,
-          originalLink: formData.myCreationLink,
-        };
+      } else if (myOriginalContent) {
+        myContent = myOriginalContent;
       }
       return {
         creationSource: formData.creationSource,

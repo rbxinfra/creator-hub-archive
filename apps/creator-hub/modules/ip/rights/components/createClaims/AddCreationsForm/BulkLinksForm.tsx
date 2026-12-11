@@ -8,6 +8,7 @@ import { useCurrentAccountContext } from '../../../../components/AccountProvider
 import type { ParsedContentUrl } from '../../../helpers/parseContentUrl';
 import parseContentUrl, {
   ContentUrlDuplicateError,
+  getContentLinkKey,
   ContentURLType,
 } from '../../../helpers/parseContentUrl';
 import parseUrl from '../../../helpers/parseUrl';
@@ -303,9 +304,10 @@ const BulkLinksForm = ({
                   }
 
                   // Parse all lines
-                  const parseResult = value.map((url: string) => {
+                  const linkKeys = value.map(getContentLinkKey);
+                  const parseResult = value.map((url: string, index: number) => {
                     const result = parseContentUrl(url, ContentURLType.Infringing);
-                    if (value.filter((l) => l === url).length > 1) {
+                    if (linkKeys.filter((key) => key === linkKeys[index]).length > 1) {
                       return { ...result, error: ContentUrlDuplicateError, contentId: -1 };
                     }
                     return result;
