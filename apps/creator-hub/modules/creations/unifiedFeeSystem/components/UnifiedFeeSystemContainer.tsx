@@ -18,9 +18,14 @@ import {
   RobloxItemConfigurationApiModelsMarketplaceItemLicensingInfoStateEnum,
 } from '@rbx/client-itemconfiguration/v1';
 import { Divider } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import developClient from '@modules/clients/develop';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
+import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ClassicItemVerificationAlert from '../../verification/components/ClassicItemVerificationAlert';
 import { parseApprovalCollectibleListing } from '../helper/approvalContentBodyMapper';
 import {
@@ -41,6 +46,7 @@ import {
   isImmediateOnSaleAllowed,
 } from '../helper/UnifiedFeeSystemHelper';
 import { useAgreementById } from '../hooks/useAgreementById';
+import { useCancelContentApproval } from '../hooks/useCancelContentApproval';
 import { useContentApproval } from '../hooks/useContentApproval';
 import { useRestockState } from '../hooks/useRestockState';
 import { useSelectableLicenseAgreements } from '../hooks/useSelectableLicenseAgreements';
@@ -53,6 +59,7 @@ import type { LicensePickerProps } from './LicensePicker';
 import NonSellableSavePanel from './NonSellableSavePanel';
 import Pricing from './Pricing';
 import PublishPanel from './PublishPanel';
+import type { SelectedPlacesValidationState } from './SaleLocationAndRevenue';
 import SaleLocationAndRevenue from './SaleLocationAndRevenue';
 import SavePanel from './SavePanel';
 import VerificationAlert from './VerificationAlert';
@@ -72,6 +79,8 @@ const SALE_LOCATION_TYPE_SHOP_ONLY = 3;
 const SALE_LOCATION_TYPE_SHOP_AND_EXPERIENCES_BY_ID = 4;
 
 // CollectibleErrors.LicenseApprovalMetadataMismatch from Roblox.ItemConfiguration.Api
+// CollectibleErrors from Roblox.ItemConfiguration.Api.Enums.CollectibleErrors
+const COLLECTIBLE_ERROR_NAME_OR_DESCRIPTION_MODERATED = 26;
 const COLLECTIBLE_ERROR_LICENSE_APPROVAL_METADATA_MISMATCH = 156;
 
 // States where licensingInfo.agreementId is populated. A lapsed agreement (Expired/Terminated)
@@ -135,6 +144,8 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     SaleLocationEnum.MarketplaceAndAllExperiences,
   );
   const [selectedPlaces, setSelectedPlaces] = useState<string[]>([]);
+  const [selectedPlacesValidation, setSelectedPlacesValidation] =
+    useState<SelectedPlacesValidationState | null>(null);
   const [availablePlaces, setAvailablePlaces] = useState<string[]>([]);
   const [isOnSale, setIsOnSale] = useState(true);
   const [isSaveDisabled, setIsSaveDisabled] = useState(false);
@@ -195,6 +206,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     string | null
   >(null);
   const hydratedScheduleApprovalIdRef = useRef<string | null>(null);
+  const hydratedRejectedApprovalIdRef = useRef<string | null>(null);
   const { agreement: agreementFromReadPathQuery } = useAgreementById({
     creatorType,
     creatorId: creatorIdString,
@@ -228,17 +240,39 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     return relevantAgreements.find((agreement) => agreement.id === approvalAgreementId);
   }, [approval?.agreementId, relevantAgreements]);
 
+  const { maxCollectiblePrice, limitedMaxQuantity } = collectiblesMetadata ?? {};
   const hydratedApprovalFields = useMemo(() => {
     if (
       approval?.status !== ApprovalStatus.Pending &&
-      approval?.status !== ApprovalStatus.Approved
+      approval?.status !== ApprovalStatus.Approved &&
+      approval?.status !== ApprovalStatus.Rejected
     ) {
       return null;
     }
-    return parseApprovalCollectibleListing(approval.collectibleListing);
-  }, [approval]);
+    // Apply current limits at publish time, without changing Pending or Rejected recovery.
+    const isApproved = approval.status === ApprovalStatus.Approved;
+    const fields = parseApprovalCollectibleListing(
+      approval.collectibleListing,
+      isApproved ? maxCollectiblePrice : undefined,
+    );
+    if (
+      isApproved &&
+      fields?.isLimited &&
+      !fields.isFree &&
+      fields.quantity != null &&
+      limitedMaxQuantity != null &&
+      fields.quantity > limitedMaxQuantity
+    ) {
+      return null;
+    }
+    return fields;
+  }, [approval, maxCollectiblePrice, limitedMaxQuantity]);
 
   const currentApprovalId = approval?.id ?? null;
+  const rejectedApprovalKey =
+    approval?.status === ApprovalStatus.Rejected
+      ? (approval.id ?? '__rejected_without_id__')
+      : null;
   const isStaleReset = currentApprovalId != null && staleResetApprovalId === currentApprovalId;
   const isPublishInvalidated =
     currentApprovalId != null && publishInvalidatedForApprovalId === currentApprovalId;
@@ -456,7 +490,9 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   // Apply agreement schedule defaults at most once per approval id so Pending -> Approved
   // transitions and transient refetch failures/retries never wipe creator edits to non-gated
-  // schedule fields.
+  // schedule fields. Also skip when the creator already selected the matching agreement (e.g.
+  // immediately after submitting for approval, when the optimistic snapshot with id: null is
+  // replaced by the server-assigned approval id) so custom schedules aren't reset to defaults.
   useEffect(() => {
     if (
       !isLicenseApprovalEnabled ||
@@ -480,6 +516,11 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     }
 
     hydratedScheduleApprovalIdRef.current = approval.id;
+    if (selectedAgreement?.id === matchedApprovalAgreement.id) {
+      return;
+    }
+
+    // oxlint-disable-next-line react/set-state-in-effect -- hydrate agreement schedule defaults once per approval id
     handleAgreementSelect(matchedApprovalAgreement);
   }, [
     isLicenseApprovalEnabled,
@@ -487,8 +528,34 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     approval?.id,
     approvalViewState,
     matchedApprovalAgreement,
+    selectedAgreement?.id,
     handleAgreementSelect,
   ]);
+
+  const intl = useTranslation();
+  const { tPendingTranslation } = useTranslationWrapper(intl);
+  const showSnackbarMessage = useSnackbarAlert();
+  const { mutateAsync: cancelContentApproval, isPending: isCancellingApproval } =
+    useCancelContentApproval();
+
+  const resetApprovalFieldsToDefaults = useCallback(() => {
+    setName(itemDetails?.item?.name ?? '');
+    setDescription(itemDetails?.item?.description ?? '');
+    setIsLimited(false);
+    setQuantity(undefined);
+    setLimit(undefined);
+    setIsFree(false);
+    setOptionalPriceFloor(undefined);
+    setPriceOffset(undefined);
+    setIsResellable(false);
+    setSaleLocation(SaleLocationEnum.MarketplaceAndAllExperiences);
+    setSelectedPlaces([]);
+    setIsOptOutRegionalPricing(
+      collectiblesMetadata?.isRegionalPricingEnabled
+        ? (itemDetails?.item?.dynamicPriceConfiguration?.isOptOutRegionalPricing ?? false)
+        : false,
+    );
+  }, [itemDetails, collectiblesMetadata]);
 
   const handleResetStaleApproval = useCallback(() => {
     if (approval?.id != null) {
@@ -512,6 +579,86 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     handleAgreementSelect(undefined);
   }, [approval, hydratedApprovalFields, handleAgreementSelect]);
 
+  const cancelAccountId = (approval?.targetAccountId?.trim() || targetAccountId).trim();
+  // Gate Cancel on the server's Pending status and valid IDs even if approvalViewState degraded to
+  // 'unknown' (e.g. a listing snapshot the Configure parser cannot hydrate), so the creator can
+  // withdraw the pending request instead of being blocked by 409 conflicts on resubmission.
+  const canCancelPendingApproval =
+    isLicenseApprovalEnabled &&
+    !isItemCollectible &&
+    approval?.status === ApprovalStatus.Pending &&
+    Boolean(approval?.id?.trim()) &&
+    Boolean(approval?.agreementId?.trim()) &&
+    cancelAccountId !== '' &&
+    approvalContentId !== '';
+
+  const handleCancelApproval = useCallback(async () => {
+    const approvalId = approval?.id?.trim();
+    const approvalAgreementId = approval?.agreementId?.trim();
+    if (!approvalId || !approvalAgreementId || !cancelAccountId || !approvalContentId) {
+      return;
+    }
+
+    try {
+      await cancelContentApproval({
+        accountId: cancelAccountId,
+        agreementId: approvalAgreementId,
+        approvalId,
+        contentType: approvalContentType,
+        contentId: approvalContentId,
+      });
+
+      hydratedScheduleApprovalIdRef.current = null;
+      handleAgreementSelect(undefined);
+      resetApprovalFieldsToDefaults();
+
+      showSnackbarMessage(
+        'success',
+        tPendingTranslation(
+          'Approval request cancelled.',
+          'Toast message shown after cancelling a pending IP holder approval request',
+          translationKey('Message.ApprovalCancelledSuccess', TranslationNamespace.ConfigureItem),
+        ),
+      );
+    } catch {
+      // useCancelContentApproval invalidates cancelAccountId on settle; also refetch when
+      // targetAccountId differs so a stale Pending banner always refreshes to server state.
+      if (
+        cancelAccountId !== targetAccountId.trim() &&
+        targetAccountId.trim() !== '' &&
+        approvalContentId !== ''
+      ) {
+        void refetchContentApproval();
+      }
+      showSnackbarMessage(
+        'error',
+        tPendingTranslation(
+          "We couldn't cancel this approval request. Please try again.",
+          'Toast message shown when cancelling a pending IP holder approval request fails',
+          translationKey('Message.ApprovalCancelError', TranslationNamespace.ConfigureItem),
+        ),
+      );
+    }
+  }, [
+    approval,
+    cancelAccountId,
+    targetAccountId,
+    approvalContentId,
+    approvalContentType,
+    cancelContentApproval,
+    refetchContentApproval,
+    handleAgreementSelect,
+    resetApprovalFieldsToDefaults,
+    showSnackbarMessage,
+    tPendingTranslation,
+  ]);
+
+  const handleApprovalSubmitConflict = useCallback(() => {
+    if (targetAccountId.trim() !== '' && approvalContentId.trim() !== '') {
+      void refetchContentApproval({ cancelRefetch: false });
+    }
+  }, [targetAccountId, approvalContentId, refetchContentApproval]);
+
   const handleRetryApproval = useCallback(() => {
     if (isAgreementsError) {
       void refetchAgreements();
@@ -526,7 +673,11 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       if (!isLicenseApprovalEnabled || isItemCollectible) {
         return;
       }
-      if (errorCode === COLLECTIBLE_ERROR_LICENSE_APPROVAL_METADATA_MISMATCH && approval?.id) {
+      if (
+        (errorCode === COLLECTIBLE_ERROR_LICENSE_APPROVAL_METADATA_MISMATCH ||
+          errorCode === COLLECTIBLE_ERROR_NAME_OR_DESCRIPTION_MODERATED) &&
+        approval?.id
+      ) {
         setPublishInvalidatedForApprovalId(approval.id);
       }
       if (targetAccountId.trim() !== '' && approvalContentId.trim() !== '') {
@@ -720,6 +871,58 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     isBundle,
     collectiblesMetadata?.isRegionalPricingEnabled,
     itemDetails?.item?.dynamicPriceConfiguration?.isOptOutRegionalPricing,
+  ]);
+
+  // Populate the editable form with previously submitted values once per rejected approval so the
+  // creator can review, tweak, and resubmit without re-entering everything. Placed after the
+  // regional-pricing initialization effect so cached rejections aren't clobbered on initial mount.
+  useEffect(() => {
+    if (
+      !isLicenseApprovalEnabled ||
+      isItemCollectible ||
+      approvalViewState !== 'rejected' ||
+      rejectedApprovalKey == null
+    ) {
+      if (approvalViewState === 'disabled' || approvalViewState === 'none') {
+        hydratedRejectedApprovalIdRef.current = null;
+      }
+      return;
+    }
+
+    if (hydratedRejectedApprovalIdRef.current === rejectedApprovalKey) {
+      return;
+    }
+
+    hydratedRejectedApprovalIdRef.current = rejectedApprovalKey;
+
+    if (hydratedApprovalFields != null) {
+      // oxlint-disable-next-line react/set-state-in-effect -- hydrate editable form fields once per rejected approval from its submitted snapshot
+      setName(hydratedApprovalFields.name);
+      setDescription(hydratedApprovalFields.description);
+      setIsLimited(hydratedApprovalFields.isLimited);
+      setQuantity(hydratedApprovalFields.quantity);
+      setLimit(hydratedApprovalFields.limit);
+      setIsFree(hydratedApprovalFields.isFree);
+      setOptionalPriceFloor(hydratedApprovalFields.optionalPriceFloor);
+      setPriceOffset(hydratedApprovalFields.priceOffset);
+      setIsResellable(hydratedApprovalFields.isResellable);
+      setSaleLocation(hydratedApprovalFields.saleLocation);
+      setSelectedPlaces(hydratedApprovalFields.selectedPlaces);
+      setIsOptOutRegionalPricing(hydratedApprovalFields.isOptOutRegionalPricing);
+    }
+
+    if (matchedApprovalAgreement != null && selectedAgreement?.id !== matchedApprovalAgreement.id) {
+      handleAgreementSelect(matchedApprovalAgreement);
+    }
+  }, [
+    isLicenseApprovalEnabled,
+    isItemCollectible,
+    approvalViewState,
+    rejectedApprovalKey,
+    hydratedApprovalFields,
+    matchedApprovalAgreement,
+    selectedAgreement?.id,
+    handleAgreementSelect,
   ]);
 
   // Resolves the selected places (root place ids) from a set of universe ids.
@@ -1017,6 +1220,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             isAvatarItemLicensingEnabled={isAvatarItemLicensingEnabled}
             licenseId={relevantAgreement?.licenseId ?? undefined}
             isApprovalLocked={isApprovalLocked}
+            onSelectedPlacesValidationChange={setSelectedPlacesValidation}
           />
         </div>
         <Divider className='margin-y-[40px]' />
@@ -1055,7 +1259,11 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             approvalViewState={approvalViewState}
             hasKnownActiveApproval={hasKnownActiveApproval}
             isApprovalLocked={isApprovalLocked}
+            approvalAccountId={relevantAgreement?.targetAccountId ?? (targetAccountId || undefined)}
             onApprovalPublishError={handleApprovalPublishError}
+            onResetApprovalForEdit={handleResetStaleApproval}
+            onApprovalSubmitConflict={handleApprovalSubmitConflict}
+            selectedPlacesValidation={selectedPlacesValidation}
           />
         ) : (
           <SavePanel
@@ -1163,7 +1371,11 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     approvalViewState,
     hasKnownActiveApproval,
     isApprovalLocked,
+    targetAccountId,
     handleApprovalPublishError,
+    handleResetStaleApproval,
+    handleApprovalSubmitConflict,
+    selectedPlacesValidation,
   ]);
 
   return (
@@ -1179,6 +1391,8 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
           errorStatus={approvalErrorStatus}
           onReset={handleResetStaleApproval}
           onRetry={handleRetryApproval}
+          onCancelApproval={canCancelPendingApproval ? handleCancelApproval : undefined}
+          isCancellingApproval={isCancellingApproval}
         />
       )}
       <ItemDetails

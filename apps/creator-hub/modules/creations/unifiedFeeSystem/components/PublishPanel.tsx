@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ApprovalContentType } from '@rbx/client-content-licensing-api/v1';
 import type {
   RobloxItemConfigurationApiGetItemResponse,
   RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
 } from '@rbx/client-itemconfiguration/v1';
 import { V1PermissionsActionAllowedForItemTypeGetActionEnum } from '@rbx/client-itemconfiguration/v1';
-import { uuidService } from '@rbx/core';
+import { StatusCodes, uuidService } from '@rbx/core';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import {
   Button,
@@ -20,6 +21,8 @@ import {
   Link,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
@@ -31,7 +34,13 @@ import {
   ROBLOX_COMMUNITY_STANDARDS,
 } from '@modules/miscellaneous/common/constants/linkConstants';
 import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
-import { buildPublishCollectiblePayload } from '../helper/approvalContentBodyMapper';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import {
+  buildApprovalCollectibleListingSubmission,
+  buildPublishCollectiblePayload,
+  DEFAULT_PAID_MINIMUM_PRICE,
+} from '../helper/approvalContentBodyMapper';
+import { hasLimitedLimitError, hasLimitedQuantityError } from '../helper/limitedItemValidation';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import {
   PUBLISHING_ADVANCE_THRESHOLD,
@@ -40,10 +49,26 @@ import {
 import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
 import { getConfigurePageUrl, getIsDurableType } from '../helper/UnifiedFeeSystemHelper';
 import { useGetCollectiblePublishingFees } from '../hooks/useGetCollectiblePublishingFees';
+import { getClientErrorStatus } from '../hooks/useSelectableLicenseAgreements';
+import {
+  isAmbiguousSubmitApprovalError,
+  useSubmitContentApproval,
+} from '../hooks/useSubmitContentApproval';
 import type { ApprovalViewState } from './ApprovalStatusBanner';
+import type { SelectedPlacesValidationState } from './SaleLocationAndRevenue';
+import { getSelectedPlacesKey } from './SaleLocationAndRevenue';
 
 // CollectibleErrors 152-156 from Roblox.ItemConfiguration.Api.Enums.CollectibleErrors
 const APPROVAL_PUBLISH_ERROR_CODES: ReadonlySet<number> = new Set([152, 153, 154, 155, 156]);
+// CollectibleErrors.NameOrDescriptionModerated (26) — approved text rejected by publish moderation
+const COLLECTIBLE_ERROR_NAME_OR_DESCRIPTION_MODERATED = 26;
+
+interface ApprovalErrorDialogState {
+  title: string;
+  message: string;
+  code: number | undefined;
+  timestamp: Date;
+}
 
 const formatPublishingFees = (fees: number | undefined) => {
   return fees ? fees.toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ',') : '-';
@@ -141,8 +166,16 @@ interface PublishPanelProps {
   hasKnownActiveApproval?: boolean;
   /** True while item metadata is locked to an approval snapshot (pending, approved, or stale). */
   isApprovalLocked?: boolean;
-  /** Invoked when publishing returns one of CollectibleErrors 152-156 so approval state can refresh. */
+  /** Target Rights account ID for submitting content approvals (from selectedAgreement.targetAccountId). */
+  approvalAccountId?: string;
+  /** Invoked when publishing returns CollectibleErrors 152-156 or approved-item text moderation (26). */
   onApprovalPublishError?: (errorCode: number) => void;
+  /** Invoked to unlock a publish-invalidated approval (e.g. error 26) for editing and resubmission. */
+  onResetApprovalForEdit?: () => void;
+  /** Invoked when Submit for approval returns 409 Conflict so existing approval state can refresh. */
+  onApprovalSubmitConflict?: () => void;
+  /** Async validation state from SaleLocationAndRevenue for the current `selectedPlaces`. */
+  selectedPlacesValidation?: SelectedPlacesValidationState | null;
 }
 
 function PublishPanel(props: PublishPanelProps) {
@@ -179,7 +212,11 @@ function PublishPanel(props: PublishPanelProps) {
     approvalViewState = 'disabled',
     hasKnownActiveApproval = false,
     isApprovalLocked = false,
+    approvalAccountId,
     onApprovalPublishError,
+    onResetApprovalForEdit,
+    onApprovalSubmitConflict,
+    selectedPlacesValidation = null,
   } = props;
   const shouldHidePublishingFees =
     isLicenseApprovalEnabled &&
@@ -215,7 +252,11 @@ function PublishPanel(props: PublishPanelProps) {
   const requiresConfirmedPublishingFee =
     isLicenseApprovalEnabled && approvalViewState === 'approved';
   const [showPrepublishDialog, setShowPrepublishDialog] = useState(false);
+  const [showSubmitApprovalDialog, setShowSubmitApprovalDialog] = useState(false);
   const [publishErrorMessage, setPublishErrorMessage] = useState('');
+  const [approvalErrorDialog, setApprovalErrorDialog] = useState<ApprovalErrorDialogState | null>(
+    null,
+  );
   const [publishErrorCode, setPublishErrorCode] = useState<number | undefined>();
   const [publishErrorTimestamp, setPublishErrorTimestamp] = useState<Date | null>(null);
   const [showPublishErrorDialog, setShowPublishErrorDialog] = useState(false);
@@ -231,8 +272,12 @@ function PublishPanel(props: PublishPanelProps) {
   const [isPublishAllowedForItemType, setIsPublishAllowedForItemType] = useState(true);
   const [isMetadataAllowed, setIsMetadataAllowed] = useState(true);
   const { user } = useAuthentication();
-  const { translate, translateHTML } = useTranslation();
+  const intl = useTranslation();
+  const { translate, translateHTML } = intl;
+  const { tPendingTranslation } = useTranslationWrapper(intl);
   const showSnackbarMessage = useSnackbarAlert();
+  const { mutateAsync: submitContentApproval, isPending: isSubmitApprovalPending } =
+    useSubmitContentApproval();
 
   /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- itemType is the mapped Asset/BundleType display string used throughout UFS */
   const isDurableType = getIsDurableType(
@@ -255,6 +300,52 @@ function PublishPanel(props: PublishPanelProps) {
   // OffSaleTimeRequiredForAgreement check.
   const isMissingRequiredOffSaleTime =
     isOnSale && agreementWindow?.endTime != null && scheduledEndDate == null;
+
+  const isSubmitForApprovalMode =
+    isLicenseApprovalEnabled &&
+    Boolean(agreementId) &&
+    !hasKnownActiveApproval &&
+    (approvalViewState === 'none' || approvalViewState === 'rejected');
+
+  const approvalContentId = Number.isInteger(targetId) && targetId > 0 ? targetId.toString() : '';
+
+  const requiresSelectedPlaces =
+    saleLocation === SaleLocationEnum.ExperiencesAndDevAPIOnly ||
+    saleLocation === SaleLocationEnum.MarketplaceAndExperiencesById;
+  const currentSelectedPlacesKey = getSelectedPlacesKey(selectedPlaces);
+  const areSelectedPlacesValidated =
+    selectedPlacesValidation != null &&
+    selectedPlacesValidation.isValid &&
+    selectedPlacesValidation.placesKey === currentSelectedPlacesKey;
+  const hasValidSelectedPlaces =
+    !requiresSelectedPlaces ||
+    (selectedPlaces.length > 0 &&
+      selectedPlaces.every((place) => {
+        const parsed = Number(place);
+        return Number.isInteger(parsed) && parsed > 0;
+      }) &&
+      areSelectedPlacesValidated);
+
+  const isSubmitForApprovalAllowed =
+    Boolean(name.trim()) &&
+    Boolean(description.trim()) &&
+    !hasLimitedQuantityError({ isLimited, isFree, quantity }) &&
+    !hasLimitedLimitError({ isLimited, quantity, limit }) &&
+    saleLocation !== SaleLocationEnum.Invalid &&
+    hasValidSelectedPlaces &&
+    isPublishAllowedForItemType &&
+    isMetadataAllowed &&
+    !licenseAgreementQuotaExceeded &&
+    !isLicensedSaleBlocked &&
+    approvalViewState !== 'loading' &&
+    approvalViewState !== 'unknown' &&
+    Boolean(agreementId) &&
+    Boolean(approvalAccountId) &&
+    approvalContentId !== '' &&
+    !isSubmitApprovalPending;
+
+  const isSubmitForApprovalConfirmAllowed =
+    isSubmitForApprovalMode && isSubmitForApprovalAllowed && (isOnSale || isScheduled);
 
   const isBlockedByApproval =
     isLicenseApprovalEnabled &&
@@ -328,7 +419,7 @@ function PublishPanel(props: PublishPanelProps) {
     window.location.href = getConfigurePageUrl(itemTypePath, targetId);
   }, [isBundle, targetId]);
 
-  const handleSaveChanges = async () => {
+  const handleSaveChanges = useCallback(async () => {
     if (isApprovalLocked) {
       return;
     }
@@ -344,7 +435,134 @@ function PublishPanel(props: PublishPanelProps) {
       setPublishErrorMessage('Message.ErrorSavingChanges');
       setShowPublishErrorDialog(true);
     }
-  };
+  }, [isApprovalLocked, isBundle, targetId, name, description, showSuccessToast]);
+
+  const handleSaveChangesClick = useCallback(() => {
+    void handleSaveChanges();
+  }, [handleSaveChanges]);
+
+  const handleSubmitForApproval = useCallback(async () => {
+    if (
+      !isSubmitForApprovalConfirmAllowed ||
+      !agreementId ||
+      !approvalAccountId ||
+      approvalContentId === ''
+    ) {
+      return;
+    }
+
+    const collectibleListing = buildApprovalCollectibleListingSubmission({
+      name,
+      description,
+      isLimited,
+      quantity,
+      limit,
+      isFree,
+      optionalPriceFloor,
+      priceOffset,
+      isResellable,
+      saleLocation,
+      selectedPlaces,
+      optOutFromRegionalPricing,
+    });
+
+    try {
+      await submitContentApproval({
+        accountId: approvalAccountId,
+        agreementId,
+        contentType: isBundle ? ApprovalContentType.Bundle : ApprovalContentType.Asset,
+        contentId: approvalContentId,
+        collectibleListing,
+      });
+      setShowSubmitApprovalDialog(false);
+      showSnackbarMessage(
+        'success',
+        tPendingTranslation(
+          'Submitted for IP holder approval.',
+          'Toast message shown after submitting an item for IP holder approval',
+          translationKey('Message.ApprovalSubmittedSuccess', TranslationNamespace.ConfigureItem),
+        ),
+      );
+    } catch (e) {
+      setShowSubmitApprovalDialog(false);
+      const error = await tryParseResponseError(e);
+      const errorStatus = error?.status ?? getClientErrorStatus(e);
+      if (errorStatus === StatusCodes.CONFLICT || isAmbiguousSubmitApprovalError(e, errorStatus)) {
+        onApprovalSubmitConflict?.();
+      }
+      setApprovalErrorDialog({
+        title: tPendingTranslation(
+          'Submission unsuccessful',
+          'Heading of the error dialog shown when submitting an item for IP holder approval fails',
+          translationKey('Message.ApprovalSubmitUnsuccessful', TranslationNamespace.ConfigureItem),
+        ),
+        message: tPendingTranslation(
+          "We couldn't submit this item for IP holder approval. Please try again.",
+          'Error dialog message shown when submitting an item for IP holder approval fails',
+          translationKey('Message.ApprovalSubmitError', TranslationNamespace.ConfigureItem),
+        ),
+        code: error?.code,
+        timestamp: new Date(),
+      });
+    }
+  }, [
+    isSubmitForApprovalConfirmAllowed,
+    agreementId,
+    approvalAccountId,
+    approvalContentId,
+    isBundle,
+    isLimited,
+    quantity,
+    limit,
+    isResellable,
+    priceOffset,
+    optionalPriceFloor,
+    isFree,
+    saleLocation,
+    selectedPlaces,
+    name,
+    description,
+    optOutFromRegionalPricing,
+    submitContentApproval,
+    onApprovalSubmitConflict,
+    showSnackbarMessage,
+    tPendingTranslation,
+  ]);
+
+  const handleOpenSubmitApprovalDialog = useCallback(() => {
+    setShowSubmitApprovalDialog(true);
+  }, []);
+
+  const handleCloseSubmitApprovalDialog = useCallback(() => {
+    setShowSubmitApprovalDialog(false);
+  }, []);
+
+  const handleSubmitApprovalDialogOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen && !isSubmitApprovalPending) {
+        setShowSubmitApprovalDialog(false);
+      }
+    },
+    [isSubmitApprovalPending],
+  );
+
+  const handleConfirmSubmitForApproval = useCallback(() => {
+    void handleSubmitForApproval();
+  }, [handleSubmitForApproval]);
+
+  const handleOpenPrepublishDialog = useCallback(() => {
+    setShowPrepublishDialog(true);
+  }, []);
+
+  const handleApprovalErrorDialogOpenChange = useCallback((nextOpen: boolean) => {
+    if (!nextOpen) {
+      setApprovalErrorDialog(null);
+    }
+  }, []);
+
+  const handleCloseApprovalErrorDialog = useCallback(() => {
+    setApprovalErrorDialog(null);
+  }, []);
 
   const publishCollectibleItem = useCallback(async () => {
     setShowPrepublishDialog(false);
@@ -397,9 +615,64 @@ function PublishPanel(props: PublishPanelProps) {
       if (
         isLicenseApprovalEnabled &&
         error?.code !== undefined &&
-        APPROVAL_PUBLISH_ERROR_CODES.has(error.code)
+        (APPROVAL_PUBLISH_ERROR_CODES.has(error.code) ||
+          (approvalViewState === 'approved' &&
+            error.code === COLLECTIBLE_ERROR_NAME_OR_DESCRIPTION_MODERATED))
       ) {
         onApprovalPublishError?.(error.code);
+      }
+
+      const approvalErrorMessage = (() => {
+        if (error?.code === undefined) {
+          return undefined;
+        }
+        switch (error.code) {
+          case 152:
+            return tPendingTranslation(
+              "We couldn't verify the IP holder approval for this item. Please try again.",
+              'Publish error message when CollectibleErrors.FailedToGetApproval (152) is returned',
+              translationKey('Message.FailedToGetApproval', TranslationNamespace.ConfigureItem),
+            );
+          case 153:
+            return tPendingTranslation(
+              'IP holder approval is required before publishing this item under the selected license agreement.',
+              'Publish error message when CollectibleErrors.LicenseApprovalRequired (153) is returned',
+              translationKey('Message.LicenseApprovalRequired', TranslationNamespace.ConfigureItem),
+            );
+          case 154:
+            return tPendingTranslation(
+              'This item is still awaiting IP holder approval and cannot be published yet.',
+              'Publish error message when CollectibleErrors.LicenseApprovalPending (154) is returned',
+              translationKey('Message.LicenseApprovalPending', TranslationNamespace.ConfigureItem),
+            );
+          case 155:
+            return tPendingTranslation(
+              'The IP holder rejected this item. Update the item details and submit for approval again.',
+              'Publish error message when CollectibleErrors.LicenseApprovalRejected (155) is returned',
+              translationKey('Message.LicenseApprovalRejected', TranslationNamespace.ConfigureItem),
+            );
+          case 156:
+            return tPendingTranslation(
+              'Item details or the uploaded asset version changed after IP holder approval. Reset the approval and resubmit to publish.',
+              'Publish error message when CollectibleErrors.LicenseApprovalMetadataMismatch (156) is returned',
+              translationKey(
+                'Message.LicenseApprovalMetadataMismatch',
+                TranslationNamespace.ConfigureItem,
+              ),
+            );
+          default:
+            return undefined;
+        }
+      })();
+
+      if (approvalErrorMessage !== undefined) {
+        setApprovalErrorDialog({
+          title: translate('Message.PublishingUnsuccessful'),
+          message: approvalErrorMessage,
+          code: error?.code,
+          timestamp: new Date(),
+        });
+        return;
       }
 
       setPublishErrorCode(error?.code);
@@ -534,10 +807,48 @@ function PublishPanel(props: PublishPanelProps) {
     agreementId,
     isPublishConfirmAllowed,
     isLicenseApprovalEnabled,
+    approvalViewState,
     onApprovalPublishError,
     showSuccessToast,
     navigateToConfigurePage,
+    translate,
+    tPendingTranslation,
   ]);
+
+  const submitForApprovalLabel = tPendingTranslation(
+    'Submit for approval',
+    'Primary button label to send a licensed item to the IP holder for approval',
+    translationKey('Action.SubmitForApproval', TranslationNamespace.ConfigureItem),
+  );
+
+  const shouldShowOffSaleApprovalHint = !isOnSale && !isScheduled && isSubmitForApprovalMode;
+
+  const getSaleLocationDisplayLabel = () => {
+    switch (saleLocation) {
+      case SaleLocationEnum.MarketplaceAndAllExperiences:
+        return translate('Label.MarketplaceAndAllExperiences');
+      case SaleLocationEnum.MarketplaceOnly:
+        return translate('Label.SellInMarketplace');
+      case SaleLocationEnum.ExperiencesAndDevAPIOnly:
+        return translate('Label.SpecificExperiences');
+      case SaleLocationEnum.MarketplaceAndExperiencesById:
+        return tPendingTranslation(
+          '{marketplace} & {experiences}',
+          'Combined sale location display label when an item sells in both Marketplace and specific experiences',
+          translationKey(
+            'Label.MarketplaceAndSpecificExperiences',
+            TranslationNamespace.ConfigureItem,
+          ),
+          {
+            marketplace: translate('Label.SellInMarketplace'),
+            experiences: translate('Label.SpecificExperiences'),
+          },
+        );
+      case SaleLocationEnum.Invalid:
+      default:
+        return '';
+    }
+  };
 
   return (
     <div>
@@ -579,24 +890,181 @@ function PublishPanel(props: PublishPanelProps) {
             </div>
           </div>
           <div>
-            <Button
-              variant='Emphasis'
-              onClick={() => setShowPrepublishDialog(true)}
-              isDisabled={!isPublishAllowed}>
-              {translate('Action.PublishItem')}
-            </Button>
+            {isSubmitForApprovalMode ? (
+              <Button
+                variant='Emphasis'
+                onClick={handleOpenSubmitApprovalDialog}
+                isLoading={isSubmitApprovalPending}
+                isDisabled={!isSubmitForApprovalAllowed}>
+                {submitForApprovalLabel}
+              </Button>
+            ) : (
+              <Button
+                variant='Emphasis'
+                onClick={handleOpenPrepublishDialog}
+                isDisabled={!isPublishAllowed}>
+                {translate('Action.PublishItem')}
+              </Button>
+            )}
           </div>
         </div>
       ) : (
-        <Button
-          variant='Emphasis'
-          isDisabled={isApprovalLocked}
-          onClick={() => {
-            void handleSaveChanges();
-          }}>
-          {translate('Action.SaveChanges')}
-        </Button>
+        <div className='flex flex-col items-start gap-small'>
+          <Button variant='Emphasis' isDisabled={isApprovalLocked} onClick={handleSaveChangesClick}>
+            {translate('Action.SaveChanges')}
+          </Button>
+          {shouldShowOffSaleApprovalHint && (
+            <span className='text-body-medium content-muted'>
+              {tPendingTranslation(
+                'Turn this item on sale or schedule a sale to submit it for IP holder approval.',
+                'Helper hint shown below Save Changes when a license agreement is selected on an off-sale unscheduled item',
+                translationKey('Message.OffSaleApprovalHint', TranslationNamespace.ConfigureItem),
+              )}
+            </span>
+          )}
+        </div>
       )}
+      <Dialog
+        open={showSubmitApprovalDialog}
+        onOpenChange={handleSubmitApprovalDialogOpenChange}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent className='min-width-[580px]'>
+          <DialogBody>
+            <DialogTitle className='text-heading-medium margin-y-none padding-bottom-small'>
+              {tPendingTranslation(
+                'Send to IP holder for approval?',
+                'Heading of the confirmation dialog shown before submitting a licensed item for IP holder approval',
+                translationKey(
+                  'Title.ConfirmSubmitForApproval',
+                  TranslationNamespace.ConfigureItem,
+                ),
+              )}
+            </DialogTitle>
+            <span className='text-body-medium'>
+              {tPendingTranslation(
+                'Review the details below before sending this item to the IP holder. Approval-gated fields will be locked while your request is under review.',
+                'Description of the confirmation dialog shown before submitting a licensed item for IP holder approval',
+                translationKey(
+                  'Description.ConfirmSubmitForApproval',
+                  TranslationNamespace.ConfigureItem,
+                ),
+              )}
+            </span>
+            <div className='margin-top-large'>
+              {licenseAgreementName &&
+                renderDetailRow(
+                  translate('Label.LicenseAgreements'),
+                  <span className='text-truncate-end' title={licenseAgreementName}>
+                    {licenseAgreementName}
+                  </span>,
+                )}
+              {renderDetailRow(translate('Label.ItemName'), name)}
+              {renderDetailRow(translate('Label.ItemDescription'), description)}
+              {renderDetailRow(
+                translate('Label.ItemType'),
+                translate(isLimited ? 'Label.Limited' : 'Label.NonLimited'),
+              )}
+              {isLimited && renderDetailRow(translate('Label.Quantity'), quantity)}
+              {isLimited &&
+                limit !== undefined &&
+                renderDetailRow(translate('Label.LimitCopiesPerUser'), limit)}
+              {renderDetailRow(
+                translate('Label.FreeItem'),
+                translate(isFree ? 'Action.Yes' : 'Action.No'),
+              )}
+              {!isFree &&
+                renderDetailRow(
+                  translate('Label.DoNotPriceBelow'),
+                  optionalPriceFloor && optionalPriceFloor > 0
+                    ? optionalPriceFloor
+                    : DEFAULT_PAID_MINIMUM_PRICE,
+                )}
+              {!isFree &&
+                renderDetailRow(translate('Label.AmountAbovePriceFloor'), priceOffset ?? 0)}
+              {renderDetailRow(
+                translate('Label.Resellable'),
+                translate(isResellable ? 'Action.Yes' : 'Action.No'),
+              )}
+              {saleLocation !== SaleLocationEnum.Invalid &&
+                renderDetailRow(
+                  translate('Label.SaleLocation'),
+                  <>
+                    <span>{getSaleLocationDisplayLabel()}</span>
+                    {requiresSelectedPlaces && selectedPlaces.length > 0 && (
+                      <span>{selectedPlaces.join(', ')}</span>
+                    )}
+                  </>,
+                )}
+              {!isLimited &&
+                renderDetailRow(
+                  translate('Label.RegionalPricing'),
+                  translate(optOutFromRegionalPricing ? 'Label.Disabled' : 'Label.Enabled'),
+                )}
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex justify-end gap-small'>
+              <Button
+                variant='Standard'
+                type='button'
+                isDisabled={isSubmitApprovalPending}
+                onClick={handleCloseSubmitApprovalDialog}>
+                {translate('Action.Cancel')}
+              </Button>
+              <Button
+                variant='Emphasis'
+                type='button'
+                isLoading={isSubmitApprovalPending}
+                isDisabled={!isSubmitForApprovalConfirmAllowed}
+                onClick={handleConfirmSubmitForApproval}>
+                {submitForApprovalLabel}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={approvalErrorDialog !== null}
+        onOpenChange={handleApprovalErrorDialogOpenChange}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent>
+          <DialogBody>
+            <DialogTitle className='text-heading-medium margin-y-none padding-bottom-small'>
+              {approvalErrorDialog?.title}
+            </DialogTitle>
+            <span className='text-body-medium'>{approvalErrorDialog?.message}</span>
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex items-center justify-between gap-medium'>
+              <div className='flex flex-col'>
+                {approvalErrorDialog?.code !== undefined && (
+                  <>
+                    <span className='text-body-small content-muted'>
+                      {translate('Label.ErrorCode', {
+                        errorCode: approvalErrorDialog.code.toString(),
+                      })}
+                    </span>
+                    <span className='text-body-small content-muted'>
+                      {approvalErrorDialog.timestamp.toISOString()}
+                    </span>
+                  </>
+                )}
+              </div>
+              <Button
+                variant='Emphasis'
+                type='button'
+                aria-label={translate('Action.Ok')}
+                onClick={handleCloseApprovalErrorDialog}>
+                {translate('Action.Ok')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={showPrepublishDialog}
         onOpenChange={(nextOpen) => {
@@ -730,13 +1198,33 @@ function PublishPanel(props: PublishPanelProps) {
                   </>
                 )}
               </div>
-              <Button
-                variant='Emphasis'
-                type='button'
-                aria-label={translate('Action.Ok')}
-                onClick={() => setShowPublishErrorDialog(false)}>
-                {translate('Action.Ok')}
-              </Button>
+              <div className='flex gap-small'>
+                {isLicenseApprovalEnabled &&
+                  (approvalViewState === 'approved' || approvalViewState === 'stale') &&
+                  publishErrorCode === COLLECTIBLE_ERROR_NAME_OR_DESCRIPTION_MODERATED &&
+                  onResetApprovalForEdit != null && (
+                    <Button
+                      variant='Standard'
+                      type='button'
+                      onClick={() => {
+                        setShowPublishErrorDialog(false);
+                        onResetApprovalForEdit();
+                      }}>
+                      {tPendingTranslation(
+                        'Reset',
+                        'Action button label to unlock a stale approval on the Configure page',
+                        translationKey('Action.ResetApproval', TranslationNamespace.ConfigureItem),
+                      )}
+                    </Button>
+                  )}
+                <Button
+                  variant='Emphasis'
+                  type='button'
+                  aria-label={translate('Action.Ok')}
+                  onClick={() => setShowPublishErrorDialog(false)}>
+                  {translate('Action.Ok')}
+                </Button>
+              </div>
             </div>
           </DialogFooter>
         </DialogContent>

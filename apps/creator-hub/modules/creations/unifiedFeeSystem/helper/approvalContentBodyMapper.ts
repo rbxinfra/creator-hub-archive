@@ -1,5 +1,9 @@
-import type { ContentApprovalResponseCollectibleListing } from '@rbx/client-content-licensing-api/v1';
+import type {
+  AgreementsSubmitForApprovalRequest,
+  ContentApprovalResponseCollectibleListing,
+} from '@rbx/client-content-licensing-api/v1';
 import {
+  ApprovalSubmissionSaleLocationType,
   ContentApprovalItemType,
   ContentApprovalResaleRestriction,
   ContentApprovalSaleLocationType,
@@ -49,6 +53,25 @@ export type ApprovalPublishContentBody = Omit<
   'idempotencyToken' | 'agreedPublishingFee' | 'onSaleTime' | 'offSaleTime' | 'isRentalOptIn'
 >;
 
+export type ApprovalCollectibleListingSubmission =
+  AgreementsSubmitForApprovalRequest['collectibleListing'];
+
+export type ApprovalCollectibleListingSubmissionInput = Pick<
+  PublishCollectiblePayloadInput,
+  | 'name'
+  | 'description'
+  | 'isLimited'
+  | 'quantity'
+  | 'limit'
+  | 'isFree'
+  | 'optionalPriceFloor'
+  | 'priceOffset'
+  | 'isResellable'
+  | 'saleLocation'
+  | 'selectedPlaces'
+  | 'optOutFromRegionalPricing'
+>;
+
 export interface HydratedApprovalFields {
   name: string;
   description: string;
@@ -66,7 +89,7 @@ export interface HydratedApprovalFields {
 
 // Item Configuration requires paid items to have a minimum price of at least 1 Robux; a stored
 // floor of 1 represents "no custom floor" in the Configure form and rebuilds back to 1 on publish.
-const DEFAULT_PAID_MINIMUM_PRICE = 1;
+export const DEFAULT_PAID_MINIMUM_PRICE = 1;
 
 // Matches Item Configuration's CollectiblesRequestValidator.QuantityLimitUpperLimit.
 const MAX_LIMITED_QUANTITY_PER_USER = 500;
@@ -93,6 +116,44 @@ const LISTING_SALE_LOCATION_TO_ENUM: ReadonlyMap<
   [
     ContentApprovalSaleLocationType.ShopAndExperiencesById,
     SaleLocationEnum.MarketplaceAndExperiencesById,
+  ],
+]);
+
+const SALE_LOCATION_ENUM_TO_SUBMISSION: ReadonlyMap<
+  SaleLocationEnum,
+  ApprovalSubmissionSaleLocationType
+> = new Map([
+  [
+    SaleLocationEnum.MarketplaceAndAllExperiences,
+    ApprovalSubmissionSaleLocationType.ShopAndAllExperiences,
+  ],
+  [
+    SaleLocationEnum.ExperiencesAndDevAPIOnly,
+    ApprovalSubmissionSaleLocationType.ExperiencesDevApiOnly,
+  ],
+  [SaleLocationEnum.MarketplaceOnly, ApprovalSubmissionSaleLocationType.ShopOnly],
+  [
+    SaleLocationEnum.MarketplaceAndExperiencesById,
+    ApprovalSubmissionSaleLocationType.ShopAndExperiencesById,
+  ],
+]);
+
+const SUBMISSION_SALE_LOCATION_TO_RESPONSE: ReadonlyMap<
+  ApprovalSubmissionSaleLocationType,
+  ContentApprovalSaleLocationType
+> = new Map([
+  [
+    ApprovalSubmissionSaleLocationType.ShopAndAllExperiences,
+    ContentApprovalSaleLocationType.ShopAndAllExperiences,
+  ],
+  [
+    ApprovalSubmissionSaleLocationType.ExperiencesDevApiOnly,
+    ContentApprovalSaleLocationType.ExperiencesDevApiOnly,
+  ],
+  [ApprovalSubmissionSaleLocationType.ShopOnly, ContentApprovalSaleLocationType.ShopOnly],
+  [
+    ApprovalSubmissionSaleLocationType.ShopAndExperiencesById,
+    ContentApprovalSaleLocationType.ShopAndExperiencesById,
   ],
 ]);
 
@@ -172,6 +233,106 @@ export function buildPublishCollectiblePayload(
     name,
     description,
     agreementId,
+  };
+}
+
+/**
+ * Serializes the 12 approval-gated Configure form fields into the typed `collectibleListing`
+ * payload sent to `POST /v1/account/{accountId}/agreement/{agreementId}/approvals`.
+ */
+export function buildApprovalCollectibleListingSubmission(
+  input: ApprovalCollectibleListingSubmissionInput,
+): ApprovalCollectibleListingSubmission {
+  const {
+    name,
+    description,
+    isLimited,
+    quantity,
+    limit,
+    isFree,
+    optionalPriceFloor,
+    priceOffset,
+    isResellable,
+    saleLocation,
+    selectedPlaces,
+    optOutFromRegionalPricing,
+  } = input;
+
+  const saleLocationType = SALE_LOCATION_ENUM_TO_SUBMISSION.get(saleLocation);
+  if (saleLocationType === undefined) {
+    throw new Error('Unsupported sale location for approval submission');
+  }
+
+  const requiresPlaces =
+    saleLocation === SaleLocationEnum.ExperiencesAndDevAPIOnly ||
+    saleLocation === SaleLocationEnum.MarketplaceAndExperiencesById;
+
+  const submission: ApprovalCollectibleListingSubmission = {
+    name,
+    description,
+    collectibleItemType: isLimited
+      ? ContentApprovalItemType.Limited
+      : ContentApprovalItemType.NonLimited,
+    quantity: isLimited ? (quantity ?? 0) : 0,
+    resaleRestriction: isResellable
+      ? ContentApprovalResaleRestriction.None
+      : ContentApprovalResaleRestriction.Disabled,
+    saleLocationType,
+    priceConfiguration: isFree
+      ? { free: {} }
+      : {
+          dynamicPrice: {
+            minimumPrice:
+              optionalPriceFloor && optionalPriceFloor > 0
+                ? optionalPriceFloor
+                : DEFAULT_PAID_MINIMUM_PRICE,
+            priceOffset: priceOffset ?? 0,
+            optOutFromRegionalPricing: !isLimited && optOutFromRegionalPricing,
+          },
+        },
+  };
+
+  if (isLimited && limit != null && limit > 0) {
+    submission.quantityLimitPerUser = limit;
+  }
+
+  if (requiresPlaces) {
+    submission.placeIds = selectedPlaces.map(Number);
+  }
+
+  return submission;
+}
+
+/**
+ * Projects a typed submission listing into the `ContentApprovalResponseCollectibleListing` shape
+ * returned by `GET /v1/account/{accountId}/content-approval`. Used to populate the React Query
+ * cache immediately on `204 No Content` submit success so fields lock with zero gap while the
+ * authoritative refetch runs.
+ */
+export function toApprovalResponseCollectibleListing(
+  submission: ApprovalCollectibleListingSubmission,
+): ContentApprovalResponseCollectibleListing {
+  return {
+    name: submission.name,
+    description: submission.description,
+    collectibleItemType: submission.collectibleItemType,
+    priceConfiguration: submission.priceConfiguration.free
+      ? { free: {} }
+      : {
+          dynamicPrice: submission.priceConfiguration.dynamicPrice
+            ? {
+                minimumPrice: submission.priceConfiguration.dynamicPrice.minimumPrice,
+                priceOffset: submission.priceConfiguration.dynamicPrice.priceOffset,
+                optOutFromRegionalPricing:
+                  submission.priceConfiguration.dynamicPrice.optOutFromRegionalPricing,
+              }
+            : null,
+        },
+    quantity: submission.quantity,
+    quantityLimitPerUser: submission.quantityLimitPerUser ?? 0,
+    resaleRestriction: submission.resaleRestriction,
+    saleLocationType: SUBMISSION_SALE_LOCATION_TO_RESPONSE.get(submission.saleLocationType) ?? null,
+    placeIds: submission.placeIds ?? [],
   };
 }
 

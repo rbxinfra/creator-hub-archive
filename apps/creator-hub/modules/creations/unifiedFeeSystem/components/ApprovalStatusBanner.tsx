@@ -1,6 +1,15 @@
 import type { FunctionComponent } from 'react';
+import { useCallback, useState } from 'react';
 import { StatusCodes } from '@rbx/core';
-import { Alert } from '@rbx/foundation-ui';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -25,7 +34,11 @@ export interface ApprovalStatusBannerProps {
   errorStatus?: number;
   onReset?: () => void;
   onRetry?: () => void;
-  /** Optional action rendered on the Pending banner (e.g. Cancel approval in follow-up). */
+  /** Cancels the currently pending approval after confirmation. */
+  onCancelApproval?: () => Promise<void> | void;
+  /** Disables cancel dialog actions and shows loading state while cancelling. */
+  isCancellingApproval?: boolean;
+  /** Optional custom action rendered on the Pending banner when onCancelApproval is not passed. */
   pendingActionLabel?: string;
   onPendingAction?: () => void;
 }
@@ -37,15 +50,106 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
   errorStatus,
   onReset,
   onRetry,
+  onCancelApproval,
+  isCancellingApproval = false,
   pendingActionLabel,
   onPendingAction,
 }) => {
   const intl = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(intl);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+
+  const handleOpenCancelDialog = useCallback(() => {
+    setShowCancelDialog(true);
+  }, []);
+
+  const handleCloseCancelDialog = useCallback(() => {
+    setShowCancelDialog(false);
+  }, []);
+
+  const handleCancelDialogOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen && !isCancellingApproval) {
+        setShowCancelDialog(false);
+      }
+    },
+    [isCancellingApproval],
+  );
+
+  const handleConfirmCancelClick = useCallback(() => {
+    if (!onCancelApproval) {
+      return;
+    }
+    void (async () => {
+      try {
+        await onCancelApproval();
+      } finally {
+        setShowCancelDialog(false);
+      }
+    })();
+  }, [onCancelApproval]);
 
   if (status === 'disabled' || status === 'loading' || status === 'none') {
     return null;
   }
+
+  const cancelApprovalLabel = tPendingTranslation(
+    'Cancel approval',
+    'Action button label to cancel a pending IP holder approval request',
+    translationKey('Action.CancelApproval', TranslationNamespace.ConfigureItem),
+  );
+  const cancelDialogTitle = tPendingTranslation(
+    'Cancel approval request?',
+    'Heading of the confirmation dialog shown when cancelling a pending IP holder approval request',
+    translationKey('Title.ConfirmCancelApproval', TranslationNamespace.ConfigureItem),
+  );
+  const cancelDialogDescription = tPendingTranslation(
+    'Cancelling withdraws this request from IP holder review, clears the selected license agreement, and resets approval-gated fields to their defaults.',
+    'Body text of the confirmation dialog explaining what happens when a pending IP holder approval is cancelled',
+    translationKey('Description.ConfirmCancelApproval', TranslationNamespace.ConfigureItem),
+  );
+  const keepRequestLabel = tPendingTranslation(
+    'Keep request',
+    'Secondary button label in the cancel approval confirmation dialog to dismiss without cancelling',
+    translationKey('Action.KeepApprovalRequest', TranslationNamespace.ConfigureItem),
+  );
+
+  const cancelApprovalDialog = onCancelApproval ? (
+    <Dialog
+      open={showCancelDialog}
+      onOpenChange={handleCancelDialogOpenChange}
+      size='Medium'
+      isModal
+      hasCloseAffordance={false}>
+      <DialogContent>
+        <DialogBody>
+          <DialogTitle className='text-heading-medium margin-y-none padding-bottom-small'>
+            {cancelDialogTitle}
+          </DialogTitle>
+          <span className='text-body-medium'>{cancelDialogDescription}</span>
+        </DialogBody>
+        <DialogFooter>
+          <div className='flex justify-end gap-small'>
+            <Button
+              variant='Standard'
+              type='button'
+              isDisabled={isCancellingApproval}
+              onClick={handleCloseCancelDialog}>
+              {keepRequestLabel}
+            </Button>
+            <Button
+              variant='Alert'
+              type='button'
+              isLoading={isCancellingApproval}
+              isDisabled={isCancellingApproval}
+              onClick={handleConfirmCancelClick}>
+              {cancelApprovalLabel}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ) : null;
 
   if (status === 'pending') {
     const title = tPendingTranslation(
@@ -59,21 +163,27 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
       translationKey('Description.ApprovalPending', TranslationNamespace.ConfigureItem),
     );
 
+    const resolvedActionLabel = onCancelApproval ? cancelApprovalLabel : pendingActionLabel;
+    const resolvedActionHandler = onCancelApproval ? handleOpenCancelDialog : onPendingAction;
+
     return (
-      <div className='margin-bottom-medium'>
-        <Alert
-          variant='Feedback'
-          severity='Info'
-          className='width-full'
-          hasCloseAffordance={false}
-          primaryActionLabel={pendingActionLabel}
-          onPrimaryAction={onPendingAction}>
-          <div className='flex flex-col gap-xsmall'>
-            <span className='text-title-small'>{title}</span>
-            <span className='text-body-medium'>{description}</span>
-          </div>
-        </Alert>
-      </div>
+      <>
+        <div className='margin-bottom-medium'>
+          <Alert
+            variant='Feedback'
+            severity='Info'
+            className='width-full'
+            hasCloseAffordance={false}
+            primaryActionLabel={resolvedActionLabel}
+            onPrimaryAction={resolvedActionHandler}>
+            <div className='flex flex-col gap-xsmall'>
+              <span className='text-title-small'>{title}</span>
+              <span className='text-body-medium'>{description}</span>
+            </div>
+          </Alert>
+        </div>
+        {cancelApprovalDialog}
+      </>
     );
   }
 
@@ -131,7 +241,6 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
       'Action button label to unlock a stale approval on the Configure page',
       translationKey('Action.ResetApproval', TranslationNamespace.ConfigureItem),
     );
-
     return (
       <div className='margin-bottom-medium'>
         <Alert
@@ -212,21 +321,35 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
     translationKey('Action.RetryApprovalStatus', TranslationNamespace.ConfigureItem),
   );
 
+  const primaryActionLabel = onRetry
+    ? retryLabel
+    : onCancelApproval
+      ? cancelApprovalLabel
+      : undefined;
+  const primaryActionHandler = onRetry ?? (onCancelApproval ? handleOpenCancelDialog : undefined);
+  const secondaryActionLabel = onRetry && onCancelApproval ? cancelApprovalLabel : undefined;
+  const secondaryActionHandler = onRetry && onCancelApproval ? handleOpenCancelDialog : undefined;
+
   return (
-    <div className='margin-bottom-medium'>
-      <Alert
-        variant='Feedback'
-        severity='Error'
-        className='width-full'
-        hasCloseAffordance={false}
-        primaryActionLabel={onRetry ? retryLabel : undefined}
-        onPrimaryAction={onRetry}>
-        <div className='flex flex-col gap-xsmall'>
-          <span className='text-title-small'>{title}</span>
-          <span className='text-body-medium'>{description}</span>
-        </div>
-      </Alert>
-    </div>
+    <>
+      <div className='margin-bottom-medium'>
+        <Alert
+          variant='Feedback'
+          severity='Error'
+          className='width-full'
+          hasCloseAffordance={false}
+          primaryActionLabel={primaryActionLabel}
+          onPrimaryAction={primaryActionHandler}
+          secondaryActionLabel={secondaryActionLabel}
+          onSecondaryAction={secondaryActionHandler}>
+          <div className='flex flex-col gap-xsmall'>
+            <span className='text-title-small'>{title}</span>
+            <span className='text-body-medium'>{description}</span>
+          </div>
+        </Alert>
+      </div>
+      {cancelApprovalDialog}
+    </>
   );
 };
 

@@ -67,9 +67,11 @@ import type {
   ListingsReplaceListingShowcaseContentRequest,
   AgreementWorkflowImagesResponse,
   GetMarketplaceEarningsBucketResponse,
+  AgreementsSubmitForApprovalRequest,
   ApprovalAction,
   ApprovalsListApprovalsByAccountRequest,
   ApprovalContentType,
+  ApprovalResponse,
   ContentApprovalResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import {
@@ -1488,6 +1490,66 @@ export class ContentLicensingApiClient {
       return null;
     }
     return response.value();
+  }
+
+  /**
+   * Submits creator content (asset or bundle) and its typed collectible listing for IP holder
+   * approval under an active/accepted license agreement. Resolves on 204 No Content.
+   */
+  async submitForApproval(
+    accountId: string,
+    agreementId: string,
+    request: AgreementsSubmitForApprovalRequest,
+  ): Promise<void> {
+    const trimmedAccountId = accountId.trim();
+    if (trimmedAccountId.length === 0) {
+      throw new Error('Account ID is required');
+    }
+    const trimmedAgreementId = agreementId.trim();
+    if (trimmedAgreementId.length === 0) {
+      throw new Error('Agreement ID is required');
+    }
+    const trimmedContentId = request.contentId.trim();
+    if (trimmedContentId.length === 0) {
+      throw new Error('Content ID is required');
+    }
+
+    return this.agreementsApi.agreementsSubmitForApproval({
+      accountId: trimmedAccountId,
+      agreementId: trimmedAgreementId,
+      agreementsSubmitForApprovalRequest: {
+        ...request,
+        contentId: trimmedContentId,
+      },
+    });
+  }
+
+  /**
+   * Cancels a pending IP holder content approval submitted by the creator account.
+   */
+  async cancelApproval(
+    accountId: string,
+    agreementId: string,
+    approvalId: string,
+  ): Promise<ApprovalResponse> {
+    const trimmedAccountId = accountId.trim();
+    if (trimmedAccountId.length === 0) {
+      throw new Error('Account ID is required');
+    }
+    const trimmedAgreementId = agreementId.trim();
+    if (trimmedAgreementId.length === 0) {
+      throw new Error('Agreement ID is required');
+    }
+    const trimmedApprovalId = approvalId.trim();
+    if (trimmedApprovalId.length === 0) {
+      throw new Error('Approval ID is required');
+    }
+
+    return this.approvalsApi.approvalsCancelApproval({
+      accountId: trimmedAccountId,
+      agreementId: trimmedAgreementId,
+      approvalId: trimmedApprovalId,
+    });
   }
 }
 

@@ -22,6 +22,17 @@ import { Audience } from '../../common/audiences';
 import { PurchasePlatformEnum, SaleLocationEnum } from '../helper/UnifiedFeeSystemConstants';
 import SplitBar from './SplitBar';
 
+export interface SelectedPlacesValidationState {
+  /** Serialized selection key (`selectedPlaces.join(',')`) this validation result applies to. */
+  placesKey: string;
+  /** True only after async validation succeeds for every place in `placesKey`. */
+  isValid: boolean;
+}
+
+export function getSelectedPlacesKey(selectedPlaces: readonly string[]): string {
+  return selectedPlaces.join(',');
+}
+
 interface TPlaceSelectorInputs {
   numAllowedPlaces: number;
   disabled: boolean;
@@ -29,6 +40,7 @@ interface TPlaceSelectorInputs {
   availablePlaces: Array<string>;
   onValueChange: (value: string[]) => void;
   onInputValueChange: (value: string) => void;
+  onValidationChange?: (state: SelectedPlacesValidationState) => void;
 }
 
 const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorInputs>> = ({
@@ -38,6 +50,7 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
   availablePlaces,
   onValueChange,
   onInputValueChange,
+  onValidationChange,
 }) => {
   const { translate } = useTranslation();
   const [placeIdError, setPlaceIdError] = useState('');
@@ -49,8 +62,24 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
   const audiencesReplacementOn = enableAudiencesReplacement === true;
 
   useEffect(() => {
+    return () => {
+      onValidationChange?.({ placesKey: '', isValid: false });
+    };
+  }, [onValidationChange]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const placesKey = getSelectedPlacesKey(selectedPlaces);
+
+    const reportValidation = (isValid: boolean) => {
+      if (!cancelled) {
+        onValidationChange?.({ placesKey, isValid });
+      }
+    };
+
     async function validatePlaceIdList() {
       setPlaceIdError('');
+      reportValidation(false);
 
       if (selectedPlaces.length === 0) {
         return;
@@ -63,7 +92,13 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
         );
         multigetDetails = await gamesClient.multigetPlaceDetails(selectedPlacesAsInts);
       } catch {
-        setPlaceIdError('Message.PublishError');
+        if (!cancelled) {
+          setPlaceIdError('Message.PublishError');
+        }
+        return;
+      }
+
+      if (cancelled) {
         return;
       }
 
@@ -85,7 +120,13 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
         try {
           universeConfig = await developClient.getUniverseDetails(vUniverseId);
         } catch {
-          setPlaceIdError('Message.PublishError');
+          if (!cancelled) {
+            setPlaceIdError('Message.PublishError');
+          }
+          return;
+        }
+
+        if (cancelled) {
           return;
         }
 
@@ -113,12 +154,19 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
           removeDupes.push(vUniverseId);
         } else {
           setPlaceIdError('Message.PlaceIDDuplicatesEntered');
+          return;
         }
       }
+
+      reportValidation(true);
     }
 
     void validatePlaceIdList();
-  }, [selectedPlaces, audiencesReplacementOn]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPlaces, audiencesReplacementOn, onValidationChange]);
 
   return (
     <div className='width-full'>
@@ -187,6 +235,8 @@ interface TSaleLocationAndRevenueProps {
   licenseId?: string;
   /** Locks approval-gated sale location controls while an IP holder approval is active. */
   isApprovalLocked?: boolean;
+  /** Reports async PlaceIdSelector validation state for the current `selectedPlaces`. */
+  onSelectedPlacesValidationChange?: (state: SelectedPlacesValidationState) => void;
 }
 
 function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
@@ -206,6 +256,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
     isAvatarItemLicensingEnabled,
     licenseId,
     isApprovalLocked = false,
+    onSelectedPlacesValidationChange,
   } = props;
   const { translate } = useTranslation();
   const [marketplaceEnabled, setMarketplaceEnabled] = useState(
@@ -456,6 +507,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
                 disabled={isApprovalLocked}
                 selectedPlaces={selectedPlaces}
                 availablePlaces={availablePlaces}
+                onValidationChange={onSelectedPlacesValidationChange}
                 onValueChange={(value) => {
                   const removeDupes: string[] = [];
                   value.forEach((v) => {

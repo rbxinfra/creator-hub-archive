@@ -5,6 +5,11 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import {
+  hasLimitedLimitError,
+  hasLimitedQuantityError,
+  MAX_LIMITED_QUANTITY,
+} from '../helper/limitedItemValidation';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import { mapDurationToString, DurationOptions } from '../helper/UnifiedFeeSystemConstants';
 import LicensePicker, { type LicensePickerProps } from './LicensePicker';
@@ -77,12 +82,12 @@ function ItemAttributes(props: ItemAttributesProps) {
   // Only show "Non-limited" for availability if publishing a variant and the item has been published before
   const displayNonLimited = isDurableType && !isLimited && isCollectible;
 
-  const quantityHasError = isLimited && (!quantity || (!isFree && quantity > 3000));
+  const quantityHasError = hasLimitedQuantityError({ isLimited, isFree, quantity });
   const quantityErrorMessage =
-    isLimited && !isFree && (!quantity || quantity > 3000)
+    isLimited && !isFree && quantityHasError
       ? translate('Message.LimitedItemQuantityRange')
       : undefined;
-  const limitHasError = (limit ?? 0) > (quantity ?? 0) || (limit ?? 0) > 500;
+  const limitHasError = hasLimitedLimitError({ isLimited, quantity, limit });
 
   return (
     <div>
@@ -193,7 +198,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                       error={quantityErrorMessage}
                       onChange={(event) => {
                         const value = +event.target.value;
-                        if (value >= 0 && value <= 1000000) {
+                        if (value >= 0 && value <= MAX_LIMITED_QUANTITY) {
                           setQuantity(value);
                         }
                       }}
