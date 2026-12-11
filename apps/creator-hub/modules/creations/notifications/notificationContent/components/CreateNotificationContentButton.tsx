@@ -5,6 +5,7 @@ import { Button, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { Link } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { initiateCreateNotificationContentEventModel } from '../../constants/notificationEventConstants';
 import useNotificationContentFormStyles from '../styles/notificationContentForm';
 
@@ -23,7 +24,7 @@ const CreateNotificationContentButton: FC<
 > = ({ universeId, buttonPosition = 'flex-start' }) => {
   const { trackerClient } = useEventTrackerProvider();
   const createUrl = `/dashboard/creations/experiences/${universeId}/notifications/content/create`;
-  const { translate } = useTranslation();
+  const { translateWithNamespace } = useTranslation();
   const { user } = useAuthentication();
   const {
     classes: { containerPadding },
@@ -41,7 +42,7 @@ const CreateNotificationContentButton: FC<
           variant='contained'
           size='large'
           onClick={handleClick}>
-          {translate('Title.CreateNotification')}
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')}
         </Button>
       </Link>
     </Grid>

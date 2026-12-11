@@ -21,6 +21,7 @@ import { getResponseFromError } from '@modules/clients/utils';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { FormMode, HttpStatusCodes, toastDurationTime } from '@modules/miscellaneous/common';
 import { Link } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import {
   NotificationContentFormRegisterOptions,
@@ -69,7 +70,7 @@ const NotificationContentForm: FunctionComponent<
   React.PropsWithChildren<NotificationContentFormProps>
 > = ({ type, universeId, defaultFormValue, contentId }) => {
   const { trackerClient } = useEventTrackerProvider();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const router = useRouter();
   const { enqueue } = useSnackbar();
   const { user } = useAuthentication();
@@ -320,7 +321,7 @@ responsible for triaging issue. */
               onClick={handlePrimaryButtonClick}
               loading={isSubmitting}>
               {type === NotificationContentFormTypes.create
-                ? translate('Action.CreateNotification')
+                ? translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')
                 : translate('Action.UpdateNotification')}
             </Button>
             {notificationContentErrorMsg && (

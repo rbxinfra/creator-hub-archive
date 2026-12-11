@@ -155,6 +155,7 @@ const NotificationContentFormContainer: FunctionComponent<
 };
 
 export default withTranslation(NotificationContentFormContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.Error,
   TranslationNamespace.Notifications,

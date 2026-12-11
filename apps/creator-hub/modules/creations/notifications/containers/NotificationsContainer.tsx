@@ -9,6 +9,7 @@ const NotificationsContainer: FC<React.PropsWithChildren> = () => {
 };
 
 export default withTranslation(NotificationsContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Error,
   TranslationNamespace.Notifications,
 ]);
