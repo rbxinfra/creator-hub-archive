@@ -15,8 +15,11 @@ const VerificationMetadataProvider: FunctionComponent<React.PropsWithChildren> =
 
   const { data: verifiedAgeData } = useVerifiedAgeQuery(userId);
   const { data: ageBracket } = useAgeBracketQuery(userId);
-  const { data: userSubscription } = useUserSubscriptionQuery(userId);
-  const { data: blackbirdSubscription } = useBlackbirdSubscriptionQuery(userId);
+  const { data: userSubscription, isSuccess: isUserSubscriptionLoaded } =
+    useUserSubscriptionQuery(userId);
+  const { data: blackbirdSubscription, isSuccess: isBlackbirdSubscriptionLoaded } =
+    useBlackbirdSubscriptionQuery(userId);
+  const isSubscriptionStatusLoaded = isUserSubscriptionLoaded && isBlackbirdSubscriptionLoaded;
 
   const providerValue = useMemo(
     () => ({
@@ -24,8 +27,15 @@ const VerificationMetadataProvider: FunctionComponent<React.PropsWithChildren> =
       verifiedAgeData,
       userSubscription: userSubscription ?? undefined,
       blackbirdSubscription: blackbirdSubscription ?? undefined,
+      isSubscriptionStatusLoaded,
     }),
-    [ageBracket, verifiedAgeData, userSubscription, blackbirdSubscription],
+    [
+      ageBracket,
+      verifiedAgeData,
+      userSubscription,
+      blackbirdSubscription,
+      isSubscriptionStatusLoaded,
+    ],
   );
 
   return (

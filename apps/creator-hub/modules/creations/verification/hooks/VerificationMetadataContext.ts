@@ -9,6 +9,7 @@ export interface VerificationMetadataContextValue {
   verifiedAgeData: VerifiedAgeResponse | undefined;
   userSubscription: UserSubscriptionResponse | undefined;
   blackbirdSubscription: Subscription | undefined;
+  isSubscriptionStatusLoaded: boolean;
 }
 
 export function isUserAgeVerified(metadata: VerificationMetadataContextValue | undefined): boolean {
@@ -34,11 +35,18 @@ export function hasPremiumSubscription(
   }
 }
 
+export function isMissingSubscription(
+  metadata: VerificationMetadataContextValue | undefined,
+): boolean {
+  return metadata?.isSubscriptionStatusLoaded === true && !hasPremiumSubscription(metadata);
+}
+
 const defaultDetails: VerificationMetadataContextValue = {
   ageBracket: undefined,
   verifiedAgeData: undefined,
   userSubscription: undefined,
   blackbirdSubscription: undefined,
+  isSubscriptionStatusLoaded: false,
 };
 
 const verificationMetadataContext = createContext<VerificationMetadataContextValue>(defaultDetails);

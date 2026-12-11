@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react';
 import {
   Button,
   Icon,
@@ -12,6 +13,7 @@ import {
   AssetThumbnailSize,
   BundleThumbnailSize,
   Thumbnail2d,
+  ThumbnailResponseState,
   ThumbnailTypes,
 } from '@rbx/thumbnails';
 import type { ApprovalArtwork } from './iphApprovals';
@@ -20,24 +22,32 @@ import styles from './IphApprovalsContainer.module.css';
 const ApprovalThumbnail = ({
   artwork,
   large = false,
+  fullWidth = false,
   isLicense = false,
   alt = '',
   className = '',
+  onLoadThumbnailStatus,
 }: {
   artwork?: ApprovalArtwork;
   large?: boolean;
+  fullWidth?: boolean;
   isLicense?: boolean;
   alt?: string;
   className?: string;
+  onLoadThumbnailStatus?: (status: ThumbnailResponseState) => void;
 }) => {
-  const artworkClassName = `${styles.artwork} ${isLicense ? styles.licenseArtwork : ''} ${
-    large ? styles.artworkLarge : ''
-  } ${className}`;
+  const artworkClassName = fullWidth
+    ? `block width-full radius-small clip ${className}`
+    : `${styles.artwork} ${isLicense ? styles.licenseArtwork : ''} ${
+        large ? styles.artworkLarge : ''
+      } ${className}`;
   const isBundle = artwork?.kind === 'Bundle';
-  const itemAssetSize = large ? AssetThumbnailSize._420x420 : AssetThumbnailSize._150x150;
+  const highResolution = large || fullWidth;
+  const itemAssetSize = highResolution ? AssetThumbnailSize._420x420 : AssetThumbnailSize._150x150;
   const assetSize = isLicense ? AssetThumbnailSize._256x144 : itemAssetSize;
-  const bundleSize = large ? BundleThumbnailSize._420x420 : BundleThumbnailSize._150x150;
+  const bundleSize = highResolution ? BundleThumbnailSize._420x420 : BundleThumbnailSize._150x150;
 
+  // Let the full-width image size itself instead of using Thumbnail2d's padded square.
   return (
     <span className={artworkClassName} aria-hidden={alt ? undefined : true}>
       {artwork ? (
@@ -45,9 +55,12 @@ const ApprovalThumbnail = ({
           targetId={artwork.id}
           type={isBundle ? ThumbnailTypes.bundleThumbnail : ThumbnailTypes.assetThumbnail}
           size={isBundle ? bundleSize : assetSize}
-          containerClass={styles.artworkContent}
-          imgClassName={styles.artworkImage}
+          containerClass={fullWidth ? 'block !padding-none' : styles.artworkContent}
+          imgClassName={
+            fullWidth ? '!static block !height-[auto] [object-fit:contain]' : styles.artworkImage
+          }
           alt={alt}
+          onLoadThumbnailStatus={onLoadThumbnailStatus}
         />
       ) : (
         <span
@@ -56,6 +69,19 @@ const ApprovalThumbnail = ({
         </span>
       )}
     </span>
+  );
+};
+
+export const ApprovalReviewArtwork = ({ artwork }: { artwork: ApprovalArtwork }) => {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const onLoad = useCallback((status: ThumbnailResponseState) => {
+    setIsLoaded(status === ThumbnailResponseState.Completed);
+  }, []);
+
+  return (
+    <div hidden={!isLoaded} className='width-full max-width-[420px] shrink-0 self-center'>
+      <ApprovalThumbnail artwork={artwork} fullWidth onLoadThumbnailStatus={onLoad} />
+    </div>
   );
 };
 

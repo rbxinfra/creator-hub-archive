@@ -4,7 +4,7 @@ import { Alert } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useVerificationMetadata from '../../verification/hooks/useVerificationMetadata';
 import {
-  hasPremiumSubscription,
+  isMissingSubscription,
   isUserAgeVerified,
 } from '../../verification/hooks/VerificationMetadataContext';
 
@@ -63,7 +63,7 @@ const GenericVerificationAlert: FunctionComponent<
 
 function VerificationAlert() {
   const verificationMetadata = useVerificationMetadata();
-  const hasPremium = hasPremiumSubscription(verificationMetadata);
+  const hasPremium = !isMissingSubscription(verificationMetadata);
   const isIdVerified = isUserAgeVerified(verificationMetadata);
   const { translate } = useTranslation();
 

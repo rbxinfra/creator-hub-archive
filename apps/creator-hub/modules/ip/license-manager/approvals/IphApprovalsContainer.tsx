@@ -57,7 +57,10 @@ import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import { useCurrentAccountContext } from '../../components/AccountProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
-import ApprovalThumbnail, { ApprovalArtworkPreview } from './ApprovalThumbnail';
+import ApprovalThumbnail, {
+  ApprovalArtworkPreview,
+  ApprovalReviewArtwork,
+} from './ApprovalThumbnail';
 import {
   listAllIphApprovals,
   liveIphApprovalsSource,
@@ -229,6 +232,7 @@ const IphApprovals = ({
   const artworkFor = ({ artwork, itemKind, itemId }: ReturnType<typeof normalizeIphApproval>) =>
     artwork ??
     (itemKind === 'Collectible' && itemId ? artworkByCollectible?.get(itemId) : undefined);
+  const selectedArtwork = selected ? artworkFor(selected) : undefined;
   const canDecideSelected = canDecide && selected?.canReview === true && !isError;
   const isRejecting = canDecideSelected && rejectionDraft !== undefined;
   const rejectionReason = rejectionDraft ?? '';
@@ -743,7 +747,7 @@ const IphApprovals = ({
               className={`${styles.reviewHeader} grid items-start gap-medium [grid-template-columns:auto_minmax(0,1fr)]`}>
               <ApprovalArtworkPreview
                 key={selected.id}
-                artwork={artworkFor(selected)}
+                artwork={selectedArtwork}
                 itemName={selected.contentName ?? selected.itemId ?? unavailable}
                 label={translateWithNamespace(
                   TranslationNamespace.AgreementsManager,
@@ -1080,6 +1084,12 @@ const IphApprovals = ({
                 </output>
               ) : null}
               {decisionFailed && !isRejecting ? <p role='alert'>{decisionErrorMessage}</p> : null}
+              {selectedArtwork ? (
+                <ApprovalReviewArtwork
+                  key={`${selectedArtwork.kind}:${selectedArtwork.id}`}
+                  artwork={selectedArtwork}
+                />
+              ) : null}
             </SheetBody>
             {canDecideSelected ? (
               <>

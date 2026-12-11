@@ -7,6 +7,7 @@ import type { SocialLinksMetadata } from '@modules/clients/develop';
 import type { SocialLinksData } from '@modules/clients/games';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
 import SocialLinkFormErrors from '../errors';
 import type { SocialLinkFormType } from '../formConfiguration';
@@ -76,7 +77,7 @@ const SocialLinkConfigurationForm: FunctionComponent<
     shouldUnregister: true,
     name: 'socialLink',
   });
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { getTranslatedSocialLinkName } = useTranslatedSocialLinkNames();
 
   const handleResetForm = useCallback(() => {
@@ -395,7 +396,7 @@ const SocialLinkConfigurationForm: FunctionComponent<
             variant='contained'
             disabled={formState.isSubmitting || formState.disabled}
             onClick={() => handleAddRow()}>
-            {translate('Label.AddLink')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Add')}
           </Button>
         )}
         <Grid item XSmall={12} XLarge={8}>

@@ -2,7 +2,7 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import useVerificationMetadata from '../hooks/useVerificationMetadata';
-import { hasPremiumSubscription } from '../hooks/VerificationMetadataContext';
+import { isMissingSubscription } from '../hooks/VerificationMetadataContext';
 import GenericVerificationAlert from './GenericVerificationAlert';
 
 const ClassicItemVerificationAlert: FunctionComponent<
@@ -10,7 +10,7 @@ const ClassicItemVerificationAlert: FunctionComponent<
 > = () => {
   const { translate } = useTranslation();
   const verificationMetadata = useVerificationMetadata();
-  const hasPremium = hasPremiumSubscription(verificationMetadata);
+  const hasPremium = !isMissingSubscription(verificationMetadata);
 
   if (hasPremium) {
     return null;

@@ -240,6 +240,7 @@ const SocialLinksContainer: FunctionComponent = () => {
 };
 
 export default withTranslation(SocialLinksContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.SocialLinks,
   TranslationNamespace.Error,
   TranslationNamespace.SocialLinksAgeVerificationUpsell,
