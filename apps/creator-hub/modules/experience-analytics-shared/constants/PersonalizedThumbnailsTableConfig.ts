@@ -1,4 +1,4 @@
-import { RAQIV2MetricValueType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricValueType } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';
 import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';

@@ -3,7 +3,7 @@ import type {
   RAQIV2Dimension,
   RAQIV2Metric,
   TUIPseudoDimensionTopNBreakdownConfig,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 
 /**
  * A `TopNConfig` narrowed to what a resolved Creator Hub TopN display config can

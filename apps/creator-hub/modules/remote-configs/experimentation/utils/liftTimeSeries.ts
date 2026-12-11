@@ -1,6 +1,6 @@
 import type { ChartZones } from '@rbx/analytics-ui';
 import { SeriesDataTypes } from '@rbx/analytics-ui';
-import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-analytics/configured';
 import type { RAQIV2MetricValue } from '@modules/clients/analytics';
 import { AnalyticsDataStatus } from '@modules/clients/analytics';
 import {

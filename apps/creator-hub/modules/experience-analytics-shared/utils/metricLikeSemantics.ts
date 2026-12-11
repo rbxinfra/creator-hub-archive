@@ -1,5 +1,9 @@
-import { RAQIV2BenchmarkVariantId, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2BenchmarkDatasetKey, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2BenchmarkVariantId,
+  RAQIV2Metric,
+  type RAQIV2BenchmarkDatasetKey,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import {
   brandUntranslatableText,

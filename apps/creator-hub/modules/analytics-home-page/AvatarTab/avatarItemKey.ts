@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import { AvatarItemTargetType } from '@modules/clients/analytics/avatarItemTypes';
 
@@ -12,7 +12,6 @@ export interface ParsedAvatarItemKey {
  * The backend may return values like 'Asset' or 'Asset_2' which need to be normalized.
  */
 export const normalizeTargetTypeFromBreakdown = (targetType: string): AvatarItemTargetType => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
   if (targetType === AvatarItemTargetType.AssetItem || targetType === AvatarItemTargetType.Bundle) {
     return targetType;
   }

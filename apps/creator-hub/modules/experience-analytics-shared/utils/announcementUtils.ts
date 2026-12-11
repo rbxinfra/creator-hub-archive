@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import type { RAQIV2TableRowID } from '../adapters/genericRAQIV2TableAdapter';
 import type { RowDataResponse } from '../components/RAQIV2/table/GenericDataTable';

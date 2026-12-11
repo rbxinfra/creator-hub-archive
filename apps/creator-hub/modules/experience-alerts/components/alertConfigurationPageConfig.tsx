@@ -3,7 +3,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

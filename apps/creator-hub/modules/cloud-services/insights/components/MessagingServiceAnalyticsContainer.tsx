@@ -3,7 +3,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { isCsmExtendedMetricsEnabled } from '@generated/flags/creatorServicesInsights';

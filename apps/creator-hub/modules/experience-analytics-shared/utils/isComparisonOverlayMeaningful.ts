@@ -1,4 +1,4 @@
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { isComparisonCompatibleDurationBucketDimension } from '../constants/RAQIV2DurationBucketDimensions';
 import { mergeMetricVariantIntoBreakdown, type MetricVariant } from './metricVariant';

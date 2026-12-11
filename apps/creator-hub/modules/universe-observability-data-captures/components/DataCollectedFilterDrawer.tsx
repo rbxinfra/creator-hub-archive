@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { useCallback } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { Toggle } from '@rbx/foundation-ui';
 import RAQIV2ClientProvider from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import FilterDrawer from '@modules/universe-observability/components/FilterDrawer';

@@ -1,8 +1,11 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useController } from 'react-hook-form';
-import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  RAQIV2Metric,
+  type TRAQIV2APIMetric,
+} from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import {

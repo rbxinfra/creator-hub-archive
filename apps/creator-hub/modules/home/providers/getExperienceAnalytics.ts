@@ -1,9 +1,9 @@
 import { subDays } from '@rbx/core';
 import {
   RAQIV2DateRangeType,
-  RAQIV2MetricGranularity,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import type { NumericChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
 import { filterNumericChartSummaryItemSpecs } from '@modules/charts-generic/charts/ChartSummaryItem';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';

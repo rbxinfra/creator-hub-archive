@@ -1,7 +1,7 @@
 import {
   RAQIV2Dimension,
   RAQIV2MetricToSupportedDimensions,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { RecommendedEventType } from '@modules/clients/analytics';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import { codegenChartConfiguratorMetricToGroup } from '@modules/experience-analytics-shared/chartConfigurator/codegenChartConfiguratorMetricGrouping';

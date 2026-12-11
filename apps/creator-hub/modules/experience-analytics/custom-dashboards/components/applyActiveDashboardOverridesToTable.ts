@@ -1,4 +1,4 @@
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { isCustomTableColumnConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableColumnConfig';
 import type { AnalyticsTableConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableConfig';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';

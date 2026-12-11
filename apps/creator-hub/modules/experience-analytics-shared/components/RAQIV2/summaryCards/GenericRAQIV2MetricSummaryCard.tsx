@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useMemo } from 'react';
-import { RAQIV2MetricToSupportsPeriodSummary } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricToSupportsPeriodSummary } from '@rbx/creator-analytics/configured';
 import { RobuxIcon } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

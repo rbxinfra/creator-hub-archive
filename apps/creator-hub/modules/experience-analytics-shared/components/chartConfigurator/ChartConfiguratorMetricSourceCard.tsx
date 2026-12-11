@@ -5,8 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   RAQIV2Dimension,
   RAQIV2UIMetric,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
   type TRAQIV2APIMetric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Badge, Button, Icon, IconButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';
@@ -25,7 +26,6 @@ import {
   getFilterValueForDimension,
   type UIFilters,
 } from '../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
-import { getAPIMetricFromUIMetric } from '../../utils/getAPIMetricFromUIMetric';
 import { SourceMetricContextProvider } from '../RAQIV2/layout/RAQIV2ConfigurablePageContext';
 import ChartConfiguratorCustomEventControls from './ChartConfiguratorCustomEventControls';
 import ChartConfiguratorMetricSelector from './ChartConfiguratorMetricSelector';

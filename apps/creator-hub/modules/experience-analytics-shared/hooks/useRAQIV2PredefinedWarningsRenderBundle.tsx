@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import { addDays } from '@rbx/core';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { useFlag } from '@rbx/flags';
 import { InfoOutlinedIcon, WarningIcon } from '@rbx/ui';
 import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generated/flags/creatorAnalytics';

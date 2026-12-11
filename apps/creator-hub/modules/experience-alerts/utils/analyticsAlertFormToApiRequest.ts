@@ -5,12 +5,12 @@ import {
   RAQIV2Metric,
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
   type TRAQIV2APIMetric,
   type TUIPseudoDimensionMetricFanoutConfig,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { QueryFilter as RAQIV2APIQueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import { ChartResourceType as RAQIV2ChartResourceType } from '@modules/clients/analytics/analyticsRAQIShared';
-import { getAPIMetricFromUIMetric } from '@modules/experience-analytics-shared/utils/getAPIMetricFromUIMetric';
 import { buildFanoutDimensionValues } from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
@@ -100,12 +100,10 @@ function mapFormFiltersToQueryFilters(
         row.values.length > 0 &&
         isValidEnumValue(RAQIV2Dimension, row.dimension),
     )
-    .map(
-      (row): RAQIV2APIQueryFilter => ({
-        dimension: row.dimension,
-        values: row.values,
-      }),
-    );
+    .map((row): RAQIV2APIQueryFilter => ({
+      dimension: row.dimension,
+      values: row.values,
+    }));
 }
 
 /** Form fields needed to resolve the RAQI breakdown/filter shapes. */

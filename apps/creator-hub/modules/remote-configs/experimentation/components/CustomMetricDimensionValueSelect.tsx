@@ -3,8 +3,8 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2APIMetric,
+} from '@rbx/creator-analytics/configured';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

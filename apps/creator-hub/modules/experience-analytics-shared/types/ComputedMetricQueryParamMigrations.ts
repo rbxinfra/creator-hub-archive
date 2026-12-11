@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { RAQIV2FilterOperation } from '@modules/clients/analytics';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {

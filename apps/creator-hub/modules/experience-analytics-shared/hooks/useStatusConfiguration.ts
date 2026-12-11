@@ -7,12 +7,11 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type {
-  TRAQIV2APIMetric,
-  TRAQIV2Dimension,
-  TRAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
+  getConfiguredAllAPIMetricsFromUIMetric as getAllAPIMetricsFromUIMetric,
+  type TRAQIV2APIMetric,
+  type TRAQIV2Dimension,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import {
   toAnnotationId,
   type TAnnotationId,
@@ -39,7 +38,6 @@ import {
   ChartWarningKey,
 } from '../constants/statusConfig';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
-import { getAllAPIMetricsFromUIMetric } from '../utils/getAPIMetricFromUIMetric';
 import { useUniverseAnalyticsRequestGate } from './useAnalyticsPermissions';
 
 // Common Status Config

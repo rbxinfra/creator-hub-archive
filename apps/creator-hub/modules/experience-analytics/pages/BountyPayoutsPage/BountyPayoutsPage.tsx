@@ -1,7 +1,7 @@
 'use memo';
 
 import { useMemo } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';

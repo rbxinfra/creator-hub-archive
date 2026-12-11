@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 
 // TODO(DSA-6197): Separate dashboard-wide ranges from metric fallback ranges.
 export const DefaultExploreModeDateRanges = [

@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2APIMetric } from '@rbx/creator-analytics/configured';
 import type { RAQIV2MetricMetadataResult } from '@modules/clients/analytics';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import { determineLatestAvailableTime, fetchMetricMetadata } from '../utils/makeRAQIV2Request';

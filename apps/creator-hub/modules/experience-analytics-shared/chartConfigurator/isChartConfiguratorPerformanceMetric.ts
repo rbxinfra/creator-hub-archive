@@ -1,4 +1,4 @@
-import { RAQIV2Metric, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import type { TChartConfiguratorMetrics } from './chartConfiguratorMetricsConfig';
 
 /**

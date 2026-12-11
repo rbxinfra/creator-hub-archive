@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { Insight } from '@modules/clients/analytics';
 import { ChartResourceType } from '@modules/clients/analytics/analyticsRAQIShared';
 import RAQIV2PredefinedChartKey from '../constants/RAQIV2PredefinedChartKey';

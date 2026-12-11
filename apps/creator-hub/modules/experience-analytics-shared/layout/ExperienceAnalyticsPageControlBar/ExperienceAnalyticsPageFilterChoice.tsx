@@ -2,7 +2,11 @@
 
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  getConfiguredSupportedFilterDimensionOptions as getSupportedFilterDimensionOptions,
+  isConfiguredSupportedMetricFanoutDimensionValue as isSupportedMetricFanoutDimensionValue,
+} from '@rbx/creator-analytics/configured';
 import FilterDrawerEnumChoice from '@modules/charts-generic/components/FilterDrawer/FilterDrawerEnumChoice';
 import FilterDrawerTextChoice from '@modules/charts-generic/components/FilterDrawer/FilterDrawerTextChoice';
 import FilterStringChoice, {
@@ -26,10 +30,6 @@ import useCurrentAnalyticsPageContextMetrics from '../../hooks/useCurrentAnalyti
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import RAQIV2FilterRenderPosition from '../../types/RAQIV2FilterRenderPosition';
 import filterPositionOnPageByDimension from '../../utils/filterPositionOnPageByDimension';
-import {
-  getSupportedFilterDimensionOptions,
-  isSupportedMetricFanoutDimensionValue,
-} from '../../utils/getAPIMetricFromUIMetric';
 import { getUIMetric } from '../../utils/getUIMetric';
 import ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 from './ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2';
 import type ExperienceAnalyticsPageFilterChoiceProps from './ExperienceAnalyticsPageFilterChoiceProps';

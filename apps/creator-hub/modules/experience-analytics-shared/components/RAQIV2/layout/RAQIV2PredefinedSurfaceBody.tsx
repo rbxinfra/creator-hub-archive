@@ -8,7 +8,8 @@ import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2Translatio
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import type { CreatorAnalyticsPageSurfaceConfig } from '../../../types/RAQIV2PageConfig';
 import getStableKey from '../../../utils/getStableKey';
-import AnalyticsConfigurableComponent from './AnalyticsConfigurableComponent';
+import { AnalyticsConfigurableComponent } from './creatorHubConfiguredComponents';
+import CreatorHubConfiguredRenderersProvider from './CreatorHubConfiguredRenderersProvider';
 
 const RAQIV2PredefinedSurfaceBody = ({
   config,
@@ -56,7 +57,7 @@ const RAQIV2PredefinedSurfaceBody = ({
     translate,
   ]);
 
-  return body;
+  return <CreatorHubConfiguredRenderersProvider>{body}</CreatorHubConfiguredRenderersProvider>;
 };
 
 export default RAQIV2PredefinedSurfaceBody;

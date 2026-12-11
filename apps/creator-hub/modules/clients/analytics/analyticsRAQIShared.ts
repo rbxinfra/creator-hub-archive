@@ -1,13 +1,13 @@
 import type { FilterOperation as APIFilterOperation } from '@rbx/client-analytics-query-gateway/v1';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type {
   RAQIV2AggregationType,
   RAQIV2Dimension,
+  RAQIV2MetricGranularity,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
   TRAQIV2APIMetric,
   TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { EnumType } from '@modules/miscellaneous/utils/enumUtils';
 
 type TDimensionToBreakdownValues = EnumType<string>;

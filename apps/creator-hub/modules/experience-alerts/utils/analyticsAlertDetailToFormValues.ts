@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity, type TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { defaultExperienceAlertFormValues } from '../constants/alertFormConstants';
 import {

@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import useSessionFilterFormContext from '../hooks/useSessionFilterFormContext';
 import { OperatingSystem } from '../types/OperatingSystem';
 import { Platform } from '../types/Platform';

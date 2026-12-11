@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
 import type { ChartDependencyStatus as AnalyticsUiChartDependencyStatus } from '@rbx/analytics-ui';
 import { uuidService } from '@rbx/core';
-import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import { useStableCallback } from '@rbx/react-utilities';
 import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';

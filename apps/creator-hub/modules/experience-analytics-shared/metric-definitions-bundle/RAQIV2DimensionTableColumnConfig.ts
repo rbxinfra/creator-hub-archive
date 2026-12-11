@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';
 

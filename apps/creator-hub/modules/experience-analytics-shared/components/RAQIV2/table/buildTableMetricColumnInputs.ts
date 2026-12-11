@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { getMetricForL7Smoothing } from '../../../chartConfigurator/l7MetricMapping';

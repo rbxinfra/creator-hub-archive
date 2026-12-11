@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
-import { RAQIV2Dimension, RAQIV2AbuseChannel } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2AbuseChannel, RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { Card, Typography, Grid, Button, Link, BuilderInsightsIcon } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

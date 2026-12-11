@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import type {
   TranslationKey,
   TranslationKeyAndTagsToFormattedReactNode,

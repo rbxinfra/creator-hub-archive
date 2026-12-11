@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 
 export const CUSTOM_DASHBOARD_SAVED_DATE_RANGE_LIMIT_DAYS = 56;
 

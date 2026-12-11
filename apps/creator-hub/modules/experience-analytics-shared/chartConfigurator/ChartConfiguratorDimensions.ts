@@ -1,11 +1,11 @@
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2Dimension,
-  RAQIV2UIPseudoDimension,
-  RAQIV2UIMetric,
-  RAQIV2MetricToSupportedDimensions as RAQIV2MetricToSupportedDimensionsFromCodegenConfig,
   RAQIV2DimensionDisplayConfig,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricToSupportedDimensions as RAQIV2MetricToSupportedDimensionsFromCodegenConfig,
+  RAQIV2UIMetric,
+  RAQIV2UIPseudoDimension,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
@@ -137,7 +137,7 @@ const mapRecordValues = <T, U>(obj: Record<string, T>, fn: (value: T) => U): Rec
 // dimensions and pseudo-dimensions) so that explore-mode-disabled pseudo-dimensions
 // (e.g. TopProductKeyForRevenue) are also excluded from breakdown options.
 const ChartConfiguratorExcludedDimensionFromCodegenConfig =
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- RAQIV2DimensionDisplayConfig keys are generated from TRAQIV2Dimension (base + pseudo dimensions).
+  // oxlint-disable-next-line typescript/no-unsafe-enum-assignment, typescript/no-unsafe-type-assertion -- RAQIV2DimensionDisplayConfig keys are generated from TRAQIV2Dimension (base + pseudo dimensions).
   (Object.keys(RAQIV2DimensionDisplayConfig) as TRAQIV2Dimension[]).filter(
     (dimension) => RAQIV2DimensionDisplayConfig[dimension].isExploreModeDisabled === true,
   );

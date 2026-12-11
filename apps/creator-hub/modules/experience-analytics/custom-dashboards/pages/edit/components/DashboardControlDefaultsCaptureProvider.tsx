@@ -1,5 +1,5 @@
 import { type FC, type ReactNode, useCallback, useContext, useMemo } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import AnalyticsQueryDateRangeBundleContext, {
   useAnalyticsCurrentDateRangeBundle,
 } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
@@ -252,7 +252,6 @@ const DashboardControlDefaultsCaptureProvider: FC<DashboardControlDefaultsCaptur
                   typeof component !== 'object' ||
                   component === null ||
                   // The page config's component enum and app enum are separate declarations.
-                  // oxlint-disable-next-line typescript/no-unsafe-enum-comparison
                   component.type !== 'Chart' ||
                   !('metric' in component)
                 ) {

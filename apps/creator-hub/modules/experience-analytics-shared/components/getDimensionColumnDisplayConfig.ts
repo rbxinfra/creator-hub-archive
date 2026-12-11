@@ -1,4 +1,4 @@
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import RAQIV2DimensionTableConfig from '../metric-definitions-bundle/RAQIV2DimensionTableColumnConfig';

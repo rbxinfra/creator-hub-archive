@@ -3,13 +3,13 @@
 import React, { useMemo } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import { SingleChartCardContainer } from '@rbx/analytics-ui';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { Typography } from '@rbx/ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import genericChartStateToChartAbnormalState from '@modules/experience-analytics-shared/components/RAQIV2/genericChartStateToChartAbnormalState';
-import AnalyticsConfigurableComponent from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsConfigurableComponent';
+import { AnalyticsConfigurableComponent } from '@modules/experience-analytics-shared/components/RAQIV2/layout/creatorHubConfiguredComponents';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { ChartOverlay } from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';

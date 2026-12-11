@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-analytics/configured';
 import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { TSupportedFilterBarDimensions } from '../constants/FilterDimensionConfig';
 import { raqiSupportedFilterBarDimensions } from '../constants/FilterDimensionConfig';

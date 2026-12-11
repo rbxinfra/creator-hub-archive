@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { getMaxDate, getMinDate } from '../utils/datePickerUtilities';
 import emptyFunction from '../utils/emptyFunction';
 

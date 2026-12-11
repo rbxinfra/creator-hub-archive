@@ -4,7 +4,7 @@ import {
   RAQIV2MetricGranularity,
   type RAQIV2Dimension,
   type TRAQIV2APIMetric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import {
   RAQIV2ChartResourceType,
   type RAQIV2APIQueryFilter,

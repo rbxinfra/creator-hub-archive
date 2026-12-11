@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-analytics/configured';
 import { makeStyles } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import FilterStringChoice, {

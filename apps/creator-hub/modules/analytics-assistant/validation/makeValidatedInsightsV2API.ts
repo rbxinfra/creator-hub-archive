@@ -32,7 +32,7 @@ import {
   RAQIV2MetricGranularity,
   RAQIV2UIMetric,
   type TRAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { QueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';

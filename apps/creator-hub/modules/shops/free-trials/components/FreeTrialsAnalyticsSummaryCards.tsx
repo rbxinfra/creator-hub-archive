@@ -1,5 +1,5 @@
 import { useMemo, type ComponentType } from 'react';
-import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import {
   brandPretranslatedText,
@@ -10,7 +10,8 @@ import { noDataSymbol } from '@modules/charts-generic/components/MetricValue/Met
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
-import AnalyticsComponent from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsComponent';
+import { AnalyticsComponent } from '@modules/experience-analytics-shared/components/RAQIV2/layout/creatorHubConfiguredComponents';
+import CreatorHubConfiguredRenderersProvider from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorHubConfiguredRenderersProvider';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import type { GenericRAQIV2SummaryLabel } from '@modules/experience-analytics-shared/types/RAQIV2SummaryCardShared';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -158,7 +159,9 @@ function FreeTrialsRAQIV2MetricCard({
   );
 
   return (
-    <AnalyticsComponent config={config} chartContext={chartContext} onSelectChartRegion={null} />
+    <CreatorHubConfiguredRenderersProvider>
+      <AnalyticsComponent config={config} chartContext={chartContext} onSelectChartRegion={null} />
+    </CreatorHubConfiguredRenderersProvider>
   );
 }
 

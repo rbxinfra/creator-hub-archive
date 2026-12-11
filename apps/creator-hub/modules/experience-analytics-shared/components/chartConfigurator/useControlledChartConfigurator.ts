@@ -8,7 +8,7 @@ import {
   RAQIV2UIPseudoDimension,
   type RAQIV2DateRangeType,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { AnalyticsDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';

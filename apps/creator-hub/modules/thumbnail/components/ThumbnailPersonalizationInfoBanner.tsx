@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useMemo } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
-import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import {
   Alert,

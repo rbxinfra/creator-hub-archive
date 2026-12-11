@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
-import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';

@@ -2,15 +2,16 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import {
-  cleanDimensionValueScopingFilters,
-  mergeDimensionValuesResponse,
-} from '@rbx/creator-analytics/core';
-import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2APIMetric, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2APIMetric,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
+import {
+  cleanDimensionValueScopingFilters,
+  mergeDimensionValuesResponse,
+} from '@rbx/creator-analytics/core';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import type {
   RAQIV2ChartResource,

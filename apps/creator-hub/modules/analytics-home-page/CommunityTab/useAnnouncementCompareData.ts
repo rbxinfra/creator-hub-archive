@@ -4,7 +4,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
 import { ANNOUNCEMENT_ANALYTICS_START_DATE } from '@modules/experience-analytics-shared/constants/announcementDisplay';
 import type { RAQIV2CombinedAPIClientWrapper } from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';

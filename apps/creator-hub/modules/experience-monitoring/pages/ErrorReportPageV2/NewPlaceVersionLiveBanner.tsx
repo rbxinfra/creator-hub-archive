@@ -6,7 +6,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { Alert, Button, CloseIcon, Grid, IconButton, InfoOutlinedIcon, Typography } from '@rbx/ui';

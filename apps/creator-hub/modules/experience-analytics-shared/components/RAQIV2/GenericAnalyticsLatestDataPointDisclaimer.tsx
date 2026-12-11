@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
-import type { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { Typography } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useLocale from '@modules/charts-generic/context/useLocale';

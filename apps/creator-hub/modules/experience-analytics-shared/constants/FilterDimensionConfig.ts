@@ -1,16 +1,16 @@
-import { isConfiguredFilterableDimension } from '@rbx/creator-analytics/configured';
 import {
+  isConfiguredFilterableDimension,
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
-} from '@rbx/creator-hub-analytics-config';
-import type {
-  RAQIV2BreakdownValueOrder,
-  TDimensionSortConfig,
-  TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+  isConfiguredExperimentDimension as isExperimentDimension,
+  type RAQIV2BreakdownValueOrder,
+  type TDimensionSortConfig,
+  type TRAQIV2Dimension,
+  type ConfiguredExperimentDimension as TExperimentDimension,
+} from '@rbx/creator-analytics/configured';
 import type {
   FormattedText,
   TranslationKey,
@@ -29,8 +29,6 @@ import type { TAlertAnnotationSeverityDimension } from './alertAnnotationConfigs
 import { isAlertAnnotationSeverityDimension } from './alertAnnotationConfigs';
 import type { TDurationBucketDimension } from './RAQIV2DurationBucketDimensions';
 import { isDurationBucketDimension } from './RAQIV2DurationBucketDimensions';
-import type { TExperimentDimension } from './RAQIV2ExperimentDimensions';
-import { isExperimentDimension } from './RAQIV2ExperimentDimensions';
 
 const supportedFilterBarDimensionsV1 = [
   NonRAQIUIDimension.Version,

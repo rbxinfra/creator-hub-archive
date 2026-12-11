@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { ChartConfiguratorChartType } from '../chartConfigurator/ChartConfiguratorChartTypes';
 import { isComparisonCompatibleDurationBucketDimension } from '../constants/RAQIV2DurationBucketDimensions';

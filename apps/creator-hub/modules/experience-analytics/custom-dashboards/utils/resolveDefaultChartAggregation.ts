@@ -2,7 +2,7 @@ import {
   RAQIV2AggregationType,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { isCustomEventsAtomicMetricLike } from '@modules/experience-analytics-shared/types/ComputedMetric';
 import { getIsAverageAggregationMetric } from '@modules/experience-analytics-shared/utils/metricLikeSemantics';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';

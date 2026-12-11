@@ -8,15 +8,20 @@ import {
   type SankeyChartData,
   type SankeyNodeTooltipContext,
 } from '@rbx/analytics-ui';
-import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import {
+  GenericSankeyChart,
+  RAQIV2Dimension,
+  RAQIV2Metric,
+} from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
+import { DownloadIcon } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useDownloadAction } from '@modules/charts-generic/charts/GenericChartExportButton';
 import {
   ChartSourceQueryDialog,
   ChartSourceQueryMenuItem,
 } from '@modules/experience-analytics-shared/components/ChartOverflowMenu';
-import GenericSankeyChart from '@modules/experience-analytics-shared/components/RAQIV2/GenericSankeyChart';
 import { useRAQIAnalyticsCurrentFilterBundle } from '@modules/experience-analytics-shared/context/AnalyticsCurrentFilterBundleProvider';
 import { useAnalyticsEnumTabLayoutBundle } from '@modules/experience-analytics-shared/context/AnalyticsTabLayoutBundleProvider';
 import useChartOverflowMenu from '@modules/experience-analytics-shared/hooks/useChartOverflowMenu';
@@ -215,6 +220,11 @@ const JourneySankeyChart: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCon
     [error, isLoading],
   );
 
+  const downloadAction = useDownloadAction({
+    kpiType: journeyName ?? '',
+    exporter: csvExporter,
+  });
+
   if (!journeyName) {
     return null;
   }
@@ -226,8 +236,8 @@ const JourneySankeyChart: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCon
       requestStatus={requestStatus}
       chartHeight={JOURNEY_CHART_HEIGHT}
       formatNodeTooltipTitle={formatNodeTooltipTitle}
-      exportFileName={journeyName}
-      exporter={csvExporter}
+      downloadAction={downloadAction}
+      downloadIcon={<DownloadIcon fontSize='small' />}
       headerActionItems={headerActionItems}
     />
   );

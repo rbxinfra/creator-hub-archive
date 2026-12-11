@@ -10,10 +10,10 @@ import {
 } from '@rbx/analytics-ui';
 import {
   RAQIV2DateRangeType,
-  RAQIV2MetricGranularity,
-  RAQIV2Metric,
   RAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2Metric,
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TimeSeriesChartExporter from '@modules/charts-generic/charts/exporters/TimeSeriesChartExporter';

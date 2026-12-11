@@ -6,8 +6,12 @@ import type {
   QueryFilter,
 } from '@rbx/client-universe-analytics-insights/v1';
 import { MetricGranularity } from '@rbx/client-universe-analytics-insights/v1';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Metric,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
+  type RAQIV2Dimension,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { getMetricRelatedConfigFromPredefinedChart } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
@@ -24,7 +28,6 @@ import type {
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import type { TabbedChartConfig } from '@modules/experience-analytics-shared/types/RAQIV2TabbedChartConfig';
 import type { SpecOverride } from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
-import { getAPIMetricFromUIMetric } from '@modules/experience-analytics-shared/utils/getAPIMetricFromUIMetric';
 import getCreatorAnalyticsPageSurfaceConfig from '@modules/experience-analytics-shared/utils/getCreatorAnalyticsPageSurfaceConfig';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 

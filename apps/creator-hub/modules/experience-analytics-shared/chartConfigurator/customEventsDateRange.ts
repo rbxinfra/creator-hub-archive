@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 
 /**
  * Canonical 90-day preset window for custom-events queries.

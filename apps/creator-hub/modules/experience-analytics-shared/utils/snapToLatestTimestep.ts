@@ -1,8 +1,8 @@
+import type { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import {
   snapToLatestEndTime as coreSnapToLatestEndTime,
   snapToLatestStartTime as coreSnapToLatestStartTime,
 } from '@rbx/creator-analytics/core';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 
 const DEFAULT_END_OPTIONS = { snapToNext: false } as const;
 

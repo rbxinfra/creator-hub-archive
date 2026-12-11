@@ -55,7 +55,7 @@ import type {
   RAQIV2Dimension,
   TRAQIV2APIMetric,
   TUIPseudoDimensionTopNBreakdownConfig,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { AnalyticsQueryGatewayExecuteDagRequest } from '@modules/clients/analytics/analyticsQueryGateway';
 import { AnalyticsQueryGatewayAPIFilterOperation as RAQIV2FilterOperation } from '@modules/clients/analytics/analyticsQueryGateway';
 import type {

@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';

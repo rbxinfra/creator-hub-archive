@@ -12,7 +12,7 @@ import {
   ResourceType,
   BenchmarkType,
 } from '@rbx/client-analytics-benchmark-api/v1';
-import type { RAQIV2BenchmarkVariantId, TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2BenchmarkVariantId, TRAQIV2APIMetric } from '@rbx/creator-analytics/configured';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
 import type { ChartResourceType } from './analyticsRAQIShared';
 import { mapChartResourceTypeToTargetResourceType } from './analyticsRAQIShared';

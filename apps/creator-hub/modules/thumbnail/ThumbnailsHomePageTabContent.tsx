@@ -5,13 +5,13 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import { CircularProgress, Container, Grid, makeStyles } from '@rbx/ui';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import { getCurrentHourDate } from '@modules/charts-generic/utils/dateUtils';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
-import AnalyticsConfigurableComponent from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsConfigurableComponent';
+import { AnalyticsConfigurableComponent } from '@modules/experience-analytics-shared/components/RAQIV2/layout/creatorHubConfiguredComponents';
 import getReactKey from '@modules/experience-analytics-shared/components/RAQIV2/layout/getReactKey';
 import {
   controlledSubcontextConfigThumbnailImpressionDateRange,
@@ -158,6 +158,7 @@ const ThumbnailsHomePageTabContent: FC<ThumbnailsHomePageTabContentProps> = ({
   // 1. user cannot configure and
   // 2. user cannot view analytics
   if (!canConfigure && !userCanViewAnalyticsForUniverse) {
+    // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- existing catalog enum boundary.
     return <ErrorPage errorCode={forbiddenErrorCode} />;
   }
 

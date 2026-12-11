@@ -1,5 +1,7 @@
-import { createConfiguredDimensionRendererGetter } from '@rbx/creator-analytics/configured';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import {
+  createConfiguredDimensionRendererGetter,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { brandUntranslatableText } from '@modules/analytics-translations/wrapperFunctions';
 import { creatorHubAnalyticsLinks } from '../constants/creatorHubAnalyticsLinks';
 import type RAQIV2DimensionRenderer from '../types/RAQIV2DimensionRenderer';

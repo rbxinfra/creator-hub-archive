@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import React, { useState, useCallback, useMemo } from 'react';
 import { ChartAbnormalStatus, SingleChartCardContainer } from '@rbx/analytics-ui';
-import { RAQIV2MetricGranularity, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { Autocomplete, Grid, TextField } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';

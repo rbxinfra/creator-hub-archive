@@ -4,7 +4,7 @@ import {
   RAQIV2APIMetric,
   RAQIV2Dimension,
   type TRAQIV2APIMetric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Alert } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { FormattedText } from '@modules/analytics-translations/types';

@@ -22,13 +22,13 @@ import {
   DataStatus as AnalyticsDataStatus,
   FilterOperation as AnalyticsQueryGatewayAPIFilterOperation,
 } from '@rbx/client-analytics-query-gateway/v1';
-import { createConfiguredQueryGatewayClient } from '@rbx/creator-analytics/configured';
+import {
+  createConfiguredQueryGatewayClient,
+  type RAQIV2Dimension,
+  type RAQIV2MetricGranularity,
+  type TRAQIV2APIMetric,
+} from '@rbx/creator-analytics/configured';
 import { fetchAnalyticsPeriodSummary } from '@rbx/creator-analytics/core';
-import type {
-  RAQIV2Dimension,
-  RAQIV2MetricGranularity,
-  TRAQIV2APIMetric,
-} from '@rbx/creator-hub-analytics-config';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
 import type {
   ChartResource,

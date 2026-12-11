@@ -1,5 +1,7 @@
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2DimensionDisplayConfig,
+  type RAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { AnalyticsQueryGatewayAPIFilterOperation as RAQIV2FilterOperation } from '@modules/clients/analytics/analyticsQueryGateway';
 import type { QueryFilter as RAQIV2APIQueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 

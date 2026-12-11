@@ -1,6 +1,6 @@
 import type { SeriesCustomMetaData } from '@rbx/analytics-ui';
 import { SeriesDataTypes } from '@rbx/analytics-ui';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { ChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';

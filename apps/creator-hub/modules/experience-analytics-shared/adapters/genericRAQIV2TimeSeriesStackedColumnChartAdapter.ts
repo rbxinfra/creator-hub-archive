@@ -1,4 +1,4 @@
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { ChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
 import type { TNumberContextMetadata } from '@modules/charts-generic/charts/numberFormatters';
 import type { TimeSeriesStackedColumnChartSpec } from '@modules/charts-generic/charts/types/TimeSeriesStackedColumnChartTypes';

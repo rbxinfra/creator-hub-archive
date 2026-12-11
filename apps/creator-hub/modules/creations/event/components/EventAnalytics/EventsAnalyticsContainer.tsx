@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RAQIV2MetricGranularity, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
 import SingleDateType from '@modules/charts-generic/enums/SingleDateType';

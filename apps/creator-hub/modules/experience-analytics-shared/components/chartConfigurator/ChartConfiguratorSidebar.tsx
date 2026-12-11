@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import React, { memo, useMemo } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import {
   Divider,
   Toggle,

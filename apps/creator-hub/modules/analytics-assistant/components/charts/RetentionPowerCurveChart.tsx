@@ -9,10 +9,10 @@ import {
 } from '@rbx/analytics-ui';
 import {
   RAQIV2DateRangeType,
-  RAQIV2MetricGranularity,
   RAQIV2Dimension,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { makeDurationFormatter } from '@modules/charts-generic/charts/formatters/timeFormatters';
@@ -107,7 +107,7 @@ const RetentionPowerCurveChartContent: FC<RetentionPowerCurveChartProps> = ({
       },
       granularity: RAQIV2MetricGranularity.None,
       breakdown: [RAQIV2Dimension.CohortDay],
-      metric: RAQIV2Metric.DailyRetentionCohortNoDim,
+      metric: RAQIV2Metric.DailyRetentionCohortNoDim as const,
       filter: [
         {
           dimension: RAQIV2Dimension.CohortDay,

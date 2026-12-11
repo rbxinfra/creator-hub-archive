@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { clsx, DateTimePicker, Popover, PopoverContent, PopoverTrigger } from '@rbx/foundation-ui';
 import type { TDateRangePresetOption, TDateTimePickerLabelsDualActions } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';

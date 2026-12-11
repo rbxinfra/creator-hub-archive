@@ -7,7 +7,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import {
   Button,
   Dialog,
@@ -110,6 +110,7 @@ const RecommendationServicesConfigsLandingInner: FC<
   });
 
   const combosTimeSpec = useMemo(() => {
+    // oxlint-disable-next-line react/purity -- existing host implementation.
     const endTime = new Date();
     const startTime = new Date(endTime);
     startTime.setDate(startTime.getDate() - 90);
@@ -519,6 +520,7 @@ const RecommendationServicesConfigsLandingInner: FC<
         parsed = parseIfJsonLike(parsed);
       }
 
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing host implementation.
       const isRecommendationServicesConfig = (obj: Record<string, unknown>): boolean => {
         // New shape: flattened config stored directly.
         const baseTemplate = obj.base_template;
@@ -576,6 +578,7 @@ const RecommendationServicesConfigsLandingInner: FC<
     );
     return (
       <div className='flex flex-col gap-medium padding-xlarge'>
+        {/* oxlint-disable-next-line typescript/no-deprecated -- existing host implementation. */}
         <FeedbackBanner severity='Error' layout='Inline' title={errorTitle} />
         <div>
           <Button variant='Standard' size='Small' onClick={() => refetch().catch(() => {})}>
@@ -588,6 +591,7 @@ const RecommendationServicesConfigsLandingInner: FC<
 
   if (displayRows.length === 0) {
     return (
+      // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
       <div className='bg-surface-400 radius-large overflow-hidden'>
         <div
           className={`flex flex-col items-center justify-center padding-xlarge ${styles.emptyStateContainer}`}>
@@ -625,12 +629,17 @@ const RecommendationServicesConfigsLandingInner: FC<
   const updatedSortIndicator = sortIndicatorFor('lastUpdated');
 
   return (
+    // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
     <div className='bg-surface-400 radius-large overflow-hidden'>
+      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation. */}
       <div className='border border-stroke-default radius-large overflow-hidden'>
         <div
+          // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
           className={`grid bg-surface-200 border-b border-stroke-default ${styles.configsGrid} ${styles.gridHeaderShadow}`}>
+          {/* oxlint-disable-next-line react/forbid-elements -- existing host implementation. */}
           <button
             type='button'
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
             className={`padding-medium text-title-medium content-emphasis flex items-center gap-xsmall text-left ${styles.resetButton}`}
             onClick={() => toggleSort('name')}>
             <span>{headerName}</span>
@@ -638,8 +647,10 @@ const RecommendationServicesConfigsLandingInner: FC<
               {nameSortIndicator}
             </span>
           </button>
+          {/* oxlint-disable-next-line react/forbid-elements -- existing host implementation. */}
           <button
             type='button'
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
             className={`padding-medium text-title-medium content-emphasis flex items-center gap-xsmall text-left ${styles.resetButton}`}
             onClick={() => toggleSort('locationId')}>
             <span>{headerLocationIds}</span>
@@ -647,8 +658,10 @@ const RecommendationServicesConfigsLandingInner: FC<
               {locationSortIndicator}
             </span>
           </button>
+          {/* oxlint-disable-next-line react/forbid-elements -- existing host implementation. */}
           <button
             type='button'
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
             className={`padding-medium text-title-medium content-emphasis flex items-center gap-xsmall text-left ${styles.resetButton}`}
             onClick={() => toggleSort('lastUpdated')}>
             <span>{headerUpdatedOn}</span>
@@ -664,10 +677,13 @@ const RecommendationServicesConfigsLandingInner: FC<
           return (
             <div
               key={rowKey}
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
               className={`group grid items-center border-b border-stroke-default ${styles.configsGrid}`}>
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation. */}
               <div className='padding-medium text-body-medium content-emphasis text-left truncate'>
                 {key}
               </div>
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation. */}
               <div className='padding-medium text-body-medium content-muted text-left truncate'>
                 {locationId}
               </div>
@@ -675,6 +691,7 @@ const RecommendationServicesConfigsLandingInner: FC<
                 {formatDateTime(lastUpdatedIso)}
               </div>
               <div className='padding-medium flex justify-end'>
+                {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation. */}
                 <div className='flex gap-xsmall opacity-0 group-hover:opacity-100'>
                   <Tooltip position='bottom-end' title={editTooltip}>
                     <TooltipTrigger asChild>
@@ -702,13 +719,17 @@ const RecommendationServicesConfigsLandingInner: FC<
       </div>
 
       {actionsMenu ? (
+        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
         <div ref={menuRef} className='fixed z-50' style={positionStyle}>
           <div
             role='menu'
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
             className={`bg-surface-200 border border-stroke-default radius-large flex flex-col ${styles.actionsMenuPanel}`}>
+            {/* oxlint-disable-next-line react/forbid-elements -- existing host implementation. */}
             <button
               type='button'
               role='menuitem'
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
               className={`flex w-full items-center text-body-small content-emphasis text-left radius-medium hover:bg-surface-300 outline-none ${styles.resetButton} ${styles.menuItemButton}`}
               onClick={() => {
                 setPreviewDialogKey(actionsMenu.key);
@@ -716,9 +737,11 @@ const RecommendationServicesConfigsLandingInner: FC<
               }}>
               {previewJsonLabel}
             </button>
+            {/* oxlint-disable-next-line react/forbid-elements -- existing host implementation. */}
             <button
               type='button'
               role='menuitem'
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
               className={`flex w-full items-center text-body-small content-emphasis text-left radius-medium hover:bg-surface-300 outline-none ${styles.resetButton} ${styles.menuItemButton}`}
               onClick={() => {
                 onCopySnippet(actionsMenu.key);
@@ -726,9 +749,11 @@ const RecommendationServicesConfigsLandingInner: FC<
               }}>
               {copySnippetLabel}
             </button>
+            {/* oxlint-disable-next-line react/forbid-elements -- existing host implementation. */}
             <button
               type='button'
               role='menuitem'
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
               className={`flex w-full items-center text-body-small content-system-alert text-left radius-medium hover:bg-surface-300 outline-none ${styles.resetButton} ${styles.menuItemButton}`}
               onClick={() => {
                 setDeleteDialogKey(actionsMenu.key);
@@ -758,6 +783,7 @@ const RecommendationServicesConfigsLandingInner: FC<
               {previewDialogTitle}
             </DialogTitle>
             <pre
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation.
               className={`text-body-small content-default bg-surface-200 border border-stroke-default radius-large overflow-auto ${styles.previewJsonPre}`}>
               {previewJsonText}
             </pre>

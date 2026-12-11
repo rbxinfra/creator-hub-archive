@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import { isChartConfiguratorMetric } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';

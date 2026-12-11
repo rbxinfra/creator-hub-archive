@@ -2,7 +2,7 @@ import {
   RAQIV2Metric,
   RAQIV2UIMetric,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import {
   isNumericUIMetric,

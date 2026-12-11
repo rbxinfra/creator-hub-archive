@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useMemo } from 'react';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
 import GenericTableV2 from '@modules/charts-generic/tables/GenericTableV2';
 import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';

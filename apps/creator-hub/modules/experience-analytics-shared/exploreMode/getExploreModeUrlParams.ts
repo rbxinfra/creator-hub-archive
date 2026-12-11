@@ -3,7 +3,7 @@ import {
   RAQIV2DateRangeType,
   type RAQIV2MetricGranularity,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import {
   ChartType,
   type TExplicitTimeRangeSpec,

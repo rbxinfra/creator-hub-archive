@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { throwIfAborted } from '@rbx/analytics-query-gateway-helpers';
-import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import type {

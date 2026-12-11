@@ -5,7 +5,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Button } from '@rbx/foundation-ui';
 import {
   Card,

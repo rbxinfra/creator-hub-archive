@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 
 /**
  * Whether either window of a comparison request is cumulative (None

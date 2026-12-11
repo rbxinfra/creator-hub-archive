@@ -3,8 +3,9 @@ import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { hourInMilliseconds } from '@modules/charts-generic/utils/dateUtils';

@@ -1,4 +1,4 @@
-import { RAQIV2MetricDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricDisplayConfig } from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';

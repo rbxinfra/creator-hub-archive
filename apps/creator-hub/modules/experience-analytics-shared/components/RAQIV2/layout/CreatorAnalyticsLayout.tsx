@@ -1,13 +1,14 @@
 'use memo';
 
 import React from 'react';
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { CreatorAnalyticsPageConfig } from '../../../types/RAQIV2PageConfig';
 import { CreatorAnalyticsPageMode } from '../../../types/RAQIV2PageConfig';
 import AnalyticsInternalBreakdownTabLayout from './AnalyticsInternalBreakdownTabLayout';
 import AnalyticsInternalEnumTabbedLayout from './AnalyticsInternalEnumTabbedLayout';
 import AnalyticsInternalTabContentSurfaceLayout from './AnalyticsInternalTabContentSurfaceLayout';
 import AnalyticsInternalUntabbedLayout from './AnalyticsInternalUntabbedLayout';
+import CreatorHubConfiguredRenderersProvider from './CreatorHubConfiguredRenderersProvider';
 import { RAQIV2ConfigurablePageSurfaceContextProvider } from './RAQIV2ConfigurablePageContext';
 
 /**
@@ -30,23 +31,25 @@ export default function CreatorAnalyticsLayout<
   const { mode } = config;
 
   return (
-    <RAQIV2ConfigurablePageSurfaceContextProvider config={config}>
-      {(() => {
-        switch (mode) {
-          case CreatorAnalyticsPageMode.Embedded:
-            return <AnalyticsInternalTabContentSurfaceLayout config={config} />;
-          case CreatorAnalyticsPageMode.FixedTab:
-            return <AnalyticsInternalEnumTabbedLayout config={config} />;
-          case CreatorAnalyticsPageMode.BreakdownTab:
-            return <AnalyticsInternalBreakdownTabLayout config={config} />;
-          case CreatorAnalyticsPageMode.Untabbed:
-            return <AnalyticsInternalUntabbedLayout config={config} />;
-          default: {
-            const exhaustiveCheck: never = mode;
-            throw new Error(`Unhandled mode: ${String(exhaustiveCheck)}`);
+    <CreatorHubConfiguredRenderersProvider>
+      <RAQIV2ConfigurablePageSurfaceContextProvider config={config}>
+        {(() => {
+          switch (mode) {
+            case CreatorAnalyticsPageMode.Embedded:
+              return <AnalyticsInternalTabContentSurfaceLayout config={config} />;
+            case CreatorAnalyticsPageMode.FixedTab:
+              return <AnalyticsInternalEnumTabbedLayout config={config} />;
+            case CreatorAnalyticsPageMode.BreakdownTab:
+              return <AnalyticsInternalBreakdownTabLayout config={config} />;
+            case CreatorAnalyticsPageMode.Untabbed:
+              return <AnalyticsInternalUntabbedLayout config={config} />;
+            default: {
+              const exhaustiveCheck: never = mode;
+              throw new Error(`Unhandled mode: ${String(exhaustiveCheck)}`);
+            }
           }
-        }
-      })()}
-    </RAQIV2ConfigurablePageSurfaceContextProvider>
+        })()}
+      </RAQIV2ConfigurablePageSurfaceContextProvider>
+    </CreatorHubConfiguredRenderersProvider>
   );
 }

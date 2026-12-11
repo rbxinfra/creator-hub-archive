@@ -4,7 +4,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { Button, CircularProgress } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

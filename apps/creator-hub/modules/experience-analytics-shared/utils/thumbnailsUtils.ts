@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { RAQIV2MetricValue } from '@modules/clients/analytics';
 import { useThumbnailUrlsMapFromContext } from '../context/ThumbnailUrlsMapProvider';
 import type { RAQIV2QueryResponses } from './combineRAQIV2QueryResponses';

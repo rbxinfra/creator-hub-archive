@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import { RAQIV2Dimension, RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2DimensionDisplayConfig } from '@rbx/creator-analytics/configured';
 import { Button, Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

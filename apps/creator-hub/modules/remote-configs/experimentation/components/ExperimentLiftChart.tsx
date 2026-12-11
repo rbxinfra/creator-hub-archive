@@ -19,7 +19,7 @@ import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import type { TSystemBannerProps } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -425,6 +425,7 @@ const ExperimentLiftChart: FC<ExperimentLiftChartProps> = ({
   const xAxisFormatter = useXAxisFormatter(
     locale,
     RAQIV2MetricGranularity.OneDay,
+    // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- existing catalog enum boundary.
     XAxisGranularity.Day,
     ChartStyleMode.Normal,
   );

@@ -1,5 +1,5 @@
+import type { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { getComparisonRange as getCoreComparisonRange } from '@rbx/creator-analytics/core';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { ComparisonOverlay } from '../types/RAQIV2ChartSpec';
 

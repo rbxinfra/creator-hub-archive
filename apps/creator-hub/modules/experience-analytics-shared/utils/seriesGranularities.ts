@@ -1,11 +1,11 @@
 import {
+  computeConfiguredAllowedGranularities,
   ConfiguredUIGranularities,
   ConfiguredUIIntervalGranularities,
-  computeConfiguredAllowedGranularities,
   getConfiguredClosestAllowedGranularity,
   getConfiguredSeriesDefaultGranularity,
+  type RAQIV2MetricGranularity,
 } from '@rbx/creator-analytics/configured';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 
 export enum LegacyPageGranularity {
   Daily = 'Daily',

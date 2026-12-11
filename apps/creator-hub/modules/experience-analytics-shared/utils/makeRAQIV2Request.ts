@@ -3,21 +3,12 @@ import {
   ResourceType as AceResourceType,
 } from '@rbx/client-analytics-query-gateway/v1';
 import {
-  buildSnappedTimeSpec,
-  determineLatestAvailableTime,
-  fillMissingDataPointsForResponses,
-  isSupportedFillGranularity as isSupportedGranularityForFillMissingDatapoints,
-  normalizeTotalSeries,
-} from '@rbx/creator-analytics/core';
-import type {
-  TRAQIV2APIMetric,
-  TRAQIV2Dimension,
-  TRAQIV2UIMetric,
-  TRAQIV2UIMetricFanoutDimensionValues,
-  TUIPseudoDimensionMetricFanoutConfig,
-  TUIPseudoDimensionTopNBreakdownConfig,
-} from '@rbx/creator-hub-analytics-config';
-import {
+  type TRAQIV2APIMetric,
+  type TRAQIV2Dimension,
+  type TRAQIV2UIMetric,
+  type TRAQIV2UIMetricFanoutDimensionValues,
+  type TUIPseudoDimensionMetricFanoutConfig,
+  type TUIPseudoDimensionTopNBreakdownConfig,
   RAQIV2AggregationType,
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
@@ -27,7 +18,15 @@ import {
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
-} from '@rbx/creator-hub-analytics-config';
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
+} from '@rbx/creator-analytics/configured';
+import {
+  buildSnappedTimeSpec,
+  determineLatestAvailableTime,
+  fillMissingDataPointsForResponses,
+  isSupportedFillGranularity as isSupportedGranularityForFillMissingDatapoints,
+  normalizeTotalSeries,
+} from '@rbx/creator-analytics/core';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type {
   AnalyticsQueryGatewayExecuteDagRequest,
@@ -79,7 +78,6 @@ import {
   MAIN_OUTPUT_NODE_ID,
 } from './computedMetrics/buildComputedMetricDag';
 import { executeWithPeriodSummaries } from './executeWithPeriodSummaries';
-import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
 import { getUIMetric } from './getUIMetric';
 import isComparisonRangeAllowed from './isComparisonRangeAllowed';

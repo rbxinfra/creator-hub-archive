@@ -3,8 +3,8 @@ import {
   isConfiguredDurationBucketDimension,
   type ConfiguredComparisonCompatibleDurationBucketDimension,
   type ConfiguredDurationBucketDimension,
+  RAQIV2Dimension,
 } from '@rbx/creator-analytics/configured';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { DurationBucketType } from '@modules/charts-generic/charts/types/DurationSplineChartTypes';
 
 export type TDurationBucketDimension = ConfiguredDurationBucketDimension;

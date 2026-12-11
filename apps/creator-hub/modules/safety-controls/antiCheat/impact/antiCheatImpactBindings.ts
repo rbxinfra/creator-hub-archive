@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import type { AntiCheatImpactMetricBindings } from './antiCheatImpact.types';
 
 /** The Creator Analytics metrics defined over the `HardwareAttestationTrust` cube. */

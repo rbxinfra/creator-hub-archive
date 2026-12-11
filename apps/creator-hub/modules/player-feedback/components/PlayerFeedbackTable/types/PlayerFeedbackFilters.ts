@@ -1,4 +1,4 @@
-import { RAQIV2Platform, RAQIV2OperatingSystem } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2OperatingSystem, RAQIV2Platform } from '@rbx/creator-analytics/configured';
 
 export enum PlayerFeedbackFilterDimension {
   OperatingSystem = 'OperatingSystem',

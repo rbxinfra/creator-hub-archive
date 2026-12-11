@@ -1,7 +1,7 @@
 import type {
   RAQIV2DateRangeType,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 
 export enum DateRangeSelectionType {
   Preset = 'preset',

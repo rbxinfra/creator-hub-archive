@@ -2,7 +2,7 @@
 
 import type { FC, ReactNode } from 'react';
 import React, { useMemo } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import { useBestSupportedChartResourceOfTypes } from '../../../hooks/useChartResourceProvider';
 import useOnSelectChartRegion from '../../../hooks/useOnSelectChartRegion';
@@ -22,7 +22,9 @@ const DangerousPreControlComponent: FC<{
       resource: bestEffortMaybeMockChartResource,
       timeSpec: {
         rangeType: RAQIV2DateRangeType.Custom,
+        // oxlint-disable-next-line react/purity -- existing host implementation.
         startTime: new Date(),
+        // oxlint-disable-next-line react/purity -- existing host implementation.
         endTime: new Date(),
       },
       granularity: RAQIV2MetricGranularity.OneDay,
@@ -72,6 +74,7 @@ const useDangerousRAQIV2PredefinedPreControlComponentsBundle = (
         />
       );
     });
+    // oxlint-disable-next-line rbx/no-unwrapped-react-text -- existing host implementation.
     return elements.length ? <>{elements}</> : null;
   }, [preControlComponents, resourceTypes]);
 

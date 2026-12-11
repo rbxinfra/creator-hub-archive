@@ -1,5 +1,9 @@
-import { RAQIV2APIMetric, RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2APIMetric,
+  RAQIV2Dimension,
+  RAQIV2Metric,
+  type TRAQIV2APIMetric,
+} from '@rbx/creator-analytics/configured';
 import type { RAQIMetricFilter } from '@modules/clients/analytics';
 import type { CustomMetric } from '../types/CustomMetric';
 import { CustomMetricCategory, MAX_CUSTOM_METRIC_NAME_LENGTH } from '../types/CustomMetric';

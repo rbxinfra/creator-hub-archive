@@ -1,4 +1,4 @@
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import {
   getUIMetricFromAtomicMetricLike,
   type ComputedMetric,

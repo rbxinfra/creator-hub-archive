@@ -8,7 +8,7 @@ import {
 } from '@rbx/analytics-ui';
 import type { GetDeveloperSubscriptionsAnalyticsResponse } from '@rbx/client-developer-subscriptions-api/v1';
 import { DeveloperSubscriptionsAnalyticsDimension } from '@rbx/client-developer-subscriptions-api/v1';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';

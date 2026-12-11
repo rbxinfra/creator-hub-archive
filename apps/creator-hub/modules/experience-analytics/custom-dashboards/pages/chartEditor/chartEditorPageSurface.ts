@@ -1,4 +1,4 @@
-import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { buildConfiguratorPageTimeRangeOptions } from '@modules/experience-analytics-shared/chartConfigurator/buildConfiguratorPageTimeRangeOptions';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import type {

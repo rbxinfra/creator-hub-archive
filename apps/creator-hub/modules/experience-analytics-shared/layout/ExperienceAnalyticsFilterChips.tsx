@@ -1,7 +1,7 @@
 'use memo';
 
 import React, { useCallback, useMemo } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import FilterChip from '@modules/charts-generic/components/FilterChip';
 import type { RAQIMetricFilter } from '@modules/clients/analytics/RAQITypes';

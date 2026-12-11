@@ -2,7 +2,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Metric,
   RAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
   isNumericUIMetric,

@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import type { ChartZones } from '@rbx/analytics-ui';
 import { SeriesDataTypes, decorateTooltipSeriesName } from '@rbx/analytics-ui';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
+import type { AnalyticsGranularity } from '@rbx/creator-analytics/core';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import {
@@ -43,7 +44,7 @@ const getZoneTypeForPoint = (
 export const getPeriodComparisonSeriesDateOffset = (
   startDate: Date,
   endDate: Date,
-  seriesIntervalMeaning: SeriesIntervalMeaning,
+  seriesIntervalMeaning: AnalyticsGranularity,
   type?: SeriesDataTypes,
   comparisonDateOffsetMs?: number,
 ) => {
@@ -163,6 +164,7 @@ const useTimeSeriesChartTooltipFormatters = ({
 
   const formatSeriesValueForPoint = useCallback(
     ({ y }: { y: number }) => {
+      // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- existing catalog enum boundary.
       return formatChartUnit(y, chartUnitSpec.formattingSpec ?? integerFormattingSpec, {
         locale,
         translate,
@@ -189,7 +191,9 @@ const useTimeSeriesChartTooltipFormatters = ({
     ({ top, bottom, tag, x }: { top: number; bottom: number; tag?: unknown; x: number }) => {
       const unitFormattingSpec = chartUnitSpec.formattingSpec ?? integerFormattingSpec;
       const formattedRange = rangeBenchmarkSpec?.formatter({
+        // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- existing catalog enum boundary.
         top: formatChartUnit(top, unitFormattingSpec, { locale, translate }),
+        // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- existing catalog enum boundary.
         bottom: formatChartUnit(bottom, unitFormattingSpec, { locale, translate }),
       });
 

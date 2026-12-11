@@ -1,5 +1,5 @@
 import { SeriesDataTypes } from '@rbx/analytics-ui';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import getTypeLegendDescription from '@modules/charts-generic/charts/TimeSeriesRangeAnnotationLegend';
 import type {
@@ -47,9 +47,10 @@ export const synthesizeStaticQuotaSeries = (
     return [];
   }
   const brandedValue = brandValue(config.value);
-  const dataPoints = mainChart.timestamps.map(
-    (timestamp): TimeSeriesDataPoint => [timestamp, brandedValue],
-  );
+  const dataPoints = mainChart.timestamps.map((timestamp): TimeSeriesDataPoint => [
+    timestamp,
+    brandedValue,
+  ]);
   const name = config.labelKey
     ? translationDependencies.translate(config.labelKey)
     : getQuotaLegendName(translationDependencies);

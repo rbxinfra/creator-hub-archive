@@ -3,8 +3,8 @@ import {
   RAQIV2Dimension,
   RAQIV2PercentileType,
   RAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2UIMetricFanoutDimensionValues,
+} from '@rbx/creator-analytics/configured';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { AnalyticsQueryGatewayAPIFilterOperation as RAQIV2FilterOperation } from '@modules/clients/analytics/analyticsQueryGateway';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';

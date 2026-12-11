@@ -1,8 +1,11 @@
 'use memo';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  RAQIV2UIPseudoDimension,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type { TQueryFilter as RAQIV2QueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import {
   useAnalyticsCurrentBreakdownBundle,

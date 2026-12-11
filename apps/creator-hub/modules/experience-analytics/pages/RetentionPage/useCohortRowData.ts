@@ -9,7 +9,7 @@ import {
   RAQIV2IsNewUser,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
 import { getResponseFromError } from '@modules/clients/utils';

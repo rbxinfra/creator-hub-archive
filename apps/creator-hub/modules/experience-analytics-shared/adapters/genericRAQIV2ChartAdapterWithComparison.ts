@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import type { TNumberContextMetadata } from '@modules/charts-generic/charts/numberFormatters';
 import type { RAQIV2QueryResult } from '@modules/clients/analytics';
 import type { ComparisonOverlay } from '../types/RAQIV2ChartSpec';

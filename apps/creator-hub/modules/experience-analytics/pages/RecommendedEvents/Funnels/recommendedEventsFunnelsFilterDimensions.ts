@@ -1,5 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 const recommendedEventsFunnelsFilterDimensions: ReadonlyArray<TRAQIV2Dimension> = [
   RAQIV2Dimension.CustomField1,
   RAQIV2Dimension.CustomField2,

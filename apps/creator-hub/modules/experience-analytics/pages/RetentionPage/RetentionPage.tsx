@@ -7,7 +7,8 @@ import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+  CONFIGURED_USER_SEGMENTATION_DIMENSIONS as USER_SEGMENTATION_DIMENSIONS,
+} from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import useGetMetricsSummaryInsightConfigs from '@modules/analytics-assistant/hooks/useGetMetricsSummaryInsightConfigs';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
@@ -22,7 +23,6 @@ import {
   chartConfigForwardD30Retention,
   chartConfigForwardD7Retention,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
-import USER_SEGMENTATION_DIMENSIONS from '@modules/experience-analytics-shared/constants/UserSegmentationDimensions';
 import {
   CreatorAnalyticsPageMode,
   EndDateBehavior,

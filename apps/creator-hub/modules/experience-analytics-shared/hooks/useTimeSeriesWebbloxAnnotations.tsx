@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import type { ChartIconName, TAnnotation } from '@rbx/analytics-ui';
 import { ChartColor } from '@rbx/analytics-ui';
-import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { Link, Typography } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';

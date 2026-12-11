@@ -1,4 +1,9 @@
 import {
+  RAQIV2Dimension,
+  RAQIV2UIPseudoDimension,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
+import {
   clearCoreDependentFiltersOnDimensionChange,
   getCoreFilterQueryKey,
   getNewCoreFilterValues,
@@ -7,8 +12,6 @@ import {
   updateCoreFilterSingleValue,
   updateCoreFilterValues,
 } from '@rbx/creator-analytics/core';
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { RAQIMetricFilter } from '@modules/clients/analytics';
 import type { TAlertAnnotationSeverityDimension } from '../../constants/alertAnnotationConfigs';
 import { AlertAnnotationSeverityDimension } from '../../constants/alertAnnotationConfigs';

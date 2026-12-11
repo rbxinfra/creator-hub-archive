@@ -1,7 +1,7 @@
 'use memo';
 
 import { useMemo } from 'react';
-import { RAQIV2MetricGranularity, type TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import type { ChartResource as RAQIV2ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
 import legacyFiltersToRAQIV2 from '../adapters/legacyFiltersToRAQIV2';

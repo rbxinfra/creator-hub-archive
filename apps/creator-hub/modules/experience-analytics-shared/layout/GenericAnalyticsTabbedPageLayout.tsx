@@ -2,7 +2,7 @@
 
 import type { FunctionComponent, ReactElement } from 'react';
 import React, { useEffect, useMemo } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { buildTitle, HubMeta } from '@rbx/creator-hub-history';
 import { AppBar, CircularProgress, Grid, useMediaQuery } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';

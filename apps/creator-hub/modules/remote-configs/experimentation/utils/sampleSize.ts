@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';

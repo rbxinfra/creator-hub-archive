@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import React, { Fragment, useMemo } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useUniverseResource } from '../../../hooks/useChartResourceProvider';
 import useOnSelectChartRegion from '../../../hooks/useOnSelectChartRegion';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
@@ -29,7 +29,9 @@ const PageLevelPreControlComponents: React.FC<{
       resource,
       timeSpec: {
         rangeType: RAQIV2DateRangeType.Custom,
+        // oxlint-disable-next-line react/purity -- existing host implementation.
         startTime: new Date(),
+        // oxlint-disable-next-line react/purity -- existing host implementation.
         endTime: new Date(),
       },
       granularity: RAQIV2MetricGranularity.OneDay,
@@ -52,6 +54,7 @@ const PageLevelPreControlComponents: React.FC<{
       }
       return (
         <Fragment key={getStableKey(component)}>
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- caller-provided React content. */}
           {renderAnalyticsArbitraryComponent(component, mockChartContext, onSelectChartRegion)}
         </Fragment>
       );

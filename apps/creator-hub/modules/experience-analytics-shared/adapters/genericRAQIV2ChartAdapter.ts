@@ -1,10 +1,10 @@
 import {
   RAQIV2Dimension,
+  RAQIV2MetricGranularity,
   RAQIV2MetricValueType,
   RAQIV2UIPseudoDimension,
   type TRAQIV2Dimension,
-  RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';

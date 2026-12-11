@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import { useMemo } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Alert, AlertTitle } from '@rbx/ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';

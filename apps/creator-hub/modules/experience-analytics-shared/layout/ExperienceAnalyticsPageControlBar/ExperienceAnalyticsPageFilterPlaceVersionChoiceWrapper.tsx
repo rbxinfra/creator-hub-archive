@@ -1,7 +1,7 @@
 'use memo';
 
 import { memo, useCallback, useMemo } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import FilterDrawerStringChoice from '@modules/charts-generic/components/FilterDrawer/FilterDrawerStringChoice';
 import FilterStringChoice, {

@@ -4,7 +4,7 @@ import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
   RAQIV2ProductType,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { RAQIV2ChartResourceType, type RAQIV2MetricValue } from '@modules/clients/analytics';
 import type { BatchGetDeveloperProductConfigsResponse } from '@modules/clients/developerProducts';
 import type { BatchGetGamePassConfigsResponse } from '@modules/clients/passes';

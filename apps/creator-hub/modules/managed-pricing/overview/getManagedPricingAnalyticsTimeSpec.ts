@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { snapToLatestStartTime } from '@modules/experience-analytics-shared/utils/snapToLatestTimestep';
 import { DEFAULT_AGGREGATION_DURATION_MS } from './constants';
 

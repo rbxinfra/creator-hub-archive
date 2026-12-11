@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { TabbedChartsCardContainer, type SelectionCallback } from '@rbx/analytics-ui';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import ChartFooter from '@modules/charts-generic/charts/ChartFooter';

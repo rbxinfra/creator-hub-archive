@@ -1,7 +1,7 @@
 'use memo';
 
 import { useCallback, useMemo, useState } from 'react';
-import { RAQIV2Dimension, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import type {
   TranslationKey,
   TranslationKeyToFormattedText,

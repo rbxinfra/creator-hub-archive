@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { subMonths } from '@rbx/core';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { Card, Grid, Typography, Button } from '@rbx/ui';
 import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpressionObserver';

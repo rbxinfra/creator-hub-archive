@@ -6,7 +6,7 @@ import type {
   RankSpec,
 } from '@rbx/client-analytics-query-gateway/v1';
 import { RankDirection } from '@rbx/client-analytics-query-gateway/v1';
-import type { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { isPinnedRankTopNConfig, type RankTopNConfig } from './topNPseudoDimensionToAceConfig';
 
 /** `RANK_DIRECTION_INVALID` is a proto placeholder and is never emitted. */

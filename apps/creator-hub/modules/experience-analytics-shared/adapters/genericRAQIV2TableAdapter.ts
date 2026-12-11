@@ -3,8 +3,8 @@ import {
   RAQIV2DimensionDisplayConfig,
   RAQIV2MetricGranularity,
   RAQIV2MetricValueType,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';

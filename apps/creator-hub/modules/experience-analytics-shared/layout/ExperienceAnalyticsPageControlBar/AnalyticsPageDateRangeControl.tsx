@@ -1,7 +1,7 @@
 'use memo';
 
 import type { FC } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import ChartConfiguratorDateRangeControl from '../../components/chartConfigurator/components/ChartConfiguratorDateRangeControl';
 import useAnalyticsPageControlBarStyles from './ExperienceAnalyticsPageControlBar.styles';

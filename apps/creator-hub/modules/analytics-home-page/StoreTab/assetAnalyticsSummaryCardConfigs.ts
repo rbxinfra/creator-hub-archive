@@ -1,4 +1,4 @@
-import { RAQIV2Metric, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';

@@ -2,7 +2,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2MetricGranularity,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { OverlayOption } from '../components/chartConfigurator/ChartConfiguratorOverlaysControl';
 import type { AnalyticsTableMetricColumn } from '../components/RAQIV2/table/AnalyticsTableMetricColumn';

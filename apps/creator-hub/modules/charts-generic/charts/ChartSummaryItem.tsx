@@ -1,6 +1,6 @@
 import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { AnalyticsGranularity } from '@rbx/creator-analytics/core';
 import { List, ListItem, ListItemLeadingIcon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ListItemText } from '@rbx/ui';
@@ -67,7 +67,7 @@ export type NumericChartSummaryItemSpec = BaseChartSummaryItemSpec & {
   value: number;
   formattingSpec: TFormattingSpec;
   summaryType: Exclude<ChartSummaryType, ChartSummaryType.TopBreakdown>;
-  averageLabelGranularity?: RAQIV2MetricGranularity;
+  averageLabelGranularity?: AnalyticsGranularity;
   periodSummaryMethod?: 'WEIGHTED_AVERAGE' | 'AVERAGE_OF_DAILY_VALUES';
 };
 
@@ -94,7 +94,7 @@ export const filterNumericChartSummaryItemSpecs = (
 };
 
 const getAverageSummaryLabel = (
-  granularity: RAQIV2MetricGranularity | undefined,
+  granularity: AnalyticsGranularity | undefined,
   tPendingTranslation: TPendingTranslationFunction | undefined,
 ): FormattedText | undefined => {
   if (!tPendingTranslation || granularity === undefined) {
@@ -102,43 +102,43 @@ const getAverageSummaryLabel = (
   }
 
   switch (granularity) {
-    case RAQIV2MetricGranularity.OneMinute:
+    case AnalyticsGranularity.OneMinute:
       return tPendingTranslation(
         'Minute-by-minute average over selected period',
         'Label for an average calculated from one-minute data across the selected time range.',
         translationKey('Label.AverageMinuteDataSelectedPeriod', TranslationNamespace.Analytics),
       );
-    case RAQIV2MetricGranularity.HalfHour:
+    case AnalyticsGranularity.HalfHour:
       return tPendingTranslation(
         'Half-hourly average over selected period',
         'Label for an average calculated from half-hour data across the selected time range.',
         translationKey('Label.AverageHalfHourlyDataSelectedPeriod', TranslationNamespace.Analytics),
       );
-    case RAQIV2MetricGranularity.OneHour:
+    case AnalyticsGranularity.OneHour:
       return tPendingTranslation(
         'Hourly average over selected period',
         'Label for an average calculated from hourly data across the selected time range.',
         translationKey('Label.AverageHourlyDataSelectedPeriod', TranslationNamespace.Analytics),
       );
-    case RAQIV2MetricGranularity.OneDay:
+    case AnalyticsGranularity.OneDay:
       return tPendingTranslation(
         'Daily average over selected period',
         'Label for an average calculated from daily data across the selected time range.',
         translationKey('Label.AverageDailyDataSelectedPeriod', TranslationNamespace.Analytics),
       );
-    case RAQIV2MetricGranularity.OneWeek:
+    case AnalyticsGranularity.OneWeek:
       return tPendingTranslation(
         'Weekly average over selected period',
         'Label for an average calculated from weekly data across the selected time range.',
         translationKey('Label.AverageWeeklyDataSelectedPeriod', TranslationNamespace.Analytics),
       );
-    case RAQIV2MetricGranularity.OneMonth:
+    case AnalyticsGranularity.OneMonth:
       return tPendingTranslation(
         'Monthly average over selected period',
         'Label for an average calculated from monthly data across the selected time range.',
         translationKey('Label.AverageMonthlyDataSelectedPeriod', TranslationNamespace.Analytics),
       );
-    case RAQIV2MetricGranularity.None:
+    case AnalyticsGranularity.None:
       return tPendingTranslation(
         'Cumulative over selected period',
         'Label for a cumulative value calculated across the selected time range.',

@@ -1,12 +1,12 @@
 'use memo';
 
 import { useMemo, useCallback, useEffect } from 'react';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import {
   areCoreFilterPrerequisitesSatisfied,
   computeCoreScopingFilters,
   getCoreDynamicFilterMultipleSelectConfig,
 } from '@rbx/creator-analytics/core';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import FilterDrawerEnumChoice from '@modules/charts-generic/components/FilterDrawer/FilterDrawerEnumChoice';
 import FilterStringChoice, {

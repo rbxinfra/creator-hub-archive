@@ -1,4 +1,4 @@
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import {
   ColumnType,
@@ -107,5 +107,6 @@ export const CohortRetentionTableColumnConfig: Record<
 export const getDynamicCohortColumnKey = <ColumnKey extends string>(
   interval: number,
 ): ColumnKey => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing host implementation.
   return `Retention CohortInterval ${interval}` as ColumnKey;
 };

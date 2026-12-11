@@ -5,7 +5,7 @@ import {
   RAQIV2MetricGranularity,
   RAQIV2ProductType,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

@@ -1,7 +1,7 @@
 'use memo';
 
 import { createContext, useContext, useMemo, useState } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { TQueryFilter as RAQIV2QueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import legacyFiltersToRAQIV2 from '../adapters/legacyFiltersToRAQIV2';
 import emptyFunction from '../constants/emptyFunction';

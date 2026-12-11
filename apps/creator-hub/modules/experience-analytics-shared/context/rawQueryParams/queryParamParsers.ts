@@ -11,8 +11,8 @@ import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { TUIGranularity } from '../../utils/seriesGranularities';

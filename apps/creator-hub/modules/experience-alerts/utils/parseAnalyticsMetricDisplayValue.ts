@@ -1,4 +1,4 @@
-import { RAQIV2MetricValueType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricValueType } from '@rbx/creator-analytics/configured';
 import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';
 import getMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { NumericDataPointTransformerType } from '@modules/experience-analytics-shared/constants/NumericDataPointTransformerConfig';

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ChartStyleMode } from '@rbx/analytics-ui';
 import { dateTimeFormatter } from '@rbx/core';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { AnalyticsGranularity } from '@rbx/creator-analytics/core';
 import type { Locale } from '@rbx/intl';
 import XAxisGranularity from '../../enums/XAxisGranularity';
 import { formatHourWithDate, shiftLocalizedDateValueFromUserTimezoneToUTC } from './timeFormatters';
@@ -34,24 +34,24 @@ export const makeFormatterWithOptions = (locale: Locale, options: Intl.DateTimeF
 
 export const makeDailyXAxisFormatterWithOptions = (
   locale: Locale,
-  granularity: RAQIV2MetricGranularity,
+  granularity: AnalyticsGranularity,
   options: Intl.DateTimeFormatOptions,
 ) => {
   const formatter = makeFormatterWithOptions(locale, options);
   return ({ value }: { value: string | number }): string => {
     switch (granularity) {
-      case RAQIV2MetricGranularity.OneMonth:
-      case RAQIV2MetricGranularity.OneWeek:
-      case RAQIV2MetricGranularity.OneDay: {
+      case AnalyticsGranularity.OneMonth:
+      case AnalyticsGranularity.OneWeek:
+      case AnalyticsGranularity.OneDay: {
         const utc = shiftLocalizedDateValueFromUserTimezoneToUTC(new Date(value));
         return formatter.format(utc);
       }
       // Sub-day granularities are aligned to UTC hour/minute boundaries; we don't UTC-shift them.
       // None has no fixed alignment.
-      case RAQIV2MetricGranularity.OneHour:
-      case RAQIV2MetricGranularity.HalfHour:
-      case RAQIV2MetricGranularity.OneMinute:
-      case RAQIV2MetricGranularity.None: {
+      case AnalyticsGranularity.OneHour:
+      case AnalyticsGranularity.HalfHour:
+      case AnalyticsGranularity.OneMinute:
+      case AnalyticsGranularity.None: {
         const date = new Date(value);
         return formatter.format(date);
       }
@@ -65,15 +65,15 @@ export const makeDailyXAxisFormatterWithOptions = (
 
 export const useXAxisFormatter = (
   locale: Locale,
-  granularity: RAQIV2MetricGranularity,
+  granularity: AnalyticsGranularity,
   axisGranularity: XAxisGranularity,
   chartStyleMode: ChartStyleMode,
 ) => {
   return useMemo(() => {
     switch (granularity) {
-      case RAQIV2MetricGranularity.OneHour:
-      case RAQIV2MetricGranularity.HalfHour:
-      case RAQIV2MetricGranularity.OneMinute:
+      case AnalyticsGranularity.OneHour:
+      case AnalyticsGranularity.HalfHour:
+      case AnalyticsGranularity.OneMinute:
         // For a mini chart, when granularity is less then an hour, we only
         // want to show the date not the time.
         return chartStyleMode === ChartStyleMode.Minimal
@@ -82,10 +82,10 @@ export const useXAxisFormatter = (
               day: 'numeric',
             })
           : makeCachingXAxisFormatter(locale);
-      case RAQIV2MetricGranularity.OneMonth:
-      case RAQIV2MetricGranularity.None:
-      case RAQIV2MetricGranularity.OneWeek:
-      case RAQIV2MetricGranularity.OneDay: {
+      case AnalyticsGranularity.OneMonth:
+      case AnalyticsGranularity.None:
+      case AnalyticsGranularity.OneWeek:
+      case AnalyticsGranularity.OneDay: {
         switch (axisGranularity) {
           case XAxisGranularity.Minute:
           case XAxisGranularity.Month:

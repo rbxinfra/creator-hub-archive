@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import React, { useCallback } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { makeStyles, MenuItem, Select } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

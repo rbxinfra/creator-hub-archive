@@ -6,7 +6,8 @@ import useOnSelectChartRegion from '../../../hooks/useOnSelectChartRegion';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import type { RAQIV2PreControlComponent } from '../../../types/RAQIV2PageConfig';
 import getStableKey from '../../../utils/getStableKey';
-import AnalyticsConfigurableComponent from './AnalyticsConfigurableComponent';
+import { AnalyticsConfigurableComponent } from './creatorHubConfiguredComponents';
+import CreatorHubConfiguredRenderersProvider from './CreatorHubConfiguredRenderersProvider';
 
 const useRAQIV2PredefinedPreControlComponentsBundle = (
   preControlComponents: RAQIV2PreControlComponent[],
@@ -24,7 +25,9 @@ const useRAQIV2PredefinedPreControlComponentsBundle = (
         />
       );
     });
-    return elements.length ? <>{elements}</> : null;
+    return elements.length ? (
+      <CreatorHubConfiguredRenderersProvider>{elements}</CreatorHubConfiguredRenderersProvider>
+    ) : null;
   }, [context, onSelectChartRegion, preControlComponents]);
 
   const bundle = useMemo(() => ({ preControlComponent }), [preControlComponent]);

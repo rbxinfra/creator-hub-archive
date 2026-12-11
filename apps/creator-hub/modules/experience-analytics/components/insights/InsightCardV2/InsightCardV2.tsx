@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { Button } from '@rbx/foundation-ui';
 import { Card, CardContent, CardHeader, Container, Typography } from '@rbx/ui';
 import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';

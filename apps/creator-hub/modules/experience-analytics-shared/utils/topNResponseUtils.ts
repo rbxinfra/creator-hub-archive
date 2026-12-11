@@ -1,8 +1,8 @@
+import type { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import {
   TOP_N_OTHER_BREAKDOWN_VALUE,
   processUngroupedOtherResponse as coreProcessUngroupedOtherResponse,
 } from '@rbx/creator-analytics/core';
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { AnalyticsQueryGatewayAPIQueryResult as RAQIV2QueryResult } from '@modules/clients/analytics/analyticsQueryGateway';
 
 export { TOP_N_OTHER_BREAKDOWN_VALUE };

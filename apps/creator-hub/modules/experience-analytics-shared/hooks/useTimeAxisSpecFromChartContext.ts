@@ -1,7 +1,7 @@
 'use memo';
 
 import { useMemo } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import type RAQIV2ChartContext from '../types/RAQIV2ChartContext';
 import { snapToLatestEndTime, snapToLatestStartTime } from '../utils/snapToLatestTimestep';

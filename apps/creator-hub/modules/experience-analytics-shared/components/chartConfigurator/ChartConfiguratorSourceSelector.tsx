@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
-import { RAQIV2MetricDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricDisplayConfig } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

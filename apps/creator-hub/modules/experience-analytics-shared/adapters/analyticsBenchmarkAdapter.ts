@@ -1,6 +1,6 @@
 import type { SingleLineSeries, LineRange } from '@rbx/analytics-ui';
 import { SeriesDataTypes, ChartColor } from '@rbx/analytics-ui';
-import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { Locale } from '@rbx/intl';
 import type {
   FormattedText,
@@ -370,9 +370,7 @@ const findRangeSeries = (
   objective: AnalyticsBenchmarkObjective = AnalyticsBenchmarkObjective.Maximize,
 ) => {
   if (percentiles) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
     const topSeries = series.find((s) => getPercentile(s) === percentiles[1].toString());
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
     const bottomSeries = series.find((s) => getPercentile(s) === percentiles[0].toString());
     return [topSeries, bottomSeries];
   }

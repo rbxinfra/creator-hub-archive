@@ -6,7 +6,7 @@ import {
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { TQueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import { toSelectableBreakdownDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
@@ -135,7 +135,6 @@ export function isMetricSpecificTileFilter(
 
 export function isMetricScopedDimension(dimension: string): boolean {
   // The generated and app dimension enums share values but come from separate declarations.
-  // oxlint-disable-next-line typescript/no-unsafe-enum-comparison
   return dimension === RAQIV2Dimension.DataStoreTypeV2;
 }
 

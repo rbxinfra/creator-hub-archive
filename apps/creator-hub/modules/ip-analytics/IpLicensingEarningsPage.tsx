@@ -5,7 +5,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { DownloadIcon, Grid, InfoOutlinedIcon, Typography, useSnackbar } from '@rbx/ui';

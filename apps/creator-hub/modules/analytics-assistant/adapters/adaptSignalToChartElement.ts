@@ -9,8 +9,8 @@ import {
   RAQIV2RevenueSource,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';

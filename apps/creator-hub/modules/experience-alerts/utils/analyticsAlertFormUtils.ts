@@ -1,15 +1,16 @@
 import {
   RAQIV2Metric,
   RAQIV2MetricDisplayConfig,
-  RAQIV2MetricToSupportedGranularities,
-  RAQIV2MetricToAlertingEligibleDimensions,
   RAQIV2MetricGranularity,
+  RAQIV2MetricToAlertingEligibleDimensions,
+  RAQIV2MetricToSupportedGranularities,
   RAQIV2MetricUnit,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
   type TRAQIV2APIMetric,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type {
   TranslationKey,
   TranslationKeyToFormattedText,
@@ -35,7 +36,6 @@ import {
   MetricUnitDefaultSuffix,
   generateAnalyticsNumberFormattingSpec,
 } from '@modules/experience-analytics-shared/utils/analyticsNumberFormattingSpec';
-import { getAPIMetricFromUIMetric } from '@modules/experience-analytics-shared/utils/getAPIMetricFromUIMetric';
 import { getUIMetric } from '@modules/experience-analytics-shared/utils/getUIMetric';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {

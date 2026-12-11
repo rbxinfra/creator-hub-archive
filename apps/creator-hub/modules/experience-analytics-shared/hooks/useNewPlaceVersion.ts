@@ -6,7 +6,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { getCurrentDate } from '@modules/charts-generic/utils/dateUtils';
 import type {
   RAQIV2GetDimensionValuesRequest,

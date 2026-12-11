@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 import {
   RAQIV2BreakdownValueOrder,
   RAQIV2DimensionDisplayConfig,
-} from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type RAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import {
   dimensionAlphabeticalSort,

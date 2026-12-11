@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { isDurationChartType } from '../chartConfigurator/isDurationChartMetric';
 import type { TUIGranularity } from '../utils/seriesGranularities';

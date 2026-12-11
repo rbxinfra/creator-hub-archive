@@ -1,18 +1,21 @@
 'use memo';
 
 import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
-import type { SelectionCallback } from '@rbx/analytics-ui';
+import { ChartStyleMode, type SelectionCallback } from '@rbx/analytics-ui';
 import { subDays } from '@rbx/core';
 import {
+  AnalyticsConfigChartPlaceholder,
+  AnalyticsConfigChartPlaceholderState,
   RAQIV2AggregationType,
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Button, Grid } from '@rbx/ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { getChartDefaultHeightByMode } from '@modules/charts-generic/charts/options';
 import dateRangeOffsetDays from '@modules/charts-generic/constants/dateRangeOffsetDays';
 import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';
 import type { RAQIV2APIQueryFilter, RAQIV2QueryFilter } from '@modules/clients/analytics';
@@ -21,16 +24,14 @@ import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { RAQIV2SummarySpec } from '../../../adapters/genericRAQIV2ChartSummaryAdapter';
 import { minimalDateForQuerying } from '../../../constants/analyticsMetadata';
 import { isFilterableDimension } from '../../../constants/FilterDimensionConfig';
+import { getNonMetricRelatedConfigFromPredefinedChart } from '../../../constants/RAQIV2PredefinedChartConfig';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
 import type { RAQIV2ChartUpdatePolicy } from '../../../types/GenericRAQIV2ChartProps';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import type { SpecOverride } from '../../../utils/computeRAQIV2SpecOverride';
 import computeRAQIV2SpecOverride from '../../../utils/computeRAQIV2SpecOverride';
 import DateRangeControl from '../../DateRangeControl';
-import AnalyticsConfigChartPlaceholder, {
-  AnalyticsConfigChartPlaceholderState,
-} from '../AnalyticsConfigChartPlaceholder';
-import RecursiveAnalyticsComponent from '../layout/RecursiveAnalyticsComponent';
+import { AnalyticsComponent } from '../layout/creatorHubConfiguredComponents';
 import type {
   RAQIV2TimeRangeOverrideSubcontextConfig,
   RAQIV2DimensionFilterAndBreakdownOverrideSubcontextConfig,
@@ -226,15 +227,54 @@ const resolvesLastOptionDefault = (
   controlConfig.defaultFilterDimensionValueMode ===
     RAQIV2DefaultFilterDimensionValueMode.LastOption && !controlConfig.defaultFilterDimensionValue;
 
+const LastOptionChartPlaceholder = ({
+  body,
+  chartContext,
+  state,
+}: {
+  body: RAQIV2DimensionFilterAndBreakdownOverrideSubcontextConfig['body'];
+  chartContext: RAQIV2ChartContext;
+  state: AnalyticsConfigChartPlaceholderState;
+}) => {
+  const { translate } = useRAQIV2TranslationDependencies();
+  const chartConfig = useMemo(() => {
+    if (body.type !== AnalyticsComponentType.Chart) {
+      return null;
+    }
+    const config = getNonMetricRelatedConfigFromPredefinedChart(body);
+    const chartStyleMode = config.chartStyleMode ?? ChartStyleMode.Normal;
+    const title = config.titleKeyByGranularity?.[chartContext.granularity] ?? config.titleKey;
+    const tooltip =
+      config.definitionTooltipKeyByGranularity?.[chartContext.granularity] ??
+      config.definitionTooltipKey;
+    return {
+      titleLabel: config.titleLabel || translate(title),
+      tooltipLabel: tooltip ? translate(tooltip) : undefined,
+      chartHeight: config.chartHeight ?? getChartDefaultHeightByMode(chartStyleMode),
+      chartStyleMode,
+    };
+  }, [body, chartContext.granularity, translate]);
+  if (!chartConfig) {
+    return null;
+  }
+
+  return (
+    <AnalyticsConfigChartPlaceholder
+      chartConfig={chartConfig}
+      chartContext={chartContext}
+      state={state}
+      noDataDescription={translate(
+        translationKey('Message.NoDataReturn', TranslationNamespace.Analytics),
+      )}
+    />
+  );
+};
+
 const renderLastOptionPlaceholder = (
   body: RAQIV2DimensionFilterAndBreakdownOverrideSubcontextConfig['body'],
   chartContext: RAQIV2ChartContext,
   state: AnalyticsConfigChartPlaceholderState,
-) => {
-  return body.type === AnalyticsComponentType.Chart ? (
-    <AnalyticsConfigChartPlaceholder chartConfig={body} chartContext={chartContext} state={state} />
-  ) : null;
-};
+) => <LastOptionChartPlaceholder body={body} chartContext={chartContext} state={state} />;
 
 const hasNoLastOption = (
   controlConfig: RAQIV2DimensionFilterAndBreakdownOverrideConfig,
@@ -592,8 +632,7 @@ function ResolvedDimensionFilterAndBreakdownOverrideControlledSubcontext({
 
   return (
     <Grid item container direction='column'>
-      <RecursiveAnalyticsComponent
-        subcontextComponent={RAQIV2PredefinedControlledSubcontext}
+      <AnalyticsComponent
         config={bodyKey}
         chartContext={chartContext}
         onSelectChartRegion={onSelectChartRegion}
@@ -745,8 +784,7 @@ function TimeRangeDropdownSubcontext({
 
   return (
     <Grid item container direction='column'>
-      <RecursiveAnalyticsComponent
-        subcontextComponent={RAQIV2PredefinedControlledSubcontext}
+      <AnalyticsComponent
         config={bodyKey}
         chartContext={chartContext}
         onSelectChartRegion={onSelectChartRegion}
@@ -828,8 +866,7 @@ function ZoomResetOnlySubcontext({
   ) : null;
 
   return (
-    <RecursiveAnalyticsComponent
-      subcontextComponent={RAQIV2PredefinedControlledSubcontext}
+    <AnalyticsComponent
       config={bodyKey}
       chartContext={chartContext}
       onSelectChartRegion={onSelectChartRegion}

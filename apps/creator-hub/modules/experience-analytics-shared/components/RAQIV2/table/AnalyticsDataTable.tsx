@@ -2,8 +2,7 @@
 
 import type { ReactNode } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import ChartFooter from '@modules/charts-generic/charts/ChartFooter';

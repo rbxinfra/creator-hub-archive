@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  RAQIV2UIPseudoDimension,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';

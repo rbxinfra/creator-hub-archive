@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { ComparisonRangePolicy } from '../types/ComparisonConfig';
 import type { ComparisonOverlay } from '../types/RAQIV2ChartSpec';
 import type { FetchComparisonOptions } from './makeRAQIV2Request';

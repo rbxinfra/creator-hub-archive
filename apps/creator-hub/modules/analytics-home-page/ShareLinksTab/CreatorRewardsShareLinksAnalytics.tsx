@@ -4,7 +4,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useAffiliateProgram } from '@modules/affiliate-program/providers/AffiliateProgramProvider';
 import type { AnnotationType } from '@modules/clients/analytics';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';

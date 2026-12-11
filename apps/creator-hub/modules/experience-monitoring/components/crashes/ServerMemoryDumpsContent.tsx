@@ -1,13 +1,17 @@
 import type { FC } from 'react';
 import { useCallback, useState, useMemo } from 'react';
 import type { TreemapRootNodeChangedEvent, SingleChartCardContainerProps } from '@rbx/analytics-ui';
+import { GenericTreemapChart } from '@rbx/creator-analytics/configured';
 import { useFlag } from '@rbx/flags';
 import { Grid, WarningIcon } from '@rbx/ui';
 import { isTreemapColorBySiblingProportionEnabled as isTreemapColorBySiblingProportionEnabledFlag } from '@generated/flags/creatorAnalytics';
 import { TranslationKeyOrFormattedTextType } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import ChartFooter from '@modules/charts-generic/charts/ChartFooter';
+import { wrapNonRAQIMetricAsFormattedTextForExporter } from '@modules/charts-generic/charts/exporters/GenericChartExporter';
+import GenericTreemapExporter from '@modules/charts-generic/charts/exporters/GenericTreemapExporter';
+import { useDownloadAction } from '@modules/charts-generic/charts/GenericChartExportButton';
 import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
-import GenericTreemapChart from '@modules/experience-analytics-shared/components/RAQIV2/GenericTreemapChart';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useServerMemoryDumpsData } from './ServerMemoryDumpsDataProvider';
@@ -121,6 +125,23 @@ const ServerMemoryDumpsContent: FC = () => {
     [translationDependencies],
   );
 
+  const memoryTitle = translationDependencies.translate(
+    translationKey('Title.MemorySnapshot', TranslationNamespace.Analytics),
+  );
+  const exporter = useMemo(
+    () =>
+      new GenericTreemapExporter(
+        wrapNonRAQIMetricAsFormattedTextForExporter(memoryTitle),
+        { series: selectedCrashDumpFile },
+        translationDependencies.translate,
+      ),
+    [memoryTitle, selectedCrashDumpFile, translationDependencies.translate],
+  );
+  const downloadAction = useDownloadAction({
+    kpiType: memoryTitle,
+    exporter,
+  });
+
   return (
     <Grid container spacing={2}>
       <Grid item XSmall={12} Medium={5}>
@@ -129,25 +150,20 @@ const ServerMemoryDumpsContent: FC = () => {
       <Grid item XSmall={12} Medium={7}>
         <GenericTreemapChart
           data={selectedCrashDumpFile}
-          rootName={translationDependencies.translate(
-            translationKey('Title.MemorySnapshot', TranslationNamespace.Analytics),
-          )}
+          rootName={memoryTitle}
           minDisplayPercentage={MIN_DISPLAY_PERCENTAGE}
           requestStatus={selectedCrashDumpFileState}
-          titleKey={translationKey('Title.MemorySnapshot', TranslationNamespace.Analytics)}
-          noDataMessage={translationKey(
-            'Message.SelectSnapshotToView',
-            TranslationNamespace.Analytics,
+          titleLabel={memoryTitle}
+          noDataLabel={translationDependencies.translate(
+            translationKey('Message.SelectSnapshotToView', TranslationNamespace.Analytics),
           )}
           dataLabelFormatter={dataLabelFormatter}
           chartHeight={495}
           onRootNodeChanged={handleOnRootNodeChanged}
           chartSummarySpecs={chartSummarySpecs}
           colorBySiblingProportion={isTreemapColorBySiblingProportionEnabled}
-          exportFileName={translationDependencies.translate(
-            translationKey('Title.MemorySnapshot', TranslationNamespace.Analytics),
-          )}
-          chartWarnings={warnings}
+          downloadAction={downloadAction}
+          footerContent={<ChartFooter warnings={warnings} />}
         />
       </Grid>
     </Grid>

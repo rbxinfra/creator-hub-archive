@@ -1,7 +1,9 @@
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2DateRangeType,
+  getConfiguredStrictestRetentionDurationDays as getStrictestRetentionDurationDays,
+} from '@rbx/creator-analytics/configured';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import type { AnalyticsPageConfigDateOptions } from '../types/RAQIV2PageConfig';
-import getStrictestRetentionDurationDays from '../utils/getStrictestRetentionDurationDays';
 import type { TChartConfiguratorMetrics } from './chartConfiguratorMetricsConfig';
 
 const EXPLORE_MODE_MIN_START_DATE = new Date('06/01/2023');

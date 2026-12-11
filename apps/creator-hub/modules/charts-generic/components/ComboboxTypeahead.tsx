@@ -8,7 +8,6 @@ import {
   isOpenComboboxTypeaheadTarget,
   type AnalyticsComboboxTypeaheadProps,
   type ComboboxTypeaheadOptionProps,
-  type ComboboxTypeaheadRenderProps,
 } from '@rbx/creator-analytics/core';
 
 export type ComboboxTypeaheadProps = AnalyticsComboboxTypeaheadProps;
@@ -27,8 +26,6 @@ export {
   COMBOBOX_TYPEAHEAD_LISTBOX_ATTR,
   isComboboxTypeaheadListboxTarget,
   isOpenComboboxTypeaheadTarget,
-  type ComboboxTypeaheadOptionProps,
-  type ComboboxTypeaheadRenderProps,
 };
 
 export default ComboboxTypeahead;

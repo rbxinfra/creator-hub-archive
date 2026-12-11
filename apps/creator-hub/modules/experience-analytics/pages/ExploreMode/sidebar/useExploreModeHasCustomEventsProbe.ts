@@ -5,8 +5,9 @@ import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2UIMetric,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
   type TRAQIV2APIMetric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { RAQIV2ChartResource } from '@modules/clients/analytics';
 import { CUSTOM_EVENTS_RANGE_TYPE } from '@modules/experience-analytics-shared/chartConfigurator/customEventsDateRange';
 import {
@@ -16,7 +17,6 @@ import {
 import useRAQIV2DimensionValuesRequest from '@modules/experience-analytics-shared/hooks/useRAQIV2DimensionValuesRequest';
 import type TDateRangeSelection from '@modules/experience-analytics-shared/types/DateRangeSelection';
 import { DateRangeSelectionType } from '@modules/experience-analytics-shared/types/DateRangeSelection';
-import { getAPIMetricFromUIMetric } from '@modules/experience-analytics-shared/utils/getAPIMetricFromUIMetric';
 
 const probeDateRangeSelection: TDateRangeSelection = {
   type: DateRangeSelectionType.Preset,

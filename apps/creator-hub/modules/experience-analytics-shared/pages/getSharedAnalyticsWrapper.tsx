@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import React from 'react';
 import Authenticated from '@modules/authentication/Authenticated';
+import CreatorHubConfiguredRenderersProvider from '../components/RAQIV2/layout/CreatorHubConfiguredRenderersProvider';
 import AnalyticsBenchmarkProvider from '../context/AnalyticsBenchmarkProvider';
 import AnalyticsTabLayoutBundleProvider from '../context/AnalyticsTabLayoutBundleProvider';
 import { CountryMapProvider } from '../context/CountryMapProvider';
@@ -23,11 +24,13 @@ export const SharedAnalyticsPageProviders = ({ children }: { children: React.Rea
               <UniverseNameMapProvider>
                 <RAQIV2ClientProvider>
                   <CreatorHubAnalyticsHostBridge>
-                    <AnalyticsBenchmarkProvider>
-                      <AnalyticsTabLayoutBundleProvider>
-                        {children}
-                      </AnalyticsTabLayoutBundleProvider>
-                    </AnalyticsBenchmarkProvider>
+                    <CreatorHubConfiguredRenderersProvider>
+                      <AnalyticsBenchmarkProvider>
+                        <AnalyticsTabLayoutBundleProvider>
+                          {children}
+                        </AnalyticsTabLayoutBundleProvider>
+                      </AnalyticsBenchmarkProvider>
+                    </CreatorHubConfiguredRenderersProvider>
                   </CreatorHubAnalyticsHostBridge>
                 </RAQIV2ClientProvider>
               </UniverseNameMapProvider>

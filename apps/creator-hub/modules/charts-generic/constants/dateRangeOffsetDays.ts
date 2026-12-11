@@ -1,15 +1,15 @@
+import { AnalyticsDateRangeType } from '@rbx/creator-analytics/core';
 import { DATE_RANGE_OFFSET_DAYS } from '@rbx/creator-analytics/core';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 
-const dateRangeOffsetDays: Record<RAQIV2DateRangeType, number> = {
-  [RAQIV2DateRangeType.Last1Hour]: DATE_RANGE_OFFSET_DAYS.Last1Hour,
-  [RAQIV2DateRangeType.Last1Day]: DATE_RANGE_OFFSET_DAYS.Last1Day,
-  [RAQIV2DateRangeType.Last3Days]: DATE_RANGE_OFFSET_DAYS.Last3Days,
-  [RAQIV2DateRangeType.Last7Days]: DATE_RANGE_OFFSET_DAYS.Last7Days,
-  [RAQIV2DateRangeType.Last28Days]: DATE_RANGE_OFFSET_DAYS.Last28Days,
-  [RAQIV2DateRangeType.Last56Days]: DATE_RANGE_OFFSET_DAYS.Last56Days,
-  [RAQIV2DateRangeType.Last90Days]: DATE_RANGE_OFFSET_DAYS.Last90Days,
-  [RAQIV2DateRangeType.Custom]: DATE_RANGE_OFFSET_DAYS.Custom,
+const dateRangeOffsetDays: Record<AnalyticsDateRangeType, number> = {
+  [AnalyticsDateRangeType.Last1Hour]: DATE_RANGE_OFFSET_DAYS.Last1Hour,
+  [AnalyticsDateRangeType.Last1Day]: DATE_RANGE_OFFSET_DAYS.Last1Day,
+  [AnalyticsDateRangeType.Last3Days]: DATE_RANGE_OFFSET_DAYS.Last3Days,
+  [AnalyticsDateRangeType.Last7Days]: DATE_RANGE_OFFSET_DAYS.Last7Days,
+  [AnalyticsDateRangeType.Last28Days]: DATE_RANGE_OFFSET_DAYS.Last28Days,
+  [AnalyticsDateRangeType.Last56Days]: DATE_RANGE_OFFSET_DAYS.Last56Days,
+  [AnalyticsDateRangeType.Last90Days]: DATE_RANGE_OFFSET_DAYS.Last90Days,
+  [AnalyticsDateRangeType.Custom]: DATE_RANGE_OFFSET_DAYS.Custom,
 };
 
 export default dateRangeOffsetDays;

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { ChartCardSlots } from '@rbx/analytics-ui';
-import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import {
   teamOwnershipByMetric,
   WatermarkQueryResourceType,

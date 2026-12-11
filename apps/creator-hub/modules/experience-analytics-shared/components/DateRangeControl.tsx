@@ -2,7 +2,7 @@
 
 import type { FC, ReactNode } from 'react';
 import React, { useCallback, useMemo } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import {
   DateRangeControl as SharedDateRangeControl,
   DateRangePreset,
@@ -17,7 +17,7 @@ import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import useRAQIV2TranslationDependencies from '../hooks/useRAQIV2TranslationDependencies';
 
 /**
- * `RAQIV2DateRangeType` (from `@rbx/creator-hub-analytics-config`) is a
+ * `RAQIV2DateRangeType` (from `@rbx/creator-analytics/configured`) is a
  * string enum whose values happen to exactly match `DateRangePreset` for the
  * subset creator-hub uses. This adapter maps between the two so the shared
  * package can stay decoupled from creator-hub's analytics config, while

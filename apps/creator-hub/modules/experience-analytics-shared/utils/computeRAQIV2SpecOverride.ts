@@ -1,9 +1,11 @@
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import {
+  computeConfiguredSpecOverride,
+  type RAQIV2MetricGranularity,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type { TQueryFilter as RAQIV2QueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
 
-// NOTE(shumingxu, 02/01/2024): Stolen from https://github.rbx.com/Roblox/creator-dashboard/pull/4595
 export type SpecOverride = {
   filter?:
     | {
@@ -48,62 +50,6 @@ const computeRAQIV2SpecOverride = <
 >(
   spec: TSpec,
   specOverride: Partial<SpecOverride>,
-): TSpec => {
-  let { filter, breakdown, timeSpec, granularity, limit, benchmarkPercentiles } = spec;
-
-  // special case for filter
-  if (specOverride.filter) {
-    if ('override' in specOverride.filter) {
-      filter = specOverride.filter.override;
-    } else {
-      filter = [...specOverride.filter.intersect, ...(spec.filter ?? [])];
-    }
-  }
-
-  // special case for breakdown
-  if (specOverride.breakdown) {
-    if ('override' in specOverride.breakdown) {
-      breakdown = specOverride.breakdown.override;
-    } else {
-      breakdown = [...specOverride.breakdown.intersect, ...(spec.breakdown ?? [])];
-    }
-  }
-
-  if (specOverride.granularity) {
-    granularity = specOverride.granularity.override;
-  }
-
-  // Handle timeSpec only if it exists in specOverride and spec
-  if (specOverride.timeSpec) {
-    // Only apply timeSpec override if spec has timeSpec to begin with
-    if (timeSpec) {
-      timeSpec = {
-        ...timeSpec,
-        ...specOverride.timeSpec.override,
-      };
-    }
-    // If timeSpec exists in specOverride but not in spec, we don't modify it
-  }
-
-  if (specOverride.limit) {
-    limit = specOverride.limit.override;
-  }
-
-  if (specOverride.benchmarkPercentiles) {
-    benchmarkPercentiles = specOverride.benchmarkPercentiles.override;
-  }
-
-  const chartSpec: TSpec = {
-    ...spec,
-    ...(filter !== undefined && { filter }),
-    ...(breakdown !== undefined && { breakdown }),
-    ...(timeSpec !== undefined && { timeSpec }),
-    ...(granularity !== undefined && { granularity }),
-    ...(limit !== undefined && { limit }),
-    ...(benchmarkPercentiles !== undefined && { benchmarkPercentiles }),
-  };
-
-  return chartSpec;
-};
+): TSpec => computeConfiguredSpecOverride<TSpec, RAQIV2QueryFilter>(spec, specOverride);
 
 export default computeRAQIV2SpecOverride;

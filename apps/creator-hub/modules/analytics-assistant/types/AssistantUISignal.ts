@@ -2,7 +2,7 @@ import type {
   PlayerFeedbackExamples,
   SignalType,
 } from '@rbx/client-universe-analytics-insights/v1';
-import { RAQIV2Metric, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import type { InsightTypeV2 } from '@modules/experience-analytics-shared/types/insights';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type {

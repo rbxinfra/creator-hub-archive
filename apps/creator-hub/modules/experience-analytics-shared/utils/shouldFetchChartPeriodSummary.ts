@@ -1,8 +1,8 @@
 import {
   RAQIV2MetricGranularity,
-  RAQIV2MetricValueType,
   RAQIV2MetricToSupportsPeriodSummary,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricValueType,
+} from '@rbx/creator-analytics/configured';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
 import type { RAQIV2SummarySpec } from '../adapters/genericRAQIV2ChartSummaryAdapter';
 import { getPeriodSummaryBaseMetricForL7 } from '../chartConfigurator/l7MetricMapping';

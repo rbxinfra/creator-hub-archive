@@ -2,7 +2,7 @@ import {
   RAQIV2Dimension,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
 import {
   isChartConfiguratorMetric,

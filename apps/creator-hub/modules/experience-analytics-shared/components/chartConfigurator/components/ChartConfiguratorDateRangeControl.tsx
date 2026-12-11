@@ -2,8 +2,7 @@
 
 import type { FC } from 'react';
 import { useCallback } from 'react';
-import { ConfiguredDateRangeControl } from '@rbx/creator-analytics/configured';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { ConfiguredDateRangeControl, RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import useAnalyticsDescriptorTranslate from '../../../hooks/useAnalyticsDescriptorTranslate';

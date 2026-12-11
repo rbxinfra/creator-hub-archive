@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { TimeInterval } from '../types';
 
 /** Authoring DTO time-interval literal -> render-time `RAQIV2MetricGranularity`. */

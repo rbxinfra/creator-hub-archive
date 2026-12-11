@@ -5,8 +5,8 @@ import {
   RAQIV2MetricGranularity,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
 import { isNumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';

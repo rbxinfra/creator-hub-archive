@@ -7,7 +7,7 @@ import {
 } from '@rbx/analytics-ui';
 import type { AxisType, SingleLineSeries } from '@rbx/analytics-ui';
 import { numberFormatter } from '@rbx/core';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';

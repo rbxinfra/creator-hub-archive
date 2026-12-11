@@ -1,4 +1,4 @@
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import type { NonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import type { AnnotationType } from '@modules/clients/analytics';

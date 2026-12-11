@@ -8,7 +8,7 @@ import { closestCenter } from '@dnd-kit/collision';
 import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { DragDropProvider, KeyboardSensor, PointerSensor } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-analytics/configured';
 import { Button, IconButton, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

@@ -4,10 +4,10 @@ import type { FC } from 'react';
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   RAQIV2DateRangeType,
-  RAQIV2MetricGranularity,
-  RAQIV2Metric,
   RAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2Metric,
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import { Container, Tabs, Tab, makeStyles, Grid, Typography } from '@rbx/ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKey } from '@modules/analytics-translations/types';

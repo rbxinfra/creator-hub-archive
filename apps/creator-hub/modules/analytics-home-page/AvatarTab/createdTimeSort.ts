@@ -3,7 +3,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';

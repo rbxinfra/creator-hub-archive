@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import type { TRAQIV2APIMetric, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2APIMetric, TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { FoundationLikeMultiSelect } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelect';

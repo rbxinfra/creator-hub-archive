@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, type TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { toSelectableBreakdownDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 
 const CUSTOM_DASHBOARD_EXCLUDED_BREAKDOWN_DIMENSIONS: ReadonlySet<string> = new Set([

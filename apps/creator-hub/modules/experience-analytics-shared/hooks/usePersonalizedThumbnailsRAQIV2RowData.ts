@@ -8,7 +8,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import { getCurrentHourDate } from '@modules/charts-generic/utils/dateUtils';
@@ -231,6 +231,7 @@ const usePersonalizedThumbnailsRAQIV2RowData = (
         ...status,
       };
     },
+    // oxlint-disable-next-line react/preserve-manual-memoization -- existing host implementation.
     [
       isAnalyticsForbidden,
       isErrorHomepageThumbnails,

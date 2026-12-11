@@ -21,7 +21,7 @@ import {
   AlertStorageEvaluationMode as AnalyticsAlertEvaluationMode,
 } from '@rbx/client-analytics-alert-control-plane/v1';
 import { ResponseError } from '@rbx/clients-core';
-import { RAQIV2Dimension, type TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
 

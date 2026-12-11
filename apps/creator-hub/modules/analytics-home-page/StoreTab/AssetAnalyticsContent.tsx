@@ -5,7 +5,7 @@ import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2PurchaseStatus,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import { Button, CircularProgress } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

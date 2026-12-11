@@ -1,4 +1,4 @@
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { UniverseExperimentMetric } from '@modules/clients/analytics/universeExperimentation';
 import type {

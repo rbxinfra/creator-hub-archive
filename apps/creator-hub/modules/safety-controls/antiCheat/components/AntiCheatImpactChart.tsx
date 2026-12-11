@@ -9,7 +9,7 @@ import {
   type ChartColor,
   type SingleLineSeries,
 } from '@rbx/analytics-ui';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import type {
   FormattedText,

@@ -10,7 +10,7 @@ import type {
   RAQIV2MetricGranularity,
   RAQIV2PercentileType,
   TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';

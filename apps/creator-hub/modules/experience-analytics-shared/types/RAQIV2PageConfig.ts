@@ -1,16 +1,16 @@
 import React from 'react';
+import {
+  RAQIV2DateRangeType,
+  type RAQIV2Dimension,
+  type TRAQIV2Dimension,
+  type RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import type {
   GranularityConstraintRule as CoreGranularityConstraintRule,
   GranularityDurationConstraintRule as CoreGranularityDurationConstraintRule,
   GranularityFreshnessConstraintRule as CoreGranularityFreshnessConstraintRule,
   GranularityUnavailableReason as CoreGranularityUnavailableReason,
 } from '@rbx/creator-analytics/core';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
-import type {
-  RAQIV2Dimension,
-  TRAQIV2Dimension,
-  RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
 import type {
   PendingHtmlTextResolver,
   TranslationKey,

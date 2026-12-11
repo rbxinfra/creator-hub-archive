@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ResourceType } from '@rbx/client-universe-analytics-insights/v1';
 import { subDays } from '@rbx/core';
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { ArbitraryComponentConfig } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsArbitraryComponent';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';

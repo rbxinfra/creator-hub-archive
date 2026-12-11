@@ -1,4 +1,4 @@
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import { ChartOverlay } from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import {

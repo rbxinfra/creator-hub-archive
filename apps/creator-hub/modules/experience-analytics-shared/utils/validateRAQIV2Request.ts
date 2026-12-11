@@ -1,9 +1,12 @@
-import { validateConfiguredRAQIV2Request } from '@rbx/creator-analytics/configured';
+import {
+  validateConfiguredRAQIV2Request,
+  type TRAQIV2Dimension,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import {
   AnalyticsValidationError,
   AnalyticsValidationErrorType,
 } from '@rbx/creator-analytics/core';
-import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../types/ComputedMetric';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
 

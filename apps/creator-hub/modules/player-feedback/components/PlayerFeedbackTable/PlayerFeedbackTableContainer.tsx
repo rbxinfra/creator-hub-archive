@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ExperienceReview } from '@rbx/client-player-generated-reviews-service/v1';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Chip,

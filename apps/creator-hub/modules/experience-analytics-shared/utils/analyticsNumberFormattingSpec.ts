@@ -1,6 +1,8 @@
 import {
   generateConfiguredNumberFormattingSpec,
   isConfiguredNumericUIMetric,
+  type TRAQIV2Metric,
+  type RAQIV2MetricUnit,
 } from '@rbx/creator-analytics/configured';
 import {
   CORE_METRIC_UNIT_DEFAULT_SUFFIX,
@@ -10,7 +12,6 @@ import {
   type CoreFormattingTextOrDescriptor,
   type CoreNumberFormattingSpec,
 } from '@rbx/creator-analytics/core';
-import type { TRAQIV2Metric, RAQIV2MetricUnit } from '@rbx/creator-hub-analytics-config';
 import {
   type TranslationKey,
   type TranslationKeyOrFormattedText,

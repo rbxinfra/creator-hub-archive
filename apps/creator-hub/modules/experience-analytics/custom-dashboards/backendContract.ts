@@ -1,12 +1,12 @@
 import type { components } from '@rbx/client-analytics-custom-dashboards-api/openapi-typescript/v1Paths';
 import {
-  RAQIV2Dimension,
   RAQIV2AggregationType,
+  RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2PercentileType,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { TComparisonOffset } from '@modules/experience-analytics-shared/constants/comparisonOffset';
 import {

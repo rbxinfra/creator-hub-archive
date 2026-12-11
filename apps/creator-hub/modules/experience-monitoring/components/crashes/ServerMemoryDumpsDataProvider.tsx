@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import React, { createContext, useContext, useMemo, useCallback, useState, useRef } from 'react';
 import type { SingleTreemapSeries } from '@rbx/analytics-ui';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { CrashDumpData } from '@modules/clients/crashDumps';
 import { getResponseFromError } from '@modules/clients/utils';

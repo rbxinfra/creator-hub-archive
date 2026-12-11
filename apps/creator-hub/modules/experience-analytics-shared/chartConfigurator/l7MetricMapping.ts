@@ -1,17 +1,16 @@
 import {
-  RAQIV2BenchmarkDatasetKey,
-  RAQIV2BenchmarkVariantId,
-  RAQIV2BenchmarkVariantsByMetric,
-  RAQIV2BenchmarkDatasetKeyToVariant,
   RAQIV2Metric,
   RAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
+  configuredPrecomputedL7Metrics,
+  configuredReverseL7SmoothingMetricMap,
+  getConfiguredBaseMetricFromL7,
+  getConfiguredBenchmarkVariantByDatasetKey,
+  getConfiguredPrecomputedL7MetricFromBase,
+  isConfiguredPrecomputedL7Metric,
+  type TRAQIV2UIMetricFanoutDimensionValues,
+} from '@rbx/creator-analytics/configured';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import {
-  isNumericUIMetric,
-  type TRAQIV2NumericUIMetric,
-} from '../constants/AnalyticsMetricDisplayConfig';
+import type { TRAQIV2NumericUIMetric } from '../constants/AnalyticsMetricDisplayConfig';
 import {
   isComputedMetric,
   type AtomicMetricLike,
@@ -21,43 +20,12 @@ import {
 } from '../types/ComputedMetric';
 import { hasPseudoDimensionValues } from '../utils/extractPseudoDimensionsFromFilters';
 
-/**
- * Returns whether a benchmark dataset key represents the legacy L7 overlay.
- * Dataset keys can represent other variants, so enum membership alone is not
- * sufficient.
- */
-export const isPrecomputedL7Metric = (metric: string): metric is RAQIV2BenchmarkDatasetKey =>
-  isValidEnumValue(RAQIV2BenchmarkDatasetKey, metric) &&
-  RAQIV2BenchmarkDatasetKeyToVariant[metric]?.variantId === RAQIV2BenchmarkVariantId.L7Average;
-
-/** Reverse map: leftover L7 dataset key -> its base metric. */
-export const reverseL7SmoothingMetricMap: Partial<
-  Record<RAQIV2BenchmarkDatasetKey, TRAQIV2NumericUIMetric>
-> = Object.entries(RAQIV2BenchmarkDatasetKeyToVariant).reduce<
-  Partial<Record<RAQIV2BenchmarkDatasetKey, TRAQIV2NumericUIMetric>>
->((metricMap, [leftoverName, mapping]) => {
-  if (!isPrecomputedL7Metric(leftoverName) || !isNumericUIMetric(mapping.metric)) {
-    return metricMap;
-  }
-  metricMap[leftoverName] = mapping.metric;
-  return metricMap;
-}, {});
-
-/** Set of leftover L7 dataset keys. Overlay identity, not ACE smoothing eligibility. */
-export const precomputedL7Metrics: ReadonlySet<string> = new Set(
-  Object.keys(RAQIV2BenchmarkDatasetKeyToVariant).filter(isPrecomputedL7Metric),
-);
-
-/**
- * Published benchmark variant mapping for a leftover L7 dataset key. The
- * registry map is keyed by `RAQIV2BenchmarkDatasetKey`, a separate enum from
- * `RAQIV2Metric`, so this localizes the string-keyed lookup for callers that
- * have already been narrowed by {@link isPrecomputedL7Metric}.
- */
-export const getBenchmarkVariantByDatasetKey = (
-  datasetKey: RAQIV2BenchmarkDatasetKey,
-): { metric: RAQIV2Metric; variantId: RAQIV2BenchmarkVariantId } | undefined =>
-  RAQIV2BenchmarkDatasetKeyToVariant[datasetKey];
+export const isPrecomputedL7Metric = isConfiguredPrecomputedL7Metric;
+export const reverseL7SmoothingMetricMap = configuredReverseL7SmoothingMetricMap;
+export const precomputedL7Metrics = configuredPrecomputedL7Metrics;
+export const getBenchmarkVariantByDatasetKey = getConfiguredBenchmarkVariantByDatasetKey;
+export const getBaseMetricFromL7 = getConfiguredBaseMetricFromL7;
+export const getPrecomputedL7MetricFromBase = getConfiguredPrecomputedL7MetricFromBase;
 
 type L7SmoothingComputedMetricSourceOptions = {
   customEventName?: string;
@@ -107,13 +75,11 @@ const buildL7SmoothingComputedMetricSource = (
 export const buildL7SmoothingComputedMetric = (
   metric: TRAQIV2NumericUIMetric,
   options: L7SmoothingComputedMetricSourceOptions | undefined,
-): ComputedMetric => {
-  return {
-    sources: [buildL7SmoothingComputedMetricSource(metric, options)],
-    formula: 'A',
-    l7Smoothing: true,
-  };
-};
+): ComputedMetric => ({
+  sources: [buildL7SmoothingComputedMetricSource(metric, options)],
+  formula: 'A',
+  l7Smoothing: true,
+});
 
 /**
  * Given a base metric and whether L7 smoothing is active, returns either
@@ -203,33 +169,4 @@ export const getPeriodSummaryBaseMetricForL7 = (
     return undefined;
   }
   return isValidEnumValue(RAQIV2Metric, source.metric) ? source.metric : undefined;
-};
-
-/**
- * If `metric` is a pre-computed L7 metric, returns the corresponding base metric.
- * Otherwise returns `null`.
- */
-export const getBaseMetricFromL7 = (metric: string): TRAQIV2NumericUIMetric | null => {
-  if (!isPrecomputedL7Metric(metric)) {
-    return null;
-  }
-  return reverseL7SmoothingMetricMap[metric] ?? null;
-};
-
-/**
- * If `metric` is a base metric with a leftover L7 benchmark dataset, returns
- * that leftover dataset key. Otherwise returns `null`.
- *
- * Overlay eligibility comes from the CAaaS registry leftover name. ACE
- * smoothing can still apply to metrics with no leftover dataset.
- */
-export const getPrecomputedL7MetricFromBase = (
-  metric: string,
-): RAQIV2BenchmarkDatasetKey | null => {
-  if (!isValidEnumValue(RAQIV2Metric, metric)) {
-    return null;
-  }
-  const leftoverName =
-    RAQIV2BenchmarkVariantsByMetric[metric]?.[RAQIV2BenchmarkVariantId.L7Average]?.datasetKey;
-  return leftoverName && isPrecomputedL7Metric(leftoverName) ? leftoverName : null;
 };

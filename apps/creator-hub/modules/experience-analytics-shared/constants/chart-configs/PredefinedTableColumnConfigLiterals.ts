@@ -3,7 +3,7 @@ import {
   RAQIV2IsNewUser,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';
 import type { TAnalyticsMetricTableColumnConfig } from '../RAQIV2PredefinedTableColumnConfig';
 

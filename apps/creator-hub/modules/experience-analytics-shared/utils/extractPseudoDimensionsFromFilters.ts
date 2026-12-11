@@ -1,19 +1,17 @@
 import {
-  type TRAQIV2UIMetric,
   RAQIV2AggregationType,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
+  getConfiguredSupportedFilterDimensionOptions as getSupportedFilterDimensionOptions,
+  isConfiguredSupportedMetricFanoutDimensionValue as isSupportedMetricFanoutDimensionValue,
+  type TRAQIV2UIMetric,
+  type TRAQIV2UIMetricFanoutDimensionValues,
+} from '@rbx/creator-analytics/configured';
 import type {
   QueryFilter as RAQIV2APIQueryFilter,
   TQueryFilter as RAQIV2QueryFilter,
 } from '@modules/clients/analytics/analyticsRAQIShared';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import {
-  getSupportedFilterDimensionOptions,
-  isSupportedMetricFanoutDimensionValue,
-} from './getAPIMetricFromUIMetric';
 
 export type PseudoDimensionExtractionResult = {
   /**

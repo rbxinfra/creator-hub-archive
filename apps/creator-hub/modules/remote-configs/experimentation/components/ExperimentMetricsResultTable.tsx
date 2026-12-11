@@ -5,7 +5,7 @@ import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2MetricResultType,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { Grid, InfoOutlinedIcon, makeStyles, Tooltip, Typography } from '@rbx/ui';
 import type {

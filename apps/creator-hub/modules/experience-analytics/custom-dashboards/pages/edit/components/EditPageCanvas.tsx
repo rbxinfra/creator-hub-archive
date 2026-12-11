@@ -39,7 +39,8 @@ import {
   type ChartActionsPolicy,
 } from '@modules/experience-analytics-shared/components/RAQIV2/ChartActionsContext';
 import { AnalyticsChartContainerDragDropProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsChartContainerDragDropContext';
-import AnalyticsConfigurableComponent from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsConfigurableComponent';
+import { AnalyticsConfigurableComponent } from '@modules/experience-analytics-shared/components/RAQIV2/layout/creatorHubConfiguredComponents';
+import CreatorHubConfiguredRenderersProvider from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorHubConfiguredRenderersProvider';
 import { RAQIV2ConfigurablePageSurfaceContextProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
 import useRAQIV2PredefinedSurfaceControlsBundle from '@modules/experience-analytics-shared/components/RAQIV2/layout/useRAQIV2PredefinedSurfaceControlsBundle';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
@@ -2098,28 +2099,30 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
                 onDragMove={handleDragMove}
                 onDragEnd={handleDragEnd}>
                 <CanvasSelectionStoreContext.Provider value={selectionStore}>
-                  <DashboardCanvasBody
-                    pageConfig={pageConfig}
-                    summaries={summaries}
-                    chartRows={synthesizedChartRows}
-                    chartPlacements={chartPlacements}
-                    chartDragPreviewRows={chartDragPreviewRows}
-                    activeChartDragId={activeId}
-                    activeResizeTileId={activeResizeHandle?.itemId ?? null}
-                    summaryCardCount={summaryCards.length}
-                    activeEmptySlotId={getEmptyChartSlotTarget(overId) ? overId : null}
-                    isNarrowViewport={isNarrowViewport}
-                    onAddSummaryCard={onAddSummaryCard}
-                    onAddChart={onAddChart}
-                    onSelectSummaryCard={selectSummaryCard}
-                    onSelectChart={selectChartTile}
-                    onEditSummaryCard={onEditSummaryCard}
-                    onEditChart={onEditChart}
-                    onDuplicateSummaryCard={handleDuplicateSummaryCard}
-                    onDuplicateChart={handleDuplicateChart}
-                    onRemoveSummaryCard={handleRemoveSummaryCard}
-                    onRemoveChart={handleRemoveChart}
-                  />
+                  <CreatorHubConfiguredRenderersProvider>
+                    <DashboardCanvasBody
+                      pageConfig={pageConfig}
+                      summaries={summaries}
+                      chartRows={synthesizedChartRows}
+                      chartPlacements={chartPlacements}
+                      chartDragPreviewRows={chartDragPreviewRows}
+                      activeChartDragId={activeId}
+                      activeResizeTileId={activeResizeHandle?.itemId ?? null}
+                      summaryCardCount={summaryCards.length}
+                      activeEmptySlotId={getEmptyChartSlotTarget(overId) ? overId : null}
+                      isNarrowViewport={isNarrowViewport}
+                      onAddSummaryCard={onAddSummaryCard}
+                      onAddChart={onAddChart}
+                      onSelectSummaryCard={selectSummaryCard}
+                      onSelectChart={selectChartTile}
+                      onEditSummaryCard={onEditSummaryCard}
+                      onEditChart={onEditChart}
+                      onDuplicateSummaryCard={handleDuplicateSummaryCard}
+                      onDuplicateChart={handleDuplicateChart}
+                      onRemoveSummaryCard={handleRemoveSummaryCard}
+                      onRemoveChart={handleRemoveChart}
+                    />
+                  </CreatorHubConfiguredRenderersProvider>
                 </CanvasSelectionStoreContext.Provider>
               </DragDropProvider>
             </AnalyticsChartContainerDragDropProvider>

@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { getDashboardSurface, withDashboardSurface } from '../../../layout/dashboardLayout';
 import type { CustomDashboardConfig, TileFilter } from '../../../types';
 import { EMPTY_DASHBOARD_CONFIG } from '../../../types';

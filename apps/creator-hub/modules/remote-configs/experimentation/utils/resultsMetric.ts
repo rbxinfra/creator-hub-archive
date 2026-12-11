@@ -1,4 +1,4 @@
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';

@@ -1,12 +1,12 @@
-import { makeConfiguredBreakdownOrderingComparator } from '@rbx/creator-analytics/configured';
+import {
+  makeConfiguredBreakdownOrderingComparator,
+  type RAQIV2BreakdownValueOrder,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import {
   dimensionAlphabeticalSort as coreDimensionAlphabeticalSort,
   makePartialOrderSortFunction as coreMakePartialOrderSortFunction,
 } from '@rbx/creator-analytics/core';
-import type {
-  RAQIV2BreakdownValueOrder,
-  TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 

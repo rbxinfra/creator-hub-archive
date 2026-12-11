@@ -1,12 +1,14 @@
 'use memo';
 
 import { useMemo, useCallback } from 'react';
-import { getConfiguredVisibleDimensionOptions } from '@rbx/creator-analytics/configured';
 import {
+  getConfiguredVisibleDimensionOptions,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2APIMetric, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  getConfiguredSupportedFilterDimensionOptions as getSupportedFilterDimensionOptions,
+  type TRAQIV2APIMetric,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type {
@@ -16,7 +18,6 @@ import type {
 } from '@modules/clients/analytics';
 import { getSingleDimensionBreakdownLabel } from '../adapters/genericRAQIV2ChartAdapter';
 import type TDateRangeSelection from '../types/DateRangeSelection';
-import { getSupportedFilterDimensionOptions } from '../utils/getAPIMetricFromUIMetric';
 import { getUIMetric } from '../utils/getUIMetric';
 import isMetricFanoutDimension from '../utils/isMetricFanoutDimension';
 import useRAQIV2DimensionValuesRequest from './useRAQIV2DimensionValuesRequest';

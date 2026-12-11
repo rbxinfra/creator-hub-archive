@@ -1,5 +1,8 @@
-import { RAQIV2MetricValueType } from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2Metric, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2MetricValueType,
+  type RAQIV2Metric,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';

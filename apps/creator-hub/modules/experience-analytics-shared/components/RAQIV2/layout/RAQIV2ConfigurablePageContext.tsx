@@ -1,7 +1,7 @@
 'use memo';
 
 import React, { useMemo } from 'react';
-import type { TRAQIV2APIMetric, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Dimension, TRAQIV2APIMetric } from '@rbx/creator-analytics/configured';
 import type { BannerConfiguration } from '@modules/charts-generic/components/StatusBanner';
 import type { BannerKey } from '../../../constants/statusConfig';
 import { BannerCustomTarget } from '../../../constants/statusConfig';

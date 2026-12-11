@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { Button, Dropdown, IconButton, Menu, MenuItem } from '@rbx/foundation-ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { RAQIV2ChartResource } from '@modules/clients/analytics';
@@ -142,7 +142,7 @@ const ExperienceAlertFilterRows: FC<ExperienceAlertFilterRowsProps> = ({ metric,
                       }}
                       onValueChange={(v) => {
                         clearedFilterDimensionByFieldIdRef.current.delete(fieldId);
-                        field.onChange(v as TRAQIV2Dimension);
+                        field.onChange(v);
                         setValue(`filters.${index}.values`, [], { shouldValidate: true });
                       }}>
                       <Menu>
@@ -161,6 +161,7 @@ const ExperienceAlertFilterRows: FC<ExperienceAlertFilterRowsProps> = ({ metric,
                 }}
               />
             </div>
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing host implementation. */}
             <span className='text-body-medium content-default shrink-0 whitespace-nowrap medium:padding-top-medium'>
               {translate(translationKey('Label.Includes', NS))}
             </span>

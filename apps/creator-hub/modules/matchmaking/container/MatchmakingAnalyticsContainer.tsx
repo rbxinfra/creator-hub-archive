@@ -4,7 +4,7 @@ import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';

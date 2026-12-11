@@ -1,4 +1,4 @@
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import type { AnalyticsGranularity } from '@rbx/creator-analytics/core';
 import type { Locale } from '@rbx/intl';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { brandPretranslatedText } from '@modules/analytics-translations/wrapperFunctions';
@@ -66,7 +66,7 @@ export const ingestRAQIMetricValues = <RAQIDimension>(
 
 export const processTimestamps = (
   allTimestamps: Set<Timestamp>,
-  granularity: RAQIV2MetricGranularity,
+  granularity: AnalyticsGranularity,
   endDate: Date,
 ) => {
   if (!allTimestamps.size) {
@@ -195,7 +195,7 @@ export const buildSingleSeriesInfo = <TSeriesID>({
   summaryLabel?: FormattedText;
   dataPoints: SeriesDataPoints;
   sortedTimestamps: Array<Timestamp>;
-  granularity: RAQIV2MetricGranularity;
+  granularity: AnalyticsGranularity;
   locale: Locale;
   infillBehavior: InfillBehavior;
 }): SingleSeriesInfo<TSeriesID> => {
@@ -250,7 +250,7 @@ export function buildSeriesInfo<TSeriesID>({
 }: {
   pointsBySeries: Map<TSeriesID, SeriesDataPoints>;
   sortedTimestamps: Array<Timestamp>;
-  granularity: RAQIV2MetricGranularity;
+  granularity: AnalyticsGranularity;
   locale: Locale;
   translateNameFn: (seriesId: TSeriesID) => FormattedText;
   summaryLabelFn: (seriesId: TSeriesID) => FormattedText;

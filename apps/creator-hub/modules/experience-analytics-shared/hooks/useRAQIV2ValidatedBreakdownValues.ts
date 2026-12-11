@@ -1,7 +1,7 @@
 'use memo';
 
 import { useMemo } from 'react';
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 
 type TValidatedRAQIV2BreakdownValue<T extends RAQIV2Dimension, TDimValues extends string> = {

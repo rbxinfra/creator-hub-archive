@@ -1,5 +1,8 @@
-import { FallbackValue, RAQIV2MetricValueType } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  FallbackValue,
+  RAQIV2MetricValueType,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import { getFallbackNoDataSeriesValue } from '@modules/charts-generic/charts/numberFormatters';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';

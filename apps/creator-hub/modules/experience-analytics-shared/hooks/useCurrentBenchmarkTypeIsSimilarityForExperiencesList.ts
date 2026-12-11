@@ -1,7 +1,7 @@
 'use memo';
 
 import { useCallback, useMemo } from 'react';
-import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type {

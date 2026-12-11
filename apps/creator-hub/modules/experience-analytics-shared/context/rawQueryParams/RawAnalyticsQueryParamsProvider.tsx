@@ -13,8 +13,7 @@
  * - Provides raw setters that directly update URL
  */
 import React, { createContext, useContext, useMemo, useCallback, type FC } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
 import { useQueryParams } from '@modules/miscellaneous/hooks';

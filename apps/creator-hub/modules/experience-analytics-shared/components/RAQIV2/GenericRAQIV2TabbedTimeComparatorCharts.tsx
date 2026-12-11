@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { TabbedTimeComparatorChartsCardContainer } from '@rbx/analytics-ui';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { brandUntranslatableText } from '@modules/analytics-translations/wrapperFunctions';

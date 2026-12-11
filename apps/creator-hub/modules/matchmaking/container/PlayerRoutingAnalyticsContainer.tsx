@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import { ChartActionsProvider } from '@modules/experience-analytics-shared/components/RAQIV2/ChartActionsContext';

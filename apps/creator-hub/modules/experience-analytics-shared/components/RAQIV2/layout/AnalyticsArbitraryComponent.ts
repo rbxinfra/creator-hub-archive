@@ -1,6 +1,6 @@
 import React from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
-import type { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import type AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 

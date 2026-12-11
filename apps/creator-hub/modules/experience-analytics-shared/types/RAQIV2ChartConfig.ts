@@ -1,5 +1,5 @@
 import type { ChartColor, ChartStyleMode } from '@rbx/analytics-ui';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { TSystemBannerProps } from '@rbx/foundation-ui';
 import type AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useReducer, type Dispatch } from 'react';
-import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { TChartConfiguratorMetrics } from '../../chartConfigurator/chartConfiguratorMetricsConfig';
 import {

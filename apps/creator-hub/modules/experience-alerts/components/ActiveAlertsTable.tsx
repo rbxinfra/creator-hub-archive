@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useState } from 'react';
 import { useRouter } from 'next/router';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { TBadgeVariant } from '@rbx/foundation-ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import ChartHeader from '@modules/charts-generic/charts/ChartHeader';

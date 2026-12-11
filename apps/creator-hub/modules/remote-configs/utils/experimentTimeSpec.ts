@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { ExperimentState } from '../api/universeExperimentationClientEnums';
 import type { ValidExperiment } from '../api/validExperimentationTypes';
 

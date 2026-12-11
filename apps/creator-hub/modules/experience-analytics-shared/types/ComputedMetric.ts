@@ -3,8 +3,8 @@ import {
   RAQIV2UIMetric,
   type RAQIV2Dimension,
   type TRAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2UIMetricFanoutDimensionValues,
+} from '@rbx/creator-analytics/configured';
 import type { QueryFilter as RAQIV2APIQueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import {
   isNumericUIMetric,

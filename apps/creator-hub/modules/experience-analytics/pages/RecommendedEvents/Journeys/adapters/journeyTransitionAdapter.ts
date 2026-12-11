@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { AnalyticsQueryGatewayAPIQueryResult } from '@modules/clients/analytics/analyticsQueryGateway';
 import type { JourneyData, JourneyEdge, JourneyNode, SankeyLink, SankeyNode } from '../types';
 

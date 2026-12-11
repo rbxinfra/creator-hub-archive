@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import type { AvatarItemRef } from '../context/AvatarItemNamesMapProvider';
 import { useAvatarItemNamesMapFromContext } from '../context/AvatarItemNamesMapProvider';

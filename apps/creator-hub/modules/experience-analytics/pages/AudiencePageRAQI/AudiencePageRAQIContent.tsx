@@ -1,7 +1,7 @@
 'use memo';
 
 import type { FC } from 'react';
-import { RAQIV2MetricGranularity, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsAudienceNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';

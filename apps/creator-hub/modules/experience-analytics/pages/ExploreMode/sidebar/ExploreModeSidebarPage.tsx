@@ -1,11 +1,13 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { RAQIV2DateRangeType, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2Dimension,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+  getSelectableGranularitiesForMetric,
+  type RAQIV2DateRangeType,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
@@ -140,7 +142,6 @@ import {
   metricVariantAllowedForFilterOnlyDimensions,
   supportedMetricVariantForDimensions,
 } from '@modules/experience-analytics-shared/utils/metricVariant';
-import { getSelectableGranularitiesForMetric } from '@modules/experience-analytics-shared/utils/selectableMetricGranularities';
 import {
   getSeriesDefaultGranularity,
   type TUIGranularity,

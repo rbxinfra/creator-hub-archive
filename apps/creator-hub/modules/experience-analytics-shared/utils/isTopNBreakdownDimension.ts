@@ -1,12 +1,10 @@
-import type {
-  TRAQIV2Dimension,
-  TUIPseudoDimensionTopNBreakdownConfig,
-} from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2PseudoDimensionDisplayConfig,
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
-} from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+  type TUIPseudoDimensionTopNBreakdownConfig,
+} from '@rbx/creator-analytics/configured';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 
 export const isTopNBreakdownDimension = (dimension: TRAQIV2Dimension): boolean =>

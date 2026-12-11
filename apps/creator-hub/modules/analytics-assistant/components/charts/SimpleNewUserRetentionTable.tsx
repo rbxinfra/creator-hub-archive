@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { Grid, Typography } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';

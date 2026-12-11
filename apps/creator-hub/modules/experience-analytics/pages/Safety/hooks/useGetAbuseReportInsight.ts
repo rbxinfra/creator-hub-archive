@@ -1,7 +1,7 @@
 'use memo';
 
 import { useCallback } from 'react';
-import { RAQIV2Dimension, RAQIV2AbuseChannel } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2AbuseChannel, RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import useApiRequest from '@modules/experience-analytics-shared/hooks/useApiRequest';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { InsightTypeV2 } from '@modules/experience-analytics-shared/types/insights';

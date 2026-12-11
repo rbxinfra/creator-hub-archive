@@ -2,6 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { TabbedChartsCardContainer } from '@rbx/analytics-ui';
+import { getTabSummarySpec as getConfiguredTabSummarySpec } from '@rbx/creator-analytics/configured';
 import { Grid, makeStyles } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import type { ChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
@@ -14,10 +15,7 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import type { NonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import type { RAQIV2SummarySpec } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
-import {
-  getDefaultSummarySpec,
-  noSummarySpec,
-} from '../../adapters/genericRAQIV2ChartSummaryAdapter';
+import { getDefaultSummarySpec } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
 import { getPredefinedChartKey } from '../../constants/RAQIV2PredefinedChartConfig';
 import {
   type AnalyticsRequestEligibility,
@@ -67,24 +65,12 @@ export const getTabSummarySpec = (
   summarySpec: RAQIV2SummarySpec | undefined,
   spec: RAQIV2ChartSpec,
 ): RAQIV2SummarySpec => {
-  if (summarySpec === undefined) {
-    return getDefaultSummarySpec(spec);
-  }
-  if (summarySpec.totalSummaryTypes.length > 0) {
-    return {
-      totalSummaryTypes: summarySpec.totalSummaryTypes.slice(0, 1),
-      perBreakdownSummaryTypes: [],
-      aggregatedBreakdownSummaryTypes: [],
-    };
-  }
-  if (summarySpec.perBreakdownSummaryTypes.length > 0) {
-    return {
-      totalSummaryTypes: [],
-      perBreakdownSummaryTypes: summarySpec.perBreakdownSummaryTypes.slice(0, 1),
-      aggregatedBreakdownSummaryTypes: [],
-    };
-  }
-  return noSummarySpec;
+  const selected = getConfiguredTabSummarySpec(summarySpec, getDefaultSummarySpec(spec));
+  return {
+    totalSummaryTypes: [...selected.totalSummaryTypes],
+    perBreakdownSummaryTypes: [...selected.perBreakdownSummaryTypes],
+    aggregatedBreakdownSummaryTypes: [],
+  };
 };
 
 export const shouldLoadFullChartForTabSummary = <TTabKey extends string | number>(

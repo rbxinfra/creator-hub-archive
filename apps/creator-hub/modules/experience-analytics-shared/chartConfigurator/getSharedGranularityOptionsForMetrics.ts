@@ -2,7 +2,7 @@ import type {
   RAQIV2MetricGranularity,
   TRAQIV2Dimension,
   TRAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import getGranularityOptionsForMetric from './getGranularityOptionsForMetric';
 
 const getSharedGranularityOptionsForMetrics = ({

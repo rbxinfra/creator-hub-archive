@@ -1,6 +1,6 @@
 import { DeploymentResult } from '@rbx/client-creator-configs-api/v100';
 import { ConfigType } from '@rbx/client-universe-configs-web-api/v1';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type {
   ConfigEntry as DangerousConfigEntry,

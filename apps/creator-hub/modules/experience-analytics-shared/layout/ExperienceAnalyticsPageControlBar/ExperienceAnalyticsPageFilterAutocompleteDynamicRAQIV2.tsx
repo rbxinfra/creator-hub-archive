@@ -1,7 +1,7 @@
 'use memo';
 
 import { useCallback, useEffect, useMemo } from 'react';
-import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import AutocompleteChoiceControl from '@modules/charts-generic/components/AutocompleteChoiceControl';
 import legacyFiltersToRAQIV2 from '../../adapters/legacyFiltersToRAQIV2';

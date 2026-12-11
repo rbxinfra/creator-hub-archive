@@ -1,7 +1,7 @@
 'use memo';
 
 import { useMemo } from 'react';
-import { RAQIV2MetricGranularity, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
 import { getSummarizeValueForSingleSeries } from '@modules/experience-analytics-shared/adapters/genericRAQIV2ChartSummaryAdapter';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';

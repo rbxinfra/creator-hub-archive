@@ -2,9 +2,11 @@
 
 import type { FC } from 'react';
 import React, { useMemo, useCallback } from 'react';
-import { resolveConfiguredSurfaceDateRangeState } from '@rbx/creator-analytics/configured';
+import {
+  resolveConfiguredSurfaceDateRangeState,
+  RAQIV2DateRangeType,
+} from '@rbx/creator-analytics/configured';
 import { calculateCoreDateRangeBounds } from '@rbx/creator-analytics/core';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import type { AnalyticsDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import AnalyticsQueryDateRangeBundleContext from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import useMetricLatestAvailableTime from '../../hooks/useMetricLatestAvailableTime';

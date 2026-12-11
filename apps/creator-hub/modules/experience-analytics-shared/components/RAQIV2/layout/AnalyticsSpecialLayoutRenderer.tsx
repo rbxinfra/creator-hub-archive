@@ -23,7 +23,7 @@ import computeRAQIV2SpecialLayoutGridContainerStylingOverride from '../../../uti
 import type { UniqueKeyForAnalyticsComponent } from '../../../utils/getAnalyticsChartIdentity';
 import getUniqueKeyForAnalyticsComponent from '../../../utils/getUniqueKeyForAnalyticsComponent';
 import RAQIV2SectionTitle from '../RAQIV2SectionTitle';
-import AnalyticsComponent from './AnalyticsComponent';
+import { AnalyticsComponent } from './creatorHubConfiguredComponents';
 import useDropdownSelectorLayoutStyles from './DropdownSelectorLayout.styles';
 import GenericAnalyticsLayoutItem from './GenericAnalyticsLayoutItem';
 import getReactKey from './getReactKey';

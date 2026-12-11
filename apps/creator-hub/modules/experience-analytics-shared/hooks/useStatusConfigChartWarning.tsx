@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import React, { useMemo } from 'react';
-import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import { WarningIcon } from '@rbx/ui';
 import useRAQIV2TranslationDependencies from './useRAQIV2TranslationDependencies';
 import { useChartWarningConfiguration } from './useStatusConfiguration';

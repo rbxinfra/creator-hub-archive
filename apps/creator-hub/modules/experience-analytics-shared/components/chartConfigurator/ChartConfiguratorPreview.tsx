@@ -2,7 +2,7 @@
 
 import { type FC, type ReactElement, type ReactNode, useMemo } from 'react';
 import { ChartStyleMode } from '@rbx/analytics-ui';
-import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { FormattedText } from '@modules/analytics-translations/types';

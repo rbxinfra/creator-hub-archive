@@ -4,9 +4,9 @@ import { useMemo, useState } from 'react';
 import { subDays } from '@rbx/core';
 import {
   RAQIV2DateRangeType,
-  RAQIV2MetricGranularity,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import type { ArbitraryComponentConfig } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsArbitraryComponent';

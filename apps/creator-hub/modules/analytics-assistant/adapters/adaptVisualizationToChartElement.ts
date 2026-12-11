@@ -1,6 +1,6 @@
 import { SeriesDataTypes, XAxisGranularity, AreaSeriesDataTypes } from '@rbx/analytics-ui';
 import type { LineRange, TAreaSeriesDataTypes } from '@rbx/analytics-ui';
-import { RAQIV2MetricGranularity, RAQIV2MetricUnit } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity, RAQIV2MetricUnit } from '@rbx/creator-analytics/configured';
 import type { Locale } from '@rbx/intl';
 import {
   type TranslationKey,

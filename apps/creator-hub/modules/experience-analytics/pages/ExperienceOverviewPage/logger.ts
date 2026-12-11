@@ -1,4 +1,4 @@
-import type { RAQIV2BenchmarkDatasetKey } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2BenchmarkDatasetKey } from '@rbx/creator-analytics/configured';
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import { isPrecomputedL7Metric } from '@modules/experience-analytics-shared/chartConfigurator/l7MetricMapping';
 import getAnalyticsMetricDisplayConfig, {

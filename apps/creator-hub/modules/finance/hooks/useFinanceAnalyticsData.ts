@@ -3,7 +3,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useAuthentication } from '@modules/authentication/providers';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { RAQIV2QueryResult } from '@modules/clients/analytics';

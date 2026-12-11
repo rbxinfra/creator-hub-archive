@@ -1,6 +1,6 @@
 import { ChartStyleMode } from '@rbx/analytics-ui';
 import { dateTimeFormatter } from '@rbx/core';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { AnalyticsGranularity } from '@rbx/creator-analytics/core';
 import type { Locale } from '@rbx/intl';
 import type {
   FormattedText,
@@ -138,19 +138,19 @@ export const formatDateInUTCWithCurrentYearHidden = ({
 
 // NOTE: (lucaswang 2023-02-10) Only being exported for tests
 export const formatTimestamp = (
-  granularity: RAQIV2MetricGranularity,
+  granularity: AnalyticsGranularity,
   locale: Locale,
   timestamp: Date,
 ): FormattedText => {
   switch (granularity) {
-    case RAQIV2MetricGranularity.OneHour:
-    case RAQIV2MetricGranularity.HalfHour:
-    case RAQIV2MetricGranularity.OneMinute:
+    case AnalyticsGranularity.OneHour:
+    case AnalyticsGranularity.HalfHour:
+    case AnalyticsGranularity.OneMinute:
       return formatShortDateTime(timestamp, locale);
-    case RAQIV2MetricGranularity.OneMonth:
-    case RAQIV2MetricGranularity.OneDay:
-    case RAQIV2MetricGranularity.OneWeek:
-    case RAQIV2MetricGranularity.None:
+    case AnalyticsGranularity.OneMonth:
+    case AnalyticsGranularity.OneDay:
+    case AnalyticsGranularity.OneWeek:
+    case AnalyticsGranularity.None:
       return formatDateUsingDefaultFormat(locale, timestamp);
 
     default: {
@@ -284,7 +284,7 @@ export const formatDateRange = (
 };
 
 export const formatTimestampForChartTooltip = (
-  granularity: RAQIV2MetricGranularity,
+  granularity: AnalyticsGranularity,
   locale: Locale,
   timestamp: Date,
   translate: TranslationKeyToFormattedText,
@@ -292,18 +292,18 @@ export const formatTimestampForChartTooltip = (
   chartStyleMode: ChartStyleMode = ChartStyleMode.Normal,
 ): FormattedText => {
   switch (granularity) {
-    case RAQIV2MetricGranularity.OneHour:
-    case RAQIV2MetricGranularity.OneMinute:
-    case RAQIV2MetricGranularity.HalfHour:
+    case AnalyticsGranularity.OneHour:
+    case AnalyticsGranularity.OneMinute:
+    case AnalyticsGranularity.HalfHour:
       if (chartStyleMode === ChartStyleMode.Minimal) {
         return formatShortDateTimeWithoutYear(timestamp, locale);
       }
       return formatShortDateTime(timestamp, locale);
-    case RAQIV2MetricGranularity.OneMonth:
-    case RAQIV2MetricGranularity.OneDay:
-    case RAQIV2MetricGranularity.OneWeek:
+    case AnalyticsGranularity.OneMonth:
+    case AnalyticsGranularity.OneDay:
+    case AnalyticsGranularity.OneWeek:
       return formatShortDateInUTC(timestamp, locale, translate);
-    case RAQIV2MetricGranularity.None:
+    case AnalyticsGranularity.None:
       if (timeAxisSpec) {
         return formatDateRange(locale, timeAxisSpec.startDate, timeAxisSpec.endDate);
       }

@@ -12,7 +12,7 @@ import {
   type RAQIV2MetricGranularity,
   type TRAQIV2Dimension,
   type TRAQIV2UIMetricToAPIConfig,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type {
   QueryFilter,
   TQueryFilter,
@@ -62,7 +62,6 @@ const findPercentileFanoutFilter = (
   apiMetric: string,
 ): UIQueryFilter | undefined => {
   for (const [key, candidate] of Object.entries(config.byPercentileType)) {
-    // oxlint-disable-next-line typescript-eslint/no-unsafe-enum-comparison -- comparing string-valued enum against an opaque API string
     if (candidate === apiMetric && isValidEnumValue(RAQIV2PercentileType, key)) {
       return { dimension: RAQIV2UIPseudoDimension.PercentileType, values: [key] };
     }
@@ -75,7 +74,6 @@ const findAggregationFanoutFilter = (
   apiMetric: string,
 ): UIQueryFilter | undefined => {
   for (const [key, candidate] of Object.entries(config.byAggregationType)) {
-    // oxlint-disable-next-line typescript-eslint/no-unsafe-enum-comparison -- comparing string-valued enum against an opaque API string
     if (candidate === apiMetric && isValidEnumValue(RAQIV2AggregationType, key)) {
       return { dimension: RAQIV2UIPseudoDimension.AggregationType, values: [key] };
     }

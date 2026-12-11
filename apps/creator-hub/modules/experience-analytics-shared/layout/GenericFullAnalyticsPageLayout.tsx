@@ -2,7 +2,7 @@
 
 import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { AppBar, CircularProgress, Grid, useMediaQuery } from '@rbx/ui';
 import wellKnownAnalyticsTranslationNamespaces from '@modules/analytics-translations/wellKnownAnalyticsTranslationNamespaces';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
@@ -104,6 +104,7 @@ const GenericFullAnalyticsPageLayout: FunctionComponent<GenericFullAnalyticsPage
   const banners = (
     <>
       <AnalyticsStatusBanner />
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- caller-provided React content. */}
       {additionalBanners}
     </>
   );

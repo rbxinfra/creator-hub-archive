@@ -1,9 +1,9 @@
+import type { AnalyticsFallbackValue } from '@rbx/creator-analytics/core';
 import {
   CoreInfinityCharacter,
   formatCoreNumberWithSpec,
   getCoreFallbackNoDataSeriesValue,
 } from '@rbx/creator-analytics/core';
-import type { FallbackValue } from '@rbx/creator-hub-analytics-config';
 import type { Locale } from '@rbx/intl';
 import type {
   FormattedText,
@@ -18,8 +18,9 @@ const NON_FINITE_PLACEHOLDER = brandUntranslatableText('--');
 
 export const InfinityCharacter = CoreInfinityCharacter;
 
-export const getFallbackNoDataSeriesValue = (noDataFallback: FallbackValue): string | number =>
-  getCoreFallbackNoDataSeriesValue(noDataFallback);
+export const getFallbackNoDataSeriesValue = (
+  noDataFallback: AnalyticsFallbackValue,
+): string | number => getCoreFallbackNoDataSeriesValue(noDataFallback);
 
 export enum NumberContext {
   DataPoint = 'DataPoint',

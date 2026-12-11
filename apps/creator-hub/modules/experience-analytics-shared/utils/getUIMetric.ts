@@ -3,12 +3,10 @@ import {
   RAQIV2UIMetric,
   RAQIV2UIMetricToAPIConfig,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type {
-  RAQIV2APIMetric,
-  TRAQIV2UIMetric,
-  TRAQIV2UIMetricToAPIConfig,
-} from '@rbx/creator-hub-analytics-config';
+  type RAQIV2APIMetric,
+  type TRAQIV2UIMetric,
+  type TRAQIV2UIMetricToAPIConfig,
+} from '@rbx/creator-analytics/configured';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 
@@ -19,7 +17,7 @@ export const getUIMetric = (
     return metric;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
+  // oxlint-disable-next-line typescript/no-unsafe-enum-assignment, typescript/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
   const entries: [RAQIV2UIMetric, TRAQIV2UIMetricToAPIConfig][] = Object.entries(
     RAQIV2UIMetricToAPIConfig,
   ) as [RAQIV2UIMetric, TRAQIV2UIMetricToAPIConfig][];

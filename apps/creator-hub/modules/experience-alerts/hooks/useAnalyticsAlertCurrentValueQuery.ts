@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { getCurrentDate, subMinutes } from '@modules/charts-generic/utils/dateUtils';
 import { ChartResourceType } from '@modules/clients/analytics/analyticsRAQIShared';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';

@@ -1,8 +1,8 @@
 import {
+  RAQIV2IsNewUser,
   RAQIV2Metric,
   RAQIV2RevenueSource,
-  RAQIV2IsNewUser,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { ItemMonetizationProductTypes } from '@modules/clients/analytics';
 import { MonetizationProductTypes } from '@modules/clients/analytics';
 import {

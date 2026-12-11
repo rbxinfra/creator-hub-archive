@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-analytics/configured';
 import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { isChartConfiguratorMetric } from '../chartConfigurator/chartConfiguratorMetricsConfig';

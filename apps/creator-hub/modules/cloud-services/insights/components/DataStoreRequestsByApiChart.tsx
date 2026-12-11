@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import FilterStringChoice from '@modules/charts-generic/components/FilterStringChoice';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';

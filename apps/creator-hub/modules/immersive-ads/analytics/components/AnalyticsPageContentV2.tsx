@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { RAQIV2DateRangeType, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { useFlag } from '@rbx/flags';
 import { clsx } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';

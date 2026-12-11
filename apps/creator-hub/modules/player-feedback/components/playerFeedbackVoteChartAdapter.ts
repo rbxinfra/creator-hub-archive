@@ -2,7 +2,7 @@ import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2VoteType,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { NumericChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
 import { SummaryValueType } from '@modules/charts-generic/charts/ChartSummaryItem';
 import type {

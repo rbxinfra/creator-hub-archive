@@ -19,10 +19,7 @@ import { useXAxisFormatter } from '@modules/charts-generic/charts/formatters/axi
 import useChartSummarySpecs from '@modules/charts-generic/charts/hooks/useChartSummarySpecs';
 import useTimeSeriesChartTooltipFormatters from '@modules/charts-generic/charts/hooks/useTimeSeriesChartTooltipFormatters';
 import useTimeSeriesChartYAxisConfig from '@modules/charts-generic/charts/hooks/useTimeSeriesChartYAxisConfig';
-import {
-  getIncompleteDataStatusLegend,
-  zoneLegendLabel,
-} from '@modules/charts-generic/charts/TimeSeriesRangeAnnotationLegend';
+import { zoneLegendLabel } from '@modules/charts-generic/charts/TimeSeriesRangeAnnotationLegend';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type {
   GenericTimeSeriesChartSpec,
@@ -71,6 +68,7 @@ import type { RAQIV2UIQueryRequest } from '../../types/RAQIV2UIQueryRequest';
 import useLoadAnnouncementIdsForData from '../../utils/announcementUtils';
 import useLoadAvatarItemNamesForData from '../../utils/avatarItemUtils';
 import getFetchComparison from '../../utils/getFetchComparison';
+import getIncompleteDataStatusLegend from '../../utils/getIncompleteDataStatusLegend';
 import { hasMetricFanoutBreakdown } from '../../utils/isMetricFanoutDimension';
 import type { MakeRAQIV2RequestOptions } from '../../utils/makeRAQIV2Request';
 import {

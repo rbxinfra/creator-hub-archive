@@ -1,5 +1,9 @@
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2APIMetric, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Metric,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
+  type TRAQIV2APIMetric,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
@@ -16,7 +20,6 @@ import { isMetricTableColumnConfig } from '../constants/RAQIV2PredefinedTableCol
 import { getAtomicMetricsFromMetricLike } from '../types/ComputedMetric';
 import type { RAQIV2UIComponent } from '../types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '../types/RAQIV2SpecialLayoutConfig';
-import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 
 const getPredefinedComponentUIMetrics = (
   config: RAQIV2UIComponent,

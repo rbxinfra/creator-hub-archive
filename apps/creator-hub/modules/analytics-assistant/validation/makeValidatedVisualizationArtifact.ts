@@ -1,5 +1,5 @@
 import { SeriesDataTypes } from '@rbx/analytics-ui';
-import { RAQIV2MetricGranularity, RAQIV2MetricUnit } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity, RAQIV2MetricUnit } from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';

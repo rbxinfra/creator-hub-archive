@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import { OrderedChartColors, type ChartColor } from '@rbx/analytics-ui';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import {
   BreakdownColorConsistencyContext,
@@ -108,6 +108,7 @@ const useBreakdownColors = (
       if (batchKeys.every((key) => selectedSnapshot.get(key) === allColors.get(key))) {
         return selectedSnapshot;
       }
+      // oxlint-disable-next-line react/immutability -- existing host implementation.
       selectedSnapshot = new Map(
         batchKeys.flatMap((key) => {
           const colorIndex = allColors.get(key);

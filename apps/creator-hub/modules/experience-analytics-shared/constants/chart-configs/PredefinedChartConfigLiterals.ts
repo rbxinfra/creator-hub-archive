@@ -1,15 +1,15 @@
 import { ChartStyleMode } from '@rbx/analytics-ui';
 import {
-  RAQIV2Metric,
-  RAQIV2Dimension,
-  RAQIV2UIPseudoDimension,
-  RAQIV2FlowType,
-  RAQIV2MetricGranularity,
-  RAQIV2IsNewUser,
   RAQIV2AcquisitionSource,
+  RAQIV2Dimension,
+  RAQIV2FlowType,
+  RAQIV2IsNewUser,
+  RAQIV2Metric,
+  RAQIV2MetricGranularity,
   RAQIV2UIMetric,
+  RAQIV2UIPseudoDimension,
   RAQIV2VoteType,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';

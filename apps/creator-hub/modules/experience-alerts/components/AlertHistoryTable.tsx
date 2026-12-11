@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useState } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import ChartHeader from '@modules/charts-generic/charts/ChartHeader';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';

@@ -2,9 +2,11 @@
 
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useEffect, useRef } from 'react';
-import { filterConfiguredValuesSupportedByDimension } from '@rbx/creator-analytics/configured';
+import {
+  filterConfiguredValuesSupportedByDimension,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { resolveSurfaceFilterMigrationAndDefaults } from '@rbx/creator-analytics/core';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { toSupportedReplacementDimension } from '../../chartConfigurator/ChartConfiguratorDimensions';
 import { getFilterBarDimensionForRAQIV2Dimension } from '../../constants/FilterDimensionConfig';
 import type {

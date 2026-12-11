@@ -1,5 +1,5 @@
 import { dateTimeFormatter } from '@rbx/core';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import {
   type FormattedText,
   TranslationKeyOrFormattedTextType,

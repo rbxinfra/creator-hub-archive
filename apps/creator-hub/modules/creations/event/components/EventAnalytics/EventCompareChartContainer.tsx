@@ -1,11 +1,11 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  RAQIV2MetricGranularity,
   RAQIV2Dimension,
   RAQIV2IsNewUser,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { Grid, RobuxIcon, Typography } from '@rbx/ui';
 import { brandPretranslatedText } from '@modules/analytics-translations/wrapperFunctions';

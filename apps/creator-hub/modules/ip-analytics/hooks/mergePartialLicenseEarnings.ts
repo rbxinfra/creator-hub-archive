@@ -3,7 +3,7 @@ import {
   RAQIV2MetricToSupportedDimensions,
   RAQIV2MetricToSupportedGranularities,
   type TRAQIV2APIMetric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type {
   AnalyticsQueryGatewayAPIQueryRequest,
   AnalyticsQueryGatewayAPIQueryResult,

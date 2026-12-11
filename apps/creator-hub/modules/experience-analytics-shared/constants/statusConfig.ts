@@ -1,4 +1,4 @@
-import type { RAQIV2Metric, TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2Metric, TRAQIV2APIMetric } from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type {

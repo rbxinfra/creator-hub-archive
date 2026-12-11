@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useMemo } from 'react';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { insightsChartColor } from '@modules/charts-generic/charts/constants';
 import type { BarSeriesEntry } from '@modules/charts-generic/charts/types/HorizontalBarChartTypes';

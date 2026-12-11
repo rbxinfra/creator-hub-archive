@@ -1,8 +1,10 @@
 'use memo';
 
 import { useCallback } from 'react';
-import { ConfiguredBreakdownControl } from '@rbx/creator-analytics/configured';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import {
+  ConfiguredBreakdownControl,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import getDimensionRenderer from '../../components/getDimensionRenderer';
 import {

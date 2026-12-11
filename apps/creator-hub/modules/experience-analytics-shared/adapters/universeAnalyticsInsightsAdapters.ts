@@ -3,7 +3,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { Chart, Insight, Recommendation } from '@modules/clients/analytics';
 import { RecommendationType } from '@modules/clients/analytics';
@@ -67,7 +67,7 @@ const adaptChart = (
   }
   const { startUtcTime, endUtcTime, ...givenOtherContext } = chart.context;
   // TODO: Consider not relying on backend to provide the correct context shape.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  // oxlint-disable-next-line typescript/no-unsafe-enum-assignment, typescript/no-unsafe-type-assertion
   const otherContext = givenOtherContext as Pick<
     RAQIV2ChartContext,
     'breakdown' | 'filter' | 'granularity'

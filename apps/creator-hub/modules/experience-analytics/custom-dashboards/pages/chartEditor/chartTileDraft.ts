@@ -4,8 +4,9 @@ import {
   RAQIV2Metric,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
+  getSelectableGranularitiesForMetric,
+  type TRAQIV2UIMetricFanoutDimensionValues,
+} from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { ChartConfiguratorChartType } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorChartTypes';
 import {
@@ -39,7 +40,6 @@ import {
   getUIMetricsFromMetricLike,
   type ComputedMetric,
 } from '@modules/experience-analytics-shared/types/ComputedMetric';
-import { getSelectableGranularitiesForMetric } from '@modules/experience-analytics-shared/utils/selectableMetricGranularities';
 import type { TUIGranularity } from '@modules/experience-analytics-shared/utils/seriesGranularities';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { getChartRows } from '../../layout/dashboardLayout';

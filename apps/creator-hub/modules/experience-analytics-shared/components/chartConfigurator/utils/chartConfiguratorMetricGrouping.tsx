@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnalyticsTranslationNamespace } from '@rbx/creator-hub-analytics-config';
+import { AnalyticsTranslationNamespace } from '@rbx/creator-analytics/configured';
 import { MenuItem, MenuSeparator } from '@rbx/foundation-ui';
 import type {
   FormattedText,

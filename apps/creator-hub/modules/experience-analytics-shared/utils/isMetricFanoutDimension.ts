@@ -2,8 +2,8 @@ import {
   RAQIV2DimensionDisplayConfig,
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { hasMetricVariantFanout, type MetricVariant } from './metricVariant';
 

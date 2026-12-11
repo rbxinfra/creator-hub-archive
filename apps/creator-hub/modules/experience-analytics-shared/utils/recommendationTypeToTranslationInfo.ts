@@ -3,7 +3,7 @@ import {
   RAQIV2DateRangeType,
   RAQIV2MemoryGroup,
   RAQIV2OperatingSystem,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsPerformanceNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';

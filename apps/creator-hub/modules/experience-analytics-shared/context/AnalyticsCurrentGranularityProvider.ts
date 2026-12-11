@@ -1,7 +1,7 @@
 'use memo';
 
 import { createContext, useContext } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import emptyFunction from '../emptyFunction';
 import type { LoggingTarget } from '../logging/LoggingTarget';
 import type { TUIGranularity } from '../utils/seriesGranularities';

@@ -1,4 +1,4 @@
-import { RAQIV2ProductType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2ProductType } from '@rbx/creator-analytics/configured';
 import { ThumbnailTypes } from '@rbx/thumbnails';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';

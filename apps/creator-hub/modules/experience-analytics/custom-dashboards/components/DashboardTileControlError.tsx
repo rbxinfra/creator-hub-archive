@@ -3,7 +3,7 @@ import {
   RAQIV2Dimension,
   RAQIV2UIPseudoDimension,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';

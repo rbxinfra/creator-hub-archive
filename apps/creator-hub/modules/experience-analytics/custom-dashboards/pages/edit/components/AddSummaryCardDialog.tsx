@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-analytics/configured';
 import {
   Button,
   Dialog,

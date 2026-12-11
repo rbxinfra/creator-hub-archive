@@ -1,7 +1,7 @@
 'use memo';
 
 import React, { useMemo } from 'react';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { Typography } from '@rbx/ui';
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import { Link } from '@modules/miscellaneous/components';

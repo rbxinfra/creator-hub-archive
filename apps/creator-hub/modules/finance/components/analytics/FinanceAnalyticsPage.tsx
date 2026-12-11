@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';

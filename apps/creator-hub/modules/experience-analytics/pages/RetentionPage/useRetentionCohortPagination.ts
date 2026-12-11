@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
 import { millisecondsInInterval } from '@modules/charts-generic/utils/granularityUtils';
 

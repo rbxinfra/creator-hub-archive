@@ -2,8 +2,8 @@
 
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useEffect, useRef } from 'react';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { resolveSurfaceBreakdownState } from '@rbx/creator-analytics/core';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   toSelectableBreakdownDimension,
   toSupportedReplacementDimension,

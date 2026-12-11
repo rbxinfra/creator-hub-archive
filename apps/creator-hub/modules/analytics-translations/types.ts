@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AnalyticsTranslationNamespace } from '@rbx/creator-hub-analytics-config';
+import type { AnalyticsTranslationNamespace } from '@rbx/creator-analytics/configured';
 import type { UseTranslationResult } from '@rbx/intl';
 import type { TranslationNamespace } from '@modules/miscellaneous/localization';
 

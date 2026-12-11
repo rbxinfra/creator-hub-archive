@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import { RAQIV2ReservedDimensionValues } from '@modules/clients/analytics';
@@ -50,8 +50,10 @@ const TransactionTypeFlowTypeRenderer: RAQIV2MultiDimensionRenderer = {
       ? tryGetDimensionTranslation(flowType, dependencies)
       : undefined;
     if (transactionTypeTranslation && flowTypeTranslation) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing host implementation.
       return `${transactionTypeTranslation} (${flowTypeTranslation})` as FormattedText;
     }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing host implementation.
     return (transactionTypeTranslation ||
       flowTypeTranslation ||
       dependencies.translate(
@@ -84,16 +86,19 @@ const AvatarItemIdTargetTypeRenderer: RAQIV2MultiDimensionRenderer = {
 
     // Prioritize displayValue from backend (for explore mode / custom dashboards)
     if (avatarItemId.displayValue) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing host implementation.
       return avatarItemId.displayValue as FormattedText;
     }
 
     // Fallback to avatarItemNamesMap context
     const itemName = dependencies.avatarItemNamesMap.get(avatarItemId.value);
     if (itemName) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing host implementation.
       return itemName as FormattedText;
     }
 
     // Ultimate fallback to the raw ID
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing host implementation.
     return avatarItemId.value as FormattedText;
   },
 };

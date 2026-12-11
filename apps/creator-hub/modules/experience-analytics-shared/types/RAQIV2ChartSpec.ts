@@ -1,5 +1,4 @@
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2MetricGranularity, TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type {
   TExplicitTimeRangeSpec,
   TLabeledExplicitTimeRangeSpec,

@@ -1,8 +1,8 @@
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
-} from '@rbx/creator-hub-analytics-config';
+  type RAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 
 /**
  * The values a segmentation dimension can have, such as `Male`, `Female` and `Unknown` for

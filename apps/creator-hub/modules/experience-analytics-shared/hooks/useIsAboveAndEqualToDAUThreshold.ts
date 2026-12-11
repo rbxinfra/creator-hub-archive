@@ -4,9 +4,9 @@ import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   RAQIV2DateRangeType,
-  RAQIV2MetricGranularity,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';

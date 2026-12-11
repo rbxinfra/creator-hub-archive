@@ -3,7 +3,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { useFlag } from '@rbx/flags';
 import { isExperimentSignificanceCaasEnabled as isExperimentSignificanceCaasEnabledFlag } from '@generated/flags/creatorAnalytics';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';

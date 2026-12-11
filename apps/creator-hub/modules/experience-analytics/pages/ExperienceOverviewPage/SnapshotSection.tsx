@@ -3,10 +3,10 @@
 import type { FC } from 'react';
 import { useRef, useMemo, memo } from 'react';
 import { subDays } from '@rbx/core';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import useComponentSize from '@modules/charts-generic/components/useComponentSize';
 import { getCurrentDate } from '@modules/charts-generic/utils/dateUtils';
-import AnalyticsComponent from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsComponent';
+import { AnalyticsComponent } from '@modules/experience-analytics-shared/components/RAQIV2/layout/creatorHubConfiguredComponents';
 import GenericAnalyticsLayoutItem from '@modules/experience-analytics-shared/components/RAQIV2/layout/GenericAnalyticsLayoutItem';
 import { getControlledSubcontextConfigExperienceAnalyticsSnapshotV2 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedSubcontextConfigLiterals';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';

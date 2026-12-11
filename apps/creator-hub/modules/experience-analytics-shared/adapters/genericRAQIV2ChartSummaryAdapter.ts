@@ -1,5 +1,5 @@
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { summarizeCoreSeriesValue } from '@rbx/creator-analytics/core';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   brandUntranslatableText,
   translationKey,

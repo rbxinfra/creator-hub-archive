@@ -7,7 +7,7 @@ import {
   RAQIV2APIMetric,
   RAQIV2Dimension,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Alert, Dropdown, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

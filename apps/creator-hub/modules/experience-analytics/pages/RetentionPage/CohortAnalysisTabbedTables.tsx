@@ -4,9 +4,9 @@ import type { FC } from 'react';
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   RAQIV2DateRangeType,
-  RAQIV2MetricGranularity,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-analytics/configured';
 import {
   Container,
   Tabs,

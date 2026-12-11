@@ -1,8 +1,9 @@
-import type {
-  TRAQIV2APIMetric,
-  TRAQIV2UIMetricFanoutDimensionValues,
-} from '@rbx/creator-hub-analytics-config';
-import { RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2UIMetric,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
+  type TRAQIV2APIMetric,
+  type TRAQIV2UIMetricFanoutDimensionValues,
+} from '@rbx/creator-analytics/configured';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { isNumericUIMetric } from '../constants/AnalyticsMetricDisplayConfig';
 import {
@@ -12,7 +13,6 @@ import {
   type AtomicMetricLike,
   type MetricLike,
 } from '../types/ComputedMetric';
-import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 
 export type GetApiMetricsForMetricLikeOptions = {
   readonly fallbackPseudoDimensionValues: TRAQIV2UIMetricFanoutDimensionValues;

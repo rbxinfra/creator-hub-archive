@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Button, makeStyles, Tooltip, useMediaQuery } from '@rbx/ui';

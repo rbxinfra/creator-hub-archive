@@ -1,5 +1,8 @@
-import type { TRAQIV2Metric } from '@rbx/creator-hub-analytics-config';
-import { RAQIV2Metric, RAQIV2MetricDisplayConfig } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Metric,
+  RAQIV2MetricDisplayConfig,
+  type TRAQIV2Metric,
+} from '@rbx/creator-analytics/configured';
 import type { TRAQIV2NumericUIMetric } from '../constants/AnalyticsMetricDisplayConfig';
 
 /**
@@ -17,7 +20,7 @@ const isChartConfiguratorEnabledMetric = (metric: TRAQIV2Metric): boolean => {
 
 /** Metrics eligible for chart configuration per codegen display config, alphabetized. */
 export const getAllChartConfiguratorMetrics = (): TChartConfiguratorMetrics[] =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- RAQI metric display config keys are generated from TRAQIV2Metric.
+  // oxlint-disable-next-line typescript/no-unsafe-enum-assignment, typescript/no-unsafe-type-assertion -- RAQI metric display config keys are generated from TRAQIV2Metric.
   (Object.keys(RAQIV2MetricDisplayConfig) as TRAQIV2Metric[])
     .filter((m): m is TChartConfiguratorMetrics => isChartConfiguratorEnabledMetric(m))
     .sort((a, b) => a.localeCompare(b));
@@ -27,7 +30,7 @@ export const isChartConfiguratorMetric = (
 ): input is TChartConfiguratorMetrics =>
   typeof input === 'string' &&
   input in RAQIV2MetricDisplayConfig &&
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by the generated display config key check above.
+  // oxlint-disable-next-line typescript/no-unsafe-enum-assignment, typescript/no-unsafe-type-assertion -- guarded by the generated display config key check above.
   isChartConfiguratorEnabledMetric(input as TRAQIV2Metric);
 
 export const chartConfiguratorDefaultMetric: TChartConfiguratorMetrics =

@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { RpnOperator, ValidConfigEntryValueType } from '../api/universeConfigsClientEnums';
 import type {
   ValidConditionRule,

@@ -4,8 +4,8 @@ import {
   RAQIV2MetricGranularity,
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';

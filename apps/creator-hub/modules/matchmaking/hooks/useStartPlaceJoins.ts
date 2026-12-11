@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ChartDependencyStatus } from '@rbx/analytics-ui';
-import { RAQIV2Metric, type TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import {
   buildChartUnitOptions,

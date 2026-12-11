@@ -1,5 +1,8 @@
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2DateRangeType, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type {
+  RAQIV2DateRangeType,
+  RAQIV2MetricGranularity,
+  TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import type { AnalyticsTabbedTableConfig } from '../../../constants/RAQIV2PredefinedTabbedTableConfigs';

@@ -1,7 +1,7 @@
 'use memo';
 
 import { useMemo } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import { isNonEmptyArray, type NonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';

@@ -1,6 +1,7 @@
 import { type FC, useMemo } from 'react';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
-import AnalyticsComponent from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsComponent';
+import { AnalyticsComponent } from '@modules/experience-analytics-shared/components/RAQIV2/layout/creatorHubConfiguredComponents';
+import CreatorHubConfiguredRenderersProvider from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorHubConfiguredRenderersProvider';
 import useRAQIV2PredefinedSurfaceControlsBundle from '@modules/experience-analytics-shared/components/RAQIV2/layout/useRAQIV2PredefinedSurfaceControlsBundle';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import type {
@@ -40,9 +41,7 @@ function getRenderableComponent(
   if (!('overrides' in component) || !('metric' in component)) {
     return component;
   }
-  // The config package and app enum are structurally compatible but come from separate declarations.
-  // oxlint-disable-next-line typescript/no-unsafe-enum-comparison
-  if (component.type !== 'Chart') {
+  if (component.type !== AnalyticsComponentType.Chart) {
     return component;
   }
   return coerceChartConfigGranularity(component, chartContext);
@@ -224,20 +223,22 @@ const DashboardLayoutBody: FC<DashboardLayoutBodyProps> = ({ config, pageConfig,
     [chartContext],
   );
   return (
-    <div className={DASHBOARD_BODY_STACK_CLASSES}>
-      <DashboardFilterChips pageConfig={pageConfig} />
-      {config.page.surface.bodyNodes.map((node, index) => (
-        <DashboardLayoutNodeView
-          // Layout node order is stable for the loaded dashboard.
-          // eslint-disable-next-line react/no-array-index-key
-          key={index}
-          node={node}
-          chartContext={chartContext}
-          componentByTileId={componentByTileId}
-          controlOverrides={controlOverrides}
-        />
-      ))}
-    </div>
+    <CreatorHubConfiguredRenderersProvider>
+      <div className={DASHBOARD_BODY_STACK_CLASSES}>
+        <DashboardFilterChips pageConfig={pageConfig} />
+        {config.page.surface.bodyNodes.map((node, index) => (
+          <DashboardLayoutNodeView
+            // Layout node order is stable for the loaded dashboard.
+            // eslint-disable-next-line react/no-array-index-key
+            key={index}
+            node={node}
+            chartContext={chartContext}
+            componentByTileId={componentByTileId}
+            controlOverrides={controlOverrides}
+          />
+        ))}
+      </div>
+    </CreatorHubConfiguredRenderersProvider>
   );
 };
 

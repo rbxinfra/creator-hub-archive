@@ -6,6 +6,8 @@ import {
   supportedConfiguredMetricVariantForDimensions,
   type ConfiguredMetricFanoutDimensionInfo,
   type ConfiguredMetricVariant,
+  type RAQIV2UIPseudoDimension,
+  type TRAQIV2Dimension,
 } from '@rbx/creator-analytics/configured';
 import {
   buildVariantBreakdownSpec,
@@ -20,7 +22,6 @@ import {
   type MetricVariantFanout,
   type MetricVariantKind,
 } from '@rbx/creator-analytics/core';
-import type { RAQIV2UIPseudoDimension, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 
 export type { MetricVariantFanout, MetricVariantKind };
 export type MetricVariantSingle = Extract<ConfiguredMetricVariant, { mode: 'single' }>;

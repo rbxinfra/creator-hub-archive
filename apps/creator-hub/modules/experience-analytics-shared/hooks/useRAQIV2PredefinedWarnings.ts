@@ -1,7 +1,7 @@
 'use memo';
 
 import { useMemo, useEffect, useState } from 'react';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { AnnotationType } from '@modules/clients/analytics';
 import type { RAQIV2PredefinedWarnings } from '../constants/RAQIV2PredefinedWarnings';

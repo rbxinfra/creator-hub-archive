@@ -1,10 +1,10 @@
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';

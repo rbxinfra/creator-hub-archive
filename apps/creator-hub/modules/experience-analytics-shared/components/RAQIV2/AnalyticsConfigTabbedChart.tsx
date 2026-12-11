@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
-import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import ChartFooter from '@modules/charts-generic/charts/ChartFooter';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';

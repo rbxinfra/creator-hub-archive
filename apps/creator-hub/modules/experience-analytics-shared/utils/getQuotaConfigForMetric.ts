@@ -1,8 +1,9 @@
 import {
   getConfiguredQuotaConfigForMetric,
   normalizeConfiguredQuotaConfig,
+  type TRAQIV2Metric,
+  type TRAQIV2MetricDisplayConfig,
 } from '@rbx/creator-analytics/configured';
-import type { TRAQIV2Metric, TRAQIV2MetricDisplayConfig } from '@rbx/creator-hub-analytics-config';
 import type { QuotaConfig } from '../types/RAQIV2ChartConfig';
 import { strictDescriptorToTranslationKey } from './descriptorToTranslationKey';
 

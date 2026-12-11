@@ -1,8 +1,4 @@
 import { SeriesDataTypes } from '@rbx/analytics-ui';
-import {
-  RAQIV2MetricDisplayConfig,
-  type TRAQIV2MetricDisplayConfig,
-} from '@rbx/creator-hub-analytics-config';
 import type {
   FormattedText,
   TranslationKey,
@@ -12,63 +8,11 @@ import {
   translationKey,
   translationKeyWithoutNamespace,
 } from '@modules/analytics-translations/wrapperFunctions';
-import {
-  getUIMetricsFromMetricLike,
-  type MetricLike,
-} from '@modules/experience-analytics-shared/types/ComputedMetric';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-
-type DataStatusLegend = NonNullable<TRAQIV2MetricDisplayConfig['dataStatusLegend']>;
 
 export type ResolvedIncompleteDataStatusLegend = {
   complete: TranslationKey;
   incomplete: TranslationKey;
-};
-
-const legendSignature = (legend: DataStatusLegend): string =>
-  [
-    legend.complete.namespace,
-    legend.complete.key,
-    legend.incomplete.namespace,
-    legend.incomplete.key,
-  ].join('\0');
-
-const toTranslationKey = (label: DataStatusLegend['complete']): TranslationKey => ({
-  key: label.key,
-  namespace: label.namespace,
-});
-
-const defaultIncompleteDataStatusLegend = (): ResolvedIncompleteDataStatusLegend => ({
-  complete: translationKey('Label.TypeLegendComplete', TranslationNamespace.Analytics),
-  incomplete: translationKey('Label.TypeLegendIncomplete', TranslationNamespace.Analytics),
-});
-
-/**
- * Legend labels for an incomplete zone and the solid series beside it.
- * Source metrics that disagree, or that omit `dataStatusLegend`, use
- * Complete and Incomplete.
- */
-export const getIncompleteDataStatusLegend = (
-  metric: MetricLike,
-): ResolvedIncompleteDataStatusLegend => {
-  const uiMetrics = getUIMetricsFromMetricLike(metric);
-  const legends = uiMetrics.flatMap((uiMetric) => {
-    const legend = RAQIV2MetricDisplayConfig[uiMetric]?.dataStatusLegend;
-    return legend ? [legend] : [];
-  });
-  const agreed = legends[0];
-  if (
-    !agreed ||
-    legends.length !== uiMetrics.length ||
-    legends.some((legend) => legendSignature(legend) !== legendSignature(agreed))
-  ) {
-    return defaultIncompleteDataStatusLegend();
-  }
-
-  return {
-    complete: toTranslationKey(agreed.complete),
-    incomplete: toTranslationKey(agreed.incomplete),
-  };
 };
 
 const getTypeLegendDescription = (

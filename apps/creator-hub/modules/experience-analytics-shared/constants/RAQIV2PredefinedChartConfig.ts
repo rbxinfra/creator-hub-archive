@@ -1,5 +1,9 @@
-import { RAQIV2Metric, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2BenchmarkDatasetKey, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Metric,
+  RAQIV2MetricGranularity,
+  type RAQIV2BenchmarkDatasetKey,
+  type TRAQIV2UIMetric,
+} from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { mapNonEmptyArray, type NonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';

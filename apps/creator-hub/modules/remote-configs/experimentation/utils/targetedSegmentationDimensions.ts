@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { TargetingCriteria } from '@modules/clients/analytics/universeExperimentation';
 import { ExperimentSegmentationDimensionByValue } from '../constants/experimentSegmentation';
 

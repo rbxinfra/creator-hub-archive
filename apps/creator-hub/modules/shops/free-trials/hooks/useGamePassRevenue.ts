@@ -4,7 +4,7 @@ import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
   RAQIV2ProductType,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
 import type { RAQIV2UIQueryRequest } from '@modules/experience-analytics-shared/types/RAQIV2UIQueryRequest';

@@ -1,4 +1,4 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import type { ChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
 import type { BarSeriesEntry } from '@modules/charts-generic/charts/types/HorizontalBarChartTypes';
 import SeriesTypes from '@modules/charts-generic/charts/types/SeriesTypes';

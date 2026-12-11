@@ -10,7 +10,7 @@ import {
   XAxisGranularity,
 } from '@rbx/analytics-ui';
 import type { SingleChartCardContainerProps, YAxisConfig } from '@rbx/analytics-ui';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

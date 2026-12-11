@@ -6,11 +6,9 @@ import {
   RAQIV2Dimension,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
-import type {
-  TRAQIV2Dimension,
-  TRAQIV2UIMetricFanoutDimensionValues,
-} from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+  type TRAQIV2UIMetricFanoutDimensionValues,
+} from '@rbx/creator-analytics/configured';
 import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';

@@ -2,7 +2,7 @@ import {
   RAQIV2Dimension,
   RAQIV2ExperimentationMetrics,
   RAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type {
   CreateExperimentDataMetricConfiguration,

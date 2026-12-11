@@ -1,4 +1,4 @@
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { analyticsExploreNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import buildExperienceAnalyticsUrlWithParams, {

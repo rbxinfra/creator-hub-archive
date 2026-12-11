@@ -4,7 +4,7 @@ import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Button, Dropdown, IconButton, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

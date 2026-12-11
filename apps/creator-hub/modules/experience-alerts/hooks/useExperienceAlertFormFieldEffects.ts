@@ -7,7 +7,7 @@ import type {
   UseFormSetValue,
   UseFormTrigger,
 } from 'react-hook-form';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import type { ExperienceAlertFilterRowValues, ExperienceAlertFormValues } from '../constants/types';
 import {
   getAlertBreakdownDimensionsForMetric,
@@ -148,6 +148,7 @@ export function useExperienceAlertFilterRowsEffects({
   const clearedFilterRowIndexRef = useRef(new Set<number>());
 
   const fieldsRef = useRef(fields);
+  // oxlint-disable-next-line react/refs -- existing host implementation.
   fieldsRef.current = fields;
 
   const prevMetricRef = useRef(metric);

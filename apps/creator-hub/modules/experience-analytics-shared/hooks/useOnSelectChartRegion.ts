@@ -1,7 +1,7 @@
 'use memo';
 
 import type { SelectionCallback } from '@rbx/analytics-ui';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { useStableCallback } from '@rbx/react-utilities';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 

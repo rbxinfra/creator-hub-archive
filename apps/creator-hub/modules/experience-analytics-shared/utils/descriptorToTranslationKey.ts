@@ -1,8 +1,8 @@
+import { AnalyticsTranslationNamespace } from '@rbx/creator-analytics/configured';
 import type {
   PendingTranslationFormatter,
   TranslationDescriptor,
 } from '@rbx/creator-analytics/core';
-import { AnalyticsTranslationNamespace } from '@rbx/creator-hub-analytics-config';
 import type {
   TPendingTranslationFunction,
   TranslationKey,

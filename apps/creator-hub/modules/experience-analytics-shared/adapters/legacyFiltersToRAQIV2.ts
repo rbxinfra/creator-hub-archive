@@ -3,11 +3,11 @@ import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
+  RAQIV2FilterOperation,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
-  RAQIV2FilterOperation,
-} from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+  type TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
 import type { EnumType } from '@modules/miscellaneous/utils/enumUtils';
 import { isValidEnumValue, isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';

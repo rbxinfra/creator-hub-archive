@@ -1,7 +1,7 @@
 'use memo';
 
 import { useCallback, useMemo } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { Grid } from '@rbx/ui';
 import type { ChartResource as RAQIV2ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
 import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';

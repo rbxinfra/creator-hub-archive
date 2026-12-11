@@ -1,14 +1,17 @@
 'use memo';
 
 import { useMemo } from 'react';
-import { RAQIV2Metric, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Metric,
+  RAQIV2UIMetric,
+  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
+  type TRAQIV2APIMetric,
+} from '@rbx/creator-analytics/configured';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useRAQIV2ConfigurablePageSurfaceContextMetricsOrNull } from '../components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
 import { deserializeComputedMetricFromQueryParam } from '../types/ComputedMetricQueryParam';
-import { getAPIMetricFromUIMetric } from '../utils/getAPIMetricFromUIMetric';
 
 const metricParams = [AnalyticsQueryParams.Metric, AnalyticsQueryParams.ComputedMetric];
 

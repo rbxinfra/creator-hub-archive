@@ -1,9 +1,9 @@
+import type { AnalyticsGranularity } from '@rbx/creator-analytics/core';
 import {
   getComparisonTimeRange as getCoreComparisonTimeRange,
   getCoreComparisonChipSpec,
   getCoreComparisonChipTooltip,
 } from '@rbx/creator-analytics/core';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type {
   FormattedText,
   TranslationKeyToFormattedText,
@@ -47,7 +47,7 @@ export enum comparisonTimeRangeOffset {
 export const getComparisonTimeRange = (
   startDate: Date,
   endDate: Date,
-  granularity: RAQIV2MetricGranularity,
+  granularity: AnalyticsGranularity,
   offsetForInclusiveDateRange?: comparisonTimeRangeOffset,
 ): { comparisonStartDate: Date; comparisonEndDate: Date } =>
   getCoreComparisonTimeRange(startDate, endDate, granularity, offsetForInclusiveDateRange);

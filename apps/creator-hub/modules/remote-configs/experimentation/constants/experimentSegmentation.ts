@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 
 /** The most segment rows shown under a metric. */
 export const MaxSegmentRowCount = 10;

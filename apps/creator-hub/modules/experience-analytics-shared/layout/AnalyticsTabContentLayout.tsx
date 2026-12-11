@@ -2,7 +2,7 @@
 
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { AppBar, Grid, useMediaQuery } from '@rbx/ui';
 import useAnalyticsPageStyles from '@modules/charts-generic/layout/AnalyticsPage.styles';
 import type { RAQIV2ChartResource } from '@modules/clients/analytics';

@@ -2,9 +2,9 @@ import {
   ConfiguredPresetDateRangeDurationMs,
   ConfiguredPresetDateRangeDurationsMs,
   getConfiguredSafeDefaultRange,
+  type RAQIV2DateRangeType,
 } from '@rbx/creator-analytics/configured';
 import { calculateDatesFromRangeType as calculateCoreDatesFromRangeType } from '@rbx/creator-analytics/core';
-import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 
 export const PRESET_DATE_RANGE_DURATIONS_MS = ConfiguredPresetDateRangeDurationsMs;
 

@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useMemo, useState } from 'react';
 import { subDays } from '@rbx/core';
-import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
 import { withTranslation } from '@rbx/intl';
 import { Grid, Typography, useMediaQuery } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

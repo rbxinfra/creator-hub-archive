@@ -2,7 +2,7 @@ import { ChartColor } from '@rbx/analytics-ui';
 import {
   RAQIV2Dimension,
   RAQIV2StartPlaceOverrideOutcome,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type {
   TimeSeriesInfo,
   Timestamp,

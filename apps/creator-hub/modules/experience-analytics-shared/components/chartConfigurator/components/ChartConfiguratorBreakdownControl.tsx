@@ -6,7 +6,7 @@ import {
   RAQIV2Dimension,
   RAQIV2UIPseudoDimension,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { FoundationLikeMultiSelect } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelect';

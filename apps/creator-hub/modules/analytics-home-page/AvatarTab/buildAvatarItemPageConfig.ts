@@ -4,7 +4,7 @@ import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { ThumbnailClient, ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';

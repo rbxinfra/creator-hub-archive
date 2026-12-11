@@ -3,15 +3,15 @@ import {
   RAQIV2MetricDisplayType,
   RAQIV2MetricGranularity,
   RAQIV2MetricToSupportedDimensions,
+  isGranularitySelectableForMetric,
   type TRAQIV2Metric,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
-import { isGranularitySelectableForMetric } from '../utils/selectableMetricGranularities';
 
 const DURATION_CHART_TYPES: ReadonlySet<ChartType> = new Set([
   ChartType.DurationSpline,

@@ -1,4 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { CustomMetricCategory } from '../types/CustomMetric';
 import { CustomMetricCalculation } from '../types/CustomMetricCalculation';
 import type { PastExperimentWithCustomMetrics } from '../types/PastExperimentWithCustomMetrics';

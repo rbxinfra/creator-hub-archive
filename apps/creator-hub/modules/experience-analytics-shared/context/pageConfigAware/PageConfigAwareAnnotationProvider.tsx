@@ -2,8 +2,8 @@
 
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useEffect, useRef } from 'react';
+import { RAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import { resolveSurfaceAnnotationTypes } from '@rbx/creator-analytics/core';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { useFlag } from '@rbx/flags';
 import { adsActivityAnnotationsEnabled } from '@generated/flags/advertiserPublisherExperience';
 import { useAuthentication } from '@modules/authentication/providers';

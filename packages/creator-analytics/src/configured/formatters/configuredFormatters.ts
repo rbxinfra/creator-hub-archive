@@ -6,8 +6,7 @@ import {
 } from '../../core/formatters/numberFormatters';
 import type { TranslationDescriptor, CoreChartSummaryType } from '../../core/types/metadata';
 import {
-  resolveMetricMetadata,
-  isConfiguredNumericUIMetric,
+  resolveConfiguredNumericMetricMetadata,
   type ConfiguredNumericUIMetric,
 } from '../resolvers/resolveMetricMetadata';
 
@@ -28,13 +27,7 @@ export const generateConfiguredNumberFormattingSpec = ({
   atomicAggregationType,
   isLuobu,
 }: ConfiguredNumberFormatterArgs): CoreNumberFormattingSpec => {
-  if (!isConfiguredNumericUIMetric(metric)) {
-    throw new Error(`Metric ${String(metric)} is not a numeric metric`);
-  }
-  const metricMeta = resolveMetricMetadata(metric);
-  if (!metricMeta) {
-    throw new Error(`Unknown configured metric: ${metric}`);
-  }
+  const metricMeta = resolveConfiguredNumericMetricMetadata(metric);
   return generateCoreMetricNumberFormattingSpec({
     metricMeta,
     context,

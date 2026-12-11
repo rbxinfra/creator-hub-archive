@@ -1,5 +1,4 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, type TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 const recommendedEventsEconomyFilterDimensions: ReadonlyArray<TRAQIV2Dimension> = [
   RAQIV2Dimension.TransactionType,
   RAQIV2Dimension.FlowType,

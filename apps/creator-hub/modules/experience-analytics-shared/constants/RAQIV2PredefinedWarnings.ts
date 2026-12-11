@@ -1,5 +1,4 @@
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric, type TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';

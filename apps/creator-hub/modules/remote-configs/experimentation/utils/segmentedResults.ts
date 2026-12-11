@@ -1,4 +1,4 @@
-import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-analytics/configured';
 import { AnalyticsDataStatus } from '@modules/clients/analytics';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { getRaqiSignificance } from './raqiConfidenceInterval';

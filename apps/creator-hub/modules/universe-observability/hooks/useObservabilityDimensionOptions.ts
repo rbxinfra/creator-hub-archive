@@ -3,7 +3,7 @@ import {
   RAQIV2Dimension,
   RAQIV2OperatingSystem,
   RAQIV2Platform,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 

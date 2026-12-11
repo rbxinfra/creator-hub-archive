@@ -3,7 +3,7 @@
 import type { FC } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { subDays } from '@rbx/core';
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Metric } from '@rbx/creator-analytics/configured';
 import { InfoOutlinedIcon, RobuxIcon, Tooltip, Typography, makeStyles } from '@rbx/ui';
 import type { ComparisonChipSpec } from '@modules/charts-generic/charts/ComparisonChip';
 import ComparisonChip from '@modules/charts-generic/charts/ComparisonChip';

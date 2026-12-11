@@ -2,8 +2,8 @@ import {
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2CurrencyType } from '@rbx/creator-hub-analytics-config';
+  type RAQIV2CurrencyType,
+} from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsRecommendedEventsEconomyNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';

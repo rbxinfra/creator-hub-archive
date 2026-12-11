@@ -4,7 +4,7 @@ import {
   RAQIV2Dimension,
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';

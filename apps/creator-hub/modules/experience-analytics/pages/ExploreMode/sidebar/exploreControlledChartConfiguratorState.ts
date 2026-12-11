@@ -4,7 +4,7 @@ import {
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
   type TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { AnnotationType, type RAQIV2QueryFilter } from '@modules/clients/analytics';
@@ -538,15 +538,16 @@ export function serializeExploreTableAdditionalColumnsParams(
   };
 }
 
+const parseAnnotationTypes = (value: QueryParamValue): Array<AnnotationType | 'None'> =>
+  getQueryArray(value).filter(
+    (entry): entry is AnnotationType | 'None' =>
+      entry === 'None' || isValidEnumValue(AnnotationType, entry),
+  );
+
 export function deserializeExploreAnnotationParams({
   queryAnnotation,
   queryFilterAnnotation,
 }: ExploreControlledAnnotationsUrlInput): AnnotationOptions[] {
-  const parseAnnotationTypes = (value: QueryParamValue): Array<AnnotationType | 'None'> =>
-    getQueryArray(value).filter(
-      (entry): entry is AnnotationType | 'None' =>
-        entry === 'None' || isValidEnumValue(AnnotationType, entry),
-    );
   const annotationTypes = parseAnnotationTypes(queryAnnotation);
   const legacyAnnotationTypes = parseAnnotationTypes(queryFilterAnnotation);
   return getAnnotationOptionsFromAnnotationTypes(

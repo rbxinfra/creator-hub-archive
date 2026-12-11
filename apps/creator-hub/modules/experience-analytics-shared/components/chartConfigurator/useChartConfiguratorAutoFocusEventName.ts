@@ -5,7 +5,7 @@ import {
   RAQIV2AggregationType,
   RAQIV2Dimension,
   RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+} from '@rbx/creator-analytics/configured';
 import { getLastSelectedCustomEventName } from '../../exploreMode/exploreModeLastCustomEventNameStorage';
 import {
   getFilterValueForDimension,

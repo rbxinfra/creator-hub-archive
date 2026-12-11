@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import type { DataPoint } from '@rbx/client-analytics-query-gateway/v1';
 import { addDays } from '@rbx/core';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatDateInUTCWithCurrentYearHidden } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import useLocale from '@modules/charts-generic/context/useLocale';
