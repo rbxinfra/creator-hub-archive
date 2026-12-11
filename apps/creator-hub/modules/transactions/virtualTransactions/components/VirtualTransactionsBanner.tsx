@@ -18,6 +18,7 @@ const VirtualTransactionsBanner: FunctionComponent<React.PropsWithChildren> = ()
   }
 
   return (
+    // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
     <FeedbackBanner
       data-testid='virtual-transactions-banner-id'
       className='bg-none !stroke-system-emphasis'

@@ -39,6 +39,7 @@ const useTopNavigationDrawerStyles = makeStyles()((theme) => ({
     },
   },
   backdrop: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     backgroundColor: theme.palette.backdropOverlay,
   },
 }));
@@ -64,8 +65,12 @@ const TopNavigationDrawer: FunctionComponent<TopNavigationDrawerProps> = ({
       classes={{
         paper: useBelowAppBarStyle ? drawerPaperBelowAppBar : drawerPaper,
       }}
-      BackdropProps={{
-        classes: { root: backdrop },
+      ModalProps={{
+        slotProps: {
+          backdrop: {
+            classes: { root: backdrop },
+          },
+        },
       }}>
       {children}
     </Drawer>

@@ -4,14 +4,17 @@ import LanguageManagementProvider from '@modules/localization/localization/provi
 import getCreationsPageLayout from '../../common/implementations/getCreationsPageLayout';
 
 const getDeveloperProductCreationLayout = (page: React.ReactNode) => {
-  return getCreationsPageLayout(<LanguageManagementProvider>{page}</LanguageManagementProvider>, {
-    title: (
-      <Translate
-        namespace='CreatorDashboard.DeveloperProducts'
-        translationKey='Heading.CreateDeveloperProduct'
-      />
-    ),
-  });
+  return getCreationsPageLayout(
+    <LanguageManagementProvider sourceLanguageOnly>{page}</LanguageManagementProvider>,
+    {
+      title: (
+        <Translate
+          namespace='CreatorDashboard.DeveloperProducts'
+          translationKey='Heading.CreateDeveloperProduct'
+        />
+      ),
+    },
+  );
 };
 
 export default getDeveloperProductCreationLayout;

@@ -48,7 +48,7 @@ function useNotificationImpressionTracker(
   useEffect(() => {
     const node = ref.current;
     if (!node || !notification) {
-      return;
+      return undefined;
     }
 
     const observer = new IntersectionObserver(

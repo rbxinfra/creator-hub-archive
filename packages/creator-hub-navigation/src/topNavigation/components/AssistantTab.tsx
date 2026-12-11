@@ -53,7 +53,6 @@ const AssistantTab: FunctionComponent<AssistantTabProps> = ({ onClick, persisten
       className={tabs}
       value={currentProduct}
       TabIndicatorProps={{ hidden: true }}>
-      g
       <Tab
         value={assistantTab.key}
         className={tab}

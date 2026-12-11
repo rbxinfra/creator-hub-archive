@@ -34,20 +34,25 @@ const useStyles = makeStyles()((theme) => ({
     paddingTop: 12,
     paddingBottom: 12,
     [`& .${typographyClasses.root}, & .${listItemIconClasses.root}`]: {
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
       color: theme.palette.text.secondary,
     },
     '&:hover': {
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
       backgroundColor: theme.palette.action.hover,
       [`& .${typographyClasses.root}, & .${listItemIconClasses.root}`]: {
+        // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
         color: theme.palette.text.primary,
       },
     },
     [`&.${listItemClasses.selected}, &.${listItemClasses.selected}:hover`]: {
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
       backgroundColor: theme.palette.action.selected,
       [`& .${typographyClasses.root}`]: {
         fontWeight: theme.typography.fontWeightMedium,
       },
       [`& .${typographyClasses.root}, & .${listItemIconClasses.root}`]: {
+        // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
         color: theme.palette.text.primary,
       },
     },

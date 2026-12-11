@@ -9,6 +9,7 @@ type GlobalLogoProps = {
 
 const useGlobalLogoStyles = makeStyles()((theme) => ({
   logo: {
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette; deferred to the systematic Foundation color migration
     color: theme.palette.text.primary,
   },
 }));

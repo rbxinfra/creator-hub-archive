@@ -114,9 +114,9 @@ const VirtualTransactionCell: FunctionComponent<
         // amount is announced as e.g. "+100 Robux" rather than a bare number.
         return (
           <span className='flex items-center justify-end gap-xxsmall text-no-wrap'>
-            {sign}
+            <span>{sign}</span>
             <Icon name='icon-filled-robux' size='Small' aria-hidden />
-            {Math.abs(amount).toLocaleString(resolvedLocale)}
+            <span>{Math.abs(amount).toLocaleString(resolvedLocale)}</span>
             <VisuallyHidden>
               {translate(translationKey('Label.Robux', TranslationNamespace.Transactions))}
             </VisuallyHidden>

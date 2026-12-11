@@ -16,7 +16,7 @@ const getDeveloperProductLayout = (
     <Authenticated>
       <CreationsCustomSettingsProvider>
         <GameProvider>
-          <LanguageManagementProvider>
+          <LanguageManagementProvider sourceLanguageOnly>
             <DeveloperProductProvider>
               <CreatorHubLayout
                 leftNavigationContents={<AssociatedItemLeftNavigation />}

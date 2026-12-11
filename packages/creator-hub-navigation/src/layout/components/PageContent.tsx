@@ -11,7 +11,7 @@ type TPageContentProps = {
   stickyContent?: React.ReactNode;
   banner?: React.ReactNode;
   id?: string;
-  additionalLinks?: React.ReactNode;
+  additionalLinks?: React.ReactElement;
 };
 
 const useStyles = makeStyles()((theme) => ({

@@ -482,6 +482,7 @@ const GenericTableV2 = <
                 <TableRowExpansionButton
                   isExpanded={isRowExpanded}
                   onToggle={toggleThisRowExpansion}
+                  compact={rowExpansion?.compactToggle}
                 />
               ) : null;
             const toggleWrapper = (
@@ -490,7 +491,10 @@ const GenericTableV2 = <
               </span>
             );
             const contentWithOptionalToggle = toggleContent ? (
-              <Flex className='width-full' alignItems='center' gap={4}>
+              <Flex
+                className='width-full'
+                alignItems='center'
+                gap={rowExpansion?.compactToggle ? 12 : 4}>
                 {isToggleBeforeContent ? (
                   <>
                     {toggleWrapper}

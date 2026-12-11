@@ -62,6 +62,7 @@ const Footer: FunctionComponent<TFooterProps> = ({ className }) => {
                 <Typography component='p'>
                   <Link href='https://beian.miit.gov.cn/' rel='noreferrer' target='_blank'>
                     <Typography variant='footer' color='secondary' align='inherit'>
+                      {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- the ICP licence number shown only for Luobu, not translatable copy */}
                       粤ICP备20013629号
                     </Typography>
                   </Link>
@@ -76,4 +77,5 @@ const Footer: FunctionComponent<TFooterProps> = ({ className }) => {
   );
 };
 
+// oxlint-disable-next-line typescript/no-deprecated -- the deprecated Footer stays exported for existing consumers; PublicFooter, PrivateFooter and LuobuFooter replace it
 export default Footer;

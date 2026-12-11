@@ -5,16 +5,25 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 type TableRowExpansionButtonProps = {
   isExpanded: boolean;
   onToggle: () => void;
+  /** Uses a smaller chevron than the default one. */
+  compact?: boolean;
 };
 
-const TableRowExpansionButton = ({ isExpanded, onToggle }: TableRowExpansionButtonProps) => {
+const TableRowExpansionButton = ({
+  isExpanded,
+  onToggle,
+  compact = false,
+}: TableRowExpansionButtonProps) => {
   const { translate } = useTranslation();
+
+  const upIcon = compact ? 'icon-regular-chevron-small-up' : 'icon-filled-chevron-large-up';
+  const downIcon = compact ? 'icon-regular-chevron-small-down' : 'icon-filled-chevron-large-down';
 
   return (
     <IconButton
       ariaLabel={translate(isExpanded ? 'Action.SeeLess' : 'Action.SeeMore')}
       aria-expanded={isExpanded}
-      icon={isExpanded ? 'icon-filled-chevron-large-up' : 'icon-filled-chevron-large-down'}
+      icon={isExpanded ? upIcon : downIcon}
       size='Small'
       className='!size-700'
       variant='Utility'

@@ -77,6 +77,8 @@ type TextCellType = BaseCellType & {
   fontFamily?: string;
   /** When true, limit text content to one line with trailing ellipsis */
   truncated?: boolean;
+  /** Secondary line under the text that is always visible. */
+  subText?: string;
   /** Secondary line under the text that only becomes visible while the row is hovered or focused. */
   hoverSubText?: string;
 };
@@ -199,6 +201,16 @@ type ImageCellType = BaseCellType &
 
 type StatusCellType = BaseCellType & {
   type: ColumnType.Status;
+  /** Text shown to the right of the status, on the same line. Always visible. */
+  inlineText?: string;
+  /**
+   * An info icon to the right of the status, on the same line, whose tooltip is this text.
+   * Used in place of `inlineText` when there is nothing to show there. Ignored when `inlineText`
+   * is set.
+   */
+  inlineInfoTooltip?: string;
+  /** Secondary line under the status that is always visible. */
+  subText?: string;
   /** Secondary line under the status that only becomes visible while the row is hovered or focused. */
   hoverSubText?: string;
 } & TStatus;
@@ -341,6 +353,8 @@ export type GenericTableV2RowExpansionConfig<
   expandOnRowClick?: boolean;
   /** Defaults to true. Prepends an expander toggle in the first visible cell */
   showToggleInFirstCell?: boolean;
+  /** Defaults to false. When true, uses a smaller chevron with more space around it. */
+  compactToggle?: boolean;
   /** Defaults to the first visible cell. When set, places the toggle in this column. */
   expandTogglePlacement?: TColumnKey;
   /**

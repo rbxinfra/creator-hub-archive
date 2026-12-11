@@ -146,6 +146,8 @@ type SegmentRow = {
   resultsByVariantId: Map<string, SegmentVariantResult>;
   // Whether the segment has a valid V2 confidence interval to show in the dialog.
   hasConfidenceInterval: boolean;
+  // Whether any variant has a value to show for the segment, rather than N/A in every cell.
+  hasResults: boolean;
   // The users each variant's result for the metric is based on within the segment, by variant label.
   variantSampleSizes: Map<string, number> | undefined;
   // The total across variants of `variantSampleSizes`.
@@ -156,6 +158,10 @@ type MetricSegmentRows = {
   key: string;
   metric: ResultsMetric;
   segmentRows: SegmentRow[];
+  // Whether any of the metric's segments has a sample size. The service leaves a segment's out
+  // when it has too few users, so a segment without one is only explained as that when others
+  // have one. With none at all, the sample sizes are off, still loading or failed to load.
+  hasSegmentSampleSizes: boolean;
 };
 
 const useStyles = makeStyles()(() => ({
@@ -206,7 +212,7 @@ type ExperimentMetricsResultTableProps = {
   variantSampleSizes?: Map<string, number>;
   /**
    * Users each metric's result is based on, keyed by the stable results-metric key
-   * (see `resultsMetricKey`). Shown under the metric's name while its row is hovered.
+   * (see `resultsMetricKey`). Shown under the metric's name.
    */
   metricSampleSizes?: Map<string, number>;
   /** Each metric's sample size by variant label, for the confidence interval dialog. */
@@ -663,6 +669,20 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     [locale, translate],
   );
 
+  // "N users" for a segment's sample size, without the metric row's "Based on". It reads the same
+  // for a metric over paying users, as the segment's chip names who the count is of.
+  const getSegmentSampleSizeText = useCallback(
+    (sampleSize: number): string =>
+      translate(
+        translationKey(
+          'Label.ExperimentResultTable.SegmentSampleSize',
+          TranslationNamespace.UniverseConfigAndExperimentation,
+        ),
+        { count: formatSampleSize(sampleSize, { locale, translate }) },
+      ),
+    [locale, translate],
+  );
+
   const adaptToRows = useCallback(
     (responses: Map<string, RAQIV2QueryResponses | null>) => {
       if (!baselineVariant) {
@@ -764,7 +784,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
           const metricTitle = metricLabel(resultsMetric);
 
-          // The users this metric's result is based on, shown while the row is hovered.
+          // The users this metric's result is based on, shown under the metric's name.
           const metricSampleSize = metricSampleSizes?.get(key);
           const metricSampleSizeText =
             metricSampleSize === undefined
@@ -891,7 +911,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
               : {
                   type: ColumnType.Text,
                   value: metricTitle,
-                  hoverSubText: metricSampleSizeText,
+                  subText: metricSampleSizeText,
                 },
           );
 
@@ -1027,6 +1047,9 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           segmentValue,
           resultsByVariantId,
           absoluteLift,
+          hasResults: orderedExperimentVariants.some(({ variantId }) =>
+            Number.isFinite(resultsByVariantId.get(variantId)?.value),
+          ),
           hasConfidenceInterval: orderedExperimentVariants.some(
             (variant) =>
               !variant.isBaseline &&
@@ -1065,6 +1088,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
         key,
         metric: resultsMetric,
         segmentRows,
+        hasSegmentSampleSizes: segmentRows.some(({ sampleSize }) => sampleSize !== undefined),
       });
     });
 
@@ -1235,6 +1259,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     });
 
     return {
+      compactToggle: true,
       enableExpandedRowHover: true,
       isRowExpandable: (rowInfo, rowIndex) =>
         segmentRowsByMetricTitle.has(getRowKey(rowInfo, rowIndex)),
@@ -1249,16 +1274,27 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
             if (!metricSegmentRows) {
               return null;
             }
-            const { metric, segmentRows } = metricSegmentRows;
-            // The users the metric's result is based on within the segment, shown while the
-            // segment's row is hovered.
-            return segmentRows.map(({ label, sampleSize }) => ({
+            const { segmentRows, hasSegmentSampleSizes } = metricSegmentRows;
+            // The users the metric's result is based on within the segment, shown to the right
+            // of the segment's name. A segment without a count and without results has too few
+            // users, which an info icon explains in its place. A segment that does show results
+            // is not explained that way, whatever its count.
+            return segmentRows.map(({ label, sampleSize, hasResults }) => ({
               type: ColumnType.Status as const,
               chipType: 'badge' as const,
               variant: 'Neutral' as const,
               label,
-              hoverSubText:
-                sampleSize === undefined ? undefined : getMetricSampleSizeText(metric, sampleSize),
+              inlineText:
+                sampleSize === undefined ? undefined : getSegmentSampleSizeText(sampleSize),
+              inlineInfoTooltip:
+                sampleSize === undefined && hasSegmentSampleSizes && !hasResults
+                  ? translate(
+                      translationKey(
+                        'Description.ExperimentResultTable.SegmentNotEnoughUsers',
+                        TranslationNamespace.UniverseConfigAndExperimentation,
+                      ),
+                    )
+                  : undefined,
             }));
           },
         },
@@ -1285,8 +1321,8 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       },
     };
   }, [
-    getMetricSampleSizeText,
     getRowKey,
+    getSegmentSampleSizeText,
     getSegmentVariantCell,
     onViewSegmentConfidenceInterval,
     orderedExperimentVariants,

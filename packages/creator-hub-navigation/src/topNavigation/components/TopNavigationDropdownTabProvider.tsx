@@ -10,9 +10,9 @@ export type TopNavigationDropdownTabType = {
   menuId: string;
   tab: NavigationTab | null;
   setIsMenuOpen: Dispatch<SetStateAction<boolean>>;
-  onMouseEnterMenu: (event: React.MouseEvent<Element, MouseEvent>) => void;
-  onMouseLeaveMenu: (event: React.MouseEvent<Element, MouseEvent>) => void;
-  onKeyDownMenu: (event: React.KeyboardEvent<Element>) => void;
+  onMouseEnterMenu: (event: React.MouseEvent) => void;
+  onMouseLeaveMenu: (event: React.MouseEvent) => void;
+  onKeyDownMenu: (event: React.KeyboardEvent) => void;
   children?: React.ReactNode;
 };
 

@@ -1,4 +1,4 @@
-import React, { type ReactNode, useMemo } from 'react';
+import React, { type ReactElement, type ReactNode, useMemo } from 'react';
 import { getCurrentYear } from '@rbx/core';
 import { useTranslation, useLocalization } from '@rbx/intl';
 import { Grid, Typography, Link, IconButton, Chip, Avatar, LanguageIcon } from '@rbx/ui';
@@ -14,10 +14,10 @@ import usePrivateFooterStyles from './PrivateFooter.styles';
 
 function stableEmptyFunction(): void {}
 
-type TPrivateFooterProps = TFooterProps & {
+interface TPrivateFooterProps extends TFooterProps {
   behavior?: TFooterBehavior;
-  additionalLinks?: ReactNode;
-};
+  additionalLinks?: ReactElement;
+}
 
 export default function PrivateFooter({
   className,

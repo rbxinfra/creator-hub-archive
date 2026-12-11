@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import {
   Grid,
@@ -38,10 +38,10 @@ import TopNavigationDropdownTab from './TopNavigationDropdownTab';
 import TopNavigationHomeDrawer from './TopNavigationHomeDrawer';
 import TopNavigationProductSidebarDrawer from './TopNavigationProductSidebarDrawer';
 
-interface TopNavigation {
+interface TTopNavigationProps {
   className?: string;
-  rightContent?: ReactNode;
-  bottomContent?: ReactNode;
+  rightContent?: ReactElement;
+  bottomContent?: ReactElement;
   compactProductSidebarNavigation?: ReactNode;
 }
 
@@ -103,7 +103,7 @@ const useTopNavigationStyles = makeStyles()((theme) => ({
   },
 }));
 
-const TopNavigation: FunctionComponent<TopNavigation> = ({
+const TopNavigation: FunctionComponent<TTopNavigationProps> = ({
   rightContent,
   bottomContent,
   compactProductSidebarNavigation,

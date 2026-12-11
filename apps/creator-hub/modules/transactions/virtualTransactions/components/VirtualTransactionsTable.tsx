@@ -186,6 +186,7 @@ const VirtualTransactionsTable: FunctionComponent<
           );
     const showBack = !isForbidden && hasPrevious;
     return (
+      // oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration
       <FeedbackBanner
         data-testid='virtual-transactions-error-id'
         severity='Error'

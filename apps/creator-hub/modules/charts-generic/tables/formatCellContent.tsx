@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
-import { Button, Checkbox, Icon, Link, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import {
+  Button,
+  Checkbox,
+  Icon,
+  IconButton,
+  Link,
+  Tooltip,
+  TooltipTrigger,
+} from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
 import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -73,13 +81,18 @@ const formatCellContent = <
       ) : (
         displayValue
       );
-      if (cellValue.hoverSubText) {
+      if (cellValue.subText || cellValue.hoverSubText) {
         return (
           <div>
             <div>{textNode}</div>
-            <div data-row-hover-reveal className='text-body-small content-muted'>
-              {cellValue.hoverSubText}
-            </div>
+            {cellValue.subText && (
+              <div className='text-body-small content-muted'>{cellValue.subText}</div>
+            )}
+            {cellValue.hoverSubText && (
+              <div data-row-hover-reveal className='text-body-small content-muted'>
+                {cellValue.hoverSubText}
+              </div>
+            )}
           </div>
         );
       }
@@ -303,17 +316,46 @@ const formatCellContent = <
       );
     }
     case ColumnType.Status: {
-      if (cellValue.hoverSubText) {
+      const { inlineText, inlineInfoTooltip } = cellValue;
+      const statusChip =
+        inlineText || inlineInfoTooltip ? (
+          <div className='flex items-center gap-medium'>
+            <StatusChip status={cellValue} />
+            {inlineText ? (
+              <span className='text-body-small'>{inlineText}</span>
+            ) : (
+              <Tooltip title={inlineInfoTooltip} position='top-center' delayDurationMs={100}>
+                <TooltipTrigger asChild>
+                  <IconButton
+                    ariaLabel={inlineInfoTooltip ?? ''}
+                    icon='icon-regular-circle-i'
+                    size='XSmall'
+                    className='!size-500'
+                    variant='Utility'
+                  />
+                </TooltipTrigger>
+              </Tooltip>
+            )}
+          </div>
+        ) : (
+          <StatusChip status={cellValue} />
+        );
+      if (cellValue.subText || cellValue.hoverSubText) {
         return (
           <div>
-            <StatusChip status={cellValue} />
-            <div data-row-hover-reveal className='text-body-small content-muted'>
-              {cellValue.hoverSubText}
-            </div>
+            {statusChip}
+            {cellValue.subText && (
+              <div className='text-body-small content-muted'>{cellValue.subText}</div>
+            )}
+            {cellValue.hoverSubText && (
+              <div data-row-hover-reveal className='text-body-small content-muted'>
+                {cellValue.hoverSubText}
+              </div>
+            )}
           </div>
         );
       }
-      return <StatusChip status={cellValue} />;
+      return statusChip;
     }
     case ColumnType.TextWithIcon: {
       let icon = null;

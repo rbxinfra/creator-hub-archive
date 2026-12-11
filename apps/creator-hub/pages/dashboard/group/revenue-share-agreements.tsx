@@ -20,7 +20,7 @@ import { resolveRevShareAccess } from '@modules/revenue-share/utils/revSharePerm
 const ManagedRevShareAgreementsTitle: FunctionComponent = () => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   return (
-    <>
+    <span>
       {tPendingTranslation(
         'Revenue Share Agreements',
         'Layout title for the managed (group) revenue share agreements page.',
@@ -29,7 +29,7 @@ const ManagedRevShareAgreementsTitle: FunctionComponent = () => {
           TranslationNamespace.RevenueShareAgreements,
         ),
       )}
-    </>
+    </span>
   );
 };
 
