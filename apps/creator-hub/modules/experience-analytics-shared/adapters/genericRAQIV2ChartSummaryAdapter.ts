@@ -1,3 +1,4 @@
+import { summarizeCoreSeriesValue } from '@rbx/creator-analytics/core';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   brandUntranslatableText,
@@ -54,43 +55,13 @@ export type RAQIV2SummarySpec = {
 export const getSummarizeValueForSingleSeries = <T, V extends number>(
   series: Pick<GenericSeriesInfo<T, V>, 'dataPoints'>,
   compoundType: RAQIV2CompoundSingleMetricSummaryType,
-) => {
-  const { type } = compoundType;
-  const total = series.dataPoints.reduce((sum, cur) => {
-    return type === ChartSummaryType.TotalAbsoluteValue
-      ? sum + Math.abs(cur[1] ?? 0)
-      : sum + (cur[1] ?? 0);
-  }, 0);
-
-  switch (type) {
-    case ChartSummaryType.Total:
-    case ChartSummaryType.TotalAbsoluteValue:
-      return total;
-    case ChartSummaryType.Average: {
-      const countNonNull = series.dataPoints.reduce(
-        (count, cur) => count + (cur[1] === null ? 0 : 1),
-        0,
-      );
-      return countNonNull ? total / countNonNull : 0;
-    }
-    case ChartSummaryType.SinglePoint:
-      return series.dataPoints.find(([x]) => x === compoundType.selectedXValue)?.[1] ?? 0;
-    case ChartSummaryType.GrowthRate: {
-      if (series.dataPoints.length === 0) {
-        return Number.NaN;
-      }
-      const firstValue = series.dataPoints[0][1] ?? 0;
-      const lastValue = series.dataPoints[series.dataPoints.length - 1][1] ?? 0;
-      return firstValue === 0 ? 0 : (lastValue - firstValue) / firstValue;
-    }
-    case ChartSummaryType.LastValue:
-      return series.dataPoints.at(-1)?.[1] ?? 0;
-    default: {
-      const exhaustiveCheck: never = type;
-      throw new Error(`Unsupported summary type ${String(exhaustiveCheck)}`);
-    }
-  }
-};
+): number =>
+  compoundType.type === ChartSummaryType.SinglePoint
+    ? summarizeCoreSeriesValue(series, {
+        type: compoundType.type,
+        selectedXValue: compoundType.selectedXValue,
+      })
+    : summarizeCoreSeriesValue(series, { type: compoundType.type });
 
 type ComparisonSingleSeries<T, V> = {
   series: GenericSeriesInfo<T, V>;
@@ -102,7 +73,7 @@ const summarizeSingleSeries = <T, V extends number>(
   singleSeries: GenericSeriesInfo<T, V>,
   compoundType: RAQIV2CompoundSingleMetricSummaryType,
   spec: RAQIV2ChartSpec,
-  { translate }: RAQIV2TranslationDependencies,
+  { translate, locale }: RAQIV2TranslationDependencies,
   comparisonSingleSeries: ComparisonSingleSeries<T, V> | null,
   numberContextMetadata?: TNumberContextMetadata,
 ): NumericChartSummaryItemSpec => {
@@ -129,6 +100,7 @@ const summarizeSingleSeries = <T, V extends number>(
           previous: getSummarizeValueForSingleSeries(comparisonSingleSeries.series, compoundType),
           hasBackground: true,
           tooltip: getComparisonChipTooltip({
+            locale,
             translate,
             startDate: spec.timeSpec.startTime,
             endDate: spec.timeSpec.endTime,

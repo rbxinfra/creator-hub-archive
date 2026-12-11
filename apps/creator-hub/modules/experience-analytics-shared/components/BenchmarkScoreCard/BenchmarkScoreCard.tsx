@@ -89,7 +89,7 @@ const BenchmarkScoreCard: FC<BenchmarkScoreCardProps> = ({
   const { id: universeId } = useUniverseResource();
   const gameDetails = useExperienceAnalyticsGameDetails();
   const translationDependencies = useRAQIV2TranslationDependencies();
-  const { translate } = translationDependencies;
+  const { locale, translate } = translationDependencies;
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const {
     classes: { titleLabel, titleContainer, suggestionTooltipContainer, suggestionTextContainer },
@@ -281,6 +281,7 @@ const BenchmarkScoreCard: FC<BenchmarkScoreCardProps> = ({
         (isPositiveGood && benchmarkData.percentChange > 0) ||
         (!isPositiveGood && benchmarkData.percentChange < 0),
       tooltip: getComparisonChipTooltip({
+        locale,
         translate,
         startDate,
         // benchmark percentChange is measured against the 7 days before the metricTime
@@ -301,6 +302,7 @@ const BenchmarkScoreCard: FC<BenchmarkScoreCardProps> = ({
     clearDebouncedComparisonHoverLogging,
     debouncedComparisonHoverLogging,
     isPositiveGood,
+    locale,
     translate,
   ]);
   /** End of comparison chip */

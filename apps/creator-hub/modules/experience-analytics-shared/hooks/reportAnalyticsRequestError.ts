@@ -1,4 +1,5 @@
 import { captureException } from '@sentry/nextjs';
+import type { AnalyticsHostErrorContext } from '@rbx/creator-analytics/core';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { isRAQIQueryError } from '@modules/clients/analytics';
 import { getResponseFromError } from '@modules/clients/utils';
@@ -7,17 +8,9 @@ import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
 import { RAQIV2ValidationError, RAQIV2ValidationErrorType } from '../utils/validateRAQIV2Request';
 import { isAnalyticsFetchError } from './analyticsQueryPolicy';
 
-type ReportAnalyticsRequestErrorOptions = {
-  /**
-   * The error came from an optional ACE DAG node that the request dropped
-   * while still returning its required outputs (a partial failure).
-   */
-  isOptionalNodeFailure?: boolean;
-};
-
 const reportAnalyticsRequestError = (
   error: unknown,
-  { isOptionalNodeFailure = false }: ReportAnalyticsRequestErrorOptions = {},
+  { scope }: AnalyticsHostErrorContext = { scope: 'request' },
 ): void => {
   if (isAnalyticsAbortError(error)) {
     return;
@@ -27,6 +20,7 @@ const reportAnalyticsRequestError = (
     return;
   }
 
+  const partialTags = scope === 'request' ? {} : { analyticsFailureScope: scope };
   if (error instanceof RAQIV2ValidationError) {
     // NOTE(gperkins@20251202): This happens when a request is invalid
     // (e.g. unsupported filter/breakdown dimension or granularity)
@@ -43,6 +37,7 @@ const reportAnalyticsRequestError = (
           module: 'analytics',
           errorType: 'RAQIV2ValidationError',
           raqiV2ValidationErrorType: error.type,
+          ...partialTags,
         },
         extra: {
           metric: error.metric,
@@ -68,6 +63,7 @@ const reportAnalyticsRequestError = (
       tags: {
         module: 'analytics',
         errorType: 'RAQIQueryError',
+        ...partialTags,
         raqiQueryErrorCode: error.code,
         raqiQueryErrorCodeKnown: error.isKnownCode,
         raqiValidationField: error.validationDetails?.field ?? 'none',
@@ -92,7 +88,8 @@ const reportAnalyticsRequestError = (
     // stay bounded-cardinality (safe to aggregate); identifiers go on
     // `extra`. `errorType` and `aceLimitKind` are bounded fields that
     // keep the ACE failure kinds distinguishable in Sentry, and
-    // `aceFailureScope` separates dropped optional nodes from failed requests.
+    // `aceFailureScope` distinguishes a failed primary request from a
+    // dropped node or an optional comparison/annotation backed by ACE.
     captureException(error, {
       tags: {
         module: 'analytics',
@@ -100,7 +97,7 @@ const reportAnalyticsRequestError = (
         aceErrorCode: error.code ?? 'none',
         aceErrorSeverity: error.severity ?? 'none',
         aceLimitKind: error.context?.complexity?.kind ?? 'none',
-        aceFailureScope: isOptionalNodeFailure ? 'optional-node' : 'request',
+        aceFailureScope: scope,
       },
       extra: {
         operationId: error.operationId,
@@ -117,6 +114,11 @@ const reportAnalyticsRequestError = (
     // Network error - already logged by SentryMiddleware.onError
     // (It may have been ignored due to the ignoreErrors list in init.ts)
     // We already set the error state and there is no additional logging needed
+    return;
+  }
+
+  if (scope === 'annotation' || scope === 'comparison') {
+    captureException(error, { tags: { module: 'analytics', ...partialTags } });
     return;
   }
 

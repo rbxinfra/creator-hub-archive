@@ -3031,6 +3031,9 @@
 .width-200 {
   width: var(--size-200);
 }
+.width-2000 {
+  width: var(--size-2000);
+}
 .width-2200 {
   width: var(--size-2200);
 }
@@ -5681,6 +5684,12 @@
 .\[grid-column\:span_12\] {
   grid-column: span 12;
 }
+.\[grid-column\:span_12_\/_span_12\] {
+  grid-column: span 12 / span 12;
+}
+.\[grid-column\:span_6_\/_span_6\] {
+  grid-column: span 6 / span 6;
+}
 .\[grid-row\:1\] {
   grid-row: 1;
 }
@@ -7747,6 +7756,30 @@ html.studio-webview,
   }
   .medium\:\[font-size\:var\(--font-size-300\)\] {
     font-size: var(--font-size-300);
+  }
+  .medium\:\[grid-column\:span_12_\/_span_12\] {
+    grid-column: span 12 / span 12;
+  }
+  .medium\:\[grid-column\:span_3_\/_span_3\] {
+    grid-column: span 3 / span 3;
+  }
+  .medium\:\[grid-column\:span_4_\/_span_4\] {
+    grid-column: span 4 / span 4;
+  }
+  .medium\:\[grid-column\:span_5_\/_span_5\] {
+    grid-column: span 5 / span 5;
+  }
+  .medium\:\[grid-column\:span_6_\/_span_6\] {
+    grid-column: span 6 / span 6;
+  }
+  .medium\:\[grid-column\:span_7_\/_span_7\] {
+    grid-column: span 7 / span 7;
+  }
+  .medium\:\[grid-column\:span_8_\/_span_8\] {
+    grid-column: span 8 / span 8;
+  }
+  .medium\:\[grid-column\:span_9_\/_span_9\] {
+    grid-column: span 9 / span 9;
   }
   .medium\:\[grid-template-columns\:4fr_4fr_2fr_3fr\] {
     grid-template-columns: 4fr 4fr 2fr 3fr;

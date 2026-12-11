@@ -240,6 +240,17 @@ export const resolveDimensionMetadata = (dimension: TRAQIV2Dimension): Dimension
     isUiFilterOnly: displayConfig.isUiFilterOnly,
     isFilterable: isConfiguredFilterableDimension(dimension),
     isDurationBucket: isConfiguredDurationBucketDimension(dimension),
+    ...(isConfiguredDurationBucketDimension(dimension)
+      ? {
+          durationBucketKind: (
+            {
+              [RAQIV2Dimension.SessionTimeBucket]: 'seconds',
+              [RAQIV2Dimension.ServerAgeBucket]: 'minuteRange',
+              [RAQIV2Dimension.CohortDay]: 'days',
+            } as const
+          )[dimension],
+        }
+      : {}),
     filterGroup: displayConfig.filterGroup,
     supportedFilterOperations: displayConfig.supportedFilterOperations,
     valueType: displayConfig.valueType,

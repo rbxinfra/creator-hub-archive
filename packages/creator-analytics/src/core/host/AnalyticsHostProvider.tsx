@@ -5,6 +5,11 @@ import {
   type AnalyticsQueryGatewayClientWrapper,
 } from '../client/gatewayClient';
 import type {
+  CoreAnnotationSource,
+  CoreBenchmarkRequest,
+  CoreBenchmarkResult,
+} from '../overlays/chartOverlays';
+import type {
   AnalyticsHostDocUrls,
   AnalyticsHostEntityMaps,
   AnalyticsHostLinkProps,
@@ -21,9 +26,15 @@ export type AnalyticsGatewaySource =
   | { readonly queryGatewayApi: AnalyticsQueryGatewayAPIApi; readonly queryGatewayClient?: never }
   | { readonly queryGatewayApi?: never; readonly queryGatewayClient?: never };
 
+/** What failed, independent of the error type or the host's reporting service. */
+export type AnalyticsHostErrorContext = {
+  readonly scope: 'request' | 'optional-node' | 'comparison' | 'annotation';
+};
+
 export type AnalyticsHostContextValue = {
   readonly queryGatewayClient?: AnalyticsQueryGatewayClientWrapper;
   readonly locale: string;
+  readonly isLuobu?: boolean;
   readonly translate: (
     descriptor: TranslationDescriptor,
     params?: Readonly<Record<string, string>>,
@@ -33,7 +44,14 @@ export type AnalyticsHostContextValue = {
   readonly entityMaps: AnalyticsHostEntityMaps;
   readonly docUrls?: AnalyticsHostDocUrls;
   readonly queryScopeKey?: unknown;
-  readonly onError?: (error: unknown) => void;
+  /** Resolve the metric, filters and window to a band and/or lines. Callback identity scopes the cached result. */
+  readonly fetchBenchmarks?: (
+    request: CoreBenchmarkRequest,
+    signal?: AbortSignal,
+  ) => Promise<CoreBenchmarkResult | null>;
+  /** Enabled source IDs are matched by the chart against enabledAnnotationIds. */
+  readonly annotationSources?: readonly CoreAnnotationSource[];
+  readonly onError?: (error: unknown, context?: AnalyticsHostErrorContext) => void;
 };
 
 const EMPTY_STRING_MAP: ReadonlyMap<string, string> = new Map<string, string>();
@@ -53,18 +71,22 @@ AnalyticsHostContext.displayName = 'AnalyticsHostContext';
 
 export type AnalyticsHostProviderProps = AnalyticsGatewaySource & {
   readonly locale: string;
+  readonly isLuobu?: boolean;
   readonly translate: AnalyticsHostContextValue['translate'];
   readonly tPendingTranslation?: PendingTranslationFormatter;
   readonly LinkComponent?: React.ComponentType<AnalyticsHostLinkProps>;
   readonly entityMaps?: Partial<AnalyticsHostEntityMaps>;
   readonly docUrls?: AnalyticsHostDocUrls;
   readonly queryScopeKey?: unknown;
-  readonly onError?: (error: unknown) => void;
+  readonly fetchBenchmarks?: AnalyticsHostContextValue['fetchBenchmarks'];
+  readonly annotationSources?: readonly CoreAnnotationSource[];
+  readonly onError?: AnalyticsHostContextValue['onError'];
   readonly children: React.ReactNode;
 };
 
 export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
   locale,
+  isLuobu = false,
   translate,
   tPendingTranslation,
   LinkComponent,
@@ -73,6 +95,8 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
   queryGatewayApi,
   queryGatewayClient,
   queryScopeKey,
+  fetchBenchmarks,
+  annotationSources,
   onError,
   children,
 }) => {
@@ -107,6 +131,7 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
   const value = useMemo<AnalyticsHostContextValue>(
     () => ({
       locale,
+      isLuobu,
       translate,
       tPendingTranslation,
       LinkComponent,
@@ -114,12 +139,17 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
       docUrls,
       queryGatewayClient: resolvedClient,
       queryScopeKey,
+      fetchBenchmarks,
+      annotationSources,
       onError,
     }),
     [
       LinkComponent,
+      annotationSources,
       docUrls,
+      fetchBenchmarks,
       locale,
+      isLuobu,
       mergedEntityMaps,
       onError,
       queryScopeKey,
@@ -189,6 +219,20 @@ export const AnalyticsHostEntityMapOverride: React.FC<AnalyticsHostEntityMapOver
 
 export const useOptionalAnalyticsHost = (): AnalyticsHostContextValue | null =>
   useContext(AnalyticsHostContext);
+
+/** A registered-translation-only host still owns its locale and interpolation.
+ * Standalone charts without a host may use their own display fallback. */
+export const useHostPendingTranslation = (): PendingTranslationFormatter | undefined => {
+  const host = useOptionalAnalyticsHost();
+  return useMemo<PendingTranslationFormatter | undefined>(
+    () =>
+      host?.tPendingTranslation ??
+      (host
+        ? (_english, _description, descriptor, params) => host.translate(descriptor, params)
+        : undefined),
+    [host],
+  );
+};
 
 export const useAnalyticsHost = (): AnalyticsHostContextValue => {
   const host = useContext(AnalyticsHostContext);

@@ -119,6 +119,7 @@ export const sliceAnalyticsQueryResultByTimeRange = (
   result: AnalyticsQueryGatewayAPIQueryResult,
   startTime: Date,
   endTime: Date,
+  keepTimeless = false,
 ): AnalyticsQueryGatewayAPIQueryResult => {
   if (!result.values) {
     return {};
@@ -130,7 +131,8 @@ export const sliceAnalyticsQueryResultByTimeRange = (
       breakdownValue: metricValue.breakdownValue?.map((value) => ({ ...value })),
       dataPoints: metricValue.dataPoints?.filter((dataPoint) => {
         if (!dataPoint.time) {
-          return false;
+          // Ungrouped DAG outputs (for example duration buckets) are not a time series.
+          return keepTimeless;
         }
         const dataPointTimestamp = new Date(dataPoint.time).getTime();
         return dataPointTimestamp >= startTimestamp && dataPointTimestamp <= endTimestamp;

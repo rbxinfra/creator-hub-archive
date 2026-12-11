@@ -1,6 +1,13 @@
-import type { TranslationDescriptor } from '@rbx/creator-analytics/core';
+import type {
+  PendingTranslationFormatter,
+  TranslationDescriptor,
+} from '@rbx/creator-analytics/core';
 import { AnalyticsTranslationNamespace } from '@rbx/creator-hub-analytics-config';
-import type { TranslationKey } from '@modules/analytics-translations/types';
+import type {
+  TPendingTranslationFunction,
+  TranslationKey,
+  TranslationKeyToFormattedText,
+} from '@modules/analytics-translations/types';
 import {
   translationKey,
   translationKeyWithoutNamespace,
@@ -42,3 +49,16 @@ export const strictDescriptorToTranslationKey = (
   }
   return undefined;
 };
+
+export const toCorePendingTranslation =
+  (pending: TPendingTranslationFunction): PendingTranslationFormatter =>
+  (english, description, descriptor, params) =>
+    pending(english, description, descriptorToTranslationKey(descriptor), params);
+
+export const toCoreTranslate =
+  (translate: TranslationKeyToFormattedText) =>
+  (descriptor: TranslationDescriptor, params?: Readonly<Record<string, string | number>>) =>
+    translate(
+      descriptorToTranslationKey(descriptor),
+      params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])),
+    );

@@ -7,6 +7,11 @@ export const CorePseudoDimension = {
 } as const;
 export type CorePseudoDimension = (typeof CorePseudoDimension)[keyof typeof CorePseudoDimension];
 
+/** A fanout dimension belongs to the metric mapping; it need not be a backend dimension. */
+export const supportsCoreMetricDimension = (meta: MetricMetadata, dimension: string): boolean =>
+  meta.supportedDimensions.includes(dimension) ||
+  (meta.apiMapping.kind !== 'direct' && meta.apiMapping.dimension === dimension);
+
 export type MetricVariantKind = 'percentile' | 'aggregation';
 
 export type MetricVariantFanout = {

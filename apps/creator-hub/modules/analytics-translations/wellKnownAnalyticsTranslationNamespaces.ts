@@ -12,6 +12,7 @@ const wellKnownAnalyticsTranslationNamespaces = [
   TranslationNamespace.CloudServices,
   TranslationNamespace.Community,
   TranslationNamespace.Controls,
+  TranslationNamespace.Table,
   TranslationNamespace.Error,
   TranslationNamespace.ImmersiveAdsAnalytics,
   TranslationNamespace.ExperienceSubscriptions,

@@ -116,7 +116,6 @@ function ExperienceSubscriptionsChart({
         const err = e as { status?: number };
         const errorCode = err?.status ?? 500;
         setIsLoading(false);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
         if (errorCode === HttpStatusCodes.FORBIDDEN) {
           setIsUserForbidden(true);
         }
@@ -182,13 +181,14 @@ function ExperienceSubscriptionsChart({
   const comparisonChipTooltip = useMemo(
     () =>
       getComparisonChipTooltip({
+        locale,
         translate,
         startDate,
         endDate,
         comparisonStartDate,
         comparisonEndDate,
       }),
-    [comparisonEndDate, comparisonStartDate, endDate, startDate, translate],
+    [comparisonEndDate, comparisonStartDate, endDate, locale, startDate, translate],
   );
 
   const { summary: comparisonSummary } = useMemo(() => {

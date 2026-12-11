@@ -69,6 +69,7 @@ const useRAQIV2Summary = (
       previous: comparisonPeriodSummary.value,
       hasBackground: true,
       tooltip: getComparisonChipTooltip({
+        locale: translationDependencies.locale,
         translate: translationDependencies.translate,
         startDate: spec.timeSpec.startTime,
         endDate: spec.timeSpec.endTime,
@@ -83,6 +84,7 @@ const useRAQIV2Summary = (
     spec.metric,
     spec.timeSpec,
     showComparisonChip,
+    translationDependencies.locale,
     translationDependencies.translate,
   ]);
 

@@ -93,7 +93,7 @@ type SummarizeDoubleMetricSeriesProps = {
 const summarizeDoubleMetricSeries = ({
   series,
   spec,
-  translationDependencies: { translate },
+  translationDependencies: { translate, locale },
   compoundSummaryType,
   numberContextMetadata,
   comparisonStartDate,
@@ -134,6 +134,7 @@ const summarizeDoubleMetricSeries = ({
           ),
           hasBackground: true,
           tooltip: getComparisonChipTooltip({
+            locale,
             translate,
             startDate: spec.timeSpec.startTime,
             endDate: spec.timeSpec.endTime,

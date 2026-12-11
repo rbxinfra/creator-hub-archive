@@ -1,64 +1,60 @@
+import {
+  CORE_NUMERIC_DATA_POINT_TRANSFORMERS,
+  NumericDataPointTransformerType,
+} from '@rbx/creator-analytics/core';
 import type {
   TimeSeriesDataPoint,
+  Timestamp,
   Value,
 } from '@modules/charts-generic/charts/types/TimeSeriesTypes';
 
-export enum NumericDataPointTransformerType {
-  PercentageOfFirstPoint = 'PercentageOfFirstPoint',
-  ScaleBackBy100 = 'ScaleBackBy100',
-  ScaleBackBy60 = 'ScaleBackBy60',
-  ScaleBackBy3600 = 'ScaleBackBy3600',
-  ScaleBackBy1000 = 'ScaleBackBy1000',
-  ScaleBackBy1000000000 = 'ScaleBackBy1000000000',
-}
+export { NumericDataPointTransformerType };
 
-/**
- * Brand a computed number into the nominal `Value` type. The cast is unavoidable
- * for a number-brand; funnelling it through one helper keeps the unsafe
- * assertion in a single well-named location instead of scattering `as Value`.
- */
+const toTimestamp = (value: number): Timestamp =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- branding a raw number into the Timestamp nominal type
+  value as Timestamp;
+
 const toValue = (value: number): Value =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- branding a raw number into the Value nominal type
   value as Value;
-
-function getScaleTransformer(scaleFactor: number) {
-  return (index: number, dataPoints: TimeSeriesDataPoint[]): TimeSeriesDataPoint => {
-    const dataPoint = dataPoints[index];
-    const [timeStamp, value, status] = dataPoint;
-    const newValue = value === null ? null : toValue(value * scaleFactor);
-    return [timeStamp, newValue, status];
-  };
-}
 
 type TDataPointTransformer = (
   index: number,
   dataPoints: TimeSeriesDataPoint[],
 ) => TimeSeriesDataPoint;
 
+const wrapCoreTransformer =
+  (type: NumericDataPointTransformerType): TDataPointTransformer =>
+  (index, dataPoints) => {
+    const [timestamp, nextValue, status] = CORE_NUMERIC_DATA_POINT_TRANSFORMERS[type](
+      index,
+      dataPoints,
+    );
+    return [toTimestamp(timestamp), nextValue === null ? null : toValue(nextValue), status];
+  };
+
 const NumericDataPointTransformerConfig: Record<
   NumericDataPointTransformerType,
   TDataPointTransformer
 > = {
-  [NumericDataPointTransformerType.PercentageOfFirstPoint]: (
-    index: number,
-    dataPoints: TimeSeriesDataPoint[],
-  ): TimeSeriesDataPoint => {
-    const [, firstPointValue] = dataPoints[0];
-    const dataPoint = dataPoints[index];
-    const [timeStamp, value, status] = dataPoint;
-
-    let newValue: Value | null = null;
-    if (firstPointValue && value !== null) {
-      newValue = toValue(value / firstPointValue);
-    }
-
-    return [timeStamp, newValue, status];
-  },
-  [NumericDataPointTransformerType.ScaleBackBy100]: getScaleTransformer(1 / 100),
-  [NumericDataPointTransformerType.ScaleBackBy60]: getScaleTransformer(1 / 60),
-  [NumericDataPointTransformerType.ScaleBackBy3600]: getScaleTransformer(1 / 3600),
-  [NumericDataPointTransformerType.ScaleBackBy1000]: getScaleTransformer(1 / 1000),
-  [NumericDataPointTransformerType.ScaleBackBy1000000000]: getScaleTransformer(1 / 1000000000),
+  [NumericDataPointTransformerType.PercentageOfFirstPoint]: wrapCoreTransformer(
+    NumericDataPointTransformerType.PercentageOfFirstPoint,
+  ),
+  [NumericDataPointTransformerType.ScaleBackBy100]: wrapCoreTransformer(
+    NumericDataPointTransformerType.ScaleBackBy100,
+  ),
+  [NumericDataPointTransformerType.ScaleBackBy60]: wrapCoreTransformer(
+    NumericDataPointTransformerType.ScaleBackBy60,
+  ),
+  [NumericDataPointTransformerType.ScaleBackBy3600]: wrapCoreTransformer(
+    NumericDataPointTransformerType.ScaleBackBy3600,
+  ),
+  [NumericDataPointTransformerType.ScaleBackBy1000]: wrapCoreTransformer(
+    NumericDataPointTransformerType.ScaleBackBy1000,
+  ),
+  [NumericDataPointTransformerType.ScaleBackBy1000000000]: wrapCoreTransformer(
+    NumericDataPointTransformerType.ScaleBackBy1000000000,
+  ),
 };
 
 export default NumericDataPointTransformerConfig;

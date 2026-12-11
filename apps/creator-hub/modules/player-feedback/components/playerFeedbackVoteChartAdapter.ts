@@ -1,4 +1,8 @@
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2Dimension,
+  RAQIV2MetricGranularity,
+  RAQIV2VoteType,
+} from '@rbx/creator-hub-analytics-config';
 import type { NumericChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
 import { SummaryValueType } from '@modules/charts-generic/charts/ChartSummaryItem';
 import type {
@@ -41,7 +45,8 @@ type PlaterFeedbackVoteChartAdapterProps = {
 const getAbsTotalByBreakDown = (series: TimeSeriesInfo[]): { [k: string]: number } => {
   const result = Object.fromEntries(
     series.map((obj) => [
-      obj.name,
+      obj.breakdownValues.find(({ dimension }) => dimension === RAQIV2Dimension.VoteType)?.value ??
+        obj.name,
       obj.dataPoints.reduce((sum, [, value]) => sum + Math.abs(value ?? 0), 0),
     ]),
   );
@@ -101,18 +106,25 @@ const playerFeedbackVoteChartAdapter = ({
     granularity: effectiveGranularity,
     spec,
   });
+  const { comparisonStartDate, comparisonEndDate } = getComparisonRange(
+    spec.timeSpec,
+    effectiveGranularity,
+  );
   const rawComparisonSeries = comparisonResponse
     ? ingestAllRaqiV2Series({
         response: comparisonResponse,
         translationDependencies,
         granularity: effectiveGranularity,
-        spec,
+        spec: {
+          ...spec,
+          timeSpec: {
+            ...spec.timeSpec,
+            startTime: comparisonStartDate,
+            endTime: comparisonEndDate,
+          },
+        },
       }).series
     : undefined;
-  const { comparisonStartDate, comparisonEndDate } = getComparisonRange(
-    spec.timeSpec,
-    effectiveGranularity,
-  );
 
   const chart: TimeSeriesStackedColumnChartSpec = {
     unit: {
@@ -135,7 +147,8 @@ const playerFeedbackVoteChartAdapter = ({
   const preVotesCountSum = getSumforAllBreakdown(preVotesCountByBreakdown);
 
   const tooltip = getComparisonChipTooltip({
-    translate: translationDependencies.translate,
+    locale: translationDependencies.locale,
+    translate,
     startDate: spec.timeSpec.startTime,
     endDate: spec.timeSpec.endTime,
     comparisonStartDate,
@@ -155,8 +168,8 @@ const playerFeedbackVoteChartAdapter = ({
     ),
     // Upvotes percentage summary
     getVotesCountChartSummaryItem(
-      votesCountbyBreakdown.Upvotes / votesCountSum,
-      preVotesCountByBreakdown.Upvotes / preVotesCountSum,
+      votesCountbyBreakdown[RAQIV2VoteType.Upvote] / votesCountSum,
+      preVotesCountByBreakdown[RAQIV2VoteType.Upvote] / preVotesCountSum,
       percentageFormattingSpec,
       ChartSummaryType.Total,
       translate(translationKey('Label.Metric.PercentUpvotes', TranslationNamespace.Analytics)),

@@ -1,3 +1,5 @@
+import type { CoreChartSummaryType } from '@rbx/creator-analytics/core';
+
 enum ChartSummaryType {
   Average = 'Average',
 
@@ -24,4 +26,7 @@ enum ChartSummaryType {
   LastValue = 'LastValue',
 }
 
+// Preserve enum member types for existing callers; added values must be supported by both APIs.
+ChartSummaryType satisfies Record<CoreChartSummaryType, CoreChartSummaryType> &
+  Record<keyof typeof ChartSummaryType, CoreChartSummaryType>;
 export default ChartSummaryType;

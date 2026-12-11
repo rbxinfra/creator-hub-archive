@@ -277,3 +277,12 @@ export const getExecutionAnalyticsQueryRequest = <
   ...getSemanticAnalyticsQueryRequest(request),
   ...(request.breakdown === undefined ? {} : { breakdown: [...request.breakdown] }),
 });
+
+/** Shared cache/focus/retry policy, including optional host-provided overlays. */
+export const coreChartQueryPolicy = {
+  staleTime: AnalyticsQueryStaleTime,
+  gcTime: AnalyticsQueryGcTime,
+  retry: shouldRetryCoreAnalyticsQuery,
+  retryDelay: getAnalyticsQueryRetryDelay,
+  refetchOnWindowFocus: false,
+} as const;

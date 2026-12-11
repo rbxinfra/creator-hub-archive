@@ -11,6 +11,7 @@ import {
   type TranslationDescriptor,
 } from '../types/metadata';
 import { AnalyticsDimensionValueType, AnalyticsSpecialDimensionRenderer } from '../types/protocol';
+import { normalizeIntlLocale } from './normalizeIntlLocale';
 
 const FALLBACK_LOCALE = 'en-us';
 const IN_GAME_CREATED_PLACE_ID = '-1';
@@ -295,7 +296,7 @@ export const buildCoreDimensionRenderer = <
               return formatRawText(value);
             }
             return formatRawText(
-              dateTimeFormatter(locale).getCustomDateTime(date, {
+              dateTimeFormatter(normalizeIntlLocale(locale)).getCustomDateTime(date, {
                 month: 'short',
                 day: 'numeric',
                 hour: '2-digit',
@@ -320,7 +321,7 @@ export const buildCoreDimensionRenderer = <
               return formatRawText(value);
             }
             return formatRawText(
-              new Date(timestamp).toLocaleString([locale, FALLBACK_LOCALE], {
+              new Date(timestamp).toLocaleString([normalizeIntlLocale(locale), FALLBACK_LOCALE], {
                 year: 'numeric',
                 month: 'numeric',
                 day: 'numeric',
@@ -456,7 +457,7 @@ export const buildCoreDimensionRenderer = <
           ...buildNoPresetRenderer(name, formatRawText),
           getBreakdownValueName: ({ value: day }, { locale }) =>
             formatRawText(
-              new Date(Number(day)).toLocaleString([locale, FALLBACK_LOCALE], {
+              new Date(Number(day)).toLocaleString([normalizeIntlLocale(locale), FALLBACK_LOCALE], {
                 year: 'numeric',
                 month: 'numeric',
                 day: 'numeric',

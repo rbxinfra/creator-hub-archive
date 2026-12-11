@@ -155,7 +155,7 @@ const makeACERequest = async (
         if (optionalNodeError) {
           reportAnalyticsRequestError(
             new AceDagExecutionError(optionalNodeError, executionErrorSource),
-            { isOptionalNodeFailure: true },
+            { scope: 'optional-node' },
           );
         }
         onOptionalNodeFailure?.();

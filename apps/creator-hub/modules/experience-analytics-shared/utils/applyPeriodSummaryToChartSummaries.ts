@@ -57,6 +57,7 @@ export const applyPeriodSummaryToChartSummaries = (
             allowZeroCurrent: true,
             hasBackground: true,
             tooltip: getComparisonChipTooltip({
+              locale: translationDependencies.locale,
               translate: translationDependencies.translate,
               startDate: spec.timeSpec.startTime,
               endDate: spec.timeSpec.endTime,

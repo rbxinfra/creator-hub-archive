@@ -120,6 +120,68 @@ export type MetricApiMapping =
       readonly byAggregationType: Readonly<Record<string, string>>;
     };
 
+export const AnalyticsSpecialNumberFormatting = {
+  InExperienceCurrency: 'inExperienceCurrency',
+} as const;
+export type AnalyticsSpecialNumberFormatting =
+  (typeof AnalyticsSpecialNumberFormatting)[keyof typeof AnalyticsSpecialNumberFormatting];
+
+export const NumericDataPointTransformerType = {
+  PercentageOfFirstPoint: 'PercentageOfFirstPoint',
+  ScaleBackBy100: 'ScaleBackBy100',
+  ScaleBackBy60: 'ScaleBackBy60',
+  ScaleBackBy3600: 'ScaleBackBy3600',
+  ScaleBackBy1000: 'ScaleBackBy1000',
+  ScaleBackBy1000000000: 'ScaleBackBy1000000000',
+} as const;
+export type NumericDataPointTransformerType =
+  (typeof NumericDataPointTransformerType)[keyof typeof NumericDataPointTransformerType];
+
+export const CoreChartSummaryType = {
+  Total: 'Total',
+  TotalAbsoluteValue: 'TotalAbsoluteValue',
+  Average: 'Average',
+  SinglePoint: 'SinglePoint',
+  TopBreakdown: 'TopBreakdown',
+  GrowthRate: 'GrowthRate',
+  QuotaPercentageUsage: 'QuotaPercentageUsage',
+  LastValue: 'LastValue',
+} as const;
+export type CoreChartSummaryType = (typeof CoreChartSummaryType)[keyof typeof CoreChartSummaryType];
+
+export type CoreSingleMetricSummaryType = Exclude<
+  CoreChartSummaryType,
+  typeof CoreChartSummaryType.TopBreakdown | typeof CoreChartSummaryType.QuotaPercentageUsage
+>;
+
+export type CoreCompoundSingleMetricSummaryType =
+  | {
+      readonly type: Exclude<CoreSingleMetricSummaryType, typeof CoreChartSummaryType.SinglePoint>;
+      readonly specificLabel?: {
+        readonly descriptor: TranslationDescriptor;
+        readonly arguments?: Readonly<Record<string, string | number>>;
+      };
+    }
+  | {
+      readonly type: typeof CoreChartSummaryType.SinglePoint;
+      readonly selectedXValue: number;
+      readonly specificLabel?: {
+        readonly descriptor: TranslationDescriptor;
+        readonly arguments?: Readonly<Record<string, string | number>>;
+      };
+    };
+
+export type CoreCompoundAggregatedBreakdownSummaryType = {
+  readonly type: typeof CoreChartSummaryType.TopBreakdown;
+};
+
+export type CoreCompoundSummaryType =
+  | CoreCompoundSingleMetricSummaryType
+  | CoreCompoundAggregatedBreakdownSummaryType
+  | {
+      readonly type: typeof CoreChartSummaryType.QuotaPercentageUsage;
+    };
+
 export type MetricMetadata = {
   readonly id: string;
   readonly apiMapping: MetricApiMapping;
@@ -150,6 +212,10 @@ export type MetricMetadata = {
     readonly complete: TranslationDescriptor;
     readonly incomplete: TranslationDescriptor;
   };
+  readonly specialNumberFormatting?: AnalyticsSpecialNumberFormatting;
+  readonly dataPointTransformerType?: NumericDataPointTransformerType;
+  readonly defaultTotalSummaryTypes?: readonly CoreCompoundSummaryType[];
+  readonly totalSeriesNameOverride?: TranslationDescriptor;
 };
 
 export type DimensionNamespaceMapping = {
@@ -215,6 +281,7 @@ export type DimensionMetadata = {
   readonly isUiFilterOnly?: boolean;
   readonly isFilterable: boolean;
   readonly isDurationBucket: boolean;
+  readonly durationBucketKind?: 'seconds' | 'minuteRange' | 'days';
   readonly filterGroup?: TranslationDescriptor;
   readonly supportedFilterOperations?: readonly AnalyticsFilterOperation[];
   readonly valueType: AnalyticsDimensionValueType;
