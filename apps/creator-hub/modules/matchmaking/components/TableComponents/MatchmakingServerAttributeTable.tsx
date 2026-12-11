@@ -48,8 +48,7 @@ const MatchmakingServerAttributeTable = function MatchmakingServerAttributeTable
 
   const sortedAttributes = useMemo(() => {
     const sortFunction = (a: ServerAttributesInfo, b: ServerAttributesInfo) => {
-      const orderByEnum = orderBy as keyof typeof ServerAttributeHeader;
-      switch (orderByEnum) {
+      switch (orderBy) {
         case ServerAttributeHeader.Name:
           return comparator(a?.name, b?.name);
         case ServerAttributeHeader.DataType:
@@ -83,13 +82,13 @@ const MatchmakingServerAttributeTable = function MatchmakingServerAttributeTable
             switch (type) {
               case ServerAttributeHeader.Name:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>{attr?.name ?? ''}</Typography>
                   </TableCell>
                 );
               case ServerAttributeHeader.DataType:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>
                       {attr?.dataType !== undefined
                         ? translate(dataTypeTranslationKeys[attr?.dataType])
@@ -99,13 +98,13 @@ const MatchmakingServerAttributeTable = function MatchmakingServerAttributeTable
                 );
               case ServerAttributeHeader.DefaultValueType:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>{attr?.defaultValueType}</Typography>
                   </TableCell>
                 );
               case ServerAttributeHeader.DefaultValue:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>
                       {attr?.dataType === AttributeDataType.Boolean
                         ? translate(getBooleanValueTypeTranslation(attr?.constantValue))
@@ -115,7 +114,7 @@ const MatchmakingServerAttributeTable = function MatchmakingServerAttributeTable
                 );
               case ServerAttributeHeader.Edit:
                 return (
-                  <TableCell align='right'>
+                  <TableCell key={type} align='right'>
                     <IconButton
                       onClick={() => handleEditClick(attr?.id ?? '')}
                       aria-label='edit'
@@ -127,7 +126,7 @@ const MatchmakingServerAttributeTable = function MatchmakingServerAttributeTable
                   </TableCell>
                 );
               default:
-                return <TableCell />;
+                return <TableCell key={type} />;
             }
           });
           return <TableRow key={attr.id}>{tableRow}</TableRow>;

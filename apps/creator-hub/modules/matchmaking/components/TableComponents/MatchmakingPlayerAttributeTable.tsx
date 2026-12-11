@@ -48,8 +48,7 @@ const MatchmakingPlayerAttributeTable = function MatchmakingPlayerAttributeTable
 
   const sortedAttributes = useMemo(() => {
     const sortFunction = (a: PlayerAttributesBriefInfo, b: PlayerAttributesBriefInfo) => {
-      const orderByEnum = orderBy as keyof typeof PlayerAttributeHeader;
-      switch (orderByEnum) {
+      switch (orderBy) {
         case PlayerAttributeHeader.Name:
           return comparator(a?.name, b?.name);
         case PlayerAttributeHeader.DataType:
@@ -81,13 +80,13 @@ const MatchmakingPlayerAttributeTable = function MatchmakingPlayerAttributeTable
             switch (type) {
               case PlayerAttributeHeader.Name:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>{attr?.name ?? ''}</Typography>
                   </TableCell>
                 );
               case PlayerAttributeHeader.DataType:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>
                       {attr?.dataType !== undefined
                         ? translate(dataTypeTranslationKeys[attr?.dataType])
@@ -97,7 +96,7 @@ const MatchmakingPlayerAttributeTable = function MatchmakingPlayerAttributeTable
                 );
               case PlayerAttributeHeader.DefaultValue:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>
                       {attr?.dataType === AttributeDataType.Boolean
                         ? translate(getBooleanValueTypeTranslation(attr?.constantValue))
@@ -107,7 +106,7 @@ const MatchmakingPlayerAttributeTable = function MatchmakingPlayerAttributeTable
                 );
               case PlayerAttributeHeader.Edit:
                 return (
-                  <TableCell align='right'>
+                  <TableCell key={type} align='right'>
                     <IconButton
                       onClick={() => handleEditClick(attr?.id ?? '')}
                       aria-label='edit'
@@ -119,7 +118,7 @@ const MatchmakingPlayerAttributeTable = function MatchmakingPlayerAttributeTable
                   </TableCell>
                 );
               default:
-                return <TableCell />;
+                return <TableCell key={type} />;
             }
           });
           return <TableRow key={attr.id}>{tableRow}</TableRow>;

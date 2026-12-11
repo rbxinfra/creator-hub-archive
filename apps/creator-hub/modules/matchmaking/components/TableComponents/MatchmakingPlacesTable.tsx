@@ -71,7 +71,7 @@ const MatchmakingPlacesTable = function MatchmakingPlacesTableContainer({
             switch (type) {
               case PlaceHeader.Name:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>
                       {getPlaceIcons(config?.placeName ?? '', config?.thumbnailUrl ?? '')}
                     </Typography>
@@ -79,15 +79,17 @@ const MatchmakingPlacesTable = function MatchmakingPlacesTableContainer({
                 );
               case PlaceHeader.AppliedConfiguration:
                 return (
-                  <TableCell>
+                  <TableCell key={type}>
                     <Typography variant='body2'>{config?.configurationName ?? ''}</Typography>
                   </TableCell>
                 );
               case PlaceHeader.LastModified:
-                return <TableCell>{config?.modifiedTime?.toLocaleString() ?? ''}</TableCell>;
+                return (
+                  <TableCell key={type}>{config?.modifiedTime?.toLocaleString() ?? ''}</TableCell>
+                );
               case PlaceHeader.Delete:
                 return (
-                  <TableCell align='right'>
+                  <TableCell key={type} align='right'>
                     <Button
                       onClick={() => onDeleteConfigFromPlace(config?.placeId ?? 0)}
                       variant='text'
@@ -97,7 +99,7 @@ const MatchmakingPlacesTable = function MatchmakingPlacesTableContainer({
                   </TableCell>
                 );
               default:
-                return <TableCell />;
+                return <TableCell key={type} />;
             }
           });
           return <TableRow key={config.placeId}>{tableRow}</TableRow>;

@@ -96,17 +96,17 @@ const MatchmakingConfigTable = function MatchmakingConfigTableContainer({
         switch (type) {
           case ConfigurationHeader.Name:
             return (
-              <TableCell>
+              <TableCell key={type}>
                 <Typography variant='body2'>{config?.name ?? ''}</Typography>
               </TableCell>
             );
           case ConfigurationHeader.AppliedPlaces:
-            return <TableCell>{getPlaceChips(config?.id ?? '')}</TableCell>;
+            return <TableCell key={type}>{getPlaceChips(config?.id ?? '')}</TableCell>;
           case ConfigurationHeader.LastModified:
-            return <TableCell>{config?.modifiedTime?.toLocaleString() ?? ''}</TableCell>;
+            return <TableCell key={type}>{config?.modifiedTime?.toLocaleString() ?? ''}</TableCell>;
           case ConfigurationHeader.Edit:
             return (
-              <TableCell align='right'>
+              <TableCell key={type} align='right'>
                 <IconButton
                   onClick={() => handleEditClick(config?.id ?? '')}
                   aria-label='edit'
@@ -119,7 +119,7 @@ const MatchmakingConfigTable = function MatchmakingConfigTableContainer({
             );
           case ConfigurationHeader.Actions:
             return (
-              <TableCell>
+              <TableCell key={type}>
                 <ConfigTableOptions
                   configId={config?.id ?? ''}
                   onApplyToPlaces={onApplyToPlaces}
@@ -128,7 +128,7 @@ const MatchmakingConfigTable = function MatchmakingConfigTableContainer({
               </TableCell>
             );
           default:
-            return <TableCell />;
+            return <TableCell key={type} />;
         }
       });
       return <TableRow key={config.id}>{tableRow}</TableRow>;

@@ -12,6 +12,7 @@ import {
   TableSortLabel,
   Typography,
 } from '@rbx/ui';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { rowsPageOptions } from '../../constants';
 import Order from '../../enums/Order';
 import SortableHeader from '../../enums/SortableHeader';
@@ -36,11 +37,6 @@ const MatchmakingTableContainer = function MatchmakingTableContainer({
 }: MatchmakingTableContainerProps): React.JSX.Element {
   const [page, setPage] = useState<number>(0);
   const [rowsPerPage, setRowsPerPage] = useState<number>(rowsPageOptions[0]);
-  const isSortableHeader = (id: string) => {
-    return Object.values(SortableHeader)
-      .map((value) => value.toString())
-      .includes(id);
-  };
 
   const handleChangePage = (event: unknown, newPage: number) => {
     setPage(newPage);
@@ -60,7 +56,7 @@ const MatchmakingTableContainer = function MatchmakingTableContainer({
             <TableRow>
               {headers.map((header) => (
                 <TableCell align='left' key={header.id}>
-                  {isSortableHeader(header.id) ? (
+                  {isValidEnumValue(SortableHeader, header.id) ? (
                     <TableSortLabel
                       active={orderBy === header.id}
                       direction={orderBy === header.id ? order : Order.Asc}

@@ -370,6 +370,8 @@ const MockServer: FunctionComponent<React.PropsWithChildren<MockServerProps>> = 
           );
         }
         break;
+      case CustomSignalType.Invalid:
+      case undefined:
       default:
         break;
     }

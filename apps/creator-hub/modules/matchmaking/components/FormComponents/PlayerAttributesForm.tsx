@@ -6,6 +6,7 @@ import { useTranslation } from '@rbx/intl';
 import { Grid, Typography, Link, TextField, Divider } from '@rbx/ui';
 import datastoresClient from '@modules/clients/datastores';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { maxSearchResults } from '../../constants';
 import AttributeDataType from '../../enums/AttributeDataType';
@@ -63,7 +64,8 @@ const PlayerAttributesForm: FunctionComponent<
   }, [dataType]);
 
   const handleDataTypeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedType = AttributeDataType[event.target.value as keyof typeof AttributeDataType];
+    const { value } = event.target;
+    const selectedType = isValidEnumValue(AttributeDataType, value) ? value : null;
     resetField('constantValue', { defaultValue: '' });
     setBooleanDataValue(null);
     setDataType(selectedType);
@@ -92,7 +94,8 @@ const PlayerAttributesForm: FunctionComponent<
   );
 
   const handleRadioOnchange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedType = BooleanValueType[event.target.value as keyof typeof BooleanValueType];
+    const { value } = event.target;
+    const selectedType = isValidEnumValue(BooleanValueType, value) ? value : null;
     setBooleanDataValue(selectedType);
   };
 
@@ -137,7 +140,7 @@ const PlayerAttributesForm: FunctionComponent<
         />
         <AttributeDataTypeSelect
           errorMessage={errors.dataType?.message ?? ''}
-          isDisabled={!!isEditingAttribute}
+          isDisabled={isEditingAttribute}
           name='dataType'
           control={control}
           formState={formState}
@@ -230,7 +233,7 @@ const PlayerAttributesForm: FunctionComponent<
         onSave={handlePlayerFormUpdate}
         onCancel={onCancel}
         onDelete={onDelete}
-        showDeleteButton={!!isEditingAttribute}
+        showDeleteButton={isEditingAttribute}
         isDeleteAllowed
         isSavingDisabled={!isDirty || (!isValidating && !isValid)}
       />

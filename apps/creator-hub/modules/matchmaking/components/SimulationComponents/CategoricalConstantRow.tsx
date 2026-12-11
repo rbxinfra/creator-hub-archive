@@ -24,7 +24,7 @@ const CategoricalConstantRow = function CategoricalConstantRowProps({
   const {
     classes: { scoreTextField, scoreGrid },
   } = useConfigurationSimulationContainerStyles();
-  const [serverStringValue, setServerStringValue] = useState<string>(serverValue.toString());
+  const [serverStringValue, setServerStringValue] = useState<string>(serverValue);
   const [hasServerValueInputError, setHasServerValueInputError] = useState<boolean>(false);
 
   const handleServerValueChange = useCallback(

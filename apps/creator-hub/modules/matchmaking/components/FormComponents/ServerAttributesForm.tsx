@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Select, MenuItem, Divider } from '@rbx/ui';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import AttributeDataType from '../../enums/AttributeDataType';
 import BooleanValueType from '../../enums/BooleanValueType';
 import { EqualityMatchAttributeType } from '../../enums/MatchAttributeType';
@@ -82,20 +83,22 @@ const ServerAttributesForm: FunctionComponent<
   }, [errors.matchingPlayerAttribute, filteredPlayerAttributes, translate]);
 
   const handleDataTypeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedType = AttributeDataType[event.target.value as keyof typeof AttributeDataType];
+    const { value } = event.target;
+    const selectedType = isValidEnumValue(AttributeDataType, value) ? value : null;
     resetField('constantValue', { defaultValue: '' });
     setBooleanDataValue(null);
     setDataType(selectedType);
   };
 
   const handleRadioOnchange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedType = BooleanValueType[event.target.value as keyof typeof BooleanValueType];
+    const { value } = event.target;
+    const selectedType = isValidEnumValue(BooleanValueType, value) ? value : null;
     setBooleanDataValue(selectedType);
   };
 
   const handleDefaultValueTypeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedType =
-      EqualityMatchAttributeType[event.target.value as keyof typeof EqualityMatchAttributeType];
+    const { value } = event.target;
+    const selectedType = isValidEnumValue(EqualityMatchAttributeType, value) ? value : undefined;
     resetField('matchingPlayerAttribute', { defaultValue: undefined });
     resetField('constantValue', { defaultValue: '' });
     setBooleanDataValue(null);
@@ -118,7 +121,7 @@ const ServerAttributesForm: FunctionComponent<
           name='name'
         />
         <AttributeDataTypeSelect
-          isDisabled={!!isEditingAttribute}
+          isDisabled={isEditingAttribute}
           errorMessage={errors.dataType?.message ?? ''}
           name='dataType'
           control={control}
@@ -204,7 +207,7 @@ const ServerAttributesForm: FunctionComponent<
         onSave={handleServerFormUpdate}
         onCancel={onCancel}
         onDelete={onDelete}
-        showDeleteButton={!!isEditingAttribute}
+        showDeleteButton={isEditingAttribute}
         isDeleteAllowed
         isSavingDisabled={!isDirty || (!isValidating && !isValid)}
       />

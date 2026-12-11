@@ -13,6 +13,27 @@ import type { Place } from '../utils/PlaceUtils';
 import { isValidPlace } from '../utils/PlaceUtils';
 import placesInfoContext from './UniversePlacesContext';
 
+const getPlaceInfo = async (place: Place): Promise<PlaceInfo> => {
+  const { imageUrl } = await ThumbnailClient.getThumbnailImage(
+    ThumbnailTypes.placeIcon,
+    place.id,
+    ReturnPolicy.PlaceHolder,
+  );
+  return {
+    name: place.name,
+    placeId: place.id,
+    thumbnailUrl: imageUrl,
+    thumbnail: (
+      <Thumbnail2d
+        targetId={place.id}
+        type={ThumbnailTypes.placeIcon}
+        alt={place.name}
+        returnPolicy={ReturnPolicy.PlaceHolder}
+      />
+    ),
+  };
+};
+
 const UniversePlacesProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
   const { error } = useMetricsMonitoring();
   const { gameDetails } = useCurrentGame();
@@ -24,28 +45,10 @@ const UniversePlacesProvider: FunctionComponent<React.PropsWithChildren> = ({ ch
     return gameDetails?.id;
   }, [gameDetails]);
 
-  const getPlaceInfo = async (place: Place): Promise<PlaceInfo> => {
-    const { imageUrl } = await ThumbnailClient.getThumbnailImage(
-      ThumbnailTypes.placeIcon,
-      place.id,
-      ReturnPolicy.PlaceHolder,
-    );
-    return {
-      name: place.name,
-      placeId: place.id,
-      thumbnailUrl: imageUrl,
-      thumbnail: (
-        <Thumbnail2d
-          targetId={place.id}
-          type={ThumbnailTypes.placeIcon}
-          alt={place.name}
-          returnPolicy={ReturnPolicy.PlaceHolder}
-        />
-      ),
-    };
-  };
-
   const getPlacesInfo = useCallback(async () => {
+    if (universeId == null) {
+      return;
+    }
     const recursivelyGetPlaces = async (cursor: string | undefined) => {
       if (typeof cursor === 'undefined') {
         setIsPlacesLoading(false);
@@ -55,38 +58,38 @@ const UniversePlacesProvider: FunctionComponent<React.PropsWithChildren> = ({ ch
       setIsPlacesLoading(true);
       try {
         const { nextPageCursor, data: placesData } = await developClient.getPlacesOfUniverse(
-          universeId!,
+          universeId,
           V1UniversesUniverseIdPlacesGetSortOrderEnum.Asc,
           V1UniversesUniverseIdPlacesGetLimitEnum.NUMBER_100,
           cursor ?? '',
         );
         if (placesData) {
-          const filteredResults = placesData?.filter(
-            (place) => isValidPlace(place) && place.id !== 0,
-          ) as Place[];
+          const filteredResults = placesData.filter(
+            (place): place is Place => isValidPlace(place) && place.id !== 0,
+          );
           const formattedPlaceInfo: PlaceInfo[] = await Promise.all(
-            filteredResults?.map((place) => getPlaceInfo(place)),
+            filteredResults.map((place) => getPlaceInfo(place)),
           );
           setPlacesInfo((prevList) => [...prevList, ...formattedPlaceInfo]);
-          recursivelyGetPlaces(nextPageCursor);
+          void recursivelyGetPlaces(nextPageCursor);
         } else {
-          recursivelyGetPlaces(undefined);
+          void recursivelyGetPlaces(undefined);
         }
       } catch (e) {
-        const catchedError = e as Error;
+        const catchedError = e instanceof Error ? e : new Error('Failed to load places');
         error(catchedError.message);
         setGetPlacesError(catchedError);
         setIsPlacesLoading(false);
       }
     };
-    recursivelyGetPlaces('');
+    void recursivelyGetPlaces('');
   }, [error, universeId]);
 
   useEffect(() => {
     if (!universeId) {
       return;
     }
-    getPlacesInfo();
+    void getPlacesInfo();
   }, [getPlacesInfo, universeId]);
 
   const providerValue = useMemo(() => {

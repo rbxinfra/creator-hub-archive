@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment } from 'react';
+import React from 'react';
 import type { MockServerSignalValues } from '@rbx/client-matchmaking-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Button, Divider, Fade, Grid, InfoOutlinedIcon, Typography } from '@rbx/ui';
@@ -32,6 +32,17 @@ export type SimulationTableProps = {
   ) => void;
   onSimulationTableOpen: () => void;
 };
+
+const getSimulationTableLayout = (children: React.ReactNode) => (
+  <Grid
+    container
+    display='flex'
+    direction='row'
+    justifyContent='space-between'
+    style={{ marginTop: 18 }}>
+    {children}
+  </Grid>
+);
 
 const SimulationTable: FunctionComponent<React.PropsWithChildren<SimulationTableProps>> = ({
   isLoading,
@@ -66,23 +77,10 @@ const SimulationTable: FunctionComponent<React.PropsWithChildren<SimulationTable
     </Grid>
   );
 
-  const getSimulationTableLayout = (children: React.ReactNode) => {
-    return (
-      <Grid
-        container
-        display='flex'
-        direction='row'
-        justifyContent='space-between'
-        style={{ marginTop: 18 }}>
-        {children}
-      </Grid>
-    );
-  };
-
   const previewAndTestExplainer = (
     <>
       {getSimulationTableLayout(
-        Array.from(Array(numOfFakeServers).keys()).map((val, i) => (
+        Array.from({ length: numOfFakeServers }, (_, i) => i).map((val, i) => (
           <Grid key={val} item style={{ flex: 1 }}>
             <MockServerHeader serverNumber={i + 1} isWinningServer={false} />
             <Divider className={simulationDivider} />
@@ -127,7 +125,7 @@ const SimulationTable: FunctionComponent<React.PropsWithChildren<SimulationTable
   const simulationTable = (
     <Fade in={simulationTableOpen}>
       {getSimulationTableLayout(
-        Array.from(Array(numOfFakeServers).keys()).map((val, i) => (
+        Array.from({ length: numOfFakeServers }, (_, i) => i).map((val, i) => (
           <MockServer
             key={val}
             serverScore={serverScores[i]}

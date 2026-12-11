@@ -50,7 +50,6 @@ const useCustomSignalStyles = makeStyles()((theme) => ({
     margin: 10,
     paddingTop: 15,
     paddingBottom: 15,
-    backgroundColor: `${theme.palette.components.inlineCode}`,
   },
 }));
 

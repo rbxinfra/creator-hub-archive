@@ -44,8 +44,7 @@ const DeleteConfigurationDialog: FunctionComponent<
         content={
           <Grid className={dialogBoxContent}>
             <Typography sx={{ whiteSpace: 'pre-wrap' }} variant='body1'>
-              {isAppliedToPlaces && translate('Dialog.DeleteConfigAppliedPlaces')}
-              {translate('Dialog.ConfirmDeletion')}
+              {`${isAppliedToPlaces ? translate('Dialog.DeleteConfigAppliedPlaces') : ''}${translate('Dialog.ConfirmDeletion')}`}
             </Typography>
           </Grid>
         }

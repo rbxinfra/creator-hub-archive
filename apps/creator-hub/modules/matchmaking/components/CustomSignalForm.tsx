@@ -4,8 +4,9 @@ import { Controller } from 'react-hook-form';
 import { CustomSignalType } from '@rbx/client-matchmaking-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Typography, Grid, TextField, Select, MenuItem, Divider } from '@rbx/ui';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type AggregationType from '../enums/AggregationType';
-import type ComparisonType from '../enums/ComparisonType';
+import ComparisonType from '../enums/ComparisonType';
 import type DistributionType from '../enums/DistributionType';
 import type { AttributesInfo } from '../types/AttributesInfo';
 import type { CustomSignalFormValues } from '../types/ConfigurationInfo';
@@ -133,6 +134,8 @@ const CustomSignalForm = function CustomSignalFormProps({
         case CustomSignalType.ServerNumerical:
           setValue('serverAttributeId', attribute?.id);
           break;
+        case CustomSignalType.Invalid:
+        case undefined:
         default:
       }
     },
@@ -152,7 +155,10 @@ const CustomSignalForm = function CustomSignalFormProps({
 
   const handleComparisonTypeChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const comparisonType = e?.target?.value as ComparisonType;
+      const comparisonType = e?.target?.value;
+      if (!isValidEnumValue(ComparisonType, comparisonType)) {
+        return;
+      }
       setValue('comparisonType', comparisonType, {
         shouldDirty: true,
         shouldValidate: true,
@@ -195,7 +201,7 @@ const CustomSignalForm = function CustomSignalFormProps({
 
   const formContent = useMemo(() => {
     if (!selectedAttribute?.customSignalType) {
-      return;
+      return undefined;
     }
     switch (selectedAttribute?.customSignalType) {
       case CustomSignalType.PlayerNumerical:
@@ -268,8 +274,9 @@ const CustomSignalForm = function CustomSignalFormProps({
             name='serverAttributeId'
           />
         );
+      case CustomSignalType.Invalid:
       default:
-        return;
+        return undefined;
     }
   }, [
     control,
@@ -368,7 +375,7 @@ const CustomSignalForm = function CustomSignalFormProps({
       {selectedAttribute && (
         <>
           <Fragment key={selectedAttribute?.id}>{formContent}</Fragment>
-          <Fragment>
+          <>
             <Divider />
             <SignalPreviewAccordion
               disabled={isFormInvalid}
@@ -377,7 +384,7 @@ const CustomSignalForm = function CustomSignalFormProps({
               selectedPlayerAttributeName={selectedPlayerAttribute?.playerAttribute?.name}
             />
             <Divider className={divider} />
-          </Fragment>
+          </>
         </>
       )}
     </Grid>

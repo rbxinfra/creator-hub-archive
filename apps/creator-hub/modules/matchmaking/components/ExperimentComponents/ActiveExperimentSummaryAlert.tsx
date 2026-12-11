@@ -1,5 +1,6 @@
-import { useRouter } from 'next/router';
 import { useCallback } from 'react';
+import NextLink from 'next/link';
+import { useRouter } from 'next/router';
 import { useTranslation, useLocalization, Locale } from '@rbx/intl';
 import { Button, Alert, Typography, AlertTitle } from '@rbx/ui';
 import { formatShortDateTimeWithoutYear } from '@modules/charts-generic/charts/formatters/timeFormatters';
@@ -16,6 +17,50 @@ type ActiveExperimentSummaryAlertProps = {
   isLoadingConfigurations: boolean;
 };
 
+// Date without its time components (midnight of that day)
+const getDateWithoutTime = (date: Date): Date =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+const getDetailedExperimentTime = (experiment: ValidExperiment) => {
+  if (experiment.state !== ExperimentState.Running) {
+    return null;
+  }
+
+  const millisecondsPerDay = 1000 * 60 * 60 * 24;
+  const millisecondsPerHour = 1000 * 60 * 60;
+
+  const now = new Date();
+  const nowTime = now.getTime();
+  const startTime = experiment.startedTime.getTime();
+  const durationMs = experiment.durationDays * millisecondsPerDay;
+  const endTime = startTime + durationMs;
+
+  // Calculate elapsed calendar days (using date without time components)
+  const todayDate = getDateWithoutTime(now);
+  const startDate = getDateWithoutTime(experiment.startedTime);
+  const elapsedDays = Math.floor((todayDate.getTime() - startDate.getTime()) / millisecondsPerDay);
+
+  // Calculate remaining time (keep using actual time for hours precision)
+  const remainingMs = Math.max(0, endTime - nowTime);
+  const remainingDays = Math.floor(remainingMs / millisecondsPerDay);
+  const remainingHours = Math.floor((remainingMs % millisecondsPerDay) / millisecondsPerHour);
+
+  return {
+    elapsedDays,
+    remainingDays,
+    remainingHours,
+  };
+};
+
+const isRunningExperimentDurationMet = (experiment: ValidExperiment) => {
+  if (experiment.state !== ExperimentState.Running) {
+    return false;
+  }
+  return (
+    experiment.startedTime.getTime() + experiment.durationDays * 24 * 60 * 60 * 1000 <= Date.now()
+  );
+};
+
 const ActiveExperimentSummaryAlert = ({
   activeExperiment,
   fetchConfigurationsError,
@@ -26,54 +71,7 @@ const ActiveExperimentSummaryAlert = ({
   const { locale } = useLocalization();
 
   const router = useRouter();
-  const universeId = router.query.id as string;
-
-  const getDetailedExperimentTime = (experiment: ValidExperiment) => {
-    if (experiment.state !== ExperimentState.Running) {
-      return null;
-    }
-
-    const millisecondsPerDay = 1000 * 60 * 60 * 24;
-    const millisecondsPerHour = 1000 * 60 * 60;
-
-    // Helper function to get date without time components (midnight of that day)
-    const getDateWithoutTime = (date: Date): Date => {
-      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    };
-
-    const now = new Date();
-    const nowTime = now.getTime();
-    const startTime = experiment.startedTime.getTime();
-    const durationMs = experiment.durationDays * millisecondsPerDay;
-    const endTime = startTime + durationMs;
-
-    // Calculate elapsed calendar days (using date without time components)
-    const todayDate = getDateWithoutTime(now);
-    const startDate = getDateWithoutTime(experiment.startedTime);
-    const elapsedDays = Math.floor(
-      (todayDate.getTime() - startDate.getTime()) / millisecondsPerDay,
-    );
-
-    // Calculate remaining time (keep using actual time for hours precision)
-    const remainingMs = Math.max(0, endTime - nowTime);
-    const remainingDays = Math.floor(remainingMs / millisecondsPerDay);
-    const remainingHours = Math.floor((remainingMs % millisecondsPerDay) / millisecondsPerHour);
-
-    return {
-      elapsedDays,
-      remainingDays,
-      remainingHours,
-    };
-  };
-
-  const isRunningExperimentDurationMet = (experiment: ValidExperiment) => {
-    if (experiment.state !== ExperimentState.Running) {
-      return false;
-    }
-    return (
-      experiment.startedTime.getTime() + experiment.durationDays * 24 * 60 * 60 * 1000 <= Date.now()
-    );
-  };
+  const { id: universeId } = router.query;
 
   const renderAlertTitle = useCallback(() => {
     if (!activeExperiment) {
@@ -111,6 +109,10 @@ const ActiveExperimentSummaryAlert = ({
         }
         break;
       }
+      case ExperimentState.Draft:
+      case ExperimentState.Completed:
+      case ExperimentState.Cancelled:
+      case ExperimentState.Deleted:
       default:
         break;
     }
@@ -214,14 +216,12 @@ const ActiveExperimentSummaryAlert = ({
       variant='outlined'
       action={
         <Button
-          onClick={() => {
-            const url = buildExperienceAnalyticsUrlWithParams(
-              analyticsExperimentsNavigationItem,
-              {},
-              Number(universeId),
-            );
-            router.push(`${url}/${activeExperiment.id}/experiment-details`);
-          }}
+          component={NextLink}
+          href={`${buildExperienceAnalyticsUrlWithParams(
+            analyticsExperimentsNavigationItem,
+            {},
+            Number(universeId),
+          )}/${activeExperiment.id}/experiment-details`}
           color='inherit'
           size='small'>
           {translate('Button.GoToExperiment')}

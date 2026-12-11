@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { InlineCode } from '@rbx/ui';
 import AggregationType from '../enums/AggregationType';
 import type { AttributesInfo } from '../types/AttributesInfo';
@@ -26,7 +26,7 @@ const PlayerNumericalInlineCode: FunctionComponent<
   }, [attribute]);
 
   const aggregationTypeString = useMemo(() => {
-    return `${signalValues?.aggregationType?.toString().toLowerCase() ?? ''}`;
+    return signalValues?.aggregationType?.toString().toLowerCase() ?? '';
   }, [signalValues?.aggregationType]);
 
   const isAggregationTypeSum = useMemo(() => {

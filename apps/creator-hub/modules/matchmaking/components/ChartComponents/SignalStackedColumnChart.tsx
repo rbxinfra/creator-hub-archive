@@ -13,8 +13,9 @@ import {
   Typography,
 } from '@rbx/ui';
 import GenericChartWrapper from '@modules/charts-generic/charts/GenericChartWrapper';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { numOfFakeServers } from '../../constants';
-import type DefaultConfigurationSignals from '../../enums/DefaultConfigurationSignals';
+import DefaultConfigurationSignals from '../../enums/DefaultConfigurationSignals';
 import type { CustomSignal, ServerSignalScores } from '../../types/ConfigurationInfo';
 import type { DataSeries } from '../../types/MatchmakingChartTypes';
 import { defaultSignalsTranslationKeys } from '../../utils/translationGetter';
@@ -51,7 +52,7 @@ const SignalStackedColumnChart: FunctionComponent<
         const score = scores[i];
         const serverIndex = orderedCategories[i];
         const signalScore = score.defaultSignalScores.get(signal) ?? 0;
-        dataPoints.push([serverIndex.toString(), signalScore]);
+        dataPoints.push([serverIndex, signalScore]);
       }
       return {
         name: translate(defaultSignalsTranslationKeys[signal]),
@@ -68,7 +69,7 @@ const SignalStackedColumnChart: FunctionComponent<
         const score = scores[i];
         const serverIndex = orderedCategories[i];
         const signalScore = score.customSignalScores.get(signalName) ?? 0;
-        dataPoints.push([serverIndex.toString(), signalScore]);
+        dataPoints.push([serverIndex, signalScore]);
       }
       return {
         name: signalName,
@@ -81,11 +82,9 @@ const SignalStackedColumnChart: FunctionComponent<
   const generateSingleBarDefaultSignalsData = () => {
     const seriesData: DataSeries[] = [];
     Array.from(defaultSignalWeightsMap.keys()).forEach((signal) => {
-      const data = generateDefaultSignalsDataPoints(
-        signal as DefaultConfigurationSignals,
-        signalScores,
-      );
-      seriesData.push(data);
+      if (isValidEnumValue(DefaultConfigurationSignals, signal)) {
+        seriesData.push(generateDefaultSignalsDataPoints(signal, signalScores));
+      }
     });
     if (customSignals) {
       customSignals.forEach((customSignal) => {
@@ -168,9 +167,9 @@ const SignalStackedColumnChart: FunctionComponent<
                 formatXForPoint: (x: number | string) => getXAxisTotalTooltip(x),
               }}
               xAxisFormatter={({ value }: { value: string | number }) =>
-                `${translate('Header.MockeServer', {
+                translate('Header.MockeServer', {
                   number: value.toString(),
-                })}`
+                })
               }
               xAxisType={{
                 type: 'linear',

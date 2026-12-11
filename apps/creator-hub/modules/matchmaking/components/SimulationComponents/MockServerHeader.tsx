@@ -14,6 +14,12 @@ export type MockServerHeaderProps = {
   signalScores?: ServerSignalScores;
 };
 
+const getScoreRow = (signalLabel: string, scoreValue: number) => (
+  <Typography variant='body2' whiteSpace='pre-line'>
+    {`${signalLabel} = ${scoreValue} +`}
+  </Typography>
+);
+
 const MockServerHeader: FunctionComponent<React.PropsWithChildren<MockServerHeaderProps>> = ({
   serverScore,
   serverNumber,
@@ -21,14 +27,9 @@ const MockServerHeader: FunctionComponent<React.PropsWithChildren<MockServerHead
   signalScores,
 }) => {
   const { translate } = useTranslation();
-
-  const getScoreRow = (signalLabel: string, scoreValue: number) => {
-    return (
-      <Typography variant='body2' whiteSpace='pre-line'>
-        {signalLabel} = {scoreValue} +
-      </Typography>
-    );
-  };
+  // The container updates these maps on the existing `signalScores` object, so depend on the maps.
+  const defaultSignalScores = signalScores?.defaultSignalScores;
+  const customSignalScores = signalScores?.customSignalScores;
 
   const serverScoreToolTip = useMemo(() => {
     return (
@@ -37,10 +38,10 @@ const MockServerHeader: FunctionComponent<React.PropsWithChildren<MockServerHead
         {Object.values(DefaultConfigurationSignals).map((signal) =>
           getScoreRow(
             translate(defaultSignalsTranslationKeys[signal]),
-            signalScores?.defaultSignalScores.get(signal) ?? 0,
+            defaultSignalScores?.get(signal) ?? 0,
           ),
         )}
-        {Array.from(signalScores?.customSignalScores ?? []).map(([signalName, signalWeight]) =>
+        {Array.from(customSignalScores ?? []).map(([signalName, signalWeight]) =>
           getScoreRow(signalName, signalWeight ?? 0),
         )}
         <Divider style={{ marginTop: 5, marginBottom: 5 }} />
@@ -49,7 +50,7 @@ const MockServerHeader: FunctionComponent<React.PropsWithChildren<MockServerHead
         </Typography>
       </Grid>
     );
-  }, [translate, signalScores?.customSignalScores, signalScores?.defaultSignalScores, serverScore]);
+  }, [translate, defaultSignalScores, customSignalScores, serverScore]);
 
   return (
     <Grid

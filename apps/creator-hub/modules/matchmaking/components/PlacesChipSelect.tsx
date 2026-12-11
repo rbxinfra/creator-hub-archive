@@ -29,21 +29,18 @@ const PlacesChipSelect: FunctionComponent<React.PropsWithChildren<PlacesChipSele
 
   const handleSelectChanges = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const values = `${e?.target?.value}`;
-      const selectedPlaceIds = new Set(
-        values.split(',').map((placeIdString) => Number(placeIdString)),
-      );
-      if (selectedPlaceIds.size > 0) {
-        const currSelectedPlaces: PlaceInfo[] = [];
-        selectedPlaceIds.forEach((id) => {
-          const selectedPlace = placesInfo.find((placeInfo) => placeInfo.placeId === id);
-          if (selectedPlace) {
-            currSelectedPlaces.push(selectedPlace);
-          }
-        });
-        // setSelectedPlaces(currSelectedPlaces);
-        onSelectedPlacesChange(currSelectedPlaces);
-      }
+      // A `multiple` Select sets an array of place IDs here, despite the event's string type.
+      const { value }: { value: unknown } = e.target;
+      const selectedPlaceIds = new Set(Array.isArray(value) ? value.map(Number) : []);
+      const currSelectedPlaces: PlaceInfo[] = [];
+      selectedPlaceIds.forEach((id) => {
+        const selectedPlace = placesInfo.find((placeInfo) => placeInfo.placeId === id);
+        if (selectedPlace) {
+          currSelectedPlaces.push(selectedPlace);
+        }
+      });
+      // setSelectedPlaces(currSelectedPlaces);
+      onSelectedPlacesChange(currSelectedPlaces);
     },
     [onSelectedPlacesChange, placesInfo],
   );

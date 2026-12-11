@@ -1,5 +1,6 @@
-import { useRouter } from 'next/router';
 import { useCallback } from 'react';
+import NextLink from 'next/link';
+import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import { Button, Alert, AlertTitle } from '@rbx/ui';
 import { analyticsExperimentsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -17,7 +18,7 @@ const ConfigurationUsedInExperimentAlert = ({
   const { translate } = useTranslation();
 
   const router = useRouter();
-  const universeId = router.query.id as string;
+  const { id: universeId } = router.query;
 
   const renderAlertTitle = useCallback(() => {
     if (
@@ -52,14 +53,12 @@ const ConfigurationUsedInExperimentAlert = ({
       variant='outlined'
       action={
         <Button
-          onClick={() => {
-            const url = buildExperienceAnalyticsUrlWithParams(
-              analyticsExperimentsNavigationItem,
-              {},
-              Number(universeId),
-            );
-            router.push(`${url}/${experiment.id}/experiment-details`);
-          }}
+          component={NextLink}
+          href={`${buildExperienceAnalyticsUrlWithParams(
+            analyticsExperimentsNavigationItem,
+            {},
+            Number(universeId),
+          )}/${experiment.id}/experiment-details`}
           color='inherit'
           size='small'>
           {translate('Button.GoToExperiment')}

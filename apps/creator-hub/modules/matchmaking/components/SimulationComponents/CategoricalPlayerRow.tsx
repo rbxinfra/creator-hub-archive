@@ -22,8 +22,8 @@ const CategoricalPlayerRow = function CategoricalPlayerRowProps({
   const {
     classes: { scoreTextField, scoreGrid },
   } = useConfigurationSimulationContainerStyles();
-  const [playerStringValue, setPlayerStringValue] = useState<string>(playerValue.toString());
-  const [serverStringValue, setServerStringValue] = useState<string>(serverValue.toString());
+  const [playerStringValue, setPlayerStringValue] = useState<string>(playerValue);
+  const [serverStringValue, setServerStringValue] = useState<string>(serverValue);
   const [hasPlayerValueInputError, setHasPlayerValueInputError] = useState<boolean>(false);
   const [hasServerValueInputError, setHasServerValueInputError] = useState<boolean>(false);
 

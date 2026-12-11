@@ -1,5 +1,6 @@
-import { useRouter } from 'next/router';
 import { useCallback } from 'react';
+import NextLink from 'next/link';
+import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import { Button, Alert, Typography, AlertTitle } from '@rbx/ui';
 import { analyticsExperimentsCreateNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -10,7 +11,7 @@ import { ExperimentProductType } from '@modules/remote-configs/api/universeExper
 const ExperimentationNudgeAlert = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const universeId = router.query.id as string;
+  const { id: universeId } = router.query;
 
   const renderAlertTitle = useCallback(() => {
     const alertTitleText = translate('Alert.Title.ExperimentationNudge');
@@ -33,16 +34,12 @@ const ExperimentationNudgeAlert = () => {
       variant='standard'
       action={
         <Button
-          onClick={() => {
-            const url = buildExperienceAnalyticsUrlWithParams(
-              analyticsExperimentsCreateNavigationItem,
-              {
-                [AnalyticsQueryParams.ExperimentType]: ExperimentProductType.Matchmaking,
-              },
-              Number(universeId),
-            );
-            router.push(url);
-          }}
+          component={NextLink}
+          href={buildExperienceAnalyticsUrlWithParams(
+            analyticsExperimentsCreateNavigationItem,
+            { [AnalyticsQueryParams.ExperimentType]: ExperimentProductType.Matchmaking },
+            Number(universeId),
+          )}
           color='inherit'
           size='small'>
           {translate('Label.CreateExperiment')}

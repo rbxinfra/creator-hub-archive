@@ -1,4 +1,4 @@
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import type { Control, FieldValues, UseControllerProps } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
@@ -105,7 +105,7 @@ const ServerCategoricalSignalForm = function ServerCategoricalSignalFormProps<
                   </Select>
                 )}
                 {comparisonType === ComparisonType.ConstantValue && (
-                  <Fragment>
+                  <>
                     {attribute?.serverAttribute?.dataType === AttributeDataType.String && (
                       <Controller
                         name={paths.stringConstantPath}
@@ -170,7 +170,7 @@ const ServerCategoricalSignalForm = function ServerCategoricalSignalFormProps<
                         )}
                       />
                     )}
-                  </Fragment>
+                  </>
                 )}
               </>
             );

@@ -3,6 +3,7 @@ import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { TTabsProps } from '@rbx/ui';
 import { Tab, Tabs, Divider, Grid } from '@rbx/ui';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import MatchmakingFeatureOptions from '../enums/MatchmakingFeatureOptions';
 import useMatchmakingLayoutStyles from '../MatchmakingLayout.styles';
 
@@ -19,7 +20,9 @@ const MatchmakingNavigation: FunctionComponent<
     classes: { divider, navigation },
   } = useMatchmakingLayoutStyles();
   const handleChange = (event: ChangeEvent<{}>, value: unknown) => {
-    onSelectTab(value as MatchmakingFeatureOptions);
+    if (typeof value === 'string' && isValidEnumValue(MatchmakingFeatureOptions, value)) {
+      onSelectTab(value);
+    }
   };
 
   return (
