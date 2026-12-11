@@ -1,6 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
-import NextLink from 'next/link';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import NextLink from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
 import { ProductStatusType, CurrencyType } from '@rbx/client-developer-subscriptions-api/v1';
 import { numberFormatter } from '@rbx/core';
 import { Badge } from '@rbx/foundation-ui';
@@ -60,8 +60,8 @@ const productStatusToTranslationKey = (status: ProductStatusType) => {
     case ProductStatusType.Deleted:
       return translationKey('ProductStatus.Deleted', TranslationNamespace.ExperienceSubscriptions);
     default: {
-      const exhaustiveCheck: never | undefined = status;
-      throw new Error(`Unrecognized product status ${exhaustiveCheck}.`);
+      const exhaustiveCheck: never = status;
+      throw new Error(`Unrecognized product status ${String(exhaustiveCheck)}.`);
     }
   }
 };
@@ -81,9 +81,9 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
   const [isMoreOptionsMenuOpen, setIsMoreOptionsMenuOpen] = useState<boolean>(false);
 
   const rowRef = useRef<HTMLTableRowElement>(null);
-  const moreOptionsButtonRef = useRef<HTMLButtonElement>(null);
+  const [moreOptionsAnchorEl, setMoreOptionsAnchorEl] = useState<HTMLButtonElement | null>(null);
 
-  const handleCloseMenuItem = useCallback((e?: React.MouseEvent) => {
+  const handleCloseMenuItem = (e?: React.MouseEvent) => {
     setIsMoreOptionsMenuOpen(false);
 
     if (e) {
@@ -98,12 +98,14 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
         setIsHovered(false);
       }
     }
-  }, []);
+  };
 
-  const handleCopySubscriptionId = useCallback(() => {
-    navigator.clipboard.writeText(`EXP-${subscription.id}`);
+  const subscriptionProductId = `EXP-${subscription.id}`;
+
+  const handleCopySubscriptionId = () => {
+    void navigator.clipboard.writeText(subscriptionProductId);
     setIsSubscriptionIdCopied(true);
-  }, [subscription.id]);
+  };
 
   const copySubscriptionIdTooltipId = `copy-subscriptionId-${subscription.id}-tooltip`;
   const moreOptionsMenuId = `more-options-${subscription.id}-menu`;
@@ -141,7 +143,7 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
   const creationData: CreationData = {
     itemType: Item.ExperienceSubscription,
     isClickable: true,
-    subscriptionProductId: `EXP-${subscription.id}`,
+    subscriptionProductId,
     universeId,
     name: subscription.name,
     productStatus: subscription.productStatusType,
@@ -149,7 +151,7 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
   };
 
   const invalidateSubscriptions = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: subscriptionKeys.all(universeId) });
+    void queryClient.invalidateQueries({ queryKey: subscriptionKeys.all(universeId) });
   }, [queryClient, universeId]);
 
   const handleUpdateItem = useCallback(
@@ -166,7 +168,10 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
               ...page,
               subscriptions: page.subscriptions.map((sub) =>
                 sub.id === subscription.id
-                  ? { ...sub, productStatusType: updatedItem.productStatus as ProductStatusType }
+                  ? {
+                      ...sub,
+                      productStatusType: updatedItem.productStatus ?? sub.productStatusType,
+                    }
                   : sub,
               ),
             })),
@@ -237,7 +242,7 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
           setIsSubscriptionIdCopied(false);
         }}>
         <div className='flex items-center gap-xsmall'>
-          <span className='content-default'>EXP-{subscription.id}</span>
+          <span className='content-default'>{subscriptionProductId}</span>
           {isSubscriptionIdHovered && (
             <Tooltip
               id={copySubscriptionIdTooltipId}
@@ -266,7 +271,7 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
         {isRobuxPrice ? (
           <span className='flex items-center gap-xsmall'>
             <RobuxIcon fontSize='small' color='inherit' />
-            {displayPrice}
+            <span>{displayPrice}</span>
           </span>
         ) : (
           <span className='content-default'>{displayPrice}</span>
@@ -279,7 +284,7 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
       {/* Actions */}
       <TableCell padding='checkbox' align='center'>
         <IconButton
-          ref={moreOptionsButtonRef}
+          ref={setMoreOptionsAnchorEl}
           className={isHovered || isMoreOptionsMenuOpen ? classes.visible : classes.hidden}
           size='small'
           color='secondary'
@@ -292,7 +297,7 @@ function SubscriptionsTableRow({ universeId, ...subscription }: Props) {
 
         <Menu
           id={moreOptionsMenuId}
-          anchorEl={moreOptionsButtonRef.current}
+          anchorEl={moreOptionsAnchorEl}
           open={isMoreOptionsMenuOpen}
           onClose={() => handleCloseMenuItem()}
           transformOrigin={{ vertical: 'top', horizontal: 'center' }}>
