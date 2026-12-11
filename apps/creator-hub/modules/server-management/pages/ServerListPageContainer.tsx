@@ -16,6 +16,7 @@ const ServerListPageContainer: FunctionComponent = () => {
 };
 
 export default withTranslation(ServerListPageContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.ServerManagement,
   TranslationNamespace.ShareLinksManagement,
   TranslationNamespace.Table,

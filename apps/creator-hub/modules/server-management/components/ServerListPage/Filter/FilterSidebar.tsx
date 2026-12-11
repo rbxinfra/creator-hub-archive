@@ -90,7 +90,7 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
   rangeBounds = defaultBounds,
   showShutdownServers = false,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const serverRegionFilterLabel = tPendingTranslation(
     'Region',
@@ -333,7 +333,7 @@ const FilterSidebar: FunctionComponent<SidebarProps> = ({
               isDisabled={
                 invalidInputs.includes(true) || noServerStatusesSelected || noServerTypesSelected
               }>
-              {translate('ServerListTable.Filter.Button.Apply')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
             </Button>
             <Button variant='Standard' onClick={() => toggleSidebar(false)}>
               {translate('ServerListTable.Filter.Button.Cancel')}
