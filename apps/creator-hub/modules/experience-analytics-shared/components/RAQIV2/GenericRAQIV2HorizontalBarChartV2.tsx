@@ -54,7 +54,6 @@ const GenericRAQIV2HorizontalBarChartV2: FC<
   chartLocation,
 }) => {
   const { breakdown, timeSpec, metric } = spec;
-  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(spec);
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate, tPendingTranslation } = translationDependencies;
   const metricLabel = useMemo(
@@ -83,6 +82,10 @@ const GenericRAQIV2HorizontalBarChartV2: FC<
     requestVersion,
     resolvedOptions,
   } = useRAQIV2Request(spec, requestOptions, ignoreCache);
+  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(
+    spec,
+    resolvedOptions?.fetchComparison,
+  );
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

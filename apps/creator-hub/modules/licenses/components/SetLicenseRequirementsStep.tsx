@@ -10,6 +10,7 @@ import {
   useLicenseManagerLoggerLogOnce,
 } from '@modules/ip/license-manager/utils/logger';
 import { Flex } from '@modules/miscellaneous/components/Flex';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useSalesAvenueStepValidation from '../hooks/useSalesAvenueStepValidation';
 import { getApplyFlowRevShareOnActivation } from '../utils/getApplyFlowRevShareOnActivation';
@@ -58,7 +59,7 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   onCancel,
   licenseId,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { selectedExperienceId } = useContext(SelectedExperienceContext);
 
   const { logOnce } = useLicenseManagerLoggerLogOnce();
@@ -195,7 +196,7 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
             onClick={handleNextClick}
             disabled={isNextDisabled}
             data-testid='apply-to-license-step-next'>
-            {translate('Action.Next')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           </Button>
           <Button
             variant='contained'

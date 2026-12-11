@@ -45,7 +45,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
   onCancel,
 }) => {
   const translation = useTranslation();
-  const { translate, translateHTML } = translation;
+  const { translate, translateHTML, translateWithNamespace } = translation;
   const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { classes } = useApplyToLicenseContainerStyles();
   const guidelinesCheckboxLabelId = useId();
@@ -283,7 +283,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
               variant='contained'
               onClick={onClickNext}
               data-testid='apply-to-license-step-next'>
-              {translate('Action.Next')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
             </Button>
             <Button
               variant='contained'

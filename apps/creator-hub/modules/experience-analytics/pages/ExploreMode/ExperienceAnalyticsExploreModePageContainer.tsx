@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { lazy, Suspense, useMemo } from 'react';
 import { useFlag } from '@rbx/flags';
+import { WatermarkSurface } from '@rbx/ownership-watermark';
 import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
@@ -11,6 +12,7 @@ import gameUpdateNotificationsClient from '@modules/clients/gameUpdateNotificati
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import RecommendedEventsLiveStatsClientProvider from '@modules/experience-analytics-shared/context/RecommendedEventsLiveStatsClientProvider';
+import { WatermarkSurfaceProvider } from '@modules/experience-analytics-shared/context/WatermarkSurfaceContext';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import {
   TextFilterProvider,
@@ -102,11 +104,13 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
   }
 
   return (
-    <TextFilterProvider filterText={filterTextThroughGameUpdateNotifications}>
-      <RecommendedEventsLiveStatsClientProvider>
-        <ExperienceAnalyticsExploreModePageContent allowedMetrics={allowedMetrics} />
-      </RecommendedEventsLiveStatsClientProvider>
-    </TextFilterProvider>
+    <WatermarkSurfaceProvider value={WatermarkSurface.Explore}>
+      <TextFilterProvider filterText={filterTextThroughGameUpdateNotifications}>
+        <RecommendedEventsLiveStatsClientProvider>
+          <ExperienceAnalyticsExploreModePageContent allowedMetrics={allowedMetrics} />
+        </RecommendedEventsLiveStatsClientProvider>
+      </TextFilterProvider>
+    </WatermarkSurfaceProvider>
   );
 };
 

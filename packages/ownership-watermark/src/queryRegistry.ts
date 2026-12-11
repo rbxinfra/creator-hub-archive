@@ -1,10 +1,10 @@
 /**
- * Metric / dimension id resolution for the ownership *query* registry.
+ * Metric / dimension id resolution for the attribution a chart embeds.
  *
- * Attribution schema v2 embeds a metric owner team id plus a scoped RAQI query
- * summary (resource + metric + one breakdown + one filter dimension) into the
- * fixed 96-bit attribution payload. This module supplies the compact ids for
- * metric and dimension names; team ids come from `teamOwnershipByMetric`.
+ * A query chart's attribution (see `./attribution`) stores a metric id, one
+ * breakdown dimension id and one filter dimension id, 13 bits each. This module
+ * supplies those compact ids for metric and dimension names; the decoder looks
+ * the owning team up from the metric with `resolveMetricOwnerTeamId`.
  *
  * The ids come straight from `@rbx/creator-analytics-config` (`IdByMetric` /
  * `IdByDimension`) — the config owns the numbering, so there is no local
@@ -25,13 +25,15 @@
 import {
   IdByDimension,
   IdByMetric,
+  RAQIV2UIPseudoDimension,
   RAQIV2UIMetricToAPIConfig,
+  teamOwnershipByMetric,
 } from '@rbx/creator-analytics-config';
 
-/** Reserved id meaning "absent / unknown" for any query-summary field. */
+/** Reserved id meaning "absent / unknown" for any registry field. */
 const QUERY_REGISTRY_UNKNOWN_ID = 0;
 
-/** Query summary bit fields allocate 13 bits per registry id. */
+/** Registry ids are 13 bits wide. */
 const QUERY_REGISTRY_MAX_ID = (1 << 13) - 1;
 
 /**
@@ -70,19 +72,25 @@ const hasUIMetricConfig = (name: string): name is keyof typeof RAQIV2UIMetricToA
 const hasDimensionId = (name: string): name is keyof typeof IdByDimension =>
   Object.hasOwn(IdByDimension, name);
 
+const hasMetricOwner = (name: string): name is keyof typeof teamOwnershipByMetric =>
+  Object.hasOwn(teamOwnershipByMetric, name);
+
+function canonicalMetricName(name: string): keyof typeof IdByMetric | undefined {
+  if (hasMetricId(name)) {
+    return name;
+  }
+  return hasUIMetricConfig(name) ? RAQIV2UIMetricToAPIConfig[name].defaultMetric : undefined;
+}
+
 /** Resolve a metric name to its stored id (0 = unknown/absent). */
 export function metricIdFromName(name: string | null | undefined): number {
   if (!name) {
     return QUERY_REGISTRY_UNKNOWN_ID;
   }
-  if (hasMetricId(name)) {
-    return storedIdFromConfigId('metric', name, IdByMetric[name]);
-  }
-  if (!hasUIMetricConfig(name)) {
-    return QUERY_REGISTRY_UNKNOWN_ID;
-  }
-  const defaultMetric = RAQIV2UIMetricToAPIConfig[name].defaultMetric;
-  return storedIdFromConfigId('metric', name, IdByMetric[defaultMetric]);
+  const canonical = canonicalMetricName(name);
+  return canonical === undefined
+    ? QUERY_REGISTRY_UNKNOWN_ID
+    : storedIdFromConfigId('metric', name, IdByMetric[canonical]);
 }
 
 /** Resolve a stored metric id to its canonical API metric name, or null. */
@@ -97,6 +105,34 @@ export function metricNameFromId(storedId: number): string | null {
     }
   }
   return null;
+}
+
+/** Look up the owner of a decoded API metric, including owners registered under a UI alias. */
+export function resolveMetricOwnerTeamId(metric: string | null | undefined): number | undefined {
+  if (!metric || !hasMetricId(metric)) {
+    return undefined;
+  }
+
+  let teamId = hasMetricOwner(metric) ? teamOwnershipByMetric[metric] : undefined;
+  for (const [alias, config] of Object.entries(RAQIV2UIMetricToAPIConfig)) {
+    const variants =
+      config.dimension === RAQIV2UIPseudoDimension.PercentileType
+        ? config.byPercentileType
+        : config.byAggregationType;
+    if (
+      (config.defaultMetric === metric ||
+        Object.values(variants).some((variant) => variant === metric)) &&
+      hasMetricOwner(alias)
+    ) {
+      const aliasTeamId = teamOwnershipByMetric[alias];
+      if (teamId !== undefined && teamId !== aliasTeamId) {
+        // The payload cannot distinguish aliases with different owners.
+        return undefined;
+      }
+      teamId = aliasTeamId;
+    }
+  }
+  return teamId;
 }
 
 /** Resolve a dimension name to its stored id (0 = unknown/absent). */

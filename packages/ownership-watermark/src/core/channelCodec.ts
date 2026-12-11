@@ -2,7 +2,7 @@
  * Channel coding for the ownership watermark.
  *
  * We keep the decoded payload shape in `payload.ts` versioned and
- * human-readable. This module expands the compact v3 opaque payload bitstream
+ * human-readable. This module expands the compact payload bitstream
  * into the longer channel bitstream that the DWT/DCT carrier actually embeds.
  * The old "raw bits + pure repetition" strategy did not provide enough margin
  * on small chart surfaces, so we now:
@@ -13,11 +13,11 @@
  *      codewords instead of wiping out one contiguous block
  *
  * Representative sizing:
- *   - raw payload-v3:      PAYLOAD_BIT_LENGTH bits
- *   - Hamming(15,11):      ceil(PAYLOAD_BIT_LENGTH / 11) codewords
- *   - channel bit length:  CHANNEL_CODEWORD_COUNT * 15 bits
+ *   - raw payload:         PAYLOAD_BIT_LENGTH bits (132)
+ *   - Hamming(15,11):      ceil(PAYLOAD_BIT_LENGTH / 11) codewords (12)
+ *   - channel bit length:  CHANNEL_CODEWORD_COUNT * 15 bits (180)
  *
- * Combined with the four-lane carrier in encode.ts/decode.ts, a 480x320
+ * Combined with the four-lane carrier in compositeCarrier.ts/decode.ts, a 480x320
  * surface yields 600 blocks -> 2400 channel slots. That gives enough vote
  * diversity to lower per-lane amplitude while the
  * ECC + interleaver keep crop/chrome damage recoverable.

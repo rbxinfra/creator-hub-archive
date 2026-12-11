@@ -45,7 +45,7 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
   license,
 }) => {
   const translation = useTranslation();
-  const { translate } = translation;
+  const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { classes } = useApplyToLicenseContainerStyles();
   const { selectedExperienceId, setSelectedExperienceId } = useContext(SelectedExperienceContext);
@@ -226,7 +226,7 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
             variant='contained'
             onClick={onClickNext}
             data-testid='apply-to-license-step-next'>
-            {translate('Action.Next')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           </Button>
           <Button
             variant='text'

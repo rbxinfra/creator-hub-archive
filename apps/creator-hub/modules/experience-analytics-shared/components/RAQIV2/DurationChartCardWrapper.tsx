@@ -19,7 +19,10 @@ const DurationChartCardWrapper: FC<DurationChartCardWrapperProps> = ({
 }) => {
   const { titleKey, definitionTooltipKey, chartControl, chartBanner, chartWarnings, footerProps } =
     chartProps;
-  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(chartProps.spec);
+  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(
+    chartProps.spec,
+    hookData.fetchComparison,
+  );
   const { translationDependencies, chartSummarySpecs, metricLabel, exporter, abnormalState } =
     hookData;
 

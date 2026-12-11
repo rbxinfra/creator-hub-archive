@@ -42,7 +42,7 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
   onCancel,
 }) => {
   const translation = useTranslation();
-  const { translate } = translation;
+  const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { selectedCreator, setSelectedCreator } = useContext(SelectedCreatorContext);
   const { user: authenticatedUser } = useAuthentication();
@@ -232,7 +232,7 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
             onClick={onClickNext}
             disabled={currentCreator == null}
             data-testid='apply-to-license-step-next'>
-            {translate('Action.Next')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           </Button>
           <Button
             variant='text'

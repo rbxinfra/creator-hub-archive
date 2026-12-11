@@ -102,7 +102,7 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   onCancel,
 }) => {
   const translation = useTranslation();
-  const { translate } = translation;
+  const { translate, translateWithNamespace } = translation;
   const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { selectedCreator } = useContext(SelectedCreatorContext);
   const { selectedExperienceId } = useContext(SelectedExperienceContext);
@@ -255,9 +255,12 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
         <Grid item>
           <Typography variant='body1'>
             {tPendingHtmlTranslation(
-              'Rights holders are more likely to approve your license request if they understand how you will use their IP. {linkStart}Tips on what to include.{linkEnd}',
-              'Description text shown to Creators to describe the function of a textbox on the form where they are requesting use of an IP (intellectual property) license. Links out to Creator help docs with examples of "successful" pitches',
-              translationKey('Description.CreatorPitchWithLink', TranslationNamespace.Licenses),
+              'Rights holders are more likely to approve your license request if they understand how you will use their IP. {linkStart}View tips{linkEnd}',
+              'Help text on the license request form. {linkStart} and {linkEnd} wrap a link that opens tips on what to include in the request.',
+              translationKey(
+                'Description.CreatorPitchWithViewTipsLink',
+                TranslationNamespace.Licenses,
+              ),
               [
                 {
                   opening: 'linkStart',
@@ -382,7 +385,7 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
             onClick={handleClickNext}
             loading={contentModerationMutation.isPending}
             data-testid='apply-to-license-step-next'>
-            {translate('Action.Next')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           </Button>
           {showBackButton && (
             <Button

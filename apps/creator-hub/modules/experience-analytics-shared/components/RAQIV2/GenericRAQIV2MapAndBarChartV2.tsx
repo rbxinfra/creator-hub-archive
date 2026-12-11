@@ -128,7 +128,6 @@ const GenericRAQIV2MapAndBarChartV2: FC<
   chartLocation,
 }) => {
   const { breakdown, timeSpec, metric } = spec;
-  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(spec);
   const labelDataAsPercent = displayOptions?.labelDataAsPercent ?? false;
   const topology = useWorldMapTopology();
   const locale = useLocale();
@@ -154,6 +153,10 @@ const GenericRAQIV2MapAndBarChartV2: FC<
     requestVersion,
     resolvedOptions,
   } = useRAQIV2Request(spec, requestOptions, ignoreCache);
+  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(
+    spec,
+    resolvedOptions?.fetchComparison,
+  );
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

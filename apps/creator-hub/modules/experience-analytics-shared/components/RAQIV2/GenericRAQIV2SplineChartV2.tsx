@@ -131,7 +131,6 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     metric,
     limit,
   } = spec;
-  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(spec);
 
   const configOverlays = useMemo(
     () =>
@@ -261,6 +260,10 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     requestVersion,
     resolvedOptions,
   } = useRAQIV2Request(queryRequest, RAQIV2RequestOptions, ignoreCache);
+  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(
+    spec,
+    resolvedOptions?.fetchComparison,
+  );
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

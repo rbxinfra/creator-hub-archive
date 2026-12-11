@@ -12,7 +12,7 @@
  */
 
 import React, { type ReactNode } from 'react';
-import type { OwnershipPayloadV3 } from '../core';
+import type { OwnershipPayload } from '../core';
 import OwnershipWatermark from './OwnershipWatermark';
 
 export type OwnershipWatermarkContainerProps = {
@@ -20,7 +20,7 @@ export type OwnershipWatermarkContainerProps = {
   as?: keyof React.JSX.IntrinsicElements;
   className?: string;
   style?: React.CSSProperties;
-  payload?: OwnershipPayloadV3 | null;
+  payload?: OwnershipPayload | null;
   children: ReactNode;
 };
 

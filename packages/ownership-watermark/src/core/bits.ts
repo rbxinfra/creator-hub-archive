@@ -1,6 +1,6 @@
 /**
  * Bit-level packing helpers. Used by payload.ts to assemble the raw message
- * before ECC-expansion, and by encode.ts to stream bits across DCT blocks.
+ * before ECC-expansion.
  */
 
 export class BitWriter {

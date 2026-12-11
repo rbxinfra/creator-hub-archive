@@ -12,7 +12,7 @@ const ANALYTICS_CHAT_DATA_PART_TYPES = new Set<string>(Object.values(AnalyticsCh
 
 type AdaptCanvasDataPartsOptions = {
   universeId: number;
-  /** Explicitly threaded so assistant-generated visualization cards can fall back to conversation ownership. */
+  /** The conversation to record in chart watermarks. */
   conversationId: string | undefined;
 };
 
@@ -30,11 +30,15 @@ export function adaptCanvasDataParts(
 
     switch (part.type) {
       case AnalyticsChatDataPartType.Signal:
-        elements.push(...adaptSignalDataPart(part, { universeId, signalDedupKeys }));
+        elements.push(
+          ...adaptSignalDataPart(part, { universeId, conversationId, signalDedupKeys }),
+        );
         return;
       case AnalyticsChatDataPartType.Visualization:
-        elements.push(...adaptVisualizationDataPart(part, partIndex, { conversationId }));
-        return;
+        elements.push(
+          ...adaptVisualizationDataPart(part, partIndex, { universeId, conversationId }),
+        );
+        break;
       // Thinking steps and the Q&A card/answer render inline in the message, not on the canvas.
       case AnalyticsChatDataPartType.ThinkingStep:
       case AnalyticsChatDataPartType.AskQuestion:

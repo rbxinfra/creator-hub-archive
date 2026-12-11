@@ -1,8 +1,10 @@
 'use memo';
 
 import React, { type FC, type ReactNode, useMemo } from 'react';
+import { WatermarkSurface } from '@rbx/ownership-watermark';
 import wellKnownAnalyticsTranslationNamespaces from '@modules/analytics-translations/wellKnownAnalyticsTranslationNamespaces';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
+import { WatermarkSurfaceProvider } from '@modules/experience-analytics-shared/context/WatermarkSurfaceContext';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { TextFilterProvider } from '@modules/experience-analytics-shared/text-filter/TextFilterContext';
 import { filterCustomDashboardText } from '../textFilter';
@@ -42,7 +44,11 @@ const CustomDashboardsShell: FC<CustomDashboardsShellProps> = ({
     return fallback;
   }
 
-  return <TextFilterProvider filterText={filterText}>{children}</TextFilterProvider>;
+  return (
+    <WatermarkSurfaceProvider value={WatermarkSurface.CustomDashboard}>
+      <TextFilterProvider filterText={filterText}>{children}</TextFilterProvider>
+    </WatermarkSurfaceProvider>
+  );
 };
 
 export default withNamespaceSwitchedTranslation(

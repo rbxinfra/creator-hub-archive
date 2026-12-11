@@ -29,6 +29,7 @@ import { buildChartUnitOptions } from '@modules/experience-analytics-shared/adap
 import genericRAQIV2DurationChartAdapter from '@modules/experience-analytics-shared/adapters/genericRAQIV2DurationChartAdapter';
 import genericChartStateToChartAbnormalState from '@modules/experience-analytics-shared/components/RAQIV2/genericChartStateToChartAbnormalState';
 import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
+import useMetricOwnershipWatermarkSlots from '@modules/experience-analytics-shared/components/RAQIV2/useMetricOwnershipWatermarkSlots';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMetricAwareYAxisFormatterEnabled from '@modules/experience-analytics-shared/hooks/useMetricAwareYAxisFormatterEnabled';
 import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
@@ -118,6 +119,7 @@ const RetentionPowerCurveChartContent: FC<RetentionPowerCurveChartProps> = ({
       timeAxisBounds: null,
     };
   }, [universeId, startDate, endDate, endDay]);
+  const watermarkSlots = useMetricOwnershipWatermarkSlots(chartSpec);
 
   const RAQIV2RequestOptions: MakeRAQIV2RequestOptions = useMemo(
     () => ({
@@ -314,6 +316,7 @@ const RetentionPowerCurveChartContent: FC<RetentionPowerCurveChartProps> = ({
           translationKey('Description.RetentionPowerCurve', TranslationNamespace.Analytics),
         )}
         abnormalState={abnormalState}
+        slots={watermarkSlots}
         chartSummarySpecs={[]}>
         {chartComponent}
       </SingleChartCardContainer>

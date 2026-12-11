@@ -55,7 +55,6 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
   chartLocation,
 }) => {
   const { breakdown, timeSpec, metric } = spec;
-  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(spec);
   const theme = useTheme();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate, tPendingTranslation } = translationDependencies;
@@ -89,6 +88,10 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
     requestVersion,
     resolvedOptions,
   } = useRAQIV2Request(spec, requestOptions, ignoreCache);
+  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(
+    spec,
+    resolvedOptions?.fetchComparison,
+  );
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

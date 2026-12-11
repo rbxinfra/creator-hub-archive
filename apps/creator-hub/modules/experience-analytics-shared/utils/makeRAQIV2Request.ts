@@ -92,6 +92,7 @@ import {
   isMetricVariantFanout,
   splitMetricVariantFromBreakdown,
   type MetricFanoutDimensionInfo,
+  type MetricVariant,
 } from './metricVariant';
 import { resolveOtherSeriesSelection, withoutOtherSeriesSelection } from './otherSeriesSelection';
 import sliceRAQIV2QueryResultByTimeRange from './sliceRAQIV2QueryResultByTimeRange';
@@ -1568,6 +1569,59 @@ const resolveAtomicMetricFilters = (
   ];
 };
 
+function resolveAtomicRequestDimensions({
+  metric,
+  breakdown,
+  metricVariant,
+  filter,
+}: {
+  metric: AtomicMetricLike<TRAQIV2UIMetric>;
+  breakdown?: readonly TRAQIV2Dimension[];
+  metricVariant?: MetricVariant;
+  filter?: readonly RAQIV2QueryFilter[];
+}) {
+  const uiMetric = getUIMetricFromAtomicMetricLike(metric);
+  const { metricVariant: variant, breakdown: resolvedBreakdown } = splitMetricVariantFromBreakdown(
+    metricVariant,
+    breakdown,
+  );
+  const fanout = isMetricVariantFanout(variant)
+    ? getMetricFanoutDimensionInfo(variant, [uiMetric])
+    : undefined;
+  return {
+    uiMetric,
+    resolvedBreakdown,
+    metricFanoutPseudoBreakdown: fanout ? [fanout] : [],
+    ...processFilterPseudoDimensions(resolveAtomicMetricFilters(metric, filter)),
+  };
+}
+
+/** The single API metric and first normalized filter of a standard chart query. */
+export function getSingleAtomicRequestAttribution(
+  input: Parameters<typeof resolveAtomicRequestDimensions>[0],
+): { apiMetric: TRAQIV2APIMetric; filterDimension: RAQIV2Dimension | null } | undefined {
+  const { uiMetric, apiFilters, metricFanoutPseudoFilters, metricFanoutPseudoBreakdown } =
+    resolveAtomicRequestDimensions(input);
+  const dimensions = new Set([
+    ...metricFanoutPseudoFilters.map(({ dimension }) => dimension),
+    ...metricFanoutPseudoBreakdown.map(({ dimension }) => dimension),
+  ]);
+  if (dimensions.size > 1 || metricFanoutPseudoFilters.some(({ values }) => !values[0])) {
+    return undefined;
+  }
+  const { allAPIMetrics } = getApiMetrics(
+    uiMetric,
+    metricFanoutPseudoFilters,
+    metricFanoutPseudoBreakdown,
+  );
+  const firstUserFilter = isCustomEventsAtomicMetricLike(input.metric)
+    ? apiFilters.find(({ dimension }) => dimension !== RAQIV2Dimension.CustomEventName)
+    : apiFilters[0];
+  return allAPIMetrics.length === 1
+    ? { apiMetric: allAPIMetrics[0], filterDimension: firstUserFilter?.dimension ?? null }
+    : undefined;
+}
+
 const makeRAQIV2Request = async (
   queryRequest: RAQIV2UIQueryRequest,
   requestClients: RAQIV2CombinedAPIClientWrapper,
@@ -1617,16 +1671,19 @@ const makeRAQIV2Request = async (
     });
   }
   const { metric } = metricSelection;
-  const uiMetric = getUIMetricFromAtomicMetricLike(metric);
-  const queryFilters = resolveAtomicMetricFilters(metric, givenFilters);
-
-  const { metricVariant, breakdown: resolvedBreakdown } = splitMetricVariantFromBreakdown(
-    givenMetricVariant,
-    givenBreakdown,
-  );
-  const metricFanoutFromVariant = isMetricVariantFanout(metricVariant)
-    ? getMetricFanoutDimensionInfo(metricVariant, [uiMetric])
-    : undefined;
+  const {
+    uiMetric,
+    resolvedBreakdown,
+    metricFanoutPseudoBreakdown,
+    apiFilters,
+    metricFanoutPseudoFilters,
+  } = resolveAtomicRequestDimensions({
+    metric,
+    metricVariant: givenMetricVariant,
+    breakdown: givenBreakdown,
+    filter: givenFilters,
+  });
+  const [metricFanoutFromVariant] = metricFanoutPseudoBreakdown;
   const metricDimensions = RAQIV2MetricToSupportedDimensions[uiMetric];
   if (
     metricFanoutFromVariant &&
@@ -1648,10 +1705,6 @@ const makeRAQIV2Request = async (
   // `splitMetricVariantFromBreakdown`), so `resolvedBreakdown` has none left.
   const { apiBreakdown: apiBreakdownBase, topNPseudoBreakdown } =
     processBreakdownPseudoDimensions(resolvedBreakdown);
-  const metricFanoutPseudoBreakdown: MetricFanoutPseudoDimensionInfo[] = metricFanoutFromVariant
-    ? [metricFanoutFromVariant]
-    : [];
-  const { apiFilters, metricFanoutPseudoFilters } = processFilterPseudoDimensions(queryFilters);
   // Read selections from the resolved filters, so a TopN filter alias such as
   // TopCountries counts as a selection on its API dimension. The legacy
   // metric-fanout path builds no Other query, so fanout breakdowns keep an

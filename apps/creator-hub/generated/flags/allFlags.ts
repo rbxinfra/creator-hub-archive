@@ -446,6 +446,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.ownershipWatermarkV4Enabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'ownershipWatermarkV4Enabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.analyticsChartLoadEventstreamEnabled,
       metadata: {
         namespace: 'creator-analytics',

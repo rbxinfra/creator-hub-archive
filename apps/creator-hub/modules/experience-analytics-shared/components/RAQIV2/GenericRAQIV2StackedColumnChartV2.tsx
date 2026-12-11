@@ -62,7 +62,6 @@ const GenericRAQIV2StackedColumnChartV2: FC<GenericRAQIV2ChartProps & { stacking
   chartLocation,
 }) => {
   const { resource, granularity, breakdown, filter, metric } = spec;
-  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(spec);
   const locale = useLocale();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const metricLabel = useMemo(
@@ -125,6 +124,10 @@ const GenericRAQIV2StackedColumnChartV2: FC<GenericRAQIV2ChartProps & { stacking
     requestVersion,
     resolvedOptions,
   } = useRAQIV2Request(spec, RAQIV2RequestOptions, ignoreCache);
+  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(
+    spec,
+    resolvedOptions?.fetchComparison,
+  );
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [spec.timeSpec], [spec.timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

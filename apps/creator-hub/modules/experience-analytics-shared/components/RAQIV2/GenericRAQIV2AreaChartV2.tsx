@@ -85,7 +85,6 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     filter,
     metric,
   } = spec;
-  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(spec);
 
   const locale = useLocale();
   const translationDependencies = useRAQIV2TranslationDependencies();
@@ -138,6 +137,10 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     requestVersion,
     resolvedOptions,
   } = useRAQIV2Request(spec, RAQIV2RequestOptions, ignoreCache);
+  const ownershipWatermarkSlots = useMetricOwnershipWatermarkSlots(
+    spec,
+    resolvedOptions?.fetchComparison,
+  );
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

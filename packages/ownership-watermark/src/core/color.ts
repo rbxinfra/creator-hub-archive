@@ -8,12 +8,17 @@
  *  - JPEG quantises chroma at 2x the rate of luma (4:2:0 subsampling),
  *    so chroma-embedded signals get destroyed first under recompression.
  *  - On dark backgrounds, Y embedding has limited headroom below the
- *    backdrop luma, but this is mitigated by peak clipping (encode.ts)
- *    and adaptive strength (textureCache.ts).
+ *    backdrop luma, but this is mitigated by the dark level cap
+ *    (compositeCarrier.ts) and adaptive strength (textureCache.ts).
  *
  * All functions take/return Float64Array for numerical stability across the
  * DWT/DCT pipeline.
  */
+
+/** Highest representable value of an 8-bit color or alpha channel. */
+export const MAX_8_BIT_CHANNEL = 255;
+/** Canvas image data stores three colors and an alpha byte per pixel. */
+export const RGBA_BYTES_PER_PIXEL = 4;
 
 export type RGBAPlanes = {
   width: number;
@@ -45,8 +50,8 @@ export type YCbCrPlanes = {
  *  - JPEG quantises chroma at 2x the rate of luma (4:2:0 subsampling),
  *    so chroma-embedded signals get destroyed first under recompression.
  *  - On dark backgrounds, Y embedding has limited headroom below the
- *    backdrop luma, but this is mitigated by peak clipping (encode.ts)
- *    and adaptive strength (textureCache.ts).
+ *    backdrop luma, but this is mitigated by the dark level cap
+ *    (compositeCarrier.ts) and adaptive strength (textureCache.ts).
  *
  * All functions take/return Float64Array for numerical stability across the
  * DWT/DCT pipeline.
@@ -128,8 +133,8 @@ function clamp255(v: number): number {
   if (v < 0) {
     return 0;
   }
-  if (v > 255) {
-    return 255;
+  if (v > MAX_8_BIT_CHANNEL) {
+    return MAX_8_BIT_CHANNEL;
   }
   return v;
 }

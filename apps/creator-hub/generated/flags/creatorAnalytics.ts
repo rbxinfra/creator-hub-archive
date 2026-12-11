@@ -2,6 +2,11 @@ import { defineFlag } from '@rbx/flags';
 
 // oxlint-disable-next-line typescript-eslint/triple-slash-reference -- generated flags need registry augmentation in type-aware consumers
 /// <reference path='./registry.d.ts' />
+export const ownershipWatermarkV4Enabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'ownershipWatermarkV4Enabled',
+    defaultValue: false,
+  });
 export const analyticsChartLoadEventstreamEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'analyticsChartLoadEventstreamEnabled',

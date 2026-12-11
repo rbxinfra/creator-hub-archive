@@ -232,6 +232,7 @@ const useDurationChartData = (
 
   return {
     chart,
+    fetchComparison: resolvedOptions?.fetchComparison,
     summary,
     requestStatus,
     exporter,

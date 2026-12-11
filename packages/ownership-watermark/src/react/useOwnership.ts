@@ -2,8 +2,7 @@ import { useContext } from 'react';
 import { OwnershipContext } from './OwnershipContext';
 
 /**
- * Access the nearest ownership context. v3 renderers require `payload`;
- * the `teamId` field is diagnostics only.
+ * Access the nearest ownership context. Renderers need its `payload`.
  */
 export default function useOwnership() {
   return useContext(OwnershipContext);

@@ -34,7 +34,8 @@ import type {
 
 type AssistantVisualizationCardProps = {
   element: VisualizationChartElement;
-  /** Used by the ownership watermark when assistant-generated charts lack metric ownership. */
+  /** The universe and conversation the chart came from. Both are needed for the ownership watermark. */
+  universeId?: number;
   conversationId?: string;
 };
 
@@ -43,6 +44,7 @@ const UTC_TIME_ZONE = 'UTC';
 
 const AssistantVisualizationCard = ({
   element,
+  universeId,
   conversationId,
 }: AssistantVisualizationCardProps) => {
   const locale = useLocale();
@@ -77,9 +79,12 @@ const AssistantVisualizationCard = ({
   const downloadAction = useDownloadAction({ kpiType: element.title, exporter });
   const ownershipWatermarkSlots = useMemo(
     () => ({
-      watermark: <OwnershipWatermark conversationId={conversationId} />,
+      watermark:
+        universeId !== undefined && conversationId ? (
+          <OwnershipWatermark assistant={{ universeId, conversationId }} />
+        ) : undefined,
     }),
-    [conversationId],
+    [universeId, conversationId],
   );
 
   return (

@@ -1,29 +1,18 @@
 import React, { useContext, useMemo, type ReactNode } from 'react';
-import type { OwnershipPayloadV3 } from '../core';
-import {
-  DEFAULT_WATERMARK_SOURCE_PRODUCT,
-  WatermarkSubjectType,
-  type WatermarkEncodeSubject,
-} from '../serviceClient';
+import { packAttribution, type Attribution } from '../attribution';
+import { createOwnershipPayload, type OwnershipPayload } from '../core';
 import { OwnershipContext } from './OwnershipContext';
 import OwnershipWatermark, { type OwnershipWatermarkProps } from './OwnershipWatermark';
-import { useOwnershipWatermarkEncode } from './useOwnershipWatermarkEncode';
 
 export type OwnershipWatermarkRootProps = {
   /**
-   * Owner ROS team id resolved by the host from its ownership source of truth
-   * (see `teamOwnershipByMetric`). When `payload` is omitted, this is used to request a
-   * server-issued opaque v3 token.
+   * What the chart is, packed into the payload in the browser. Null disables
+   * this subtree. An attribution that cannot be packed (a resource id out of
+   * range, a conversation id that is not a GUID) renders no watermark.
    */
-  teamId?: number | null;
-  /** Server-issued opaque v3 token to embed. Null explicitly disables this subtree. */
-  payload?: OwnershipPayloadV3 | null;
-  /** Subject used to mint a token. Defaults to a team subject when `teamId` is provided. */
-  subject?: WatermarkEncodeSubject | null;
-  /** Override for tests and non-Next consumers. Defaults to the package-owned analytics-it-service encode endpoint. */
-  encodeUrl?: string | null;
-  /** Source product sent to the encode service. */
-  sourceProduct?: string | null;
+  attribution?: Attribution | null;
+  /** An already packed payload. Takes precedence over `attribution`. Null disables this subtree. */
+  payload?: OwnershipPayload | null;
   /** Optional opacity forwarded to the default `<OwnershipWatermark />` child. */
   opacity?: OwnershipWatermarkProps['opacity'];
   /**
@@ -33,196 +22,77 @@ export type OwnershipWatermarkRootProps = {
   children?: ReactNode;
 };
 
-type ResolvedOwnershipWatermarkRootProps = {
-  payload: OwnershipPayloadV3 | null;
-  teamId?: number;
-  enabled: boolean;
-  opacity?: OwnershipWatermarkProps['opacity'];
-  children?: ReactNode;
-};
-
-type EncodedOwnershipWatermarkRootProps = {
-  subjects: readonly WatermarkEncodeSubject[];
-  encodeUrl?: string | null;
-  sourceProduct?: string | null;
-  teamId?: number;
-  opacity?: OwnershipWatermarkProps['opacity'];
-  children?: ReactNode;
-};
-
-function getSubjectFromProps(
-  subject: WatermarkEncodeSubject | null | undefined,
-  teamId: number | null | undefined,
-): WatermarkEncodeSubject | null {
-  if (subject !== undefined) {
-    return subject;
-  }
-  return teamId === null || teamId === undefined
-    ? null
-    : { type: WatermarkSubjectType.Team, teamId };
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function getDiagnosticTeamId(
-  teamId: number | null | undefined,
-  subject: WatermarkEncodeSubject | null,
-): number | undefined {
-  if (teamId !== null && teamId !== undefined) {
-    return teamId;
-  }
-  const rawTeamId = subject?.type === WatermarkSubjectType.Team ? subject.teamId : undefined;
-  if (typeof rawTeamId === 'number') {
-    return rawTeamId;
-  }
-  if (typeof rawTeamId !== 'string' || !/^[0-9]+$/u.test(rawTeamId)) {
-    return undefined;
-  }
-  const parsed = Number(rawTeamId);
-  return Number.isSafeInteger(parsed) ? parsed : undefined;
+function hexToBytes(hex: string): Uint8Array {
+  return Uint8Array.from({ length: hex.length / 2 }, (_, i) =>
+    Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16),
+  );
 }
 
-function getEncodeSubjects(
-  subject: WatermarkEncodeSubject,
-  teamId: number | undefined,
-): readonly WatermarkEncodeSubject[] {
-  // A query subject is a self-contained schema v2 token, including team ownership when known.
-  if (subject.type === WatermarkSubjectType.Query) {
-    return [subject];
-  }
+const warnedMessages = new Set<string>();
 
-  const subjects: WatermarkEncodeSubject[] = [subject];
-  if (subject.type !== WatermarkSubjectType.Team && teamId !== undefined) {
-    subjects.push({
-      type: WatermarkSubjectType.Team,
-      teamId,
-    });
+/** The attribution bytes as hex, or null when they cannot be packed. */
+function packToHex(attribution: Attribution): string | null {
+  try {
+    return bytesToHex(packAttribution(attribution));
+  } catch (error) {
+    const message = `[OwnershipWatermark] Not rendering: ${error instanceof Error ? error.message : String(error)}`;
+    // A chart re-renders on hover and refresh; say it once.
+    if (process.env.NODE_ENV !== 'production' && !warnedMessages.has(message)) {
+      warnedMessages.add(message);
+      console.warn(message);
+    }
+    return null;
   }
-
-  return subjects;
 }
 
-const ResolvedOwnershipWatermarkRoot: React.FC<ResolvedOwnershipWatermarkRootProps> = ({
+/**
+ * The payload for an attribution, with a stable identity while the packed bits
+ * stay the same, so a re-render doesn't repaint the carrier.
+ */
+function usePackedPayload(attribution: Attribution | null | undefined): OwnershipPayload | null {
+  const hex = attribution ? packToHex(attribution) : null;
+  return useMemo(
+    () => (hex === null ? null : createOwnershipPayload({ attribution: hexToBytes(hex) })),
+    [hex],
+  );
+}
+
+const OwnershipWatermarkRoot: React.FC<OwnershipWatermarkRootProps> = ({
+  attribution,
   payload,
-  teamId,
-  enabled,
   opacity,
   children,
 }) => {
-  const value = useMemo(
-    () => ({
-      payload,
-      teamId,
-      enabled,
-    }),
-    [enabled, payload, teamId],
-  );
+  const parent = useContext(OwnershipContext);
+  const packed = usePackedPayload(attribution);
+
+  let resolved: OwnershipPayload | null;
+  let enabled: boolean;
+  if (payload !== undefined) {
+    resolved = payload;
+    enabled = payload !== null;
+  } else if (attribution !== undefined) {
+    resolved = packed;
+    enabled = packed !== null;
+  } else {
+    // Nothing of our own: inherit the nearest ancestor's payload, if any.
+    resolved = parent?.payload ?? null;
+    enabled = parent?.enabled ?? resolved !== null;
+  }
+
+  const value = useMemo(() => ({ payload: resolved, enabled }), [enabled, resolved]);
+  if (resolved === null && payload === undefined && attribution === undefined) {
+    return children ? <>{children}</> : null;
+  }
 
   return (
     <OwnershipContext.Provider value={value}>
       {children ?? <OwnershipWatermark opacity={opacity} />}
     </OwnershipContext.Provider>
-  );
-};
-
-const EncodedOwnershipWatermarkRoot: React.FC<EncodedOwnershipWatermarkRootProps> = ({
-  subjects,
-  encodeUrl,
-  sourceProduct = DEFAULT_WATERMARK_SOURCE_PRODUCT,
-  teamId,
-  opacity,
-  children,
-}) => {
-  const { data: encodedPayload } = useOwnershipWatermarkEncode({
-    subjects,
-    encodeUrl,
-    sourceProduct,
-  });
-
-  if (!encodedPayload) {
-    return (
-      <ResolvedOwnershipWatermarkRoot
-        payload={null}
-        teamId={teamId}
-        enabled={false}
-        opacity={opacity}>
-        {children}
-      </ResolvedOwnershipWatermarkRoot>
-    );
-  }
-
-  return (
-    <ResolvedOwnershipWatermarkRoot
-      payload={encodedPayload}
-      teamId={teamId}
-      enabled
-      opacity={opacity}>
-      {children}
-    </ResolvedOwnershipWatermarkRoot>
-  );
-};
-
-const OwnershipWatermarkRoot: React.FC<OwnershipWatermarkRootProps> = ({
-  teamId,
-  payload,
-  subject,
-  encodeUrl,
-  sourceProduct = DEFAULT_WATERMARK_SOURCE_PRODUCT,
-  opacity,
-  children,
-}) => {
-  const parent = useContext(OwnershipContext);
-  const localSubject = getSubjectFromProps(subject, teamId);
-  const diagnosticTeamId = getDiagnosticTeamId(teamId, localSubject) ?? parent?.teamId;
-
-  if (payload === null) {
-    return (
-      <ResolvedOwnershipWatermarkRoot
-        payload={null}
-        teamId={diagnosticTeamId}
-        enabled={false}
-        opacity={opacity}>
-        {children}
-      </ResolvedOwnershipWatermarkRoot>
-    );
-  }
-
-  if (payload !== undefined) {
-    return (
-      <ResolvedOwnershipWatermarkRoot
-        payload={payload}
-        teamId={diagnosticTeamId}
-        enabled
-        opacity={opacity}>
-        {children}
-      </ResolvedOwnershipWatermarkRoot>
-    );
-  }
-
-  if (localSubject) {
-    return (
-      <EncodedOwnershipWatermarkRoot
-        subjects={getEncodeSubjects(localSubject, diagnosticTeamId)}
-        encodeUrl={encodeUrl}
-        sourceProduct={sourceProduct}
-        teamId={diagnosticTeamId}
-        opacity={opacity}>
-        {children}
-      </EncodedOwnershipWatermarkRoot>
-    );
-  }
-
-  const inheritedPayload = parent?.payload ?? null;
-  if (inheritedPayload === null) {
-    return children ? <>{children}</> : null;
-  }
-
-  return (
-    <ResolvedOwnershipWatermarkRoot
-      payload={inheritedPayload}
-      teamId={diagnosticTeamId}
-      enabled={parent?.enabled ?? true}
-      opacity={opacity}>
-      {children}
-    </ResolvedOwnershipWatermarkRoot>
   );
 };
 

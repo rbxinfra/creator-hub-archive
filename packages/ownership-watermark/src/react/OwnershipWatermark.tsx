@@ -1,7 +1,7 @@
 /**
  * Invisible watermark overlay.
  *
- * Renders a carrier texture (with the server-issued opaque payload baked
+ * Renders a carrier texture (with the attribution payload baked
  * into its DCT domain) at very low opacity, blitted 1:1 to device pixels
  * via a `<canvas>`. Meant to be mounted inside `Card`/`CardContent`
  * surfaces such as `ChartCard`.
@@ -35,13 +35,11 @@
  *     here because on near-white card backgrounds it clips at 1.0 and
  *     annihilates the signal (guarded by core/blendCompositing.test.ts).
  *   - hostLuma: measured at runtime by walking up from the canvas to the
- *     first opaque ancestor backgroundColor. The carrier is baked with
- *     that luma as its DC mean, so the composited output is
- *     (backdrop*(1-a) + carrier*a) ≈ backdrop + ±signal*a with zero
- *     constant tint -- on either a white creator-hub light-mode card or
- *     a near-black dark-mode card. Falls back to mid-gray when the
- *     ancestor chain has no opaque background (e.g. jsdom, gradient-only
- *     surfaces, pre-layout SSR).
+ *     first opaque ancestor backgroundColor. The composite carrier is built
+ *     for that luma and for the opacity, so the 8-bit result of the browser's
+ *     blend lands on chosen levels (see core/compositeCarrier.ts). Falls back
+ *     to mid-gray when the ancestor chain has no opaque background (e.g.
+ *     jsdom, gradient-only surfaces, pre-layout SSR).
  *
  * Storybook policy:
  *   Storybook renders the watermark just like production -- we deliberately
@@ -52,49 +50,34 @@
  * Debug visualiser:
  *   `globalThis.__RBX_OWNERSHIP_WATERMARK_DEBUG__ === true` renders the
  *   carrier at 0.5 opacity with a red dashed outline and a tiny label
- *   showing opaque attribution bytes + measured dimensions. Use it from the
+ *   showing the attribution bytes + measured dimensions. Use it from the
  *   browser console to confirm the provider chain is live on a given chart
  *   surface.
  */
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { OwnershipPayloadV3 } from '../core';
+import type { OwnershipPayload } from '../core';
 import {
   DEFAULT_CARRIER_HOST_LUMA,
+  DEFAULT_CARRIER_OPACITY,
   getOrCreateCarrierImageData,
-  resolveWatermarkStrength,
+  resolveCarrierTuning,
 } from './textureCache';
 import useOwnership from './useOwnership';
 
 /**
- * Alpha used to composite the carrier canvas over the chart card backdrop.
- *
- * Tuning: this is the main visibility knob. Signal amplitude at the pixel
- * plane is `carrier_pixel_delta * CARRIER_OPACITY`, so dropping this without
- * retuning the baked carrier strength reduces both visibility and decoder
- * margin linearly. The runtime budget is guarded end-to-end by
- * `blendCompositing.test.ts`, which exercises pure-white and dark backdrops
- * under JPEG Q=80 and Q=60 re-encodes -- whichever value lives
- * here MUST also match `RUNTIME_OPACITY` in that test so the CRC-survival
- * guards stay honest.
- *
- * Empirical floor: with four 0.5-weight signalling lanes at strength=1300
- * and SIZE=512, 0.025 keeps the 85%-crop + JPEG runtime canaries alive while
- * lowering the per-lane amplitude that makes flat-background carrier texture
- * visible. Lower values still decode full-frame screenshots, but partial
- * plot-area screenshots fall off sharply.
- */
-const CARRIER_OPACITY = 0.025;
-/**
  * Minimum device-pixel dimensions below which the DWT-DCT decoder loses
  * enough 8x8 LL blocks to carry the channel-coded payload stream through a
  * screenshot round-trip. Surfaces smaller than this still render the watermark
- * -- it just won't survive a small screenshot. We warn once per opaque token so
+ * -- it just won't survive a small screenshot. We warn once per payload so
  * feature owners know to give the chart more room or to stop expecting a decode.
  */
 const MIN_RELIABLE_WIDTH = 320;
 const MIN_RELIABLE_HEIGHT = 240;
 const DEBUG_GLOBAL_KEY = '__RBX_OWNERSHIP_WATERMARK_DEBUG__';
+/** Make the carrier visible when inspecting the overlay in debug mode. */
+const DEBUG_CARRIER_OPACITY = 0.5;
+const DEBUG_ATTRIBUTION_PREVIEW_LENGTH = 12;
 
 const warnedSmallSurface = new Set<string>();
 
@@ -105,14 +88,10 @@ export type OwnershipWatermarkProps = {
    */
   opacity?: number;
   /**
-   * Server-issued opaque v3 token to embed. If omitted, the nearest
-   * OwnershipContext payload is used; if neither exists, nothing renders.
+   * Payload to embed. If omitted, the nearest OwnershipContext payload is
+   * used; if neither exists, nothing renders.
    */
-  payload?: OwnershipPayloadV3 | null;
-  /**
-   * Diagnostic only. Passing teamId does not create payload bits client-side.
-   */
-  teamId?: number;
+  payload?: OwnershipPayload | null;
 };
 
 type MeasuredSize = {
@@ -240,9 +219,8 @@ function measureDevicePixelSize(entry: ResizeObserverEntry): {
 }
 
 const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
-  opacity = CARRIER_OPACITY,
+  opacity = DEFAULT_CARRIER_OPACITY,
   payload,
-  teamId,
 }) => {
   const contextOwnership = useOwnership();
   const ownership = useMemo(() => {
@@ -256,12 +234,8 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
     if (contextOwnership && !contextOwnership.enabled && payload === undefined) {
       return null;
     }
-    return {
-      payload: resolvedPayload,
-      teamId: teamId ?? contextOwnership?.teamId,
-      enabled: true,
-    };
-  }, [contextOwnership, payload, teamId]);
+    return { payload: resolvedPayload, enabled: true };
+  }, [contextOwnership, payload]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState<MeasuredSize | null>(null);
   // `null` while we haven't had a chance to run DOM measurement yet
@@ -273,6 +247,8 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
 
   const debug =
     typeof globalThis !== 'undefined' && Reflect.get(globalThis, DEBUG_GLOBAL_KEY) === true;
+  // The opacity the canvas is drawn at. The carrier is built for it.
+  const drawOpacity = debug ? DEBUG_CARRIER_OPACITY : opacity;
 
   // Measure the parent's device-pixel content box and the effective
   // backdrop luma, keep them both in sync.
@@ -410,10 +386,12 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
     };
   }, [ownership]);
 
+  const devicePixelRatio = size && size.cssWidth > 0 ? size.deviceWidth / size.cssWidth : 1;
+
   // Paint the carrier whenever size, identity, or backdrop luma changes.
   //
   // Carrier generation is async because the bitmap cache can miss. Clear the
-  // old bitmap immediately so we never show a stale opaque token.
+  // old bitmap immediately so we never show a stale payload.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!ownership || !ownership.enabled || !size || hostLuma === null || !canvas) {
@@ -421,7 +399,6 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
       return undefined;
     }
 
-    let cancelled = false;
     setCarrierReady(false);
 
     if (canvas.width !== size.deviceWidth) {
@@ -435,16 +412,23 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
       return undefined;
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const controller = new AbortController();
+    const { signal } = controller;
 
     (async () => {
       try {
-        const img = await getOrCreateCarrierImageData({
-          payload: ownership.payload,
-          width: size.deviceWidth,
-          height: size.deviceHeight,
-          hostLuma,
-        });
-        if (cancelled || !img) {
+        const img = await getOrCreateCarrierImageData(
+          {
+            payload: ownership.payload,
+            width: size.deviceWidth,
+            height: size.deviceHeight,
+            hostLuma,
+            devicePixelRatio,
+            opacity: drawOpacity,
+          },
+          signal,
+        );
+        if (signal.aborted || !img) {
           return;
         }
         const latestCanvas = canvasRef.current;
@@ -460,7 +444,7 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
         latestCtx.putImageData(frame, 0, 0);
         setCarrierReady(true);
       } catch (error) {
-        if (process.env.NODE_ENV !== 'production') {
+        if (!signal.aborted && process.env.NODE_ENV !== 'production') {
           console.warn(
             `[OwnershipWatermark] Failed to build carrier: ${
               error instanceof Error ? error.message : String(error)
@@ -470,12 +454,10 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
       }
     })().catch(() => undefined);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [ownership, size, hostLuma]);
+    return () => controller.abort();
+  }, [ownership, size, hostLuma, drawOpacity, devicePixelRatio]);
 
-  // Size-coverage warning. Runs once per team per page load. Fires only
+  // Size-coverage warning. Runs once per payload per page load. Fires only
   // after we have a measured size, so jsdom/SSR renders never trigger it.
   useEffect(() => {
     if (process.env.NODE_ENV === 'production') {
@@ -487,7 +469,7 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
     if (size.deviceWidth >= MIN_RELIABLE_WIDTH && size.deviceHeight >= MIN_RELIABLE_HEIGHT) {
       return;
     }
-    const key = bytesToHex(ownership.payload.attributionData);
+    const key = bytesToHex(ownership.payload.attribution);
     if (warnedSmallSurface.has(key)) {
       return;
     }
@@ -507,12 +489,17 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
     return null;
   }
 
-  const attributionDataHex = bytesToHex(ownership.payload.attributionData);
-  const strength = resolveWatermarkStrength(hostLuma);
+  const attributionHex = bytesToHex(ownership.payload.attribution);
+  const { strength, darkMaxLevel } = resolveCarrierTuning(
+    hostLuma,
+    size?.deviceWidth ?? 0,
+    size?.deviceHeight ?? 0,
+    devicePixelRatio,
+  );
 
   let overlayOpacity = 0;
   if (carrierReady) {
-    overlayOpacity = debug ? 0.5 : opacity;
+    overlayOpacity = drawOpacity;
   }
 
   const style: React.CSSProperties = {
@@ -535,9 +522,7 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
         data-testid='ownership-watermark'
         data-watermark-version={ownership.payload.version}
         data-watermark-profile={ownership.payload.codecProfile}
-        data-watermark-key-epoch={ownership.payload.keyEpoch}
-        data-attribution-data={attributionDataHex}
-        data-team-id={ownership.teamId}
+        data-attribution-data={attributionHex}
         data-watermark-strength={strength}
         style={style}
       />
@@ -557,7 +542,7 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
             zIndex: 1,
           }}>
           {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- dev-only debug overlay, not user-facing UI */}
-          {`attr=${attributionDataHex.slice(0, 12)} · epoch=${ownership.payload.keyEpoch} · str=${strength} · ${
+          {`attr=${attributionHex.slice(0, DEBUG_ATTRIBUTION_PREVIEW_LENGTH)} · str=${strength} · dark cap=${darkMaxLevel} · ${
             size?.cssWidth ? Math.round(size.cssWidth) : '?'
           }×${
             size?.cssHeight ? Math.round(size.cssHeight) : '?'

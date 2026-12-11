@@ -2,18 +2,14 @@
  * In-memory cache for watermark carrier bitmaps.
  *
  * Why cache:
- *   - Encoding a watermark at a typical chart-card size (~480x320) is
- *     ~20-60ms on a modern laptop and ~200ms on low-end devices. Not
- *     something we want to do on every ChartCard re-render (there can be
- *     10+ on one page).
- *   - Keyed by (opaque token material, width, height, hostLuma-bucket) so
- *     multiple chart cards at the same effective size share the carrier.
- *     Each distinct (token, size, backdrop-luma) tuple gets its own cached
- *     carrier; the hostLuma lets us bake the carrier's DC
- *     offset to match the card's measured background (see
- *     OwnershipWatermark.tsx) so the composited tint disappears on both
- *     light and dark themes. Luma is quantised to 4-level buckets so
- *     sub-pixel measurement noise doesn't thrash the cache.
+ *   - Building a carrier takes work proportional to the bitmap size. Cache
+ *     hits reuse existing work; cold builds run serially and yield between
+ *     short slices so the browser can paint and handle input.
+ *   - Keyed by attribution bits, size, backdrop luma, opacity and carrier tuning so
+ *     multiple chart cards at the same effective size share the carrier. The
+ *     composite carrier (core/compositeCarrier.ts) lands the 8-bit result of
+ *     the browser's blend on chosen levels, so it needs the exact backdrop
+ *     luma and the opacity the carrier is drawn at. Luma is not bucketed.
  *
  * Why per-card size rather than a fixed 256x256 tile:
  *   - CSS `background-repeat: repeat` would cross tile boundaries, and
@@ -35,29 +31,32 @@
  *     about staleness during the DPR/blend-mode investigations.
  *
  * Why not IndexedDB:
- *   - The carrier is cheap to regenerate -- <100ms per unique size -- so
- *     persistence across sessions buys us little versus the complexity of
- *     IDB migrations.
- *   - Keeping the cache in-process lets us invalidate cleanly during token
- *     rotation and tests without worrying about stale persisted entries.
+ *   - Carrier slices let the browser remain responsive even for cold sizes.
+ *   - Keeping the cache in-process lets us invalidate cleanly during tests
+ *     without worrying about stale persisted entries.
  *
- * This module is SSR-safe: the carrier data is still plain JS, and v3 opaque
- * tokens are already server-issued before they reach this cache.
+ * This module is SSR-safe: the carrier data is still plain JS.
  */
 
+import { encodeChannelBits, encodePayload, MIN_EMBED_SIZE, type OwnershipPayload } from '../core';
+import { MAX_8_BIT_CHANNEL } from '../core/color';
 import {
-  encodeChannelBits,
-  encodePayload,
-  MIN_EMBED_SIZE,
-  type OwnershipPayloadV3,
-  watermarkImage,
-} from '../core';
+  compositeCarrierSteps,
+  countCarrierBlocks,
+  DEFAULT_DARK_LUMA_THRESHOLD,
+  DEFAULT_DARK_MAX_LEVEL,
+  hasEnoughCarrierSlots,
+} from '../core/compositeCarrier';
 
 export type CarrierKey = {
-  payload: OwnershipPayloadV3;
+  payload: OwnershipPayload;
   width: number;
   height: number;
   hostLuma?: number;
+  /** Ratio of device pixels to CSS pixels. Omit for standard carrier tuning. */
+  devicePixelRatio?: number;
+  /** CSS opacity the carrier is drawn at. Defaults to `DEFAULT_CARRIER_OPACITY`. */
+  opacity?: number;
 };
 
 /** Shape-compatible with the DOM `ImageData`, but a plain JS object. */
@@ -68,174 +67,293 @@ export type CarrierImageData = {
 };
 
 /**
- * Strength used when generating the carrier bitmap. Tuned empirically:
- *   - The runtime composites the carrier via normal alpha at ~2.5% opacity
- *     (OwnershipWatermark.tsx), attenuating the signal by 40x. (We moved
- *     off `mix-blend-mode: plus-lighter` because it clips on near-white
- *     chart card backgrounds and wipes the signal out entirely there.)
- *   - The channel-coded payload needs crop/compression margin, but using four
- *     signalling lanes lets us keep that margin with lower per-lane amplitude.
- *     At strength 1300, the default 0.5 lane multiplier and 0.025
- *     alpha attenuation put each lane near effective strength 16.25; the extra
- *     lanes restore aggregate soft-vote margin for the 85%-crop runtime
- *     canaries while avoiding two visibly dominant bases.
- *   - In a carrier-only render (neutral mid-gray host) that looks like
- *     subtle noise, well below the display's quantisation-to-8bit threshold.
+ * Alpha used to composite the carrier canvas over the chart card backdrop.
  *
- * Re-tune only after design review with real screenshots, since this value
- * trades off watermark recoverability against visible texture.
+ * Tuning: this is the main visibility knob. Signal amplitude at the pixel
+ * plane is `carrier_pixel_delta * opacity`, so dropping this without
+ * retuning the baked carrier strength reduces both visibility and decoder
+ * margin linearly. The runtime budget is guarded end-to-end by
+ * `blendCompositing.test.ts`, which exercises pure-white and dark backdrops
+ * under JPEG Q=80 and Q=60 re-encodes -- whichever value lives
+ * here MUST also match `RUNTIME_OPACITY` in that test so the CRC-survival
+ * guards stay honest.
+ *
+ * Empirical floor: with four 0.5-weight signalling lanes, 0.025 keeps the
+ * 85%-crop + JPEG runtime canaries alive while lowering the per-lane amplitude
+ * that makes flat-background carrier texture visible. Lower values still
+ * decode full-frame screenshots, but partial plot-area screenshots fall off
+ * sharply.
  */
-const CARRIER_STRENGTH = 1300;
+export const DEFAULT_CARRIER_OPACITY = 0.025;
 
 /**
- * Strength for dark backdrops (hostLuma < DARK_HOST_LUMA_THRESHOLD). On dark
- * backgrounds the same pixel excursion that is invisible on light mode (4
- * levels on luma 250 = 1.6% contrast) is visibly above JND on dark mode (4
- * levels on luma 30 = 13.3% contrast). Lowering to 1000 reduces peak
- * excursion from 4 to 3 levels (~10% contrast) while still surviving
- * JPEG Q=60.
+ * Strengths of the carrier's Koch-Zhao pair gap. The composite carrier decodes
+ * about as many simulated scenarios at 780 on light cards as the earlier flat-host
+ * carrier did at 1300, so light is 0.6 of that. Dark is 0.7 of 1200: the
+ * flat-host carrier's 1000, plus the headroom of the dark cap of two levels
+ * (that carrier reached three). At 840 the carrier decodes JPEG Q60 on dark
+ * cards as well as the flat-host carrier did, while changing pixels by at
+ * most two levels.
  */
-const DARK_CARRIER_STRENGTH = 1000;
+const LIGHT_CARRIER_STRENGTH = 780;
+const DARK_CARRIER_STRENGTH = 840;
+const HIDPI_LIGHT_CARRIER_STRENGTH = 740;
+const HIDPI_DARK_CARRIER_STRENGTH = 1200;
+const HIDPI_DARK_MAX_LEVEL = 1;
+const MIN_HIDPI_RATIO = 1.5;
+// A 320x240 CSS-pixel card at 2x has 40x30 blocks, enough to use the fainter carrier.
+const MIN_HIDPI_BLOCKS = 1200;
 
 /**
  * Fallback "host" luminance for the carrier when the caller has not
  * measured the actual backdrop. The value uses the same 8-bit range as
- * `hostLuma` inputs: 0 is black, 255 is white. Mid-gray keeps the watermark
- * modulation equally representable in the +/- direction; callers that can
- * measure the real backdrop luma (see `OwnershipWatermark`) should pass it
- * in so the composited DC offset disappears.
+ * `hostLuma` inputs: 0 is black, 255 is white. Callers that can measure the
+ * real backdrop luma (see `OwnershipWatermark`) should pass it in so the
+ * carrier is built for the card it is drawn on.
  */
 export const DEFAULT_CARRIER_HOST_LUMA = 128;
 
-/**
- * Below this backdrop luma, the carrier uses reduced strength and pixel
- * clipping to lower the peak excursion and reduce visible "snow" on
- * dark mode.
- */
-const DARK_HOST_LUMA_THRESHOLD = 96;
-
-/**
- * Pixel excursion clip for dark backdrops. After IDWT, each pixel's
- * deviation from the original is clipped to ±this value. This reduces
- * the visible peaks from 3 to 2 levels (10% → 6.7% contrast on luma 30)
- * while keeping the DCT coefficient sign relationship intact for the
- * decoder. Light mode is not clipped — the excursion is already below
- * JND on light backdrops.
- */
-const DARK_CLIP_EXCURSION = 80;
-
-/** Visible for tests and debug labels so the strength rule is not duplicated. */
 export function resolveWatermarkStrength(hostLuma: number | null | undefined): number {
-  const resolved = hostLuma ?? DEFAULT_CARRIER_HOST_LUMA;
-  return resolved < DARK_HOST_LUMA_THRESHOLD ? DARK_CARRIER_STRENGTH : CARRIER_STRENGTH;
+  const luma = hostLuma ?? DEFAULT_CARRIER_HOST_LUMA;
+  return luma < DEFAULT_DARK_LUMA_THRESHOLD ? DARK_CARRIER_STRENGTH : LIGHT_CARRIER_STRENGTH;
+}
+
+/** Shared by the bitmap cache and debug labels. Width and height are in device pixels. */
+export function resolveCarrierTuning(
+  hostLuma: number | null | undefined,
+  width: number,
+  height: number,
+  devicePixelRatio = 1,
+): { strength: number; darkMaxLevel: number } {
+  const luma = clampLuma(hostLuma);
+  const hiDpi =
+    devicePixelRatio >= MIN_HIDPI_RATIO &&
+    countCarrierBlocks(width) * countCarrierBlocks(height) >= MIN_HIDPI_BLOCKS;
+  if (!hiDpi) {
+    return {
+      strength: resolveWatermarkStrength(luma),
+      darkMaxLevel: DEFAULT_DARK_MAX_LEVEL,
+    };
+  }
+  const dark = luma < DEFAULT_DARK_LUMA_THRESHOLD;
+  return {
+    strength: dark ? HIDPI_DARK_CARRIER_STRENGTH : HIDPI_LIGHT_CARRIER_STRENGTH,
+    darkMaxLevel: dark ? HIDPI_DARK_MAX_LEVEL : DEFAULT_DARK_MAX_LEVEL,
+  };
+}
+
+/** Limit how many old sizes and chart payloads can keep their bitmaps alive. */
+const MAX_CARRIER_CACHE_ENTRIES = 32;
+/** Leave room in a browser frame for input, layout and paint. */
+const CARRIER_SLICE_MS = 8;
+const cache = new Map<string, CarrierImageData>();
+type CarrierBuild = {
+  result: Promise<CarrierImageData | null>;
+  waiters: number;
+};
+const inFlight = new Map<string, CarrierBuild>();
+let carrierQueue = Promise.resolve();
+
+type BackgroundScheduler = {
+  postTask: (callback: () => void, options?: { priority?: 'background' }) => Promise<void>;
+};
+
+function isBackgroundScheduler(value: unknown): value is BackgroundScheduler {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'postTask' in value &&
+    typeof value.postTask === 'function'
+  );
+}
+
+function getBackgroundScheduler(): BackgroundScheduler | null {
+  if (typeof globalThis === 'undefined') {
+    return null;
+  }
+  const candidate: unknown = Reflect.get(globalThis, 'scheduler');
+  return isBackgroundScheduler(candidate) ? candidate : null;
+}
+
+function waitForNextTimer(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 }
 
 /**
- * Returns the pixel excursion clip for the given backdrop luma. Dark
- * backdrops get clipped to reduce visible peaks; light backdrops are
- * not clipped (excursion is already below JND).
+ * Yield between carrier slices at background priority when Prioritized Task
+ * Scheduling is available, avoiding setTimeout clamping while keeping input and
+ * animation frames ahead of carrier work. Falls back to setTimeout elsewhere.
  */
-function resolveWatermarkClip(hostLuma: number | null | undefined): number | null {
-  const resolved = hostLuma ?? DEFAULT_CARRIER_HOST_LUMA;
-  return resolved < DARK_HOST_LUMA_THRESHOLD ? DARK_CLIP_EXCURSION : null;
+function waitForNextTask(): Promise<void> {
+  const scheduler = getBackgroundScheduler();
+  if (scheduler) {
+    try {
+      return Promise.resolve(scheduler.postTask(() => undefined, { priority: 'background' })).catch(
+        waitForNextTimer,
+      );
+    } catch {
+      // Fall back to a timer if the host rejects background task scheduling.
+    }
+  }
+  return waitForNextTimer();
 }
 
-/**
- * Quantise hostLuma to the nearest multiple of 4 for cache keying. The
- * resulting 64 distinct buckets across 0..255 are plenty of resolution to kill the
- * flat tint (human perception struggles to resolve <3 levels at low
- * contrast) while being coarse enough to avoid cache thrash from 1-level
- * fluctuations in `getComputedStyle` rounding.
- */
-const LUMA_BUCKET = 4;
+function rememberCarrier(key: string, carrier: CarrierImageData): void {
+  cache.set(key, carrier);
+  if (cache.size > MAX_CARRIER_CACHE_ENTRIES) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) {
+      cache.delete(oldest.value);
+    }
+  }
+}
 
-const cache = new Map<string, Promise<CarrierImageData | null>>();
+function queueCarrierBuild(
+  cacheKey: string,
+  createCarrier: () => Generator<void, CarrierImageData>,
+): CarrierBuild {
+  const build: CarrierBuild = {
+    waiters: 0,
+    result: carrierQueue.then(async () => {
+      try {
+        if (build.waiters === 0) {
+          return null;
+        }
+        await waitForNextTask();
+        // A resize or unmount can release the last waiter while the task is scheduled.
+        if (build.waiters === 0) {
+          return null;
+        }
+        const steps = createCarrier();
+        let sliceStarted = performance.now();
+        let step = steps.next();
+        while (!step.done) {
+          if (performance.now() - sliceStarted >= CARRIER_SLICE_MS) {
+            await waitForNextTask();
+            if (build.waiters === 0) {
+              return null;
+            }
+            sliceStarted = performance.now();
+          }
+          step = steps.next();
+        }
+        if (inFlight.get(cacheKey) === build) {
+          rememberCarrier(cacheKey, step.value);
+        }
+        return step.value;
+      } finally {
+        if (inFlight.get(cacheKey) === build) {
+          inFlight.delete(cacheKey);
+        }
+      }
+    }),
+  };
 
-function bucketedLuma(hostLuma: number | undefined): number {
-  const raw = hostLuma ?? DEFAULT_CARRIER_HOST_LUMA;
-  const clamped = Math.max(0, Math.min(255, Math.round(raw)));
-  return Math.max(0, Math.min(255, Math.round(clamped / LUMA_BUCKET) * LUMA_BUCKET));
+  // A failed build must not block the remaining queue.
+  carrierQueue = build.result.then(
+    () => undefined,
+    () => undefined,
+  );
+  inFlight.set(cacheKey, build);
+  return build;
+}
+
+function waitForCarrier(
+  build: CarrierBuild,
+  signal: AbortSignal | undefined,
+): Promise<CarrierImageData | null> {
+  build.waiters += 1;
+  if (!signal) {
+    return build.result;
+  }
+
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      build.waiters -= 1;
+      resolve(null);
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    void build.result.then(
+      (carrier) => {
+        signal.removeEventListener('abort', abort);
+        resolve(carrier);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', abort);
+        reject(error);
+      },
+    );
+  });
+}
+
+function clampLuma(hostLuma: number | null | undefined): number {
+  return Math.max(
+    0,
+    Math.min(MAX_8_BIT_CHANNEL, Math.round(hostLuma ?? DEFAULT_CARRIER_HOST_LUMA)),
+  );
 }
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function tokenMaterialKey(payload: OwnershipPayloadV3): string {
-  return [
-    payload.version,
-    payload.codecProfile,
-    payload.keyEpoch,
-    payload.flags,
-    bytesToHex(payload.attributionData),
-    bytesToHex(payload.serverMac),
-  ].join(':');
-}
-
-function cacheKey(k: CarrierKey, luma: number): string {
-  return `${tokenMaterialKey(k.payload)}:${k.width}x${k.height}:${luma}`;
-}
-
 /**
  * Produce the watermark carrier as raw pixel data, sized to the requested
- * device-pixel dimensions. The first call for a given key is slow
- * (~20-100ms); subsequent calls return in O(1).
+ * device-pixel dimensions. A cache miss queues a sliced build; concurrent
+ * requests for the same key share the result.
  *
- * Returns null when the requested size is below the DWT-DCT decoder's
- * minimum embed size (so the runtime gracefully renders nothing rather than
- * producing a carrier that can never be decoded).
+ * Returns null for invalid dimensions, too few DCT block slots, or an aborted
+ * request. Aborting one request does not cancel a build another caller needs.
  */
 export async function getOrCreateCarrierImageData(
   key: CarrierKey,
+  signal?: AbortSignal,
 ): Promise<CarrierImageData | null> {
-  if (!Number.isFinite(key.width) || !Number.isFinite(key.height)) {
-    return null;
-  }
-  if (key.width < MIN_EMBED_SIZE || key.height < MIN_EMBED_SIZE) {
+  const { payload, width, height } = key;
+  if (
+    signal?.aborted ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < MIN_EMBED_SIZE ||
+    height < MIN_EMBED_SIZE ||
+    !hasEnoughCarrierSlots(width, height)
+  ) {
     return null;
   }
 
-  const luma = bucketedLuma(key.hostLuma);
-  const k = cacheKey(key, luma);
-  const cached = cache.get(k);
+  const luma = clampLuma(key.hostLuma);
+  const opacity = key.opacity ?? DEFAULT_CARRIER_OPACITY;
+  const tuning = resolveCarrierTuning(luma, width, height, key.devicePixelRatio);
+  const cacheKey = `${bytesToHex(payload.attribution)}:${width}x${height}:${luma}:${opacity}:${tuning.strength}:${tuning.darkMaxLevel}`;
+  const cached = cache.get(cacheKey);
   if (cached) {
+    // Map iteration is in insertion order. Move the hit to the newest end.
+    cache.delete(cacheKey);
+    cache.set(cacheKey, cached);
     return cached;
   }
 
-  const pending = (async () => {
-    const bits = encodeChannelBits(encodePayload(key.payload));
-    const host = buildNeutralHost(key.width, key.height, luma);
-    const strength = resolveWatermarkStrength(luma);
-    const clipExcursion = resolveWatermarkClip(luma);
-    const marked = watermarkImage(host, bits, { strength, clipExcursion });
-    return {
-      width: marked.width,
-      height: marked.height,
-      data: marked.data,
-    };
-  })().catch((error) => {
-    cache.delete(k);
-    throw error;
-  });
-
-  cache.set(k, pending);
-  return pending;
-}
-
-function buildNeutralHost(width: number, height: number, hostLuma: number): CarrierImageData {
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0; i < width * height; i += 1) {
-    data[i * 4] = hostLuma;
-    data[i * 4 + 1] = hostLuma;
-    data[i * 4 + 2] = hostLuma;
-    // Carrier is rendered via CSS opacity; alpha=255 on the source keeps
-    // the luma channel intact through the compositor.
-    data[i * 4 + 3] = 255;
+  const existing = inFlight.get(cacheKey);
+  if (existing) {
+    return waitForCarrier(existing, signal);
   }
-  return { width, height, data };
+
+  // Take a snapshot before yielding: callers can mutate the input bytes.
+  const bits = encodeChannelBits(encodePayload(payload));
+  const build = queueCarrierBuild(cacheKey, () =>
+    compositeCarrierSteps(width, height, bits, {
+      ...tuning,
+      backdropLuma: luma,
+      opacity,
+    }),
+  );
+  return waitForCarrier(build, signal);
 }
 
 /** Visible for tests and feature-flag teardown. */
 export function clearCarrierCache(): void {
   cache.clear();
+  inFlight.clear();
 }

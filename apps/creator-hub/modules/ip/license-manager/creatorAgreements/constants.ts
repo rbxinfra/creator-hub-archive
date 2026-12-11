@@ -59,7 +59,7 @@ export const creatorAgreementTabsConfig: TabProperties[] = [
       descriptionKey: 'Description.NoRequestsYetCreator',
       button: {
         href: EXPLORE_LICENSES_HREF,
-        key: 'Button.ExploreLicenses',
+        key: 'Button.ViewLicenses',
       },
     },
   },

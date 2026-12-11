@@ -7,13 +7,14 @@ import { adaptVisualizationToChartElement } from '../adaptVisualizationToChartEl
 import { formatUnknownError } from './formatUnknownValue';
 
 type AdaptVisualizationDataPartOptions = {
+  universeId?: number;
   conversationId?: string;
 };
 
 export function adaptVisualizationDataPart(
   part: VisualizationDataPart,
   partIndex: number,
-  { conversationId }: AdaptVisualizationDataPartOptions = {},
+  { universeId, conversationId }: AdaptVisualizationDataPartOptions = {},
 ): React.ReactNode[] {
   try {
     return toValidatedVisualizationEnvelope(part.data).artifacts.map((artifact, artifactIndex) => {
@@ -21,6 +22,7 @@ export function adaptVisualizationDataPart(
       return React.createElement(AssistantVisualizationCard, {
         key: `visualization-${partIndex}-${element.key}`,
         element,
+        universeId,
         conversationId,
       });
     });

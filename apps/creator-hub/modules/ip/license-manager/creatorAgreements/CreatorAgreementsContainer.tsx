@@ -10,7 +10,7 @@ import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../utils/logg
 import CreatorAgreementsTable from './components/CreatorAgreementsTable';
 
 const CreatorAgreementsContainer = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { logEvent } = useLicenseManagerLogger();
 
   const { filtersWithCounts, effectiveSelectedFilter, setUserSelectedFilter } =
@@ -31,7 +31,7 @@ const CreatorAgreementsContainer = () => {
         <Typography variant='body1' component='p' color='secondary'>
           <span>{translate('Description.LicensesLandingPage')}</span>{' '}
           <Link component={NextLink} href={ROBLOX_CREATOR_DOCS_IP_GUIDELINES_HREF} target='_blank'>
-            {translate('Action.LearnMore')}
+            {translateWithNamespace(TranslationNamespace.AgreementsManager, 'Action.ViewDetails')}
           </Link>
         </Typography>
       </Grid>
@@ -45,7 +45,7 @@ const CreatorAgreementsContainer = () => {
           onClick={() =>
             logEvent(LicenseManagerClickEvent.CreatorAgremementsTableExploreLicensesClickEvent)
           }>
-          {translate('Button.ExploreLicenses')}
+          {translate('Button.ViewLicenses')}
         </Button>
       </Grid>
 
