@@ -45,6 +45,7 @@ export const isSupportedDateTimePickerLocale = (locale: string): locale is TSupp
   supportedLocales.some((supportedLocale) => supportedLocale === locale);
 
 export type AnalyticsDateRangeControlProps = {
+  readonly label?: string;
   readonly dateRangeOptions?: readonly TAnalyticsDateRangeType[];
   readonly rangeType: TAnalyticsDateRangeType;
   readonly startDate: Date;
@@ -62,6 +63,7 @@ export type AnalyticsDateRangeControlProps = {
 };
 
 export const AnalyticsDateRangeControl: FC<AnalyticsDateRangeControlProps> = ({
+  label,
   dateRangeOptions = DEFAULT_CORE_DATE_RANGE_OPTIONS,
   rangeType,
   startDate,
@@ -228,7 +230,7 @@ export const AnalyticsDateRangeControl: FC<AnalyticsDateRangeControlProps> = ({
 
   return (
     <DatePresetPopoverControl
-      label={dateRangeLabel}
+      label={label ?? dateRangeLabel}
       triggerLabel={triggerLabel}
       presets={presets}
       customLabel={hideCustomRange ? undefined : customLabel}
@@ -240,9 +242,10 @@ export const AnalyticsDateRangeControl: FC<AnalyticsDateRangeControlProps> = ({
 };
 
 export const AnalyticsSurfaceDateRangeControl: FC<{
+  readonly label?: string;
   readonly dateRangeOptions?: readonly TAnalyticsDateRangeType[];
   readonly className?: string;
-}> = ({ dateRangeOptions, className }) => {
+}> = ({ label, dateRangeOptions, className }) => {
   const surface = useAnalyticsSurfaceState();
   const { supportedRanges, setCustomDateRange } = surface;
   const setCustomRange = useCallback(
@@ -258,6 +261,7 @@ export const AnalyticsSurfaceDateRangeControl: FC<{
   );
   return (
     <AnalyticsDateRangeControl
+      label={label}
       dateRangeOptions={options}
       hideCustomRange={!options.includes(AnalyticsDateRangeType.Custom)}
       rangeType={surface.rangeType}

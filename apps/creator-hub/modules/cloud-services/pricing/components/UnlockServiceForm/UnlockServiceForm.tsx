@@ -68,7 +68,7 @@ export type TUnlockServiceFormProps = {
 };
 
 export function isValidServiceConfiguration(data: ServiceConfiguration): data is {
-  serviceId: string;
+  serviceId: ServiceId;
   resourceConfigurations: ResourceConfiguration[];
   budgetLevel: BudgetLevel;
   monthlyBudget: Money | null;
@@ -78,18 +78,21 @@ export function isValidServiceConfiguration(data: ServiceConfiguration): data is
   );
 }
 
+type TValidResourceConfiguration = Required<Omit<ResourceConfiguration, 'resourceId'>> & {
+  resourceId: ResourceId;
+};
+
 export function isValidResourceConfiguration(
   data: ResourceConfiguration,
-): data is Required<Omit<ResourceConfiguration, 'resourceId'>> & { resourceId: string } {
+): data is TValidResourceConfiguration {
   return !!data.resourceId && isValidEnumValue(ResourceId, data.resourceId);
 }
 
 export function resourceConfToUnlockServiceForm(
-  resourceConf: ResourceConfiguration,
+  resourceConf: TValidResourceConfiguration,
 ): TUnlockResourceForm {
   return {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- caller validates with isValidResourceConfiguration before invoking
-    resourceId: resourceConf.resourceId as ResourceId,
+    resourceId: resourceConf.resourceId,
     isUnlocked: resourceConf.unlocked ?? false,
     monthlyBudget: resourceConf.monthlyBudget ?? null,
     currency: resourceConf.monthlyBudget?.currencyCode ?? 'USD',
@@ -113,7 +116,8 @@ export function flattenResourceConfiguration(resourceConfigurations: ResourceCon
     (resourceConfs, resourceConf, resourceIndex) => {
       if (isValidResourceConfiguration(resourceConf)) {
         resourcesIndex.push(resourceIndex);
-        return [...resourceConfs, resourceConfToUnlockServiceForm(resourceConf)];
+        resourceConfs.push(resourceConfToUnlockServiceForm(resourceConf));
+        return resourceConfs;
       }
       return resourceConfs;
     },
@@ -208,8 +212,7 @@ export function flattenServiceConfigurationRes(serviceConfigurations: ServiceCon
           indexInfo: [
             ...result.indexInfo,
             {
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- isValidServiceConfiguration above narrows serviceId to ServiceId
-              serviceId: serviceConf.serviceId as ServiceId,
+              serviceId: serviceConf.serviceId,
               resourceIndexesInFormArray: updatedIndexInfo,
               monthlyBudget: serviceConf.monthlyBudget ?? null,
               budgetLevel: serviceConf.budgetLevel,
@@ -473,9 +476,10 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
       const res = await cloudPricingClient.sendUnlockServiceUpdate(universeId, mergedRequest);
       serviceUpdateSucceeded = true;
 
-      const budgetLevels = serviceConfigurations.reduce<Record<string, BudgetLevel>>((acc, sc) => {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- API returns budgetLevel as a string; we treat it as the BudgetLevel enum throughout the form
-        acc[sc.serviceId] = sc.budgetLevel as BudgetLevel;
+      const budgetLevels = serviceConfigurations.reduce<
+        Record<string, ServiceConfiguration['budgetLevel']>
+      >((acc, sc) => {
+        acc[sc.serviceId] = sc.budgetLevel;
         return acc;
       }, {});
       const resServiceConfigurations: ServiceConfiguration[] = res.serviceConfigurations.map(

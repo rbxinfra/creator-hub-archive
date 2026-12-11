@@ -1,8 +1,9 @@
 'use memo';
 
 import type { FunctionComponent, PropsWithChildren } from 'react';
-import React, { useMemo } from 'react';
-import { AnalyticsHostProvider } from '@rbx/creator-analytics/core';
+import React, { useCallback, useMemo } from 'react';
+import { AnalyticsHostProvider, type RichTranslationFormatter } from '@rbx/creator-analytics/core';
+import { useTranslation, type TTranslationKey, type TTranslationNamespace } from '@rbx/intl';
 import { analyticsQueryGatewayApi } from '@modules/clients/analytics/analyticsQueryGateway';
 import { creatorHubAnalyticsLinks } from '../constants/creatorHubAnalyticsLinks';
 import reportAnalyticsRequestError from '../hooks/reportAnalyticsRequestError';
@@ -12,6 +13,7 @@ import { toCoreTranslate, toCorePendingTranslation } from '../utils/descriptorTo
 
 const CreatorHubAnalyticsHostBridge: FunctionComponent<PropsWithChildren> = ({ children }) => {
   const executionScope = useRAQIV2ExecutionScope();
+  const { translateHTML, translateWithNamespaceHTML } = useTranslation();
   const {
     locale,
     translate: translateAnalyticsKey,
@@ -26,6 +28,19 @@ const CreatorHubAnalyticsHostBridge: FunctionComponent<PropsWithChildren> = ({ c
   } = useRAQIV2TranslationDependencies();
 
   const translate = useMemo(() => toCoreTranslate(translateAnalyticsKey), [translateAnalyticsKey]);
+  const translateRich = useCallback<RichTranslationFormatter>(
+    ({ namespace, key }, tags, args) => {
+      if (namespace === undefined) {
+        return translateHTML(key, tags, args);
+      }
+      // SDUI descriptors are published independently of this build's static key registry.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      const ns = namespace as TTranslationNamespace;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      return translateWithNamespaceHTML(ns, key as TTranslationKey<typeof ns>, tags, args);
+    },
+    [translateHTML, translateWithNamespaceHTML],
+  );
   const pendingTranslate = useMemo(
     () => toCorePendingTranslation(pendingTranslateAnalyticsKey),
     [pendingTranslateAnalyticsKey],
@@ -57,6 +72,7 @@ const CreatorHubAnalyticsHostBridge: FunctionComponent<PropsWithChildren> = ({ c
       locale={locale}
       isLuobu={process.env.buildTarget === 'luobu'}
       translate={translate}
+      translateHTML={translateRich}
       tPendingTranslation={pendingTranslate}
       {...creatorHubAnalyticsLinks}
       entityMaps={entityMaps}

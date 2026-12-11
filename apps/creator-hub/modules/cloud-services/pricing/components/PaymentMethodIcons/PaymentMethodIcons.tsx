@@ -62,6 +62,7 @@ const PaymentMethodIcons: FunctionComponent<PaymentMethodProp> = ({
           return americanExpressSmallIcon;
         }
         return largeIcon ? americanExpressLargeIcon : americanExpress;
+      case null:
       default:
         if (smallIcon) {
           return debitCardSmallIcon;
@@ -69,7 +70,7 @@ const PaymentMethodIcons: FunctionComponent<PaymentMethodProp> = ({
         return largeIcon ? debitCardLargeIcon : debitCard;
     }
   })();
-  return <span className={`${paymentMethodStyle}`} />;
+  return <span className={paymentMethodStyle} />;
 };
 
 export default PaymentMethodIcons;

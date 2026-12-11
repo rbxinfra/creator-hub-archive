@@ -1,12 +1,12 @@
 import type { FunctionComponent } from 'react';
-import { useCallback, useState, useMemo, Fragment } from 'react';
-import { AccountTaxType } from '@rbx/client-service-efficiency-api/v1';
+import { useCallback, useState, useMemo } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Dialog, DialogContent, Divider, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import type { Account } from '../../types';
+import { AccountTaxType } from '../../types';
 import AccountSettingsForm from '../AccountSettingsForm/AccountSettingsForm';
 import useAddAccountSettingsInfoDialogStyles from './AddAccountSettingsInfoDialog.styles';
 
@@ -32,12 +32,12 @@ const AddAccountSettingsInfoDialog: FunctionComponent<AddAccountSettingsInfoDial
     },
   } = useAddAccountSettingsInfoDialogStyles();
 
-  const emptyAccountValue = {
+  const emptyAccountValue: Account = {
     accountTaxType: AccountTaxType.Individual,
     accountName: '',
     taxId: undefined,
     taxIdType: undefined,
-  } as Account;
+  };
 
   const [newAccountValues, setNewAccountValues] = useState<Account>(emptyAccountValue);
   const [isFormValid, setIsFormValid] = useState(false);

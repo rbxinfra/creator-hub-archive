@@ -204,7 +204,7 @@ const BillingStatement: FunctionComponent<BillingStatementProps> = ({
             </Typography>
           </Grid>
           <Grid container item className={usageSection} XSmall={12}>
-            {previousBalance && (
+            {previousBalance ? (
               <Grid container item justifyContent='space-between'>
                 <Typography variant='h5' className={sectionTitle}>
                   {translate(
@@ -221,7 +221,7 @@ const BillingStatement: FunctionComponent<BillingStatementProps> = ({
                     : currencyNumberFormatter(previousBalance)}
                 </Typography>
               </Grid>
-            )}
+            ) : null}
             {data.usages?.map((universe, index) => (
               <Grid container item key={`universe-usage-${universe.consumerId}`} spacing={3}>
                 <Grid container item justifyContent='space-between' alignItems='center'>

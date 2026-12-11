@@ -1,10 +1,6 @@
 import React, { createContext, type FC, type ReactNode, useContext, useMemo } from 'react';
 import type { ChartStyleMode, SelectionCallback } from '@rbx/analytics-ui';
-import {
-  AnalyticsItemSummaryCard,
-  AnalyticsMetricSummaryCard,
-  AnalyticsTopBreakdownSummaryCard,
-} from '../../core/cards/AnalyticsSummaryCard';
+import { AnalyticsSummaryCardByType } from '../../core/cards/AnalyticsSummaryCard';
 import type { CoreQueryFilter } from '../../core/client/gatewayClient';
 import { useAnalyticsHost } from '../../core/host/AnalyticsHostProvider';
 import { CoreChartSummaryType, type DimensionMetadata } from '../../core/types/metadata';
@@ -82,57 +78,36 @@ export const AnalyticsConfigSummaryCard: FC<{
         : undefined;
   const tooltipOverride = tooltipKey ? host.translate(tooltipKey) : undefined;
 
-  if (config.cardType === 'Item') {
-    return (
-      <AnalyticsItemSummaryCard
-        resource={effectiveContext.resource}
-        metricMeta={metricMeta}
-        itemDimensionId={config.itemDimension}
-        dimensionMetaById={dimensionMetaById}
-        timeSpec={effectiveContext.timeSpec}
-        granularity={effectiveContext.granularity}
-        filter={coreFilters}
-        summaryType={config.summaryType ?? defaultSummary}
-        getItemMetadata={config.getItemMetadata}
-        labelOverride={labelOverride}
-        tooltipOverride={tooltipOverride}
-        fullWidth={config.fullWidth}
-      />
-    );
-  }
-
-  if (config.cardType === 'TopBreakdown') {
-    return (
-      <AnalyticsTopBreakdownSummaryCard
-        resource={effectiveContext.resource}
-        metricMeta={metricMeta}
-        breakdownDimensionId={config.breakdownDimension}
-        dimensionMetaById={dimensionMetaById}
-        timeSpec={effectiveContext.timeSpec}
-        granularity={effectiveContext.granularity}
-        filter={coreFilters}
-        labelOverride={labelOverride}
-        tooltipOverride={tooltipOverride}
-        fullWidth={config.fullWidth}
-      />
-    );
-  }
-
+  const variant =
+    config.cardType === 'Item'
+      ? {
+          cardType: 'Item' as const,
+          itemDimensionId: config.itemDimension,
+          getItemMetadata: config.getItemMetadata,
+          summaryType: config.summaryType ?? defaultSummary,
+        }
+      : config.cardType === 'TopBreakdown'
+        ? { cardType: 'TopBreakdown' as const, breakdownDimensionId: config.breakdownDimension }
+        : {
+            cardType: 'Metric' as const,
+            summaryType: config.summaryType ?? defaultSummary,
+            truncateLabelWithTooltip: config.truncateLabelWithTooltip,
+            showComparisonChip: config.showComparisonChip,
+            unavailableValue: config.unavailableValue,
+          };
   return (
-    <AnalyticsMetricSummaryCard
+    <AnalyticsSummaryCardByType
+      {...variant}
       resource={effectiveContext.resource}
       metricMeta={metricMeta}
       dimensionMetaById={dimensionMetaById}
       timeSpec={effectiveContext.timeSpec}
       granularity={effectiveContext.granularity}
       filter={coreFilters}
-      summaryType={config.summaryType ?? defaultSummary}
+      limit={effectiveContext.limit}
+      fullWidth={config.fullWidth}
       labelOverride={labelOverride}
       tooltipOverride={tooltipOverride}
-      truncateLabelWithTooltip={config.truncateLabelWithTooltip}
-      fullWidth={config.fullWidth}
-      showComparisonChip={config.showComparisonChip}
-      unavailableValue={config.unavailableValue}
     />
   );
 };

@@ -21,6 +21,13 @@ export type TranslationDescriptor = {
   readonly namespace?: string;
 };
 
+/** With no tags or args, returns the untranslated-argument template for this locale. */
+export type RichTranslationFormatter = (
+  descriptor: TranslationDescriptor,
+  tags?: { opening: string; closing: string; content: (chunks: ReactNode) => ReactNode }[],
+  args?: Readonly<Record<string, ReactNode>>,
+) => ReactNode;
+
 export type PendingTranslationFormatter = (
   english: string,
   description: string,

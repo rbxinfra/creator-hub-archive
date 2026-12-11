@@ -152,6 +152,7 @@ export const FoundationLikeMultiSelect = forwardRef<HTMLButtonElement, TMultiSel
     const locale = normalizeControlLocale(localeProp ?? hostLocale);
     const labelId = useId();
     const valueId = useId();
+    const hintId = `${valueId}-hint`;
     const contentId = useId(':multiselect-content');
     const [open, setOpen] = useState(false);
     const [internalValue, setInternalValue] = useState<string[]>(
@@ -452,7 +453,7 @@ export const FoundationLikeMultiSelect = forwardRef<HTMLButtonElement, TMultiSel
             aria-haspopup='listbox'
             aria-expanded={open}
             aria-controls={open ? contentId : undefined}
-            aria-describedby={valueId}
+            aria-describedby={helperText ? `${valueId} ${hintId}` : valueId}
             onKeyDown={handleTriggerKeyDown}
             onClick={() => handleOpenChange(!open)}
             className={clsx(
@@ -504,6 +505,7 @@ export const FoundationLikeMultiSelect = forwardRef<HTMLButtonElement, TMultiSel
 
           {helperText && (
             <span
+              id={hintId}
               className={clsx(
                 'text-caption-small',
                 hasError ? 'content-system-alert' : 'content-default',

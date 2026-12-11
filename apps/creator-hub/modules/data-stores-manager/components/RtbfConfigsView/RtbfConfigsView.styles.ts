@@ -1,6 +1,6 @@
 import { makeStyles } from '@rbx/ui';
 
-const useRtbfConfigsViewStyles = makeStyles()(() => {
+const useRtbfConfigsViewStyles = makeStyles<void, 'actionButtons'>()((_theme, _params, classes) => {
   return {
     loadingContainer: {
       display: 'flex',
@@ -45,11 +45,11 @@ const useRtbfConfigsViewStyles = makeStyles()(() => {
       paddingRight: 24,
     },
     hoverRow: {
-      '& .rtbf-action-icons': {
+      [`& .${classes.actionButtons}`]: {
         opacity: 0,
         transition: 'opacity 0.2s ease-in-out',
       },
-      '&:hover .rtbf-action-icons': {
+      [`&:hover .${classes.actionButtons}`]: {
         opacity: 1,
       },
     },

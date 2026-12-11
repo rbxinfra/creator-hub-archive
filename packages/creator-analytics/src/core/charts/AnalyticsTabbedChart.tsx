@@ -9,6 +9,7 @@ import type { CoreQueryFilter } from '../client/gatewayClient';
 import { CoreNumberContext } from '../formatters/numberFormatters';
 import { useCoreChartPresentation } from '../host/useCoreChartPresentation';
 import { useAnalyticsSurfaceState } from '../state/AnalyticsSurfaceStateScope';
+import { resolveEffectiveMetricQuery } from '../state/effectiveMetricQuery';
 import {
   CoreChartSummaryType,
   type CoreCompoundSingleMetricSummaryType,
@@ -21,7 +22,6 @@ import type {
   CoreComparisonRangeTimeSpec,
 } from '../utils/comparisonRange';
 import { supportsCoreMetricDimension } from '../utils/metricVariant';
-import { getClosestAllowedGranularity } from '../utils/seriesGranularities';
 import {
   AnalyticsChartBody,
   CoreAnalyticsChartType,
@@ -32,6 +32,8 @@ import {
 const EMPTY_TAB_BREAKDOWN: readonly string[] = [];
 
 export type CoreChartTabSpec = {
+  /** Optional per-tab wire overrides, already resolved against the shared surface. */
+  readonly effectiveQuery?: ReturnType<typeof resolveEffectiveMetricQuery>;
   readonly key: string;
   readonly metricMeta: MetricMetadata;
   readonly labelOverride?: string;
@@ -67,34 +69,16 @@ const useSingleTabData = ({
   enabled,
   summaryOnly,
 }: SingleTabDataParams): CoreChartDataBundle => {
-  const effectiveGranularity = useMemo(
+  const effective = useMemo(
     () =>
-      getClosestAllowedGranularity({
-        startDate: timeSpec.startTime,
-        endDate: timeSpec.endTime,
-        granularity,
-        supportedGranularities: tab.metricMeta.supportedGranularities,
-      }),
-    [granularity, tab.metricMeta.supportedGranularities, timeSpec.endTime, timeSpec.startTime],
+      tab.effectiveQuery ??
+      resolveEffectiveMetricQuery(
+        tab.metricMeta,
+        { timeSpec, granularity, breakdown, filter: baseFilter },
+        { additionalFilters: tab.filter, fixedBreakdown: tab.fixedBreakdown },
+      ),
+    [tab, timeSpec, granularity, breakdown, baseFilter],
   );
-
-  const effectiveBreakdown = useMemo(() => {
-    if (tab.fixedBreakdown) {
-      return tab.fixedBreakdown;
-    }
-    return breakdown.filter((dim) => supportsCoreMetricDimension(tab.metricMeta, dim));
-  }, [breakdown, tab.fixedBreakdown, tab.metricMeta]);
-
-  const mergedFilter = useMemo(() => {
-    const supportedBase = (baseFilter ?? []).filter((f) =>
-      supportsCoreMetricDimension(tab.metricMeta, f.dimension),
-    );
-    if (!tab.filter || tab.filter.length === 0) {
-      return supportedBase;
-    }
-    return [...supportedBase, ...tab.filter];
-  }, [baseFilter, tab.filter, tab.metricMeta]);
-
   const selectedSummary = useMemo(() => {
     const first = tab.tabSummaryType ?? tab.metricMeta.defaultTotalSummaryTypes?.[0];
     return [
@@ -106,8 +90,8 @@ const useSingleTabData = ({
     ];
   }, [tab]);
   const resolvedComparison = useMemo(
-    () => fetchComparison && { ...fetchComparison, granularity: effectiveGranularity },
-    [fetchComparison, effectiveGranularity],
+    () => fetchComparison && { ...fetchComparison, granularity: effective.granularity },
+    [fetchComparison, effective.granularity],
   );
   const canFetchSummary =
     tab.metricMeta.supportsPeriodSummary &&
@@ -120,10 +104,7 @@ const useSingleTabData = ({
     resource,
     metricMeta: tab.metricMeta,
     dimensionMetaById,
-    timeSpec,
-    granularity: effectiveGranularity,
-    breakdown: effectiveBreakdown,
-    filter: mergedFilter,
+    ...effective,
     fetchComparison: resolvedComparison,
     enabled: enabled && (!summaryOnly || canFetchSummary),
   });
@@ -299,6 +280,9 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
   const activeBreakdown = useMemo(() => {
     if (!activeTab) {
       return [];
+    }
+    if (activeTab.effectiveQuery) {
+      return activeTab.effectiveQuery.breakdown ?? EMPTY_TAB_BREAKDOWN;
     }
     if (activeTab.fixedBreakdown) {
       return activeTab.fixedBreakdown;

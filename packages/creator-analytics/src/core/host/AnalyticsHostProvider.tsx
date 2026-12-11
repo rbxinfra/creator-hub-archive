@@ -14,6 +14,7 @@ import type {
   AnalyticsHostEntityMaps,
   AnalyticsHostLinkProps,
   PendingTranslationFormatter,
+  RichTranslationFormatter,
   TranslationDescriptor,
 } from '../types/metadata';
 
@@ -39,6 +40,7 @@ export type AnalyticsHostContextValue = {
     descriptor: TranslationDescriptor,
     params?: Readonly<Record<string, string>>,
   ) => string;
+  readonly translateHTML?: RichTranslationFormatter;
   readonly tPendingTranslation?: PendingTranslationFormatter;
   readonly LinkComponent?: React.ComponentType<AnalyticsHostLinkProps>;
   readonly entityMaps: AnalyticsHostEntityMaps;
@@ -73,6 +75,7 @@ export type AnalyticsHostProviderProps = AnalyticsGatewaySource & {
   readonly locale: string;
   readonly isLuobu?: boolean;
   readonly translate: AnalyticsHostContextValue['translate'];
+  readonly translateHTML?: RichTranslationFormatter;
   readonly tPendingTranslation?: PendingTranslationFormatter;
   readonly LinkComponent?: React.ComponentType<AnalyticsHostLinkProps>;
   readonly entityMaps?: Partial<AnalyticsHostEntityMaps>;
@@ -88,6 +91,7 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
   locale,
   isLuobu = false,
   translate,
+  translateHTML,
   tPendingTranslation,
   LinkComponent,
   entityMaps,
@@ -133,6 +137,7 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
       locale,
       isLuobu,
       translate,
+      translateHTML,
       tPendingTranslation,
       LinkComponent,
       entityMaps: mergedEntityMaps,
@@ -156,6 +161,7 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
       resolvedClient,
       tPendingTranslation,
       translate,
+      translateHTML,
     ],
   );
 

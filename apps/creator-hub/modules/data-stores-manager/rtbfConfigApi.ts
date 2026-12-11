@@ -69,6 +69,7 @@ export async function fetchRtbfConfig(universeId: string): Promise<RtbfTemplateR
     return [];
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- config repository values are untyped JSON; templateToRow returns null for templates it can't read
   return (raw as RtbfUserDataTemplate[])
     .map(templateToRow)
     .filter((row): row is RtbfTemplateRow => row !== null);

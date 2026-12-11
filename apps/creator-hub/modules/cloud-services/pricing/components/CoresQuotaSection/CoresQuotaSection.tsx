@@ -145,7 +145,7 @@ const CoresQuotaSection: FunctionComponent<CoresQuotaSectionProps> = ({
   const confirmResetDialog = useMemo(
     () =>
       buildConfirmResetDialog({
-        translate: translate as (key: ReturnType<typeof translationKey>) => string,
+        translate,
         onConfirm: () => {
           setIsEnabled(false);
           setPlaceIds([]);
@@ -228,11 +228,11 @@ const CoresQuotaSection: FunctionComponent<CoresQuotaSectionProps> = ({
     if (isOverMax) {
       monthlyCapErrorMessage = translate(
         translationKey('Error.InvalidNumberOutsideOfBounds', TranslationNamespace.CloudServices),
-      ) as string;
+      );
     } else if (isMalformed) {
       monthlyCapErrorMessage = translate(
         translationKey('Error.InvalidNumber', TranslationNamespace.CloudServices),
-      ) as string;
+      );
     }
   }
 
@@ -257,6 +257,7 @@ const CoresQuotaSection: FunctionComponent<CoresQuotaSectionProps> = ({
                     translationKey('Label.PlacesExtended', TranslationNamespace.CloudServices),
                   )}
                 </span>
+                {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
                 <button
                   type='button'
                   onClick={handleManageClick}

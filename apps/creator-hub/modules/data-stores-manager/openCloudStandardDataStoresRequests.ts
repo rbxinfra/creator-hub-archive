@@ -4,6 +4,7 @@ import { StatusCodes } from '@rbx/core';
 import datastoresV2Client from '@modules/clients/dataStoresManager';
 import { getResponseFromError } from '@modules/clients/utils';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
   createTimestampFromDate,
   MAX_PAGE_SIZE,
@@ -152,18 +153,14 @@ export async function listDataStores(
     showDeleted: showDeleted ?? false,
   });
 
-  /* oxlint-disable typescript-eslint/no-unsafe-type-assertion */
-  const dataStores = (response.dataStores ?? []).map(
-    (ds) =>
-      ({
-        name: ds.id,
-        totalSizeBytes: '--',
-        numKeys: '--',
-        state: ds.state as DataStoreState,
-        expireTime: ds.expireTime,
-      }) as DataStore,
-  );
-  /* oxlint-enable typescript-eslint/no-unsafe-type-assertion */
+  const dataStores = (response.dataStores ?? []).map((ds): DataStore => ({
+    name: ds.id ?? '',
+    totalSizeBytes: '--',
+    numKeys: '--',
+    state:
+      ds.state !== undefined && isValidEnumValue(DataStoreState, ds.state) ? ds.state : undefined,
+    expireTime: ds.expireTime,
+  }));
 
   return {
     dataStores,

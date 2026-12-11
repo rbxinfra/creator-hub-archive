@@ -36,7 +36,7 @@ const BillingStatementPayments: FunctionComponent<BillingStatementPaymentsProps>
   const { translate } = useTranslationWrapper(useTranslation());
 
   // Payments can have 4 transaction statuses. Success and Pending have their own labels. Invalid and Failed share the same label.
-  const renderTransactionStatus = (status: TransactionStatus) => {
+  const renderTransactionStatus = (status: Payment['status']) => {
     if (status === TransactionStatus.Successful) {
       return (
         <Label
@@ -107,7 +107,7 @@ const BillingStatementPayments: FunctionComponent<BillingStatementPaymentsProps>
                   </span>
                 </TableCell>
                 <TableCell className={amountRow} align='left'>
-                  {renderTransactionStatus(payment.status as TransactionStatus)}
+                  {renderTransactionStatus(payment.status)}
                   <span
                     className={
                       transactionLabel

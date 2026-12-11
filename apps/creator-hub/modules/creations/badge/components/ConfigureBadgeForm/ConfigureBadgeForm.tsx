@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { SubmitHandler } from 'react-hook-form';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
@@ -26,6 +26,7 @@ import { rtlLanguages } from '@modules/localization/translation/constants';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import ThumbnailImageUploader from '@modules/miscellaneous/components/uploaders/components/ThumbnailImageUploader';
 import { creatorHub } from '@modules/miscellaneous/urls';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import badgeErrorCodeToDescription from '../../constants/badgeErrorCodesDescription';
 import BadgesErrorCodes from '../../enums/BadgeErrorCodes';
 import useBadgeConfigureFormStyles from './ConfigureBadgeForm.styles';
@@ -114,8 +115,8 @@ const BadgeConfigureForm: FunctionComponent<React.PropsWithChildren<TBadgeConfig
         await badgesClient.patchBadgeDetails(badgeId, name, isActive, description);
         return true;
       } catch (e) {
-        if (e instanceof GenericBEDEV1Error && Object.values(BadgesErrorCodes).includes(e.code)) {
-          setErrorMessage(translate(badgeErrorCodeToDescription[e.code as BadgesErrorCodes]));
+        if (e instanceof GenericBEDEV1Error && isValidEnumValue(BadgesErrorCodes, e.code)) {
+          setErrorMessage(translate(badgeErrorCodeToDescription[e.code]));
         } else {
           setErrorMessage(translate('Error.Submit'));
         }
@@ -130,12 +131,12 @@ const BadgeConfigureForm: FunctionComponent<React.PropsWithChildren<TBadgeConfig
     async (badgeId: number, badgeIcon: File | null) => {
       try {
         if (badgeIcon) {
-          await badgesClient.patchBadgeIcon(badgeId, badgeIcon as Blob);
+          await badgesClient.patchBadgeIcon(badgeId, badgeIcon);
         }
         return true;
       } catch (e) {
-        if (e instanceof GenericBEDEV1Error && Object.values(BadgesErrorCodes).includes(e.code)) {
-          setErrorMessage(translate(badgeErrorCodeToDescription[e.code as BadgesErrorCodes]));
+        if (e instanceof GenericBEDEV1Error && isValidEnumValue(BadgesErrorCodes, e.code)) {
+          setErrorMessage(translate(badgeErrorCodeToDescription[e.code]));
         } else {
           setErrorMessage(translate('Error.Submit'));
         }

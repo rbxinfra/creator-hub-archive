@@ -309,7 +309,7 @@ const RtbfConfigsView: FunctionComponent<RtbfConfigsViewProps> = ({ universeId }
                     </Typography>
                   </TableCell>
                   <TableCell className={shrinkCell} align='right'>
-                    <div className={`${actionButtons} rtbf-action-icons`}>
+                    <div className={actionButtons}>
                       <IconButton
                         size='small'
                         color='secondary'

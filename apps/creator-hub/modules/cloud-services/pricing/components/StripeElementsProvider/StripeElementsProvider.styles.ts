@@ -1,5 +1,4 @@
 import { makeStyles } from '@rbx/ui';
-import { getThemedStripeOptions } from '../shared/stripeConstants';
 
 const marginUnit = 8;
 const useStripeElementsProviderStyles = makeStyles()((theme) => ({
@@ -13,9 +12,6 @@ const useStripeElementsProviderStyles = makeStyles()((theme) => ({
     display: 'block',
     marginBottom: marginUnit * 4,
     color: theme.palette.content.muted,
-  },
-  stripeOptions: {
-    appearance: getThemedStripeOptions(theme),
   },
 }));
 export default useStripeElementsProviderStyles;

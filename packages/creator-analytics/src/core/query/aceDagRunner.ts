@@ -18,6 +18,7 @@ import {
   requireAnalyticsGatewayClient,
   useAnalyticsGatewayClient,
 } from '../host/useAnalyticsGatewayClient';
+import { useSurfaceQueryReadiness } from '../state/AnalyticsSurfaceStateScope';
 import type { DimensionMetadata } from '../types/metadata';
 import { AnalyticsGranularity, type AnalyticsChartResource } from '../types/protocol';
 import {
@@ -360,7 +361,9 @@ export const useCoreComputedMetricQuery = ({
     () => resolveQueryComparison(timeSpec, granularity, fetchComparison, comparisonRetentionDays),
     [timeSpec, granularity, fetchComparison, comparisonRetentionDays],
   );
-  const isActive = enabled && Boolean(computedMetric) && !resource.isLoading && resource.id > 0;
+  const { isActive, isWaitingForDates } = useSurfaceQueryReadiness(
+    enabled && Boolean(computedMetric) && !resource.isLoading && resource.id > 0,
+  );
   const dagParams = { resource, granularity, breakdown, filter, limit, fetchTotalSeries };
   const mainDag =
     isActive && client
@@ -518,11 +521,12 @@ export const useCoreComputedMetricQuery = ({
   return {
     effectiveTimeSpec: timeSpec,
     effectiveComparison,
-    data: isCancelled ? null : (query.data?.combined ?? null),
-    rawResponses: isCancelled ? null : (query.data?.rawResponses ?? null),
+    data: isWaitingForDates || isCancelled ? null : (query.data?.combined ?? null),
+    rawResponses: isWaitingForDates || isCancelled ? null : (query.data?.rawResponses ?? null),
     queryError,
     error: queryError?.cause ?? null,
-    isDataLoading: isActive && (isCancelled || query.isPending || query.isFetching),
+    isDataLoading:
+      isWaitingForDates || (isActive && (isCancelled || query.isPending || query.isFetching)),
     isResponseFailed: queryError !== null,
     isUserForbidden: queryError?.kind === 'forbidden',
     refresh,

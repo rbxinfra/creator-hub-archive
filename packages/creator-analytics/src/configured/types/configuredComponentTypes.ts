@@ -16,6 +16,7 @@ import type {
   CoreQuotaOverlaySpec,
 } from '../../core/overlays/chartOverlays';
 import type { CoreComputedMetricSpec } from '../../core/query/aceDagRunner';
+import { applyListOverride } from '../../core/state/effectiveMetricQuery';
 import type {
   CoreCompoundSingleMetricSummaryType,
   CoreCompoundSummaryType,
@@ -109,17 +110,11 @@ export const computeConfiguredSpecOverride = <
   let { filter, breakdown, timeSpec, granularity, limit, benchmarkPercentiles } = spec;
 
   if (specOverride.filter) {
-    filter =
-      'override' in specOverride.filter
-        ? specOverride.filter.override
-        : [...specOverride.filter.intersect, ...(spec.filter ?? [])];
+    filter = applyListOverride(spec.filter, specOverride.filter);
   }
 
   if (specOverride.breakdown) {
-    breakdown = specOverride.breakdown.override ?? [
-      ...specOverride.breakdown.intersect,
-      ...(spec.breakdown ?? []),
-    ];
+    breakdown = applyListOverride(spec.breakdown, specOverride.breakdown);
   }
 
   if (specOverride.granularity) {

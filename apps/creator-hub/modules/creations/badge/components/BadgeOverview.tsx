@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useMemo, useRef, Fragment } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { ThumbnailRefreshRef } from '@rbx/thumbnails';
 import { ThumbnailTypes } from '@rbx/thumbnails';

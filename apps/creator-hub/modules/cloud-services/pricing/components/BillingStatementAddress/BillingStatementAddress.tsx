@@ -1,5 +1,4 @@
 import type { FunctionComponent } from 'react';
-import { Fragment } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -56,7 +55,7 @@ const BillingStatementAddress: FunctionComponent<BillingStatementAddressProps> =
               {`${billingAddress.city}, ${billingAddress.state}, ${billingAddress.postalCode}, ${billingAddress.country}`}
             </Typography>
             {taxId && taxIdType && (
-              <Fragment>
+              <>
                 <Typography className={addressLines}>
                   {translate(translationKey('Label.TaxId', TranslationNamespace.CloudServices), {
                     taxId,
@@ -68,7 +67,7 @@ const BillingStatementAddress: FunctionComponent<BillingStatementAddressProps> =
                     { taxIdType },
                   )}
                 </Typography>
-              </Fragment>
+              </>
             )}
           </>
         ) : null}

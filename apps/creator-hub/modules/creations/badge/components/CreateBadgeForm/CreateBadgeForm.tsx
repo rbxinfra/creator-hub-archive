@@ -36,6 +36,7 @@ import { ConfirmDialog } from '@modules/miscellaneous/components';
 import ThumbnailImageUploader from '@modules/miscellaneous/components/uploaders/components/ThumbnailImageUploader';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import { creatorHub } from '@modules/miscellaneous/urls';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import badgeErrorCodeToDescription from '../../constants/badgeErrorCodesDescription';
 import BadgesErrorCodes from '../../enums/BadgeErrorCodes';
@@ -109,11 +110,8 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
         );
         return true;
       } catch (e) {
-        if (e instanceof GenericBEDEV1Error && Object.values(BadgesErrorCodes).includes(e.code)) {
-          setBadgeCreationErrorMsg(
-            // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- the runtime guard narrows a numeric API code to the generated enum.
-            translate(badgeErrorCodeToDescription[e.code as BadgesErrorCodes]),
-          );
+        if (e instanceof GenericBEDEV1Error && isValidEnumValue(BadgesErrorCodes, e.code)) {
+          setBadgeCreationErrorMsg(translate(badgeErrorCodeToDescription[e.code]));
         } else {
           setBadgeCreationErrorMsg(translate('Message.BadgeCreationFailure'));
         }

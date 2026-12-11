@@ -114,6 +114,8 @@ function isUserIdRequirementMet(type: RtbfConfigType, fields: RtbfFields): boole
   );
 }
 
+const withDummyUserId = (s: string) => s.replaceAll(USERID_PLACEHOLDER, DUMMY_USERID);
+
 export function buildPreview(
   type: RtbfConfigType,
   dataStorePattern: string,
@@ -121,13 +123,11 @@ export function buildPreview(
   keyPattern: string,
   scopePattern: string,
 ): string {
-  const replace = (s: string) => s.replaceAll(USERID_PLACEHOLDER, DUMMY_USERID);
-
   if (type === RtbfConfigType.StandardDataStore) {
     if (dataStorePattern.trim() === '') {
       return '';
     }
-    return replace(dataStorePattern.trim());
+    return withDummyUserId(dataStorePattern.trim());
   }
 
   const ds = dataStoreName.trim();
@@ -136,7 +136,7 @@ export function buildPreview(
   if (!ds && !kp && !scopePattern.trim()) {
     return '';
   }
-  return `${ds} / ${replace(sp)} / ${replace(kp)}`;
+  return `${ds} / ${withDummyUserId(sp)} / ${withDummyUserId(kp)}`;
 }
 
 const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({

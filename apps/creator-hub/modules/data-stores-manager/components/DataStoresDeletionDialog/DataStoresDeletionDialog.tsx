@@ -1,3 +1,4 @@
+/* oxlint-disable rbx/no-hardcoded-translation-string -- none of this dialog's copy is translated yet; deferred to the systematic translation migration */
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { Typography, Dialog, DialogTitle, DialogContent, DialogActions, Button } from '@rbx/ui';

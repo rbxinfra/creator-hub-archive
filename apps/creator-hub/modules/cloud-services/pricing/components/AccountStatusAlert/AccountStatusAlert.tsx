@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo } from 'react';
+import NextLink from 'next/link';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Alert, AlertTitle, Button, useDialog } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -9,7 +9,7 @@ import type { CreatorType } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useTopMessage from '../../../utils/useTopMessage';
 import CloudPricingClientProvider from '../../CloudPricingClientProvider';
-import type { BillDetails, Money } from '../../types';
+import type { BillDetails } from '../../types';
 import { ResponseAccountState, TransactionStatus } from '../../types';
 import RetryPaymentDialog from '../RetryPaymentDialog/RetryPaymentDialog';
 import useAccountStatusAlertStyles from './AccountStatusAlert.styles';
@@ -33,7 +33,6 @@ const AccountStatusAlert: FunctionComponent<AccountStatusAlertProps> = ({
     classes: { container },
   } = useAccountStatusAlertStyles();
 
-  const router = useRouter();
   const { open, close, configure } = useDialog();
   const { showFailureMessage } = useTopMessage();
   const { translate } = useTranslationWrapper(useTranslation());
@@ -57,7 +56,7 @@ const AccountStatusAlert: FunctionComponent<AccountStatusAlertProps> = ({
       latestBill && latestBill.billId ? (
         <CloudPricingClientProvider>
           <RetryPaymentDialog
-            balance={latestBill.totalAmount as Money}
+            balance={latestBill.totalAmount}
             billId={latestBill.billId}
             creatorType={creatorType}
             creatorId={creatorId}
@@ -128,10 +127,7 @@ const AccountStatusAlert: FunctionComponent<AccountStatusAlertProps> = ({
       return (
         <Alert
           action={
-            <Button
-              onClick={() => router.push('/settings/eligibility')}
-              color='inherit'
-              size='small'>
+            <Button component={NextLink} href='/settings/eligibility' color='inherit' size='small'>
               {translate(
                 translationKey('Action.UpdateEligibility', TranslationNamespace.CloudServices),
               )}
