@@ -85,7 +85,7 @@ function DeveloperProductsTableEmptyState({ universeId, isArchiveEnabled, showAr
         size='Medium'
         data-testid='createAssociatedItemsButton' // Keep this for legacy tests
         href={dashboard.getCreateDeveloperProductUrl(universeId)}>
-        {translate('Action.CreateDeveloperProduct')}
+        {translateWithNamespace(TranslationNamespace.Creations, 'Action.Create')}
       </ButtonLink>
     </EmptyState>
   );

@@ -18,6 +18,7 @@ import {
   itemTypeToReorderPath,
 } from '@modules/miscellaneous/common';
 import type { EmptyStateIllustrationKey } from '@modules/miscellaneous/components/EmptyState/EmptyState';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ItemGridEmptyView from '../../common/components/ItemGridEmptyView/ItemGridEmptyView';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
@@ -52,7 +53,7 @@ const AssociatedItemsGridContainer = ({
 }: AssociatedItemsGridContainerProps) => {
   // TODO: Add sorting
   const sortOrder = SortOrder.Desc;
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const router = useRouter();
   const {
     classes: { actionButton },
@@ -242,14 +243,16 @@ const AssociatedItemsGridContainer = ({
           variant='contained'
           size='large'
           onClick={handleCreateButtonClick}>
-          {translate('Button.CreateNewItem', {
-            itemType: translate(itemTypeToNameKeys[itemType]),
-          })}
+          {itemType === Item.Badge
+            ? translateWithNamespace(TranslationNamespace.Creations, 'Action.Create')
+            : translate('Button.CreateNewItem', {
+                itemType: translate(itemTypeToNameKeys[itemType]),
+              })}
         </Button>
       );
     }
     return undefined;
-  }, [translate, itemType, handleCreateButtonClick]);
+  }, [translate, translateWithNamespace, itemType, handleCreateButtonClick]);
 
   const reorderItemsButton = useMemo(() => {
     if (itemType === Item.Badge) {

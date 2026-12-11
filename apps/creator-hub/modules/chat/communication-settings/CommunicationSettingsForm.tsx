@@ -114,6 +114,7 @@ const CommunicationSettingsForm: FunctionComponent<
   ]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the async content-maturity check sets state after the request resolves
     void checkIsContentRestrictedExperience();
   }, [checkIsContentRestrictedExperience]);
 
@@ -159,6 +160,7 @@ const CommunicationSettingsForm: FunctionComponent<
 export type { CommunicationSettingsFormProps };
 
 export default withTranslation(CommunicationSettingsForm, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Navigation,
   TranslationNamespace.CommunicationSettings,
 ]);

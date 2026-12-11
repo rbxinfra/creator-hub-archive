@@ -2,6 +2,7 @@ import type { FunctionComponent, ReactNode } from 'react';
 import { useId } from 'react';
 import { Button, Divider, Link, Toggle, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 
 const { docs } = creatorHub;
@@ -32,7 +33,7 @@ const SettingToggle: FunctionComponent<SettingToggleProps> = ({
   'data-testid': testId,
   wrapSwitch,
 }) => {
-  const { translate } = useTranslation();
+  const { translateWithNamespace } = useTranslation();
   const labelId = useId();
   const hintId = useId();
 
@@ -51,6 +52,7 @@ const SettingToggle: FunctionComponent<SettingToggleProps> = ({
 
   return (
     <div className='flex items-start gap-medium'>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- toggle and wrapSwitch() both return elements */}
       {wrapSwitch ? wrapSwitch(toggle) : toggle}
       <div className='flex flex-col text-body-medium'>
         <span id={labelId} className='content-emphasis padding-top-xxsmall'>
@@ -69,7 +71,7 @@ const SettingToggle: FunctionComponent<SettingToggleProps> = ({
             underline='always'
             isExternal={false}
             className='!content-default'>
-            {translate('Label.LearnMore' /* TranslationNamespace.CommunicationSettings */)}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
           </Link>
         </span>
       </div>
@@ -95,6 +97,7 @@ const SettingSection: FunctionComponent<SettingSectionProps> = ({
       </h3>
       <p className='text-body-large content-default margin-none'>{description}</p>
     </div>
+    {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- children are SettingToggle elements */}
     {children}
   </section>
 );
@@ -129,10 +132,11 @@ const CommunicationSettingsContent: FunctionComponent<CommunicationSettingsConte
   onCancel,
   onSave,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
 
   return (
     <div className='flex flex-col gap-[var(--size-800)]' data-testid='communication-settings-form'>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- heading is a caller-provided ReactNode element */}
       {heading}
 
       {showCrossServerChatSetting && (
@@ -226,7 +230,7 @@ const CommunicationSettingsContent: FunctionComponent<CommunicationSettingsConte
           isDisabled={!hasFormChanges}
           isLoading={isSaving}
           data-testid='configure-experience-button'>
-          {translate('Action.Save' /* TranslationNamespace.CommunicationSettings */)}
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
         </Button>
       </div>
     </div>
