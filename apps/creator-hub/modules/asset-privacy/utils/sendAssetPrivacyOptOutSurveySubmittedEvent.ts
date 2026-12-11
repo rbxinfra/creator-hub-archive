@@ -1,7 +1,7 @@
-import type { AssetPrivacyOptOutSurveyPayload } from '@modules/asset-privacy/types/assetPrivacyOptOutSurvey';
 import CreatorDashboardContext from '@modules/eventStream/enum/CreatorDashboardContext';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import type { TrackerClient } from '@modules/eventStream/tracker';
+import type { AssetPrivacyOptOutSurveyPayload } from '../types/assetPrivacyOptOutSurvey';
 
 const REASON_SHARING_WITH_FRIENDS_IDS = [
   'userSharingWithFriendsTooMuchFriction',

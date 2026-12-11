@@ -30,7 +30,7 @@ const useConfigurationFormStyles = makeStyles()((theme) => ({
 
   formContainer: {
     flexWrap: 'nowrap',
-    gridGap: 12,
+    gap: 12,
     [theme.breakpoints.down('Large')]: {
       flexWrap: 'wrap',
     },
@@ -56,7 +56,7 @@ const useConfigurationFormStyles = makeStyles()((theme) => ({
   },
 
   pageContainer: {
-    gridGap: 40,
+    gap: 40,
     [theme.breakpoints.down('Large')]: {
       paddingLeft: 12,
       paddingRight: 12,

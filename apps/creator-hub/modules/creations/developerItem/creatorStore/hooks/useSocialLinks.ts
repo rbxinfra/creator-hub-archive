@@ -520,9 +520,9 @@ const useSocialLinks = (assetId: number, assetType: AssetType): SocialLinksConte
 
       // Convert external social links to internal format for processing
       const internalUpdatedSocialLinksList: InternalSocialLinkWithType[] =
-        updatedSocialLinksList.map((link) => ({
+        updatedSocialLinksList.map(({ type, ...link }) => ({
           ...link,
-          type: toInternalSocialLinkType(link.type),
+          type: toInternalSocialLinkType(type),
         }));
 
       // Handle the TryAsset social link

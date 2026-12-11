@@ -18,6 +18,7 @@ import { Asset, PublishError, HttpStatusCodes } from '@modules/miscellaneous/com
 import publishErrorDescription from '@modules/miscellaneous/common/constants/publishErrorDescription';
 import CreatorType from '@modules/miscellaneous/common/enums/Creator';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import usePollOperationForAssetUploadMutation from '../../../placeThumbnails/hooks/usePollOperationForAssetUploadMutation';
 import { logCreatorStoreCustomThumbnailUpload } from '../analytics';
 import type { CreatorStoreConfigurationType } from '../components/CreatorStoreConfiguration/types';
@@ -514,7 +515,7 @@ const usePreviews = (
               assetId,
             });
           } catch (e) {
-            let httpErrorCode = HttpStatusCodes.INTERNAL_SERVER_ERROR;
+            let httpErrorCode: number = HttpStatusCodes.INTERNAL_SERVER_ERROR;
             let message = 'AssetCreationFailed';
 
             if (e instanceof Error) {
@@ -549,8 +550,8 @@ const usePreviews = (
           } catch (e) {
             const code = getErrorCode(e);
             let errorKey = 'Error.UnknownError';
-            if (code && Object.values(PublishError).includes(code)) {
-              errorKey = publishErrorDescription[code as PublishError] ?? 'Error.UnknownError';
+            if (code && isValidEnumValue(PublishError, code)) {
+              errorKey = publishErrorDescription[code] ?? 'Error.UnknownError';
             }
             const errorReason = translate(errorKey);
             throw new Error(errorReason, { cause: e });

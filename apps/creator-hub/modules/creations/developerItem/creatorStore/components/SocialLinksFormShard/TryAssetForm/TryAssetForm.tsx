@@ -21,7 +21,7 @@ import {
   RELEASE_EXPERIENCE_TO_PUBLIC_URL,
 } from '@modules/miscellaneous/common/constants/linkConstants';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { FrontendFlagName } from '@modules/toolboxService/toolboxFeatureManagement';
 import { useToolboxServiceApiProvider } from '@modules/toolboxService/ToolboxServiceApiProvider';
@@ -188,11 +188,12 @@ const TryAssetForm: FunctionComponent<TryAssetFormProps> = ({
           )}
         </Typography>
         {isDefaultExperienceEnabled && (
+          // oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration
           <button
             type='button'
             onClick={handleOpenDefaultInStudio}
             className={classes.editDefaultLink}>
-            {translate('Action.EditDefaultExperienceInStudio')}
+            <span>{translate('Action.EditDefaultExperienceInStudio')}</span>
             <OpenInNewIcon fontSize='inherit' />
           </button>
         )}

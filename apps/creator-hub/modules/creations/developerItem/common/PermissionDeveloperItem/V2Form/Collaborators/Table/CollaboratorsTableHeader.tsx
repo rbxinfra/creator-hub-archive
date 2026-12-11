@@ -12,6 +12,7 @@ import {
   Select,
   TextField,
 } from '@rbx/ui';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { SharedSubjectDetails } from '../../Shared/types';
 import useCollaboratorsTableHeaderStyles from './CollaboratorsTableHeader.styles';
 
@@ -51,7 +52,10 @@ const CollaboratorsTableHeader: FunctionComponent<
   );
 
   const handleSetCollaboratorType = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setCollaboratorType(event.target.value as SubjectType);
+    const { value } = event.target;
+    if (isValidEnumValue(SubjectType, value)) {
+      setCollaboratorType(value);
+    }
   }, []);
 
   const filteredExistingCollaborators = useMemo(() => {

@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { Fragment, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import type { RobloxMarketplaceFiatSharedV1Beta1BasePriceMapping as BasePriceMapping } from '@rbx/client-marketplace-fiat-service/v1';
 import type { GetRequirementsResponse } from '@rbx/client-marketplace-publishing-requirements-api/v1';
@@ -37,6 +37,7 @@ import OverviewInlineUrlTranslationLabel from '../../../../common/components/Ove
 import type { DistributionErrorState } from '../../../common/common';
 import SettingsForm from '../../../common/SettingsForm/SettingsForm';
 import type { DeveloperItemDetails } from '../../../common/types';
+import type { CreatorStoreConfigurationType } from '../CreatorStoreConfiguration/types';
 import PricingAlert from '../PricingAlert/PricingAlert';
 import useDistributionFormShardStyles from './DistributionFormShard.styles';
 
@@ -86,7 +87,7 @@ const DistributionFormShard: FunctionComponent<DistributionFormShardProps> = ({
     },
     cx,
   } = useDistributionFormShardStyles();
-  const { control, watch, setValue } = useFormContext();
+  const { control, watch, setValue } = useFormContext<CreatorStoreConfigurationType>();
 
   const fiatPriceValue = watch('fiatPrice');
   const dataSharingEnabledValue = watch('dataSharingEnabled');
@@ -97,7 +98,7 @@ const DistributionFormShard: FunctionComponent<DistributionFormShardProps> = ({
   const isBackendFiatProductPriced =
     fiatProduct?.basePrice?.quantity?.significand !== undefined &&
     fiatProduct?.basePrice?.quantity?.significand !== null &&
-    Number(fiatProduct?.basePrice?.quantity?.significand) > 0;
+    fiatProduct.basePrice.quantity.significand > 0;
 
   const assetTypeIsMonetizable =
     assetConfigurationRequirements?.pricing?.restrictions &&
@@ -327,7 +328,7 @@ const DistributionFormShard: FunctionComponent<DistributionFormShardProps> = ({
                     data-testid='open-for-comments-switch'
                     aria-label={translate('Label.AllowTraining')}
                     onChange={(e) => field.onChange(e.target.checked)}
-                    checked={!!field.value}
+                    checked={field.value}
                   />
                 }
                 label={
@@ -351,7 +352,7 @@ const DistributionFormShard: FunctionComponent<DistributionFormShardProps> = ({
                           translationKey='Message.PricedAssetsOptIn'
                         />
                       ) : (
-                        <Fragment>
+                        <>
                           <Typography variant='smallLabel2' color='warning'>
                             {translate('Message.DataSharingNudge')}
                           </Typography>
@@ -369,7 +370,7 @@ const DistributionFormShard: FunctionComponent<DistributionFormShardProps> = ({
                             opening='linkStart'
                             translationKey='Message.DataSharingFullyAnonymized'
                           />
-                        </Fragment>
+                        </>
                       )}
                       <span>{` `}</span>
                       <Link href={docs.getAiDataSharingUrl()} target='_blank'>

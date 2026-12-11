@@ -11,6 +11,14 @@ const KEY_PREFIX = 'assetsPermissionApiHelper_';
 
 const CREATOR_NAME_BATCH_SIZE = 50;
 
+const toBatches = (ids: number[]): number[][] => {
+  const batches: number[][] = [];
+  for (let i = 0; i < ids.length; i += CREATOR_NAME_BATCH_SIZE) {
+    batches.push(ids.slice(i, i + CREATOR_NAME_BATCH_SIZE));
+  }
+  return batches;
+};
+
 const useFetchDependencyCreatorInfo = (
   creatorKeys: GetAssetDependenciesResultCreator[],
   enabled = true,
@@ -171,14 +179,6 @@ export const useResolveRequesterNames = (
           groupIds.add(id);
         }
       });
-
-      const toBatches = (ids: number[]): number[][] => {
-        const batches: number[][] = [];
-        for (let i = 0; i < ids.length; i += CREATOR_NAME_BATCH_SIZE) {
-          batches.push(ids.slice(i, i + CREATOR_NAME_BATCH_SIZE));
-        }
-        return batches;
-      };
 
       const usernameById = new Map<number, string>();
       const groupNameById = new Map<number, string>();

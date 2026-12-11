@@ -654,7 +654,6 @@ const UploadVideoPreviewsForm: FunctionComponent<
                           {translate('Message.VideoApproved')}
                         </Typography>
                       )}
-                      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- videoRequirementsInfo is a fragment of Typography elements, never bare text */}
                       {videoRequirementsInfo}
                     </div>
                   </div>

@@ -10,12 +10,12 @@ const useDistributionFormShardStyles = makeStyles()(() => ({
   },
 
   indentContainer: {
-    gridGap: 24,
+    gap: 24,
     marginLeft: 12,
   },
 
   pricingCaptionContainer: {
-    gridGap: 12,
+    gap: 12,
     marginBottom: 36,
   },
 

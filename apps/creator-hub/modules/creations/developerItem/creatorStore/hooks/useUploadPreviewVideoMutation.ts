@@ -305,7 +305,7 @@ const useUploadPreviewVideoMutation = (
         existingVideoPreviewId: number | null;
       },
     ) => {
-      let httpErrorCode = HttpStatusCodes.INTERNAL_SERVER_ERROR;
+      let httpErrorCode: number = HttpStatusCodes.INTERNAL_SERVER_ERROR;
       let message = 'AssetCreationFailed';
       let stage = 'UNKNOWN_STAGE';
       let errorCode = '';

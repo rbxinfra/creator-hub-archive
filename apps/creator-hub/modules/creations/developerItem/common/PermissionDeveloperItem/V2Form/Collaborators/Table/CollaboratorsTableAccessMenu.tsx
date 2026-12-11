@@ -15,6 +15,7 @@ import {
   Select,
   Typography,
 } from '@rbx/ui';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { SharedSubjectDetails } from '../../Shared/types';
 import { PermissionAccessLevel } from '../../Shared/types';
 import useCollaboratorsTableAccessMenuStyles from './CollaboratorsTableAccessMenu.styles';
@@ -69,7 +70,10 @@ const CollaboratorsTableAccessMenu: FunctionComponent<
 
   const handleProposeAccessLevel = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const proposedAccessLevel = event.target.value as PermissionAccessLevel;
+      const { value: proposedAccessLevel } = event.target;
+      if (!isValidEnumValue(PermissionAccessLevel, proposedAccessLevel)) {
+        return;
+      }
       if (proposedAccessLevel === PermissionAccessLevel.NONE) {
         if (areRemovalsLocal) {
           // Local removals do not require confirmation

@@ -85,7 +85,7 @@ export const getFilteredDependencies = (
       dependencyFilter = dependencyShouldBeMadeRestrictedBeforeIncludingInPaidComposite;
       break;
     default:
-      throw new Error(`Invalid filter: ${filter}`);
+      throw new Error(`Invalid filter: ${String(filter)}`);
   }
 
   return dependencies.filter((dependency) => dependencyFilter(dependency, parentCreator));

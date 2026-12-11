@@ -154,9 +154,11 @@ const UniverseAssetDetailsTable: FunctionComponent<
                     id='tablePagination'
                     classes={{ root: paginationStyle }}
                     count={pendingAssetIdsList.size + existingAssetIdsList.size}
-                    SelectProps={{
-                      inputProps: {
-                        'data-testid': 'rowsPerPageDropdown',
+                    slotProps={{
+                      select: {
+                        inputProps: {
+                          'data-testid': 'rowsPerPageDropdown',
+                        },
                       },
                     }}
                     labelDisplayedRows={displayLabelRows}

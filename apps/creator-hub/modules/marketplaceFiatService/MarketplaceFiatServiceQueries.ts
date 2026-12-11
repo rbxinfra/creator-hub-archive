@@ -24,7 +24,7 @@ export function getFetchCreatorStoreProductKey(assetId: string, productType: Pro
 }
 
 export function useFetchSellerAccountBalance(
-  isEnabled: boolean = true,
+  isEnabled = true,
 ): UseQueryResult<SellerAccountBalanceResponse> {
   return useQuery({
     enabled: isEnabled,
@@ -64,7 +64,7 @@ export function useFetchSellerPayouts(
   pageSize?: number,
   cursor?: string,
   previous?: boolean,
-  enabled: boolean = true,
+  enabled = true,
 ): UseQueryResult<GetSellerPayoutsResponse> {
   return useQuery({
     enabled,
@@ -77,7 +77,7 @@ export function useFetchSellerPayouts(
 }
 
 export function useFetchSellerPayoutsTotal(
-  enabled: boolean = true,
+  enabled = true,
 ): UseQueryResult<GetSellerPayoutsTotalResponse> {
   return useQuery({
     enabled,
@@ -97,7 +97,7 @@ export function useFetchSellerPayments(
   startDate?: Date,
   endDate?: Date,
   priceFilter?: PurchasePriceFilter,
-  enabled: boolean = true,
+  enabled = true,
 ): UseQueryResult<GetSellerPaymentsResponse> {
   return useQuery({
     enabled,
@@ -132,7 +132,7 @@ export function useFetchPurchaserPayments(
   startDate?: Date,
   endDate?: Date,
   priceFilter?: PurchasePriceFilter,
-  enabled: boolean = true,
+  enabled = true,
 ): UseQueryResult<GetPurchaserPaymentsResponse> {
   return useQuery({
     enabled,
@@ -162,7 +162,7 @@ export function useFetchPurchaserPayments(
 // Fetch base prices for product type
 export function useFetchPrices(
   productType: ProductType,
-  enabled: boolean = true,
+  enabled = true,
 ): UseQueryResult<BasePriceMapping[]> {
   return useQuery({
     enabled,
@@ -178,7 +178,7 @@ export function useFetchPrices(
 export function useFetchProduct(
   assetId: string,
   productType: ProductType,
-  enabled: boolean = true,
+  enabled = true,
 ): UseQueryResult<CreatorStoreProduct> {
   return useQuery({
     enabled,
@@ -193,7 +193,7 @@ export function useFetchProduct(
           published: false,
           purchasable: false,
           basePrice: FREE_BASE_PRICE,
-        } as CreatorStoreProduct;
+        } satisfies CreatorStoreProduct;
       }
     },
   });

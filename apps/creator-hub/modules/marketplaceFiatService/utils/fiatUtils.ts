@@ -101,20 +101,19 @@ export const isFiatPriceStringPriced = (fiatPriceString: string | undefined): bo
   if (!fiatPriceString) {
     return false;
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the form stores the price as JSON.stringify(Money); JSON.parse is untyped
   const fiatPrice = JSON.parse(fiatPriceString) as Money;
-  return fiatPrice?.quantity?.significand ? Number(fiatPrice.quantity.significand) > 0 : false;
+  return fiatPrice?.quantity?.significand ? fiatPrice.quantity.significand > 0 : false;
 };
 
-export const isDataSharingAvailableForAssetType = (assetType: Asset): boolean => {
-  switch (assetType) {
-    case Asset.Model:
-    case Asset.MeshPart:
-    case Asset.Decal:
-      return true;
-    default:
-      return false;
-  }
-};
+const DATA_SHARING_ASSET_TYPES: ReadonlySet<Asset> = new Set([
+  Asset.Model,
+  Asset.MeshPart,
+  Asset.Decal,
+]);
+
+export const isDataSharingAvailableForAssetType = (assetType: Asset): boolean =>
+  DATA_SHARING_ASSET_TYPES.has(assetType);
 
 export const isDataSharingAvailableForPriceString = (
   fiatPriceString: string | undefined,
@@ -122,8 +121,9 @@ export const isDataSharingAvailableForPriceString = (
   if (!fiatPriceString) {
     return false;
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the form stores the price as JSON.stringify(Money); JSON.parse is untyped
   const fiatPrice = JSON.parse(fiatPriceString) as Money;
-  return fiatPrice?.quantity?.significand ? Number(fiatPrice.quantity.significand) > 0 : false;
+  return fiatPrice?.quantity?.significand ? fiatPrice.quantity.significand > 0 : false;
 };
 
 export const isDataSharingAvailableForRoles = (roles: Role[]): boolean => {

@@ -26,6 +26,8 @@ const getCreatorPath = (creator: Creator) => {
       return `${wwwPath}/users/${creator.id}/profile`;
     case CreatorType.Group:
       return `${wwwPath}/groups/${creator.id}`;
+    case CreatorType.Invalid:
+    case undefined:
     default:
       return '';
   }

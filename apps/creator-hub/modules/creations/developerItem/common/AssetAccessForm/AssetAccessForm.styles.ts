@@ -14,7 +14,7 @@ const useAssetAccessFormStyles = makeStyles()(() => ({
   },
 
   formContainer: {
-    gridGap: 8,
+    gap: 8,
   },
 }));
 

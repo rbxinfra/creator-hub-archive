@@ -132,9 +132,12 @@ const BulkAssetInputContainer: FunctionComponent<
       // update pending assetIds list in parent component.
       if (assetsWithPermission.length > 0) {
         const filteredAssetDetailsMap = new Map<number, TAssetDetails>();
-        assetsWithPermission.map((a) =>
-          filteredAssetDetailsMap.set(a, pendingAssetIdsMap.get(a) as TAssetDetails),
-        );
+        assetsWithPermission.forEach((assetId) => {
+          const assetDetails = pendingAssetIdsMap.get(assetId);
+          if (assetDetails) {
+            filteredAssetDetailsMap.set(assetId, assetDetails);
+          }
+        });
         onItemsAdd(filteredAssetDetailsMap);
       }
       setInputErrors(currentInputErrors);
