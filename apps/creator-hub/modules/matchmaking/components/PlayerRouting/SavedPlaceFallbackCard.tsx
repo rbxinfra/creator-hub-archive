@@ -17,8 +17,7 @@ import { useXAxisFormatter } from '@modules/charts-generic/charts/formatters/axi
 import useChartSummarySpecs from '@modules/charts-generic/charts/hooks/useChartSummarySpecs';
 import useTimeSeriesChartTooltipFormatters from '@modules/charts-generic/charts/hooks/useTimeSeriesChartTooltipFormatters';
 import useTimeSeriesChartYAxisConfig from '@modules/charts-generic/charts/hooks/useTimeSeriesChartYAxisConfig';
-import type { TFormattingSpec } from '@modules/charts-generic/charts/numberFormatters';
-import { wholePercentageFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
+import { integerFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
@@ -33,14 +32,6 @@ import useStartPlaceJoins from '../../hooks/useStartPlaceJoins';
 import { StartPlaceFallbackColors, getSavedPlaceFallbacks } from '../../utils/startPlaceChartData';
 
 const ColumnChartHeight = 220;
-
-// Significant digits keep a small share visible, like 0.1% for 1 fallback in 1,000 joins.
-const ShareSignificantDigits = 3;
-
-const ShareFormattingSpec: TFormattingSpec = {
-  ...wholePercentageFormattingSpec,
-  numberFormatOptions: { style: 'percent', maximumSignificantDigits: ShareSignificantDigits },
-};
 
 const OutcomeRenderer = getDimensionRenderer(RAQIV2Dimension.StartPlaceOverrideOutcome);
 
@@ -63,22 +54,12 @@ const SavedPlaceFallbackCard: FC<SavedPlaceFallbackCardProps> = ({ chartContext 
       {
         summaryValueType: SummaryValueType.Numeric,
         summaryType: ChartSummaryType.Total,
-        value: joinsWithSavedPlace > 0 ? fallbacks / joinsWithSavedPlace : 0,
-        formattingSpec: ShareFormattingSpec,
-        specificLabel: tPendingTranslation(
-          'Share of joins with a saved place',
-          "Label above the percent of joins with a saved place where the player couldn't start in it",
-          translationKey(
-            'Label.StartPlaceShareOfJoinsWithSavedPlace',
-            TranslationNamespace.Matchmaking,
-          ),
-          undefined,
-          { fallbackToEnglishWhenMissing: true },
-        ),
+        value: fallbacks,
+        formattingSpec: integerFormattingSpec,
         correspondingBreakdowns: [],
       },
     ],
-    [fallbacks, joinsWithSavedPlace, tPendingTranslation],
+    [fallbacks],
   );
   const chartSummarySpecs = useChartSummarySpecs(summary);
 
@@ -151,17 +132,21 @@ const SavedPlaceFallbackCard: FC<SavedPlaceFallbackCardProps> = ({ chartContext 
 
   return (
     <SingleChartCardContainer
-      titleLabel={translate(
+      titleLabel={tPendingTranslation(
+        "Couldn't start in the routed place",
+        "Title of the Player Routing analytics chart of joins where the player couldn't start in the place Player Routing picked for them",
         translationKey(
-          'Label.Metric.StartPlaceOverrideFallbackRate',
+          'Label.StartPlaceCouldNotStartInRoutedPlace',
           TranslationNamespace.Matchmaking,
         ),
+        undefined,
+        { fallbackToEnglishWhenMissing: true },
       )}
       titleTooltipLabel={tPendingTranslation(
-        "Joins where the player's saved place couldn't be used, so they started in the place they originally requested instead, by reason. The share is out of joins where the player had a saved place, so players without one yet aren't counted.",
-        "Tooltip for the Couldn't reach saved place chart on the Player Routing analytics page",
+        "Joins where the player couldn't start in the place Player Routing picked for them, so they started in the place they originally requested instead, by reason.",
+        "Tooltip for the Couldn't start in the routed place chart on the Player Routing analytics page",
         translationKey(
-          'Description.StartPlaceFallbacksOfJoinsWithSavedPlace',
+          'Description.StartPlaceCouldNotStartInRoutedPlace',
           TranslationNamespace.Matchmaking,
         ),
         undefined,
