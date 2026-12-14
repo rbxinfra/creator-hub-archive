@@ -13,6 +13,7 @@ import {
   getRequirements,
   getUserCreatorMetadata,
 } from '@modules/react-query/affiliateLinks/affiliateLinksRequests';
+import { useGroupResolvedPermissionsQuery } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 export interface AffiliateProgramContextValue {
   isAffiliateProgramLoading: boolean;
@@ -61,23 +62,42 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
     undefined,
   );
 
+  const currentGroupId = currentGroup?.id;
+  const userId = user?.id;
+
+  // Eligibility returns 403 without the group's universe analytics permission. `GroupsProvider`
+  // usually has the lookup cached. If it fails, request anyway: a failed lookup turns pending again
+  // on each retry, so check `errorUpdateCount`, not just `isPending`.
+  const {
+    data: groupPermissions,
+    isPending: isGroupPermissionsPending,
+    errorUpdateCount: groupPermissionsErrorCount,
+  } = useGroupResolvedPermissionsQuery(currentGroupId, userId);
+  const hasGroupPermissionsLookupFailed =
+    groupPermissions === undefined && groupPermissionsErrorCount > 0;
+  const isWaitingForGroupPermissions =
+    userId != null && !hasGroupPermissionsLookupFailed && isGroupPermissionsPending;
+  const lacksGroupAnalyticsPermission = groupPermissions?.canViewUniverseAnalytics === false;
+  // Derived, so a late response for the previous group can't override the denial.
+  const effectiveIsGroupEligible = lacksGroupAnalyticsPermission ? false : isGroupEligible;
+
   // Loading depends on the allowlist (plus any latter prerequisites)
   const isLoading =
     creatorMetadata === undefined ||
     requirements === undefined ||
-    (isGroupEligible === undefined && isGroup);
+    (effectiveIsGroupEligible === undefined && isGroup);
 
   const fetchCreatorMetadata = useCallback(async () => {
     try {
-      if (isGroup && currentGroup?.id) {
+      if (isGroup && currentGroupId) {
         // Context is for a group and the groupId is ready, fetch for the group's creator metadata
-        const metadataResponse = await getGroupCreatorMetadata(currentGroup.id);
+        const metadataResponse = await getGroupCreatorMetadata(currentGroupId);
 
         setCreatorMetadata(metadataResponse);
         return;
       }
 
-      if (!isGroup && user?.id) {
+      if (!isGroup && userId) {
         // Context is for a user and the userId is ready, fetch for the user's creator metadata
         const metadataResponse = await getUserCreatorMetadata();
 
@@ -89,7 +109,7 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
     }
 
     setCreatorMetadata(null);
-  }, [currentGroup?.id, isGroup, user?.id]);
+  }, [currentGroupId, isGroup, userId]);
 
   const fetchRequirements = useCallback(async () => {
     if ((isGroup && isCurrentUserGroupOwner) || !isGroup) {
@@ -108,6 +128,9 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
 
   const fetchGroupEligibility = useCallback(async () => {
     if (isGroup && currentGroup?.id) {
+      if (isWaitingForGroupPermissions || lacksGroupAnalyticsPermission) {
+        return;
+      }
       try {
         const eligibilityResponse = await getGroupEligibility(currentGroup.id);
         setisGroupEligible(eligibilityResponse.isEligible);
@@ -115,10 +138,11 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
         setisGroupEligible(false);
       }
     }
-  }, [currentGroup, isGroup]);
+  }, [currentGroup, isGroup, isWaitingForGroupPermissions, lacksGroupAnalyticsPermission]);
 
   useEffect(() => {
     if (isLoading) {
+      // oxlint-disable-next-line react/set-state-in-effect -- existing derived state; refactor is out of scope
       setRequiresActionToJoinProgram(undefined);
       return;
     }
@@ -140,10 +164,10 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
         return groupInfo.owner?.userId;
       }
 
-      return;
+      return undefined;
     };
 
-    fetchGroupOwner().then((groupOwner: number | undefined) => {
+    void fetchGroupOwner().then((groupOwner: number | undefined) => {
       if (groupOwner && user) {
         setIsCurrentUserGroupOwner(groupOwner === user.id);
       }
@@ -152,6 +176,7 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
 
   useEffect(() => {
     if (isLoading || !requirements) {
+      // oxlint-disable-next-line react/set-state-in-effect -- existing derived state; refactor is out of scope
       setCompliantWithAllUserRequirements(undefined);
       return;
     }
@@ -170,15 +195,18 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
   }, [isCurrentUserGroupOwner, isGroup, isLoading, requirements]);
 
   useEffect(() => {
-    fetchCreatorMetadata();
+    // oxlint-disable-next-line react/set-state-in-effect -- existing fetch effect; refactor is out of scope
+    void fetchCreatorMetadata();
   }, [fetchCreatorMetadata]);
 
   useEffect(() => {
-    fetchRequirements();
+    // oxlint-disable-next-line react/set-state-in-effect -- existing fetch effect; refactor is out of scope
+    void fetchRequirements();
   }, [fetchRequirements]);
 
   useEffect(() => {
-    fetchGroupEligibility();
+    // oxlint-disable-next-line react/set-state-in-effect -- existing fetch effect; refactor is out of scope
+    void fetchGroupEligibility();
   }, [fetchGroupEligibility]);
 
   const memoizedValue = useMemo(() => {
@@ -189,7 +217,7 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
       creatorMetadata: creatorMetadata ?? undefined,
       requirements: requirements ?? undefined,
       isCurrentUserGroupOwner,
-      isGroupEligible: isGroupEligible ?? undefined,
+      isGroupEligible: effectiveIsGroupEligible ?? undefined,
     };
   }, [
     isLoading,
@@ -198,7 +226,7 @@ const AffiliateProgramProvider: FunctionComponent<React.PropsWithChildren> = ({ 
     creatorMetadata,
     requirements,
     isCurrentUserGroupOwner,
-    isGroupEligible,
+    effectiveIsGroupEligible,
   ]);
 
   return (

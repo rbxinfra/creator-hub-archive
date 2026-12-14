@@ -119,10 +119,23 @@ export const ExperienceProvider: FunctionComponent<
   const {
     params: { enableAudiencesReplacement },
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
+  const audiencesReplacementOn = enableAudiencesReplacement === true;
 
-  const [experiences, setExperiences] = useState<Record<TExperience['id'], TExperience> | null>(
+  // Audiences are filtered at read time, so the IXP flag resolving doesn't reload the list.
+  const [searchResults, setSearchResults] = useState<Record<TExperience['id'], TExperience> | null>(
     null,
   );
+  const experiences = useMemo(() => {
+    if (!searchResults || audiencesReplacementOn) {
+      return searchResults;
+    }
+    return Object.fromEntries(
+      Object.entries(searchResults).map(([id, experience]) => [
+        id,
+        { ...experience, audiences: undefined },
+      ]),
+    );
+  }, [searchResults, audiencesReplacementOn]);
   const [experiencesDetails, setExperiencesDetails] = useState<Record<
     TExperienceDetails['id'],
     TExperienceDetails
@@ -197,48 +210,45 @@ export const ExperienceProvider: FunctionComponent<
     [canViewAnalytics, translationDependency, window],
   );
 
-  const getExperiences = useCallback(
-    async (creatorContext: TCreator) => {
-      const creatorType =
-        creatorContext.type === CreatorType.User ? SearchCreatorType.User : SearchCreatorType.Group;
+  const getExperiences = useCallback(async (creatorContext: TCreator) => {
+    const creatorType =
+      creatorContext.type === CreatorType.User ? SearchCreatorType.User : SearchCreatorType.Group;
 
-      const searchRequest: V1SearchUniversesRequest = {
-        search: undefined,
-        creatorType,
-        creatorTargetId: Number(creatorContext.id),
-        isArchived: false,
-        isPublic: undefined,
-        sortOrder: SortOrder.Desc,
-        sortParam: SearchSortParameter.LastUpdated,
-        surface: Surface.CreatorHubHome,
-        pageSize: 25,
-        needsAssetOptions: true,
-        needsReachStatus: true,
-      };
-      const response = await universesClient.searchUniverses(searchRequest);
+    const searchRequest: V1SearchUniversesRequest = {
+      search: undefined,
+      creatorType,
+      creatorTargetId: Number(creatorContext.id),
+      isArchived: false,
+      isPublic: undefined,
+      sortOrder: SortOrder.Desc,
+      sortParam: SearchSortParameter.LastUpdated,
+      surface: Surface.CreatorHubHome,
+      pageSize: 25,
+      needsAssetOptions: true,
+      needsReachStatus: true,
+    };
+    const response = await universesClient.searchUniverses(searchRequest);
 
-      const { data } = response;
+    const { data } = response;
 
-      return (
-        data?.map((universe: UniverseModel) => ({
-          // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- the universes API's creator-type enum has the same values as the develop API's
-          ...universe,
-          name: universe.name ?? undefined,
-          description: universe.description ?? undefined,
-          rootPlaceId: universe.rootPlaceId ?? undefined,
-          privacyType: universe.privacyType ?? undefined,
-          isFriendsOnly: universe.isFriendsOnly ?? undefined,
-          isActive: universe.privacyType?.toLowerCase() === 'public',
-          audiences: enableAudiencesReplacement ? (universe.audiences ?? undefined) : undefined,
-          id: universe.id ?? 0,
-          creatorType: creatorContext.type,
-          creatorName: creatorContext.name,
-          reachStatus: universe.reachStatus,
-        })) ?? []
-      );
-    },
-    [enableAudiencesReplacement],
-  );
+    return (
+      data?.map((universe: UniverseModel) => ({
+        // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- the universes API's creator-type enum has the same values as the develop API's
+        ...universe,
+        name: universe.name ?? undefined,
+        description: universe.description ?? undefined,
+        rootPlaceId: universe.rootPlaceId ?? undefined,
+        privacyType: universe.privacyType ?? undefined,
+        isFriendsOnly: universe.isFriendsOnly ?? undefined,
+        isActive: universe.privacyType?.toLowerCase() === 'public',
+        audiences: universe.audiences ?? undefined,
+        id: universe.id ?? 0,
+        creatorType: creatorContext.type,
+        creatorName: creatorContext.name,
+        reachStatus: universe.reachStatus,
+      })) ?? []
+    );
+  }, []);
 
   const getExperienceDetails = async (universeIds: number[]) => {
     try {
@@ -260,12 +270,12 @@ export const ExperienceProvider: FunctionComponent<
       analyticsRequestGeneration.current += 1;
       completedAnalyticsRequests.current.clear();
       analyticsRequestsInFlight.current.clear();
-      setExperiences(null);
+      setSearchResults(null);
       setExperiencesAnalytics(null);
       setExperiencesDetails(null);
       try {
         loadedExperiences = await getExperiences(context);
-        setExperiences(
+        setSearchResults(
           loadedExperiences.reduce<Record<TExperience['id'], TExperience>>((acc, curr) => {
             acc[curr.id || 0] = { ...curr, id: curr.id || 0 };
             return acc;
@@ -274,7 +284,7 @@ export const ExperienceProvider: FunctionComponent<
         setExperiencesAnalytics({});
       } catch {
         isError = true;
-        setExperiences([]);
+        setSearchResults([]);
         setExperiencesAnalytics({});
       }
 
@@ -291,10 +301,10 @@ export const ExperienceProvider: FunctionComponent<
     };
 
     void loadData();
-  }, [context, getExperiences, enableAudiencesReplacement]);
+  }, [context, getExperiences]);
 
   const removeExperience = useCallback((id: number) => {
-    setExperiences((prevState) => {
+    setSearchResults((prevState) => {
       if (prevState !== null) {
         const newState = { ...prevState };
         delete newState[id];
@@ -305,9 +315,10 @@ export const ExperienceProvider: FunctionComponent<
   }, []);
 
   const updateExperience = useCallback((id: number, experience: TExperience) => {
-    setExperiences((prevState) => {
+    setSearchResults((prevState) => {
       if (prevState !== null) {
-        return { ...prevState, [id]: experience };
+        // `experience` may be the filtered copy, so keep the stored audiences.
+        return { ...prevState, [id]: { ...experience, audiences: prevState[id]?.audiences } };
       }
       return prevState;
     });
@@ -317,10 +328,18 @@ export const ExperienceProvider: FunctionComponent<
     () => (experiences ? pickVisibleExperiences(Object.values(experiences)) : null),
     [experiences],
   );
+  // From the stored results, so the audiences flag resolving doesn't refetch eager analytics.
+  const visibleExperienceIds = useMemo(
+    () =>
+      searchResults
+        ? pickVisibleExperiences(Object.values(searchResults)).map(({ id }) => id)
+        : null,
+    [searchResults],
+  );
   const isExperienceAnalyticsDeferred = !rolloutFlag.ready || rolloutFlag.value;
 
   useEffect(() => {
-    if (!rolloutFlag.ready || rolloutFlag.value || visibleExperiences === null) {
+    if (!rolloutFlag.ready || rolloutFlag.value || visibleExperienceIds === null) {
       return undefined;
     }
 
@@ -328,8 +347,8 @@ export const ExperienceProvider: FunctionComponent<
     const requestGeneration = analyticsRequestGeneration.current;
     const loadEagerAnalytics = async () => {
       const analytics = await Promise.all(
-        visibleExperiences.map(async (experience) =>
-          (await canViewAnalytics(experience.id)) ? getExperienceAnalytics(experience.id) : null,
+        visibleExperienceIds.map(async (id) =>
+          (await canViewAnalytics(id)) ? getExperienceAnalytics(id) : null,
         ),
       );
       if (!isCurrent || requestGeneration !== analyticsRequestGeneration.current) {
@@ -337,9 +356,9 @@ export const ExperienceProvider: FunctionComponent<
       }
 
       setExperiencesAnalytics(
-        visibleExperiences.reduce<Record<TExperience['id'], TExperienceAnalytics | null>>(
-          (result, experience, index) => {
-            result[experience.id] = analytics[index];
+        visibleExperienceIds.reduce<Record<TExperience['id'], TExperienceAnalytics | null>>(
+          (result, id, index) => {
+            result[id] = analytics[index];
             return result;
           },
           {},
@@ -360,7 +379,7 @@ export const ExperienceProvider: FunctionComponent<
     getExperienceAnalytics,
     rolloutFlag.ready,
     rolloutFlag.value,
-    visibleExperiences,
+    visibleExperienceIds,
   ]);
 
   usePageSettled(pageState);
