@@ -11,13 +11,17 @@ import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { getRecordEntries } from '@modules/miscellaneous/utils/helperUtils';
 
 /**
- * In legend order. Joins that started in the saved place, or had no saved place to check, aren't
- * fallbacks.
+ * In legend order. Joins that started in the saved place or the new player start place, or had
+ * neither to check, aren't fallbacks. A new player start place that can't be used is recorded
+ * under the same reasons as a saved place.
  */
 const FallbackColorByOutcome: Record<RAQIV2StartPlaceOverrideOutcome, ChartColor | null> = {
   [RAQIV2StartPlaceOverrideOutcome.Applied]: null,
   [RAQIV2StartPlaceOverrideOutcome.SameAsRequested]: null,
   [RAQIV2StartPlaceOverrideOutcome.DataStoreEntryNotFound]: null,
+  [RAQIV2StartPlaceOverrideOutcome.NewPlayerPlaceApplied]: null,
+  [RAQIV2StartPlaceOverrideOutcome.NewPlayerPlaceSameAsRequested]: null,
+  [RAQIV2StartPlaceOverrideOutcome.ReturningPlayerNoSavedPlace]: null,
   [RAQIV2StartPlaceOverrideOutcome.DataStoreNotFound]: ChartColor.Blue,
   [RAQIV2StartPlaceOverrideOutcome.FieldMissing]: ChartColor.Purple,
   [RAQIV2StartPlaceOverrideOutcome.ValueParseFailure]: ChartColor.Yellow,
@@ -27,7 +31,10 @@ const FallbackColorByOutcome: Record<RAQIV2StartPlaceOverrideOutcome, ChartColor
   [RAQIV2StartPlaceOverrideOutcome.PlaceCheckFailed]: ChartColor.Purple2,
 };
 
-/** Results where the player couldn't start in their saved place, in legend order. */
+/**
+ * Results where the player couldn't start in their saved place or the new player start place, in
+ * legend order.
+ */
 export const StartPlaceFallbackColors = getRecordEntries(FallbackColorByOutcome).flatMap(
   ([outcome, color]) => (color ? [{ outcome, color }] : []),
 );
@@ -117,16 +124,17 @@ export const getJoinsByPlace = (
 };
 
 /**
- * Each fallback result's joins at each of `timestamps`, along with the joins where the player had
- * a saved place and the fallbacks among them over the whole period. Like the fallback rate metric,
- * joins with no saved place yet, and results this config doesn't know, aren't counted.
+ * Each fallback result's joins at each of `timestamps`, along with the joins routed to the player's
+ * saved place or the new player start place and the fallbacks among them over the whole period.
+ * Like the fallback rate metric, joins with neither place to start in, and results this config
+ * doesn't know, aren't counted.
  */
-export const getSavedPlaceFallbacks = (
+export const getRoutedPlaceFallbacks = (
   series: readonly TimeSeriesInfo[],
   timestamps: readonly Timestamp[],
-): { reasons: FallbackJoins[]; joinsWithSavedPlace: number; fallbacks: number } => {
+): { reasons: FallbackJoins[]; joinsWithRoutedPlace: number; fallbacks: number } => {
   const joinsByOutcome = new Map<RAQIV2StartPlaceOverrideOutcome, Map<Timestamp, number>>();
-  let joinsWithSavedPlace = 0;
+  let joinsWithRoutedPlace = 0;
   let fallbacks = 0;
   series.filter(isBreakdownSeries).forEach((outcomeSeries) => {
     const outcome = getBreakdownValue(
@@ -136,12 +144,13 @@ export const getSavedPlaceFallbacks = (
     if (
       !outcome ||
       !isValidEnumValue(RAQIV2StartPlaceOverrideOutcome, outcome) ||
-      outcome === RAQIV2StartPlaceOverrideOutcome.DataStoreEntryNotFound
+      outcome === RAQIV2StartPlaceOverrideOutcome.DataStoreEntryNotFound ||
+      outcome === RAQIV2StartPlaceOverrideOutcome.ReturningPlayerNoSavedPlace
     ) {
       return;
     }
     const outcomeJoins = sumSeries(outcomeSeries);
-    joinsWithSavedPlace += outcomeJoins;
+    joinsWithRoutedPlace += outcomeJoins;
     if (!FallbackColorByOutcome[outcome]) {
       return;
     }
@@ -164,5 +173,5 @@ export const getSavedPlaceFallbacks = (
       ]),
     };
   });
-  return { reasons, joinsWithSavedPlace, fallbacks };
+  return { reasons, joinsWithRoutedPlace, fallbacks };
 };

@@ -29,7 +29,7 @@ import useTimeAxisSpecFromChartContext from '@modules/experience-analytics-share
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useStartPlaceJoins from '../../hooks/useStartPlaceJoins';
-import { StartPlaceFallbackColors, getSavedPlaceFallbacks } from '../../utils/startPlaceChartData';
+import { StartPlaceFallbackColors, getRoutedPlaceFallbacks } from '../../utils/startPlaceChartData';
 
 const ColumnChartHeight = 220;
 
@@ -44,8 +44,8 @@ const SavedPlaceFallbackCard: FC<SavedPlaceFallbackCardProps> = ({ chartContext 
   const { translate, tPendingTranslation } = translationDependencies;
   const { spec, series, timestamps, unit, chartState, onChartDependencyStatus } =
     useStartPlaceJoins(chartContext, RAQIV2Dimension.StartPlaceOverrideOutcome);
-  const { reasons, joinsWithSavedPlace, fallbacks } = useMemo(
-    () => getSavedPlaceFallbacks(series, timestamps),
+  const { reasons, joinsWithRoutedPlace, fallbacks } = useMemo(
+    () => getRoutedPlaceFallbacks(series, timestamps),
     [series, timestamps],
   );
 
@@ -67,11 +67,11 @@ const SavedPlaceFallbackCard: FC<SavedPlaceFallbackCardProps> = ({ chartContext 
     () =>
       genericChartStateToChartAbnormalState({
         state: chartState,
-        hasNoData: joinsWithSavedPlace === 0,
+        hasNoData: joinsWithRoutedPlace === 0,
         translate,
         tPendingTranslation,
       }),
-    [chartState, joinsWithSavedPlace, tPendingTranslation, translate],
+    [chartState, joinsWithRoutedPlace, tPendingTranslation, translate],
   );
 
   const legend = useMemo(
