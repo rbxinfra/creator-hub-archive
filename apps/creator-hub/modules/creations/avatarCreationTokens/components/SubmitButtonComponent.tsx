@@ -22,7 +22,7 @@ const SubmitButtonComponent: FC<React.PropsWithChildren<TSubmitButtonComponentPr
       <div />
     ) : (
       <span className='flex items-center'>
-        <span>{translate('Action.CreateToken', { price: '' })}</span>
+        <span>{translate('Action.CreateForPrice', { price: '' })}</span>
         <Icon
           name='icon-filled-robux'
           size='Small'

@@ -144,7 +144,7 @@ const SaleInformationComponent: FC<React.PropsWithChildren<TSaleInformationCompo
                 variant='Inline'
                 underline='always'
                 isExternal={false}>
-                {translate('Action.LearnMore')}
+                {translate('Action.ViewDetails')}
               </Link>
             </div>
           </div>

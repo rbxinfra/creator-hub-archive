@@ -164,9 +164,7 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
           variant='Emphasis'
           size='Large'
           onClick={handleCreateButtonClick}>
-          {translate('Button.CreateNewItem', {
-            itemType: translate('Label.Token'),
-          })}
+          {translate('Action.Create')}
         </Button>
       </EmptyState>
     );
@@ -248,9 +246,7 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
         size='Large'
         onClick={handleCreateButtonClick}
         className='margin-top-small margin-bottom-[30px] width-fit'>
-        {translate('Button.CreateNewItem', {
-          itemType: translate('Label.Token'),
-        })}
+        {translate('Action.Create')}
       </Button>
       {categoryChips}
       <div className='text-heading-medium'>{translate('Label.Tokens')}</div>

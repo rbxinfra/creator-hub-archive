@@ -299,7 +299,7 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
           onClick={onSubmit}
           isDisabled={!canSubmit}
           isLoading={isCreating}>
-          {translate('Action.GenerateLink')}
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')}
         </Button>
         <Tooltip position='top-end' title={translate('Description.AvatarItemShareLinkLimit')}>
           <TooltipTrigger asChild>
@@ -318,6 +318,7 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
 };
 
 export default withTranslation(CreateMarketplaceShareLinkDialog, [
+  TranslationNamespace.Controls,
   TranslationNamespace.ShareLinksManagement,
   TranslationNamespace.Error,
   TranslationNamespace.ItemModel,

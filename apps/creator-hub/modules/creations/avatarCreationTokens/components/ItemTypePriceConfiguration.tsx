@@ -61,7 +61,7 @@ const ItemTypePriceConfiguration: FC<React.PropsWithChildren<TItemTypePriceConfi
               variant='Inline'
               underline='always'
               isExternal={false}>
-              {translate('Action.LearnMore')}
+              {translate('Action.ViewDetails')}
             </Link>
           </div>
         </div>
