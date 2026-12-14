@@ -217,3 +217,8 @@ export const isRaqiv2RequestQueryEnabled = defineFlag({
     name: 'isRaqiv2RequestQueryEnabled',
     defaultValue: false,
   });
+export const isAnalyticsAlertCurrentValueQueryMigrationEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isAnalyticsAlertCurrentValueQueryMigrationEnabled',
+    defaultValue: false,
+  });

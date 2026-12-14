@@ -16,12 +16,14 @@ const ActiveAlertCurrentValueCell: FC<{ alert: AnalyticsAlertDetail }> = ({ aler
 
   const lines = useMemo(
     () =>
-      formatCurrentValueLines(
-        data?.response?.values,
-        alert.metric,
-        translationDependencies,
-        alert.condition.evaluationMode,
-      ),
+      data === null
+        ? []
+        : formatCurrentValueLines(
+            data.response?.values,
+            alert.metric,
+            translationDependencies,
+            alert.condition.evaluationMode,
+          ),
     [data, alert.metric, alert.condition.evaluationMode, translationDependencies],
   );
 

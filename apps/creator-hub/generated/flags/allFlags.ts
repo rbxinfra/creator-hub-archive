@@ -876,6 +876,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isAnalyticsAlertCurrentValueQueryMigrationEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isAnalyticsAlertCurrentValueQueryMigrationEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorBusinessFlags.isRevenueShareAgreementsEnabled,
       metadata: {
         namespace: 'creator-business',

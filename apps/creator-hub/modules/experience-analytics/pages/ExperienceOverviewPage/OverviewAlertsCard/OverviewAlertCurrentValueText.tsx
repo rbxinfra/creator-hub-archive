@@ -20,28 +20,29 @@ const LOADING_PLACEHOLDER = '\u2014';
 const OverviewAlertCurrentValueText: FC<{ alert: AnalyticsAlertDetail }> = ({ alert }) => {
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate } = translationDependencies;
-  const { data, isDataLoading, isResponseFailed } = useAnalyticsAlertCurrentValueQuery(alert);
+  const { data, isDataLoading } = useAnalyticsAlertCurrentValueQuery(alert);
 
   const inlineValue: string = useMemo(() => {
+    if (data !== null) {
+      const lines = formatCurrentValueLines(
+        data.response?.values,
+        alert.metric,
+        translationDependencies,
+        alert.condition.evaluationMode,
+      );
+      if (lines.length > 0) {
+        return lines.join(', ');
+      }
+    }
     if (isDataLoading) {
       return LOADING_PLACEHOLDER;
     }
-    const lines = formatCurrentValueLines(
-      data?.response?.values,
-      alert.metric,
-      translationDependencies,
-      alert.condition.evaluationMode,
-    );
-    if (isResponseFailed || lines.length === 0) {
-      return translate(translationKey('Label.NoData', TranslationNamespace.Analytics));
-    }
-    return lines.join(', ');
+    return translate(translationKey('Label.NoData', TranslationNamespace.Analytics));
   }, [
     alert.metric,
     alert.condition.evaluationMode,
     data,
     isDataLoading,
-    isResponseFailed,
     translate,
     translationDependencies,
   ]);
