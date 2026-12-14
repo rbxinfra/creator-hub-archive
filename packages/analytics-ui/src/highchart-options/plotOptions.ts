@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
-import type { DataLabelsFormatterCallbackFunction, PlotOptions } from 'highcharts';
+import type {
+  DataLabelsFormatterCallbackFunction,
+  PlotOptions,
+  SeriesTreemapOptions,
+} from 'highcharts';
 import { getChartThemedColors } from '../color';
 import type { DataLabelsFormatter } from '../formatters/dataLabelsFormatters';
 import {
@@ -220,6 +224,23 @@ export const usePieChartPlotOptions = ({
   );
 };
 
+export const TREEMAP_SERIES_LEVELS: SeriesTreemapOptions['levels'] = [
+  {
+    level: 1,
+    dataLabels: {
+      enabled: true,
+      headers: true,
+    },
+  },
+  {
+    level: 2,
+    dataLabels: {
+      enabled: true,
+      headers: true,
+    },
+  },
+];
+
 export const useTreemapPlotOptions = ({
   formatDataLabel,
   onRootNodeChanged,
@@ -268,22 +289,6 @@ export const useTreemapPlotOptions = ({
           useHTML: true,
           formatter: dataLabelsFormatter,
         },
-        levels: [
-          {
-            level: 1,
-            dataLabels: {
-              enabled: true,
-              headers: true,
-            },
-          },
-          {
-            level: 2,
-            dataLabels: {
-              enabled: true,
-              headers: true,
-            },
-          },
-        ],
         events: {
           setRootNode(
             this: { chart: Highcharts.Chart },

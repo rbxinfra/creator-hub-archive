@@ -6,7 +6,7 @@ import GenericSeriesChart from './GenericSeriesChart';
 import { useTreemapBreadcrumbOptions } from './highchart-options/breadcrumbsOptions';
 import { useTreemapChartOptions } from './highchart-options/chartOptions';
 import { useTreemapColorAxisOptions } from './highchart-options/colorAxisOptions';
-import { useTreemapPlotOptions } from './highchart-options/plotOptions';
+import { TREEMAP_SERIES_LEVELS, useTreemapPlotOptions } from './highchart-options/plotOptions';
 import { useTreemapTooltipOptions } from './highchart-options/tooltipOptions';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
 import type {
@@ -84,6 +84,10 @@ const TreemapChart = ({
         rootId,
         data: seriesData,
         breadcrumbs: breadcrumbOptions,
+        // Highcharts checks `event.userOptions.levels` (series-level options, not
+        // `plotOptions.treemap.levels`) to set `hasOutsideDataLabels`, which pre-renders header
+        // labels before layout so parent tiles reserve header space on the initial draw.
+        levels: TREEMAP_SERIES_LEVELS,
       },
     ];
   }, [
