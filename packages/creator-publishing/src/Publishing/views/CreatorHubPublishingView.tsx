@@ -4,6 +4,7 @@ import {
   UniverseAudienceReachEnum,
 } from '@rbx/client-core-content-api/v1';
 import { Card } from '@rbx/foundation-ui';
+import PageLoading from '../../Questionnaire/components/shared/PageLoading';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import AgeVerificationDialog from '../age-verification/AgeVerificationDialog';
@@ -15,10 +16,13 @@ import {
 } from '../contexts/PublishingContext';
 import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
-import useGameDetailsComplete from '../game-details/useGameDetailsComplete';
+import GameDetailsForm from '../game-details/GameDetailsForm';
+import { useGameDetailsStatus } from '../game-details/useGameDetailsComplete';
+import useMissingGameDetailsSession from '../game-details/useMissingGameDetailsSession';
 import type { TInviteShareSummary } from '../invite/Invite';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
+import AddMetadataSubtitle from '../status/AddMetadataSubtitle';
 import PublishingStatusSectionError from '../status/PublishingStatusSectionError';
 import { PublishStatusVariant } from '../status/PublishStatus';
 import PublishStatusActionList from '../status/PublishStatusActionList';
@@ -82,14 +86,34 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     statusSectionError,
     retryStatusSection,
   } = usePublishingData();
-  const gameDetailsFulfillment = useGameDetailsComplete();
+  const { fulfillment: gameDetailsFulfillment, missingFields } = useGameDetailsStatus();
+  const [settledGameDetailsUniverseId, setSettledGameDetailsUniverseId] = useState<number | null>(
+    () => (gameDetailsFulfillment === 'pending' ? null : universeId),
+  );
+  if (gameDetailsFulfillment !== 'pending' && settledGameDetailsUniverseId !== universeId) {
+    setSettledGameDetailsUniverseId(universeId);
+  }
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
+  const [hasDirtyGameDetailsFields, setHasDirtyGameDetailsFields] = useState(false);
   const destination = getCreatorHubPublishingDestination(
     state.step,
     status.isUnpublished,
     configuration.questionnairePurpose,
     configuration.ageVerificationBaseDestination,
   );
+  const gameDetailsSession = useMissingGameDetailsSession({
+    enabled: destination === 'status' && !status.isPrivate && statusSectionError === undefined,
+    fulfillment: gameDetailsFulfillment,
+    missingFields,
+    isSaving: gameDetails.formProps.isSaving ?? false,
+    hasSaveError:
+      gameDetails.formProps.mediaError !== undefined ||
+      gameDetails.formProps.submissionErrorKey !== undefined,
+    closeOnError: true,
+    hasUnsavedChanges:
+      hasDirtyGameDetailsFields || gameDetails.formProps.hasUnsavedMediaChanges === true,
+  });
+  const showGameDetailsForm = gameDetailsSession !== null;
 
   const handleManageAccess = useCallback(() => {
     host.onManageAccess?.(status.isGroupOwned === true, configuration.isUnrated);
@@ -227,6 +251,14 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     );
   } else if (destination === 'unpublished') {
     baseView = <UnpublishedExperience onOpenStudio={actions.openStudio} />;
+  } else if (
+    destination === 'status' &&
+    !status.isPrivate &&
+    gameDetailsFulfillment === 'pending' &&
+    settledGameDetailsUniverseId !== universeId &&
+    !showGameDetailsForm
+  ) {
+    baseView = <PageLoading />;
   } else {
     const audienceReachSlots = renderAudienceReachSection();
     baseView = (
@@ -247,6 +279,14 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             onEditDetails={actions.editGameDetails}
             onPlaytest={actions.onPlaytest}
             useCreatorHubStatusLayout
+            hideExperienceIcon={showGameDetailsForm}
+            hideGameLink={showGameDetailsForm}
+            hideEditDetails={showGameDetailsForm}
+            subtitle={
+              gameDetailsSession?.missingFields ? (
+                <AddMetadataSubtitle missingFields={gameDetailsSession.missingFields} />
+              ) : undefined
+            }
             onManageAccess={host.onManageAccess === undefined ? undefined : handleManageAccess}
             isUnrated={configuration.isUnrated}
             isRestricted={isRestricted}
@@ -274,7 +314,17 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             </div>
           )}
         </Card>
-        <span className='[display:contents]'>{audienceReachSlots.content}</span>
+        {showGameDetailsForm ? (
+          <GameDetailsForm
+            {...gameDetails.formProps}
+            variant='Dialog'
+            missingFields={gameDetailsSession.missingFields}
+            onDiscardStagedChanges={gameDetails.actions.reset}
+            onFieldDirtyChange={setHasDirtyGameDetailsFields}
+          />
+        ) : (
+          <span className='[display:contents]'>{audienceReachSlots.content}</span>
+        )}
       </div>
     );
   }

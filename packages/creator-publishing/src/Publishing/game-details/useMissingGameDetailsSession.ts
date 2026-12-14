@@ -8,21 +8,31 @@ const useMissingGameDetailsSession = ({
   missingFields,
   isSaving,
   hasSaveError,
+  closeOnError = false,
+  hasUnsavedChanges = false,
 }: {
   enabled: boolean;
   fulfillment: TGameDetailsFulfillment;
   missingFields: readonly TGameDetailsField[] | undefined;
   isSaving: boolean;
   hasSaveError: boolean;
+  closeOnError?: boolean;
+  hasUnsavedChanges?: boolean;
 }) => {
   const [session, setSession] = useState<{
     missingFields: readonly TGameDetailsField[] | undefined;
   } | null>(() => (enabled && fulfillment === 'incomplete' ? { missingFields } : null));
 
-  // Keep the original fields through media lookups and partial saves, but close immediately once
-  // the save has fulfilled them. React rerenders this hook after the conditional state update.
+  // Keep drafts through pending lookups and failed saves. On Creator Hub, return to status after
+  // a lookup error only when there is no unsaved input to lose.
   let currentSession = session;
-  if (!enabled || (fulfillment === 'complete' && !isSaving && !hasSaveError)) {
+  if (
+    !enabled ||
+    ((fulfillment === 'complete' ||
+      (closeOnError && fulfillment === 'error' && !hasUnsavedChanges)) &&
+      !isSaving &&
+      !hasSaveError)
+  ) {
     currentSession = null;
   } else if (currentSession === null && fulfillment === 'incomplete') {
     currentSession = { missingFields };

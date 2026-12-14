@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NextRouter } from 'next/router';
 import { useRouter } from 'next/router';
-import { useFlag } from '@rbx/flags';
-import { isApiKeyPrefillEnabled } from '@generated/flags/openCloud';
 import CredentialsTabsStates from '../../app-credentials/enums/CredentialsTabsStates';
 import {
   clearPrefillHandoff,
@@ -13,7 +11,7 @@ import type { PrefillRawEntry, PrefillSkipped } from '../utils/prefillLink';
 import { parsePrefillSearch } from '../utils/prefillLink';
 
 export type PrefillSource =
-  /** No setup link, the feature is off, or the build target does not support it. */
+  /** No setup link, or the build target does not support it. */
   | { status: 'none' }
   | { status: 'loading' }
   | { status: 'notice'; notice: 'invalidLink' | 'restoreFailed' }
@@ -65,14 +63,12 @@ export const hasPrefillQuery = (query: NextRouter['query']) =>
 
 /**
  * Reads the setup link once when the credentials page mounts. The snapshot is latched, so later query changes,
- * including our own URL cleanup, never re-derive it. A sign-in handoff is restored independently of the flag;
- * applying the link waits for the flag.
+ * including our own URL cleanup, never re-derive it. Applying a sign-in handoff waits for URL restoration.
  */
 export default function usePrefillLinkSource(): PrefillSource {
   const router = useRouter();
   const [initial] = useState(readInitialLink);
   const isLinkPresent = initial.kind !== 'none' && process.env.buildTarget !== 'luobu';
-  const { ready: isFlagReady, value: isFlagEnabled } = useFlag(isApiKeyPrefillEnabled);
   const [restore, setRestore] = useState<Restore>({ status: 'pending' });
   const restoreRequest = useRef<Promise<boolean>>(null);
   const noticeCleanupRequest = useRef<Promise<boolean>>(null);
@@ -128,32 +124,18 @@ export default function usePrefillLinkSource(): PrefillSource {
       (initial.kind === 'link' || (initial.kind === 'handoff' && restore.status === 'restored')) &&
       linkSource.status === 'notice' &&
       isLinkPresent &&
-      isFlagReady &&
-      isFlagEnabled &&
       router.isReady
     ) {
       // The notice comes from the initial snapshot, so cleaning the URL does not dismiss it. Attempt once,
       // including when navigation fails; a failed handoff restoration keeps its record and URL for a retry.
       noticeCleanupRequest.current ??= cleanPrefillUrl(router);
     }
-  }, [
-    initial,
-    isFlagEnabled,
-    isFlagReady,
-    isLinkPresent,
-    linkSource.status,
-    restore.status,
-    router,
-  ]);
+  }, [initial, isLinkPresent, linkSource.status, restore.status, router]);
 
-  if (!isLinkPresent || (isFlagReady && !isFlagEnabled)) {
+  if (!isLinkPresent) {
     return noPrefillSource;
   }
-  if (
-    !router.isReady ||
-    !isFlagReady ||
-    (initial.kind === 'handoff' && restore.status === 'pending')
-  ) {
+  if (!router.isReady || (initial.kind === 'handoff' && restore.status === 'pending')) {
     return loadingSource;
   }
   if (initial.kind === 'handoff' && restore.status === 'failed') {

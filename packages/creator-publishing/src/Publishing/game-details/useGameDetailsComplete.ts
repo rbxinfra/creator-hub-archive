@@ -107,7 +107,3 @@ export const useGameDetailsStatus = (): {
 
   return { fulfillment: missingFields.length === 0 ? 'complete' : 'incomplete', missingFields };
 };
-
-const useGameDetailsComplete = (): TGameDetailsFulfillment => useGameDetailsStatus().fulfillment;
-
-export default useGameDetailsComplete;

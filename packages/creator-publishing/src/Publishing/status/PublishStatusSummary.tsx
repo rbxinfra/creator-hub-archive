@@ -223,7 +223,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
       <div
         className={clsx(
           'flex min-width-0 flex-col items-start gap-small',
-          useCreatorHubStatusLayout && isPrivate && 'grow',
+          useCreatorHubStatusLayout && 'grow',
           useStudioV2Layout && !isPrivate && 'padding-top-small',
         )}>
         <div
@@ -277,7 +277,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               </Link>
             </span>
           )}
-          {useCreatorHubStatusLayout && !isPrivate && !isUnplayable && (
+          {useCreatorHubStatusLayout && !isPrivate && !isUnplayable && !subtitle && (
             <span className='[grid-column:2] text-body-medium content-default'>
               {translateWithNamespace(
                 AudienceReachNamespace,

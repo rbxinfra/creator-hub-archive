@@ -71,6 +71,8 @@ type TGameDetailsFormProps = TGameDetailsFromProps & {
   missingFields?: readonly TGameDetailsField[];
   onSkip?: VoidFunction;
   footerLeading?: ReactElement;
+  onDiscardStagedChanges?: VoidFunction;
+  onFieldDirtyChange?: (isDirty: boolean) => void;
 };
 
 const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
@@ -103,6 +105,8 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
   missingFields,
   onSkip,
   footerLeading,
+  onDiscardStagedChanges,
+  onFieldDirtyChange,
 }) => {
   const { translate } = useTranslationWithNamespace(PublishingNamespace);
   const defaultValues = useMemo<TGameDetailsFormValues>(
@@ -125,6 +129,10 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
     reValidateMode: 'onChange',
     defaultValues,
   });
+  useEffect(() => {
+    onFieldDirtyChange?.(isDirty);
+  }, [isDirty, onFieldDirtyChange]);
+  useEffect(() => () => onFieldDirtyChange?.(false), [onFieldDirtyChange]);
   // The dialog mounts before the genre lookup settles. Fill fields the creator has not touched.
   // keepDirty leaves Save enabled; keepDirtyValues alone clears isDirty in react-hook-form 7.55.
   useEffect(() => {
@@ -149,6 +157,10 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
     () => handleSubmit(handleValidSubmit),
     [handleSubmit, handleValidSubmit],
   );
+  const handleCancelClick = useCallback(() => {
+    reset(defaultValues);
+    onDiscardStagedChanges?.();
+  }, [defaultValues, onDiscardStagedChanges, reset]);
   const hasValidationErrors = Boolean(errors.name ?? errors.description);
   const hasMissingRequiredFields = !watchedName;
   const isDialog = variant === 'Dialog';
@@ -275,10 +287,25 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
           </Button>
         </footer>
       ) : isDialog ? (
-        <footer className='flex shrink-0 items-center  padding-y-xlarge'>
+        <footer
+          className={
+            onDiscardStagedChanges === undefined
+              ? 'flex shrink-0 items-center  padding-y-xlarge'
+              : 'flex shrink-0 items-center gap-small padding-top-xlarge padding-bottom-xxlarge'
+          }>
           <Button type='submit' size='Medium' isDisabled={isDisabled} isLoading={isSaving}>
             <Translate namespace={ControlsNamespace} translationKey='Action.Save' />
           </Button>
+          {onDiscardStagedChanges !== undefined && (
+            <Button
+              type='button'
+              size='Medium'
+              variant='Standard'
+              onClick={handleCancelClick}
+              isDisabled={isSaving || (!isDirty && !hasUnsavedMediaChanges)}>
+              <Translate namespace={ControlsNamespace} translationKey='Action.Cancel' />
+            </Button>
+          )}
         </footer>
       ) : (
         <footer className='flex shrink-0 items-center justify-end gap-small padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-bottom-none'>
