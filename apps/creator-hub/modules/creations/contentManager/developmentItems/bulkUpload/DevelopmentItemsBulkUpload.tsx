@@ -10,17 +10,26 @@ import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import ImportQueue from '../../../manager/prototype/components/ImportQueue';
 import { ImportProvider, useImport } from '../../../manager/prototype/ImportContext';
 import type { ImportQueuePersistenceOwner } from '../../../manager/prototype/importQueuePersistence';
-import type { InventoryScope } from '../../../manager/prototype/importStore';
+import type {
+  InventoryScope,
+  SupportedImportableFileType,
+} from '../../../manager/prototype/importStore';
 import { developmentItemsBulkUploadAnalytics } from '../developmentItemsAnalytics';
 
 export type DevelopmentItemsBulkUploadProps = {
+  /** Narrows the file types the importer accepts. All supported types when omitted. */
+  allowedFileTypes?: readonly SupportedImportableFileType[];
   groupId?: number;
+  /** Called with each asset ID uploaded from this opener. See `OpenImporterOptions.onAssetUploaded`. */
+  onAssetUploaded?: (assetId: number) => void;
   onUploadComplete: () => void;
   userId?: number;
 };
 
 const DevelopmentItemsBulkUploadTrigger: FunctionComponent<DevelopmentItemsBulkUploadProps> = ({
+  allowedFileTypes,
   groupId,
+  onAssetUploaded,
   onUploadComplete,
   userId,
 }) => {
@@ -69,8 +78,12 @@ const DevelopmentItemsBulkUploadTrigger: FunctionComponent<DevelopmentItemsBulkU
   }, [currentGroup?.name, groupId, groupInventoryLabel, myInventoryLabel, user?.name, userId]);
 
   const handleOpenImporter = useCallback(() => {
-    openImporter(inventoryScope, onUploadComplete);
-  }, [inventoryScope, onUploadComplete, openImporter]);
+    openImporter(inventoryScope, {
+      allowedFileTypes,
+      onAssetUploaded,
+      onImportComplete: onUploadComplete,
+    });
+  }, [allowedFileTypes, inventoryScope, onAssetUploaded, onUploadComplete, openImporter]);
 
   return (
     <>

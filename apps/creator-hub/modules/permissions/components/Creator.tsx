@@ -125,6 +125,7 @@ export const Creator: FunctionComponent<CreatorProps> = ({
         </Avatar>
       );
       break;
+    case CreatorTypes.MEMBER_ROLE:
     default:
       startIcon = null;
   }

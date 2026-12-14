@@ -11,7 +11,7 @@ export const getExperienceReleaseStatusQueryKeys = (universeId: number) => [
   ['canSetReleaseStatus', universeId],
 ];
 
-export function useCanSetExperienceReleasesQuery(universeId: number, enabled: boolean = false) {
+export function useCanSetExperienceReleasesQuery(universeId: number, enabled = false) {
   return useQuery({
     queryKey: ['canSetReleaseStatus', universeId],
     queryFn: () => {
@@ -24,7 +24,7 @@ export function useCanSetExperienceReleasesQuery(universeId: number, enabled: bo
   });
 }
 
-export function useGetExperienceReleaseStatusQuery(universeId: number, enabled: boolean = false) {
+export function useGetExperienceReleaseStatusQuery(universeId: number, enabled = false) {
   return useQuery({
     queryKey: ['experienceReleaseStatus', universeId],
     queryFn: () => {

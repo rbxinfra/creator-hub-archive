@@ -7,8 +7,7 @@ export default function findFirstCreator(
     return null;
   }
 
-  for (let i = 0; i < creatorData.length; i += 1) {
-    const group = creatorData[i];
+  for (const group of creatorData) {
     if (group.creatorsList && group.creatorsList.length) {
       return group.creatorsList[0];
     }

@@ -30,6 +30,7 @@ const useMultiDocumentUploaderStyles = makeStyles()((theme) => ({
   },
 
   dragDropActive: {
+    // oxlint-disable-next-line typescript/no-deprecated -- deferred to the systematic legacy palette migration
     background: theme.palette.action.hover,
   },
 

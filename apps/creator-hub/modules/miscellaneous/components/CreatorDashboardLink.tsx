@@ -1,7 +1,7 @@
-import type { LinkProps as TNextLinkProps } from 'next/link';
-import NextLink from 'next/link';
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import type { LinkProps as TNextLinkProps } from 'next/link';
+import NextLink from 'next/link';
 import type { TLinkProps as TUILinkProps } from '@rbx/ui';
 import { Link as UILink } from '@rbx/ui';
 
@@ -15,6 +15,7 @@ const CreatorDashboardLink: FunctionComponent<
   // NOTE (@mbae, 06/05/24): Next.js 14 - empty-like values of href are behaving differently.
   // They are translated into '/undefined' instead of just '/'.
   return (
+    // oxlint-disable-next-line typescript/no-deprecated -- deferred to the systematic `legacyBehavior` migration
     <NextLink {...otherProps} href={href || '/'} passHref legacyBehavior>
       <UILink {...otherProps} onClick={onClick} />
     </NextLink>

@@ -1,14 +1,17 @@
 import { Platform, device } from '@rbx/core';
 import { EClientBinaryType } from '@modules/clients/clientsettings';
+import { isValidArrayEnumValue } from '../utils/enumUtils';
 
 const { getCurrentPlatform } = device;
 
-type TStudioProtocolScheme =
-  | 'roblox-studio-sitetest3'
-  | 'roblox-studio-sitetest2'
-  | 'roblox-studio-sitetest1'
-  | 'roblox-studio'
-  | 'roblox-studio-qq';
+const STUDIO_PROTOCOL_SCHEMES = [
+  'roblox-studio-sitetest3',
+  'roblox-studio-sitetest2',
+  'roblox-studio-sitetest1',
+  'roblox-studio',
+  'roblox-studio-qq',
+] as const;
+type TStudioProtocolScheme = (typeof STUDIO_PROTOCOL_SCHEMES)[number];
 
 export const getStudioDistributorType = (): 'Global' => {
   return 'Global';
@@ -30,5 +33,8 @@ export const getStudioProtocolScheme = (): TStudioProtocolScheme => {
     return 'roblox-studio';
   }
 
-  return process.env.studioProtocol as TStudioProtocolScheme;
+  const { studioProtocol } = process.env;
+  return isValidArrayEnumValue(STUDIO_PROTOCOL_SCHEMES, studioProtocol)
+    ? studioProtocol
+    : 'roblox-studio';
 };

@@ -14,7 +14,7 @@ export const isValidEnumValue = <TEnum extends string | number>(
   obj: EnumType<TEnum>,
   input: string | number,
 ): input is TEnum => {
-  return Object.values(obj).includes(input as TEnum);
+  return Object.values<string | number>(obj).includes(input);
 };
 
 /**
@@ -29,5 +29,6 @@ export const isValidArrayEnumValue = <TEnum extends string | number>(
   options: readonly TEnum[],
   input: string | number,
 ): input is TEnum => {
-  return options.includes(input as TEnum);
+  const values: readonly (string | number)[] = options;
+  return values.includes(input);
 };

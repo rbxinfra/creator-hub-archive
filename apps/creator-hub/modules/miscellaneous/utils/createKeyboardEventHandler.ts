@@ -1,6 +1,8 @@
 import type { SyntheticEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 
-function isKeyboardEvent(event: Event | SyntheticEvent): boolean {
+function isKeyboardEvent(
+  event: Event | SyntheticEvent,
+): event is KeyboardEvent | ReactKeyboardEvent {
   if (event instanceof Event) {
     return event instanceof KeyboardEvent;
   }
@@ -11,13 +13,15 @@ function keyboardPredicate(event: Event | SyntheticEvent): boolean {
   const keys = [/** for IE 11 */ 'Spacebar', ' ', 'Enter'];
 
   if (!isKeyboardEvent(event)) {
-    // eslint-disable-next-line no-console -- diagnostic warning for developers about incorrect handler usage
-    console.info(
-      'The event passed in is not a keyboard event, are you using the handler in the wrong place?',
-    );
+    if (process.env.NODE_ENV !== 'production') {
+      // oxlint-disable-next-line no-console -- dev-only warning about attaching the handler to the wrong event
+      console.info(
+        'The event passed in is not a keyboard event, are you using the handler in the wrong place?',
+      );
+    }
     return false;
   }
-  return keys.includes((event as KeyboardEvent | ReactKeyboardEvent).key);
+  return keys.includes(event.key);
 }
 
 /**

@@ -15,7 +15,7 @@ export const debounce = <T extends Array<unknown>>(
     (...args: T) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        func.apply(this, args);
+        func(...args);
       }, timeout);
     },
     () => {
@@ -38,13 +38,11 @@ export const throttle = <TArgs extends Array<unknown>>(
 ): [(...args: TArgs) => void, () => void] => {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
   let latestArgs: TArgs | null = null;
-  let latestContext: unknown | null = null;
 
   const maybeExecute = () => {
     if (latestArgs) {
-      func.call(latestContext, ...latestArgs);
+      func(...latestArgs);
       latestArgs = null;
-      latestContext = null;
       return true;
     }
     return false;
@@ -60,10 +58,8 @@ export const throttle = <TArgs extends Array<unknown>>(
     }
   };
 
-  function throttledFn(this: unknown, ...args: TArgs) {
+  const throttledFn = (...args: TArgs) => {
     latestArgs = args;
-    // eslint-disable-next-line @typescript-eslint/no-this-alias -- this is needed to store the runtime context
-    latestContext = this;
 
     if (timeoutId) {
       return;
@@ -74,7 +70,7 @@ export const throttle = <TArgs extends Array<unknown>>(
     }
 
     timeoutId = setTimeout(maybeExecuteLater, delay);
-  }
+  };
 
   return [
     throttledFn,
@@ -161,6 +157,7 @@ export const capitalizeFirstLetter = (locale: Locale | null, input: string): str
 export const getRecordEntries = <K extends string, V>(
   record: Partial<Record<K, V>>,
 ): Array<[K, V]> => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restores the key type `Object.entries` widens; that's this helper's purpose
   return Object.entries(record) as Array<[K, V]>;
 };
 

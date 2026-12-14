@@ -46,6 +46,7 @@ import {
   pickDirectoryFiles,
   resolveDroppedItems,
   type ImportFileAddSource,
+  type ImportOpener,
   type ImportableFileType,
   type SupportedImportableFileType,
 } from '../importStore';
@@ -99,6 +100,7 @@ const ImportQueue: FunctionComponent = () => {
     closeImporter,
     resetImporter,
     addFiles,
+    captureOpener,
     removeFile,
     clearQueue,
     cancelCostConfirmation,
@@ -269,8 +271,8 @@ const ImportQueue: FunctionComponent = () => {
   }, [queueListElement]);
 
   const addFilesWithFeedback = useCallback(
-    (selectedFiles: File[], source: ImportFileAddSource) => {
-      const result = addFiles(selectedFiles, source);
+    (selectedFiles: File[], source: ImportFileAddSource, opener?: ImportOpener) => {
+      const result = addFiles(selectedFiles, source, opener);
       setBatchLimitExceeded(result.overLimit);
     },
     [addFiles],
@@ -280,6 +282,7 @@ const ImportQueue: FunctionComponent = () => {
   // `<input webkitdirectory>`. Browsers without it (Safari, Firefox) fall back to that input.
   const handleFolderSelect = useCallback(() => {
     void (async () => {
+      const opener = captureOpener();
       let selectedFiles: File[] | undefined;
       try {
         selectedFiles = await pickDirectoryFiles(remainingBatchSlots + 1);
@@ -291,10 +294,10 @@ const ImportQueue: FunctionComponent = () => {
         return;
       }
       if (selectedFiles.length > 0) {
-        addFilesWithFeedback(selectedFiles, 'browse_folder');
+        addFilesWithFeedback(selectedFiles, 'browse_folder', opener);
       }
     })();
-  }, [addFilesWithFeedback, remainingBatchSlots]);
+  }, [addFilesWithFeedback, captureOpener, remainingBatchSlots]);
 
   const handleFilesChosen = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -332,12 +335,13 @@ const ImportQueue: FunctionComponent = () => {
       event.preventDefault();
       event.stopPropagation();
       setIsDragOver(false);
+      const opener = captureOpener();
       const droppedFiles = await resolveDroppedItems(event.dataTransfer, remainingBatchSlots + 1);
       if (droppedFiles.length > 0) {
-        addFilesWithFeedback(droppedFiles, 'drag_drop');
+        addFilesWithFeedback(droppedFiles, 'drag_drop', opener);
       }
     },
-    [addFilesWithFeedback, remainingBatchSlots],
+    [addFilesWithFeedback, captureOpener, remainingBatchSlots],
   );
 
   const handleOpenStudio = useCallback(() => {
@@ -520,9 +524,9 @@ const ImportQueue: FunctionComponent = () => {
                           </span>
                         </div>
                         <p className='text-body-medium margin-top-none content-muted'>
-                          {translations.supportedFilesDescription}
+                          <span>{translations.supportedFilesDescription}</span>
                           <br />
-                          {translations.maxBatchSize(IMPORT_LIMITS.maxBatchSize)}
+                          <span>{translations.maxBatchSize(IMPORT_LIMITS.maxBatchSize)}</span>
                         </p>
                         <div className='flex gap-medium width-full'>
                           <div className='grow-1 min-width-0'>
@@ -655,7 +659,7 @@ const ImportQueue: FunctionComponent = () => {
                                 className='content-system-success'
                                 aria-hidden
                               />
-                              {translations.importedCount(batchStats.completed)}
+                              <span>{translations.importedCount(batchStats.completed)}</span>
                             </span>
                           )}
                           {batchStats.importing > 0 && (
@@ -801,7 +805,7 @@ const ImportQueue: FunctionComponent = () => {
                               ariaLabel={translations.stoppingImport}
                               aria-hidden
                             />
-                            {translations.stoppingImport}
+                            <span>{translations.stoppingImport}</span>
                           </span>
                         ) : (
                           translations.stopImport
@@ -845,7 +849,7 @@ const ImportQueue: FunctionComponent = () => {
         )}
       </SheetRoot>
 
-      {studioDialog}
+      <div style={{ display: 'contents' }}>{studioDialog}</div>
 
       <ImportCostConfirmation
         open={showConfirmation}

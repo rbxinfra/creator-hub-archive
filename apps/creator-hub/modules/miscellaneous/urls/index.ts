@@ -29,6 +29,19 @@ export const getUrlForItemType = (itemType: Item, assetId: number) => {
       return www.getBundleUrl(assetId);
     case Item.Look:
       return www.getLookUrl(assetId);
+    case Item.DeveloperProduct:
+    case Item.TranslatorGame:
+    case Item.Places:
+    case Item.CreatedPlaces:
+    case Item.Notifications:
+    case Item.ExperienceSubscription:
+    case Item.Advanced:
+    case Item.AvatarCreationToken:
+    case Item.ReferralRewards:
+    case Item.Environment:
+    case Item.Alert:
+    case Item.Journey:
+    case Item.DataCapture:
     default:
       return null;
   }

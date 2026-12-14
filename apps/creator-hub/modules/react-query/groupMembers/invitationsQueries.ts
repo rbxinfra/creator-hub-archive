@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CreateInvitationRequestModel } from '@rbx/client-organizations-service-api/v1';
 import organizationApiClient from '@modules/clients/organizationApi';
 import type { InvitedMember } from '@modules/group/constants/groupConstants';
@@ -15,7 +15,7 @@ export const useCreateInvitation = () => {
       return organizationApiClient.invitationClient.createInvitation(organizationId, rest);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['organizationsApi_invitations', variables.organizationId],
       });
       invalidateInvitationQueries(queryClient, variables.organizationId, variables.roleIds);
@@ -30,14 +30,14 @@ export const useGetInvitationsByOrganizationId = (
 ) => {
   return useQuery({
     queryKey: ['organizationsApi_invitations', organizationId, pageToken, maxPageSize],
-    enabled: !!organizationId,
-    queryFn: async () => {
-      return organizationApiClient.invitationClient.getInvitationsByOrganizationId(
-        organizationId!,
-        pageToken,
-        maxPageSize,
-      );
-    },
+    queryFn: organizationId
+      ? async () =>
+          organizationApiClient.invitationClient.getInvitationsByOrganizationId(
+            organizationId,
+            pageToken,
+            maxPageSize,
+          )
+      : skipToken,
   });
 };
 
@@ -62,7 +62,7 @@ export const useDeleteInvitation = () => {
         variables.organizationId,
         variables.member.roles?.map((role) => role.id),
       );
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['organizationsApi_invitations', variables.organizationId],
       });
     },

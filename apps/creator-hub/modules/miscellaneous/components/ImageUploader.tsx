@@ -1,5 +1,5 @@
 import type { FunctionComponent, ChangeEvent } from 'react';
-import React, { useCallback, useState, Fragment, useRef, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { TButtonProps } from '@rbx/ui';
 import {
@@ -25,11 +25,12 @@ import useImageUploaderStyles from './ImageUploader.styles';
 type assetMediaUploadFunction = (image: File) => Promise<void>;
 type experienceMediaUploadFunction = typeof thumbnailUploadHelper;
 
-export interface ImageUploaderProps {
+export type ImageUploaderProps = (
+  | { entity: EntityType.Asset; onUploadMedia: assetMediaUploadFunction }
+  | { entity: EntityType.Experience; onUploadMedia: experienceMediaUploadFunction }
+) & {
   id: number;
-  entity: EntityType;
   onFetchMediaList: () => Promise<void>;
-  onUploadMedia: assetMediaUploadFunction | experienceMediaUploadFunction;
   disabled?: boolean;
   additionalInfo?: string;
   groupId?: number | undefined;
@@ -37,7 +38,7 @@ export interface ImageUploaderProps {
   uploadButtonVariant?: TButtonProps['variant'];
   uploadButtonSize?: TButtonProps['size'];
   uploadButtonColor?: TButtonProps['color'];
-}
+};
 
 const ImageUploader: FunctionComponent<React.PropsWithChildren<ImageUploaderProps>> = ({
   id,
@@ -88,11 +89,9 @@ const ImageUploader: FunctionComponent<React.PropsWithChildren<ImageUploaderProp
       setIsUploadingImage(true);
       setErrorMessage(null);
       if (entity === EntityType.Asset) {
-        const uploadFunction = onUploadMedia as assetMediaUploadFunction;
-        await uploadFunction(image);
+        await onUploadMedia(image);
       } else if (entity === EntityType.Experience) {
-        const uploadFunction = onUploadMedia as experienceMediaUploadFunction;
-        const errMessage = await uploadFunction(
+        const errMessage = await onUploadMedia(
           MediaType.Image,
           id,
           groupId,
@@ -199,6 +198,7 @@ const ImageUploader: FunctionComponent<React.PropsWithChildren<ImageUploaderProp
           <FormHelperText>{translate('Label.ImageThumbnailDescription')}</FormHelperText>
         </>
       </Grid>
+      {/* oxlint-disable-next-line react/forbid-elements -- deferred to the systematic native-element migration */}
       <input
         data-testid='file-input'
         className={inputStyle}

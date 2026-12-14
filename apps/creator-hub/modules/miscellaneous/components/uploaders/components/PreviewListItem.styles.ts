@@ -9,7 +9,7 @@ const usePreviewListItemStyles = makeStyles()((themes) => ({
   imageStyle: {
     height: `${imageHeight}px`,
     width: `${imageWidth}px`,
-    marginRight: `${themes.spacing(1)}`,
+    marginRight: themes.spacing(1),
   },
 
   listItemStyle: {

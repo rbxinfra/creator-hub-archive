@@ -1,13 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, {
-  useRef,
-  useMemo,
-  useEffect,
-  useState,
-  useCallback,
-  ReactNode,
-  Fragment,
-} from 'react';
+import React, { useRef, useMemo, useEffect, useState, useCallback, Fragment } from 'react';
 import { useCookieConsentContext } from '@rbx/cookie-banner';
 import {
   GpcComplianceTracker,
@@ -151,7 +143,7 @@ const PrivacyChoicesModalContent: FunctionComponent<PrivacyChoicesModalContentPr
   const processTranslationWithLink = useCallback(
     (
       translationKey: string,
-      linkComponent: (chunks: React.ReactNode) => React.ReactNode,
+      linkComponent: (chunks: React.ReactNode) => React.ReactElement,
     ): React.ReactNode => {
       // First, get the translation WITHOUT lineBreak replacement to process it manually
       // We need to handle lineBreak separately because it's a React element
@@ -163,25 +155,25 @@ const PrivacyChoicesModalContent: FunctionComponent<PrivacyChoicesModalContentPr
 
       // Remove any remaining {link} and {hrefEnd} tokens that weren't replaced
       const cleanedTranslation = rawTranslation
-        .replaceAll(/{link}/g, '')
-        .replaceAll(/{hrefEnd}/g, '');
+        .replaceAll('{link}', '')
+        .replaceAll('{hrefEnd}', '');
 
       // Split by the link tags
       const parts = cleanedTranslation.split(/{aTagWithHref}|{aTagEnd}/);
 
       // Helper to process line breaks in text
-      const processLineBreaks = (text: string): React.ReactNode => {
+      const processLineBreaks = (text: string): React.ReactElement => {
         const lineBreakParts = text.split(/{lineBreak}/);
         if (lineBreakParts.length === 1) {
-          return text;
+          return <span>{text}</span>;
         }
         return (
           <>
             {lineBreakParts.map((part, index) => {
-              const key = `linebreak-${index}-${part.substring(0, 10)}`;
+              const key = `linebreak-${index}-${part.slice(0, 10)}`;
               return (
                 <Fragment key={key}>
-                  {part}
+                  <span>{part}</span>
                   {index < lineBreakParts.length - 1 && lineBreakElement}
                 </Fragment>
               );
@@ -192,11 +184,12 @@ const PrivacyChoicesModalContent: FunctionComponent<PrivacyChoicesModalContentPr
 
       if (parts.length === 3) {
         // We have: [text before link, link text, text after link]
+        const [before, linkText, after] = parts;
         return (
           <>
-            {processLineBreaks(parts[0])}
-            {linkComponent(parts[1])}
-            {processLineBreaks(parts[2])}
+            {processLineBreaks(before)}
+            {linkComponent(linkText)}
+            {processLineBreaks(after)}
           </>
         );
       }
@@ -358,9 +351,7 @@ const PrivacyChoicesModalContent: FunctionComponent<PrivacyChoicesModalContentPr
   );
 };
 
-const PrivacyChoicesFooterLinkContent: FunctionComponent<{ inline?: boolean }> = ({
-  inline = false,
-}) => {
+const PrivacyChoicesFooterLink: FunctionComponent<{ inline?: boolean }> = ({ inline = false }) => {
   const { translate, translateHTML } = useTranslation();
   const localization = useLocalization();
   const cookieContext = useCookieConsentContext();
@@ -384,7 +375,7 @@ const PrivacyChoicesFooterLinkContent: FunctionComponent<{ inline?: boolean }> =
       return {};
     }
 
-    const preferencesString = savedPreferences.substring('RBXcb='.length);
+    const preferencesString = savedPreferences.slice('RBXcb='.length);
     // Try decoding in case it's URL-encoded
     let decoded = preferencesString;
     try {
@@ -457,7 +448,7 @@ const PrivacyChoicesFooterLinkContent: FunctionComponent<{ inline?: boolean }> =
 
   useEffect(() => {
     if (!gpcTrackerRef.current) {
-      return;
+      return undefined;
     }
 
     const POLL_INTERVAL_MS = 2000;
@@ -531,6 +522,7 @@ const PrivacyChoicesFooterLinkContent: FunctionComponent<{ inline?: boolean }> =
   const privacyIconPath = `${process.env.assetPathPrefix}/navigation/privacy_icon.png`;
 
   const linkElement = (
+    // oxlint-disable-next-line react/forbid-elements -- deferred to the systematic native element migration
     <button
       type='button'
       onClick={handleClick}
@@ -593,15 +585,6 @@ const PrivacyChoicesFooterLinkContent: FunctionComponent<{ inline?: boolean }> =
       </Dialog>
     </>
   );
-};
-
-const PrivacyChoicesFooterLink: FunctionComponent<{ inline?: boolean }> = ({ inline = false }) => {
-  try {
-    return <PrivacyChoicesFooterLinkContent inline={inline} />;
-  } catch (error) {
-    console.error('Error rendering PrivacyChoicesFooterLink:', error);
-    return null;
-  }
 };
 
 export default PrivacyChoicesFooterLink;

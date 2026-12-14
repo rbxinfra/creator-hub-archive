@@ -1,7 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { forwardRef } from 'react';
 import { makeStyles } from '@rbx/ui';
-import { snakeToPascalCase } from '../utils/helperUtils';
 
 const useStyles = makeStyles<{ gap: number }>()((_, { gap }) => ({
   gap: {
@@ -78,6 +77,38 @@ type TFlexProps = {
   alignItems?: 'flex-start' | 'flex-end' | 'center' | 'stretch';
 };
 
+type TStyleKey = Exclude<keyof ReturnType<typeof useStyles>['classes'], 'flex' | 'gap'>;
+
+const FLEX_DIRECTION_CLASS: Record<NonNullable<TFlexProps['flexDirection']>, TStyleKey> = {
+  column: 'flexDirectionColumn',
+  row: 'flexDirectionRow',
+  'row-reverse': 'flexDirectionRowReverse',
+  'column-reverse': 'flexDirectionColumnReverse',
+};
+
+const FLEX_WRAP_CLASS: Record<NonNullable<TFlexProps['flexWrap']>, TStyleKey> = {
+  wrap: 'flexWrapWrap',
+  'wrap-reverse': 'flexWrapWrapReverse',
+  nowrap: 'flexWrapNoWrap',
+};
+
+const JUSTIFY_CONTENT_CLASS: Record<NonNullable<TFlexProps['justifyContent']>, TStyleKey> = {
+  'flex-start': 'justifyContentFlexStart',
+  'flex-end': 'justifyContentFlexEnd',
+  center: 'justifyContentCenter',
+  'space-between': 'justifyContentSpaceBetween',
+  'space-around': 'justifyContentSpaceAround',
+  'space-evenly': 'justifyContentSpaceEvenly',
+};
+
+// `stretch` is the browser default, so it has no class.
+const ALIGN_ITEMS_CLASS: Record<NonNullable<TFlexProps['alignItems']>, TStyleKey | undefined> = {
+  'flex-start': 'alignItemsFlexStart',
+  'flex-end': 'alignItemsFlexEnd',
+  center: 'alignItemsCenter',
+  stretch: undefined,
+};
+
 export const Flex = forwardRef<HTMLDivElement, PropsWithChildren<TFlexProps>>(
   (
     {
@@ -107,10 +138,10 @@ export const Flex = forwardRef<HTMLDivElement, PropsWithChildren<TFlexProps>>(
           styles.gap,
           className,
           classes?.root,
-          styles[`flexDirection${snakeToPascalCase(flexDirection ?? '')}` as keyof typeof styles],
-          styles[`flexWrap${snakeToPascalCase(flexWrap ?? '')}` as keyof typeof styles],
-          styles[`alignItems${snakeToPascalCase(alignItems ?? '')}` as keyof typeof styles],
-          styles[`justifyContent${snakeToPascalCase(justifyContent ?? '')}` as keyof typeof styles],
+          flexDirection && styles[FLEX_DIRECTION_CLASS[flexDirection]],
+          flexWrap && styles[FLEX_WRAP_CLASS[flexWrap]],
+          alignItems && ALIGN_ITEMS_CLASS[alignItems] && styles[ALIGN_ITEMS_CLASS[alignItems]],
+          justifyContent && styles[JUSTIFY_CONTENT_CLASS[justifyContent]],
         )}>
         {children}
       </div>

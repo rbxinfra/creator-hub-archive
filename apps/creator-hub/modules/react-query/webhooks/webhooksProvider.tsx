@@ -1,7 +1,7 @@
-import type { QueryObserverResult } from '@tanstack/react-query';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useContext, useMemo } from 'react';
+import type { QueryObserverResult } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WebhookConfiguration } from '@rbx/client-webhook-configuration-gateway/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -149,19 +149,19 @@ const WebhooksProvider: FunctionComponent<React.PropsWithChildren<WebhooksProvid
   const toggleWebhook = useCallback(
     async (id: string) => {
       const webhook = webhooks?.find((wh) => wh.id === id);
-      if (webhook) {
-        return updateWebhookAsync({
-          webhookId: webhook.id,
-          webhookConfiguration: {
-            eventTypes: webhook.eventTypes,
-            webhookConfigurationParameters: {
-              ...webhook.webhookConfigurationParameters,
-              isEnabled: !webhook.webhookConfigurationParameters.isEnabled,
-            },
-          },
-        });
+      if (!webhook) {
+        return;
       }
-      return;
+      await updateWebhookAsync({
+        webhookId: webhook.id,
+        webhookConfiguration: {
+          eventTypes: webhook.eventTypes,
+          webhookConfigurationParameters: {
+            ...webhook.webhookConfigurationParameters,
+            isEnabled: !webhook.webhookConfigurationParameters.isEnabled,
+          },
+        },
+      });
     },
     [updateWebhookAsync, webhooks],
   );
@@ -190,21 +190,20 @@ const WebhooksProvider: FunctionComponent<React.PropsWithChildren<WebhooksProvid
   });
 
   const value = useMemo(
-    () =>
-      ({
-        webhooks: webhooks || [],
-        isPending,
-        isError,
-        isDeleting,
-        isUpdating,
-        isCreating,
-        createWebhook: createWebhookAsync,
-        updateWebhook: updateWebhookAsync,
-        triggerWebhook: triggerWebhookAsync,
-        refetchWebhooks: refetch,
-        deleteWebhook: deleteWebhookAsync,
-        toggleWebhook,
-      }) as WebhooksContext,
+    (): WebhooksContext => ({
+      webhooks: webhooks ?? [],
+      isPending,
+      isError,
+      isDeleting,
+      isUpdating,
+      isCreating,
+      createWebhook: createWebhookAsync,
+      updateWebhook: updateWebhookAsync,
+      triggerWebhook: triggerWebhookAsync,
+      refetchWebhooks: refetch,
+      deleteWebhook: deleteWebhookAsync,
+      toggleWebhook,
+    }),
     [
       webhooks,
       isPending,

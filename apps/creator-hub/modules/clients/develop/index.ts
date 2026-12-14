@@ -482,7 +482,6 @@ export class DevelopClient {
 
     q += ` creator:${creatorType}`;
 
-    // oxlint-disable-next-line typescript/no-unsafe-enum-comparison
     if (creatorType === UniverseCreator.Group && typeof creatorId !== 'undefined') {
       q += ` groups:${creatorId}`;
     }
@@ -549,7 +548,7 @@ export class DevelopClient {
   saveSocialLink(universeId: number, type: string, url: string, title: string) {
     const postRequest: V1UniversesUniverseIdSocialLinksPostRequest = {
       universeId,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- enum values are identical strings
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- enum values are identical strings
       request: { type: type as RobloxApiDevelopSocialLinkRequestTypeEnum, url, title },
     };
     return this.socialLinksApi.v1UniversesUniverseIdSocialLinksPost(postRequest);
@@ -565,7 +564,7 @@ export class DevelopClient {
     const patchSocialLinkRequest: V1UniversesUniverseIdSocialLinksSocialLinkIdPatchRequest = {
       universeId,
       socialLinkId,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- enum values are identical strings
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- enum values are identical strings
       request: { type: type as RobloxApiDevelopSocialLinkRequestTypeEnum, url, title },
     };
     return this.socialLinksApi.v1UniversesUniverseIdSocialLinksSocialLinkIdPatch(

@@ -9,8 +9,10 @@ export default async function parseExceptionToString(e: unknown): Promise<string
     return `code=${error.code} message="${error.message}"`;
   }
   try {
-    return JSON.stringify(e);
+    // `JSON.stringify` returns `undefined` for `undefined`, functions and symbols.
+    return JSON.stringify(e) ?? 'Unknown error';
   } catch {
-    return `${e}`;
+    // Circular objects and BigInts can't be serialized.
+    return 'Unserializable error';
   }
 }

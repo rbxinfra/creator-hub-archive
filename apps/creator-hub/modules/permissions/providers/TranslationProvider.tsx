@@ -103,7 +103,7 @@ const TranslationContextWithoutTranslation: FunctionComponent<
           return selectedCreator?.link ? (
             <Link href={selectedCreator?.link}>{chunks}</Link>
           ) : (
-            <>{chunks}</>
+            chunks
           );
         },
       },

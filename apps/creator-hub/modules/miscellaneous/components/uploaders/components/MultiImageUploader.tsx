@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { Button, List } from '@rbx/ui';
 import FileUploadBase from '../../FileUploadBase';
@@ -28,7 +28,7 @@ export interface MultiImageUploaderProps {
   onReject: (rejects: Map<FileRejectStatus, ImageRejectDescription>) => void;
   selectedKey?: string;
   onSelect?: (key: string) => void;
-  imagePreview?: ReactNode;
+  imagePreview?: ReactElement;
 }
 
 function setFileRejectionToMap(
@@ -36,7 +36,7 @@ function setFileRejectionToMap(
   reason: FileRejectStatus,
   file: File,
 ): Map<FileRejectStatus, ImageRejectDescription> {
-  const rejectDescription = rejects.get(reason) || {
+  const rejectDescription = rejects.get(reason) ?? {
     relatedFiles: [],
   };
   rejectDescription.relatedFiles.push(file);
@@ -114,7 +114,7 @@ const MultiImageUploader: FunctionComponent<React.PropsWithChildren<MultiImageUp
       <ErrorMessage errors={errorMessage ?? []} />
       {imagePreview}
       {imageList.length === 0 ? (
-        placeholderForEmpty
+        <span>{placeholderForEmpty}</span>
       ) : (
         <List className={previewList}>
           <DragDropSort

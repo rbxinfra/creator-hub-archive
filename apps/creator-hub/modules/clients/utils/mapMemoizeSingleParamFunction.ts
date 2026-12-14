@@ -7,13 +7,15 @@
 function mapMemoizeSingleParamFunction<TParam, TReturn>(
   fn: (param: TParam) => TReturn,
 ): (param: TParam) => TReturn {
-  const seen = new Map();
+  // Wrapped so a cached `undefined` result is still a hit.
+  const seen = new Map<TParam, { result: TReturn }>();
   return (param: TParam) => {
-    if (seen.has(param)) {
-      return seen.get(param);
+    const cached = seen.get(param);
+    if (cached) {
+      return cached.result;
     }
     const result = fn(param);
-    seen.set(param, result);
+    seen.set(param, { result });
     return result;
   };
 }

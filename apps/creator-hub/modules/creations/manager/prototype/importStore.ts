@@ -34,6 +34,22 @@ export type ImportableFileType = 'image' | 'audio' | 'video' | 'text' | 'unknown
 
 export type SupportedImportableFileType = Exclude<ImportableFileType, 'unknown'>;
 
+export type OpenImporterOptions = {
+  /** Called once after each upload finishes, to refresh the caller's list. */
+  onImportComplete?: () => void;
+  /**
+   * Called with each new asset's ID once its upload finishes processing.
+   * Each file keeps the callback of the opener that added it, even after a reopen.
+   * Uploads restored from a previous page load have no callback, so they report to nobody.
+   */
+  onAssetUploaded?: (assetId: number) => void;
+  /** Narrows the file types the importer accepts. All supported types when omitted. */
+  allowedFileTypes?: readonly SupportedImportableFileType[];
+};
+
+/** The opener that was current when files were picked, so async discovery can't tag them to a later opener. */
+export type ImportOpener = { onAssetUploaded: ((assetId: number) => void) | null };
+
 export type ImportFileError =
   | 'missing_creator_scope'
   | 'unsupported_asset_type'
@@ -144,7 +160,8 @@ export type ImportAnalyticsError =
   | 'batch_limit_exceeded'
   | 'fee_check_failed'
   | 'insufficient_funds'
-  | 'processing_failed';
+  | 'processing_failed'
+  | 'upload_callback_failed';
 
 type ImportAnalyticsParameter = boolean | number | string | undefined;
 type ImportAnalyticsParameters = Record<string, ImportAnalyticsParameter>;
@@ -739,7 +756,17 @@ export function useImportStore(
   const authenticatedUserId = user?.id ?? 0;
   const queuePersistenceOwner = persistenceOwner;
   const isTextDocumentEnabled = useTextDocumentGate();
-  const supportedFileTypes = getSupportedImportFileTypes(isTextDocumentEnabled);
+  // Set by the opener to narrow the accepted types (e.g. IP inventory takes audio only); null accepts all.
+  const [allowedFileTypes, setAllowedFileTypes] = useState<
+    readonly SupportedImportableFileType[] | null
+  >(null);
+  const supportedFileTypes = useMemo(() => {
+    const gatedFileTypes = getSupportedImportFileTypes(isTextDocumentEnabled);
+    if (!allowedFileTypes) {
+      return gatedFileTypes;
+    }
+    return gatedFileTypes.filter((fileType) => allowedFileTypes.includes(fileType));
+  }, [allowedFileTypes, isTextDocumentEnabled]);
 
   const [isOpen, setIsOpen] = useState(false);
   const [files, setFiles] = useState<ImportFile[]>(() =>
@@ -767,6 +794,8 @@ export function useImportStore(
   const defaultCreatorRef = useRef(defaultCreator);
   const filesRef = useRef(files);
   const onImportCompleteRef = useRef<(() => void) | null>(null);
+  const onAssetUploadedRef = useRef<((assetId: number) => void) | null>(null);
+  const onAssetUploadedByFileIdRef = useRef(new Map<string, (assetId: number) => void>());
   const uploadFeesRef = useRef(uploadFees);
   const availableRobuxRef = useRef(availableRobux);
   const consumedFeeTotalAtBalanceSnapshotRef = useRef(consumedFeeTotalAtBalanceSnapshot);
@@ -825,6 +854,18 @@ export function useImportStore(
     }
   }, []);
 
+  // A throwing consumer callback must not change the upload's state or skip the other callback.
+  const runUploadCallback = useCallback(
+    (callbackName: string, callback: () => void) => {
+      try {
+        callback();
+      } catch {
+        analytics?.logError('upload_callback_failed', { callback_name: callbackName });
+      }
+    },
+    [analytics],
+  );
+
   const startProcessingPoll = useCallback(
     (fileId: string, operationId: string, processingStartedAt: number) => {
       if (processingPollControllersRef.current.has(operationId)) {
@@ -835,6 +876,7 @@ export function useImportStore(
 
       void (async () => {
         let nextPollDelayMs = PROCESSING_POLL_INITIAL_DELAY_MS;
+        let completedAssetId: number | null = null;
         try {
           while (!controller.signal.aborted) {
             const assetId = await pollForCompletedOperation(operationId, 0, controller.signal, {
@@ -868,8 +910,8 @@ export function useImportStore(
               persistImportQueue(authenticatedUserIdRef.current, next, queuePersistenceOwner);
               return next;
             });
-            onImportCompleteRef.current?.();
-            return;
+            completedAssetId = assetId;
+            break;
           }
         } catch (error) {
           if (!isAbortError(error)) {
@@ -898,9 +940,18 @@ export function useImportStore(
         } finally {
           processingPollControllersRef.current.delete(operationId);
         }
+        if (completedAssetId != null) {
+          const assetId = completedAssetId;
+          const onAssetUploaded = onAssetUploadedByFileIdRef.current.get(fileId);
+          onAssetUploadedByFileIdRef.current.delete(fileId);
+          if (onAssetUploaded) {
+            runUploadCallback('on_asset_uploaded', () => onAssetUploaded(assetId));
+          }
+          runUploadCallback('on_import_complete', () => onImportCompleteRef.current?.());
+        }
       })();
     },
-    [analytics, queuePersistenceOwner],
+    [analytics, queuePersistenceOwner, runUploadCallback],
   );
 
   useEffect(() => {
@@ -1350,12 +1401,22 @@ export function useImportStore(
   // --- Actions ---
 
   const openImporter = useCallback(
-    (scope?: InventoryScope, refreshCallback?: () => void) => {
+    (scope?: InventoryScope, options?: OpenImporterOptions) => {
       if (scope) {
         setDefaultCreator(scope);
       }
-      if (refreshCallback) {
-        onImportCompleteRef.current = refreshCallback;
+      if (options?.onImportComplete) {
+        onImportCompleteRef.current = options.onImportComplete;
+      }
+      onAssetUploadedRef.current = options?.onAssetUploaded ?? null;
+      setAllowedFileTypes(options?.allowedFileTypes ?? null);
+      const nextAllowedFileTypes = options?.allowedFileTypes;
+      if (nextAllowedFileTypes) {
+        setTypeFilterState((current) =>
+          current === 'all' || nextAllowedFileTypes.some((fileType) => fileType === current)
+            ? current
+            : 'all',
+        );
       }
       analytics?.logAction('open', {
         batch_status: batchStatus,
@@ -1411,13 +1472,22 @@ export function useImportStore(
     insufficientFundsLoggedRef.current = false;
     lastLoggedSearchFilterRef.current = '';
     onImportCompleteRef.current = null;
+    onAssetUploadedRef.current = null;
+    onAssetUploadedByFileIdRef.current.clear();
+    setAllowedFileTypes(null);
     clearPersistedImportQueue(authenticatedUserIdRef.current, queuePersistenceOwner);
   }, [abortInFlightMultipartPurchases, queuePersistenceOwner]);
+
+  const captureOpener = useCallback(
+    (): ImportOpener => ({ onAssetUploaded: onAssetUploadedRef.current }),
+    [],
+  );
 
   const addFiles = useCallback(
     (
       newFiles: File[],
       source?: ImportFileAddSource,
+      opener?: ImportOpener,
     ): { added: number; rejected: number; overLimit: boolean } => {
       const filesToConsider = newFiles.filter((file) => !isIgnoredOperatingSystemFile(file.name));
       const currentCount = filesRef.current.filter(
@@ -1490,6 +1560,14 @@ export function useImportStore(
       });
 
       const nextQueueCount = filesRef.current.length + importFiles.length;
+      const currentAssetUploadedCallback = opener
+        ? opener.onAssetUploaded
+        : onAssetUploadedRef.current;
+      if (currentAssetUploadedCallback) {
+        importFiles.forEach((importFile) => {
+          onAssetUploadedByFileIdRef.current.set(importFile.id, currentAssetUploadedCallback);
+        });
+      }
       setFiles((prev) => {
         const next = [...prev, ...importFiles];
         filesRef.current = next;
@@ -1533,6 +1611,7 @@ export function useImportStore(
   const removeFile = useCallback(
     (fileId: string) => {
       resetInsufficientFundsIfAffordable(filesRef.current.filter((file) => file.id !== fileId));
+      onAssetUploadedByFileIdRef.current.delete(fileId);
       setFiles((prev) => {
         const next = prev.filter((f) => f.id !== fileId);
         filesRef.current = next;
@@ -1548,6 +1627,7 @@ export function useImportStore(
       return;
     }
     filesRef.current = [];
+    onAssetUploadedByFileIdRef.current.clear();
     insufficientFundsLoggedRef.current = false;
     setFiles([]);
     setLastImportStats(null);
@@ -2276,6 +2356,7 @@ export function useImportStore(
       closeImporter,
       resetImporter,
       addFiles,
+      captureOpener,
       removeFile,
       clearQueue,
       cancelCostConfirmation,
@@ -2296,6 +2377,7 @@ export function useImportStore(
       batchStats,
       batchStatus,
       cancelCostConfirmation,
+      captureOpener,
       clearQueue,
       clearRefreshCanceledUploads,
       closeImporter,

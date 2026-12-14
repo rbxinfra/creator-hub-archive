@@ -1,4 +1,4 @@
-import type { MutableRefObject } from 'react';
+import type { RefObject } from 'react';
 import { useRef, useCallback } from 'react';
 
 type DebouncedFunction<TArgs extends unknown[]> = (...args: TArgs) => void;
@@ -6,7 +6,7 @@ type DebouncedFunction<TArgs extends unknown[]> = (...args: TArgs) => void;
 export const useDebouncedFunction = <Args extends unknown[]>(
   fn: DebouncedFunction<Args>,
   delay: number,
-): [DebouncedFunction<Args>, () => void, MutableRefObject<number | null>] => {
+): [DebouncedFunction<Args>, () => void, RefObject<number | null>] => {
   const debounceTimeoutRef = useRef<number | null>(null);
 
   const clearDebounceTimeout = useCallback(() => {

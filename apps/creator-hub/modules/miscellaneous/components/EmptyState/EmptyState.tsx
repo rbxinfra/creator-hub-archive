@@ -1,6 +1,6 @@
 import React from 'react';
 import { Typography, makeStyles } from '@rbx/ui';
-import Flex from '../Flex';
+import { Flex } from '../Flex';
 import ThemedImage from '../ThemedImage';
 import emptyStateIllustrations from './emptyStateIllustrations';
 import legacySpotIllustrations from './legacyAssetConstants';
@@ -35,6 +35,15 @@ type TLegacyEmptyStateIllustration =
   | TLegacyIllustrationKey<'large'>;
 export type EmptyStateIllustrationKey = TEmptyStateIllustration | TLegacyEmptyStateIllustration;
 
+// Looked up by any key: a legacy key isn't in the new set, and a key may exist in only one legacy size.
+const illustrationsByKey: Partial<
+  Record<EmptyStateIllustrationKey, (typeof emptyStateIllustrations)[TEmptyStateIllustration]>
+> = emptyStateIllustrations;
+const legacyIllustrationsBySize: Record<
+  'small' | 'large',
+  Partial<Record<EmptyStateIllustrationKey, string>>
+> = legacySpotIllustrations;
+
 export type TEmptyState = {
   title: string;
   description?: React.ReactNode;
@@ -52,20 +61,19 @@ export const EmptyStateIllustration = ({
   // legacy size prop used only for legacy illustrations, only for backwards compatibility
   size?: 'small' | 'large';
 }) => {
-  const illustrationSrc =
-    illustration && emptyStateIllustrations[illustration as TEmptyStateIllustration];
+  const illustrationSrc = illustration && illustrationsByKey[illustration];
   if (illustrationSrc) {
     return (
       <ThemedImage
         lightSrc={illustrationSrc.light}
         darkSrc={illustrationSrc.dark}
-        alt={illustration as string}
+        alt={illustration}
       />
     );
   }
 
   const legacyIllustrationsSrc = illustration
-    ? (legacySpotIllustrations[size][illustration as TLegacyIllustrationKey<typeof size>] as string)
+    ? legacyIllustrationsBySize[size][illustration]
     : null;
   return (
     legacyIllustrationsSrc && (
@@ -73,7 +81,7 @@ export const EmptyStateIllustration = ({
         height={size === 'large' ? 240 : 96}
         width={size === 'large' ? 320 : 96}
         src={legacyIllustrationsSrc}
-        alt={illustration as string}
+        alt={illustration}
       />
     )
   );

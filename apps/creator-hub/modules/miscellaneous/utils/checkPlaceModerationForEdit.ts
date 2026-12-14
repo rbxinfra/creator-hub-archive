@@ -30,7 +30,8 @@ export default async function checkPlaceModerationForEdit(
   const results = await Promise.all(
     [...placeIdsToCheck].map(async (id) => {
       const safety = await placeSafetyStatusApi.getPlaceSafetyStatusById(id);
-      const restrictions = safety.placeSafetyStatus?.userPlayabilityRestrictions;
+      // The API types the status as a dictionary of `any`.
+      const restrictions: unknown = safety.placeSafetyStatus?.userPlayabilityRestrictions;
       return restrictions !== SEQUESTERED_PLAYABILITY_RESTRICTION;
     }),
   );

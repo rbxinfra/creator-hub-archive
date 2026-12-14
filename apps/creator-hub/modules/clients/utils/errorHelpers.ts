@@ -1,6 +1,6 @@
-function extractUnknownValueFromError(obj: unknown, key: string): unknown | undefined {
+function extractUnknownValueFromError(obj: unknown, key: string): unknown {
   if (obj !== null && typeof obj === 'object' && key in obj) {
-    return obj[key as keyof typeof obj];
+    return Reflect.get(obj, key);
   }
 
   return undefined;
@@ -16,6 +16,7 @@ export function extractStringValueFromError<T extends string | undefined>(
     return unknownValue;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TS can't narrow the conditional return type from `T`
   return defaultValue as T extends string ? string : string | undefined;
 }
 
@@ -29,6 +30,7 @@ function extractNumericValueFromError<T extends number | undefined>(
     return unknownValue;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TS can't narrow the conditional return type from `T`
   return defaultValue as T extends number ? number : number | undefined;
 }
 

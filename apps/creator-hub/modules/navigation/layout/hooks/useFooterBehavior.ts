@@ -40,7 +40,7 @@ export default function useFooterBehavior(): TFooterBehavior {
       }
     }
 
-    fetchFooterBehavior();
+    void fetchFooterBehavior();
   }, []);
 
   return footerBehavior;

@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useContext, useMemo } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WebhookConfiguration } from '@rbx/client-webhook-configuration-gateway/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -144,19 +144,19 @@ const UniverseWebhooksProvider: FunctionComponent<
   const toggleWebhookFn = useCallback(
     async (id: string) => {
       const webhook = webhooks?.find((wh) => wh.id === id);
-      if (webhook) {
-        return updateWebhookAsync({
-          webhookId: webhook.id,
-          webhookConfiguration: {
-            eventTypes: webhook.eventTypes,
-            webhookConfigurationParameters: {
-              ...webhook.webhookConfigurationParameters,
-              isEnabled: !webhook.webhookConfigurationParameters.isEnabled,
-            },
-          },
-        });
+      if (!webhook) {
+        return;
       }
-      return;
+      await updateWebhookAsync({
+        webhookId: webhook.id,
+        webhookConfiguration: {
+          eventTypes: webhook.eventTypes,
+          webhookConfigurationParameters: {
+            ...webhook.webhookConfigurationParameters,
+            isEnabled: !webhook.webhookConfigurationParameters.isEnabled,
+          },
+        },
+      });
     },
     [updateWebhookAsync, webhooks],
   );
@@ -185,21 +185,20 @@ const UniverseWebhooksProvider: FunctionComponent<
   });
 
   const value = useMemo(
-    () =>
-      ({
-        webhooks: webhooks || [],
-        isPending,
-        isError,
-        isDeleting,
-        isUpdating,
-        isCreating,
-        createWebhook: createWebhookAdapted,
-        updateWebhook: updateWebhookAsync,
-        triggerWebhook: triggerWebhookAsync,
-        refetchWebhooks: refetch,
-        deleteWebhook: deleteWebhookAsync,
-        toggleWebhook: toggleWebhookFn,
-      }) as UniverseWebhooksContext,
+    (): UniverseWebhooksContext => ({
+      webhooks: webhooks ?? [],
+      isPending,
+      isError,
+      isDeleting,
+      isUpdating,
+      isCreating,
+      createWebhook: createWebhookAdapted,
+      updateWebhook: updateWebhookAsync,
+      triggerWebhook: triggerWebhookAsync,
+      refetchWebhooks: refetch,
+      deleteWebhook: deleteWebhookAsync,
+      toggleWebhook: toggleWebhookFn,
+    }),
     [
       webhooks,
       isPending,

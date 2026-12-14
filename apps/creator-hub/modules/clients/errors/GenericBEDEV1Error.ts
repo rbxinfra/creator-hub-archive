@@ -1,11 +1,8 @@
 export default class GenericBEDEV1Error extends Error {
   constructor(
     public code: number,
-    public message: string = '',
+    public message = '',
   ) {
     super('Generic BEDEV1 Error');
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, GenericBEDEV1Error);
-    }
   }
 }

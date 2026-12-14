@@ -5,10 +5,14 @@ import { fetchIXPParametersForCurrentUser } from '@modules/clients/ixpExperiment
 export const getValueFromStorage = <Layer extends IXPLayers>(
   key: Layer,
   initialValue: Partial<TIXPParameterResults[Layer]> = {},
-) => {
+): Partial<TIXPParameterResults[Layer]> => {
   try {
     const item = window.localStorage.getItem(key);
-    return item ? JSON.parse(item) : initialValue;
+    if (!item) {
+      return initialValue;
+    }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON that `writeValueToStorage` stored from IXP params
+    return JSON.parse(item) as Partial<TIXPParameterResults[Layer]>;
   } catch {
     return initialValue;
   }
@@ -107,9 +111,8 @@ export default function useIXPParameters<Layer extends IXPLayers>(
       }
     };
 
-    getIXPParams();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- This effect should only run once on startup
-  }, []);
+    void getIXPParams();
+  }, [layer, cacheOnly]);
 
   return info;
 }

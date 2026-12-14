@@ -1,18 +1,16 @@
 import type { ReactElement, ReactNode } from 'react';
-import React, { type JSX } from 'react';
+import React from 'react';
 
 export type MultiProviderProps = {
   providers: ReactElement[];
   children: ReactNode;
 };
 
-const MultiProvider = ({ providers, children }: MultiProviderProps): JSX.Element => {
-  let accumulated = children;
+const MultiProvider = ({ providers, children }: MultiProviderProps): ReactElement =>
+  providers.reduceRight<ReactElement>(
+    // oxlint-disable-next-line react/no-clone-element -- nesting caller-built provider elements is this component's purpose
+    (accumulated, provider) => React.cloneElement(provider, {}, accumulated),
+    <>{children}</>,
+  );
 
-  for (let i = providers.length - 1; i >= 0; i -= 1) {
-    accumulated = React.cloneElement(providers[i], {}, accumulated);
-  }
-
-  return <>{accumulated}</>;
-};
 export default MultiProvider;

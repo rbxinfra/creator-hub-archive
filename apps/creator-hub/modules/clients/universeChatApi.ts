@@ -18,12 +18,12 @@ export type UpdateUniverseChatUniverseSettingsRequest = {
 async function fetchWithCredentials(
   path: string,
   csrfToken: string | null | undefined,
-  options: RequestInit = {},
+  options: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {},
 ): Promise<Response> {
   const url = `${BASE_PATH}${path}`;
-  const headers: HeadersInit = {
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...((options.headers as Record<string, string> | undefined) ?? {}),
+    ...options.headers,
   };
   if (csrfToken) {
     headers[CSRF_TOKEN_HEADER] = csrfToken;
@@ -44,16 +44,15 @@ export async function getUniverseChatUniverseSettings(
     { method: 'GET' },
   );
   if (!response.ok) {
-    const errBody = await response.json().catch(() => ({}));
-    throw Object.assign(
-      new Error((errBody as { message?: string })?.message ?? response.statusText),
-      {
-        response,
-        status: response.status,
-      },
-    );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON error body
+    const errBody = (await response.json().catch(() => ({}))) as { message?: string } | null;
+    throw Object.assign(new Error(errBody?.message ?? response.statusText), {
+      response,
+      status: response.status,
+    });
   }
-  return response.json();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON body
+  return (await response.json()) as GetUniverseChatUniverseSettingsResponse;
 }
 
 export async function updateUniverseChatUniverseSettings(
@@ -61,7 +60,7 @@ export async function updateUniverseChatUniverseSettings(
   body: UpdateUniverseChatUniverseSettingsRequest,
 ): Promise<void> {
   const path = `/v1/universe-chat-universe-settings/${universeId}`;
-  const init: RequestInit = {
+  const init = {
     method: 'POST',
     body: JSON.stringify(body),
   };
@@ -75,10 +74,11 @@ export async function updateUniverseChatUniverseSettings(
   }
 
   if (!response.ok) {
-    const errBody = await response.json().catch(() => ({}));
-    throw Object.assign(
-      new Error((errBody as { message?: string })?.message ?? response.statusText),
-      { response, status: response.status },
-    );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON error body
+    const errBody = (await response.json().catch(() => ({}))) as { message?: string } | null;
+    throw Object.assign(new Error(errBody?.message ?? response.statusText), {
+      response,
+      status: response.status,
+    });
   }
 }
