@@ -49,12 +49,15 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   const { translateWithNamespace } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const eligibilityQuery = useCreatorEligibility();
+  // 2SV and ID verification finish on other surfaces (roblox.com, the player app, a phone), so
+  // recheck them when the creator comes back to this tab.
+  const eligibilityQuery = useCreatorEligibility({ refetchOnWindowFocus: true });
   const { refetch: refetchEligibility } = eligibilityQuery;
   // Non-owners infer ID/2SV from the experience owner's universe creator tier.
   const isNotExperienceOwner = audienceReach !== null && !audienceReach.creatorReach.isCreator;
   const universeCreatorEligibilityQuery = useUniverseCreatorEligibility(
     isNotExperienceOwner ? universeId : 0,
+    { refetchOnWindowFocus: true },
   );
   const { refetch: refetchUniverseCreatorEligibility } = universeCreatorEligibilityQuery;
   // Audience reach counts a "Content May Vary" rating as rated, so experience-guidelines decides
@@ -273,9 +276,9 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
 
   if (
     audienceReach === null ||
-    // A failed verification poll keeps the last eligibility, so only fail when there's none.
+    // A failed background refetch keeps the last eligibility, so only fail when there's none.
     (eligibilityQuery.isError && !eligibilityQuery.data) ||
-    universeCreatorEligibilityQuery.isError
+    (universeCreatorEligibilityQuery.isError && !universeCreatorEligibilityQuery.data)
   ) {
     return <AudienceReachV3LoadError onRetry={retry} />;
   }

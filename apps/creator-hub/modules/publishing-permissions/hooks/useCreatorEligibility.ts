@@ -11,14 +11,14 @@ const creatorEligibilityQueryKey = (userId?: number) =>
 interface UseCreatorEligibilityOptions {
   overrideUserId?: number;
   isReady?: boolean;
-  /** Polls in the background too, since the creator verifies in another tab. */
-  refetchInterval?: UseQueryOptions<GetCreatorEligibilityResponse>['refetchInterval'];
+  /** Rechecks when the tab regains focus, for steps the creator finishes in another tab. */
+  refetchOnWindowFocus?: UseQueryOptions<GetCreatorEligibilityResponse>['refetchOnWindowFocus'];
 }
 
 export const useCreatorEligibility = ({
   overrideUserId,
   isReady = true,
-  refetchInterval = false,
+  refetchOnWindowFocus = false,
 }: UseCreatorEligibilityOptions = {}) => {
   const { user } = useAuthentication();
   const userId = user?.id;
@@ -34,7 +34,6 @@ export const useCreatorEligibility = ({
             })
         : skipToken,
     enabled: isReady && !!effectiveUserId,
-    refetchInterval,
-    refetchIntervalInBackground: true,
+    refetchOnWindowFocus,
   });
 };

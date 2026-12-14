@@ -4,11 +4,12 @@ import giftBoxIconLight from '@rbx/foundation-images/pictograms/gift_light.svg';
 import { useTranslation } from '@rbx/intl';
 import { Button, Card, Typography, Link, InfoOutlinedIcon } from '@rbx/ui';
 import ThemedImage from '@modules/miscellaneous/components/ThemedImage';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { CONTENT_MUTED_COLOR, REFERRAL_SYSTEM_DOCS_URL } from '../utils/constants';
 
 export const StudioReminder = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   return (
     <Card
       variant='outlined'
@@ -26,7 +27,7 @@ export const StudioReminder = () => {
         <Typography variant='h6'>{translate('ReferralRewards.StudioReminder')}</Typography>
       </div>
       <Button href={REFERRAL_SYSTEM_DOCS_URL} color='secondary' variant='contained'>
-        {translate('ReferralRewards.LearnMore')}
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
       </Button>
     </Card>
   );
@@ -34,7 +35,7 @@ export const StudioReminder = () => {
 
 // TODO(npatel, 2025-03-04): Add translations for all copytext in this component.
 const EmptyState = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { gameDetails } = useCurrentGame();
 
   return (
@@ -66,7 +67,7 @@ const EmptyState = () => {
               href={REFERRAL_SYSTEM_DOCS_URL}
               color='primary'
               target='_blank'>
-              {translate('ReferralRewards.LearnMoreLowercase')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
             </Link>
           </Typography>
         </p>
@@ -75,7 +76,7 @@ const EmptyState = () => {
           variant='contained'
           size='medium'
           href={`/dashboard/creations/experiences/${gameDetails?.id}/referral-reward-details/create`}>
-          {translate('ReferralRewards.AddRewardDetails')}
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')}
         </Button>
       </Card>
       <StudioReminder />

@@ -21,6 +21,7 @@ import {
 } from '@rbx/ui';
 import assetdeliveryClient from '@modules/clients/assetdelivery';
 import { Link } from '@modules/miscellaneous/components';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useUpdateRewardContext } from '../context/updateContext';
 import { getAllRewardMetadataClient } from '../utils/client';
@@ -42,12 +43,23 @@ const TERMS_AND_CONDITIONS_URL = resolveUrl(
   process.env.buildTarget,
 );
 
+const getStatusSeverity = (reward: GetAllRewardMetadataEntityResponse) => {
+  if (
+    reward.rewardTimeOffset?.endUtc &&
+    new Date() > reward.rewardTimeOffset.endUtc &&
+    !reward.published
+  ) {
+    return 'error';
+  }
+  return reward.published ? 'success' : 'default';
+};
+
 const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
   initRewards,
   onPublish,
   onUnpublish,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const [iconUrls, setIconUrls] = useState<Record<string, string>>({});
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const [rewards, setRewards] = useState<GetAllRewardMetadataEntityResponse[]>(initRewards);
@@ -104,7 +116,8 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
 
   useEffect(() => {
     if (initRewards) {
-      loadIcons(initRewards);
+      // oxlint-disable-next-line react/set-state-in-effect -- existing icon loading on mount; restructuring it is out of scope for a copy change
+      void loadIcons(initRewards);
     }
   }, [loadIcons, initRewards]);
 
@@ -116,10 +129,13 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
     getAllRewardMetadataClient()
       .getAllRewardMetadataGetAllRewardMetadata({ universeId: gameDetails?.id })
       .then((response) => {
-        setRewards(response.rewards as GetAllRewardMetadataEntityResponse[]);
-        loadIcons(response.rewards as GetAllRewardMetadataEntityResponse[]);
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- existing cast of the API response; out of scope for a copy change
+        const fetchedRewards = response.rewards as GetAllRewardMetadataEntityResponse[];
+        setRewards(fetchedRewards);
+        void loadIcons(fetchedRewards);
       })
       .catch((err) => {
+        // oxlint-disable-next-line typescript/no-unsafe-argument -- existing untyped catch value; out of scope for a copy change
         setError(err);
       })
       .finally(() => {
@@ -130,8 +146,9 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
   const handlePublish = useCallback(
     async (rewardId: string, startTimestamp: string, expiryTimestamp: string) => {
       try {
+        // oxlint-disable-next-line typescript/await-thenable, typescript/no-confusing-void-expression -- the prop is typed void but may return a promise; keep awaiting it
         await onPublish(rewardId, startTimestamp, expiryTimestamp);
-        setAllRewards();
+        void setAllRewards();
       } catch (err) {
         console.error('Failed to publish reward metadata', err);
       }
@@ -142,8 +159,9 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
   const handleUnpublish = useCallback(
     async (rewardId: string, startTimestamp: string, expiryTimestamp: string) => {
       try {
+        // oxlint-disable-next-line typescript/await-thenable, typescript/no-confusing-void-expression -- the prop is typed void but may return a promise; keep awaiting it
         await onUnpublish(rewardId, startTimestamp, expiryTimestamp);
-        setAllRewards();
+        void setAllRewards();
       } catch (err) {
         console.error('Failed to unpublish reward metadata', err);
       }
@@ -158,10 +176,10 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
           type: 'publish',
           title: translate('ReferralRewards.PublishModalTitle'),
           description: translate('ReferralRewards.PublishRewardDefaultDescription'),
-          confirmButtonText: translate('ReferralRewards.PublishRewardButton'),
+          confirmButtonText: translate('ReferralRewards.Publish'),
         });
         setOnPublishReward(() => () => {
-          handlePublish(
+          void handlePublish(
             reward.id || '',
             reward.rewardTimeOffset?.startUtc?.toISOString() || '',
             reward.rewardTimeOffset?.endUtc?.toISOString() || '',
@@ -178,10 +196,10 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
           type: 'unpublish',
           title: translate('ReferralRewards.CancelReward'),
           description: translate('ReferralRewards.CancelRewardDescription'),
-          confirmButtonText: translate('ReferralRewards.CancelReward'),
+          confirmButtonText: translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel'),
         });
         setOnPublishReward(() => () => {
-          handleUnpublish(
+          void handleUnpublish(
             reward.id || '',
             reward.rewardTimeOffset?.startUtc?.toISOString() || '',
             reward.rewardTimeOffset?.endUtc?.toISOString() || '',
@@ -189,7 +207,7 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
           setPublishModalOpen(false);
         });
       } else {
-        handleUnpublish(
+        void handleUnpublish(
           reward.id || '',
           reward.rewardTimeOffset?.startUtc?.toISOString() || '',
           reward.rewardTimeOffset?.endUtc?.toISOString() || '',
@@ -205,6 +223,7 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
       setOnPublishReward,
       setPublishModalContent,
       translate,
+      translateWithNamespace,
     ],
   );
 
@@ -219,17 +238,6 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
     return reward.published
       ? translate('ReferralRewards.StatusPublished')
       : translate('ReferralRewards.StatusSaved');
-  };
-
-  const getStatusSeverity = (reward: GetAllRewardMetadataEntityResponse) => {
-    if (
-      reward.rewardTimeOffset?.endUtc &&
-      new Date() > reward.rewardTimeOffset.endUtc &&
-      !reward.published
-    ) {
-      return 'error';
-    }
-    return reward.published ? 'success' : 'default';
   };
 
   if (isLoading) {
@@ -254,11 +262,11 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
         updateRewardProps={updateReward}
         onSuccess={() => {
           setUpdateReward(null);
-          setAllRewards();
+          void setAllRewards();
         }}
         onUpdateCancel={() => {
           setUpdateReward(null);
-          setAllRewards();
+          void setAllRewards();
         }}
       />
     );
@@ -274,17 +282,21 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
         color={publishModalContent.type === 'publish' ? 'primaryBrand' : 'destructive'}
         dialogTitle={publishModalContent.title}
         dialogDescription={
-          <React.Fragment>
+          <>
             <Typography variant='body1'>{`${publishModalContent.description} `}</Typography>
             {publishModalContent.type === 'publish' && (
               <Link href={TERMS_AND_CONDITIONS_URL} target='_blank' rel='noopener noreferrer'>
                 {translate('ReferralRewards.ReferralProgramTermsLabel')}
               </Link>
             )}
-          </React.Fragment>
+          </>
         }
         confirmButtonText={publishModalContent.confirmButtonText}
-        cancelButtonText={translate('Action.Cancel')}
+        cancelButtonText={
+          publishModalContent.type === 'unpublish'
+            ? translate('ReferralRewards.DontCancel')
+            : translate('Action.Cancel')
+        }
         onConfirm={onPublishReward}
         onCancel={() => {
           setPublishModalOpen(false);
@@ -307,11 +319,12 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
               color='primaryBrand'
               variant='contained'
               onClick={() =>
+                // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- existing navigation; switching the button to a link is out of scope for a copy change
                 router.push(
                   `/dashboard/creations/experiences/${gameDetails?.id}/referral-reward-details/create`,
                 )
               }>
-              {translate('ReferralRewards.AddRewardDetails')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Add')}
             </Button>
           </Grid>
           <StudioReminder />
@@ -397,7 +410,10 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
                               whiteSpace: 'nowrap',
                             }}>
                             {reward.published
-                              ? translate('ReferralRewards.CancelReward')
+                              ? translateWithNamespace(
+                                  TranslationNamespace.Controls,
+                                  'Action.Cancel',
+                                )
                               : translate('ReferralRewards.PublishButton')}
                           </Button>
                           <IconButton
@@ -409,8 +425,8 @@ const RewardMetadataTable: React.FC<RewardMetadataTableProps> = ({
                                 name: reward.name || '',
                                 description: reward.description || '',
                                 limits: reward.limits || '',
-                                from: reward.rewardTimeOffset?.startUtc || new Date(),
-                                to: reward.rewardTimeOffset?.endUtc || new Date(),
+                                from: reward.rewardTimeOffset?.startUtc ?? new Date(),
+                                to: reward.rewardTimeOffset?.endUtc ?? new Date(),
                                 imageUrl: reward.iconAssetId ? iconUrls[reward.iconAssetId] : null,
                               })
                             }>
