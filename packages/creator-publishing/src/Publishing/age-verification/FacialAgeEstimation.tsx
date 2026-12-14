@@ -13,6 +13,8 @@ const ControlsNamespace = 'CreatorDashboard.Controls';
 export type TFacialAgeEstimationProps = {
   onBack: VoidFunction;
   onContinue: VoidFunction;
+  /** Shown as Try again beside Continue when the verification session fails to start. */
+  onRetry?: VoidFunction;
   variant?: 'Dialog' | 'Standalone';
   verificationMethod?: TAgeVerificationMethod;
   isLoading?: boolean;
@@ -60,6 +62,7 @@ const FacialAgeEstimationIllustration: FunctionComponent = () => (
 const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   onBack,
   onContinue,
+  onRetry,
   variant = 'Standalone',
   verificationMethod = 'facialAge',
   isLoading = false,
@@ -92,6 +95,7 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
     !isWwwFallback &&
     publishErrorKey === undefined;
   const isContinueLoading = isLoading || isStartingSession;
+  const canRetry = verificationSessionFailed && onRetry !== undefined;
   const startingVerificationLabel = translateWithNamespace(
     PublishingNamespace,
     'Label.StartingVerification',
@@ -131,7 +135,7 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
               ? 'flex min-height-full flex-col gap-medium'
               : 'flex min-height-full flex-col gap-medium padding-x-xxlarge padding-top-small [.studio-webview_&]:padding-top-none'
           }>
-          {publishErrorKey !== undefined && !verificationSessionFailed && (
+          {publishErrorKey !== undefined && (
             <PublishingErrorAlert translationKey={publishErrorKey} />
           )}
           <div className={clsx('flex flex-col', useStudioV2Layout ? 'gap-xsmall' : 'gap-xxsmall')}>
@@ -159,6 +163,16 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
               translationKey={useStudioV2Layout ? 'Action.Cancel' : 'Action.Back'}
             />
           </Button>
+          {!isAgeVerificationBlocked && canRetry && (
+            <Button
+              type='button'
+              size='Small'
+              variant='Standard'
+              isDisabled={isLoading}
+              onClick={onRetry}>
+              <Translate namespace={PublishingNamespace} translationKey='Action.TryAgain' />
+            </Button>
+          )}
           {!isAgeVerificationBlocked && (
             <Button
               type='button'

@@ -50,7 +50,10 @@ import {
   type TPublishingPlatform,
 } from '../../telemetry/publishingEvents';
 import { usePublishingTelemetry } from '../../telemetry/PublishingTelemetryContext';
-import { getHttpStatusFallbackTranslationKey } from '../../utils/getHttpStatusFallbackTranslationKey';
+import {
+  getHttpStatusFallbackTranslationKey,
+  HttpStatusFallbackTranslationKey,
+} from '../../utils/getHttpStatusFallbackTranslationKey';
 import {
   getAgeVerificationUrl,
   getIdVerificationUrl,
@@ -159,6 +162,8 @@ export type TPublishingFlowActions = {
   publish: () => Promise<void>;
   backFromAgeVerification: VoidFunction;
   continueAgeVerification: VoidFunction;
+  /** Starts a new verification session after the last one failed to start. */
+  retryAgeVerification: VoidFunction;
   editGameDetails: VoidFunction;
   closeGameDetails: VoidFunction;
   /** Times a game details save made outside the editor, such as the questionnaire's. */
@@ -224,6 +229,8 @@ export type TPublishingFlow = {
     verificationMethod: TAgeVerificationMethod;
     verificationQrUrl: string | undefined;
     verificationSessionFailed: boolean;
+    /** False when starting again can't help, such as during a verification cooldown. */
+    canRetryAgeVerification: boolean;
     isWwwFallback: boolean;
     isUnrated: boolean;
     publishErrorKey: string | undefined;
@@ -256,6 +263,13 @@ const noop = () => {};
 const noopIdentityVerified = () => Promise.resolve();
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
+// No key yet says how many days are left, so the cooldown reads as "try again later".
+const VerificationCooldownTranslationKey = HttpStatusFallbackTranslationKey.TooManyRequests;
+// Starting again returns the same answer for these until the account changes.
+const NonRetryableVerificationStartKeys: ReadonlySet<string> = new Set([
+  HttpStatusFallbackTranslationKey.Unauthorized,
+  HttpStatusFallbackTranslationKey.Forbidden,
+]);
 
 const PublishingContext = createContext<TPublishingFlow | undefined>(undefined);
 
@@ -384,6 +398,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const verificationAttemptRef = useRef(0);
   const [verificationQrUrl, setVerificationQrUrl] = useState<string | undefined>();
   const [verificationSessionFailed, setVerificationSessionFailed] = useState(false);
+  const [isVerificationStartRetryable, setIsVerificationStartRetryable] = useState(true);
   const [isWwwFallback, setIsWwwFallback] = useState(false);
   const publishAwaitingAgeVerification = useRef(false);
   const hasCompletedFlow = useRef(false);
@@ -657,13 +672,17 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       }
       const attempt = verificationAttemptRef.current + 1;
       verificationAttemptRef.current = attempt;
-      const fail = (error?: unknown) => {
+      const fail = (
+        errorKey: string,
+        isRetryable = !NonRetryableVerificationStartKeys.has(errorKey),
+      ) => {
         if (!isMounted.current || verificationAttemptRef.current !== attempt) {
           return;
         }
         setVerificationSessionFailed(true);
+        setIsVerificationStartRetryable(isRetryable);
         setIsWwwFallback(false);
-        setPublishErrorKey(getHttpStatusFallbackTranslationKey(error));
+        setPublishErrorKey(errorKey);
       };
       setVerificationSessionFailed(false);
       setIsWwwFallback(false);
@@ -674,8 +693,12 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
             return;
           }
           const qrUrl = getHostedVerificationQrUrl(session.verificationLink);
-          if ((session.daysUntilNextVerification ?? 0) > 0 || qrUrl === undefined) {
-            fail();
+          if ((session.daysUntilNextVerification ?? 0) > 0) {
+            fail(VerificationCooldownTranslationKey, false);
+            return;
+          }
+          if (qrUrl === undefined) {
+            fail(HttpStatusFallbackTranslationKey.Unexpected);
             return;
           }
           verificationPollActiveRef.current = true;
@@ -683,7 +706,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
           onStartAgeVerification();
           beginAgeVerificationPolling(method, origin);
         })
-        .catch(fail);
+        .catch((error: unknown) => {
+          fail(getHttpStatusFallbackTranslationKey(error));
+        });
     },
     [beginAgeVerificationPolling, isAgeVerificationBlocked, onStartAgeVerification],
   );
@@ -994,6 +1019,12 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     verificationSessionFailed,
   ]);
 
+  const handleRetryAgeVerification = useCallback(() => {
+    telemetry.logActionClicked(PublishingAction.TryAgain);
+    setPublishErrorKey(undefined);
+    startAgeVerification(verificationMethod, ageVerificationOrigin);
+  }, [ageVerificationOrigin, startAgeVerification, telemetry, verificationMethod]);
+
   const handleEditGameDetails = useCallback(() => {
     gameDetails.actions.reset();
     telemetry.logStepViewed({ step: PublishingStep.GameDetails });
@@ -1191,6 +1222,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       publish: handlePublish,
       backFromAgeVerification: handleBackFromAgeVerification,
       continueAgeVerification: handleContinueAgeVerification,
+      retryAgeVerification: handleRetryAgeVerification,
       editGameDetails: handleEditGameDetails,
       closeGameDetails: gameDetails.actions.close,
       gameDetailsOperationStarted: handleGameDetailsSaveStarted,
@@ -1245,6 +1277,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       handlePromoteWithAds,
       handlePublish,
       handleReachPlayersUnder16,
+      handleRetryAgeVerification,
       handleSetQuestionnaireChoice,
       onPlaytest,
     ],
@@ -1284,6 +1317,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         verificationMethod,
         verificationQrUrl,
         verificationSessionFailed,
+        canRetryAgeVerification: verificationSessionFailed && isVerificationStartRetryable,
         isWwwFallback,
         isUnrated,
         publishErrorKey,
@@ -1349,6 +1383,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       releaseType,
       verificationQrUrl,
       verificationSessionFailed,
+      isVerificationStartRetryable,
       isWwwFallback,
       state,
       universeId,

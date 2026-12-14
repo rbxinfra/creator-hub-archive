@@ -101,6 +101,9 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     configuration.questionnairePurpose,
     configuration.ageVerificationBaseDestination,
   );
+  // The age verification dialog shows its own errors, so the page under it doesn't repeat them.
+  const basePublishErrorKey =
+    state.step === 'ageVerification' ? undefined : configuration.publishErrorKey;
   const gameDetailsSession = useMissingGameDetailsSession({
     enabled: destination === 'status' && !status.isPrivate && statusSectionError === undefined,
     fulfillment: gameDetailsFulfillment,
@@ -242,7 +245,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
         actionsAlignment='Start'
-        publishErrorKey={configuration.publishErrorKey}
+        publishErrorKey={basePublishErrorKey}
         onSelect={actions.setQuestionnaireChoice}
         onBack={actions.backFromConfiguring}
         onContinue={actions.openQuestionnaire}
@@ -266,8 +269,8 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         data-publishing-transition-content
         className='flex max-width-[800px] flex-col gap-xxlarge '>
         <span className='[display:contents]'>{audienceReachSlots.notices}</span>
-        {configuration.publishErrorKey !== undefined && (
-          <PublishingErrorAlert translationKey={configuration.publishErrorKey} />
+        {basePublishErrorKey !== undefined && (
+          <PublishingErrorAlert translationKey={basePublishErrorKey} />
         )}
         <Card variant='Emphasis' density='Comfortable'>
           <PublishStatusSummary
@@ -345,6 +348,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         onOpenChange={handleAgeVerificationOpenChange}
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
+        onRetry={configuration.canRetryAgeVerification ? actions.retryAgeVerification : undefined}
         isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
         isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
         isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}

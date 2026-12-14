@@ -78,6 +78,7 @@ export const PublishingAction = {
   RestrictedContentNo: 'restrictedContentNo',
   CompleteQuestionnaire: 'completeQuestionnaire',
   DontShowAgain: 'dontShowAgain',
+  TryAgain: 'tryAgain',
 } as const;
 
 export type TPublishingAction = (typeof PublishingAction)[keyof typeof PublishingAction];

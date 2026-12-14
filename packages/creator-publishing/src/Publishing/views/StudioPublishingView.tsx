@@ -154,6 +154,7 @@ const StudioPublishingView: FunctionComponent = () => {
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
+        onRetry={configuration.canRetryAgeVerification ? actions.retryAgeVerification : undefined}
         isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
         isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
         isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}
