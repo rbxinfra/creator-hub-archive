@@ -857,7 +857,13 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
                     ? {
                         title: translate(
                           translationKey(
-                            'Description.ExperimentResults.SegmentBreakdownInfo',
+                            'Label.ExperimentResults.SegmentResultsTitle',
+                            TranslationNamespace.UniverseConfigAndExperimentation,
+                          ),
+                        ),
+                        description: translate(
+                          translationKey(
+                            'Description.ExperimentResults.MoreSegmentBreakdownInfo',
                             TranslationNamespace.UniverseConfigAndExperimentation,
                           ),
                         ),
@@ -901,6 +907,8 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         raqiResponseByMetric={responsesByGoalMetric}
         segmentedRaqiResponseByMetric={segmentedResponsesByMetric}
         segmentDimension={activeSegmentationDimension}
+        // The goal metrics come first, so their first row shows the segments of a new breakdown.
+        expandFirstSegmentRow
         segmentedMetricVariantSampleSizes={segmentedMetricVariantSampleSizes}
         metricsByKey={metricsByKey}
         experimentVariantsResults={experimentVariantsResults}

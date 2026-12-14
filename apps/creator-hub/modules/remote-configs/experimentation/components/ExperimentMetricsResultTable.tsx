@@ -186,6 +186,12 @@ type ExperimentMetricsResultTableProps = {
    */
   segmentedRaqiResponseByMetric?: Map<string, RAQIV2QueryResponses | null>;
   segmentDimension?: RAQIV2Dimension;
+  /**
+   * Opens the first metric row that has segments, once the segments of a newly selected
+   * `segmentDimension` are in, so they show without a click. The user's own toggling after that is
+   * kept until the dimension changes. Defaults to false.
+   */
+  expandFirstSegmentRow?: boolean;
   // Descriptor for each results-metric key: a built-in metric or a custom metric
   // (which carries its display name + queryable RAQI metric).
   metricsByKey: Map<string, ResultsMetric>;
@@ -233,6 +239,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   raqiResponseByMetric,
   segmentedRaqiResponseByMetric,
   segmentDimension,
+  expandFirstSegmentRow = false,
   metricsByKey,
   experimentVariantsResults,
   resultsSource = ExperimentResultsSource.Batch,
@@ -1240,6 +1247,27 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     ],
   );
 
+  // The expanded metric rows. With `expandFirstSegmentRow`, the first row that has segments opens
+  // once the segments of a newly selected dimension are in, and the dimension is then remembered
+  // so the user's own toggling is not undone. The segments load after the dimension is selected,
+  // so there may be no row to open yet, in which case this waits for them.
+  const [expandedRowKeys, setExpandedRowKeys] = useState<string[]>([]);
+  const [autoExpandedDimension, setAutoExpandedDimension] = useState<RAQIV2Dimension>();
+  if (expandFirstSegmentRow && autoExpandedDimension !== segmentDimension) {
+    if (segmentDimension === undefined) {
+      setAutoExpandedDimension(undefined);
+      setExpandedRowKeys([]);
+    } else {
+      const firstSegmentRowKey = rowsData
+        .map((rowInfo, rowIndex) => getRowKey(rowInfo, rowIndex))
+        .find((rowKey) => segmentRowsByMetricTitle.has(rowKey));
+      if (firstSegmentRowKey !== undefined) {
+        setAutoExpandedDimension(segmentDimension);
+        setExpandedRowKeys([firstSegmentRowKey]);
+      }
+    }
+  }
+
   const rowExpansion = useMemo((): GenericTableV2RowExpansionConfig<string> | undefined => {
     if (segmentRowsByMetricTitle.size === 0) {
       return undefined;
@@ -1267,6 +1295,8 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     return {
       compactToggle: true,
       enableExpandedRowHover: true,
+      expandedRowKeys,
+      onExpandedRowKeysChange: setExpandedRowKeys,
       isRowExpandable: (rowInfo, rowIndex) =>
         segmentRowsByMetricTitle.has(getRowKey(rowInfo, rowIndex)),
       expandedRowColumnsByColumn: {
@@ -1327,6 +1357,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       },
     };
   }, [
+    expandedRowKeys,
     getRowKey,
     getSegmentSampleSizeText,
     getSegmentVariantCell,
