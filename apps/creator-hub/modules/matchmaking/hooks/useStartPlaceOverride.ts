@@ -40,17 +40,27 @@ const applyChangeAndRefresh = (
   return queryClient.invalidateQueries({ queryKey });
 };
 
+export type StartPlaceSettings = {
+  dataStoreLocation: DataStoreLocation;
+  // Saving without it clears the saved place for new players.
+  newPlayerPlaceId?: number;
+};
+
 export function useSetStartPlaceOverrideMutation(universeId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (dataStoreLocation: DataStoreLocation) =>
+    mutationFn: ({ dataStoreLocation, newPlayerPlaceId }: StartPlaceSettings) =>
       matchmakingClient.setStartPlaceOverride({
         universeId,
-        setStartPlaceOverrideRequestBody: { dataStoreLocation },
+        setStartPlaceOverrideRequestBody: {
+          dataStoreLocation,
+          ...(newPlayerPlaceId ? { newPlayerPlaceId } : {}),
+        },
       }),
-    onSuccess: (_response, dataStoreLocation) =>
+    onSuccess: (_response, { dataStoreLocation, newPlayerPlaceId }) =>
       applyChangeAndRefresh(queryClient, universeId, (previous) => ({
         dataStoreLocation,
+        newPlayerPlaceId,
         // The backend creates new settings turned off and keeps the on/off state when updating one.
         enabled: previous?.dataStoreLocation ? previous.enabled : false,
       })),

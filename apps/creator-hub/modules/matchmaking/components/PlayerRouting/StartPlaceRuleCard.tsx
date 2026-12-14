@@ -6,6 +6,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { usePlaceNameQuery } from '../../hooks/usePlaceNameQuery';
 import { useSetStartPlaceOverrideEnabledMutation } from '../../hooks/useStartPlaceOverride';
 import DeleteStartPlaceDialog from './DeleteStartPlaceDialog';
 import TestStartPlaceDialog from './TestStartPlaceDialog';
@@ -14,6 +15,7 @@ export type StartPlaceRuleCardProps = {
   universeId: number;
   rootPlaceName: string;
   dataStoreLocation: DataStoreLocation;
+  newPlayerPlaceId?: number;
   enabled: boolean;
   onEdit: () => void;
 };
@@ -22,6 +24,7 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
   universeId,
   rootPlaceName,
   dataStoreLocation,
+  newPlayerPlaceId,
   enabled,
   onEdit,
 }) => {
@@ -39,6 +42,9 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
     variables: pendingEnabled,
   } = useSetStartPlaceOverrideEnabledMutation(universeId);
   const isOn = isSettingEnabled && pendingEnabled !== undefined ? pendingEnabled : enabled;
+  const { data: newPlayerPlaceName } = usePlaceNameQuery(newPlayerPlaceId);
+  // Use the place ID until the name loads or if it fails.
+  const newPlayerPlace = newPlayerPlaceId ? newPlayerPlaceName || String(newPlayerPlaceId) : '';
 
   const details = useMemo(
     () =>
@@ -50,6 +56,38 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
       ].filter((detail): detail is { labelKey: string; value: string } => !!detail.value),
     [dataStoreLocation],
   );
+
+  let summary = tPendingTranslation(
+    'Disabled. Everyone starts in {placeName}.',
+    "Summary of the saved Player Routing setting while it's disabled. {placeName} is the name of the experience's start place.",
+    translationKey('Description.StartInSavedPlaceOff', TranslationNamespace.Matchmaking),
+    { placeName: rootPlaceName },
+    { fallbackToEnglishWhenMissing: true },
+  );
+  if (isOn && newPlayerPlace) {
+    summary = tPendingTranslation(
+      'Players start in the place saved for them in {dataStoreName}. New players start in {newPlayerPlaceName}, and other players without a saved place start in {placeName}.',
+      "Summary of the saved Player Routing setting with a new player start place. {dataStoreName} is the creator's data store name; {newPlayerPlaceName} is the name of the new player start place; {placeName} is the name of the experience's start place.",
+      translationKey(
+        'Description.StartInSavedPlaceRuleWithNewPlayerPlace',
+        TranslationNamespace.Matchmaking,
+      ),
+      {
+        dataStoreName: dataStoreLocation.dataStoreName ?? '',
+        newPlayerPlaceName: newPlayerPlace,
+        placeName: rootPlaceName,
+      },
+      { fallbackToEnglishWhenMissing: true },
+    );
+  } else if (isOn) {
+    summary = tPendingTranslation(
+      'Players start in the place saved for them in {dataStoreName}. Players without a saved place start in {placeName}.',
+      "Summary of the saved Player Routing setting. {dataStoreName} is the creator's data store name; {placeName} is the name of the experience's start place.",
+      translationKey('Description.StartInSavedPlaceRule', TranslationNamespace.Matchmaking),
+      { dataStoreName: dataStoreLocation.dataStoreName ?? '', placeName: rootPlaceName },
+      { fallbackToEnglishWhenMissing: true },
+    );
+  }
 
   return (
     <div className='padding-y-xlarge'>
@@ -82,30 +120,7 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
                   )}
                 </h2>
                 <p className='text-body-medium content-default margin-none [overflow-wrap:anywhere]'>
-                  {isOn
-                    ? tPendingTranslation(
-                        'Players start in the place saved for them in {dataStoreName}. Players without a saved place start in {placeName}.',
-                        "Summary of the saved Player Routing setting. {dataStoreName} is the creator's data store name; {placeName} is the name of the experience's start place.",
-                        translationKey(
-                          'Description.StartInSavedPlaceRule',
-                          TranslationNamespace.Matchmaking,
-                        ),
-                        {
-                          dataStoreName: dataStoreLocation.dataStoreName ?? '',
-                          placeName: rootPlaceName,
-                        },
-                        { fallbackToEnglishWhenMissing: true },
-                      )
-                    : tPendingTranslation(
-                        'Disabled. Everyone starts in {placeName}.',
-                        "Summary of the saved Player Routing setting while it's disabled. {placeName} is the name of the experience's start place.",
-                        translationKey(
-                          'Description.StartInSavedPlaceOff',
-                          TranslationNamespace.Matchmaking,
-                        ),
-                        { placeName: rootPlaceName },
-                        { fallbackToEnglishWhenMissing: true },
-                      )}
+                  {summary}
                 </p>
               </div>
             </div>
@@ -143,6 +158,25 @@ const StartPlaceRuleCard: FC<StartPlaceRuleCardProps> = ({
                     </dd>
                   </Fragment>
                 ))}
+                {newPlayerPlace ? (
+                  <>
+                    <dt className='text-body-medium content-muted'>
+                      {tPendingTranslation(
+                        'New player start place',
+                        'Label of the field in the Player Routing setup form where creators choose where players start when nothing is saved for them yet',
+                        translationKey(
+                          'Label.StartPlaceNewPlayerPlace',
+                          TranslationNamespace.Matchmaking,
+                        ),
+                        undefined,
+                        { fallbackToEnglishWhenMissing: true },
+                      )}
+                    </dt>
+                    <dd className='text-body-medium content-emphasis margin-none [overflow-wrap:anywhere]'>
+                      {newPlayerPlace}
+                    </dd>
+                  </>
+                ) : null}
               </dl>
               {hasSetEnabledError ? (
                 <span className='text-body-medium content-system-alert' role='alert'>

@@ -16,9 +16,11 @@ import {
   USER_ID_PLACEHOLDER,
   getStartPlaceFormValues,
   hasOnlyUserIdPlaceholder,
+  hasUserIdPlaceholder,
   toDataStoreLocation,
 } from '../../utils/startPlaceOverrideUtils';
 import StartPlaceDataStoreField from './StartPlaceDataStoreField';
+import StartPlaceNewPlayerPlaceField from './StartPlaceNewPlayerPlaceField';
 
 const KEY_TEMPLATE_EXAMPLE = `Player_${USER_ID_PLACEHOLDER}`;
 const VALUE_PATH_EXAMPLE = '$.placeId';
@@ -26,15 +28,23 @@ const DATA_STORES_DOCS_URL = `${getProductionCreatorHubUrl(process.env.buildTarg
 
 export type StartPlaceFormProps = {
   universeId: number;
+  rootPlaceId: number;
   rootPlaceName: string;
   dataStoreLocation?: DataStoreLocation;
+  newPlayerPlaceId?: number;
+  // Keep this on while a place for new players is saved. The {UserId} check only runs while
+  // the field is shown.
+  showNewPlayerPlace: boolean;
   onDone: () => void;
 };
 
 const StartPlaceForm: FC<StartPlaceFormProps> = ({
   universeId,
+  rootPlaceId,
   rootPlaceName,
   dataStoreLocation,
+  newPlayerPlaceId,
+  showNewPlayerPlace,
   onDone,
 }) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -47,7 +57,7 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
     formState: { isDirty },
   } = useForm<StartPlaceFormValues>({
     mode: 'onTouched',
-    defaultValues: getStartPlaceFormValues(dataStoreLocation),
+    defaultValues: getStartPlaceFormValues(dataStoreLocation, newPlayerPlaceId),
   });
   const {
     mutateAsync: saveStartPlace,
@@ -81,7 +91,10 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
         return;
       }
       try {
-        await saveStartPlace(toDataStoreLocation(values));
+        await saveStartPlace({
+          dataStoreLocation: toDataStoreLocation(values),
+          newPlayerPlaceId: values.newPlayerPlaceId ?? undefined,
+        });
         onDone();
       } catch {
         // `isError` shows the failure below and keeps the form open so the creator can retry.
@@ -110,6 +123,19 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
       return hasOnlyUserIdPlaceholder(value) || placeholderMessage;
     },
     [requiredMessage, placeholderMessage],
+  );
+
+  const newPlayerPlaceMessage = tPendingTranslation(
+    'To start new players in another place, include {placeholder} in the key template.',
+    'Error under the new player start place field when the key template has no {UserId}, so new players have no entry of their own. {placeholder} is the literal text {UserId}.',
+    translationKey('Error.StartPlaceNewPlayerPlaceUserId', TranslationNamespace.Matchmaking),
+    { placeholder: USER_ID_PLACEHOLDER },
+    { fallbackToEnglishWhenMissing: true },
+  );
+  const validateNewPlayerPlace = useCallback(
+    (value: number | null, { keyTemplate }: StartPlaceFormValues) =>
+      !value || hasUserIdPlaceholder(keyTemplate) || newPlayerPlaceMessage,
+    [newPlayerPlaceMessage],
   );
 
   return (
@@ -211,7 +237,7 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
       <Controller
         name='keyTemplate'
         control={control}
-        rules={{ validate: validateKeyTemplate }}
+        rules={{ validate: validateKeyTemplate, deps: 'newPlayerPlaceId' }}
         render={({ field, fieldState }) => (
           <TextInput
             {...field}
@@ -277,6 +303,26 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
           />
         )}
       />
+      {showNewPlayerPlace ? (
+        <Controller
+          name='newPlayerPlaceId'
+          control={control}
+          rules={{ validate: validateNewPlayerPlace }}
+          render={({ field, fieldState }) => (
+            <StartPlaceNewPlayerPlaceField
+              ref={field.ref}
+              universeId={universeId}
+              rootPlaceId={rootPlaceId}
+              rootPlaceName={rootPlaceName}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              isDisabled={hasNoDataStores}
+            />
+          )}
+        />
+      ) : null}
       {isError ? (
         <span className='text-body-medium content-system-alert' role='alert'>
           {tPendingTranslation(

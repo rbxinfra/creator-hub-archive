@@ -32,22 +32,15 @@ const StartsInPlace: FC<StartsInPlaceProps> = ({ placeName, reason }) => {
   );
 };
 
-const StartsInSavedPlace: FC<{ placeId: number }> = ({ placeId }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+type StartsInPlaceWithIdProps = {
+  placeId: number;
+  reason: string;
+};
+
+const StartsInPlaceWithId: FC<StartsInPlaceWithIdProps> = ({ placeId, reason }) => {
   const { data: placeName } = usePlaceNameQuery(placeId);
-  return (
-    <StartsInPlace
-      // Use the place ID until the name loads or if it fails.
-      placeName={placeName || String(placeId)}
-      reason={tPendingTranslation(
-        'This is their saved place.',
-        "Reason in the Player Routing test results when the player's saved place passes every check",
-        translationKey('Message.StartPlaceTestFound', TranslationNamespace.Matchmaking),
-        undefined,
-        { fallbackToEnglishWhenMissing: true },
-      )}
-    />
-  );
+  // Use the place ID until the name loads or if it fails.
+  return <StartsInPlace placeName={placeName || String(placeId)} reason={reason} />;
 };
 
 export type StartPlaceTestResultProps = {
@@ -62,13 +55,42 @@ const StartPlaceTestResult: FC<StartPlaceTestResultProps> = ({
   dataStoreLocation,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const savedPlaceId = String(response?.placeId ?? '');
+  // The saved place, or the place for new players when nothing is saved.
+  const resultPlaceId = String(response?.placeId ?? '');
+  const dataStoreKey = getDataStoreKey(dataStoreLocation.keyTemplate ?? '', userId);
 
   let reason: string | undefined;
   switch (response?.result) {
     case StartPlaceOverrideTestResult.Found:
       if (response.placeId) {
-        return <StartsInSavedPlace placeId={response.placeId} />;
+        return (
+          <StartsInPlaceWithId
+            placeId={response.placeId}
+            reason={tPendingTranslation(
+              'This is their saved place.',
+              "Reason in the Player Routing test results when the player's saved place passes every check",
+              translationKey('Message.StartPlaceTestFound', TranslationNamespace.Matchmaking),
+              undefined,
+              { fallbackToEnglishWhenMissing: true },
+            )}
+          />
+        );
+      }
+      break;
+    case StartPlaceOverrideTestResult.NewPlayerPlace:
+      if (response.placeId) {
+        return (
+          <StartsInPlaceWithId
+            placeId={response.placeId}
+            reason={tPendingTranslation(
+              'New player. Nothing is saved under the key {key}.',
+              'Reason in the Player Routing test results when the player has no data store entry, so they start in the new player start place. {key} is the data store key that was read, like Player_12345.',
+              translationKey('Message.StartPlaceTestNewPlayer', TranslationNamespace.Matchmaking),
+              { key: dataStoreKey },
+              { fallbackToEnglishWhenMissing: true },
+            )}
+          />
+        );
       }
       break;
     case StartPlaceOverrideTestResult.NoOverrideConfigured:
@@ -85,7 +107,19 @@ const StartPlaceTestResult: FC<StartPlaceTestResultProps> = ({
         'No saved place yet. Nothing is saved under the key {key}.',
         'Reason in the Player Routing test results when the player has no data store entry, which is normal for new players. {key} is the data store key that was read, like Player_12345.',
         translationKey('Message.StartPlaceTestNoSavedPlace', TranslationNamespace.Matchmaking),
-        { key: getDataStoreKey(dataStoreLocation.keyTemplate ?? '', userId) },
+        { key: dataStoreKey },
+        { fallbackToEnglishWhenMissing: true },
+      );
+      break;
+    case StartPlaceOverrideTestResult.ReturningPlayerNoSavedPlace:
+      reason = tPendingTranslation(
+        "Returning player without a saved place. What's saved under the key {key} isn't a place ID.",
+        "Reason in the Player Routing test results when the player has a data store entry that isn't a place ID, so they aren't treated as a new player. {key} is the data store key that was read, like Player_12345.",
+        translationKey(
+          'Message.StartPlaceTestReturningPlayerNoSavedPlace',
+          TranslationNamespace.Matchmaking,
+        ),
+        { key: dataStoreKey },
         { fallbackToEnglishWhenMissing: true },
       );
       break;
@@ -133,7 +167,7 @@ const StartPlaceTestResult: FC<StartPlaceTestResultProps> = ({
           'Message.StartPlaceTestPlaceNotInExperience',
           TranslationNamespace.Matchmaking,
         ),
-        { placeId: savedPlaceId },
+        { placeId: resultPlaceId },
         { fallbackToEnglishWhenMissing: true },
       );
       break;
@@ -142,7 +176,31 @@ const StartPlaceTestResult: FC<StartPlaceTestResultProps> = ({
         "Saved place {placeId} isn't published.",
         "Reason in the Player Routing test results when the saved place hasn't been published. {placeId} is a place ID.",
         translationKey('Message.StartPlaceTestPlaceNotPublished', TranslationNamespace.Matchmaking),
-        { placeId: savedPlaceId },
+        { placeId: resultPlaceId },
+        { fallbackToEnglishWhenMissing: true },
+      );
+      break;
+    case StartPlaceOverrideTestResult.NewPlayerPlaceNotInExperience:
+      reason = tPendingTranslation(
+        "New player. The new player start place, {placeId}, isn't in this experience.",
+        "Reason in the Player Routing test results when a player with nothing saved can't start in the new player start place because it belongs to another experience or doesn't exist. {placeId} is a place ID.",
+        translationKey(
+          'Message.StartPlaceTestNewPlayerPlaceNotInExperience',
+          TranslationNamespace.Matchmaking,
+        ),
+        { placeId: resultPlaceId },
+        { fallbackToEnglishWhenMissing: true },
+      );
+      break;
+    case StartPlaceOverrideTestResult.NewPlayerPlaceNotPublished:
+      reason = tPendingTranslation(
+        "New player. The new player start place, {placeId}, isn't published.",
+        "Reason in the Player Routing test results when a player with nothing saved can't start in the new player start place because it hasn't been published. {placeId} is a place ID.",
+        translationKey(
+          'Message.StartPlaceTestNewPlayerPlaceNotPublished',
+          TranslationNamespace.Matchmaking,
+        ),
+        { placeId: resultPlaceId },
         { fallbackToEnglishWhenMissing: true },
       );
       break;

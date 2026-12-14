@@ -19,14 +19,24 @@ export function hasOnlyUserIdPlaceholder(keyTemplate: string): boolean {
   return !withoutPlaceholder.includes('{') && !withoutPlaceholder.includes('}');
 }
 
+/**
+ * Mirrors matchmaking-api, which only takes a place for new players when the key template has
+ * `{UserId}`. Without it, every player reads one shared entry, so nothing tells new players apart.
+ */
+export function hasUserIdPlaceholder(keyTemplate: string): boolean {
+  return keyTemplate.toLowerCase().includes(USER_ID_PLACEHOLDER.toLowerCase());
+}
+
 export function getStartPlaceFormValues(
   dataStoreLocation: DataStoreLocation | undefined,
+  newPlayerPlaceId: number | undefined,
 ): StartPlaceFormValues {
   return {
     dataStoreName: dataStoreLocation?.dataStoreName ?? '',
     keyTemplate: dataStoreLocation?.keyTemplate ?? '',
     valuePath: dataStoreLocation?.valuePath ?? '',
     scope: dataStoreLocation?.scope ?? '',
+    newPlayerPlaceId: newPlayerPlaceId ?? null,
   };
 }
 
