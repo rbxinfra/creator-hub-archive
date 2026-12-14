@@ -1,8 +1,9 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import type { SubmitHandler, ControllerRenderProps } from 'react-hook-form';
 import { useForm, Controller } from 'react-hook-form';
+import { uuidService } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import {
@@ -90,6 +91,11 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
   const [badgeCreationErrorMsg, setBadgeCreationErrorMsg] = useState<string>('');
   const [currentBalance, setCurrentBalance] = useState<number | undefined>();
   const [isLoadingCurrency, setIsLoadingCurrency] = useState<boolean>(false);
+  // One key per create attempt. It is minted when the attempt's request is sent and kept until that attempt fails, so a
+  // submit after a success is the same purchase. A failure ends the attempt: the next submit is a new purchase.
+  const idempotencyKeyRef = useRef<string | undefined>(undefined);
+  // Set synchronously, so a second click before the form re-renders as submitting does not start a second submit.
+  const isSubmitInFlightRef = useRef<boolean>(false);
 
   const createNewBadge = useCallback(
     async (
@@ -98,6 +104,7 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
       expectedCost: number,
       paymentResourceType?: string,
     ) => {
+      idempotencyKeyRef.current ??= uuidService.generateRandomUuid();
       try {
         await badgesClient.postNewBadge(
           universeId,
@@ -107,9 +114,11 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
           expectedCost,
           data.isItemActive,
           data.file ?? undefined,
+          idempotencyKeyRef.current,
         );
         return true;
       } catch (e) {
+        idempotencyKeyRef.current = undefined;
         if (e instanceof GenericBEDEV1Error && isValidEnumValue(BadgesErrorCodes, e.code)) {
           setBadgeCreationErrorMsg(translate(badgeErrorCodeToDescription[e.code]));
         } else {
@@ -217,13 +226,23 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
     [badgeCreationPrice, gameDetails, router, isLoadingGame, createNewBadge, translate, enqueue],
   );
 
+  const submitForm = useCallback(() => {
+    if (isSubmitInFlightRef.current) {
+      return;
+    }
+    isSubmitInFlightRef.current = true;
+    void handleSubmit(handleFormSubmit)().finally(() => {
+      isSubmitInFlightRef.current = false;
+    });
+  }, [handleSubmit, handleFormSubmit]);
+
   const handlePrimaryButtonClick = useCallback(() => {
     if (hasFreeQuota) {
-      void handleSubmit(handleFormSubmit)();
+      submitForm();
     } else {
       setIsConfirmDialogShown(true);
     }
-  }, [hasFreeQuota, handleSubmit, handleFormSubmit]);
+  }, [hasFreeQuota, submitForm]);
 
   const handleFormCancel = useCallback(() => {
     const { id: _, ...routerQueryWithoutId } = router.query;
@@ -463,7 +482,7 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
       <ConfirmDialog
         open={isConfirmDialogShown}
         onCancel={() => setIsConfirmDialogShown(false)}
-        onConfirm={handleSubmit(handleFormSubmit)}
+        onConfirm={submitForm}
         title={translate('Heading.ConfirmPurchase')}
         content={translateHTML('Message.BadgePurchaseConfirmation', null, {
           price: (

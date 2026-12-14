@@ -73,6 +73,7 @@ export interface BadgesClient {
     requestExpectedCost?: number,
     requestIsActive?: boolean,
     requestFiles?: Blob,
+    requestIdempotencyKey?: string,
   ): Promise<RobloxWebResponsesBadgesBadgeResponseV2>;
   updateBadgesOrder(universeId: number, bins: object): Promise<object>;
 }
@@ -160,6 +161,7 @@ const badgesClient: BadgesClient = {
     requestExpectedCost?: number,
     requestIsActive?: boolean,
     requestFiles?: Blob,
+    requestIdempotencyKey?: string,
   ) {
     try {
       let requestPaymentSourceType:
@@ -182,6 +184,7 @@ const badgesClient: BadgesClient = {
         requestExpectedCost,
         requestIsActive,
         requestFiles,
+        requestIdempotencyKey,
       };
       const res = await badgesApi.v1UniversesUniverseIdBadgesPost(request);
       return res;
