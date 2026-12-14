@@ -5,6 +5,7 @@ import React from 'react';
 import type { OverviewVariant } from '@modules/creations-overview/hooks/useOverviewVariant';
 import AnalyticsAlertClientProvider from '@modules/experience-alerts/components/AnalyticsAlertClientProvider';
 import { analyticsAlertControlPlaneClient } from '@modules/experience-alerts/constants/types';
+import { OnboardingFeatureKey } from '@modules/experience-analytics-shared/constants/onboardingTipsConfigs';
 import { OnboardingTipsProvider } from '@modules/experience-analytics-shared/context/OnboardingTipsProvider';
 import UniverseAnalyticsInsightsClientProvider from '@modules/experience-analytics-shared/context/UniverseAnalyticsInsightsClientProvider';
 import { UniversePerformanceRaqiClientProvider } from '@modules/experience-analytics-shared/context/UniversePerformanceRaqiClientProvider';
@@ -18,7 +19,8 @@ const ExperienceOverviewPage: FC<ExperienceOverviewPageProps> = ({ variant, hero
   <UniversePerformanceRaqiClientProvider>
     {/* need performance client to get live stats in realtime card */}
     <UniverseAnalyticsInsightsClientProvider>
-      <OnboardingTipsProvider>
+      <OnboardingTipsProvider
+        featureKey={OnboardingFeatureKey.CreatorHubAnalyticsOverviewL7Metrics}>
         {/* Required by the overview Alerts card's `useAnalyticsAlertsListQuery` call. */}
         <AnalyticsAlertClientProvider client={analyticsAlertControlPlaneClient}>
           <ExperienceOverviewPageContent variant={variant} heroElement={heroElement} />

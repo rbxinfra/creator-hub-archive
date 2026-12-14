@@ -93,11 +93,19 @@ export const useOnboardingTipsStepBundle = (
   }, [context, featureKey, totalSteps]);
 };
 
-export const OnboardingTipsProvider: FunctionComponent<PropsWithChildren> = ({ children }) => {
+type OnboardingTipsProviderProps = PropsWithChildren<{
+  /** Request only this tip's visibility. Omit when the page shows several tips. */
+  featureKey?: OnboardingFeatureKey;
+}>;
+
+export const OnboardingTipsProvider: FunctionComponent<OnboardingTipsProviderProps> = ({
+  children,
+  featureKey,
+}) => {
   const [featureCurrentStepRecord, setFeatureCurrentStepRecord] =
     useState<Map<OnboardingFeatureKey, OnboardingStepKey>>(featureToStepInitialMap);
   const { featureOnboardingEligibilityRecord, revokeOnboardingTipsEligibility } =
-    useOnboardingTipsEligibility();
+    useOnboardingTipsEligibility(featureKey);
 
   const stepToScrollElements = useRef<Map<OnboardingStepKey, RefObject<HTMLSpanElement | null>>>(
     new Map(),
