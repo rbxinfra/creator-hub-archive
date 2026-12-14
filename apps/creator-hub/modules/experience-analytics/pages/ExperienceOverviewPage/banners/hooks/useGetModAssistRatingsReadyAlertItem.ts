@@ -15,6 +15,7 @@ import { EligibilityType } from '@modules/clients/experienceQuestionnaire';
 import useQuestionnaireV2Gate from '@modules/experience-questionnaire/hooks/useQuestionnaireV2Gate';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import type { UnifiedAlertItem } from '@modules/unified-alerts/types';
 import { ExperienceOverviewAlertId } from '../ExperienceOverviewAlertIds';
 
@@ -28,13 +29,20 @@ const useGetModAssistRatingsReadyAlertItem = (): UnifiedAlertItem | null => {
   // without it. The page's own checks are asked only once there is a proposal to point to.
   const { shouldUseV2 } = useQuestionnaireV2Gate();
   const { value: isProposedEnabled } = useFlag(enableProposedIarcQuestionnaire);
+  const canLookUpReview =
+    process.env.buildTarget !== 'luobu' &&
+    universeId > 0 &&
+    canConfigure === true &&
+    shouldUseV2 &&
+    isProposedEnabled === true;
+  // The service also requires publish access, which configure access doesn't imply. If the
+  // lookup fails without an answer, send the request and let the service decide.
+  const { data: permissions, isError: isPermissionsError } = useUniversePermissions(
+    canLookUpReview ? universeId : undefined,
+  );
   const { data: review } = useModeratorAssistance(universeId, {
     enabled:
-      process.env.buildTarget !== 'luobu' &&
-      universeId > 0 &&
-      canConfigure === true &&
-      shouldUseV2 &&
-      isProposedEnabled === true,
+      canLookUpReview && (permissions ? permissions.canPublish === true : isPermissionsError),
   });
   const isAwaitingAcceptance =
     review?.status === 'awaiting_acceptance' &&

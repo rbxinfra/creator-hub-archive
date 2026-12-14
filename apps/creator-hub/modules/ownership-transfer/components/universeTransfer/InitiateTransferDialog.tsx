@@ -22,6 +22,7 @@ import tryParseResponseError from '@modules/clients/utils/tryParseResponseError'
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import OwnershipEvents from '../../constants/OwnershipEvents';
 import ExpeditedFeeRefundAlert from './ExpeditedFeeRefundAlert';
@@ -65,7 +66,7 @@ const InitiateTransferDialog: FunctionComponent<
   onSubmit,
 }) => {
   const { gameDetails } = useCurrentGame();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { enqueue, close } = useSnackbar();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const formSubmissionAnalytics = useFormSubmissionAnalytics('initiate_ownership_transfer');
@@ -244,13 +245,14 @@ const InitiateTransferDialog: FunctionComponent<
               setNameVerificationText('');
               setTransferDialogStage('OwnerSelection');
             }}>
-            {translate('Action.Next')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           </Button>
         </DialogActions>
       </>
     );
   }, [
     translate,
+    translateWithNamespace,
     isLoadingEligibility,
     isImplicationsAcknowledged,
     gameDetails,

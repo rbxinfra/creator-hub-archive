@@ -214,6 +214,7 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
 };
 
 export default withTranslation(OwnershipContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.OwnershipTransfer,
   TranslationNamespace.Payouts,
 ]);
