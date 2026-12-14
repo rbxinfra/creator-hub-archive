@@ -1,8 +1,10 @@
 import type { ReactElement } from 'react';
 import { useEffect, useState, useCallback, useReducer } from 'react';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Button, CircularProgress, Divider, Link } from '@rbx/ui';
+import { isUniverseCreatorTargetsEnabled } from '@generated/flags/openCloud';
 import { useAuthentication } from '@modules/authentication/providers';
 import type { GetApiKeyResponse, ScopeInfo } from '@modules/clients/cloudAuthentication';
 import cloudAuthClient, { CloudAuthBadStatus } from '@modules/clients/cloudAuthentication';
@@ -29,7 +31,7 @@ import editFormReducer, {
 } from '../../reducers/editFormReducer';
 import { buildEditDialogControls } from '../../utils/dialogControlBuilders';
 import extractTranslationKey from '../../utils/translationKeyRegex';
-import shouldShowWildcardWarning from '../../utils/wildcardWarningUtil';
+import shouldShowWildcardWarning, { hasCreatorWildcard } from '../../utils/wildcardWarningUtil';
 import AccessPermissionsForm from '../AccessPermissionsForm';
 import ApiKeyDescriptionInput from './ApiKeyDescriptionInput';
 import ApiKeyEnableForm from './ApiKeyEnableForm';
@@ -63,6 +65,7 @@ const EditApiKeyForm = ({
 }: EditApiKeyFormProps) => {
   const { translate } = useTranslation();
   const { user } = useAuthentication();
+  const { value: isUniverseCreatorTargetsOn } = useFlag(isUniverseCreatorTargetsEnabled);
   const {
     classes: {
       controlsBlock,
@@ -114,6 +117,8 @@ const EditApiKeyForm = ({
   const [wildcardTargetPartWarningDialogOpen, setWildcardTargetPartWarningDialogOpen] =
     useState(false);
   const [groupApiKeyWarningDialogOpen, setGroupApiKeyWarningDialogOpen] = useState(false);
+  const [universeCreatorWildcardNoteEnabled, setUniverseCreatorWildcardNoteEnabled] =
+    useState(false);
   const [onWarningContinueCallback, setOnWarningContinueCallback] = useState(() => () => {});
   const [warningContinueText, setWarningContinueText] = useState<string>('');
 
@@ -378,6 +383,10 @@ const EditApiKeyForm = ({
       getScopeTypeProductName,
       getNthSharedTargetPart,
     );
+    setUniverseCreatorWildcardNoteEnabled(
+      isUniverseCreatorTargetsOn === true &&
+        hasCreatorWildcard(validScopeInfos, getScopeTypeProductName, getNthSharedTargetPart),
+    );
 
     const shouldShowLuauExecutionsScopeWarning = addedScopeTypes.some(isScopeTypeWarningRequired);
     const shouldShowGroupApiKeyWarning = creatorType === SearchCreatorType.Group;
@@ -415,6 +424,7 @@ const EditApiKeyForm = ({
     getNthSharedTargetPart,
     getScopeTypeProductName,
     creatorType,
+    isUniverseCreatorTargetsOn,
   ]);
 
   const onRegenerateHandler = () => {
@@ -766,6 +776,7 @@ const EditApiKeyForm = ({
             luauExecutionSessionsWarningEnabled={luauExecutionsScopeWarningDialogOpen}
             wildcardTargetPartWarningEnabled={wildcardTargetPartWarningDialogOpen}
             groupApiKeyWarningEnabled={groupApiKeyWarningDialogOpen}
+            universeCreatorWildcardNoteEnabled={universeCreatorWildcardNoteEnabled}
           />
         </>
       )}

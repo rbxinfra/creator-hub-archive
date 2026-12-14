@@ -7,3 +7,8 @@ export const isApiKeyPrefillEnabled = defineFlag({
     name: 'isApiKeyPrefillEnabled',
     defaultValue: false,
   });
+export const isUniverseCreatorTargetsEnabled = defineFlag({
+    namespace: 'open-cloud',
+    name: 'isUniverseCreatorTargetsEnabled',
+    defaultValue: false,
+  });

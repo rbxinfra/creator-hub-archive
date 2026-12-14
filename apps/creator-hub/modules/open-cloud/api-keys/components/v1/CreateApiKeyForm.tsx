@@ -1,8 +1,10 @@
 import type { ReactElement } from 'react';
 import { useState, useCallback, useMemo, useEffect, useReducer } from 'react';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography, CircularProgress, Link } from '@rbx/ui';
+import { isUniverseCreatorTargetsEnabled } from '@generated/flags/openCloud';
 import type {
   CreateApiKeyResponse,
   GetApiKeyResponse,
@@ -27,7 +29,7 @@ import { buildCreateDialogControls } from '../../utils/dialogControlBuilders';
 import type { PrefillPicks, PrefillPlan } from '../../utils/prefillLink';
 import { completePrefill, isPrefillPlanEmpty } from '../../utils/prefillLink';
 import extractTranslationKey from '../../utils/translationKeyRegex';
-import shouldShowWildcardWarning from '../../utils/wildcardWarningUtil';
+import shouldShowWildcardWarning, { hasCreatorWildcard } from '../../utils/wildcardWarningUtil';
 import AccessPermissionsForm from '../AccessPermissionsForm';
 import ApiKeyDescriptionInput from './ApiKeyDescriptionInput';
 import ApiKeyNameInput from './ApiKeyNameInput';
@@ -72,6 +74,7 @@ const CreateApiKeyForm = ({
   const { getValidScopeInfos } = useScopeFormState();
   const { translate } = useTranslation();
   const { showSnackbar } = useSnackbar();
+  const { value: isUniverseCreatorTargetsOn } = useFlag(isUniverseCreatorTargetsEnabled);
   const {
     areScopesLoaded,
     isScopeInfoValid,
@@ -117,6 +120,8 @@ const CreateApiKeyForm = ({
   const [wildcardTargetPartWarningDialogOpen, setWildcardTargetPartWarningDialogOpen] =
     useState(false);
   const [groupApiKeyWarningDialogOpen, setGroupApiKeyWarningDialogOpen] = useState(false);
+  const [universeCreatorWildcardNoteEnabled, setUniverseCreatorWildcardNoteEnabled] =
+    useState(false);
 
   // handler for partial edit mode
   const updateApiKeyHandler = useCallback(
@@ -292,14 +297,19 @@ const CreateApiKeyForm = ({
       if (!plan) {
         return;
       }
-      const result = completePrefill(plan, picks, {
-        isScopeInfoValid,
-        formatTargetValue,
-        getScopeTypeProductName,
-        getScopeTypesByProduct,
-        getScopeTypeOperations,
-        getScopeTypeTargetParts,
-      });
+      const result = completePrefill(
+        plan,
+        picks,
+        {
+          isScopeInfoValid,
+          formatTargetValue,
+          getScopeTypeProductName,
+          getScopeTypesByProduct,
+          getScopeTypeOperations,
+          getScopeTypeTargetParts,
+        },
+        { allowUniverseCreatorTargets: isUniverseCreatorTargetsOn === true },
+      );
       if (isPrefillPlanEmpty(result)) {
         onPrefillEmpty?.(result);
         return;
@@ -314,6 +324,7 @@ const CreateApiKeyForm = ({
       getScopeTypeTargetParts,
       getScopeTypesByProduct,
       isScopeInfoValid,
+      isUniverseCreatorTargetsOn,
       onPrefillEmpty,
       plan,
     ],
@@ -355,6 +366,10 @@ const CreateApiKeyForm = ({
         validScopeInfos,
         getScopeTypeProductName,
         getNthSharedTargetPart,
+      );
+      setUniverseCreatorWildcardNoteEnabled(
+        isUniverseCreatorTargetsOn === true &&
+          hasCreatorWildcard(validScopeInfos, getScopeTypeProductName, getNthSharedTargetPart),
       );
 
       const shouldShowLuauExecutionsScopeWarning = addedScopeTypes.some(isScopeTypeWarningRequired);
@@ -613,6 +628,7 @@ const CreateApiKeyForm = ({
         luauExecutionSessionsWarningEnabled={luauExecutionsScopeWarningDialogOpen}
         wildcardTargetPartWarningEnabled={wildcardTargetPartWarningDialogOpen}
         groupApiKeyWarningEnabled={groupApiKeyWarningDialogOpen}
+        universeCreatorWildcardNoteEnabled={universeCreatorWildcardNoteEnabled}
       />
     </div>
   );

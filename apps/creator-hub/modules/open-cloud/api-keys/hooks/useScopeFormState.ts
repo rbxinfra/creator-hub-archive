@@ -5,6 +5,7 @@ import { useCurrentGroup, useGroups } from '@modules/providers/groups/GroupsProv
 import TargetPartNames from '../enums/TargetPartNames';
 import type TargetPartApiData from '../interfaces/TargetPartApiData';
 import { ScopesFormContext } from '../providers/ScopesFormProvider';
+import { getCreatorTargetUniverseId } from '../utils/creatorTargetUtils';
 import { getTargetPartDetailsApi } from '../utils/targetPartConfigurationUtils';
 import useScopeSystem from './useScopeSystem';
 
@@ -172,7 +173,8 @@ export default function useScopeFormState() {
 
   /**
    * Exchange target part name and it's specific id with the name of the backend resource. For creators, Exchange
-   * the target part name for the active creator name and the special target value (user id 'U' or group 'G:123')
+   * the target part name for the active creator name and the special target value (user id 'U', group 'G123' or
+   * universe 'E123')
    */
   const getResource = useCallback(
     async (
@@ -196,6 +198,7 @@ export default function useScopeFormState() {
               name: user?.name,
               value: 'U',
             };
+            // oxlint-disable-next-line react/immutability -- targetCache is the provider's ref-held lookup cache, written in place so filling it never re-renders
             targetCache[key] = userData;
             return userData;
           }
@@ -215,6 +218,26 @@ export default function useScopeFormState() {
               }
             }
           }
+          const universeId = getCreatorTargetUniverseId(targetPartValue);
+          if (universeId !== undefined) {
+            const getUniverseDetails = getTargetPartDetailsApi(TargetPartNames.Universe);
+            try {
+              const universeDetails = await getUniverseDetails?.(Number(universeId));
+              if (universeDetails) {
+                const universeData = {
+                  name: universeDetails.name,
+                  value: targetPartValue,
+                };
+                targetCache[key] = universeData;
+                return universeData;
+              }
+            } catch {
+              // Show the raw target rather than failing the names of the other creators in the list, and don't retry
+              const rawData = { name: targetPartValue, value: targetPartValue };
+              targetCache[key] = rawData;
+              return rawData;
+            }
+          }
           // If not found, return undefined (cache should have been set by TargetPartSearch)
           return undefined;
         }
@@ -223,7 +246,7 @@ export default function useScopeFormState() {
         if (currentGroup !== null && currentGroup !== undefined) {
           return {
             name: currentGroup.name,
-            value: `G${String(currentGroup.id ?? 0).toString()}`,
+            value: `G${String(currentGroup.id ?? 0)}`,
           };
         }
         return {
@@ -264,6 +287,7 @@ export default function useScopeFormState() {
   const setResourceCache = useCallback(
     (targetPartName: string, targetPartValue: string, targetPartMetadata: TargetPartApiData) => {
       const key = buildCacheKey(targetPartName, targetPartValue);
+      // oxlint-disable-next-line react/immutability -- targetCache is the provider's ref-held lookup cache, written in place so filling it never re-renders
       targetCache[key] = targetPartMetadata;
     },
     [buildCacheKey, targetCache],

@@ -18,6 +18,9 @@ import {
   ListItemText,
   Typography,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import {
   luauExecutionSessionReadScope,
   luauExecutionSessionWriteScope,
@@ -32,6 +35,8 @@ interface SelectionWarningDialogProps {
   luauExecutionSessionsWarningEnabled: boolean;
   wildcardTargetPartWarningEnabled: boolean;
   groupApiKeyWarningEnabled: boolean;
+  /** Notes that unrestricted creator scopes also cover universes; only set when universe creator targets are on. */
+  universeCreatorWildcardNoteEnabled?: boolean;
 }
 
 const SelectionWarningDialog = ({
@@ -42,8 +47,11 @@ const SelectionWarningDialog = ({
   luauExecutionSessionsWarningEnabled,
   wildcardTargetPartWarningEnabled,
   groupApiKeyWarningEnabled,
+  universeCreatorWildcardNoteEnabled = false,
 }: SelectionWarningDialogProps) => {
-  const { translate, translateHTML } = useTranslation();
+  const translation = useTranslation();
+  const { translate, translateHTML } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const {
     classes: {
       warningList,
@@ -164,6 +172,18 @@ const SelectionWarningDialog = ({
       <Typography variant='body1' component='div'>
         {translateHTML('Description.WildcardUsageSaveAlert', [TranslateList, TranslateListItem])}
       </Typography>
+      {universeCreatorWildcardNoteEnabled && (
+        <Typography variant='body1' component='p'>
+          {tPendingTranslation(
+            'Permissions for all creators, such as Assets, also cover assets owned by every experience you can edit.',
+            'Extra sentence in the security warning dialog when saving an API key whose permission is not restricted by creator.',
+            translationKey(
+              'Description.UniverseCreatorWildcardSaveAlert',
+              TranslationNamespace.OpenCloud,
+            ),
+          )}
+        </Typography>
+      )}
     </Alert>
   );
 
@@ -218,7 +238,7 @@ const SelectionWarningDialog = ({
       </DialogContent>
       <Divider variant='middle' size='medium' />
       <DialogActions>
-        {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- focus moves into the dialog when it opens; removing it would change keyboard behavior */}
+        {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- focus starts on Cancel, the safe choice, rather than on the dialog container */}
         <Button onClick={handleClose} size='large' color='primary' variant='outlined' autoFocus>
           {translate('Button.Cancel')}
         </Button>
@@ -227,9 +247,7 @@ const SelectionWarningDialog = ({
           size='large'
           color='primaryBrand'
           disabled={!isAcknowledged}
-          variant='contained'
-          // oxlint-disable-next-line jsx-a11y/no-autofocus -- focus moves into the dialog when it opens; removing it would change keyboard behavior
-          autoFocus>
+          variant='contained'>
           {continueText}
         </Button>
       </DialogActions>

@@ -1566,6 +1566,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: openCloudFlags.isUniverseCreatorTargetsEnabled,
+      metadata: {
+        namespace: 'open-cloud',
+        name: 'isUniverseCreatorTargetsEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: payoutsFlags.enablePayoutWatermarkContributions,
       metadata: {
         namespace: 'payouts',

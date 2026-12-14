@@ -2,6 +2,7 @@ import type { ScopeInfo } from '@modules/clients/cloudAuthentication';
 import { WildcardTargetPart } from '../constants/openCloudConstants';
 import TargetPartNames from '../enums/TargetPartNames';
 import type useScopeSystem from '../hooks/useScopeSystem';
+import { getCreatorTargetUniverseId } from './creatorTargetUtils';
 
 /**
  * Setup links preselect API key permissions on the credentials page, for example
@@ -27,7 +28,9 @@ export interface PrefillRawEntry {
  * - `malformed`: the entry or its target does not follow the link grammar
  * - `unavailable`: the scope type or operations are not in the catalog for this key
  * - `unsupported`: valid, but the form cannot represent it without changing its meaning
- * - `unowned`: the experience belongs to neither the user nor one of the user's groups, so the picker never offers it
+ * - `unowned`: the picker never offers the experience. For a universe target, neither the user nor one of the user's
+ *   groups owns it. For an `E` creator target, the user can't edit it (owned, group-owned and collaborator universes
+ *   are editable).
  * - `skippedByUser`: the user skipped choosing a target
  */
 export type PrefillSkipReason =
@@ -78,6 +81,11 @@ export type PrefillScopeSystem = Pick<
   | 'getScopeTypeOperations'
   | 'getScopeTypeTargetParts'
 >;
+
+export interface PrefillOptions {
+  /** Accept `E<universeId>` creator targets. */
+  allowUniverseCreatorTargets?: boolean;
+}
 
 // Each entry has scopeType, target and operations, separated by colons.
 const scopeEntrySegmentCount = 3;
@@ -149,6 +157,7 @@ function checkTargetPart(
   value: string,
   universeId: string | undefined,
   scopeSystem: PrefillScopeSystem,
+  options: PrefillOptions,
 ): PartResult {
   if (value === WildcardTargetPart) {
     return { reason: 'unsupported' };
@@ -158,7 +167,10 @@ function checkTargetPart(
       return isSafeId(value) ? { value } : { reason: 'malformed' };
     case TargetPartNames.Creator as string: {
       const groupId = groupCreatorRegex.exec(value)?.[1];
-      return value === 'U' || (groupId !== undefined && isSafeId(groupId))
+      const isUniverseCreator =
+        options.allowUniverseCreatorTargets === true &&
+        getCreatorTargetUniverseId(value) !== undefined;
+      return value === 'U' || (groupId !== undefined && isSafeId(groupId)) || isUniverseCreator
         ? { value }
         : { reason: 'malformed' };
     }
@@ -192,6 +204,7 @@ function checkTarget(
   scopeType: string,
   target: string,
   scopeSystem: PrefillScopeSystem,
+  options: PrefillOptions,
 ): TargetResult {
   const parts = scopeSystem.getScopeTypeTargetParts(scopeType);
   if (!parts) {
@@ -235,7 +248,7 @@ function checkTarget(
   const universeId = universeIndex >= 0 ? values[universeIndex] : undefined;
   const targetParts: string[] = [];
   for (let i = 0; i < values.length; i += 1) {
-    const result = checkTargetPart(partNames[i], values[i], universeId, scopeSystem);
+    const result = checkTargetPart(partNames[i], values[i], universeId, scopeSystem, options);
     if ('reason' in result) {
       return { kind: 'skip', reason: result.reason };
     }
@@ -293,11 +306,13 @@ function mergePending(entries: PrefillPending[]): PrefillPending[] {
  * @param entries entries from {@link parsePrefillSearch}
  * @param scopeSystem catalog helpers from `useScopeSystem`
  * @param skipped stage 1 diagnostics, carried into the result
+ * @param options target forms the form accepts
  */
 export function checkPrefillEntries(
   entries: PrefillRawEntry[],
   scopeSystem: PrefillScopeSystem,
   skipped: PrefillSkipped[],
+  options: PrefillOptions = {},
 ): PrefillPlan {
   const allSkipped = [...skipped];
   const ready: ReadyEntry[] = [];
@@ -316,7 +331,7 @@ export function checkPrefillEntries(
       return;
     }
 
-    const result = checkTarget(scopeType, target, scopeSystem);
+    const result = checkTarget(scopeType, target, scopeSystem, options);
     if (result.kind === 'skip') {
       allSkipped.push({ raw, reason: result.reason });
       return;
@@ -396,6 +411,7 @@ export function completePrefill(
   plan: PrefillPlan,
   picks: PrefillPicks,
   scopeSystem: PrefillScopeSystem,
+  options: PrefillOptions = {},
 ): PrefillPlan {
   const skipped = [...plan.skipped];
   const pending: PrefillPending[] = [];
@@ -413,7 +429,7 @@ export function completePrefill(
     }
     let hasInvalidPick = false;
     targets.forEach((pick) => {
-      const target = checkTargetPart(entry.choose, pick, undefined, scopeSystem);
+      const target = checkTargetPart(entry.choose, pick, undefined, scopeSystem, options);
       const scopeInfo: ScopeInfo = {
         scopeType: entry.scopeType,
         targetParts: 'value' in target ? [target.value] : [],
@@ -438,32 +454,59 @@ export function completePrefill(
   };
 }
 
-const universeOf = (scopeInfo: ScopeInfo, scopeSystem: PrefillScopeSystem) => {
+const firstTargetOf = (scopeInfo: ScopeInfo, scopeSystem: PrefillScopeSystem, partName: string) => {
   const parts = scopeSystem.getScopeTypeTargetParts(scopeInfo.scopeType ?? '');
   const [firstPart] = parts ? [...parts.required, ...parts.optional] : [];
-  const universeId = scopeInfo.targetParts?.[0];
-  return firstPart === (TargetPartNames.Universe as string) && universeId !== WildcardTargetPart
-    ? universeId
-    : undefined;
+  const target = scopeInfo.targetParts?.[0];
+  return firstPart === partName && target !== WildcardTargetPart ? target : undefined;
 };
 
-/** The specific experiences that ready entries target. Pending entries are picked from the user's own experiences. */
-export const getPrefillUniverseIds = (plan: PrefillPlan, scopeSystem: PrefillScopeSystem) =>
+const universeOf = (scopeInfo: ScopeInfo, scopeSystem: PrefillScopeSystem) =>
+  firstTargetOf(scopeInfo, scopeSystem, TargetPartNames.Universe);
+
+const universeCreatorOf = (scopeInfo: ScopeInfo, scopeSystem: PrefillScopeSystem) => {
+  const target = firstTargetOf(scopeInfo, scopeSystem, TargetPartNames.Creator);
+  return target === undefined ? undefined : getCreatorTargetUniverseId(target);
+};
+
+const idsOf = (
+  plan: PrefillPlan,
+  scopeSystem: PrefillScopeSystem,
+  targetOf: (scopeInfo: ScopeInfo, scopeSystem: PrefillScopeSystem) => string | undefined,
+) =>
   unique(
     plan.ready
-      .map((scopeInfo) => universeOf(scopeInfo, scopeSystem))
+      .map((scopeInfo) => targetOf(scopeInfo, scopeSystem))
       .filter((id): id is string => id !== undefined),
   );
 
-/** Moves ready entries that target one of `universeIds` to the skipped list as `unowned`. */
+/** The specific experiences that ready entries target. Pending entries are picked from the user's own experiences. */
+export const getPrefillUniverseIds = (plan: PrefillPlan, scopeSystem: PrefillScopeSystem) =>
+  idsOf(plan, scopeSystem, universeOf);
+
+/** The universes that ready entries target with `E` creator targets. Pending entries are picked from editable ones. */
+export const getPrefillUniverseCreatorIds = (plan: PrefillPlan, scopeSystem: PrefillScopeSystem) =>
+  idsOf(plan, scopeSystem, universeCreatorOf);
+
+/**
+ * Moves ready entries the picker would not offer to the skipped list as `unowned`.
+ * @param universeIds universe targets that neither the user nor one of the user's groups owns
+ * @param scopeSystem catalog helpers from `useScopeSystem`
+ * @param universeCreatorIds universes of `E` creator targets that the user can't edit
+ */
 export function skipUnownedUniverses(
   plan: PrefillPlan,
   universeIds: Set<string>,
   scopeSystem: PrefillScopeSystem,
+  universeCreatorIds: Set<string> = new Set(),
 ): PrefillPlan {
   const isUnowned = (scopeInfo: ScopeInfo) => {
     const universeId = universeOf(scopeInfo, scopeSystem);
-    return universeId !== undefined && universeIds.has(universeId);
+    const creatorUniverseId = universeCreatorOf(scopeInfo, scopeSystem);
+    return (
+      (universeId !== undefined && universeIds.has(universeId)) ||
+      (creatorUniverseId !== undefined && universeCreatorIds.has(creatorUniverseId))
+    );
   };
   return {
     ...plan,
