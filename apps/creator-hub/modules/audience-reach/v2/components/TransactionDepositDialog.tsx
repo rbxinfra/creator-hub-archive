@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useState, type FC } from 'react';
+import { useCallback, useRef, useState, type FC } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { StatusCodes } from '@rbx/core';
 import {
@@ -19,6 +19,7 @@ import type { TransactionVariantEnum } from '@modules/clients/coreContentTransac
 import coreContentTransactionClient from '@modules/clients/coreContentTransactions';
 import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import useGetUserBalanceQuery from '@modules/creations/placeThumbnails/hooks/useGetUserBalanceQuery';
+import ChallengeFrameLayer from '@modules/miscellaneous/components/ChallengeFrameLayer';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import PublishingFeeDialogErrorBanner, {
   PublishingFeeDialogErrorState,
@@ -55,13 +56,25 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
   const { translateWithNamespace } = useTranslation();
   const { locale } = useLocalization();
   const numberFormatter = new Intl.NumberFormat(locale ?? 'en-us');
+  const robuxLabel = translateWithNamespace(TranslationNamespace.Transactions, 'Label.Robux');
   const queryClient = useQueryClient();
   const { user } = useAuthentication();
   const { data: userBalance } = useGetUserBalanceQuery(user?.id ?? 0);
   const { data: groupBalance } = useGetGroupBalanceQuery(groupId ?? 0);
   const [isDepositLoading, setIsDepositLoading] = useState(false);
+  // Guards against a second click landing before the disabled state renders.
+  const isDepositInFlight = useRef(false);
   const [error, setError] = useState(PublishingFeeDialogErrorState.None);
   const [useGroupFunds, setUseGroupFunds] = useState(forceGroupFunds);
+  // Containers open this dialog through `open`, which never calls onOpenChange, so reset here.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setError(PublishingFeeDialogErrorState.None);
+      setUseGroupFunds(forceGroupFunds);
+    }
+  }
   const effectiveUseGroupFunds = forceGroupFunds || useGroupFunds;
   const activeBalance = effectiveUseGroupFunds ? groupBalance : userBalance;
   const insufficientFunds = activeBalance != null && fee != null && activeBalance < fee;
@@ -70,7 +83,12 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
     forceGroupFunds || (fee != null && groupBalance != null && groupBalance < fee);
 
   const payDeposit = useCallback(async () => {
+    if (isDepositInFlight.current) {
+      return;
+    }
+    isDepositInFlight.current = true;
     setIsDepositLoading(true);
+    setError(PublishingFeeDialogErrorState.None);
     try {
       await coreContentTransactionClient.coreContentTransactionDeposit({
         universeId,
@@ -97,6 +115,7 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
         setError(PublishingFeeDialogErrorState.Unknown);
       }
     } finally {
+      isDepositInFlight.current = false;
       setIsDepositLoading(false);
     }
   }, [
@@ -109,147 +128,141 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
     translateWithNamespace,
   ]);
 
-  const handleOpenChange = useCallback(
-    (newOpen: boolean) => {
-      if (newOpen) {
-        setError(PublishingFeeDialogErrorState.None);
-        setUseGroupFunds(forceGroupFunds);
-      }
-      onOpenChange(newOpen);
-    },
-    [onOpenChange, forceGroupFunds],
-  );
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={handleOpenChange}
-      size='Medium'
-      isModal
-      hasCloseAffordance
-      closeLabel={translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Close')}>
-      <DialogContent>
-        <DialogBody className='flex flex-col gap-medium padding-large'>
-          <DialogTitle className='text-heading-small margin-none'>{modalHeading}</DialogTitle>
-          <PublishingFeeDialogErrorBanner
-            error={insufficientFunds ? PublishingFeeDialogErrorState.InsufficientFunds : error}
-          />
-          {modalBody}
-          {showGroupFundsToggle && (
-            <div className='flex items-center gap-xsmall'>
-              <Toggle
-                label={translateWithNamespace(
-                  TranslationNamespace.AudienceReach,
-                  'Label.PayWithGroupFunds',
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        size='Medium'
+        isModal
+        hasCloseAffordance
+        closeLabel={translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Close')}>
+        <DialogContent>
+          <DialogBody className='flex flex-col gap-medium padding-large'>
+            <DialogTitle className='text-heading-small margin-none'>{modalHeading}</DialogTitle>
+            <PublishingFeeDialogErrorBanner
+              error={insufficientFunds ? PublishingFeeDialogErrorState.InsufficientFunds : error}
+            />
+            {modalBody}
+            {showGroupFundsToggle && (
+              <div className='flex items-center gap-xsmall'>
+                <Toggle
+                  label={translateWithNamespace(
+                    TranslationNamespace.AudienceReach,
+                    'Label.PayWithGroupFunds',
+                  )}
+                  placement='Start'
+                  size='Medium'
+                  isChecked={effectiveUseGroupFunds}
+                  onCheckedChange={setUseGroupFunds}
+                  isDisabled={groupFundsToggleDisabled}
+                />
+                {!forceGroupFunds && fee != null && groupBalance != null && groupBalance < fee && (
+                  <Tooltip
+                    position='right-center'
+                    title={translateWithNamespace(
+                      TranslationNamespace.AudienceReach,
+                      'Heading.InsufficientRobux',
+                    )}
+                    description={translateWithNamespace(
+                      TranslationNamespace.AudienceReach,
+                      'Description.InsufficientRobux',
+                    )}
+                    delayDurationMs={0}>
+                    <TooltipTrigger asChild>
+                      <span className='flex items-center justify-center content-system-neutral'>
+                        <Icon
+                          name='icon-regular-circle-question'
+                          size='Small'
+                          aria-label={translateWithNamespace(
+                            TranslationNamespace.AudienceReach,
+                            'Heading.InsufficientRobux',
+                          )}
+                        />
+                      </span>
+                    </TooltipTrigger>
+                  </Tooltip>
                 )}
-                placement='Start'
+              </div>
+            )}
+            <div className='flex flex-row gap-small'>
+              <Button
+                variant='Emphasis'
                 size='Medium'
-                isChecked={effectiveUseGroupFunds}
-                onCheckedChange={setUseGroupFunds}
-                isDisabled={groupFundsToggleDisabled}
-              />
-              {!forceGroupFunds && fee != null && groupBalance != null && groupBalance < fee && (
-                <Tooltip
-                  position='right-center'
-                  title={translateWithNamespace(
-                    TranslationNamespace.AudienceReach,
-                    'Heading.InsufficientRobux',
-                  )}
-                  description={translateWithNamespace(
-                    TranslationNamespace.AudienceReach,
-                    'Description.InsufficientRobux',
-                  )}
-                  delayDurationMs={0}>
-                  <TooltipTrigger asChild>
-                    <span className='flex items-center justify-center content-system-neutral'>
-                      <Icon
-                        name='icon-regular-circle-question'
-                        size='Small'
-                        aria-label={translateWithNamespace(
-                          TranslationNamespace.AudienceReach,
-                          'Heading.InsufficientRobux',
-                        )}
-                      />
+                className='width-full'
+                isDisabled={insufficientFunds || isDepositLoading}
+                isLoading={isDepositLoading}
+                onClick={payDeposit}>
+                {fee === null ? (
+                  translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Enroll')
+                ) : (
+                  <span className='flex items-center justify-center gap-xsmall'>
+                    <span>
+                      {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Pay')}
                     </span>
-                  </TooltipTrigger>
-                </Tooltip>
-              )}
-            </div>
-          )}
-          <div className='flex flex-row gap-small'>
-            <Button
-              variant='Emphasis'
-              size='Medium'
-              className='width-full'
-              isDisabled={insufficientFunds}
-              isLoading={isDepositLoading}
-              onClick={payDeposit}>
-              {fee === null ? (
-                translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Enroll')
-              ) : (
-                <span className='flex items-center justify-center gap-xsmall'>
-                  <span>
-                    {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Pay')}
+                    <Icon name='icon-regular-robux' size='Small' aria-label={robuxLabel} />
+                    <span>{numberFormatter.format(fee)}</span>
                   </span>
-                  <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
-                  <span>{numberFormatter.format(fee)}</span>
-                </span>
-              )}
-            </Button>
-            <Button
-              variant='Standard'
-              size='Medium'
-              className='width-full'
-              onClick={() => onOpenChange(false)}>
-              {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Cancel')}
-            </Button>
-          </div>
-          {fee != null &&
-            fee > 0 &&
-            (groupId ? (
-              <div className='flex flex-col gap-xsmall'>
-                {!forceGroupFunds && (
+                )}
+              </Button>
+              <Button
+                variant='Standard'
+                size='Medium'
+                className='width-full'
+                onClick={() => onOpenChange(false)}>
+                {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Cancel')}
+              </Button>
+            </div>
+            {fee != null &&
+              fee > 0 &&
+              (groupId ? (
+                <div className='flex flex-col gap-xsmall'>
+                  {!forceGroupFunds && (
+                    <div className='flex items-center gap-xsmall'>
+                      <span className='text-body-medium'>
+                        {`${translateWithNamespace(
+                          TranslationNamespace.AudienceReach,
+                          'Label.CurrentUserBalance',
+                        )}:`}
+                      </span>
+                      <Icon name='icon-regular-robux' size='Small' aria-label={robuxLabel} />
+                      <span className='text-body-medium'>
+                        {numberFormatter.format(userBalance ?? 0)}
+                      </span>
+                    </div>
+                  )}
                   <div className='flex items-center gap-xsmall'>
                     <span className='text-body-medium'>
                       {`${translateWithNamespace(
                         TranslationNamespace.AudienceReach,
-                        'Label.CurrentUserBalance',
+                        'Label.CurrentGroupBalance',
                       )}:`}
                     </span>
-                    <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
+                    <Icon name='icon-regular-robux' size='Small' aria-label={robuxLabel} />
                     <span className='text-body-medium'>
-                      {numberFormatter.format(userBalance ?? 0)}
+                      {numberFormatter.format(groupBalance ?? 0)}
                     </span>
                   </div>
-                )}
+                </div>
+              ) : (
                 <div className='flex items-center gap-xsmall'>
                   <span className='text-body-medium'>
                     {`${translateWithNamespace(
                       TranslationNamespace.AudienceReach,
-                      'Label.CurrentGroupBalance',
+                      'Label.CurrentBalance',
                     )}:`}
                   </span>
-                  <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
+                  <Icon name='icon-regular-robux' size='Small' aria-label={robuxLabel} />
                   <span className='text-body-medium'>
-                    {numberFormatter.format(groupBalance ?? 0)}
+                    {numberFormatter.format(userBalance ?? 0)}
                   </span>
                 </div>
-              </div>
-            ) : (
-              <div className='flex items-center gap-xsmall'>
-                <span className='text-body-medium'>
-                  {`${translateWithNamespace(
-                    TranslationNamespace.AudienceReach,
-                    'Label.CurrentBalance',
-                  )}:`}
-                </span>
-                <Icon name='icon-regular-robux' size='Small' aria-label='Robux' />
-                <span className='text-body-medium'>{numberFormatter.format(userBalance ?? 0)}</span>
-              </div>
-            ))}
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+              ))}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+      {open && <ChallengeFrameLayer title={modalHeading} />}
+    </>
   );
 };
 

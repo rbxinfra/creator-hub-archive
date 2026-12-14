@@ -33,6 +33,7 @@ import {
   useLicenseManagerLoggerLogOnce,
 } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
+import useMatchNavigationFocus from '../hooks/useMatchNavigationFocus';
 import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
 import {
   getCreatorEarningsBucketLabel,
@@ -244,6 +245,8 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     );
   }, [agreementStatusHasError, analyticsContext, analyticsDedupeKey, logOnce, rowError]);
 
+  const { previousButtonRef, nextButtonRef, onPrevious, onNext } =
+    useMatchNavigationFocus(navigation);
   const headerControls = (
     <>
       <IconButton
@@ -253,7 +256,8 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
         icon='icon-filled-chevron-large-left'
         ariaLabel={translate('Label.Previous')}
         isCircular
-        onClick={navigation?.onPrevious}
+        ref={previousButtonRef}
+        onClick={onPrevious}
         isDisabled={!navigation?.canGoPrevious}
       />
       <IconButton
@@ -263,7 +267,8 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
         icon='icon-filled-chevron-large-right'
         ariaLabel={translate('Label.Next')}
         isCircular
-        onClick={navigation?.onNext}
+        ref={nextButtonRef}
+        onClick={onNext}
         isDisabled={!navigation?.canGoNext}
       />
     </>

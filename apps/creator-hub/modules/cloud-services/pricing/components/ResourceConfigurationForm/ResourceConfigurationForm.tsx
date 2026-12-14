@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Control, ControllerRenderProps } from 'react-hook-form';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -41,10 +41,18 @@ const ResourceConfigurationForm: FunctionComponent<
     cx,
   } = useResourceConfigurationFormStyles();
   const budgetFieldRef = useRef<HTMLInputElement | null>(null);
+  const shouldFocusBudgetRef = useRef(false);
   const { translate, translateHTML } = useTranslationWrapper(useTranslation());
   const isUnlocked = watch(
     `unlockConfiguration.${serviceIndex}.resourceConfigurations.${index}.isUnlocked`,
   );
+  // The budget field stays hidden until the render after unlocking, and hidden fields can't take focus
+  useEffect(() => {
+    if (isUnlocked && shouldFocusBudgetRef.current) {
+      shouldFocusBudgetRef.current = false;
+      budgetFieldRef.current?.focus();
+    }
+  }, [isUnlocked]);
   // We make all changes on the resourceBudget object rather than on the monthlyBudget field to avoid complicated reformatting logic.
   const monthlyBudget = watch(
     `unlockConfiguration.${serviceIndex}.resourceConfigurations.${index}.resourceBudget`,
@@ -53,7 +61,7 @@ const ResourceConfigurationForm: FunctionComponent<
   const confirmResetServiceLimitDialog = useMemo(
     () =>
       buildConfirmResetDialog({
-        translate: translate as (key: ReturnType<typeof translationKey>) => string,
+        translate,
         onConfirm: () => {
           setValue(
             `unlockConfiguration.${serviceIndex}.resourceConfigurations.${index}.isUnlocked`,
@@ -99,7 +107,7 @@ const ResourceConfigurationForm: FunctionComponent<
       }
       fieldOnChange(checked);
       if (checked && monthlyBudget === '') {
-        budgetFieldRef.current?.focus();
+        shouldFocusBudgetRef.current = true;
       }
     },
     [

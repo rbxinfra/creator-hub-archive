@@ -14,6 +14,7 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
+import ChallengeFrameLayer from '@modules/miscellaneous/components/ChallengeFrameLayer';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { openDialog } from '@modules/monetization-shared/dialog/actions';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
@@ -187,107 +188,110 @@ const ChangeAccessDialogContent = ({
   );
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      size='Medium'
-      isModal
-      hasCloseAffordance
-      closeLabel={translateWithNamespace(TranslationNamespace.Controls, 'Action.Close')}>
-      <DialogContent className='!min-width-[320px] width-full'>
-        <DialogBody className='flex flex-col gap-large'>
-          <div className='flex flex-col gap-xsmall'>
-            <DialogTitle className='text-heading-small margin-y-none'>{heading}</DialogTitle>
-            <p className='text-body-medium margin-none'>{subtitle}</p>
-          </div>
-          {isLoading ? (
-            <div className='flex justify-center items-center padding-y-xlarge'>
-              <CircularProgress />
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        size='Medium'
+        isModal
+        hasCloseAffordance
+        closeLabel={translateWithNamespace(TranslationNamespace.Controls, 'Action.Close')}>
+        <DialogContent className='!min-width-[320px] width-full'>
+          <DialogBody className='flex flex-col gap-large'>
+            <div className='flex flex-col gap-xsmall'>
+              <DialogTitle className='text-heading-small margin-y-none'>{heading}</DialogTitle>
+              <p className='text-body-medium margin-none'>{subtitle}</p>
             </div>
-          ) : (
-            <>
-              {(isError || hasSaveError) && (
-                <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
-                  {saveErrorLabel}
-                </Alert>
-              )}
-              {!isError && (
-                <>
-                  {showRatingBanner && (
-                    <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
-                      <span>{unratedBannerDescription}</span>
-                    </Alert>
-                  )}
-                  <SegmentedControl
-                    variant='Text'
-                    fillBehaviour='Hug'
-                    size='Medium'
-                    value={mode}
-                    onValueChange={handleModeChange}
-                    items={modeItems}
-                    aria-label={heading}
-                    isDisabled={isPending}
-                  />
-                  {mode === ChangeAccessMode.Playtest ? (
-                    <div className='flex flex-col gap-small'>
-                      <Checkbox
-                        size='Medium'
-                        placement='Start'
-                        label={earlyTestersLabel}
-                        hint={earlyTestersDescription}
-                        isChecked
-                        isDisabled
-                      />
-                      <Checkbox
-                        size='Medium'
-                        placement='Start'
-                        label={playtestersLabel}
-                        isChecked={hasPlaytesters}
-                        isDisabled={isPending}
-                        onCheckedChange={handleAudienceChange}
-                      />
-                    </div>
-                  ) : (
-                    <div className='flex flex-col gap-small'>
-                      <p className='text-title-medium margin-none'>{limitToLabel}</p>
-                      <Checkbox
-                        size='Medium'
-                        placement='Start'
-                        label={restrictedPublicLabel}
-                        isChecked={isRestricted}
-                        isDisabled={isPending}
-                        onCheckedChange={handleAudienceChange}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </DialogBody>
-        <DialogFooter className='flex flex-col gap-small small:flex-row'>
-          <Button
-            variant='Emphasis'
-            size='Medium'
-            className='fill small:basis-0'
-            onClick={() => {
-              void handleSave();
-            }}
-            isDisabled={isLoading || isError || isPending || showUnratedBanner}
-            isLoading={isPending}>
-            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
-          </Button>
-          <Button
-            variant='Standard'
-            size='Medium'
-            className='fill small:basis-0'
-            onClick={handleClose}
-            isDisabled={isPending}>
-            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            {isLoading ? (
+              <div className='flex justify-center items-center padding-y-xlarge'>
+                <CircularProgress />
+              </div>
+            ) : (
+              <>
+                {(isError || hasSaveError) && (
+                  <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
+                    {saveErrorLabel}
+                  </Alert>
+                )}
+                {!isError && (
+                  <>
+                    {showRatingBanner && (
+                      <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
+                        <span>{unratedBannerDescription}</span>
+                      </Alert>
+                    )}
+                    <SegmentedControl
+                      variant='Text'
+                      fillBehaviour='Hug'
+                      size='Medium'
+                      value={mode}
+                      onValueChange={handleModeChange}
+                      items={modeItems}
+                      aria-label={heading}
+                      isDisabled={isPending}
+                    />
+                    {mode === ChangeAccessMode.Playtest ? (
+                      <div className='flex flex-col gap-small'>
+                        <Checkbox
+                          size='Medium'
+                          placement='Start'
+                          label={earlyTestersLabel}
+                          hint={earlyTestersDescription}
+                          isChecked
+                          isDisabled
+                        />
+                        <Checkbox
+                          size='Medium'
+                          placement='Start'
+                          label={playtestersLabel}
+                          isChecked={hasPlaytesters}
+                          isDisabled={isPending}
+                          onCheckedChange={handleAudienceChange}
+                        />
+                      </div>
+                    ) : (
+                      <div className='flex flex-col gap-small'>
+                        <p className='text-title-medium margin-none'>{limitToLabel}</p>
+                        <Checkbox
+                          size='Medium'
+                          placement='Start'
+                          label={restrictedPublicLabel}
+                          isChecked={isRestricted}
+                          isDisabled={isPending}
+                          onCheckedChange={handleAudienceChange}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </DialogBody>
+          <DialogFooter className='flex flex-col gap-small small:flex-row'>
+            <Button
+              variant='Emphasis'
+              size='Medium'
+              className='fill small:basis-0'
+              onClick={() => {
+                void handleSave();
+              }}
+              isDisabled={isLoading || isError || isPending || showUnratedBanner}
+              isLoading={isPending}>
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
+            </Button>
+            <Button
+              variant='Standard'
+              size='Medium'
+              className='fill small:basis-0'
+              onClick={handleClose}
+              isDisabled={isPending}>
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {open && <ChallengeFrameLayer title={heading} />}
+    </>
   );
 };
 

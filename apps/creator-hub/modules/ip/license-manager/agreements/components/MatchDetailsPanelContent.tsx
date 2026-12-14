@@ -57,6 +57,7 @@ import useDebouncedContentMaturity, {
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
 import { useAssetImageUrlsQuery } from '../hooks/useAssetImageUrlsQuery';
 import { useGetPlacefileImagesQuery } from '../hooks/useGetPlacefileImagesQuery';
+import useMatchNavigationFocus from '../hooks/useMatchNavigationFocus';
 import {
   getExperiencePreviewAnalyticsContext,
   logExperiencePreviewEvent,
@@ -417,6 +418,8 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
 
   const title = translate('Heading.ViewMatch');
 
+  const { previousButtonRef, nextButtonRef, onPrevious, onNext } =
+    useMatchNavigationFocus(navigation);
   const headerControls = (
     <>
       <IconButton
@@ -426,7 +429,8 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
         icon='icon-filled-chevron-large-left'
         ariaLabel={translate('Label.Previous')}
         isCircular
-        onClick={navigation?.onPrevious}
+        ref={previousButtonRef}
+        onClick={onPrevious}
         isDisabled={!navigation?.canGoPrevious}
       />
       <IconButton
@@ -436,7 +440,8 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
         icon='icon-filled-chevron-large-right'
         ariaLabel={translate('Label.Next')}
         isCircular
-        onClick={navigation?.onNext}
+        ref={nextButtonRef}
+        onClick={onNext}
         isDisabled={!navigation?.canGoNext}
       />
     </>

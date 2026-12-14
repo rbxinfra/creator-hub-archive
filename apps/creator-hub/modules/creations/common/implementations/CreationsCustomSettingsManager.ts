@@ -1,5 +1,4 @@
 import type { CommerceApiClient } from '@modules/clients/commerce';
-import type { ItemConfigurationClient } from '@modules/clients/itemconfiguration';
 import { fetchIXPParametersForCurrentUser, IXPLayers } from '@modules/clients/ixpExperiments';
 import type { PriceConfigurationApiClient } from '@modules/clients/priceConfigurationApi';
 import type { ServiceEfficiencyClient } from '@modules/clients/serviceEfficiency';
@@ -22,7 +21,6 @@ export default class CreationsCustomSettingsManager implements CustomSettingsMan
   constructor(
     private serviceEfficiencyClient: ServiceEfficiencyClient,
     private priceConfigurationApiClient: PriceConfigurationApiClient,
-    private itemConfigurationClient: ItemConfigurationClient,
     private commerceApiClient: CommerceApiClient,
   ) {
     this.name = 'CreationsCustomSettings';
@@ -33,7 +31,6 @@ export default class CreationsCustomSettingsManager implements CustomSettingsMan
       isManagedPricingEnabled: false,
       isExperienceCreatedByCurrentUserOrGroup: false,
       isCommercePilotEnabled: false,
-      isScheduledPublishingEnabled: false,
       isCustomMatchmakingEnabled: true,
       isCustomMatchmakingTextChatSignalEnabled: true,
       isExperienceWebhooksEnabled: false,
@@ -61,14 +58,12 @@ export default class CreationsCustomSettingsManager implements CustomSettingsMan
       userIXPParams,
       serviceEfficiencyPermission,
       managedPricingStatus,
-      getCollectiblesMetadata,
       getCommerceExperienceConfiguration,
       webhooksIXPParams,
     ] = await Promise.allSettled([
       fetchIXPParametersForCurrentUser(IXPLayers.CreatorDashboard),
       this.serviceEfficiencyClient.serviceEfficiencyApiIsAllowed({ universeId }),
       this.priceConfigurationApiClient.getManagedPricingStatus(universeId),
-      this.itemConfigurationClient.getCollectiblesMetadata(),
       this.commerceApiClient.getCommerceExperienceConfiguration(universeId),
       fetchIXPParametersForCurrentUser(IXPLayers.CreatorHubExperienceWebhooks),
     ]);
@@ -87,9 +82,6 @@ export default class CreationsCustomSettingsManager implements CustomSettingsMan
       isCommercePilotEnabled:
         getCommerceExperienceConfiguration.status === 'fulfilled' &&
         (getCommerceExperienceConfiguration.value?.isShopifyEnabled ?? false),
-      isScheduledPublishingEnabled:
-        getCollectiblesMetadata.status === 'fulfilled' &&
-        (getCollectiblesMetadata.value?.isScheduledPublishingEnabled ?? false),
       isCustomMatchmakingEnabled: true,
       isCustomMatchmakingTextChatSignalEnabled: true,
       isExperienceWebhooksEnabled:

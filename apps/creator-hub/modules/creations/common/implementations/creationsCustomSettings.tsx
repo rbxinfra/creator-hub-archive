@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useAuthentication } from '@modules/authentication/providers';
 import commerceApiClient from '@modules/clients/commerce';
-import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import priceConfigurationApi from '@modules/clients/priceConfigurationApi';
 import serviceEfficiencyClient from '@modules/clients/serviceEfficiency';
 import { createCustomSettingsWithArgs } from '@modules/settings/implementations/createCustomSettings';
@@ -48,7 +47,6 @@ function useCreationsCustomSettingsArgs(): CreationsCustomSettingsArgs {
 const creationsCustomSettingsManager = new CreationsCustomSettingsManager(
   serviceEfficiencyClient,
   priceConfigurationApi,
-  itemconfigurationClient,
   commerceApiClient,
 );
 

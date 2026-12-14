@@ -374,4 +374,6 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
 export default withTranslation(AudienceReachV3Container, [
   TranslationNamespace.AudienceReach,
   TranslationNamespace.PublicPublish,
+  // The fee dialogs label their Robux icons with Transactions' `Label.Robux`.
+  TranslationNamespace.Transactions,
 ]);

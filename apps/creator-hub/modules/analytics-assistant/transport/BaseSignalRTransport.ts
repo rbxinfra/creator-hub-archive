@@ -35,6 +35,7 @@ interface ConversationStreamState {
   bufferedChunks: Map<number, BufferedStreamChunk>;
   lastChunkAtMs: number;
   finishTimeoutId: ReturnType<typeof setTimeout> | null;
+  finalSequenceNumber: number | null;
   firstBufferedAtMs: number | null;
   stallTimeoutId: ReturnType<typeof setTimeout> | null;
   stallReconcileAttempts: number;
@@ -256,8 +257,10 @@ export abstract class BaseSignalRTransport<
       if (this.activeStream.finishTimeoutId) {
         clearTimeout(this.activeStream.finishTimeoutId);
       }
+      this.activeStream.finalSequenceNumber = sequenceNumber;
 
-      if (sequenceNumber !== this.activeStream.expectedSequenceNumber) {
+      // Earlier chunks are still missing, so wait for them before finishing
+      if (sequenceNumber >= this.activeStream.expectedSequenceNumber) {
         this.activeStream.finishTimeoutId = setTimeout(() => {
           logStreamTransportDiagnostic({
             event: 'force_finish_timeout',
@@ -275,9 +278,14 @@ export abstract class BaseSignalRTransport<
           this.flushBuffer();
           this.finishStream();
         }, FINISH_STREAMING_TIMEOUT_MS);
-      } else {
-        this.finishStream();
+        return;
       }
+    }
+
+    // Finish once every chunk up to the final one has been delivered
+    const { finalSequenceNumber, expectedSequenceNumber } = this.activeStream;
+    if (finalSequenceNumber !== null && expectedSequenceNumber > finalSequenceNumber) {
+      this.finishStream();
     }
   }
 
@@ -568,6 +576,7 @@ export abstract class BaseSignalRTransport<
           bufferedChunks: new Map(),
           lastChunkAtMs: Date.now(),
           finishTimeoutId: null,
+          finalSequenceNumber: null,
           firstBufferedAtMs: null,
           stallTimeoutId: null,
           stallReconcileAttempts: 0,
