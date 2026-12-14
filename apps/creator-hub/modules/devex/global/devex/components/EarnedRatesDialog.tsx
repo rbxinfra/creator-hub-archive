@@ -9,6 +9,7 @@ import {
   InfoOutlinedIcon,
   Link,
 } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { DEVEX_HELP_URL } from '../../constants/externalLinkConstants';
 import { useEarnedRatesDialogStyles } from './EarnedRatesDialog.styles';
 
@@ -67,7 +68,7 @@ const EarnedRatesDialog: FunctionComponent<EarnedRatesDialogProps> = ({
   showO18 = false,
 }) => {
   const { classes } = useEarnedRatesDialogStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
 
   const preferredUsd = o18Rate ? rateToUsdPerUnit(o18Rate) : FALLBACK_PREFERRED_USD;
   const r35Usd = r35Rate ? rateToUsdPerUnit(r35Rate) : FALLBACK_R35_USD;
@@ -90,15 +91,18 @@ const EarnedRatesDialog: FunctionComponent<EarnedRatesDialogProps> = ({
       </IconButton>
       <div className='padding-large'>
         <Typography component='h2' className='text-heading-small'>
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing English fallback for a missing translation */}
           {translate('Heading.EarnedRates') || 'DevEx rates'}
         </Typography>
         <Typography component='p' className='text-body-medium'>
           {translate('Description.EarnedRatesInfo') ||
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing English fallback for a missing translation
             'Your cash-out rates depend on how and when you earned your Robux.'}
         </Typography>
 
         {showO18 && (
           <div className={classes.sectionContainer}>
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- existing class; correcting it would change the styling */}
             <Typography component='p' className='body-medium'>
               {translate(PREFERRED_RATE.labelKey) || PREFERRED_RATE.fallbackLabel}
             </Typography>
@@ -111,6 +115,7 @@ const EarnedRatesDialog: FunctionComponent<EarnedRatesDialogProps> = ({
 
         <div className={classes.sectionContainer}>
           <Typography className='text-label-large'>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing English fallback for a missing translation */}
             {translate('Label.StandardRates') || 'Standard rates'}
           </Typography>
           {[
@@ -149,6 +154,7 @@ const EarnedRatesDialog: FunctionComponent<EarnedRatesDialogProps> = ({
                       {
                         rate: r38RateText,
                       },
+                      // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing English fallback for a missing translation
                     ) || `This rate will be cashed out before the ${r38RateText} rate`}
                   </Typography>
                 </div>
@@ -159,10 +165,12 @@ const EarnedRatesDialog: FunctionComponent<EarnedRatesDialogProps> = ({
         <div className={classes.footer}>
           <InfoOutlinedIcon color='secondary' className={classes.infoIcon} />
           <Typography className='text-body-small'>
+            {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- existing sentence-plus-link layout; wrapping would change the markup */}
             {translate('Message.EligibleRatesMayDiffer') ||
+              // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing English fallback for a missing translation
               'Eligible rates may be different than your balance.'}{' '}
             <Link href={DEVEX_HELP_URL} target='_blank' className={classes.footerLink}>
-              {translate('Action.LearnMore') || 'Learn more'}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
             </Link>
           </Typography>
         </div>

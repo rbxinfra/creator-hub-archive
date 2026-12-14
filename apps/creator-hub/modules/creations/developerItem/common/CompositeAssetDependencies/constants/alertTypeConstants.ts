@@ -45,6 +45,10 @@ type AlertTypeConstants = {
   // dependencies created by other creators. This boolean controls whether we
   // attempt to fetch the creator names.
   shouldFetchCreatorNameForDependencies: boolean;
+  // Distribution alerts render on Store configure, which shows a spinner while the shared
+  // dependencies query is pending. Retrying a failure on mount would put it back to pending,
+  // unmount the alert, and retry again when it remounts.
+  shouldRetryDependenciesOnMount: boolean;
 };
 
 export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstants> = {
@@ -60,8 +64,10 @@ export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstant
     ]),
     displayDependenciesInNewModal: false,
     modalTitleTranslationKey: null,
-    shouldShowDependencies: true,
+    // The server rejects the dependency list for models over the limit.
+    shouldShowDependencies: false,
     shouldFetchCreatorNameForDependencies: false,
+    shouldRetryDependenciesOnMount: false,
   },
   [DependenciesAlertType.DistributingAssetWithIneligibleDependencies]: {
     alertTitleTranslationKey: 'Heading.DependenciesAlertTitleDistribution',
@@ -77,6 +83,7 @@ export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstant
     modalTitleTranslationKey: 'Label.UnsupportedAssets',
     shouldShowDependencies: true,
     shouldFetchCreatorNameForDependencies: true,
+    shouldRetryDependenciesOnMount: false,
   },
   [DependenciesAlertType.DistributingAssetWithBrokenDependencies]: {
     alertTitleTranslationKey: 'Heading.DependenciesAlertTitleDistribution',
@@ -89,6 +96,7 @@ export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstant
     modalTitleTranslationKey: null,
     shouldShowDependencies: false,
     shouldFetchCreatorNameForDependencies: false,
+    shouldRetryDependenciesOnMount: false,
   },
   [DependenciesAlertType.Sharing]: {
     alertTitleTranslationKey: 'Heading.DependenciesAlertTitleDistributionAndSharing',
@@ -104,6 +112,7 @@ export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstant
     modalTitleTranslationKey: 'Label.UnsupportedAssets',
     shouldShowDependencies: true,
     shouldFetchCreatorNameForDependencies: true,
+    shouldRetryDependenciesOnMount: true,
   },
   [DependenciesAlertType.MakingDecalOpenUse]: {
     alertTitleTranslationKey: 'Heading.DependenciesAlertTitleMakingDecalOpenUse',
@@ -116,6 +125,7 @@ export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstant
     modalTitleTranslationKey: null,
     shouldShowDependencies: true,
     shouldFetchCreatorNameForDependencies: false,
+    shouldRetryDependenciesOnMount: true,
   },
   [DependenciesAlertType.SellingPaidModel]: {
     alertTitleTranslationKey: 'Heading.DependenciesAlertTitleSellingPaidModel',
@@ -128,5 +138,6 @@ export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstant
     modalTitleTranslationKey: null,
     shouldShowDependencies: true,
     shouldFetchCreatorNameForDependencies: false, // We only show dependencies for the parent creator
+    shouldRetryDependenciesOnMount: true,
   },
 };

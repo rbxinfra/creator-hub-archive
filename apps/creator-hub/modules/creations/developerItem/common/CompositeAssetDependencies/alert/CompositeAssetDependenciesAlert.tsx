@@ -51,6 +51,7 @@ const CompositeAssetDependenciesAlert: FunctionComponent<
     modalTitleTranslationKey,
     shouldShowDependencies,
     shouldFetchCreatorNameForDependencies,
+    shouldRetryDependenciesOnMount,
   } = alertTypeConstants[alertType];
   const { data: dependencies } = useGetAssetDependencies(
     parentAssetId,
@@ -59,6 +60,7 @@ const CompositeAssetDependenciesAlert: FunctionComponent<
     shouldFetchCreatorNameForDependencies, // includeCreatorName
     parentCreator,
     shouldShowDependencies,
+    { retryOnMount: shouldRetryDependenciesOnMount },
   );
 
   const {

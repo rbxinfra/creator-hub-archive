@@ -89,6 +89,7 @@ export function useGetAssetDependencies(
   includeCreatorName = false,
   parentCreator: { id: number; type: CreatorType } | null = null,
   enabled = true,
+  mountOptions: { retryOnMount?: boolean } = {},
 ) {
   const shouldIncludeAccessStatus =
     includeAccessStatus || assetDependencyFilter !== AssetDependencyFilter.All;
@@ -113,6 +114,7 @@ export function useGetAssetDependencies(
       return response.results;
     },
     enabled,
+    ...mountOptions,
   });
 
   // Apply filtering to raw data

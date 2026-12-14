@@ -318,6 +318,7 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
 };
 
 export default withTranslation(DevexContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.DevEx,
   TranslationNamespace.Error,
   TranslationNamespace.Navigation,
