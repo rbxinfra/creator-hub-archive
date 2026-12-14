@@ -86,6 +86,25 @@ export function isBuyRobuxLocked({
   return onboardingStatus !== 'verified' && !isTaxComplete;
 }
 
+type TransferLockInputs = {
+  isSelfOpenWallet: boolean;
+  walletCapabilityFlags: WalletCapabilityFlags | undefined;
+};
+
+/**
+ * Whether Transfer is unavailable because the wallet can't withdraw.
+ *
+ * The wallet backend evaluates the withdrawal against Financial Policies and intentionally hides
+ * the reason. Only an explicit `false` locks: absent means the backend did not evaluate it, and
+ * the withdrawal service still enforces the policy when a transfer is submitted.
+ */
+export function isTransferLocked({
+  isSelfOpenWallet,
+  walletCapabilityFlags: flags,
+}: TransferLockInputs): boolean {
+  return isSelfOpenWallet && flags?.evaluateWithdrawalEligibility === false;
+}
+
 type PayoutPausedInputs = {
   /** Undefined while the restriction state is loading or unavailable. */
   restrictionState: CreatorTaxRestrictionState | undefined;
@@ -204,6 +223,9 @@ const FinanceOverviewPage: FunctionComponent = () => {
     isTaxComplete: setupStatus.isTaxComplete,
     isSecurityOff,
   });
+  // Verified wallets only: until then withdrawals are always denied, and the transfer dialog stays
+  // open for recipient setup behind its own tax-review notice.
+  const transferLocked = isTransferLocked({ isSelfOpenWallet, walletCapabilityFlags });
   const activeSetup = useMemo<ActiveOverviewSetup | undefined>(
     () =>
       isSelfOpenWallet
@@ -274,6 +296,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
         isPayoutStatusLoading={isPayoutStatusLoading}
         onTurnOnAccountSecurity={isSecurityOff ? setupFlow.openUnlock : undefined}
         isBuyRobuxLocked={buyRobuxLocked}
+        isTransferLocked={transferLocked}
       />
     );
   } else if (onboardingStatus === 'accountCreated' && isSelfOpenWallet && isSetupFinished) {

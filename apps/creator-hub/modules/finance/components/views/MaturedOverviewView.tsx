@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import type { WalletTarget } from '@rbx/creator-wallets/core';
@@ -69,6 +69,8 @@ type MaturedOverviewViewProps = {
   onTurnOnAccountSecurity?: () => void;
   /** Set while the wallet cannot fund purchases; Buy Robux stays disabled until resolved. */
   isBuyRobuxLocked?: boolean;
+  /** Set while the wallet cannot withdraw; Transfer stays disabled until resolved. */
+  isTransferLocked?: boolean;
 };
 
 const PAUSED_PAYOUT = { status: 'paused', amountUsd: 0 } as const;
@@ -81,6 +83,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   isWithdrawalLocked = false,
   onTurnOnAccountSecurity,
   isBuyRobuxLocked = false,
+  isTransferLocked = false,
 }) => {
   const queryClient = useQueryClient();
   const track = useWalletTelemetry();
@@ -145,6 +148,14 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
       setIsBuyRobuxOpen(false);
     }
   }
+  const [wasTransferLocked, setWasTransferLocked] = useState(isTransferLocked);
+  if (wasTransferLocked !== isTransferLocked) {
+    setWasTransferLocked(isTransferLocked);
+    if (isTransferLocked) {
+      setWithdrawOpen(false);
+    }
+  }
+  const transferLockedNoticeId = useId();
   /**
    * Bumped each time a withdrawal is submitted so the Snackbar
    * (Figma 29244:734845) re-mounts and re-fires its enter animation
@@ -302,18 +313,37 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
               {isFinanceActionsPermissionLoading ? (
                 <FinanceActionSkeleton />
               ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
-                <Button
-                  variant='Emphasis'
-                  size='Medium'
-                  isDisabled={walletBalanceUnavailable || onTurnOnAccountSecurity !== undefined}
-                  className='width-full'
-                  onClick={openWithdraw}>
-                  {tPendingTranslation(
-                    'Transfer',
-                    'Button for transferring between wallets.',
-                    translationKey('Action.WalletTransfer', TranslationNamespace.Wallet),
-                  )}
-                </Button>
+                <div className='flex width-full flex-col gap-small'>
+                  {isTransferLocked ? (
+                    <span id={transferLockedNoticeId} className='text-label-small content-default'>
+                      {tPendingTranslation(
+                        "You can't transfer from your wallet right now.",
+                        'Explains above a disabled Transfer button that the wallet cannot send money right now. The reason is intentionally not given.',
+                        translationKey(
+                          'Description.WalletTransferUnavailable',
+                          TranslationNamespace.Wallet,
+                        ),
+                      )}
+                    </span>
+                  ) : null}
+                  <Button
+                    variant='Emphasis'
+                    size='Medium'
+                    isDisabled={
+                      walletBalanceUnavailable ||
+                      onTurnOnAccountSecurity !== undefined ||
+                      isTransferLocked
+                    }
+                    className='width-full'
+                    aria-describedby={isTransferLocked ? transferLockedNoticeId : undefined}
+                    onClick={openWithdraw}>
+                    {tPendingTranslation(
+                      'Transfer',
+                      'Button for transferring between wallets.',
+                      translationKey('Action.WalletTransfer', TranslationNamespace.Wallet),
+                    )}
+                  </Button>
+                </div>
               ) : null}
             </div>
           </WalletCardSlot>
