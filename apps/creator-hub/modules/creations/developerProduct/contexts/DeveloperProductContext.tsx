@@ -39,8 +39,7 @@ export const DeveloperProductProvider = ({ children }: React.PropsWithChildren) 
   const { productId } = useProductId();
 
   const result = useGetDeveloperProductConfig(
-    // oxlint-disable-next-line typescript/no-non-null-assertion -- guarded by enabled flag
-    { universeId: universeId!, productId: productId! },
+    { universeId, productId },
     { enabled: !!productId && !!universeId },
   );
 

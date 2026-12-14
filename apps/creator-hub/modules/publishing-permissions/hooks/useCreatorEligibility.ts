@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import type { GetCreatorEligibilityResponse } from '@rbx/client-core-content-api/v1';
 import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
@@ -26,11 +26,13 @@ export const useCreatorEligibility = ({
 
   return useQuery({
     queryKey: creatorEligibilityQueryKey(effectiveUserId),
-    queryFn: async (): Promise<GetCreatorEligibilityResponse> =>
-      coreContentClient.coreContentGetCreatorEligibility({
-        // oxlint-disable-next-line typescript/no-non-null-assertion -- enabled guarantees effectiveUserId
-        userId: effectiveUserId!,
-      }),
+    queryFn:
+      effectiveUserId !== undefined
+        ? async (): Promise<GetCreatorEligibilityResponse> =>
+            coreContentClient.coreContentGetCreatorEligibility({
+              userId: effectiveUserId,
+            })
+        : skipToken,
     enabled: isReady && !!effectiveUserId,
     refetchInterval,
     refetchIntervalInBackground: true,

@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import type { GetShopConfigResponse } from '@rbx/client-shops-api/v1';
 import shopsApiClient from '@modules/clients/shops';
 import { DEFAULT_RETRIES, DEFAULT_STALE_TIME, shopsKeys } from './constants';
@@ -14,10 +14,12 @@ export function useGetCreatorShopConfig<TData = GetShopConfigResponse>(
   shopId: number | undefined,
   options: Options<TData> = {},
 ) {
-  // oxlint-disable typescript/no-non-null-assertion -- guaranteed by enabled
   return useQuery({
-    queryKey: shopsKeys.configByShop(shopId!),
-    queryFn: ({ signal }) => shopsApiClient.getCreatorShopConfig(shopId!, 'Full', { signal }),
+    queryKey: shopsKeys.configByShop(shopId),
+    queryFn:
+      shopId !== undefined
+        ? ({ signal }) => shopsApiClient.getCreatorShopConfig(shopId, 'Full', { signal })
+        : skipToken,
     retry: DEFAULT_RETRIES,
     staleTime: DEFAULT_STALE_TIME,
     ...options,

@@ -29,8 +29,7 @@ function RegionalPricesDisplay({ universeId, control, shouldUnmount = true, clas
 
   const { data: topCountries } = useGetExperienceTopCountries({ universeId });
   const { data: regionalPrices } = useGetRegionalPricingPreview(
-    // oxlint-disable-next-line typescript/no-non-null-assertion -- guarded by enabled flag
-    { universeId, productType: 'DeveloperProduct', price: price! },
+    { universeId, productType: 'DeveloperProduct', price },
     { enabled: price !== null && price > 0 && isManagedPricingEnabled },
   );
 

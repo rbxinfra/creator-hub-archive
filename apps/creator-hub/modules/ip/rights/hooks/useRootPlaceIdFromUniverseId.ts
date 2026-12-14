@@ -1,7 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import gamesClient from '@modules/clients/games';
 
-const rootPlaceIdQueryKey = (universeId: number) => ['gamesClient/rootPlaceId', universeId];
+const rootPlaceIdQueryKey = (universeId: number | undefined) => [
+  'gamesClient/rootPlaceId',
+  universeId,
+];
 
 /**
  * Declaratively resolves a universe ID to its root place ID.
@@ -10,15 +13,18 @@ const rootPlaceIdQueryKey = (universeId: number) => ['gamesClient/rootPlaceId', 
  */
 const useRootPlaceIdFromUniverseId = (universeId: number | undefined) => {
   const query = useQuery({
-    queryKey: rootPlaceIdQueryKey(universeId!),
-    queryFn: async () => {
-      const response = await gamesClient.getDetails([universeId!]);
-      const rootPlaceId = response.data?.[0]?.rootPlaceId;
-      if (rootPlaceId == null) {
-        throw new Error('rootPlaceId not found for universe');
-      }
-      return rootPlaceId;
-    },
+    queryKey: rootPlaceIdQueryKey(universeId),
+    queryFn:
+      universeId !== undefined
+        ? async () => {
+            const response = await gamesClient.getDetails([universeId]);
+            const rootPlaceId = response.data?.[0]?.rootPlaceId;
+            if (rootPlaceId == null) {
+              throw new Error('rootPlaceId not found for universe');
+            }
+            return rootPlaceId;
+          }
+        : skipToken,
     enabled: universeId != null && universeId > 0,
   });
 

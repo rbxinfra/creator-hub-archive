@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import type { GetManagedPricingStatusResponse } from '@rbx/client-price-configuration-api/v1';
 import priceConfigurationApi from '@modules/clients/priceConfigurationApi';
 import { managedPricingKeys } from './constants';
@@ -15,10 +15,12 @@ export function useGetManagedPricingStatus<TData = GetManagedPricingStatusRespon
   universeId: number | undefined,
   options: Options<TData> = {},
 ) {
-  // oxlint-disable typescript/no-non-null-assertion -- guaranteed with enabled
   return useQuery({
-    queryKey: managedPricingKeys.managedPricingStatus(universeId!),
-    queryFn: ({ signal }) => priceConfigurationApi.getManagedPricingStatus(universeId!, { signal }),
+    queryKey: managedPricingKeys.managedPricingStatus(universeId),
+    queryFn:
+      universeId !== undefined
+        ? ({ signal }) => priceConfigurationApi.getManagedPricingStatus(universeId, { signal })
+        : skipToken,
     staleTime: STALE_TIME_MS,
     ...options,
     enabled: !!universeId && universeId > 0 && (options.enabled ?? true),

@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import type { Locale } from '@rbx/intl';
 import { useLocalization } from '@rbx/intl';
 import priceConfigurationApi, {
@@ -12,7 +12,7 @@ export type RegionalPriceProductType = RegionalPricingPreviewProductType;
 type UseGetRegionalPricingPreviewParams = {
   universeId: number;
   productType: RegionalPricingPreviewProductType;
-  price: number;
+  price: number | null;
 };
 
 type Options<TData = RegionalPrice[]> = Omit<
@@ -23,7 +23,7 @@ type Options<TData = RegionalPrice[]> = Omit<
 export const getRegionalPricingPreviewKey = (
   universeId: number,
   productType: RegionalPricingPreviewProductType,
-  price?: number,
+  price?: number | null,
   locale?: Locale,
 ) => {
   if (!price && !locale) {
@@ -41,26 +41,29 @@ export function useGetRegionalPricingPreview<TData = RegionalPrice[]>(
 
   return useQuery({
     queryKey: getRegionalPricingPreviewKey(universeId, productType, price, locale),
-    queryFn: async () => {
-      const response = await priceConfigurationApi.getRegionalPricingPreview(
-        universeId,
-        productType,
-        price,
-      );
+    queryFn:
+      price !== null
+        ? async () => {
+            const response = await priceConfigurationApi.getRegionalPricingPreview(
+              universeId,
+              productType,
+              price,
+            );
 
-      const regionNames = new Intl.DisplayNames(locale, { type: 'region', fallback: 'code' });
+            const regionNames = new Intl.DisplayNames(locale, { type: 'region', fallback: 'code' });
 
-      return response.regionalPrices
-        .map(({ countryISO2Code, price: regionalPrice }) => ({
-          countryCode: countryISO2Code.toUpperCase(),
-          // oxlint-disable-next-line typescript/no-non-null-assertion -- country guaranteed to have a name
-          country: regionNames.of(countryISO2Code.toUpperCase())!,
-          price: regionalPrice,
-        }))
-        .sort((a, b) => a.country.localeCompare(b.country));
-    },
+            return response.regionalPrices
+              .map(({ countryISO2Code, price: regionalPrice }) => ({
+                countryCode: countryISO2Code.toUpperCase(),
+                // oxlint-disable-next-line typescript/no-non-null-assertion -- country guaranteed to have a name
+                country: regionNames.of(countryISO2Code.toUpperCase())!,
+                price: regionalPrice,
+              }))
+              .sort((a, b) => a.country.localeCompare(b.country));
+          }
+        : skipToken,
     staleTime: staleTimeMs,
     ...options,
-    enabled: universeId > 0 && price > 0 && (options.enabled ?? true),
+    enabled: universeId > 0 && price !== null && price > 0 && (options.enabled ?? true),
   });
 }

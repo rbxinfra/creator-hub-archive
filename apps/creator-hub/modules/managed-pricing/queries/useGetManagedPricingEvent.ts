@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import priceConfigurationApi from '@modules/clients/priceConfigurationApi';
 import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { MOCK_PRICING_EVENTS } from '../mocks';
@@ -47,18 +47,20 @@ export function useGetManagedPricingEvent(
 ) {
   const { mockManagedPricingEvents } = useMonetizationFlags('mockManagedPricingEvents');
 
-  // oxlint-disable typescript/no-non-null-assertion -- guaranteed with enabled
   return useQuery({
-    queryKey: managedPricingEventKeys.event(universeId!, eventId!, {
+    queryKey: managedPricingEventKeys.event(universeId, eventId, {
       mock: mockManagedPricingEvents ?? false,
     }),
-    queryFn: ({ signal }) =>
-      getManagedPricingEvent({
-        universeId: universeId!,
-        eventId: eventId!,
-        mock: mockManagedPricingEvents ?? false,
-        signal,
-      }),
+    queryFn:
+      universeId !== undefined && eventId !== undefined
+        ? ({ signal }) =>
+            getManagedPricingEvent({
+              universeId,
+              eventId,
+              mock: mockManagedPricingEvents ?? false,
+              signal,
+            })
+        : skipToken,
     ...options,
     enabled: !!universeId && universeId > 0 && !!eventId && (options.enabled ?? true),
   });

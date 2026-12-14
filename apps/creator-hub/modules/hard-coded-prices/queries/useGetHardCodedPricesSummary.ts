@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import priceConfigurationApi from '@modules/clients/priceConfigurationApi';
 import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { MOCK_HARD_CODED_PRICE_SUMMARY } from '../mocks';
@@ -18,21 +18,23 @@ export function useGetHardCodedPricesSummary<TData = HardCodedPriceSummary>(
   { universeId }: UseHardCodedPricesSummaryParams,
   options: Options<TData> = {},
 ) {
-  // oxlint-disable typescript/no-non-null-assertion -- guaranteed with enabled
   const { mockHardCodedPrices } = useMonetizationFlags('mockHardCodedPrices');
 
   return useQuery({
-    queryKey: hardCodedPricesKeys.summary(universeId!, { mock: mockHardCodedPrices ?? false }),
-    queryFn: async () => {
-      if (mockHardCodedPrices ?? false) {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 100);
-        });
-        return MOCK_HARD_CODED_PRICE_SUMMARY;
-      }
+    queryKey: hardCodedPricesKeys.summary(universeId, { mock: mockHardCodedPrices ?? false }),
+    queryFn:
+      universeId !== undefined
+        ? async () => {
+            if (mockHardCodedPrices ?? false) {
+              await new Promise((resolve) => {
+                setTimeout(resolve, 100);
+              });
+              return MOCK_HARD_CODED_PRICE_SUMMARY;
+            }
 
-      return priceConfigurationApi.getHardCodedPricesSummary(universeId!);
-    },
+            return priceConfigurationApi.getHardCodedPricesSummary(universeId);
+          }
+        : skipToken,
     retry: DEFAULT_RETRIES,
     staleTime: DEFAULT_STALE_TIME,
     ...options,

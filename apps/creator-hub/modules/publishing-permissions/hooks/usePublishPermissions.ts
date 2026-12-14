@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import type { CreatorPublishPermissionsResponse } from '@rbx/client-core-content-api/v1';
 import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
@@ -21,11 +21,13 @@ export const usePublishPermissions = ({
 
   return useQuery({
     queryKey: publishPermissionsQueryKey(effectiveUserId),
-    queryFn: async (): Promise<CreatorPublishPermissionsResponse> =>
-      coreContentClient.coreContentGetCreatorPublishPermissions({
-        // oxlint-disable-next-line typescript/no-non-null-assertion -- enabled guarantees effectiveUserId
-        userId: effectiveUserId!,
-      }),
+    queryFn:
+      effectiveUserId !== undefined
+        ? async (): Promise<CreatorPublishPermissionsResponse> =>
+            coreContentClient.coreContentGetCreatorPublishPermissions({
+              userId: effectiveUserId,
+            })
+        : skipToken,
     enabled: isReady && !!effectiveUserId,
   });
 };

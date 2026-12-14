@@ -8,9 +8,9 @@ export const DEFAULT_STALE_TIME = 60 * 60 * 1000;
 
 /** Base query keys for hard-coded prices */
 export const hardCodedPricesKeys = {
-  base: (universeId: number) =>
+  base: (universeId: number | undefined) =>
     [...managedPricingKeys.base(universeId), 'hard-coded-prices'] as const,
-  summary: (universeId: number, params?: { mock?: boolean }) =>
+  summary: (universeId: number | undefined, params?: { mock?: boolean }) =>
     [...hardCodedPricesKeys.base(universeId), 'summary', params] as const,
   listAll: (
     universeId: number,

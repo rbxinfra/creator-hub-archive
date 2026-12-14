@@ -1,4 +1,5 @@
 import {
+  skipToken,
   useInfiniteQuery,
   type InfiniteData,
   type QueryKey,
@@ -33,11 +34,13 @@ export function useInfiniteListShopItems<TData = InfiniteShopItemsData>(
   { shopId, pageSize = API_DEFAULT_PAGE_SIZE }: UseInfiniteListShopItemsParams,
   options: UseInfiniteListShopItemsOptions<TData> = {},
 ): UseInfiniteListShopItemsResult<TData> {
-  // oxlint-disable typescript/no-non-null-assertion -- guaranteed by enabled
   return useInfiniteQuery({
-    queryKey: shopsKeys.itemsByShopList(shopId!, { pageSize }),
-    queryFn: ({ pageParam: pageToken, signal }) =>
-      shopsApiClient.listShopItems(shopId!, { pageToken, pageSize }, { signal }),
+    queryKey: shopsKeys.itemsByShopList(shopId, { pageSize }),
+    queryFn:
+      shopId !== undefined
+        ? ({ pageParam: pageToken, signal }) =>
+            shopsApiClient.listShopItems(shopId, { pageToken, pageSize }, { signal })
+        : skipToken,
     initialPageParam: '',
     getNextPageParam: (lastPage) => lastPage?.nextPageToken ?? undefined,
     retry: DEFAULT_RETRIES,

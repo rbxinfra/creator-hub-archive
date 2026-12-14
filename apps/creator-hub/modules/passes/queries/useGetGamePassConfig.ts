@@ -1,5 +1,5 @@
 /* istanbul ignore file */
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import passesClient, { type GamePassConfigV2 } from '@modules/clients/passes';
 import { DEFAULT_RETRIES, DEFAULT_STALE_TIME, gamePassKeys } from './constants';
 
@@ -18,13 +18,11 @@ type Options = Omit<
  */
 export function useGetGamePassConfig({ universeId, gamePassId }: Params, options: Options = {}) {
   return useQuery({
-    // oxlint-disable typescript/no-non-null-assertion -- guarded by enabled
-    queryKey: gamePassKeys.config(universeId!, gamePassId!),
-    queryFn: ({ signal }) =>
-      passesClient.getGamePassConfig(
-        { universeId: universeId!, gamePassId: gamePassId! },
-        { signal },
-      ),
+    queryKey: gamePassKeys.config(universeId, gamePassId),
+    queryFn:
+      universeId !== undefined && gamePassId !== undefined
+        ? ({ signal }) => passesClient.getGamePassConfig({ universeId, gamePassId }, { signal })
+        : skipToken,
     staleTime: DEFAULT_STALE_TIME,
     retry: DEFAULT_RETRIES,
     ...options,

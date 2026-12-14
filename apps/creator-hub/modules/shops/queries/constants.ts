@@ -16,17 +16,19 @@ export const DEFAULT_STALE_TIME = 60 * 60 * 1000;
 export const shopsKeys = {
   all: ['shops'] as const, // base key for all shops queries
 
-  byUniverse: (universeId: number) => [...shopsKeys.all, 'byUniverse', universeId] as const, // shop list for a universe
+  byUniverse: (universeId: number | undefined) =>
+    [...shopsKeys.all, 'byUniverse', universeId] as const, // shop list for a universe
 
   features: () => [...shopsKeys.all, 'features'] as const, // shop features across scopes
-  featuresByUniverse: (universeId: number) => [...shopsKeys.features(), universeId] as const, // shop features for a universe
+  featuresByUniverse: (universeId: number | undefined) =>
+    [...shopsKeys.features(), universeId] as const, // shop features for a universe
 
   items: () => [...shopsKeys.all, 'items'] as const, // all shop items in a universe
-  itemsByShop: (shopId: number) => [...shopsKeys.items(), shopId] as const, // all shop item queries for one shop
-  itemsByShopList: (shopId: number, params?: { pageSize?: number }) =>
+  itemsByShop: (shopId: number | undefined) => [...shopsKeys.items(), shopId] as const, // all shop item queries for one shop
+  itemsByShopList: (shopId: number | undefined, params?: { pageSize?: number }) =>
     [...shopsKeys.itemsByShop(shopId), 'list', params] as const, // a specific page-sized list query
 
   // Disjoint from `items` so a config invalidation never busts item pages
   config: () => [...shopsKeys.all, 'config'] as const, // creator shop configs across shops
-  configByShop: (shopId: number) => [...shopsKeys.config(), shopId] as const, // one shop's full config (incl. categories)
+  configByShop: (shopId: number | undefined) => [...shopsKeys.config(), shopId] as const, // one shop's full config (incl. categories)
 } as const;

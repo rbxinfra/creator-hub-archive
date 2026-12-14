@@ -1,5 +1,5 @@
 /* istanbul ignore file */
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import type {
   DeveloperProductConfigV2,
   DeveloperProductsGetDeveloperProductConfigV2Request,
@@ -7,7 +7,8 @@ import type {
 import developerProductsClient from '@modules/clients/developerProducts';
 import { DEFAULT_RETRIES, developerProductKeys } from './constants';
 
-type UseGetDeveloperProductConfigParams = DeveloperProductsGetDeveloperProductConfigV2Request;
+type UseGetDeveloperProductConfigParams =
+  Partial<DeveloperProductsGetDeveloperProductConfigV2Request>;
 
 type Options<TData = DeveloperProductConfigV2> = Omit<
   UseQueryOptions<DeveloperProductConfigV2, Error, TData>,
@@ -20,9 +21,13 @@ export function useGetDeveloperProductConfig<TData = DeveloperProductConfigV2>(
 ) {
   return useQuery({
     queryKey: developerProductKeys.config(universeId, productId),
-    queryFn: ({ signal }) =>
-      developerProductsClient.getDeveloperProductConfig({ universeId, productId }, { signal }),
+    queryFn:
+      universeId !== undefined && productId !== undefined
+        ? ({ signal }) =>
+            developerProductsClient.getDeveloperProductConfig({ universeId, productId }, { signal })
+        : skipToken,
     retry: DEFAULT_RETRIES,
     ...options,
+    enabled: universeId !== undefined && productId !== undefined && (options.enabled ?? true),
   });
 }

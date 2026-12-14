@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import type { SnapshotView } from '@rbx/client-rights/v1';
 import rightsClient from '@modules/clients/rights';
 
@@ -34,11 +34,13 @@ const useSnapshotViewPolling = (viewId: string | undefined) => {
 
   const query = useQuery<SnapshotView>({
     queryKey: snapshotViewQueryKey(viewId ?? ''),
-    queryFn: () => {
-      pollCountRef.current += 1;
-      // oxlint-disable-next-line typescript/no-non-null-assertion -- query is enabled only when viewId is set
-      return rightsClient.getSnapshotView(viewId!);
-    },
+    queryFn:
+      viewId !== undefined
+        ? () => {
+            pollCountRef.current += 1;
+            return rightsClient.getSnapshotView(viewId);
+          }
+        : skipToken,
     enabled: !!viewId,
     refetchInterval: (q) => {
       if (pollCountRef.current >= MAX_POLLS) {

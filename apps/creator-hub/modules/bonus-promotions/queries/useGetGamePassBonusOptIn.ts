@@ -1,5 +1,5 @@
 /* istanbul ignore file */
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import paymentsBonusServiceClient, {
   GamePassProductType,
   type GetBonusOptInInfoResponse,
@@ -26,13 +26,15 @@ export function useGetGamePassBonusOptIn(
   options: Options = {},
 ) {
   return useQuery({
-    // oxlint-disable-next-line typescript/no-non-null-assertion -- guarded by enabled
-    queryKey: gamePassKeys.bonusOptIn(universeId!, gamePassId!),
-    queryFn: () =>
-      paymentsBonusServiceClient.getOptInStatus({
-        productTargetId: gamePassId,
-        productType: GamePassProductType,
-      }),
+    queryKey: gamePassKeys.bonusOptIn(universeId, gamePassId),
+    queryFn:
+      universeId !== undefined && gamePassId !== undefined
+        ? () =>
+            paymentsBonusServiceClient.getOptInStatus({
+              productTargetId: gamePassId,
+              productType: GamePassProductType,
+            })
+        : skipToken,
     staleTime: DEFAULT_STALE_TIME,
     retry: DEFAULT_RETRIES,
     ...options,

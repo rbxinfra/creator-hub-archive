@@ -35,10 +35,10 @@ function normalizeManagedProductReferences(
 
 /** Base query keys for managed pricing */
 export const managedPricingKeys = {
-  base: (universeId: number) => ['managed-pricing', universeId] as const,
+  base: (universeId: number | undefined) => ['managed-pricing', universeId] as const,
   giftingTradingStatus: (universeId: number) =>
     [...managedPricingKeys.base(universeId), 'gifting-trading-status'] as const,
-  managedPricingStatus: (universeId: number) =>
+  managedPricingStatus: (universeId: number | undefined) =>
     [...managedPricingKeys.base(universeId), 'status'] as const,
   managedPricingSummary: (universeId: number, params?: { mock?: boolean }) =>
     [...managedPricingKeys.base(universeId), 'summary', params] as const,
@@ -67,18 +67,26 @@ export const managedPricingProductTransactionVolumeKeys = {
 
 /** Query keys for managed pricing events */
 export const managedPricingEventKeys = {
-  all: (universeId: number) => [...managedPricingKeys.base(universeId), 'events'] as const,
+  all: (universeId: number | undefined) =>
+    [...managedPricingKeys.base(universeId), 'events'] as const,
   listAll: (universeId: number, params?: { pageSize?: number; mock?: boolean }) =>
     [...managedPricingEventKeys.all(universeId), 'listAll', params] as const,
-  event: (universeId: number, eventId: string, params?: { mock?: boolean }) =>
-    [...managedPricingEventKeys.all(universeId), 'event', eventId, params] as const,
+  event: (
+    universeId: number | undefined,
+    eventId: string | undefined,
+    params?: { mock?: boolean },
+  ) => [...managedPricingEventKeys.all(universeId), 'event', eventId, params] as const,
 } as const;
 
 /** Query keys for managed pricing experiments */
 export const managedPricingExperimentKeys = {
-  experiment: (universeId: number, experimentId: string) =>
+  experiment: (universeId: number | undefined, experimentId: string | undefined) =>
     [...managedPricingKeys.base(universeId), 'experiments', experimentId] as const,
-  summary: (universeId: number, experimentId: string, params?: { mock?: boolean }) =>
+  summary: (
+    universeId: number | undefined,
+    experimentId: string | undefined,
+    params?: { mock?: boolean },
+  ) =>
     [
       ...managedPricingExperimentKeys.experiment(universeId, experimentId),
       'summary',

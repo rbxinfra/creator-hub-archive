@@ -6,12 +6,12 @@ export const DEFAULT_STALE_TIME = Infinity;
 export const MAX_WRITE_LIMIT = 50 as number;
 
 export const gamePassKeys = {
-  all: (universeId: number) => ['passes', universeId] as const,
+  all: (universeId: number | undefined) => ['passes', universeId] as const,
   listAll: (
     universeId: number,
     params?: { pageSize?: number; isArchived?: boolean; isForSale?: boolean },
   ) => [...gamePassKeys.all(universeId), 'listAll', params] as const,
-  config: (universeId: number, gamePassId: number) =>
+  config: (universeId: number | undefined, gamePassId: number | undefined) =>
     [...gamePassKeys.all(universeId), 'config', gamePassId] as const,
   batchConfigs: (universeId: number, gamePassIds: number[]) =>
     // Sort the game pass IDs to ensure consistent query keys
@@ -20,7 +20,7 @@ export const gamePassKeys = {
   update: (universeId: number, gamePassId: number) =>
     [...gamePassKeys.all(universeId), gamePassId, 'update'] as const,
   batchUpdate: (universeId: number) => [...gamePassKeys.all(universeId), 'batchUpdate'] as const,
-  bonusOptIn: (universeId: number, gamePassId: number) =>
+  bonusOptIn: (universeId: number | undefined, gamePassId: number | undefined) =>
     [...gamePassKeys.all(universeId), gamePassId, 'bonusOptIn'] as const,
   metadata: () => ['passes', 'metadata'] as const,
 };

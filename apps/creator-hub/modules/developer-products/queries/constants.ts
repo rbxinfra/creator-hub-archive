@@ -28,12 +28,12 @@ export const BULK_UPDATE_LIMIT = 3000 as number;
 
 /** Query keys for the developer product queries */
 export const developerProductKeys = {
-  all: (universeId: number) => ['universes', universeId, 'developerproducts'] as const,
+  all: (universeId: number | undefined) => ['universes', universeId, 'developerproducts'] as const,
   list: (
     universeId: number,
     params: { pageSize?: number; isArchived?: boolean; isForSale?: boolean },
   ) => [...developerProductKeys.all(universeId), 'list', params] as const,
-  config: (universeId: number, productId: number) =>
+  config: (universeId: number | undefined, productId: number | undefined) =>
     [...developerProductKeys.all(universeId), 'config', productId] as const,
   batchConfigs: (universeId: number, productIds: number[]) =>
     // Sort the product IDs to ensure consistent query keys

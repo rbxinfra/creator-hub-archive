@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { ExperimentState } from '@rbx/client-price-experimentation-api/v1';
 import priceExperimentationApi from '@modules/clients/priceExperimentation';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
@@ -26,31 +26,33 @@ export function useGetLatestExperiment({
 }: Parameters = {}) {
   const { gameDetails } = useCurrentGame();
   const gameUniverseId = gameDetails && gameDetails.id ? gameDetails.id : undefined;
+  const effectiveUniverseId = universeId ?? gameUniverseId;
 
   const queryKey = useMemo(
     () => [
       rootQueryKey,
-      universeId ?? gameUniverseId,
+      effectiveUniverseId,
       completed ? lastCompletedExperimentQueryKey : currentExperimentQueryKey,
     ],
-    [universeId, gameUniverseId, completed],
+    [effectiveUniverseId, completed],
   );
 
   const { data, isPending, isLoading, isError } = useQuery({
     queryKey,
-    queryFn: async () => {
-      const response = await priceExperimentationApi.listExperiments({
-        // Query is only enabled when universeId is defined
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by enabled
-        universeId: universeId ?? (gameUniverseId as number),
-        state: completed ? ExperimentState.Completed : undefined,
-        limit: 1,
-      });
-      if (response.data.length === 0) {
-        return null;
-      }
-      return response.data[0];
-    },
+    queryFn:
+      effectiveUniverseId !== undefined
+        ? async () => {
+            const response = await priceExperimentationApi.listExperiments({
+              universeId: effectiveUniverseId,
+              state: completed ? ExperimentState.Completed : undefined,
+              limit: 1,
+            });
+            if (response.data.length === 0) {
+              return null;
+            }
+            return response.data[0];
+          }
+        : skipToken,
     refetchInterval: ({ state }) => {
       const experiment = state.data;
       // Poll and refetch for certain holdout completion states
@@ -59,16 +61,16 @@ export function useGetLatestExperiment({
       }
       return false;
     },
-    enabled: !!(universeId ?? gameUniverseId) && enabled,
+    enabled: !!effectiveUniverseId && enabled,
     staleTime,
     retry: queryRetry,
     refetchOnWindowFocus: true,
   });
 
   return {
-    universeId: universeId ?? gameUniverseId,
+    universeId: effectiveUniverseId,
     latestExperiment: data,
-    isLoading: isPending || !(universeId ?? gameUniverseId),
+    isLoading: isPending || !effectiveUniverseId,
     isInitialLoading: isLoading, // Keeping v4 interface until later refactor
     isError,
   } as const;

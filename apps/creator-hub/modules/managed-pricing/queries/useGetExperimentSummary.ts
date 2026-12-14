@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import type { GetExperimentSummaryResponse } from '@rbx/client-price-experimentation-api/v1';
 import priceExperimentationApi from '@modules/clients/priceExperimentation';
 import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
@@ -84,18 +84,20 @@ export function useGetExperimentSummary(
 ) {
   const { mockManagedPricingEvents } = useMonetizationFlags('mockManagedPricingEvents');
 
-  // oxlint-disable typescript/no-non-null-assertion -- guaranteed with enabled
   return useQuery({
-    queryKey: managedPricingExperimentKeys.summary(universeId!, experimentId!, {
+    queryKey: managedPricingExperimentKeys.summary(universeId, experimentId, {
       mock: mockManagedPricingEvents ?? false,
     }),
-    queryFn: ({ signal }) =>
-      getExperimentSummary({
-        universeId: universeId!,
-        experimentId: experimentId!,
-        mock: mockManagedPricingEvents ?? false,
-        signal,
-      }),
+    queryFn:
+      universeId !== undefined && experimentId !== undefined
+        ? ({ signal }) =>
+            getExperimentSummary({
+              universeId,
+              experimentId,
+              mock: mockManagedPricingEvents ?? false,
+              signal,
+            })
+        : skipToken,
     ...options,
     enabled: !!universeId && universeId > 0 && !!experimentId && (options.enabled ?? true),
   });
