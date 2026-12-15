@@ -41,7 +41,6 @@ const AgeVerificationQrCode: FunctionComponent<TAgeVerificationQrCodeProps> = ({
       <svg
         className='block size-[176px]'
         viewBox={`0 0 ${qrCode.moduleCount} ${qrCode.moduleCount}`}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- inline SVG keeps the QR crisp without a data URL
         role='img'
         aria-label={label}>
         <path d={qrCode.pathData} fill='#000000' />

@@ -1,6 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
-/// <reference path="../intlRelativeTimeFormat.d.ts" />
-
 const MILLISECONDS_IN_SECOND = 1000;
 const SECONDS_IN_MINUTE = 60;
 const MINUTES_IN_HOUR = 60;
@@ -13,7 +10,7 @@ async function loadRelativeTimeFormatPolyfill() {
   await import('intl-relative-time-format/locale-data/en');
 }
 
-const locale: string = 'en';
+const locale = 'en';
 if (!('RelativeTimeFormat' in Intl)) {
   void loadRelativeTimeFormatPolyfill();
 }

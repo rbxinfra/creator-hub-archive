@@ -7,9 +7,7 @@
  */
 export function range(start: number, end: number, step = 1): Array<number> {
   const len = Math.floor((end - start) / step) + 1;
-  return Array(len)
-    .fill(0)
-    .map((_, idx) => start + idx * step);
+  return Array.from({ length: len }, (_, idx) => start + idx * step);
 }
 
 export default {

@@ -1,4 +1,4 @@
-import React, { Fragment } from 'react';
+import React from 'react';
 import {
   Grid,
   Button,
@@ -52,6 +52,7 @@ const Loading = ({ logoSrc, translations }: TDialogProps) => {
           {translations['Message.CheckingStudio']}
         </Typography>
       </Grid>
+      {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- deferred to the systematic translation migration */}
       <LinearProgress title='progress bar' />
     </>
   );

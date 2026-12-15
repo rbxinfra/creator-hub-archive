@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Alert, useSnackbar, CircularProgress, Typography } from '@rbx/ui';
@@ -22,7 +22,7 @@ import { defaultAccountInfo } from '../../types';
 import useTabContentStyles from './TabContent.styles';
 
 const CoreAccountInfoContent = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { classes } = useTabContentStyles();
   const { enqueue: enqueueSnackbar } = useSnackbar();
   const submitCreatorAccountInfo = useSubmitCreatorAccountInfo();
@@ -37,6 +37,7 @@ const CoreAccountInfoContent = () => {
     () => creatorAccountInfoQuery.data !== undefined,
   );
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; out of scope for this copy change
   const resAccountInfo = useLatest(
     resAccountInfoQuery.data,
     () => resAccountInfoQuery.data !== undefined,
@@ -57,6 +58,7 @@ const CoreAccountInfoContent = () => {
   // If we have accountInfo but we are not saving extended services, set the initial state
   useEffect(() => {
     if (resAccountInfo && !saveExtendedServices) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; out of scope for this copy change
       setExtendedServicesAccountInfo(resAccountInfo);
       setOriginalESInfo(resAccountInfo);
     }
@@ -72,6 +74,7 @@ const CoreAccountInfoContent = () => {
   // If the original account info does not match the saved account info, enable saving
   useEffect(() => {
     if (originalESInfo !== null && originalESInfo !== extendedServicesAccountInfo) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; out of scope for this copy change
       setSaveExtendedServices(true);
     } else {
       setSaveExtendedServices(false);
@@ -85,7 +88,7 @@ const CoreAccountInfoContent = () => {
         accountTaxType: extendedServicesAccountInfo.accountTaxType,
         taxId: extendedServicesAccountInfo.taxId,
         taxIdType: extendedServicesAccountInfo.taxIdType,
-      } as Account);
+      });
       queryClient.setQueryData(resAccountInfoQueryKey, response);
       if (response !== null) {
         setOriginalESInfo(response);
@@ -124,7 +127,7 @@ const CoreAccountInfoContent = () => {
             accountTaxType: extendedServicesAccountInfo.accountTaxType,
             taxId: extendedServicesAccountInfo.taxId,
             taxIdType: extendedServicesAccountInfo.taxIdType,
-          } as Account);
+          });
 
           queryClient.setQueryData(resAccountInfoQueryKey, response);
           if (response !== null) {
@@ -218,6 +221,7 @@ const CoreAccountInfoContent = () => {
               <Grid item container direction='column' gap={2}>
                 <Grid item direction='column' gap={3} marginTop={0.25} marginBottom={0.5}>
                   <Typography variant='h6' color='primary'>
+                    {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing; out of scope for this copy change */}
                     Extended Services
                   </Typography>
                   <BetaLabel text='Beta' />
@@ -257,7 +261,7 @@ const CoreAccountInfoContent = () => {
                     (methods.formState.isSubmitting || !methods.formState.isDirty) &&
                     !(saveExtendedServices && isEsValid)
                   }>
-                  {translate('Action.Update')}
+                  {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
                 </Button>
               </Grid>
             </Grid>
@@ -268,4 +272,7 @@ const CoreAccountInfoContent = () => {
   );
 };
 
-export default withTranslation(CoreAccountInfoContent, [TranslationNamespace.CreatorAccount]);
+export default withTranslation(CoreAccountInfoContent, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.CreatorAccount,
+]);

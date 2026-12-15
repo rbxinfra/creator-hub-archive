@@ -16,7 +16,7 @@ export function getAllCookies(): string[] {
 export function getCookieValueByKey(key: string): string | null {
   const allCookies = getAllCookies();
   const lengthOfKey = key.length;
-  const value = allCookies?.find((row) => row.startsWith(key))?.substring(lengthOfKey + 1); // take string after `key=`
+  const value = allCookies?.find((row) => row.startsWith(key))?.slice(lengthOfKey + 1); // take string after `key=`
   return value ?? null;
 }
 

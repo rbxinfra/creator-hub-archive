@@ -1,4 +1,4 @@
-import type { MutableRefObject, RefObject } from 'react';
+import type { RefObject } from 'react';
 import { useEffect } from 'react';
 
 /**
@@ -10,7 +10,7 @@ import { useEffect } from 'react';
  * @returns void
  */
 const useOnClickOutside = <T extends HTMLElement>(
-  refs: (MutableRefObject<T> | RefObject<T | null>)[],
+  refs: RefObject<T | null>[],
   handler: (event: TouchEvent | MouseEvent) => void,
 ): void => {
   useEffect(() => {
@@ -19,12 +19,12 @@ const useOnClickOutside = <T extends HTMLElement>(
         return;
       }
       if (
-        refs.findIndex((ref) => {
+        refs.some((ref) => {
           if (event.target instanceof Node) {
             return ref?.current?.contains(event.target);
           }
           return false;
-        }) > -1
+        })
       ) {
         return;
       }

@@ -11,8 +11,10 @@ export enum Browser {
 // NOTE: Chrome specific browsers are detected by a proprietary default plugin.
 // See https://stackoverflow.com/a/17279993
 const hasChromePlugin = () => {
+  // oxlint-disable-next-line typescript/no-deprecated -- feature check for the call below
   if (navigator?.plugins?.namedItem !== undefined) {
     const { plugins } = navigator;
+    // oxlint-disable-next-line typescript/no-deprecated -- all of `navigator.plugins` is deprecated, with no replacement for this check
     return plugins.namedItem('Chrome PDF Viewer') !== null;
   }
 

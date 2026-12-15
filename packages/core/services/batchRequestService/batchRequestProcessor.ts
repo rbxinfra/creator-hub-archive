@@ -9,7 +9,8 @@ import { BatchRequestError } from './batchRequestConstants';
 import { getFailureCooldown } from './batchRequestUtil';
 
 class BatchRequestProcessor<T> {
-  private completeItems: Map<string, T> = new Map();
+  // Wrapped so a cached `undefined` result still counts as a hit.
+  private completeItems: Map<string, { value: T }> = new Map();
 
   private requestQueue: Array<QueueItem<T>> = [];
 
@@ -18,14 +19,15 @@ class BatchRequestProcessor<T> {
   private handleBatchResult(
     itemsProcessor: BatchItemProcessor<T>,
     batch: Array<QueueItem<T>>,
-    error: BatchRequestError,
+    error: unknown,
     properties: BatchRequestProperties,
   ) {
     let minimumCooldown = 0;
     const currentDate = Date.now();
     batch.forEach((request: QueueItem<T>) => {
-      if (this.completeItems.has(request.key)) {
-        request.resolve(this.completeItems.get(request.key));
+      const completed = this.completeItems.get(request.key);
+      if (completed) {
+        request.resolve(completed.value);
       } else if (
         properties.maxRetryAttempts &&
         properties.maxRetryAttempts > 0 &&
@@ -75,11 +77,12 @@ class BatchRequestProcessor<T> {
     while (batch.length < properties.batchSize && this.requestQueue.length > 0) {
       const request = this.requestQueue.shift();
       if (request) {
+        const completed = this.completeItems.get(request.key);
         if (request.queueAfter > currentDate) {
           batchKeys.set(request.key, request);
           requeueRequests.push(request);
-        } else if (this.completeItems.has(request.key)) {
-          request.resolve(this.completeItems.get(request.key));
+        } else if (completed) {
+          request.resolve(completed.value);
         } else if (batchKeys.has(request.key)) {
           // Requeue to make sure duplicate requests still get resolved once they're completed.
           requeueRequests.push(request);
@@ -113,7 +116,7 @@ class BatchRequestProcessor<T> {
   }
 
   private saveCompleteItem(key: string, data: T, properties: BatchRequestProperties) {
-    this.completeItems.set(key, data);
+    this.completeItems.set(key, { value: data });
     if (properties.getItemExpiration) {
       setTimeout(() => {
         this.completeItems.delete(key);

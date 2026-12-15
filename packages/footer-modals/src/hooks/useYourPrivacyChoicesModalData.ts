@@ -12,7 +12,7 @@ export type ModalData = {
 
 export type UseYourPrivacyChoicesModalDataOptions = {
   showModal: boolean;
-  gpcTrackerRef: React.MutableRefObject<GpcComplianceTracker | null>;
+  gpcTrackerRef: React.RefObject<GpcComplianceTracker | null>;
   userSettingsApiBaseUrl: string;
   apiGatewayBaseUrl: string;
   isAuthenticated?: () => boolean;
@@ -71,7 +71,7 @@ export const useYourPrivacyChoicesModalData = ({
       } else if (typeof document !== 'undefined') {
         const cookie = document.cookie.split('; ').find((row) => row.trim().startsWith('RBXcb='));
         if (cookie) {
-          const cookieValue = cookie.substring('RBXcb='.length);
+          const cookieValue = cookie.slice('RBXcb='.length);
           let decoded = cookieValue;
           try {
             decoded = decodeURIComponent(cookieValue);

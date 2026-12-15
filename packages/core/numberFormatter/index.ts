@@ -1,5 +1,7 @@
 const numberConstants = {
-  getDefinedNumberFormats: (currency: string) => ({
+  getDefinedNumberFormats: (
+    currency: string,
+  ): Record<'currency' | 'percent' | 'decimal', Intl.NumberFormatOptions> => ({
     currency: {
       style: 'currency',
       currency,
@@ -37,7 +39,7 @@ export class NumberFormatter {
 
 export default function localizeNumberString(
   number: number,
-  options?: 'currency' | 'percent' | 'decimal' | Record<string, unknown>,
+  options?: 'currency' | 'percent' | 'decimal' | Intl.NumberFormatOptions,
 ) {
   if (Number.isNaN(number)) {
     throw new TypeError("The argument 'number' must be of type number");
@@ -45,7 +47,7 @@ export default function localizeNumberString(
 
   const definedNumberFormats = numberConstants.getDefinedNumberFormats('USD');
 
-  let formatOptions;
+  let formatOptions: Intl.NumberFormatOptions;
   if (typeof options === 'string') {
     formatOptions = definedNumberFormats[options];
   } else if (typeof options === 'object') {
@@ -56,8 +58,5 @@ export default function localizeNumberString(
     throw new TypeError("'options' must be of type string or object based on Intl.NumberFormat");
   }
 
-  return new NumberFormatter('en-US', 'USD').getCustomNumber(
-    number,
-    formatOptions as Intl.NumberFormatOptions,
-  ); // TODO: don't hard set locale
+  return new NumberFormatter('en-US', 'USD').getCustomNumber(number, formatOptions); // TODO: don't hard set locale
 }

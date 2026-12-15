@@ -38,11 +38,11 @@ export function setCookie(
         if (typeof optionValue !== 'boolean') {
           return `${optionKey}=${optionValue}`;
         }
-        if (optionValue === true) {
+        if (optionValue) {
           // For boolean properties like "secure", the presence of the optionKey
           // itself indicates that its value is true, so no need to include the
           // optionValue
-          return `${optionKey}`;
+          return optionKey;
         }
       }
       return '';

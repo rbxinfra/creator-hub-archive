@@ -85,7 +85,7 @@ const CommerceEligibilityBusinessInfoModal = ({
           disabled={methods.formState.isSubmitting}
           loading={methods.formState.isSubmitting}
           onClick={methods.handleSubmit(onSubmit)}>
-          {translate('Action.Submit')}
+          {translate('Action.Save')}
         </Button>
       </DialogActions>
     </FormProvider>

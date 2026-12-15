@@ -50,6 +50,7 @@ export function escapeCSVField(field: string): string {
 export type CSVData = string & { _csv: CSVData };
 
 export function compileCSV(lines: string[][]): CSVData {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- brands the compiled string as `CSVData`
   return lines
     .map((line) => {
       return line.map(escapeCSVField).join(',');

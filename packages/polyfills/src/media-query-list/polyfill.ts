@@ -91,6 +91,34 @@ const findPrototypeNeedingShim = (): object | undefined => {
     : undefined;
 };
 
+function addEventListener(
+  this: MediaQueryList,
+  type: string,
+  listener: EventListenerOrEventListenerObject | null | undefined,
+  options?: ListenerOptions,
+): void {
+  warnAboutUnsupportedArguments('addEventListener', type, options);
+  if (type !== ChangeEventType || listener === null || listener === undefined) {
+    return;
+  }
+  // oxlint-disable-next-line typescript/no-deprecated -- the legacy API is the whole point of this shim
+  this.addListener(asChangeListener(listener));
+}
+
+function removeEventListener(
+  this: MediaQueryList,
+  type: string,
+  listener: EventListenerOrEventListenerObject | null | undefined,
+  options?: ListenerOptions,
+): void {
+  warnAboutUnsupportedArguments('removeEventListener', type, options);
+  if (type !== ChangeEventType || listener === null || listener === undefined) {
+    return;
+  }
+  // oxlint-disable-next-line typescript/no-deprecated -- see addEventListener above
+  this.removeListener(asChangeListener(listener));
+}
+
 // Runs on import; exported so tests can drive it directly.
 export const installMediaQueryListPolyfill = (): void => {
   const prototypeNeedingShim = findPrototypeNeedingShim();
@@ -101,37 +129,13 @@ export const installMediaQueryListPolyfill = (): void => {
   // `defineProperty` keeps these non-enumerable like the natives, and avoids
   // casting around `addEventListener`'s overloads.
   Object.defineProperty(prototypeNeedingShim, 'addEventListener', {
-    value: function addEventListener(
-      this: MediaQueryList,
-      type: string,
-      listener: EventListenerOrEventListenerObject | null | undefined,
-      options?: ListenerOptions,
-    ): void {
-      warnAboutUnsupportedArguments('addEventListener', type, options);
-      if (type !== ChangeEventType || listener === null || listener === undefined) {
-        return;
-      }
-      // oxlint-disable-next-line typescript/no-deprecated -- the legacy API is the whole point of this shim
-      this.addListener(asChangeListener(listener));
-    },
+    value: addEventListener,
     writable: true,
     configurable: true,
   });
 
   Object.defineProperty(prototypeNeedingShim, 'removeEventListener', {
-    value: function removeEventListener(
-      this: MediaQueryList,
-      type: string,
-      listener: EventListenerOrEventListenerObject | null | undefined,
-      options?: ListenerOptions,
-    ): void {
-      warnAboutUnsupportedArguments('removeEventListener', type, options);
-      if (type !== ChangeEventType || listener === null || listener === undefined) {
-        return;
-      }
-      // oxlint-disable-next-line typescript/no-deprecated -- see addEventListener above
-      this.removeListener(asChangeListener(listener));
-    },
+    value: removeEventListener,
     writable: true,
     configurable: true,
   });

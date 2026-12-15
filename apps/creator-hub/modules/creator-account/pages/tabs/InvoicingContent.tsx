@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Alert, useSnackbar, CircularProgress } from '@rbx/ui';
@@ -17,7 +17,7 @@ import { defaultContactInfo } from '../../types';
 import useTabContentStyles from './TabContent.styles';
 
 const InvoicingContent = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { classes } = useTabContentStyles();
   const { enqueue: enqueueSnackbar } = useSnackbar();
   const submitCreatorContact = useSubmitCreatorContact(CreatorContactType.Invoicing);
@@ -142,7 +142,7 @@ const InvoicingContent = () => {
                 type='submit'
                 loading={methods.formState.isSubmitting}
                 disabled={methods.formState.isSubmitting || !methods.formState.isDirty}>
-                {translate('Action.Update')}
+                {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
               </Button>
             </Grid>
           </Grid>
@@ -152,4 +152,7 @@ const InvoicingContent = () => {
   );
 };
 
-export default withTranslation(InvoicingContent, [TranslationNamespace.CreatorAccount]);
+export default withTranslation(InvoicingContent, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.CreatorAccount,
+]);

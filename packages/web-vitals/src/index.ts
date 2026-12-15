@@ -60,8 +60,10 @@ export const reportWebVitals = (loggerClient: TVitalsLogger, additionalOptions?:
   const flushPerfEvents = () => {
     const eventsToReport = Object.keys(queuedEvents);
     eventsToReport.forEach((eventName) => {
-      const metrics = queuedEvents[eventName];
-      sendPerfEvent(metrics.pop()!);
+      const metric = queuedEvents[eventName].pop();
+      if (metric) {
+        sendPerfEvent(metric);
+      }
       delete queuedEvents[eventName];
     });
   };

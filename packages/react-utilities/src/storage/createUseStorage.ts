@@ -4,6 +4,8 @@ import useEventCallback from '../useEventCallback';
 
 export type SetValue<T> = Dispatch<SetStateAction<T>>;
 
+type StorageChangeDetail<T> = { key: string; newValue: T };
+
 // Adapted from https://usehooks.com/uselocalstorage
 // Modified to be a factory so this can be used for both localStorage and sessionStorage
 const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
@@ -11,7 +13,7 @@ const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
     // Get from backingStorage then
     // parse stored json or return initialValue
     const initialValueRef = useRef(initialValue);
-    const readValue = useCallback(() => {
+    const readValue = useCallback((): T => {
       // Prevent build error "window is undefined" but keep implementation working
       if (typeof window === 'undefined') {
         return initialValueRef.current;
@@ -19,7 +21,8 @@ const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
 
       try {
         const item = getStorage().getItem(key);
-        return item ? JSON.parse(item) : initialValueRef.current;
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- stored JSON is untyped
+        return item ? (JSON.parse(item) as T) : initialValueRef.current;
       } catch (error) {
         console.warn(`Error reading backingStorage (eventName: ${eventName}) key “${key}”:`, error);
         return initialValueRef.current;
@@ -46,6 +49,8 @@ const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
 
       try {
         // Allow value to be a function so we have the same API as useState
+        // `typeof` doesn't narrow `SetStateAction<T>`, since `T` itself could be a function.
+        // oxlint-disable-next-line unicorn/no-instanceof-builtins
         const newValue = value instanceof Function ? value(storedValue) : value;
 
         const stringifiedNewValue = JSON.stringify(newValue);
@@ -60,7 +65,7 @@ const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
 
           // We dispatch a custom event so every hook is notified
           window.dispatchEvent(
-            new CustomEvent(eventName, {
+            new CustomEvent<StorageChangeDetail<T>>(eventName, {
               detail: {
                 key,
                 newValue,
@@ -74,8 +79,12 @@ const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
     });
 
     useEffect(() => {
-      const handleStorageChangeInThisWindow = (event: CustomEvent) => {
-        const { key: changedKey, newValue } = event.detail;
+      const handleStorageChangeInThisWindow = (event: Event) => {
+        if (!(event instanceof CustomEvent)) {
+          return;
+        }
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dispatched by `setValue` above
+        const { key: changedKey, newValue } = event.detail as StorageChangeDetail<T>;
         if (changedKey === key) {
           setStoredValue(newValue);
         }
@@ -84,7 +93,9 @@ const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
       const handleStorageChangeInAnotherWindow = (event: StorageEvent) => {
         const { key: changedKey, newValue } = event;
         if (event.storageArea === getStorage() && changedKey === key) {
-          const value = JSON.parse(newValue as string);
+          // A removed key arrives as `null`, which parses to `null` as before.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- stored JSON is untyped
+          const value = JSON.parse(newValue ?? 'null') as T;
           setStoredValue(value);
         }
       };
@@ -93,11 +104,11 @@ const createUseStorage = <T>(getStorage: () => Storage, eventName: string) => {
       window.addEventListener('storage', handleStorageChangeInAnotherWindow);
 
       // this is a custom event, setValue
-      window.addEventListener(eventName, handleStorageChangeInThisWindow as EventListener);
+      window.addEventListener(eventName, handleStorageChangeInThisWindow);
 
       return () => {
         window.removeEventListener('storage', handleStorageChangeInAnotherWindow);
-        window.removeEventListener(eventName, handleStorageChangeInThisWindow as EventListener);
+        window.removeEventListener(eventName, handleStorageChangeInThisWindow);
       };
     }, [key]);
 

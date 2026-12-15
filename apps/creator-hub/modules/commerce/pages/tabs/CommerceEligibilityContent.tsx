@@ -20,8 +20,6 @@ import {
   Alert,
   AlertTitle,
 } from '@rbx/ui';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CreatorContactType } from '@modules/clients/brandPlatform';
 import { TermsAcceptanceStatus } from '@modules/clients/commerce';
 import { userAgreementsClient, UserAgreementClientType } from '@modules/clients/userAgreements';
@@ -139,8 +137,7 @@ type ModalState = { type: ModalType.None } | { type: ModalType.BusinessInfo };
 
 const CommerceEligibilityContent = () => {
   const translation = useTranslation();
-  const { translate, translateHTML } = translation;
-  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { translate, translateHTML, translateWithNamespace } = translation;
   const { openModal, closeModal, getModalProps } = useModal();
   const { enqueueSnackbar } = useBottomSnackbar();
   const { fetchCommerceEligibilityQuery, eligibilityStatus } = useCommerce();
@@ -310,7 +307,7 @@ const CommerceEligibilityContent = () => {
           heading: 'Heading.Eligibility.IdVerification',
           description: 'Description.Eligibility.IdVerification',
         },
-        buttonText: translate('Label.Eligibility.IdVerification'),
+        buttonText: translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted'),
         isEligible:
           eligibilityStatus?.baselineEligibility.hasVerifiedId &&
           eligibilityStatus?.baselineEligibility.hasEligibleAge,
@@ -342,12 +339,7 @@ const CommerceEligibilityContent = () => {
           heading: 'Heading.Eligibility.BusinessInfoVerification',
           description: 'Description.Eligibility.BusinessInfoVerification',
         },
-        // TODO(CTA-A&B-151): Creator-323 asks for "Add info" on this button; kept "Add business info" until the PMs agree.
-        buttonText: tPendingTranslation(
-          'Add business info',
-          'Button on the Commerce eligibility checklist that opens the business information form',
-          translationKey('Action.Eligibility.AddBusinessInfo', TranslationNamespace.Commerce),
-        ),
+        buttonText: translate('Action.Eligibility.AddInfo'),
         isEligible: eligibilityStatus?.baselineEligibility.hasBusinessInfo,
         recourse: {
           showExternalIcon: false,
@@ -357,7 +349,7 @@ const CommerceEligibilityContent = () => {
         },
       },
     };
-  }, [eligibilityStatus?.baselineEligibility, translate, tPendingTranslation]);
+  }, [eligibilityStatus?.baselineEligibility, translate, translateWithNamespace]);
 
   useEffect(() => {
     const resetModalState = () => setModalState({ type: ModalType.None });
@@ -438,7 +430,6 @@ const CommerceEligibilityContent = () => {
         {Object.entries(eligibilityCheckConfigs).map(([key, config]) => {
           // Only display business info row if user has permissions to edit business info
           if (
-            // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- Object.entries widens enum keys to string
             key === EligibilityCheckType.BusinessInfoVerification &&
             !hasBusinessInfoPermissions
           ) {
@@ -505,7 +496,7 @@ const CommerceEligibilityContent = () => {
             loading={isSubmittingUserAgreementAcceptance}
             onClick={onClickUnlockCommerce}>
             {hasBusinessInfoPermissions
-              ? translate('Action.Eligibility.UnlockCommerce')
+              ? translate('Action.Eligibility.UnlockCommerceSentenceCase')
               : translate('Action.Eligibility.ContinueToCommerce')}
           </Button>
         </Grid>
@@ -514,4 +505,7 @@ const CommerceEligibilityContent = () => {
   );
 };
 
-export default withTranslation(CommerceEligibilityContent, [TranslationNamespace.Commerce]);
+export default withTranslation(CommerceEligibilityContent, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.Commerce,
+]);

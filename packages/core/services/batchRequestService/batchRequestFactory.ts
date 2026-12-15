@@ -11,7 +11,6 @@ import { createExponentialBackoffCooldown } from './batchRequestUtil';
 class BatchRequestProcessorFactory<T> {
   public readonly createExponentialBackoffCooldown = createExponentialBackoffCooldown;
 
-  // ! WHOEVER READING THIS, PLEASE FIX THE BELOW LINT ERROR AND REMOVE NEXT LINE
   createQueueProcessor = (
     itemsProcessor: BatchItemProcessor<T>,
     itemSerializer: BatchIdSerializer,
@@ -23,7 +22,7 @@ class BatchRequestProcessorFactory<T> {
         return batchRequestProcessor.queueItem(item, itemsProcessor, itemSerializer, properties);
       },
       invalidateItem: (item: number) => {
-        return batchRequestProcessor.invalidateItem(item, itemSerializer);
+        batchRequestProcessor.invalidateItem(item, itemSerializer);
       },
     };
   };
@@ -33,11 +32,11 @@ class BatchRequestProcessorFactory<T> {
     itemSerializer: BatchIdSerializer,
     properties: BatchRequestParameters,
   ) {
-    const batchProperties = {
+    const batchProperties: BatchRequestProperties = {
       processBatchWaitTime: DefaultProcessBatchWaitTime,
       maxConcurrentBatches: DefaultMaxConcurrentBatches,
       ...properties,
-    } as BatchRequestProperties;
+    };
     return this.createQueueProcessor(itemsProcessor, itemSerializer, batchProperties);
   }
 }

@@ -387,7 +387,7 @@ const ImmersiveAdsEligibilityContent = ({ canConfigure }: { canConfigure: boolea
             isDisabled={!isUniverseEligible || isQuestionnaireNotApproved}
             onClick={handleInsertAdsButtonClick}>
             <span className='flex items-center gap-small'>
-              <span>{translate('Label.InsertAds')}</span>
+              <span>{translate('Action.AddInStudio')}</span>
               <Icon name='icon-regular-arrow-up-right-from-square' size='Small' aria-hidden />
             </span>
           </Button>

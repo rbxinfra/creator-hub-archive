@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, Alert, useSnackbar, CircularProgress } from '@rbx/ui';
@@ -17,7 +17,7 @@ import { defaultContactInfo } from '../../types';
 import useTabContentStyles from './TabContent.styles';
 
 const LegalAddressContent = () => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { classes } = useTabContentStyles();
   const { enqueue: enqueueSnackbar } = useSnackbar();
   const submitCreatorContact = useSubmitCreatorContact(CreatorContactType.Legal);
@@ -129,7 +129,7 @@ const LegalAddressContent = () => {
                 type='submit'
                 loading={methods.formState.isSubmitting}
                 disabled={methods.formState.isSubmitting || !methods.formState.isDirty}>
-                {translate('Action.Update')}
+                {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
               </Button>
             </Grid>
           </Grid>
@@ -139,4 +139,7 @@ const LegalAddressContent = () => {
   );
 };
 
-export default withTranslation(LegalAddressContent, [TranslationNamespace.CreatorAccount]);
+export default withTranslation(LegalAddressContent, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.CreatorAccount,
+]);

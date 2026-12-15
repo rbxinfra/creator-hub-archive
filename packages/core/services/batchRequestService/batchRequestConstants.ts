@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export const DefaultProcessBatchWaitTime = 250;
 
 export const DefaultCooldown = 1000;
@@ -17,7 +16,7 @@ export type BatchItemProcessor<T> = (ids: Array<QueueItem<T>>) => Promise<ItemPr
 
 export type FailureCooldownProcessor = (attempts: number) => number;
 
-export type ItemExpirationProcessor = (key: string) => any;
+export type ItemExpirationProcessor = (key: string) => number;
 
 export interface BatchRequestParameters {
   getFailureCooldown: FailureCooldownProcessor;
@@ -39,12 +38,12 @@ export interface QueueItem<T> {
   retryAttempts: number;
   queueAfter: number;
   startTime: Date;
-  resolve: QueueResolver;
+  resolve: QueueResolver<T>;
   reject: QueueRejecter;
 }
 
-export type QueueResolver = (item: any) => any;
-export type QueueRejecter = (error: BatchRequestError) => any;
+export type QueueResolver<T> = (item: T) => void;
+export type QueueRejecter = (error: unknown) => void;
 
 export type ItemProcessorResult<T> = { [key: string]: T };
 

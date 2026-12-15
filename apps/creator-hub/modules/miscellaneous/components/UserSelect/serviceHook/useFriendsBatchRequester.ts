@@ -24,44 +24,40 @@ const batchRequestProperties = {
 const batchRequesterCache = new Map<number, BatchRequester>();
 
 const friendsBatchRequestFactory = new BatchRequestFactory<boolean>();
+
+const createFriendsBatchRequester = (userId: number): BatchRequester => {
+  const batchProcessor = async (ids: QueueItem<boolean>[]) => {
+    const friends = await friendsApiClient.getWhichUsersAreFriendsOfUser(
+      userId,
+      ids.map((item) => item.itemId),
+    );
+    const allFriends = new Set(friends?.friendsId);
+    const result: Record<string, boolean> = {};
+    ids.forEach((item) => {
+      result[item.key] = allFriends.has(item.itemId);
+    });
+    return result;
+  };
+  const batchRequester = friendsBatchRequestFactory.createRequestProcessor(
+    batchProcessor,
+    idSerializer,
+    batchRequestProperties,
+  );
+  batchRequesterCache.set(userId, batchRequester);
+  return batchRequester;
+};
+
 const useFriendsBatchRequester = () => {
   const { user } = useAuthentication();
-  let batchRequester: BatchRequester | undefined;
+  const batchRequester = user?.id
+    ? (batchRequesterCache.get(user.id) ?? createFriendsBatchRequester(user.id))
+    : undefined;
 
-  const isUserFriend = useCallback(
-    (friendId: number): Promise<boolean> => {
-      return batchRequester?.queueItem(friendId) ?? Promise.resolve(false);
-    },
+  return useCallback(
+    (friendId: number): Promise<boolean> =>
+      batchRequester?.queueItem(friendId) ?? Promise.resolve(false),
     [batchRequester],
   );
-
-  if (user?.id) {
-    if (!batchRequesterCache.has(user.id)) {
-      const batchProcessor = async (ids: QueueItem<number>[]) => {
-        const friends = await friendsApiClient.getWhichUsersAreFriendsOfUser(
-          user.id,
-          ids.map((item) => item.itemId),
-        );
-        const allFriends = new Set(friends?.friendsId);
-        const result: Record<string, boolean> = {};
-        ids.forEach((item) => {
-          result[item.key] = allFriends.has(item.itemId);
-        });
-        return result;
-      };
-
-      batchRequesterCache.set(
-        user.id,
-        friendsBatchRequestFactory.createRequestProcessor(
-          batchProcessor,
-          idSerializer,
-          batchRequestProperties,
-        ),
-      );
-    }
-    batchRequester = batchRequesterCache.get(user.id)!;
-  }
-  return isUserFriend;
 };
 
 export default useFriendsBatchRequester;
