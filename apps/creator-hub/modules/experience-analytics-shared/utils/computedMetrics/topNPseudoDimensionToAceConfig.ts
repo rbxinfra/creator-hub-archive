@@ -11,28 +11,22 @@ import type {
  * pseudo-dimensions), and the fields the display config always supplies are
  * required rather than inheriting the wire type's optionality.
  *
- * `orderTimeRangeDays` stays optional because it doubles as the discriminator
- * for `limitTimeRange`: `undefined` means "rank over the full query range".
+ * An omitted `orderTimeRange` ranks over the full query range.
  */
 export type RankTopNConfig = Omit<
   TopNConfig,
-  'dimension' | 'orderByMetric' | 'n' | 'excludeOtherSeries'
+  'dimension' | 'orderByMetric' | 'n' | 'excludeOtherSeries' | 'orderTimeRangeDays'
 > & {
   dimension: RAQIV2Dimension;
   n: number;
   includeOtherSeries: boolean;
   orderByMetric?: RAQIV2Metric;
+  orderTimeRange?: RankOrderWindow;
 };
 
-/** A {@link RankTopNConfig} whose rank ordering window is pinned to N days. */
-export type PinnedRankTopNConfig = RankTopNConfig & { orderTimeRangeDays: number };
-
-/**
- * Narrows configs whose rank ordering window is pinned to an explicit day count
- * rather than deferring to the query range.
- */
-export const isPinnedRankTopNConfig = (config: RankTopNConfig): config is PinnedRankTopNConfig =>
-  config.orderTimeRangeDays !== undefined && config.orderTimeRangeDays > 0;
+export type RankOrderWindow =
+  | { trailingDays: { days: number } }
+  | { trailingPeriods: { periods: number } };
 
 export const topNPseudoDimensionToAceConfig = (
   config: TUIPseudoDimensionTopNBreakdownConfig,
@@ -45,7 +39,9 @@ export const topNPseudoDimensionToAceConfig = (
     values: [...filter.values],
     operation: filter.operation,
   })),
-  orderTimeRangeDays:
-    config.limitTimeRange === 'query' ? undefined : config.limitTimeRange.previousDays,
+  orderTimeRange:
+    config.limitTimeRange !== 'query' && config.limitTimeRange.previousDays > 0
+      ? { trailingDays: { days: config.limitTimeRange.previousDays } }
+      : undefined,
   includeOtherSeries: config.showOther,
 });

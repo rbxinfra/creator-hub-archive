@@ -7,7 +7,7 @@ import type {
 } from '@rbx/client-analytics-query-gateway/v1';
 import { RankDirection } from '@rbx/client-analytics-query-gateway/v1';
 import type { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-analytics/configured';
-import { isPinnedRankTopNConfig, type RankTopNConfig } from './topNPseudoDimensionToAceConfig';
+import type { RankTopNConfig } from './topNPseudoDimensionToAceConfig';
 
 /** `RANK_DIRECTION_INVALID` is a proto placeholder and is never emitted. */
 type EmittedRankDirection = Exclude<RankDirection, typeof RankDirection.Invalid>;
@@ -90,9 +90,7 @@ export const topNConfigToRankBreakdownSpec = (topNConfig: RankTopNConfig): RankB
       orderFilters: topNConfig.orderFilters,
       // Omitting `orderTimeRange` lets ACE rank over the query range, which is
       // what an unpinned (`limitTimeRange: 'query'`) display config means.
-      orderTimeRange: isPinnedRankTopNConfig(topNConfig)
-        ? { trailingDays: { days: topNConfig.orderTimeRangeDays } }
-        : undefined,
+      orderTimeRange: topNConfig.orderTimeRange,
     },
   },
 });

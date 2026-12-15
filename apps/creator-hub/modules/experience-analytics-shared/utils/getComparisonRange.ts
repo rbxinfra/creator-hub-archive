@@ -8,6 +8,11 @@ export type ComparisonRangeTimeSpec = Pick<
   'startTime' | 'endTime' | 'rangeType' | 'snapGranularity'
 >;
 
+export const enum FetchComparisonSeriesMode {
+  Separate = 'Separate',
+  Combined = 'Combined',
+}
+
 export type ComparisonRangeSpec = {
   granularity: RAQIV2MetricGranularity;
   relativeOffset?: ComparisonOverlay['relativeOffset'];

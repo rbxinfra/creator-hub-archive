@@ -45,16 +45,20 @@
 import {
   NodeType as AceNodeType,
   ResourceType as AceResourceType,
+  type BreakdownSpec,
   type DagExecutionContext as AceDagExecutionContext,
   type DagGraph as AceDagGraph,
   type DagNode as AceDagNode,
   type DynamicFilterBinding,
   type QueryFilter,
+  type QueryNodeConfig,
 } from '@rbx/client-analytics-query-gateway/v1';
-import type {
-  RAQIV2Dimension,
-  TRAQIV2APIMetric,
-  TUIPseudoDimensionTopNBreakdownConfig,
+import {
+  RAQIV2MetricGranularity,
+  type RAQIV2Dimension,
+  type TRAQIV2APIMetric,
+  type TRAQIV2UIMetric,
+  type TUIPseudoDimensionTopNBreakdownConfig,
 } from '@rbx/creator-analytics/configured';
 import type { AnalyticsQueryGatewayExecuteDagRequest } from '@modules/clients/analytics/analyticsQueryGateway';
 import { AnalyticsQueryGatewayAPIFilterOperation as RAQIV2FilterOperation } from '@modules/clients/analytics/analyticsQueryGateway';
@@ -64,7 +68,7 @@ import type {
 } from '@modules/clients/analytics/analyticsRAQIShared';
 import { mapChartResourceTypeToTargetResourceType } from '@modules/clients/analytics/analyticsRAQIShared';
 import { isDurationBucketDimension } from '../constants/RAQIV2DurationBucketDimensions';
-import { DAY_MS } from '../constants/timeConstants';
+import { DAY_MS, HOUR_MS } from '../constants/timeConstants';
 import type { RAQIV2CombinedUIQueryRequestWithoutMetric } from '../types/RAQIV2UIQueryRequest';
 import type { RAQIV2QueryResponses } from './combineRAQIV2QueryResponses';
 import {
@@ -79,12 +83,14 @@ import {
   type RankQueryNodeConfig,
 } from './computedMetrics/rankBreakdownSpec';
 import {
-  isPinnedRankTopNConfig,
   topNPseudoDimensionToAceConfig,
-  type PinnedRankTopNConfig,
+  type RankOrderWindow,
   type RankTopNConfig,
 } from './computedMetrics/topNPseudoDimensionToAceConfig';
-import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
+import getComparisonRange, {
+  FetchComparisonSeriesMode,
+  type ComparisonRangeSpec,
+} from './getComparisonRange';
 import isCumulativeComparison from './isCumulativeComparison';
 import makeACERequest, { type ACERequestClients, type DagResultAdapter } from './makeACERequest';
 import type { OtherSeriesSelection } from './otherSeriesSelection';
@@ -104,6 +110,8 @@ const RankQueryNodeId = {
 type TRankQueryNodeId = (typeof RankQueryNodeId)[keyof typeof RankQueryNodeId];
 
 const OTHER_OUTPUT_NODE_ID = 'output_other';
+// ACE RankOrderWindow.MaxWindow.
+const MAX_TRAILING_PERIOD_WINDOW_MS = 366 * DAY_MS;
 
 /**
  * Request features only the legacy FE TopN flow implements. Grouped into one
@@ -116,8 +124,10 @@ type LegacyTopNOnlyFeatures = {
   // Remove a key once ACE covers it, and delete the legacy path when none remain.
   hasLabelOrderedBreakdown: boolean;
   hasMetricFanoutBreakdown: boolean;
-  hasMetricFanoutFilters: boolean;
 };
+
+type RankComparison = ComparisonRangeSpec & { mode: FetchComparisonSeriesMode };
+type RankedVariantFanout = { metric: TRAQIV2UIMetric; breakdownSpec: BreakdownSpec };
 
 /**
  * The parts of a query request the rank DAG actually reads. Narrower than
@@ -138,6 +148,7 @@ type MakeTopNRankAceRequestParams = {
   apiBreakdown: readonly RAQIV2Dimension[];
   /** TopN pseudo-dimension configs (e.g. TopCountries) from the UI breakdown. */
   topNBreakdownConfigs: readonly TUIPseudoDimensionTopNBreakdownConfig[];
+  variantFanout?: RankedVariantFanout;
   /**
    * The request's filters, split into the selection a filtered Other series
    * complements and the scope every query applies. Requests without filtered
@@ -145,12 +156,12 @@ type MakeTopNRankAceRequestParams = {
    */
   otherSeriesSelection: OtherSeriesSelection;
   fetchTotalSeries?: boolean;
-  comparison?: ComparisonRangeSpec;
+  comparison?: RankComparison;
   /**
    * Rank over the full primary timeSpec instead of the config's trailing window,
    * matching legacy discovery for gap-filled charts. With a comparison, a primary
-   * span that isn't a positive whole number of days returns null (legacy path),
-   * since ACE's day-count rank window can't represent it exactly.
+   * span that cannot be expressed as whole days or hourly buckets retains the
+   * legacy path so the rank window stays exact.
    */
   useFullPrimaryRankWindow?: boolean;
   legacyOnlyFeatures: LegacyTopNOnlyFeatures;
@@ -251,38 +262,23 @@ const buildDynamicOtherRankFilterBindings = (
 const getOtherRemainderDimensions = (topNConfigs: readonly RankTopNConfig[]): RAQIV2Dimension[] =>
   topNConfigs.filter((config) => config.includeOtherSeries).map((config) => config.dimension);
 
-const getPrimaryWindowOrderTimeRangeDays = (timeSpec: RankDagRequestSpec['timeSpec']): number => {
-  const durationDays = Math.ceil(
-    (timeSpec.endTime.getTime() - timeSpec.startTime.getTime()) / DAY_MS,
-  );
-  return Math.max(1, durationDays);
-};
-
-const isWholeDayPrimaryWindow = (timeSpec: RankDagRequestSpec['timeSpec']): boolean => {
+const getComparisonRankWindow = (
+  { timeSpec, granularity }: RankDagRequestSpec,
+  useFullPrimaryRankWindow: boolean | undefined,
+): RankOrderWindow | undefined => {
   const durationMs = timeSpec.endTime.getTime() - timeSpec.startTime.getTime();
-  return durationMs > 0 && durationMs % DAY_MS === 0;
-};
-
-/**
- * Maps a TopN display config to ACE `TopNConfig`. For comparison requests whose
- * config would rank over the full query range, pin `orderTimeRangeDays` to the
- * primary window length so rank selection stays on the primary period even
- * though the DAG runs over the combined span.
- */
-const topNPseudoDimensionToAceConfigForRequest = (
-  config: TUIPseudoDimensionTopNBreakdownConfig,
-  timeSpec: RankDagRequestSpec['timeSpec'],
-  comparison: ComparisonRangeSpec | undefined,
-): RankTopNConfig => {
-  const aceConfig = topNPseudoDimensionToAceConfig(config);
-  if (comparison === undefined || isPinnedRankTopNConfig(aceConfig)) {
-    return aceConfig;
+  if (!useFullPrimaryRankWindow || (durationMs > 0 && durationMs % DAY_MS === 0)) {
+    return { trailingDays: { days: Math.max(1, Math.ceil(durationMs / DAY_MS)) } };
   }
-
-  return {
-    ...aceConfig,
-    orderTimeRangeDays: getPrimaryWindowOrderTimeRangeDays(timeSpec),
-  };
+  if (
+    granularity === RAQIV2MetricGranularity.OneHour &&
+    durationMs > 0 &&
+    durationMs <= MAX_TRAILING_PERIOD_WINDOW_MS &&
+    durationMs % HOUR_MS === 0
+  ) {
+    return { trailingPeriods: { periods: durationMs / HOUR_MS } };
+  }
+  return undefined;
 };
 
 /**
@@ -363,6 +359,7 @@ const buildStandardRankDagRequest = ({
   otherSeriesSelection,
   fetchTotalSeries,
   useDynamicFilterBindings = false,
+  variantFanout,
 }: {
   request: RankDagRequestSpec;
   metric: TRAQIV2APIMetric;
@@ -371,6 +368,7 @@ const buildStandardRankDagRequest = ({
   otherSeriesSelection: OtherSeriesSelection;
   fetchTotalSeries?: boolean;
   useDynamicFilterBindings?: boolean;
+  variantFanout?: RankedVariantFanout;
 }): AnalyticsQueryGatewayExecuteDagRequest => {
   const {
     dimensions: otherSeriesDimensions,
@@ -385,22 +383,29 @@ const buildStandardRankDagRequest = ({
     ? buildRankSelectionBreakdownSpecs(apiBreakdown, topNConfigs, otherSeriesDimensions)
     : buildRankBreakdownSpecs(apiBreakdown, topNConfigs, otherSeriesDimensions);
 
-  const rankQueryConfig: RankQueryNodeConfig = {
-    metric,
+  const rankQueryConfig: QueryNodeConfig = {
+    metric: !useDynamicFilterBindings && variantFanout ? variantFanout.metric : metric,
     filters,
-    breakdownSpecs: rankBreakdownSpecs,
-    // Limited comparisons stay on the legacy path (see `makeTopNRankAceRequest`),
-    // so a limit only reaches the single-window DAG.
-    limit: request.limit,
+    breakdownSpecs:
+      !useDynamicFilterBindings && variantFanout
+        ? [...rankBreakdownSpecs, variantFanout.breakdownSpec]
+        : rankBreakdownSpecs,
+    // Comparison discovery must include every ranked value. The caller's cap
+    // applies to the returned series, not the values bound into the main query.
+    limit: useDynamicFilterBindings ? undefined : request.limit,
   };
-  const mainQueryConfig: RankQueryNodeConfig = useDynamicFilterBindings
+  const mainQueryConfig: QueryNodeConfig = useDynamicFilterBindings
     ? {
-        metric,
-        breakdownSpecs: apiBreakdown.map((dimension) =>
-          dimensionToRankBreakdownSpec(dimension, {
-            includeOtherSeries: otherSeriesDimensions.includes(dimension),
-          }),
-        ),
+        metric: variantFanout?.metric ?? metric,
+        limit: request.limit,
+        breakdownSpecs: [
+          ...apiBreakdown.map((dimension) =>
+            dimensionToRankBreakdownSpec(dimension, {
+              includeOtherSeries: otherSeriesDimensions.includes(dimension),
+            }),
+          ),
+          ...(variantFanout ? [variantFanout.breakdownSpec] : []),
+        ],
         filters,
         dynamicFilterBindings: buildDynamicRankFilterBindings(
           topNConfigs,
@@ -441,14 +446,15 @@ const buildStandardRankDagRequest = ({
     const otherBreakdownDimensions = apiBreakdown.filter(
       (dimension) => !remainderDimensions.has(dimension),
     );
-    const otherQueryConfig: RankQueryNodeConfig = {
-      metric,
-      breakdownSpecs:
-        otherBreakdownDimensions.length > 0
-          ? otherBreakdownDimensions.map((dimension) =>
-              dimensionToRankBreakdownSpec(dimension, { includeOtherSeries: false }),
-            )
-          : undefined,
+    const otherBreakdownSpecs: BreakdownSpec[] = [
+      ...otherBreakdownDimensions.map((dimension) =>
+        dimensionToRankBreakdownSpec(dimension, { includeOtherSeries: false }),
+      ),
+      ...(variantFanout ? [variantFanout.breakdownSpec] : []),
+    ];
+    const otherQueryConfig: QueryNodeConfig = {
+      metric: variantFanout?.metric ?? metric,
+      breakdownSpecs: otherBreakdownSpecs.length > 0 ? otherBreakdownSpecs : undefined,
       filters,
       dynamicFilterBindings: buildDynamicOtherRankFilterBindings(topNConfigs),
     };
@@ -511,14 +517,6 @@ const buildStandardRankDagRequest = ({
 };
 
 /**
- * The comparison DAG ranks over the primary window while querying the combined
- * span, which only works when every TopN config pins an explicit order window.
- */
-const canUsePrimaryWindowRankComparison = (
-  topNConfigs: readonly RankTopNConfig[],
-): topNConfigs is readonly PinnedRankTopNConfig[] => topNConfigs.every(isPinnedRankTopNConfig);
-
-/**
  * Executes the rank DAG. Non-comparison runs over the request window.
  * Comparison stretches the DAG to [comparisonStart, primaryEnd], enables
  * dynamic filter bindings, then slices the combined response into primary /
@@ -533,6 +531,7 @@ const executeStandardRankAceRequest = async ({
   otherSeriesSelection,
   fetchTotalSeries,
   comparison,
+  variantFanout,
 }: {
   clients: RankACERequestClients;
   request: RankDagRequestSpec;
@@ -542,6 +541,7 @@ const executeStandardRankAceRequest = async ({
   otherSeriesSelection: OtherSeriesSelection;
   fetchTotalSeries?: boolean;
   comparison?: ComparisonRangeSpec;
+  variantFanout?: RankedVariantFanout;
 }): Promise<RAQIV2QueryResponses> => {
   const optionalTotalOptions = {
     optionalNodeIds: OPTIONAL_TOTAL_NODE_IDS,
@@ -557,9 +557,10 @@ const executeStandardRankAceRequest = async ({
         topNConfigs,
         otherSeriesSelection,
         fetchTotalSeries,
+        variantFanout,
       }),
       {
-        executionErrorSource: 'rank',
+        executionErrorSource: variantFanout ? 'variant-fanout' : 'rank',
         ...optionalTotalOptions,
       },
     );
@@ -588,9 +589,10 @@ const executeStandardRankAceRequest = async ({
       otherSeriesSelection,
       fetchTotalSeries,
       useDynamicFilterBindings: topNConfigs.length > 0,
+      variantFanout,
     }),
     {
-      executionErrorSource: 'rank',
+      executionErrorSource: variantFanout ? 'variant-fanout' : 'rank',
       adaptResult: adaptStandardRankDagResponseToRAQIV2Result(
         getOtherRemainderDimensions(topNConfigs),
       ),
@@ -636,19 +638,26 @@ const makeTopNRankAceRequest = async ({
   metric,
   apiBreakdown,
   topNBreakdownConfigs,
+  variantFanout,
   otherSeriesSelection,
   fetchTotalSeries,
   comparison,
   useFullPrimaryRankWindow,
   legacyOnlyFeatures,
 }: MakeTopNRankAceRequestParams): Promise<RAQIV2QueryResponses | null> => {
-  const aceTopNConfigs = topNBreakdownConfigs.map((config) =>
-    topNPseudoDimensionToAceConfigForRequest(
-      useFullPrimaryRankWindow ? { ...config, limitTimeRange: 'query' } : config,
-      request.timeSpec,
-      comparison,
-    ),
-  );
+  const comparisonRankWindow =
+    comparison === undefined
+      ? undefined
+      : getComparisonRankWindow(request, useFullPrimaryRankWindow);
+  const aceTopNConfigs = topNBreakdownConfigs.map((config) => {
+    const aceConfig = topNPseudoDimensionToAceConfig(config);
+    return {
+      ...aceConfig,
+      orderTimeRange: useFullPrimaryRankWindow
+        ? comparisonRankWindow
+        : (aceConfig.orderTimeRange ?? comparisonRankWindow),
+    };
+  });
   const { dimensions: otherSeriesDimensions, selectionFilters } = otherSeriesSelection;
   // DEPRECATED(DSA-6561): request shapes only the legacy FE TopN path handles,
   // together with the caller's `legacyOnlyFeatures`. Remove a rule once ACE
@@ -657,13 +666,11 @@ const makeTopNRankAceRequest = async ({
     ...legacyOnlyFeatures,
     // ACE rejects a limit combined with an explicit Other-series request
     // (`DagValidation.ValidateNodeConfig` in analytics-composition-engine).
-    // The comparison DAG queries the combined [comparisonStart, primaryEnd]
-    // window. Keep limited comparisons on the legacy path, which already
-    // handles them (per window in Separate mode), until ACE limits are
-    // validated for comparisons.
+    // A combined comparison can cap the combined response before slicing.
+    // Separate comparisons need to cap each window independently.
     hasLegacyOnlyLimit:
       request.limit != null &&
-      (comparison !== undefined ||
+      (comparison?.mode === FetchComparisonSeriesMode.Separate ||
         otherSeriesDimensions.length > 0 ||
         aceTopNConfigs.some((config) => config.includeOtherSeries)),
     // The comparison DAG slices one query over the combined span, which would
@@ -678,15 +685,11 @@ const makeTopNRankAceRequest = async ({
   const canUseAceRankBreakdownSpec =
     (aceTopNConfigs.length > 0 || otherSeriesDimensions.length > 0) &&
     (comparison === undefined ||
-      (canUsePrimaryWindowRankComparison(aceTopNConfigs) &&
-        // DEPRECATED(DSA-6561): the day-count rank window cannot preserve a
-        // shorter or fractional-day full primary span inside a combined
-        // comparison query, so those requests keep exact legacy selection.
-        // Other-only requests have no rank window to preserve.
-        (!useFullPrimaryRankWindow ||
-          aceTopNConfigs.length === 0 ||
-          isWholeDayPrimaryWindow(request.timeSpec)))) &&
-    !Object.values(legacyOnlyRules).some(Boolean);
+      // DEPRECATED(DSA-6561): a combined query cannot rank over the exact primary
+      // window unless every rank has an explicit ordering window.
+      aceTopNConfigs.every((config) => config.orderTimeRange !== undefined)) &&
+    !Object.values(legacyOnlyRules).some(Boolean) &&
+    (variantFanout === undefined || aceTopNConfigs.length > 0);
 
   if (!canUseAceRankBreakdownSpec) {
     return null;
@@ -703,6 +706,7 @@ const makeTopNRankAceRequest = async ({
     otherSeriesSelection,
     fetchTotalSeries,
     comparison,
+    variantFanout,
   });
 };
 

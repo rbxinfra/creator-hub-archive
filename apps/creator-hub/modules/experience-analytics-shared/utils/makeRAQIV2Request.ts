@@ -78,7 +78,10 @@ import {
   MAIN_OUTPUT_NODE_ID,
 } from './computedMetrics/buildComputedMetricDag';
 import { executeWithPeriodSummaries } from './executeWithPeriodSummaries';
-import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
+import getComparisonRange, {
+  FetchComparisonSeriesMode,
+  type ComparisonRangeSpec,
+} from './getComparisonRange';
 import { getUIMetric } from './getUIMetric';
 import isComparisonRangeAllowed from './isComparisonRangeAllowed';
 import isCumulativeComparison from './isCumulativeComparison';
@@ -99,10 +102,7 @@ import sliceRAQIV2QueryResultByTimeRange from './sliceRAQIV2QueryResultByTimeRan
 import { processUngroupedOtherResponse } from './topNResponseUtils';
 import { RAQIV2ValidationError, RAQIV2ValidationErrorType } from './validateRAQIV2Request';
 
-export const enum FetchComparisonSeriesMode {
-  Separate = 'Separate',
-  Combined = 'Combined', // Save extra api calls by fetching the entire time series at once
-}
+export { FetchComparisonSeriesMode } from './getComparisonRange';
 
 export type FetchComparisonOptions = ComparisonRangeSpec & {
   mode: FetchComparisonSeriesMode;
@@ -1775,6 +1775,19 @@ const makeRAQIV2Request = async (
     ((apiBreakdownBase.length === 0 && topNPseudoBreakdown.length === 0) ||
       resolvedOptions.fetchTotalSeries === true) &&
     metricFanoutPseudoBreakdown.length === 0;
+  // ACE can rank once by an explicit metric and reuse the selected values for
+  // every displayed variant, including combined comparisons. Scoped variant
+  // filters and explicit limits still use the existing paths.
+  const rankedVariantFanout =
+    resolvedOptions.enableAceVariantFanout === true &&
+    metricFanoutFromVariant !== undefined &&
+    Array.isArray(apiMetrics) &&
+    topNPseudoBreakdown.length > 0 &&
+    topNPseudoBreakdown.every(({ config }) => config.orderConfig?.metric) &&
+    metricFanoutPseudoFilters.length === 0 &&
+    limit == null
+      ? { metric: uiMetric, breakdownSpec: buildVariantBreakdownSpec(metricFanoutFromVariant) }
+      : undefined;
   return executeWithPeriodSummaries({
     client: clients.platformGatewayRAQIClient,
     onPartialFailure: clients.onPartialFailure,
@@ -1796,32 +1809,43 @@ const makeRAQIV2Request = async (
         metric: metricForTotalSeries,
         apiBreakdown: apiBreakdownBase,
         topNBreakdownConfigs: topNPseudoBreakdown.map(({ config }) => config),
+        variantFanout: rankedVariantFanout,
         otherSeriesSelection,
         fetchTotalSeries: resolvedOptions.fetchTotalSeries,
         comparison: fetchComparison,
         // Legacy discovery uses the full primary timeSpec, even when the
         // display config supplies a shorter trailing window.
-        useFullPrimaryRankWindow: shouldFillMissingDatapoints,
+        useFullPrimaryRankWindow:
+          shouldFillMissingDatapoints ||
+          rankedVariantFanout !== undefined ||
+          metricFanoutPseudoFilters.length > 0 ||
+          (limit != null && fetchComparison?.mode === FetchComparisonSeriesMode.Combined),
         legacyOnlyFeatures: {
           hasLabelOrderedBreakdown: topNPseudoBreakdown.some(
             ({ config }) => !config.orderConfig?.metric,
           ),
-          hasMetricFanoutBreakdown: metricFanoutPseudoBreakdown.length > 0,
-          hasMetricFanoutFilters: metricFanoutPseudoFilters.length > 0,
+          hasMetricFanoutBreakdown:
+            metricFanoutPseudoBreakdown.length > 0 && rankedVariantFanout === undefined,
         },
       });
       if (aceRankResponse !== null) {
+        const responses = rankedVariantFanout
+          ? normalizeVariantBreakdownValues(
+              aceRankResponse,
+              buildVariantDisplayMap(metricFanoutPseudoBreakdown),
+            )
+          : aceRankResponse;
         if (shouldFillMissingDatapoints) {
           return fillMissingDataPointsForQueryResponses(
             snappedRequestBase,
             await metricMetadataPromise,
-            aceRankResponse,
+            responses,
             fetchComparison,
             granularity,
             allAPIMetrics,
           );
         }
-        return aceRankResponse;
+        return responses;
       }
 
       // ACE-ineligible requests retain the legacy companion-query behavior. Keep
