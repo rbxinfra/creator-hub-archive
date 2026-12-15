@@ -14,9 +14,10 @@ const useWalletAccountAccess = ({ enabled = true }: { enabled?: boolean } = {}) 
     () => (currentGroup ? { groupId: String(currentGroup.id) } : undefined),
     [currentGroup],
   );
-  const { data, isLoading, isLoadingError, refetch } = useOnboardingState(walletTarget, {
-    enabled,
-  });
+  const { data, isLoading, isLoadingError, isFetchedAfterMount, refetch } = useOnboardingState(
+    walletTarget,
+    { enabled },
+  );
   const onboardingStatus = data?.onboardingState ? getOnboardingStatus(data.onboardingState) : null;
 
   return {
@@ -25,6 +26,7 @@ const useWalletAccountAccess = ({ enabled = true }: { enabled?: boolean } = {}) 
       data !== undefined &&
       canViewWalletOverview(onboardingStatus, data.eligibility?.ineligible !== undefined),
     isLoading,
+    isFetchedAfterMount,
     // Only the first load; a failed background refetch keeps the cached state.
     isLoadingError,
     refetch,

@@ -31,7 +31,6 @@ import { DefaultPageSize } from '../../constants/pagination';
 import useTransactionFiltersUrlState, {
   useIsFirstHolder,
 } from '../../hooks/useTransactionFiltersUrlState';
-import useWalletTransactionsAccess from '../../hooks/useWalletTransactionsAccess';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type TransactionDateRange,
@@ -103,7 +102,6 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
       track(logWalletTransactionsInteraction, { tab: 'robux', action }),
     [track],
   );
-  const { hasWalletTransactions } = useWalletTransactionsAccess();
   const filterConfig = useVirtualFilterConfig();
   const [selectedTransaction, setSelectedTransaction] = useState<VirtualTransaction | null>(null);
   const [virtualPage, setVirtualPage] = useState<{
@@ -747,7 +745,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
         }}
         onRetry={() => settleQuery(detail.refetch())}
         onViewAll={viewAllRecent}
-        onViewWalletTransaction={hasWalletTransactions ? onViewWalletTransaction : undefined}
+        onViewWalletTransaction={onViewWalletTransaction}
       />
     </div>
   );

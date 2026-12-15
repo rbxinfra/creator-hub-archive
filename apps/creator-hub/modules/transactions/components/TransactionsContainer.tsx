@@ -545,7 +545,7 @@ const TransactionsContainer: FunctionComponent<
                     active={activeTab === TransactionTab.Robux}
                     walletTransactionId={activeWalletTransactionId}
                     onClearWalletTransactionId={onClearWalletTransactionId}
-                    onViewWalletTransaction={onViewWalletTransaction}
+                    onViewWalletTransaction={hasWalletTab ? onViewWalletTransaction : undefined}
                   />
                 </RetainedPanelContent>
               </TransactionPanel>

@@ -8,9 +8,13 @@ const useWalletTransactionsAccess = () => {
   const { ready, value } = useFlag(newCreatorWallets);
   const isIndividualWorkspace = !useCurrentGroup();
   const enabled = ready && value && isIndividualWorkspace;
-  const { hasWalletAccount, isLoading } = useWalletAccountAccess({ enabled });
+  const { hasWalletAccount, isLoading, isFetchedAfterMount } = useWalletAccountAccess({ enabled });
 
-  return { hasWalletTransactions: enabled && hasWalletAccount, isLoading: !ready || isLoading };
+  return {
+    hasWalletTransactions: enabled && hasWalletAccount,
+    // Only the first check since mount. Retrying a failed check must not unmount the tabs.
+    isLoading: !ready || (isLoading && !isFetchedAfterMount),
+  };
 };
 
 export default useWalletTransactionsAccess;

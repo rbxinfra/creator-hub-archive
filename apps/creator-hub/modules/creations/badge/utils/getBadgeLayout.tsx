@@ -8,7 +8,7 @@ import BadgeProvider from '../providers/BadgeProvider';
 const getBadgeLayout = (page: ReactNode, { title }: { title: string | ReactNode }) => {
   return (
     <GameProvider>
-      <LanguageManagementProvider>
+      <LanguageManagementProvider sourceLanguageOnly>
         <BadgeProvider>
           <CreatorHubLayout title={title} leftNavigationContents={<AssociatedItemLeftNavigation />}>
             {page}

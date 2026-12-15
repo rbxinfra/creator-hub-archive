@@ -6,7 +6,7 @@ import getCreationsPageLayout, {
 
 const getBadgeCreationLayout = (page: ReactNode, context: TGetCreationsPageLayoutContext) => {
   return getCreationsPageLayout(
-    <LanguageManagementProvider>{page}</LanguageManagementProvider>,
+    <LanguageManagementProvider sourceLanguageOnly>{page}</LanguageManagementProvider>,
     context,
   );
 };
