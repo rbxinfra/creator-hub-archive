@@ -33,12 +33,12 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
   const { user } = useAuthentication();
   const { canAccess, isLoading: isLoadingAccess } = useCanAccessGroupProfile(currentGroup?.id);
   const { permissions, isOwner } = useCurrentGroupPermissions();
-  const { data: assetPrivacyDefault, isFetching: assetPrivacyDefaultFetching } =
+  const { data: assetPrivacyDefault, isLoading: isAssetPrivacyDefaultLoading } =
     useGetGroupAssetPrivacyDefault(currentGroup?.id ?? -1, !!currentGroup?.id);
   const { value: showAssetDraftStatus } = useFlag(isAssetDraftStatusEnrollmentEnabled);
   const {
     data: assetDraftStatusEnabled,
-    isFetching: assetDraftStatusFetching,
+    isLoading: isAssetDraftStatusLoading,
     isError: assetDraftStatusLoadFailed,
   } = useGetGroupAssetDraftStatusEnabled(
     currentGroup?.id ?? -1,
@@ -47,14 +47,14 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   const {
     data: groupDetails,
-    isFetching: isGroupDetailsFetching,
+    isLoading: isGroupDetailsLoading,
     isError: isGroupDetailsError,
     refetch: refetchGroupDetails,
   } = useGetGroupDetails(currentGroup?.id, !!currentGroup?.id && !!currentGroup?.name);
 
   const {
     data: socialLinksResult,
-    isFetching: isSocialLinksFetching,
+    isLoading: isSocialLinksLoading,
     isError: isSocialLinksError,
     refetch: refetchSocialLinks,
   } = useGetGroupSocialLinks(currentGroup?.id, !!currentGroup?.id && !!currentGroup?.name);
@@ -115,10 +115,10 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   const isLoading =
     isLoadingAccess ||
-    isGroupDetailsFetching ||
-    isSocialLinksFetching ||
-    assetPrivacyDefaultFetching ||
-    assetDraftStatusFetching;
+    isGroupDetailsLoading ||
+    isSocialLinksLoading ||
+    isAssetPrivacyDefaultLoading ||
+    isAssetDraftStatusLoading;
 
   if (isGroupDetailsError) {
     return <ErrorPage errorCode={StatusCodes.BAD_REQUEST} />;
@@ -153,6 +153,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
         </Grid>
       )}
       <ConfigureGroupForm
+        key={groupConfiguration.id}
         groupConfiguration={groupConfiguration}
         refreshGroupConfiguration={refreshGroupConfiguration}
         isGroupConfigurationReady

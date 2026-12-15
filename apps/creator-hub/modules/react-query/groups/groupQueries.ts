@@ -7,7 +7,11 @@ import groupsClient from '@modules/clients/groups';
 import type { GroupSocialLink } from '@modules/clients/groups';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { SocialLinksVerificationStatus } from '@modules/social-links/constants';
-import { mayHideCommit, toDeactivateGroupError } from './deactivateGroupErrors';
+import {
+  mayHideCommit,
+  toDeactivateGroupError,
+  toDeactivationEligibilityError,
+} from './deactivateGroupErrors';
 
 const GROUPS_KEY_PREFIX = 'groups_';
 
@@ -94,6 +98,27 @@ export function useGetGroupSettings(groupId: number | undefined, enabled = true)
       }
       return groupsClient.getGroupSettings(groupId);
     },
+  });
+}
+
+export const getGroupDeactivationEligibilityQueryKey = (groupId: number | undefined) =>
+  [`${GROUPS_KEY_PREFIX}deactivationEligibility`, groupId] as const;
+
+export function useGetGroupDeactivationEligibility(groupId: number | undefined, enabled = true) {
+  return useQuery({
+    enabled: enabled && !!groupId,
+    queryKey: getGroupDeactivationEligibilityQueryKey(groupId),
+    queryFn: async () => {
+      if (!groupId) {
+        throw new Error('Group ID is required');
+      }
+      try {
+        return await groupsClient.getGroupDeactivationEligibility(groupId);
+      } catch (error) {
+        throw await toDeactivationEligibilityError(error);
+      }
+    },
+    refetchOnWindowFocus: true,
   });
 }
 

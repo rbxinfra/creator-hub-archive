@@ -1,17 +1,19 @@
 import React, { type FunctionComponent, useCallback } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Checkbox, FormControlLabel, Grid, Typography } from '@rbx/ui';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { deactivateDisclaimerContent } from '../../constants/deactivateDisclaimerConstants';
 
 export type DeactivateGroupDisclaimerContentProps = {
   isAcknowledged: boolean;
   onAcknowledgedChange: (acknowledged: boolean) => void;
+  usePendingFundsDisclosure?: boolean;
 };
 
 const DeactivateGroupDisclaimerContent: FunctionComponent<
   DeactivateGroupDisclaimerContentProps
-> = ({ isAcknowledged, onAcknowledgedChange }) => {
-  const { translate } = useTranslation();
+> = ({ isAcknowledged, onAcknowledgedChange, usePendingFundsDisclosure = false }) => {
+  const { translate, translateWithNamespace } = useTranslation();
   const handleAcknowledgedChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       onAcknowledgedChange(event.target.checked);
@@ -43,7 +45,12 @@ const DeactivateGroupDisclaimerContent: FunctionComponent<
     {
       ...funds,
       title: translate('Heading.DeactivateGroupFundsDisclosure'),
-      description: translate('Description.DeactivateGroupFundsDisclosure'),
+      description: usePendingFundsDisclosure
+        ? translateWithNamespace(
+            TranslationNamespace.Groups,
+            'Description.DeactivateGroupPendingFundsDisclosure',
+          )
+        : translate('Description.DeactivateGroupFundsDisclosure'),
     },
   ];
 

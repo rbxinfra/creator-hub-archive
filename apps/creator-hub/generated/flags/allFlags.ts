@@ -1376,6 +1376,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: groupsFlags.enableGroupDeactivationEligibilityChecks,
+      metadata: {
+        namespace: 'groups',
+        name: 'enableGroupDeactivationEligibilityChecks',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: immersiveAdsFlags.isAdsPageRedesignEnabled,
       metadata: {
         namespace: 'immersive-ads',

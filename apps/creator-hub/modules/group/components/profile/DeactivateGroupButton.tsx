@@ -1,18 +1,36 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Button } from '@rbx/ui';
+import { enableGroupDeactivationEligibilityChecks } from '@generated/flags/groups';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import { DeactivateGroupError } from '@modules/react-query/groups/deactivateGroupErrors';
-import { useDeactivateGroup } from '@modules/react-query/groups/groupQueries';
+import {
+  getGroupDeactivationEligibilityQueryKey,
+  useDeactivateGroup,
+  useGetGroupDeactivationEligibility,
+} from '@modules/react-query/groups/groupQueries';
 import useCurrentGroup from '../../hooks/useCurrentGroup';
 import { OrganizationsEventName, logOrganizationsEvent } from '../../utils/eventUtils';
 import DeactivateGroupDialog, {
   type DeactivateGroupDialogCloseReason,
 } from './DeactivateGroupDialog';
+import DeactivateGroupRequirementsDialog, {
+  isGroupDeactivationEligible,
+} from './DeactivateGroupRequirementsDialog';
+
+type DeactivateGroupDialogStep =
+  | 'checking'
+  | 'requirements'
+  | 'exitingRequirementsForAutoConfirm'
+  | 'exitingRequirementsForConfirm'
+  | 'confirm'
+  | 'exitingConfirmForRequirements';
 
 type DeactivateGroupButtonProps = {
   groupId: number;
@@ -24,13 +42,41 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
   disabled = false,
 }) => {
   const { translate } = useTranslation();
+  const { ready: isEligibilityChecksFlagReady, value: eligibilityChecksFlag } = useFlag(
+    enableGroupDeactivationEligibilityChecks,
+  );
+  const isEligibilityChecksEnabled = isEligibilityChecksFlagReady && eligibilityChecksFlag;
+  const queryClient = useQueryClient();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { isOwner } = useCurrentGroup();
   const { setCurrentGroup } = useGroups();
   const router = useRouter();
 
+  const deactivateButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusOnCloseRef = useRef(false);
+  const wasConfirmOpenRef = useRef(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [dialogStep, setDialogStep] = useState<DeactivateGroupDialogStep>('confirm');
   const [isAcknowledged, setIsAcknowledged] = useState(false);
+  const isRequirementsStep = dialogStep === 'checking' || dialogStep === 'requirements';
+  const isConfirmStep = dialogStep === 'confirm';
+  const isRequirementsOpen = isDialogOpen && isRequirementsStep;
+  const isConfirmOpen = isDialogOpen && (!isEligibilityChecksEnabled || isConfirmStep);
+  const isCheckingEligibility =
+    isDialogOpen &&
+    isEligibilityChecksEnabled &&
+    (isRequirementsStep || dialogStep === 'exitingConfirmForRequirements');
+  const {
+    data: eligibility,
+    isPending: isEligibilityPending,
+    isFetching: isEligibilityFetching,
+    isError: isEligibilityError,
+    error: eligibilityError,
+    refetch: refetchEligibility,
+  } = useGetGroupDeactivationEligibility(groupId, isCheckingEligibility);
+  const isEligibilityUnavailable =
+    eligibilityError instanceof DeactivateGroupError &&
+    eligibilityError.reason === 'OperationUnavailable';
   const {
     mutateAsync: deactivateGroup,
     isPending: isDeactivating,
@@ -46,7 +92,38 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
     errorMessage = translate(deactivateError.message);
   }
 
+  // Auto-skip to confirmation only on the initial check; setDialogStep runs during render to avoid
+  // a one-frame flash of the requirements dialog before skipping. Once on 'requirements', tab-focus
+  // refetches unlock Next in place instead of jumping screens.
+  if (
+    isCheckingEligibility &&
+    dialogStep === 'checking' &&
+    !isEligibilityFetching &&
+    !isEligibilityError &&
+    eligibility
+  ) {
+    setDialogStep(
+      isGroupDeactivationEligible(eligibility)
+        ? 'exitingRequirementsForAutoConfirm'
+        : 'requirements',
+    );
+  }
+
+  useEffect(() => {
+    const wasConfirmOpen = wasConfirmOpenRef.current;
+    wasConfirmOpenRef.current = isConfirmOpen;
+    if (wasConfirmOpen && !isConfirmOpen && !isDialogOpen && restoreFocusOnCloseRef.current) {
+      restoreFocusOnCloseRef.current = false;
+      if (document.activeElement !== deactivateButtonRef.current) {
+        deactivateButtonRef.current?.focus();
+      }
+    }
+  }, [isConfirmOpen, isDialogOpen]);
+
   const handleOpen = useCallback(() => {
+    if (!isEligibilityChecksFlagReady) {
+      return;
+    }
     logOrganizationsEvent(
       unifiedLogger,
       OrganizationsEventName.ClickOrgsOpenDeactivateGroupDialog,
@@ -54,10 +131,26 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
         group_id: groupId.toString(),
       },
     );
+    restoreFocusOnCloseRef.current = false;
     resetDeactivate();
+    if (isEligibilityChecksEnabled) {
+      queryClient.removeQueries({
+        queryKey: getGroupDeactivationEligibilityQueryKey(groupId),
+      });
+      setDialogStep('checking');
+    } else {
+      setDialogStep('confirm');
+    }
     setIsDialogOpen(true);
     setIsAcknowledged(false);
-  }, [groupId, resetDeactivate, unifiedLogger]);
+  }, [
+    groupId,
+    isEligibilityChecksEnabled,
+    isEligibilityChecksFlagReady,
+    queryClient,
+    resetDeactivate,
+    unifiedLogger,
+  ]);
 
   const handleCancel = useCallback(
     (reason: DeactivateGroupDialogCloseReason) => {
@@ -66,10 +159,43 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
         OrganizationsEventName.ClickOrgsCancelDeactivateGroupDialog,
         { group_id: groupId.toString(), reason },
       );
+      restoreFocusOnCloseRef.current = true;
       setIsDialogOpen(false);
     },
     [groupId, unifiedLogger],
   );
+
+  const handleRetryEligibility = useCallback(() => {
+    void refetchEligibility();
+  }, [refetchEligibility]);
+
+  const handleRequirementsNext = useCallback(() => {
+    restoreFocusOnCloseRef.current = false;
+    setDialogStep('exitingRequirementsForConfirm');
+  }, []);
+
+  const handleRequirementsExited = useCallback(() => {
+    setDialogStep((currentStep) =>
+      currentStep === 'exitingRequirementsForAutoConfirm' ||
+      currentStep === 'exitingRequirementsForConfirm'
+        ? 'confirm'
+        : currentStep,
+    );
+  }, []);
+
+  const handleRequirementsCloseAutoFocus = useCallback((event: Event) => {
+    event.preventDefault();
+    if (restoreFocusOnCloseRef.current) {
+      restoreFocusOnCloseRef.current = false;
+      deactivateButtonRef.current?.focus();
+    }
+  }, []);
+
+  const handleConfirmExited = useCallback(() => {
+    setDialogStep((currentStep) =>
+      currentStep === 'exitingConfirmForRequirements' ? 'requirements' : currentStep,
+    );
+  }, []);
 
   const handleConfirm = useCallback(async () => {
     const groupIdParam = groupId.toString();
@@ -83,6 +209,7 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
         group_id: groupIdParam,
         outcome: 'success',
       });
+      restoreFocusOnCloseRef.current = false;
       setIsAcknowledged(false);
       setIsDialogOpen(false);
       setCurrentGroup(null);
@@ -96,9 +223,27 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
         ...(failure?.errorCode !== undefined && { error_code: failure.errorCode.toString() }),
         ...(failure?.httpStatus !== undefined && { http_status: failure.httpStatus.toString() }),
       });
+      if (isEligibilityChecksEnabled && failure?.reason === 'GroupNotEligibleForDeactivation') {
+        restoreFocusOnCloseRef.current = false;
+        resetDeactivate();
+        setIsAcknowledged(false);
+        queryClient.removeQueries({
+          queryKey: getGroupDeactivationEligibilityQueryKey(groupId),
+        });
+        setDialogStep('exitingConfirmForRequirements');
+      }
       // The mutation error is rendered inside the dialog.
     }
-  }, [deactivateGroup, groupId, router, setCurrentGroup, unifiedLogger]);
+  }, [
+    deactivateGroup,
+    groupId,
+    isEligibilityChecksEnabled,
+    queryClient,
+    resetDeactivate,
+    router,
+    setCurrentGroup,
+    unifiedLogger,
+  ]);
 
   if (!isOwner) {
     return null;
@@ -107,22 +252,47 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
   return (
     <>
       <Button
+        ref={deactivateButtonRef}
         data-testid='deactivate-group-button'
         color='destructive'
         variant='contained'
         size='small'
-        disabled={isDeactivating || disabled}
+        disabled={isDeactivating || disabled || !isEligibilityChecksFlagReady}
         onClick={handleOpen}>
         {translate('Action.DeactivateGroup')}
       </Button>
+      {isEligibilityChecksEnabled && (
+        <DeactivateGroupRequirementsDialog
+          groupId={groupId}
+          isOpen={isRequirementsOpen}
+          eligibility={eligibility}
+          // Keep the loading state during auto-skip so Radix's exit transition fades out the
+          // spinner instead of rendering the four requirement rows.
+          isLoading={
+            isEligibilityPending ||
+            dialogStep === 'exitingRequirementsForAutoConfirm' ||
+            ((dialogStep === 'checking' || isEligibilityError) && isEligibilityFetching)
+          }
+          isRefreshing={isEligibilityFetching}
+          isError={isEligibilityError}
+          isOperationUnavailable={isEligibilityUnavailable}
+          onRetry={handleRetryEligibility}
+          onClose={handleCancel}
+          onNext={handleRequirementsNext}
+          onCloseAutoFocus={handleRequirementsCloseAutoFocus}
+          onExited={handleRequirementsExited}
+        />
+      )}
       <DeactivateGroupDialog
-        isOpen={isDialogOpen}
+        isOpen={isConfirmOpen}
         isAcknowledged={isAcknowledged}
         onClose={handleCancel}
         onAcknowledgedChange={setIsAcknowledged}
         onConfirm={handleConfirm}
+        onExited={handleConfirmExited}
         isConfirming={isDeactivating}
         errorMessage={errorMessage}
+        usePendingFundsDisclosure={isEligibilityChecksEnabled}
       />
     </>
   );

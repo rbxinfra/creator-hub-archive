@@ -1,4 +1,4 @@
-import React, { type ComponentProps, type FunctionComponent, useCallback } from 'react';
+import React, { type ComponentProps, type FunctionComponent, useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, FormHelperText } from '@rbx/ui';
 import DeactivateGroupDisclaimerContent from './DeactivateGroupDisclaimerContent';
@@ -7,7 +7,7 @@ type DialogCloseReason = Parameters<
   Exclude<ComponentProps<typeof Dialog>['onClose'], undefined>
 >[1];
 
-export type DeactivateGroupDialogCloseReason = DialogCloseReason | 'cancelButtonClick';
+export type DeactivateGroupDialogCloseReason = DialogCloseReason | 'cancelButtonClick' | 'dismiss';
 
 export type DeactivateGroupDialogProps = {
   isOpen: boolean;
@@ -17,6 +17,8 @@ export type DeactivateGroupDialogProps = {
   onConfirm: () => void;
   isConfirming?: boolean;
   errorMessage?: string | null;
+  usePendingFundsDisclosure?: boolean;
+  onExited?: () => void;
 };
 
 const DeactivateGroupDialog: FunctionComponent<DeactivateGroupDialogProps> = ({
@@ -27,6 +29,8 @@ const DeactivateGroupDialog: FunctionComponent<DeactivateGroupDialogProps> = ({
   onConfirm,
   isConfirming = false,
   errorMessage,
+  usePendingFundsDisclosure = false,
+  onExited,
 }) => {
   const { translate } = useTranslation();
 
@@ -47,14 +51,20 @@ const DeactivateGroupDialog: FunctionComponent<DeactivateGroupDialogProps> = ({
   );
 
   const handleCancelClick = useCallback(() => handleClose('cancelButtonClick'), [handleClose]);
+  const transitionProps = useMemo(() => (onExited ? { onExited } : undefined), [onExited]);
 
   return (
-    <Dialog open={isOpen} onClose={handleDialogClose} data-testid='deactivate-group-dialog'>
+    <Dialog
+      open={isOpen}
+      onClose={handleDialogClose}
+      TransitionProps={transitionProps}
+      data-testid='deactivate-group-dialog'>
       <DialogTitle>{translate('Title.DeactivateGroupConfirmation')}</DialogTitle>
       <DialogContent dividers>
         <DeactivateGroupDisclaimerContent
           isAcknowledged={isAcknowledged}
           onAcknowledgedChange={onAcknowledgedChange}
+          usePendingFundsDisclosure={usePendingFundsDisclosure}
         />
       </DialogContent>
       {errorMessage && <FormHelperText>{errorMessage}</FormHelperText>}

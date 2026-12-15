@@ -188,6 +188,7 @@ export const dashboard = {
   ) => `/dashboard/creations/upload?assetType=${asset}`,
   getDevexUrl: () => '/dashboard/devex',
   getBillingStatementUrl: (date: string) => `/dashboard/summary/${date}`,
+  getGroupPayoutsUrl: () => `/dashboard/group/payouts`,
   getServiceActivityUrl: () => `/dashboard/billing`,
   getMonetizationOverviewUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/monetization/overview` as const,

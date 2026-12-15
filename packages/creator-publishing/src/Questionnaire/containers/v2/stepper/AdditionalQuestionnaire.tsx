@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { Button, Icon } from '@rbx/foundation-ui';
+import { Button } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import QuestionnaireAccordions from '../../../components/QuestionnaireAccordions';
 import PageLoading from '../../../components/shared/PageLoading';
@@ -361,27 +361,9 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
           />
         ) : (
           <div className='flex justify-between items-center gap-medium padding-top-medium'>
-            <div className='flex items-center gap-medium'>
-              <Button variant='Utility' size='Medium' onClick={onCancel}>
-                {translate('Button.Cancel')}
-              </Button>
-              {isSaving && (
-                <span className='text-body-small content-muted'>
-                  {translate('Progress.Saving')}
-                </span>
-              )}
-              {!isSaving && saveStatus === 'saved' && (
-                <span className='flex items-center gap-xsmall text-body-small content-muted'>
-                  <Icon name='icon-regular-check' size='Small' />
-                  <span>{translate('Label.Saved')}</span>
-                </span>
-              )}
-              {!isSaving && saveStatus === 'unsaved' && (
-                <span className='text-body-small content-muted'>
-                  {translate('Label.UnsavedChanges')}
-                </span>
-              )}
-            </div>
+            <Button variant='Utility' size='Medium' onClick={onCancel}>
+              {translate('Button.Cancel')}
+            </Button>
             <div className='flex gap-small'>
               <Button variant='Utility' size='Medium' onClick={onBack}>
                 {translate('Button.Back')}

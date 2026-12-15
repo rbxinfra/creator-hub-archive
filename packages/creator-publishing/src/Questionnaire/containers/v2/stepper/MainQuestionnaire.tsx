@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Button, Icon } from '@rbx/foundation-ui';
+import { Button } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import type { Question, Section } from '../../../clients/experienceQuestionnaire';
 import QuestionnaireAccordions from '../../../components/QuestionnaireAccordions';
@@ -408,32 +408,10 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
 
   const totalSectionsCount = remainingSectionsQuestionnaire?.sections.length ?? 0;
 
-  const getSaveStatusLabel = () => {
-    if (isSaving) {
-      return translate('Progress.Saving');
-    }
-    if (saveStatus === 'saved') {
-      return translate('Label.Saved');
-    }
-    if (saveStatus === 'unsaved') {
-      return translate('Label.UnsavedChanges');
-    }
-    return null;
-  };
-  const saveStatusLabel = getSaveStatusLabel();
-
-  const actionBarStatus = (
-    <div className='flex items-center gap-medium'>
-      <Button variant='Utility' size='Medium' onClick={onCancel}>
-        {translate('Button.Cancel')}
-      </Button>
-      {saveStatusLabel && (
-        <span className='flex items-center gap-xsmall text-body-small content-muted'>
-          {saveStatus === 'saved' && <Icon name='icon-regular-check' size='Small' />}
-          <span>{saveStatusLabel}</span>
-        </span>
-      )}
-    </div>
+  const cancelButton = (
+    <Button variant='Utility' size='Medium' onClick={onCancel}>
+      {translate('Button.Cancel')}
+    </Button>
   );
 
   const isWaitingForAnswers =
@@ -489,7 +467,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   ) : (
     <StepActionBarPortal container={actionBarContainer}>
       <div className='flex justify-between items-center gap-medium padding-top-medium'>
-        {actionBarStatus}
+        {cancelButton}
         <div className='flex gap-small'>
           <Button
             variant='Emphasis'
@@ -522,7 +500,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   ) : (
     <StepActionBarPortal container={actionBarContainer}>
       <div className='flex justify-between items-center gap-medium padding-top-medium'>
-        {actionBarStatus}
+        {cancelButton}
         <div className='flex gap-small'>
           <Button variant='Utility' size='Medium' onClick={onBack}>
             {translate('Button.Back')}

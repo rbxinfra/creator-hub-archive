@@ -20,6 +20,7 @@ import type {
   RobloxGroupsApiUpdateGroupNameResponse,
   V1GroupsGroupIdChangeOwnerPostRequest,
   V1GroupsGroupIdDeactivatePostRequest,
+  RobloxGroupsApiDeactivationEligibilityResponse,
   RobloxWebResponsesGroupsGroupResponseV2,
   V1GroupsCreatePostRequest,
   V1GroupsGroupIdPayoutsGetRequest,
@@ -133,6 +134,27 @@ class AnnouncementsApi extends BaseAPI {
 
 const announcementsApi = new AnnouncementsApi();
 
+export type GroupDeactivationEligibilityResponse =
+  Required<RobloxGroupsApiDeactivationEligibilityResponse>;
+
+const isGroupDeactivationEligibilityResponse = (
+  value: unknown,
+): value is GroupDeactivationEligibilityResponse => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  return (
+    'isEligibleGroupFunds' in value &&
+    typeof value.isEligibleGroupFunds === 'boolean' &&
+    'isEligibleExtendedServices' in value &&
+    typeof value.isEligibleExtendedServices === 'boolean' &&
+    'isEligiblePaidAccessInLocalCurrency' in value &&
+    typeof value.isEligiblePaidAccessInLocalCurrency === 'boolean' &&
+    'isEligibleCommerceProducts' in value &&
+    typeof value.isEligibleCommerceProducts === 'boolean'
+  );
+};
+
 const groupSearchApi = new GroupSearchApi(configuration);
 const groupApi = new GroupsApi(configuration);
 const groupApiV2 = new GroupsApiV2(configuration);
@@ -231,6 +253,7 @@ export interface GroupsClient {
   ): Promise<RobloxGroupsApiGroupDescriptionResponse>;
   createGroup(request: V1GroupsCreatePostRequest): Promise<RobloxWebResponsesGroupsGroupResponseV2>;
   postGroupOwner(request: V1GroupsGroupIdChangeOwnerPostRequest): Promise<unknown>;
+  getGroupDeactivationEligibility(groupId: number): Promise<GroupDeactivationEligibilityResponse>;
   postGroupDeactivate(request: V1GroupsGroupIdDeactivatePostRequest): Promise<unknown>;
   getGroupSocialLinks(groupId: number): Promise<RobloxGroupsApiGetSocialLinkResponse>;
   patchGroupSocialLink(
@@ -349,6 +372,15 @@ const groupsClient: GroupsClient = {
   },
   postGroupOwner(request: V1GroupsGroupIdChangeOwnerPostRequest) {
     return membershipApi.v1GroupsGroupIdChangeOwnerPost(request);
+  },
+  async getGroupDeactivationEligibility(
+    groupId: number,
+  ): Promise<GroupDeactivationEligibilityResponse> {
+    const response = await membershipApi.v1GroupsGroupIdDeactivationEligibilityGet({ groupId });
+    if (!isGroupDeactivationEligibilityResponse(response)) {
+      throw new Error('Invalid deactivation eligibility response');
+    }
+    return response;
   },
   postGroupDeactivate(request: V1GroupsGroupIdDeactivatePostRequest) {
     return membershipApi.v1GroupsGroupIdDeactivatePost(request);

@@ -17,3 +17,8 @@ export const enableGroupDeactivation = defineFlag({
     name: 'enableGroupDeactivation',
     defaultValue: false,
   });
+export const enableGroupDeactivationEligibilityChecks = defineFlag({
+    namespace: 'groups',
+    name: 'enableGroupDeactivationEligibilityChecks',
+    defaultValue: false,
+  });
