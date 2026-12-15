@@ -73,11 +73,14 @@ import type {
   ApprovalContentType,
   ApprovalResponse,
   ContentApprovalResponse,
+  BatchCreateAvatarOffersRequest,
+  BatchCreateAvatarOffersResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import {
   AgreementCandidatesApi,
   AgreementsApi,
   ApprovalsApi,
+  AvatarOffersApi,
   CreatorApi,
   EarningsApi,
   LicensesApi,
@@ -159,6 +162,8 @@ export class ContentLicensingApiClient {
 
   private approvalsApi: ApprovalsApi;
 
+  private avatarOffersApi: AvatarOffersApi;
+
   constructor() {
     const defaultConfiguration = createClientConfiguration('content-licensing-api', 'bedev2');
     this.moderationApi = new LLMModerationApi(defaultConfiguration);
@@ -173,6 +178,7 @@ export class ContentLicensingApiClient {
     this.earningsApi = new EarningsApi(defaultConfiguration);
     this.recommendationsApi = new RecommendationsApi(defaultConfiguration);
     this.approvalsApi = new ApprovalsApi(defaultConfiguration);
+    this.avatarOffersApi = new AvatarOffersApi(defaultConfiguration);
   }
 
   /**
@@ -1073,6 +1079,19 @@ export class ContentLicensingApiClient {
         enableMonetization,
         agreementCandidateIds,
       },
+    });
+  }
+
+  /**
+   * Creates ordered Avatar license offers from raw Asset or Bundle targets.
+   */
+  async batchCreateAvatarOffers(
+    accountId: string,
+    request: BatchCreateAvatarOffersRequest,
+  ): Promise<BatchCreateAvatarOffersResponse> {
+    return this.avatarOffersApi.avatarOffersBatchCreateAvatarOffers({
+      accountId,
+      avatarOffersBatchCreateAvatarOffersRequest: request,
     });
   }
 

@@ -78,6 +78,8 @@ import type {
   BatchArchiveMatchesResponse,
   ListIpContentsByAccountRequest,
   SearchQuery,
+  UnifiedSearchRequest,
+  UnifiedSearchResponse,
 } from '@rbx/client-rights/v1';
 import {
   DefaultApi as RightsApi,
@@ -612,6 +614,13 @@ export class RightsClient {
     };
 
     return this.rightsApi.search(request);
+  }
+
+  unifiedSearch(
+    accountId: string,
+    unifiedSearchRequest: UnifiedSearchRequest,
+  ): Promise<UnifiedSearchResponse> {
+    return this.rightsApi.unifiedSearch({ accountId, unifiedSearchRequest });
   }
 
   getFeatureTimeoutIntervention(request: GetFeatureTimeoutRequest) {
