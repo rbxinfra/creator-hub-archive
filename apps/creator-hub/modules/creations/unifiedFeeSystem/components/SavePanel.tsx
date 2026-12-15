@@ -306,6 +306,9 @@ function SavePanel(props: SavePanelProps) {
         case 142:
           setSaveErrorMessage('Message.ResaleLockedAfterRestock');
           break;
+        case 157:
+          setSaveErrorMessage('Message.NameContainsReservedKeyword');
+          break;
         default:
           setSaveErrorMessage('Message.UnknownError');
       }

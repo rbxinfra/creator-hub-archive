@@ -496,11 +496,7 @@ function PublishPanel(props: PublishPanelProps) {
           'Heading of the error dialog shown when submitting an item for IP holder approval fails',
           translationKey('Message.ApprovalSubmitUnsuccessful', TranslationNamespace.ConfigureItem),
         ),
-        message: tPendingTranslation(
-          "We couldn't submit this item for IP holder approval. Please try again.",
-          'Error dialog message shown when submitting an item for IP holder approval fails',
-          translationKey('Message.ApprovalSubmitError', TranslationNamespace.ConfigureItem),
-        ),
+        message: translate('Message.ApprovalSubmitError'),
         code: error?.code,
         timestamp: new Date(),
       });
@@ -527,6 +523,7 @@ function PublishPanel(props: PublishPanelProps) {
     onApprovalSubmitConflict,
     showSnackbarMessage,
     tPendingTranslation,
+    translate,
   ]);
 
   const handleOpenSubmitApprovalDialog = useCallback(() => {
@@ -628,11 +625,7 @@ function PublishPanel(props: PublishPanelProps) {
         }
         switch (error.code) {
           case 152:
-            return tPendingTranslation(
-              "We couldn't verify the IP holder approval for this item. Please try again.",
-              'Publish error message when CollectibleErrors.FailedToGetApproval (152) is returned',
-              translationKey('Message.FailedToGetApproval', TranslationNamespace.ConfigureItem),
-            );
+            return translate('Message.FailedToGetApproval');
           case 153:
             return tPendingTranslation(
               'IP holder approval is required before publishing this item under the selected license agreement.',
@@ -652,14 +645,7 @@ function PublishPanel(props: PublishPanelProps) {
               translationKey('Message.LicenseApprovalRejected', TranslationNamespace.ConfigureItem),
             );
           case 156:
-            return tPendingTranslation(
-              'Item details or the uploaded asset version changed after IP holder approval. Reset the approval and resubmit to publish.',
-              'Publish error message when CollectibleErrors.LicenseApprovalMetadataMismatch (156) is returned',
-              translationKey(
-                'Message.LicenseApprovalMetadataMismatch',
-                TranslationNamespace.ConfigureItem,
-              ),
-            );
+            return translate('Message.LicenseApprovalMetadataMismatch');
           default:
             return undefined;
         }
@@ -775,6 +761,9 @@ function PublishPanel(props: PublishPanelProps) {
           break;
         case 123:
           setPublishErrorMessage('Message.DescriptionIsInvalid');
+          break;
+        case 157:
+          setPublishErrorMessage('Message.NameContainsReservedKeyword');
           break;
         default:
           setPublishErrorMessage('Message.UnknownError');
@@ -943,14 +932,7 @@ function PublishPanel(props: PublishPanelProps) {
               )}
             </DialogTitle>
             <span className='text-body-medium'>
-              {tPendingTranslation(
-                'Review the details below before sending this item to the IP holder. Approval-gated fields will be locked while your request is under review.',
-                'Description of the confirmation dialog shown before submitting a licensed item for IP holder approval',
-                translationKey(
-                  'Description.ConfirmSubmitForApproval',
-                  TranslationNamespace.ConfigureItem,
-                ),
-              )}
+              {translate('Description.ConfirmSubmitForApproval')}
             </span>
             <div className='margin-top-large'>
               {licenseAgreementName &&
@@ -1210,11 +1192,7 @@ function PublishPanel(props: PublishPanelProps) {
                         setShowPublishErrorDialog(false);
                         onResetApprovalForEdit();
                       }}>
-                      {tPendingTranslation(
-                        'Reset',
-                        'Action button label to unlock a stale approval on the Configure page',
-                        translationKey('Action.ResetApproval', TranslationNamespace.ConfigureItem),
-                      )}
+                      {translate('Action.ResetApproval')}
                     </Button>
                   )}
                 <Button
