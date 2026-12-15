@@ -7,8 +7,3 @@ export const enablePlayerRouting = defineFlag({
     name: 'enablePlayerRouting',
     defaultValue: false,
   });
-export const enablePlayerRoutingNewPlayerPlace = defineFlag({
-    namespace: 'matchmaking',
-    name: 'enablePlayerRoutingNewPlayerPlace',
-    defaultValue: false,
-  });

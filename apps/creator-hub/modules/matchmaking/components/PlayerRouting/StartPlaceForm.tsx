@@ -32,9 +32,6 @@ export type StartPlaceFormProps = {
   rootPlaceName: string;
   dataStoreLocation?: DataStoreLocation;
   newPlayerPlaceId?: number;
-  // Keep this on while a place for new players is saved. The {UserId} check only runs while
-  // the field is shown.
-  showNewPlayerPlace: boolean;
   onDone: () => void;
 };
 
@@ -44,7 +41,6 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
   rootPlaceName,
   dataStoreLocation,
   newPlayerPlaceId,
-  showNewPlayerPlace,
   onDone,
 }) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -303,26 +299,24 @@ const StartPlaceForm: FC<StartPlaceFormProps> = ({
           />
         )}
       />
-      {showNewPlayerPlace ? (
-        <Controller
-          name='newPlayerPlaceId'
-          control={control}
-          rules={{ validate: validateNewPlayerPlace }}
-          render={({ field, fieldState }) => (
-            <StartPlaceNewPlayerPlaceField
-              ref={field.ref}
-              universeId={universeId}
-              rootPlaceId={rootPlaceId}
-              rootPlaceName={rootPlaceName}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              error={fieldState.error?.message}
-              isDisabled={hasNoDataStores}
-            />
-          )}
-        />
-      ) : null}
+      <Controller
+        name='newPlayerPlaceId'
+        control={control}
+        rules={{ validate: validateNewPlayerPlace }}
+        render={({ field, fieldState }) => (
+          <StartPlaceNewPlayerPlaceField
+            ref={field.ref}
+            universeId={universeId}
+            rootPlaceId={rootPlaceId}
+            rootPlaceName={rootPlaceName}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+            isDisabled={hasNoDataStores}
+          />
+        )}
+      />
       {isError ? (
         <span className='text-body-medium content-system-alert' role='alert'>
           {tPendingTranslation(

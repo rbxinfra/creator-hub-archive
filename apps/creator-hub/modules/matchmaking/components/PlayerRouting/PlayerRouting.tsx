@@ -1,10 +1,8 @@
 import type { FC, ReactElement } from 'react';
 import { useCallback, useState } from 'react';
 import { ErrorBoundary, type FallbackRender } from '@sentry/nextjs';
-import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { enablePlayerRoutingNewPlayerPlace } from '@generated/flags/matchmaking';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
@@ -42,10 +40,6 @@ const PlayerRouting: FC<PlayerRoutingProps> = ({
     refetch: refetchStartPlaceOverride,
   } = useStartPlaceOverrideQuery(universeId);
   const { data: placeName } = usePlaceNameQuery(rootPlaceId);
-  const { ready: isNewPlayerPlaceFlagReady, value: isNewPlayerPlaceFlagOn } = useFlag(
-    enablePlayerRoutingNewPlayerPlace,
-    { universeId },
-  );
   const [isEditing, setIsEditing] = useState(false);
 
   const startEditing = useCallback(() => setIsEditing(true), []);
@@ -83,9 +77,6 @@ const PlayerRouting: FC<PlayerRoutingProps> = ({
   const rootPlaceName = placeName || experienceName;
   const dataStoreLocation = startPlaceOverride?.dataStoreLocation;
   const newPlayerPlaceId = startPlaceOverride?.newPlayerPlaceId || undefined;
-  // A saved place stays visible with the flag off, so the creator can still change or clear it.
-  const showNewPlayerPlace =
-    (isNewPlayerPlaceFlagReady && isNewPlayerPlaceFlagOn) || newPlayerPlaceId !== undefined;
 
   if (isEditing) {
     return (
@@ -95,7 +86,6 @@ const PlayerRouting: FC<PlayerRoutingProps> = ({
         rootPlaceName={rootPlaceName}
         dataStoreLocation={dataStoreLocation}
         newPlayerPlaceId={newPlayerPlaceId}
-        showNewPlayerPlace={showNewPlayerPlace}
         onDone={stopEditing}
       />
     );

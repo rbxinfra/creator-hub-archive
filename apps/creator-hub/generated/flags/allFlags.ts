@@ -1506,16 +1506,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: matchmakingFlags.enablePlayerRoutingNewPlayerPlace,
-      metadata: {
-        namespace: 'matchmaking',
-        name: 'enablePlayerRoutingNewPlayerPlace',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'universe',
-      },
-    },
-    {
       flag: monetizationFlags.mockManagedPricingSummary,
       metadata: {
         namespace: 'monetization',
