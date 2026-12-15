@@ -29,6 +29,7 @@ import {
 import { getBeneficiaryNickname } from '../core/airwallex/getBeneficiaryNickname';
 import { getWalletAmountBucket } from '../core/amountBucket';
 import { createIdempotencyKey } from '../core/createIdempotencyKey';
+import { isWithdrawalInProgressError } from '../core/errors';
 import {
   useArchiveBeneficiary,
   useBeneficiaries,
@@ -50,7 +51,7 @@ import type { WalletTransferCopy } from './copy';
 import { MaxRecipientAccounts, RecipientStep } from './RecipientStep';
 import { ReviewStep } from './ReviewStep';
 import type { WalletTransferStep } from './steps';
-import { createInitialTransferState, transferReducer } from './transferState';
+import { createInitialTransferState, getNextSubmission, transferReducer } from './transferState';
 import type {
   WalletTransferTelemetryEvent,
   WalletTransferTelemetryEventName,
@@ -270,6 +271,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   }, [archiveCandidate, isBusy, onOpenChange]);
 
   const isLockedNoticeVisible = state.step === 'chooseAccount' && isWithdrawalLocked;
+  const isInProgressNoticeVisible = state.step === 'chooseAccount' && state.isWithdrawalInProgress;
 
   useEffect(() => {
     if (viewedStepRef.current !== state.step) {
@@ -342,7 +344,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       }
       if (submitResult.outcome === 'failed') {
         reportBeneficiaryResult('failed');
-        dispatch({ type: 'showError', error: copy.saveRecipientError });
+        dispatch({ type: 'showError', error: copy.saveRecipientError, operation: 'beneficiary' });
         return;
       }
       submission = submitResult;
@@ -358,7 +360,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       });
       if (!saved.beneficiaryId) {
         reportBeneficiaryResult('failed');
-        dispatch({ type: 'showError', error: copy.saveRecipientError });
+        dispatch({ type: 'showError', error: copy.saveRecipientError, operation: 'beneficiary' });
         return;
       }
       reportBeneficiaryResult('success');
@@ -367,7 +369,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       dispatch({ type: 'back' });
     } catch {
       reportBeneficiaryResult('failed');
-      dispatch({ type: 'showError', error: copy.saveRecipientError });
+      dispatch({ type: 'showError', error: copy.saveRecipientError, operation: 'beneficiary' });
     }
   };
 
@@ -392,14 +394,13 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     if (
       !selectedAccount ||
       !parsedAmount ||
-      !state.idempotencyKey ||
       !recipientAmount ||
       feeMinorUnits === null ||
       !isBalanceCapValid ||
       (balanceMinorUnits !== null && parsedAmount.minorUnits > balanceMinorUnits) ||
       (minimumMinorUnits !== null && parsedAmount.minorUnits < minimumMinorUnits)
     ) {
-      dispatch({ type: 'showError', error: copy.transferError });
+      dispatch({ type: 'showError', error: copy.transferError, operation: 'withdrawal' });
       return;
     }
     const amountParams: Record<string, string> =
@@ -407,24 +408,42 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
         ? { amount_bucket: getWalletAmountBucket(moneyAttosToNumber(parsedAmount.money) ?? 0) }
         : {};
     emitTelemetry('withdrawal_attempted', amountParams);
+    const submission = getNextSubmission(
+      state.submissions,
+      {
+        groupId: walletTarget?.groupId,
+        beneficiaryId: selectedAccount.id,
+        amount: parsedAmount.money,
+      },
+      createIdempotencyKey,
+    );
+    dispatch({ type: 'recordSubmission', submission });
     let hasSubmitted = false;
     try {
       const response = await withdrawalMutation.mutateAsync({
-        amountAttos: parsedAmount.money,
-        beneficiaryId: selectedAccount.id,
-        clientIdempotencyKey: state.idempotencyKey,
+        amountAttos: submission.amount,
+        beneficiaryId: submission.beneficiaryId,
+        clientIdempotencyKey: submission.idempotencyKey,
       });
       hasSubmitted = true;
       emitTelemetry('withdrawal_result', { outcome: 'success', ...amountParams });
       settleChallenge('success');
       onOpenChange(false);
       onSubmitted?.(parsedAmount.money, response, selectedAccount);
-    } catch {
+    } catch (err) {
+      const isInProgress = isWithdrawalInProgressError(err);
       if (!hasSubmitted) {
-        emitTelemetry('withdrawal_result', { outcome: 'failed', ...amountParams });
+        emitTelemetry('withdrawal_result', {
+          outcome: isInProgress ? 'in_progress' : 'failed',
+          ...amountParams,
+        });
         settleChallenge('failed');
       }
-      dispatch({ type: 'showError', error: copy.transferError });
+      dispatch(
+        isInProgress
+          ? { type: 'showWithdrawalInProgress' }
+          : { type: 'showError', error: copy.transferError, operation: 'withdrawal' },
+      );
     }
   };
 
@@ -475,6 +494,22 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
               isBackDisabled={isBusy}
               onBack={() => dispatch({ type: 'back' })}
             />
+            {/* Stays mounted across steps: screen readers can skip a live region inserted with content. */}
+            <output className='block'>
+              {isInProgressNoticeVisible ? (
+                <span className='flex items-start gap-medium margin-top-large padding-y-medium padding-x-large bg-shift-200 stroke-thin stroke-default radius-medium'>
+                  <Icon
+                    name='icon-filled-circle-i'
+                    size='Medium'
+                    className='content-system-emphasis shrink-0'
+                    aria-hidden='true'
+                  />
+                  <span className='text-body-medium content-default'>
+                    {copy.withdrawalInProgressNotice}
+                  </span>
+                </span>
+              ) : null}
+            </output>
             {state.step === 'chooseAccount' ? (
               <ChooseAccountStep
                 copy={copy}
@@ -522,7 +557,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 onAmountInputChange={(amountInput) => dispatch({ type: 'setAmount', amountInput })}
                 onContinue={(amountInput) => {
                   dispatch({ type: 'setAmount', amountInput });
-                  dispatch({ type: 'showReview', idempotencyKey: createIdempotencyKey() });
+                  dispatch({ type: 'showReview' });
                 }}
               />
             ) : null}
@@ -583,7 +618,10 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
               onClick={
                 state.step === 'amount'
                   ? undefined
-                  : () => {
+                  : (event) => {
+                      // React 17 commits the step change before the click's default action, which
+                      // would otherwise submit the amount form this button is about to point at.
+                      event.preventDefault();
                       if (state.step === 'chooseAccount') {
                         dispatch({ type: 'showAmount' });
                       } else if (state.step === 'selectRecipient') {

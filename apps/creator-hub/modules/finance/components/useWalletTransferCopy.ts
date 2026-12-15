@@ -396,6 +396,11 @@ export const useWalletTransferCopy = (): {
         'Error shown when a wallet transfer fails.',
         translationKey('Error.TransferFailed', TranslationNamespace.Wallet),
       ),
+      withdrawalInProgressNotice: tPendingTranslation(
+        'Your last transfer is still being processed. Try again in a minute.',
+        'Notice on the Choose account transfer screen when the creator submits a transfer while their previous transfer is still being processed.',
+        translationKey('Message.WithdrawalInProgress', TranslationNamespace.Wallet),
+      ),
       saveRecipientError: tPendingTranslation(
         'Something went wrong saving this account. Try again.',
         'Error shown when saving a recipient account fails.',

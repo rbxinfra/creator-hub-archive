@@ -79,6 +79,22 @@ export function getUnmetKycPrerequisites(err: unknown): KycPrerequisite[] | null
   return null;
 }
 
+const WithdrawalInProgressMessage = 'withdrawal_in_progress';
+
+/**
+ * `InitiateWithdrawal` rejects with gRPC `Aborted` (HTTP 409) and the message
+ * `withdrawal_in_progress` while another withdrawal from the same wallet holds
+ * the wallet's lock. Nothing was started, so the creator can retry shortly.
+ */
+export function isWithdrawalInProgressError(err: unknown): boolean {
+  return (
+    err instanceof CreatorWalletsApiError &&
+    err.status === 409 &&
+    isRecord(err.body) &&
+    err.body.message === WithdrawalInProgressMessage
+  );
+}
+
 export async function wrapError<T>(promise: Promise<T>): Promise<T> {
   try {
     return await promise;
