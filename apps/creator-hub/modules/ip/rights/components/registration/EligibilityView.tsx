@@ -17,7 +17,7 @@ export interface EligibilityViewProps {
 }
 // EligibilityView displays step 1 of registration
 const EligibilityView = ({ stepper, setStep, hideTitle = false }: EligibilityViewProps) => {
-  const { ready, translate } = useTranslation();
+  const { ready, translate, translateWithNamespace } = useTranslation();
   const { auth, isLoading, error } = useEligibility();
   const theme = useTheme();
   const router = useRouter();
@@ -71,7 +71,7 @@ const EligibilityView = ({ stepper, setStep, hideTitle = false }: EligibilityVie
       </Grid>
       <Grid item paddingRight={5} paddingTop={5}>
         <ApplyFooter
-          primaryLabel={translate('Label.Next')}
+          primaryLabel={translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
           primaryEnabled={!!(auth && auth.emailVerified && auth.idVerified)}
           secondaryLabel={translate('Label.Cancel')}
           onNext={() => {
@@ -87,4 +87,7 @@ const EligibilityView = ({ stepper, setStep, hideTitle = false }: EligibilityVie
   );
 };
 
-export default withTranslation(EligibilityView, [TranslationNamespace.RightsPortal]);
+export default withTranslation(EligibilityView, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.RightsPortal,
+]);

@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import { useCallback, type ComponentType } from 'react';
+import { useRouter } from 'next/router';
 import type { AuthorizationStatus } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
@@ -28,7 +28,7 @@ const AuthFailureStatus = ({
     window.open(www.getAccountSettingsUrl());
   }, []);
   const router = useRouter();
-  const { ready, translate } = useTranslation();
+  const { ready, translate, translateWithNamespace } = useTranslation();
 
   if (isLoading || !ready) {
     return null;
@@ -50,7 +50,11 @@ const AuthFailureStatus = ({
           headerText={translate('Heading.EligibilityIDVerification')}
           status={auth.idVerified ? EligibilityStatus.Completed : EligibilityStatus.Warning}
           descriptionText={translate('Description.EligibilityIDVerification')}
-          linkText={auth.idVerified ? undefined : translate('Action.Verify')}
+          linkText={
+            auth.idVerified
+              ? undefined
+              : translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted')
+          }
           onClickLink={toAccountSettings}
         />
       </Grid>
@@ -59,7 +63,11 @@ const AuthFailureStatus = ({
           headerText={translate('Heading.EligibilityEmailVerification')}
           status={auth.emailVerified ? EligibilityStatus.Completed : EligibilityStatus.Warning}
           descriptionText={translate('Description.IPPlatformEligibilityEmailVerification')}
-          linkText={auth.emailVerified ? undefined : translate('Action.Verify')}
+          linkText={
+            auth.emailVerified
+              ? undefined
+              : translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted')
+          }
           onClickLink={toAccountSettings}
         />
       </Grid>
@@ -67,4 +75,7 @@ const AuthFailureStatus = ({
   );
 };
 
-export default withTranslation(AuthFailureStatus, [TranslationNamespace.RightsPortal]);
+export default withTranslation(AuthFailureStatus, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.RightsPortal,
+]);

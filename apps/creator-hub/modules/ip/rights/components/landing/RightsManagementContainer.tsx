@@ -1,7 +1,7 @@
-import NextLink from 'next/link';
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import NextLink from 'next/link';
+import { useRouter } from 'next/router';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -10,7 +10,7 @@ import { EmptyState, PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ErrorType from '../../enums/ErrorType';
 import useCheckAge from '../../hooks/useCheckAge';
-import useCurrentAccount from '../../hooks/useCurrentAccount';
+import { useCurrentAccount } from '../../hooks/useCurrentAccount';
 import { CLAIMS_HREF, REGISTRATION_HREF, REMOVAL_REQUESTS_HREF } from '../../urls';
 import RightsApiErrorView, { getErrorType } from '../error/RightsApiErrorView';
 import RightsManagerU13 from './RightsManagerU13';
@@ -25,7 +25,7 @@ const RightsManagementContainer: FunctionComponent<{
   allowShadowAccounts?: boolean;
 }> = ({ allowShadowAccounts }) => {
   const router = useRouter();
-  const { ready, translate } = useTranslation();
+  const { ready, translate, translateWithNamespace } = useTranslation();
 
   const { success: isLegalAge, error: checkAgeError, isPending: checkAgeLoading } = useCheckAge();
   const checkAgeErrorType = getErrorType(checkAgeError);
@@ -59,9 +59,9 @@ const RightsManagementContainer: FunctionComponent<{
   ) {
     // If already have an account, redirect
     if (features?.enableClaimsAndDisputes) {
-      router.push(CLAIMS_HREF);
+      void router.push(CLAIMS_HREF);
     } else {
-      router.push(REMOVAL_REQUESTS_HREF);
+      void router.push(REMOVAL_REQUESTS_HREF);
     }
     return null;
   }
@@ -79,7 +79,7 @@ const RightsManagementContainer: FunctionComponent<{
             <Link
               target='_blank'
               href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/dmca-guidelines`}>
-              {translate('Label.LearnMore')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDetails')}
             </Link>
             <br />
             <br />
@@ -88,9 +88,10 @@ const RightsManagementContainer: FunctionComponent<{
         }
         size='large'
         illustration='rightsManager'>
+        {/* oxlint-disable-next-line typescript/no-deprecated -- legacyBehavior lets the Button render the link; migrating it is out of scope for a copy change */}
         <NextLink href={REGISTRATION_HREF} passHref legacyBehavior>
           <Button color='primaryBrand' variant='contained' endIcon={<ArrowForwardIcon />}>
-            {translate('Label.StartRegistration')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted')}
           </Button>
         </NextLink>
       </EmptyState>
@@ -99,6 +100,7 @@ const RightsManagementContainer: FunctionComponent<{
 };
 
 export default withTranslation(RightsManagementContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.RightsPortal,
   TranslationNamespace.AgreementsManager,
 ]);
