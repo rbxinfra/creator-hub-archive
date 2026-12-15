@@ -4,9 +4,9 @@ import {
   CreatorHubCreationsPermissionParameters,
   IXPLayers,
 } from '@modules/clients/ixpExperiments';
-import placeSafetyStatusApi from '@modules/clients/placeSafetyStatus';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { placeSafetyStatusQueryOptions } from '@modules/react-query/placeSafetyStatus/placeSafetyStatusQueries';
 import type { AudienceReachState } from '../types/audienceReach';
 import { calculateReachState } from '../utils/reachCalculation';
 import { useContentRatingDetails } from './useContentRatingDetails';
@@ -35,26 +35,24 @@ export const useAudienceReachData = (universeId: number) => {
   const { gameDetails } = useCurrentGame();
   const rootPlaceId = gameDetails?.rootPlaceId;
 
-  const { data: placeSafetyFlags, isLoading: isSequestrationLoading } = useQuery({
-    queryKey: ['placeSafetyStatus', rootPlaceId],
-    queryFn: async (): Promise<{ isRestricted: boolean; isDiscoveryBlocked: boolean }> => {
-      if (!rootPlaceId) {
-        return { isRestricted: false, isDiscoveryBlocked: false };
-      }
-      try {
-        const res = await placeSafetyStatusApi.getPlaceSafetyStatusById(rootPlaceId);
-        const status = res.placeSafetyStatus;
-        const restriction: unknown = status?.userPlayabilityRestrictions;
-        return {
-          isRestricted: restriction === 'RestrictedForAll' || restriction === 'RestrictedToOwner',
-          isDiscoveryBlocked: status?.discoveryBlocked === true,
-        };
-      } catch {
-        return { isRestricted: false, isDiscoveryBlocked: false };
-      }
+  const {
+    data: safetyFlags,
+    isLoading: isSafetyStatusLoading,
+    isFetched: isSafetyStatusFetched,
+    isError: isSafetyStatusError,
+  } = useQuery({
+    ...placeSafetyStatusQueryOptions(rootPlaceId),
+    select: (status) => {
+      const restriction: unknown = status?.userPlayabilityRestrictions;
+      return {
+        isRestricted: restriction === 'RestrictedForAll' || restriction === 'RestrictedToOwner',
+        isDiscoveryBlocked: status?.discoveryBlocked === true,
+      };
     },
-    enabled: !!rootPlaceId,
   });
+  // A failure means no flags, and a retry after it doesn't count as loading.
+  const placeSafetyFlags = isSafetyStatusError ? undefined : safetyFlags;
+  const isSequestrationLoading = isSafetyStatusLoading && !isSafetyStatusFetched;
 
   const { params, isFetched: isAtRiskAnnotationFetched } = useIXPParameters(
     IXPLayers.CreatorHubCreationsPermission,

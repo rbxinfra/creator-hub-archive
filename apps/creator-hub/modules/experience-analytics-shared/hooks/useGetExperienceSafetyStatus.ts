@@ -1,25 +1,16 @@
 'use memo';
 
 import { useQuery } from '@tanstack/react-query';
-import placeSafetyStatusApi from '@modules/clients/placeSafetyStatus';
+import { placeSafetyStatusQueryOptions } from '@modules/react-query/placeSafetyStatus/placeSafetyStatusQueries';
 import { useExperienceAnalyticsGameDetails } from '../context/ExperienceAnalyticsGameDetailsProvider';
 import { ExperienceSafetyStatus } from '../enums/ExperienceSafetyStatus';
-
-const ASSET_MODERATION_STATUS_QUERY_KEY = 'contentSafetyProxy/getAssetModerationStatus';
 
 const useGetExperienceSafetyStatus = (): ExperienceSafetyStatus | undefined => {
   const { rootPlaceId } = useExperienceAnalyticsGameDetails();
 
   const { data } = useQuery({
-    queryKey: [ASSET_MODERATION_STATUS_QUERY_KEY, rootPlaceId],
-    queryFn: async (): Promise<ExperienceSafetyStatus> => {
-      if (!rootPlaceId) {
-        return ExperienceSafetyStatus.Green;
-      }
-
-      const response = await placeSafetyStatusApi.getPlaceSafetyStatusById(rootPlaceId);
-      const { placeSafetyStatus } = response;
-
+    ...placeSafetyStatusQueryOptions(rootPlaceId),
+    select: (placeSafetyStatus): ExperienceSafetyStatus => {
       if (!placeSafetyStatus) {
         return ExperienceSafetyStatus.Green;
       }
@@ -41,7 +32,6 @@ const useGetExperienceSafetyStatus = (): ExperienceSafetyStatus | undefined => {
       // no restrictions
       return ExperienceSafetyStatus.Green;
     },
-    enabled: !!rootPlaceId,
   });
 
   return data;

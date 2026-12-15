@@ -41,10 +41,15 @@ export const useGameDetailsPageData = () => {
   const creatorId = gameDetails?.creator?.id;
   const creatorType = gameDetails?.creator?.type;
 
+  // This GET and the configure check share one server rule, and the page shows Access Denied from
+  // `canConfigure`, so a denial skips it without a re-check. A failed check (`null`) still requests.
+  const isConfigurationRequestAllowed =
+    universeId !== undefined && !isLoadingGame && canConfigure !== false;
+
   const configurationQuery = useQuery({
     queryKey: [GameDetailsConfigurationQueryKey, universeId],
     queryFn: () => developClient.getUniverseConfigurationV2(universeId ?? 0),
-    enabled: universeId !== undefined,
+    enabled: isConfigurationRequestAllowed,
   });
 
   const iconQuery = useQuery({
@@ -134,11 +139,13 @@ export const useGameDetailsPageData = () => {
     isMeshTextureApiActionable: meshTextureApiEligibilityQuery.data === 'Actionable',
     isLoading:
       (isLoadingGame ?? false) ||
-      (universeId !== undefined && configurationQuery.isPending) ||
+      (isConfigurationRequestAllowed && configurationQuery.isPending) ||
       (rootPlaceId !== undefined && iconQuery.isPending) ||
       (universeId !== undefined && thumbnailQuery.isPending) ||
       (creatorId !== undefined && ownerQuery.isPending),
-    isError: (isErrorLoadingGame ?? false) || configurationQuery.isError,
+    isError:
+      (isErrorLoadingGame ?? false) ||
+      (isConfigurationRequestAllowed && configurationQuery.isError),
   };
 };
 
