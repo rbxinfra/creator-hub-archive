@@ -18,6 +18,8 @@ interface ChooseAccountStepProps {
   /** The selected recipient's minimum transfer, set only when the balance cannot cover it. */
   unmetMinimum: MoneyAttos | null;
   selectedAccount: WalletTransferRecipientAccount | null;
+  /** Whether the selected recipient has a daily withdrawal limit. */
+  hasDailyLimit: boolean;
   onSelectRecipient: () => void;
 }
 
@@ -154,6 +156,7 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
   balance,
   unmetMinimum,
   selectedAccount,
+  hasDailyLimit,
   onSelectRecipient,
 }) => {
   const sourceLabel = sourceWallet.last4
@@ -197,13 +200,15 @@ export const ChooseAccountStep: FunctionComponent<ChooseAccountStepProps> = ({
             />
           }
         />
-        <div className='flex items-center gap-xsmall'>
-          <span className='text-label-small content-default'>{copy.newAccountLimitNotice}</span>
-          <InfoTooltip
-            ariaLabel={copy.newAccountLimitDetailsLabel}
-            title={copy.newAccountLimitTooltip}
-          />
-        </div>
+        {hasDailyLimit ? (
+          <div className='flex items-center gap-xsmall'>
+            <span className='text-label-small content-default'>{copy.newAccountLimitNotice}</span>
+            <InfoTooltip
+              ariaLabel={copy.newAccountLimitDetailsLabel}
+              title={copy.newAccountLimitTooltip}
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   );

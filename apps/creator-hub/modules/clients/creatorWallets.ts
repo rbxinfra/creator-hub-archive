@@ -8,6 +8,7 @@ import {
   type AcceptOnboardingTermsResponse,
   type AcknowledgeOnboardingStatusResponse,
   type CreatorWalletsClient,
+  type GetBeneficiaryWithdrawalLimitResponse,
   type GetOnboardingRequirementsResponse,
   type GetOnboardingStateResponse,
   type GetSanctionsScreeningResponse,
@@ -286,6 +287,22 @@ const creatorWalletsClient: CreatorWalletsClient = {
             creatorWalletIdGroupId,
             beneficiaryId,
           }),
+    );
+  },
+
+  getBeneficiaryWithdrawalLimit(
+    beneficiaryId,
+    groupId,
+    init,
+  ): Promise<GetBeneficiaryWithdrawalLimitResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfWalletBeneficiariesBeneficiaryIdWithdrawalLimitGet({ beneficiaryId }, init)
+        : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesBeneficiaryIdWithdrawalLimitGet(
+            { creatorWalletIdGroupId, beneficiaryId },
+            init,
+          ),
     );
   },
 

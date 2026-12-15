@@ -118,6 +118,18 @@ export const useWalletTransferCopy = (): {
           translationKey('Label.AvailableBalance', TranslationNamespace.Wallet),
           { formattedAmount },
         ),
+      dailyLimit: (formattedAmount) =>
+        tPendingTranslation(
+          'Daily limit: {formattedAmount}',
+          'Remaining daily transfer limit for a new recipient account with a localized formatted amount.',
+          translationKey('Label.DailyLimit', TranslationNamespace.Wallet),
+          { formattedAmount },
+        ),
+      dailyLimitTooltip: tPendingTranslation(
+        'The limit lifts for each account after 72 hours and your first payout to it.',
+        "Tooltip next to the daily limit on the transfer amount screen explaining when a new account's limit is removed.",
+        translationKey('Tooltip.NewAccountDailyLimit', TranslationNamespace.Wallet),
+      ),
       selectRecipientAction: tPendingTranslation(
         'Select recipient account',
         'Label for selecting a transfer recipient.',
@@ -193,6 +205,11 @@ export const useWalletTransferCopy = (): {
         'This amount exceeds your available balance.',
         'Error when a transfer exceeds the available balance.',
         translationKey('Error.AmountExceedsBalance', TranslationNamespace.Wallet),
+      ),
+      amountExceedsDailyLimitError: tPendingTranslation(
+        'A $500 daily withdrawal limit applies to accounts that are less than 72 hours old and have never been withdrawn to.',
+        "Screen reader error when a transfer amount exceeds the new recipient account's daily limit.",
+        translationKey('Error.AmountExceedsDailyLimit', TranslationNamespace.Wallet),
       ),
       amountMustExceedFeeError: tPendingTranslation(
         'The amount must be greater than the transfer fee.',

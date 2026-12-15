@@ -22,6 +22,7 @@ import type {
   AcceptOnboardingTermsResponse,
   AcknowledgeOnboardingStatusRequest,
   AcknowledgeOnboardingStatusResponse,
+  GetBeneficiaryWithdrawalLimitResponse,
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetSanctionsScreeningResponse,
@@ -115,6 +116,12 @@ export interface CreatorWalletsClient {
   ): Promise<InitializeBeneficiaryEmbeddingResponse>;
   saveBeneficiary(request: SaveBeneficiaryRequest, groupId?: string): Promise<WalletBeneficiary>;
   archiveBeneficiary(beneficiaryId: string, groupId?: string): Promise<object>;
+  /** No `withdrawalLimit` means no limit applies. Responses must not be cached. */
+  getBeneficiaryWithdrawalLimit(
+    beneficiaryId: string,
+    groupId?: string,
+    init?: RequestInit,
+  ): Promise<GetBeneficiaryWithdrawalLimitResponse>;
   initiateWithdrawal(
     request: InitiateWithdrawalRequest,
     groupId?: string,
@@ -370,6 +377,18 @@ export function createCreatorWalletsClient(
               creatorWalletIdGroupId,
               beneficiaryId,
             }),
+      );
+    },
+
+    getBeneficiaryWithdrawalLimit(beneficiaryId, groupId, init) {
+      const creatorWalletIdGroupId = parseGroupId(groupId);
+      return wrapError(
+        creatorWalletIdGroupId === undefined
+          ? api.v1SelfWalletBeneficiariesBeneficiaryIdWithdrawalLimitGet({ beneficiaryId }, init)
+          : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesBeneficiaryIdWithdrawalLimitGet(
+              { creatorWalletIdGroupId, beneficiaryId },
+              init,
+            ),
       );
     },
 

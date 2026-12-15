@@ -79,6 +79,20 @@ export function getUnmetKycPrerequisites(err: unknown): KycPrerequisite[] | null
   return null;
 }
 
+const WithdrawalLimitExceededMessage = 'Withdrawal amount exceeds the withdrawal limit';
+
+/**
+ * `InitiateWithdrawal` rejects with gRPC `FailedPrecondition` and this message when the amount is over
+ * what is left of the recipient's withdrawal limit, which can change between the amount step and submit.
+ */
+export function isWithdrawalLimitExceededError(err: unknown): boolean {
+  return (
+    err instanceof CreatorWalletsApiError &&
+    isRecord(err.body) &&
+    err.body.message === WithdrawalLimitExceededMessage
+  );
+}
+
 const WithdrawalInProgressMessage = 'withdrawal_in_progress';
 
 /**

@@ -2,6 +2,7 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useCallback,
   useEffect,
   type FunctionComponent,
   type ReactNode,
@@ -10,6 +11,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Icon } from '@rbx/foundation-ui';
 import type { Currency, MoneyAttos } from '../core/types';
 import type { WalletTransferCopy } from './copy';
+import { InfoTooltip } from './InfoTooltip';
 import { minorUnitsToMoneyAttos, parseTransferAmount } from './moneyInput';
 
 interface AmountFormValues {
@@ -26,12 +28,22 @@ interface AmountStepProps {
   fee: MoneyAttos;
   balanceMinorUnits: bigint | null;
   isBalanceCapValid: boolean;
+  /** What is left of the recipient's daily withdrawal limit, or null when no limit applies. */
+  dailyLimit: MoneyAttos | null;
+  dailyLimitMinorUnits: bigint | null;
   feeMinorUnits: bigint;
   minimumWithdrawal: MoneyAttos | null;
   minimumMinorUnits: bigint | null;
   onAmountInputChange: (amountInput: string) => void;
   onContinue: (amountInput: string) => void;
 }
+
+const smallerOf = (a: bigint | null, b: bigint | null): bigint | null => {
+  if (a === null) {
+    return b;
+  }
+  return b === null || a <= b ? a : b;
+};
 
 const BalanceAmountToken = '__wallet_transfer_available_amount__';
 const VisuallyHiddenStyle = {
@@ -127,6 +139,8 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
   fee,
   balanceMinorUnits,
   isBalanceCapValid,
+  dailyLimit,
+  dailyLimitMinorUnits,
   feeMinorUnits,
   minimumWithdrawal,
   minimumMinorUnits,
@@ -138,6 +152,7 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
     register,
     handleSubmit,
     formState: { errors },
+    getValues,
     setValue,
     trigger,
   } = useForm<AmountFormValues>({
@@ -165,10 +180,31 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
   const formattedMinimum = minimumWithdrawal ? copy.formatMoney(minimumWithdrawal) : null;
   const amountBelowMinimumError =
     formattedMinimum === null ? null : copy.amountBelowMinimumError(formattedMinimum);
-  const amountExceedsBalance = errors.amount?.message === copy.amountExceedsBalanceError;
+  const amountExceedsCap =
+    errors.amount?.message === copy.amountExceedsBalanceError ||
+    errors.amount?.message === copy.amountExceedsDailyLimitError;
   const amountBelowMinimum =
     amountBelowMinimumError !== null && errors.amount?.message === amountBelowMinimumError;
-  const hasVisibleAmountError = amountExceedsBalance || amountBelowMinimum;
+  const hasVisibleAmountError = amountExceedsCap || amountBelowMinimum;
+  const capMinorUnits = smallerOf(balanceMinorUnits, dailyLimitMinorUnits);
+  // Show the cap that actually blocks the amount; a tie is the balance.
+  const shownDailyLimit =
+    dailyLimit !== null && capMinorUnits !== balanceMinorUnits ? dailyLimit : null;
+
+  const fillCap = useCallback(() => {
+    if (capMinorUnits !== null) {
+      const nextAmount = minorUnitsToDecimalInput(capMinorUnits, currencyScale);
+      setValue('amount', nextAmount, { shouldDirty: true, shouldValidate: true });
+      onAmountInputChange(nextAmount);
+    }
+  }, [capMinorUnits, currencyScale, onAmountInputChange, setValue]);
+
+  // The limit can load or change after this step opens, so check a kept amount against the new cap.
+  useEffect(() => {
+    if (getValues('amount') !== '') {
+      void trigger('amount');
+    }
+  }, [capMinorUnits, getValues, trigger]);
 
   const validateAmount = (value: string): string | true => {
     const valueParsed = parseTransferAmount(value, currency, currencyScale);
@@ -178,8 +214,11 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
     if (!isBalanceCapValid) {
       return copy.amountExceedsBalanceError;
     }
-    if (balanceMinorUnits !== null && valueParsed.minorUnits > balanceMinorUnits) {
-      return copy.amountExceedsBalanceError;
+    if (capMinorUnits !== null && valueParsed.minorUnits > capMinorUnits) {
+      // Name whichever cap is tighter; a tie is the balance.
+      return capMinorUnits === balanceMinorUnits
+        ? copy.amountExceedsBalanceError
+        : copy.amountExceedsDailyLimitError;
     }
     if (
       amountBelowMinimumError !== null &&
@@ -249,39 +288,43 @@ export const AmountStep: FunctionComponent<AmountStepProps> = ({
           </span>
         </div>
         <div className='padding-top-small'>
-          <span
-            className={
-              amountExceedsBalance
-                ? 'text-label-small content-system-alert'
-                : 'text-label-small content-default'
-            }>
-            {replaceBalanceAmountToken(copy.availableBalance(BalanceAmountToken), () => (
-              <button
-                type='button'
-                className={amountExceedsBalance ? 'content-system-alert' : 'content-default'}
-                disabled={balanceMinorUnits === null}
-                onClick={() => {
-                  if (balanceMinorUnits !== null) {
-                    const nextAmount = minorUnitsToDecimalInput(balanceMinorUnits, currencyScale);
-                    setValue('amount', nextAmount, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                    onAmountInputChange(nextAmount);
-                  }
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: balanceMinorUnits === null ? 'default' : 'pointer',
-                  font: 'inherit',
-                  padding: 0,
-                  textDecoration: 'underline',
-                }}>
-                {formattedBalance}
-              </button>
-            ))}
-          </span>
+          <div className='flex items-center gap-xsmall'>
+            <span
+              className={
+                amountExceedsCap
+                  ? 'text-label-small content-system-alert'
+                  : 'text-label-small content-default'
+              }>
+              {replaceBalanceAmountToken(
+                shownDailyLimit
+                  ? copy.dailyLimit(BalanceAmountToken)
+                  : copy.availableBalance(BalanceAmountToken),
+                () => (
+                  <button
+                    type='button'
+                    className={amountExceedsCap ? 'content-system-alert' : 'content-default'}
+                    disabled={capMinorUnits === null}
+                    onClick={fillCap}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: capMinorUnits === null ? 'default' : 'pointer',
+                      font: 'inherit',
+                      padding: 0,
+                      textDecoration: 'underline',
+                    }}>
+                    {shownDailyLimit ? copy.formatMoney(shownDailyLimit) : formattedBalance}
+                  </button>
+                ),
+              )}
+            </span>
+            {shownDailyLimit ? (
+              <InfoTooltip
+                ariaLabel={copy.newAccountLimitDetailsLabel}
+                title={copy.dailyLimitTooltip}
+              />
+            ) : null}
+          </div>
           {amountBelowMinimum ? (
             <span aria-hidden='true' className='block text-label-small content-system-alert'>
               {amountBelowMinimumError}

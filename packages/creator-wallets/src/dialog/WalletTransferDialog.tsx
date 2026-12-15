@@ -29,10 +29,11 @@ import {
 import { getBeneficiaryNickname } from '../core/airwallex/getBeneficiaryNickname';
 import { getWalletAmountBucket } from '../core/amountBucket';
 import { createIdempotencyKey } from '../core/createIdempotencyKey';
-import { isWithdrawalInProgressError } from '../core/errors';
+import { isWithdrawalInProgressError, isWithdrawalLimitExceededError } from '../core/errors';
 import {
   useArchiveBeneficiary,
   useBeneficiaries,
+  useBeneficiaryWithdrawalLimit,
   useInitiateWithdrawal,
   useSaveBeneficiary,
 } from '../core/hooks';
@@ -215,6 +216,12 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   */
   const isCreatingBeneficiary =
     state.step === 'addBeneficiary' && beneficiaryStatus === 'submitting';
+  /*
+    Set while an over-limit rejection re-reads the limit, so Confirm can't resend and Back can't
+    leave meanwhile. It is not part of `isBusy`: React Query pauses the read while offline, and the
+    user must still be able to close the dialog.
+  */
+  const [isRereadingLimit, setIsRereadingLimit] = useState(false);
   const isBusy =
     isArchiving || isSaving || isSubmitting || isCreatingBeneficiary || archiveCandidate !== null;
 
@@ -246,9 +253,26 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   const selectedId =
     state.selectedBeneficiaryId ?? (accounts.length === 1 ? (accounts[0]?.id ?? null) : null);
   const selectedAccount = accounts.find(({ id }) => id === selectedId) ?? null;
+  // Display only: a failed read hides the limit, and InitiateWithdrawal still enforces it.
+  const withdrawalLimitQuery = useBeneficiaryWithdrawalLimit(selectedAccount?.id, walletTarget, {
+    enabled: open,
+    retry: false,
+    // The limit frees up as earlier withdrawals leave its window, so re-check it on return.
+    refetchOnWindowFocus: true,
+  });
+  /*
+    Only a limit read since the dialog opened can block an amount: React Query shows cached data
+    while it refetches, and keeps the last data when a refetch fails.
+  */
+  const withdrawalLimit =
+    withdrawalLimitQuery.isFetchedAfterMount && !withdrawalLimitQuery.isError
+      ? withdrawalLimitQuery.data?.withdrawalLimit
+      : undefined;
   const {
     balanceMinorUnits,
     currency,
+    dailyLimit,
+    dailyLimitMinorUnits,
     fee,
     feeMinorUnits,
     isBalanceCapValid,
@@ -256,7 +280,13 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     minimumWithdrawal,
     parsedAmount,
     recipientAmount,
-  } = useTransferAmounts(selectedAccount, maxWithdrawAmount, state.amountInput, currencyScale);
+  } = useTransferAmounts(
+    selectedAccount,
+    maxWithdrawAmount,
+    state.amountInput,
+    currencyScale,
+    withdrawalLimit?.remaining,
+  );
   const unmetMinimum =
     balanceMinorUnits !== null &&
     minimumMinorUnits !== null &&
@@ -439,6 +469,19 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
         });
         settleChallenge('failed');
       }
+      if (isWithdrawalLimitExceededError(err)) {
+        // The limit shrank since the amount step. Re-read it before going back, so the Amount step
+        // can explain the new limit; without it there is nothing to explain, so show the error.
+        setIsRereadingLimit(true);
+        const { isError } = await withdrawalLimitQuery.refetch();
+        setIsRereadingLimit(false);
+        dispatch(
+          isError
+            ? { type: 'showError', error: copy.transferError, operation: 'withdrawal' }
+            : { type: 'showAmount' },
+        );
+        return;
+      }
       dispatch(
         isInProgress
           ? { type: 'showWithdrawalInProgress' }
@@ -467,6 +510,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     feeMinorUnits !== null &&
     isBalanceCapValid &&
     (balanceMinorUnits === null || parsedAmount.minorUnits <= balanceMinorUnits) &&
+    (dailyLimitMinorUnits === null || parsedAmount.minorUnits <= dailyLimitMinorUnits) &&
     (minimumMinorUnits === null || parsedAmount.minorUnits >= minimumMinorUnits);
 
   return (
@@ -491,7 +535,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
               title={titleByStep[state.step]}
               backLabel={copy.backAction}
               canGoBack={canGoBack}
-              isBackDisabled={isBusy}
+              isBackDisabled={isBusy || isRereadingLimit}
               onBack={() => dispatch({ type: 'back' })}
             />
             {/* Stays mounted across steps: screen readers can skip a live region inserted with content. */}
@@ -517,6 +561,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 balance={maxWithdrawAmount}
                 unmetMinimum={unmetMinimum}
                 selectedAccount={selectedAccount}
+                hasDailyLimit={dailyLimit !== null}
                 onSelectRecipient={() =>
                   dispatch({ type: hasNoRecipients ? 'showBeneficiaryForm' : 'showRecipients' })
                 }
@@ -551,6 +596,8 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 fee={fee}
                 balanceMinorUnits={balanceMinorUnits}
                 isBalanceCapValid={isBalanceCapValid}
+                dailyLimit={dailyLimit}
+                dailyLimitMinorUnits={dailyLimitMinorUnits}
                 feeMinorUnits={feeMinorUnits}
                 minimumWithdrawal={minimumWithdrawal}
                 minimumMinorUnits={minimumMinorUnits}
@@ -608,6 +655,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
               form={state.step === 'amount' ? AmountFormId : undefined}
               isDisabled={
                 isBusy ||
+                isRereadingLimit ||
                 ((state.step === 'chooseAccount' || state.step === 'selectRecipient') &&
                   !canContinue) ||
                 (state.step === 'chooseAccount' && (isWithdrawalLocked || unmetMinimum !== null)) ||

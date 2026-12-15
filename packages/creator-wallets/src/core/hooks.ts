@@ -8,6 +8,7 @@ import type {
   AcceptOnboardingTermsResponse,
   AcknowledgeOnboardingStatusRequest,
   AcknowledgeOnboardingStatusResponse,
+  GetBeneficiaryWithdrawalLimitResponse,
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetSanctionsScreeningResponse,
@@ -55,6 +56,11 @@ export const creatorWalletsKeys = {
     includeArchived
       ? (['creatorWallets', 'beneficiaries', groupId ?? 'self', 'includeArchived'] as const)
       : (['creatorWallets', 'beneficiaries', groupId ?? 'self'] as const),
+  // Per-beneficiary keys extend this, so invalidating it clears every beneficiary's limit.
+  beneficiaryWithdrawalLimits: (groupId?: string) =>
+    ['creatorWallets', 'beneficiaryWithdrawalLimit', groupId ?? 'self'] as const,
+  beneficiaryWithdrawalLimit: (beneficiaryId: string, groupId?: string) =>
+    ['creatorWallets', 'beneficiaryWithdrawalLimit', groupId ?? 'self', beneficiaryId] as const,
 };
 
 // =============================================================================
@@ -73,6 +79,11 @@ type WalletBalanceQueryOptions = Omit<
 
 type BeneficiariesQueryOptions = Omit<
   UseQueryOptions<ListBeneficiariesResponse, CreatorWalletsApiError>,
+  'queryKey' | 'queryFn'
+>;
+
+type BeneficiaryWithdrawalLimitQueryOptions = Omit<
+  UseQueryOptions<GetBeneficiaryWithdrawalLimitResponse, CreatorWalletsApiError>,
   'queryKey' | 'queryFn'
 >;
 
@@ -176,6 +187,25 @@ export function useBeneficiaries(target?: WalletTarget, options?: BeneficiariesQ
     queryKey: creatorWalletsKeys.beneficiaries(groupId),
     queryFn: ({ signal }) => client.listBeneficiaries(groupId, { signal }),
     ...options,
+  });
+}
+
+/** Idle until a beneficiary is chosen. */
+export function useBeneficiaryWithdrawalLimit(
+  beneficiaryId: string | undefined,
+  target?: WalletTarget,
+  options?: BeneficiaryWithdrawalLimitQueryOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const groupId = target?.groupId;
+
+  // `skipToken` would be clearer, but it does not exist in v4, which this package also supports.
+  const id = beneficiaryId ?? '';
+  return useQuery<GetBeneficiaryWithdrawalLimitResponse, CreatorWalletsApiError>({
+    queryKey: creatorWalletsKeys.beneficiaryWithdrawalLimit(id, groupId),
+    queryFn: ({ signal }) => client.getBeneficiaryWithdrawalLimit(id, groupId, { signal }),
+    ...options,
+    enabled: id !== '' && (options?.enabled ?? true),
   });
 }
 
@@ -518,7 +548,14 @@ export function useInitiateWithdrawal(
       mutationFn: (request) => client.initiateWithdrawal(request, groupId),
       onSuccess: withInvalidation(
         () =>
-          queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.walletBalance(groupId) }),
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.walletBalance(groupId) }),
+            // Stale for the next read only: refetching here would hold up a withdrawal that succeeded.
+            queryClient.invalidateQueries({
+              queryKey: creatorWalletsKeys.beneficiaryWithdrawalLimits(groupId),
+              refetchType: 'none',
+            }),
+          ]),
         options?.onSuccess,
       ),
     },
