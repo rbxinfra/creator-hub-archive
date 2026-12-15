@@ -1,8 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import Router from 'next/router';
-import { Icon } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { useTranslation, withTranslation } from '@rbx/intl';
 import { IconButton } from '@rbx/ui';
 import { clickNavAssistantEventModel } from '../../event/eventConstants';
 import useNavigationConfigs from '../../hooks/useNavigationConfigs';
@@ -13,6 +13,38 @@ import { ASSISTANT_PRODUCTS } from '../constants';
 export interface AssistantTabProps {
   user: TUser;
 }
+
+type AssistantButtonProps = {
+  analyticsChat?: boolean;
+  label: string;
+  onClick: () => void;
+};
+
+const AssistantButton: FunctionComponent<AssistantButtonProps> = ({
+  label: fallbackLabel,
+  onClick,
+  analyticsChat,
+}) => {
+  const { translate } = useTranslation();
+  const label = (analyticsChat && translate('Heading.AskAssistant')) || fallbackLabel;
+  const button = (
+    <IconButton color='secondary' size='medium' aria-label={label} onClick={onClick}>
+      <Icon name='icon-regular-nebula' />
+    </IconButton>
+  );
+
+  return analyticsChat ? (
+    <Tooltip title={label} position='bottom-center'>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+    </Tooltip>
+  ) : (
+    button
+  );
+};
+
+const AnalyticsAssistantButton = withTranslation(AssistantButton, [
+  'CreatorDashboard.AnalyticsAssistant',
+]);
 
 const Assistant: FunctionComponent<AssistantTabProps> = ({ user }) => {
   const { translate } = useTranslation();
@@ -46,14 +78,11 @@ const Assistant: FunctionComponent<AssistantTabProps> = ({ user }) => {
     void Router.push(assistant);
   };
 
-  return (
-    <IconButton
-      color='secondary'
-      size='medium'
-      aria-label={translate('Heading.Assistant')}
-      onClick={onClick}>
-      <Icon name='icon-regular-nebula' />
-    </IconButton>
+  const label = translate('Heading.Assistant');
+  return analyticsAssistantChatHref != null ? (
+    <AnalyticsAssistantButton analyticsChat label={label} onClick={onClick} />
+  ) : (
+    <AssistantButton label={label} onClick={onClick} />
   );
 };
 
