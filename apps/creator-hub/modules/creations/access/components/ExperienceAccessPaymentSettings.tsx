@@ -14,6 +14,7 @@ import {
   Tooltip,
   Typography,
 } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useGetConfiguredPrice } from '@modules/react-query/fiatPaidAccess/fiatPaidAccessQueries';
 import { FIAT_PAID_ACCESS_LEARN_MORE_URL } from '../constants/AccessConstants';
 import type { ExperienceAccessFormType } from '../ExperienceAccessTypes';
@@ -35,7 +36,7 @@ function ExperienceAccessPaymentSettings({
   isDemoModeCooldownActive = false,
   isGroupOwner,
 }: Props) {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { formatPrice } = useFormatters();
   const {
     classes: {
@@ -76,10 +77,13 @@ function ExperienceAccessPaymentSettings({
               <Typography variant='body2' className={tooltip}>
                 {translate('Description.CurrencyAmount')}&nbsp;
                 <Link
-                  aria-label={translate('Label.LearnMore')}
+                  aria-label={translateWithNamespace(
+                    TranslationNamespace.Creations,
+                    'Action.ViewDetails',
+                  )}
                   href={FIAT_PAID_ACCESS_LEARN_MORE_URL}
                   target='_blank'>
-                  {translate('Label.LearnMore')}
+                  {translateWithNamespace(TranslationNamespace.Creations, 'Action.ViewDetails')}
                 </Link>
               </Typography>
             }

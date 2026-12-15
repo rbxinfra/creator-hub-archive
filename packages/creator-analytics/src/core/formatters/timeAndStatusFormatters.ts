@@ -342,6 +342,8 @@ export const buildCoreYAxisConfig = ({
   return {
     id,
     decimalPrecision: metricMeta.decimalPrecision,
+    // 1024-based byte labels only read round on 1024-based ticks (`512 MB`, not `476.84 MB`).
+    ...(dataSpec.byteUnits && { binaryUnitTicks: true }),
     yAxisFormatter: ({ value }) => {
       const numeric = typeof value === 'number' ? value : Number(value);
       if (!Number.isFinite(numeric)) {

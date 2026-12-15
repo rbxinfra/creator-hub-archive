@@ -23,7 +23,9 @@ const useTimeSeriesChartYAxisConfig = ({
    * abbreviating large values and trimming trailing zeros. When omitted, or
    * when the unit has no `formattingSpec` (legacy metrics), or when the
    * feature flag is disabled, non-percent axes fall back to Highcharts'
-   * default formatter — preserving the prior behavior.
+   * default formatter — preserving the prior behavior. Byte axes are the
+   * exception: they always use the metric formatter and 1024-based ticks, since
+   * Highcharts' default labels (`1.5G`) drop the unit.
    */
   translationDependencies?: {
     locale: Locale;
@@ -33,7 +35,8 @@ const useTimeSeriesChartYAxisConfig = ({
    * Kill-switch for the DSA-5725 metric-aware Y-axis formatter. Threaded in
    * from a feature flag at the chart-component layer (charts-generic stays
    * feature-flag-agnostic). Defaults to `false` so unflagged callers keep
-   * the legacy Highcharts default formatter.
+   * the legacy Highcharts default formatter. It doesn't affect byte axes,
+   * which always use the metric formatter.
    */
   enableMetricAwareYAxisFormatter?: boolean;
 }) => {
@@ -46,8 +49,10 @@ const useTimeSeriesChartYAxisConfig = ({
   // maps are loading). Keep the previous spec while its content is unchanged so a rebuild
   // does not give the axis a new formatter, and an inactive formatter never invalidates the
   // default axis.
+  // Byte axes always use the metric formatter: Highcharts' default labels (`1.5G`) drop the unit.
+  const isByteUnit = unitSpec.formattingSpec?.byteUnits === true;
   const activeFormattingSpec =
-    enableMetricAwareYAxisFormatter && translationDependencies
+    (enableMetricAwareYAxisFormatter || isByteUnit) && translationDependencies
       ? unitSpec.formattingSpec
       : undefined;
   const activeFormattingSpecKey = activeFormattingSpec && JSON.stringify(activeFormattingSpec);
@@ -79,13 +84,17 @@ const useTimeSeriesChartYAxisConfig = ({
   const isPercentUnit = unitSpec.formattingSpec?.numberFormatOptions.style === 'percent';
   const yAxisFormatter = isPercentUnit ? percentFormatter : chartUnitFormatter;
 
+  // 1024-based byte labels only read round on 1024-based ticks (`512 MB`, not `476.84 MB`).
+  const binaryUnitTicks = isByteUnit && chartUnitFormatter !== undefined;
+
   return useMemo(
     () => ({
       yAxisTitle,
       decimalPrecision,
       ...(yAxisFormatter && { yAxisFormatter }),
+      ...(binaryUnitTicks && { binaryUnitTicks }),
     }),
-    [decimalPrecision, yAxisFormatter, yAxisTitle],
+    [binaryUnitTicks, decimalPrecision, yAxisFormatter, yAxisTitle],
   );
 };
 

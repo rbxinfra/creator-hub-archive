@@ -6,6 +6,7 @@ import { useTranslation } from '@rbx/intl';
 import { Typography, Grid, Link, Alert, AlertTitle, Button } from '@rbx/ui';
 import { FiatProductModerationStatus } from '@modules/clients/develop';
 import FiatPaidAccessChecks from '@modules/fiat-paid-access/components/PaidAccessChecks/PaidAccessChecks';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   FIAT_PAID_ACCESS_LEARN_MORE_URL,
   RADIO_CONTENT_INDENT_PX,
@@ -48,7 +49,7 @@ function ExperienceAccessPaymentTypeV2({
   universeAccessConfiguration,
   isAudienceNonPublicLocked = false,
 }: Props) {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const {
     classes: { title, paymentSettingsCard },
   } = useExperienceAccessFormStyles();
@@ -164,10 +165,13 @@ function ExperienceAccessPaymentTypeV2({
                 <Grid container gap={2} alignContent='flex-start'>
                   <Grid item XSmall={12}>
                     <Link
-                      aria-label={translate('Label.LearnMore')}
+                      aria-label={translateWithNamespace(
+                        TranslationNamespace.Creations,
+                        'Action.ViewDetails',
+                      )}
                       href={FIAT_PAID_ACCESS_LEARN_MORE_URL}
                       target='_blank'>
-                      {translate('Label.LearnMore')}
+                      {translateWithNamespace(TranslationNamespace.Creations, 'Action.ViewDetails')}
                     </Link>
                   </Grid>
                   {currentPaymentType === PaymentType.Fiat && showGroupPermissionAlert && (
@@ -213,7 +217,10 @@ function ExperienceAccessPaymentTypeV2({
                           <Button
                             sx={{ whiteSpace: 'nowrap' }}
                             onClick={() => window.open(FIAT_PAID_ACCESS_LEARN_MORE_URL, '_blank')}>
-                            {translate('Action.LearnMoreLinkText')}
+                            {translateWithNamespace(
+                              TranslationNamespace.Creations,
+                              'Action.ViewDetails',
+                            )}
                           </Button>
                         }>
                         <Grid container direction='column'>

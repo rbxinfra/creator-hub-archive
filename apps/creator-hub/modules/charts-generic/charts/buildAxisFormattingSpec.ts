@@ -1,4 +1,4 @@
-import type { TFormattingSpec } from './types/FormattingSpec';
+import type { TFormattingSpec } from './numberFormatters';
 
 /**
  * Number of significant digits used for Y-axis tick labels. With

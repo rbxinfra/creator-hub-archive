@@ -3,7 +3,7 @@ import type {
   RAQIV2MetricGranularity,
 } from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
-import type { TFormattingSpec } from './FormattingSpec';
+import type { TFormattingSpec } from '../numberFormatters';
 
 export enum ChartType {
   Spline = 'spline',

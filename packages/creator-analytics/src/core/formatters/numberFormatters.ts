@@ -74,6 +74,11 @@ export type CoreFormattingTextOrDescriptor =
   | { readonly type: 'key'; readonly key: TranslationDescriptor }
   | { readonly type: 'text'; readonly text: string };
 
+/** A byte size unit. 1 KB is 1024 bytes. */
+export type CoreByteUnit = 'B' | 'KB' | 'MB' | 'GB' | 'TB' | 'PB';
+/** Translated byte unit labels, keyed by unit, such as `{ KB: 'Ko' }`. */
+type CoreByteUnitLabels = Readonly<Partial<Record<CoreByteUnit, string>>>;
+
 export type CoreNumberFormattingSpec = {
   readonly abbreviate: boolean;
   readonly prefix?: CoreFormattingTextOrDescriptor;
@@ -82,6 +87,17 @@ export type CoreNumberFormattingSpec = {
   readonly icon?: CoreNumberIcon;
   readonly dynamicOverrides?: readonly CoreNumberFormatterDynamicOverride[];
   readonly scalingFactor?: number;
+  /**
+   * Render the value as a byte size with its own unit (`512 B`, `1.5 GB`), picking the largest
+   * unit that keeps the number at or above 1. Replaces abbreviation and the spec's suffix.
+   */
+  readonly byteUnits?: boolean;
+  /**
+   * Already-translated byte unit labels, keyed by unit, for hosts that translate before calling the
+   * core formatter. Missing labels are translated with the formatter's `translate`, then fall back
+   * to the English unit, which is the key itself.
+   */
+  readonly byteUnitLabels?: CoreByteUnitLabels;
 };
 
 export const percentageCoreFormattingSpec: CoreNumberFormattingSpec = {
@@ -186,6 +202,83 @@ export const formatAbbreviatedCoreNumber = (value: number, locale: string): stri
     minimumFractionDigits: abbreviation === '' ? 0 : 1,
     maximumFractionDigits: 1,
   })}${abbreviation}`;
+};
+
+// Binary steps (1 KB = 1024 bytes), as the data store observability docs and Data Stores Manager use.
+const BYTES_PER_UNIT_STEP = 1024;
+/** Byte size units, smallest first. Each is also its English label. */
+const CORE_BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
+const CORE_BYTE_UNIT_TRANSLATION_KEYS: Readonly<Record<CoreByteUnit, string>> = {
+  B: 'Label.BytesShortSuffix',
+  KB: 'Label.KilobytesSuffix',
+  MB: 'Label.MegabytesSuffix',
+  GB: 'Label.GigabytesSuffix',
+  TB: 'Label.TerabytesSuffix',
+  PB: 'Label.PetabytesSuffix',
+};
+const BYTE_UNIT_MAX_FRACTION_DIGITS = 2;
+
+const getByteUnitMaxFractionDigits = (unitIndex: number): number =>
+  unitIndex === 0 ? 0 : BYTE_UNIT_MAX_FRACTION_DIGITS;
+
+const roundToFractionDigits = (value: number, fractionDigits: number): number =>
+  Math.round(value * 10 ** fractionDigits) / 10 ** fractionDigits;
+
+const getByteUnitSuffix = (
+  unit: CoreByteUnit,
+  byteUnitLabels: CoreByteUnitLabels | undefined,
+  translate: (descriptor: TranslationDescriptor) => string,
+): string => {
+  const preTranslated = byteUnitLabels?.[unit];
+  if (preTranslated) {
+    return preTranslated;
+  }
+  const key = CORE_BYTE_UNIT_TRANSLATION_KEYS[unit];
+  const translated = translate({ key, namespace: ANALYTICS_NAMESPACE });
+  // Hosts return '' or the key itself for a key with no translation yet.
+  return translated && translated !== key ? translated : unit;
+};
+
+const formatCoreByteSize = (
+  value: number,
+  byteUnitLabels: CoreByteUnitLabels | undefined,
+  translationDependencies: {
+    readonly locale: string;
+    readonly translate: (descriptor: TranslationDescriptor) => string;
+  },
+): string => {
+  if (!Number.isFinite(value)) {
+    return NON_FINITE_PLACEHOLDER;
+  }
+
+  const absValue = Math.abs(value);
+  const lastUnitIndex = CORE_BYTE_UNITS.length - 1;
+  let unitIndex = 0;
+  while (unitIndex < lastUnitIndex && absValue >= BYTES_PER_UNIT_STEP ** (unitIndex + 1)) {
+    unitIndex += 1;
+  }
+  // Move up a unit when rounding would print `1,024 KB` instead of `1 MB`.
+  if (
+    unitIndex < lastUnitIndex &&
+    roundToFractionDigits(
+      absValue / BYTES_PER_UNIT_STEP ** unitIndex,
+      getByteUnitMaxFractionDigits(unitIndex),
+    ) >= BYTES_PER_UNIT_STEP
+  ) {
+    unitIndex += 1;
+  }
+
+  const { locale, translate } = translationDependencies;
+  const localizedNumberFormatter = new NumberFormatter(normalizeIntlLocale(locale), '');
+  const formattedNumber = localizedNumberFormatter.getCustomNumber(
+    value / BYTES_PER_UNIT_STEP ** unitIndex,
+    {
+      style: 'decimal',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: getByteUnitMaxFractionDigits(unitIndex),
+    },
+  );
+  return `${formattedNumber} ${getByteUnitSuffix(CORE_BYTE_UNITS[unitIndex], byteUnitLabels, translate)}`;
 };
 
 export const shouldFallBackToSmallValueScientificNotation = (
@@ -303,6 +396,12 @@ export const formatCoreNumberWithSpec = (
 
   const { dynamicOverrides, scalingFactor } = baseSpec;
   const scaledValue = scalingFactor ? value * scalingFactor : value;
+  if (baseSpec.byteUnits) {
+    const prefixText = baseSpec.prefix
+      ? resolveFormattingAffix(baseSpec.prefix, translationDependencies.translate)
+      : '';
+    return `${prefixText}${formatCoreByteSize(scaledValue, baseSpec.byteUnitLabels, translationDependencies)}`;
+  }
   const spec =
     dynamicOverrides?.reduce(
       (accSpec: CoreNumberFormattingSpec, override) =>
@@ -553,7 +652,9 @@ export const generateCoreMetricNumberFormattingSpec = ({
   const prefix: CoreFormattingTextOrDescriptor | undefined =
     isLuobu && unit === AnalyticsMetricUnit.Robux ? { type: 'text', text: '¥' } : undefined;
 
-  let suffix = getCoreSuffix(metricMeta, verbosity);
+  // Byte sizes carry their own unit (`1.5 GB`) in every context, so they skip the suffix.
+  const byteUnits = unit === AnalyticsMetricUnit.Bytes;
+  let suffix = byteUnits ? undefined : getCoreSuffix(metricMeta, verbosity);
   if (specialNumberFormatting === AnalyticsSpecialNumberFormatting.InExperienceCurrency) {
     const currencyValues = filter?.find((entry) => entry.dimension === 'CurrencyType')?.values;
     const currencyName = currencyValues?.length === 1 ? (currencyValues[0] ?? '') : '';
@@ -577,6 +678,7 @@ export const generateCoreMetricNumberFormattingSpec = ({
     numberFormatOptions,
     icon,
     scalingFactor,
+    ...(byteUnits && { byteUnits }),
   };
 };
 

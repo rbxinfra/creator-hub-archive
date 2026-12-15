@@ -13,6 +13,7 @@ import type {
 import { TranslationKeyOrFormattedTextType } from '@modules/analytics-translations/types';
 import { brandUntranslatableText } from '@modules/analytics-translations/wrapperFunctions';
 import type RAQIV2ChartSpec from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
+import getByteUnitLabels from './getByteUnitLabels';
 
 const NON_FINITE_PLACEHOLDER = brandUntranslatableText('--');
 
@@ -54,6 +55,8 @@ export type TFormattingSpec = {
   icon?: NumberIcon;
   dynamicOverrides?: NumberFormatterSpecDynamicOverrides[];
   scalingFactor?: number;
+  /** Render as a byte size with its own unit (`1.5 GB`); see `CoreNumberFormattingSpec`. */
+  byteUnits?: boolean;
 };
 
 const translateIfKey = (
@@ -93,6 +96,8 @@ export const formatNumberWithSpec = (
       icon: baseSpec.icon,
       dynamicOverrides: baseSpec.dynamicOverrides,
       scalingFactor: baseSpec.scalingFactor,
+      byteUnits: baseSpec.byteUnits,
+      byteUnitLabels: baseSpec.byteUnits ? getByteUnitLabels(translate) : undefined,
     },
     {
       locale,

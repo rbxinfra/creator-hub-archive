@@ -505,6 +505,10 @@ const isPercentageUiMetric = (metric: TRAQIV2NumericUIMetric): boolean => {
   return cfg.unit === RAQIV2MetricUnit.Percentage01 || cfg.unit === RAQIV2MetricUnit.Percentage0100;
 };
 
+// Byte values are formatted with their own unit (`1.5 KB`), like percentages carry `%`.
+const isBytesUiMetric = (metric: TRAQIV2NumericUIMetric): boolean =>
+  RAQIV2MetricDisplayConfig[getUIMetric(metric)].unit === RAQIV2MetricUnit.Bytes;
+
 /**
  * Shared "format one raw API value the way the spline-chart tooltip would" path
  * used by both the firing-conditions and current-value columns. Returns `null`
@@ -542,7 +546,7 @@ const dataPointUnitSuffix = (
   translate: TranslationKeyToFormattedText,
   evaluationMode: AnalyticsAlertEvaluationMode,
 ): string => {
-  if (isPercentageUiMetric(metric)) {
+  if (isPercentageUiMetric(metric) || isBytesUiMetric(metric)) {
     return '';
   }
   if (evaluationMode === AnalyticsAlertEvaluationMode.PeriodOverPeriod) {

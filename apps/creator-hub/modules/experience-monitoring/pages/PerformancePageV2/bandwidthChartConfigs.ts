@@ -116,7 +116,7 @@ const tabbedChartConfigBandwidthTotalUps = {
   ],
 } as const satisfies TabbedChartConfig;
 
-// Group 3 — Max single-update size (KB), area charts.
+// Group 3 — Max single-update size (bytes, shown in KB/MB), area charts.
 const chartConfigBandwidthTotalRecvMaxBytes = bwChart(
   RAQIV2Metric.BandwidthTotalRecvMaxBytes,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalRecvMaxBytes,

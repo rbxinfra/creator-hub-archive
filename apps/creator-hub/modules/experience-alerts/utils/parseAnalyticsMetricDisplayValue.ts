@@ -116,6 +116,9 @@ const stripFormattingAffixes = (value: string): string => {
   return trimmed;
 };
 
+// A plain number with no unit, percent sign or digit grouping, such as `1536` or `1e3`.
+const PLAIN_NUMBER_REGEX = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+
 /**
  * Inverse of the data-point rendering pipeline RAQI spline charts apply to
  * each backend point. Given a string the user typed in the same shape they
@@ -142,9 +145,11 @@ const stripFormattingAffixes = (value: string): string => {
  * forward path and have no inverse here.
  *
  * Returns `null` for blank input, anything `Number.parseFloat` can't handle
- * as a finite number, or metrics whose data-point transformer is not
- * single-value invertible (e.g. `PercentageOfFirstPoint`); callers decide
- * how to surface the error.
+ * as a finite number, metrics whose data-point transformer is not
+ * single-value invertible (e.g. `PercentageOfFirstPoint`), or, for `Bytes`
+ * metrics, anything other than a plain number (`1.5 GB`, `1,536`, `512 %`),
+ * since byte thresholds are entered as raw bytes. Callers decide how to
+ * surface the error.
  */
 export const parseAnalyticsMetricDisplayValueToRaw = ({
   metric,
@@ -166,6 +171,13 @@ export const parseAnalyticsMetricDisplayValueToRaw = ({
     context: NumberContext.DataPoint,
     numberContextMetadata,
   });
+
+  // Byte charts show `1.5 GB`, but thresholds are raw bytes. `parseFloat` stops at the first
+  // character it can't read, so `1.5 GB`, `1,536` and `512 %` would save 1.5, 1 and 512 bytes.
+  // Check the whole original input instead of the affix-stripped one.
+  if (spec.byteUnits && !PLAIN_NUMBER_REGEX.test(displayValue.trim())) {
+    return null;
+  }
 
   let value = parsed;
   if (spec.numberFormatOptions.style === 'percent') {

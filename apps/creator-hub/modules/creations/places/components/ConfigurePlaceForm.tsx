@@ -18,6 +18,7 @@ import {
   useSnackbar,
 } from '@rbx/ui';
 import developClient from '@modules/clients/develop';
+import GenericBEDEV1Error from '@modules/clients/errors/GenericBEDEV1Error';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils/enumUtils';
@@ -48,7 +49,7 @@ export type TConfigurePlaceFormProps = {
 };
 
 const getErrorMessageKey = async (e: unknown) => {
-  const err = await tryParseResponseError(e);
+  const err = e instanceof GenericBEDEV1Error ? e : await tryParseResponseError(e);
   if (!err) {
     return 'Error.UnknownError';
   }

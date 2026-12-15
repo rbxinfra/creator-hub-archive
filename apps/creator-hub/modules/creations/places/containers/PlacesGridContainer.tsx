@@ -11,6 +11,7 @@ import { useTranslation } from '@rbx/intl';
 import { Button, Grid } from '@rbx/ui';
 import developClient from '@modules/clients/develop';
 import type { Item } from '@modules/miscellaneous/common';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ItemGridEmptyView from '../../common/components/ItemGridEmptyView/ItemGridEmptyView';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
@@ -76,7 +77,7 @@ const PlacesGridContainer: FunctionComponent<React.PropsWithChildren<PlacesGridC
   const {
     classes: { buttonStyles },
   } = usePlacesGridContainerStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const [hasData, setHasData] = useState(false);
   const router = useRouter();
 
@@ -115,7 +116,7 @@ const PlacesGridContainer: FunctionComponent<React.PropsWithChildren<PlacesGridC
             size='large'
             disabled={isAddPlaceDisabled ?? false}
             onClick={handleButtonClick}>
-            {translate('Button.AddAPlace')}
+            {translateWithNamespace(TranslationNamespace.Creations, 'Action.Add')}
           </Button>
         </Grid>
       )}

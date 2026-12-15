@@ -5,6 +5,7 @@ import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Button, CheckIcon, FormHelperText, Grid, Typography } from '@rbx/ui';
 import GenericBEDEV1Error from '@modules/clients/errors/GenericBEDEV1Error';
 import universesClient from '@modules/clients/universes';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import UniverseAPIErrorCodes from '../../common/enums/UniverseAPIErrorCodes';
 import type CreationData from '../../common/interfaces/CreationData';
@@ -32,7 +33,7 @@ const PlacesManagementItemCard: FunctionComponent<
       divStyle,
     },
   } = usePlacesManagementItemCardStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { gameDetails } = useCurrentGame();
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [isButtonLoading, setIsButtonLoading] = useState<boolean>(false);
@@ -94,7 +95,7 @@ const PlacesManagementItemCard: FunctionComponent<
             onClick={handleAddPlace}
             disabled={item.isStartPlace ?? false}
             classes={{ root: button }}>
-            {translate('Button.AddPlace')}
+            {translateWithNamespace(TranslationNamespace.Creations, 'Action.Add')}
           </Button>
         )}
         {item.isStartPlace && (

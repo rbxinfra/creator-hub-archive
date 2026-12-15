@@ -7,6 +7,7 @@ import { useTranslation } from '@rbx/intl';
 import { Button, Grid } from '@rbx/ui';
 import universesClient from '@modules/clients/universes';
 import { Item } from '@modules/miscellaneous/common';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
 import type CreationData from '../../common/interfaces/CreationData';
 import PlacesManagementItemCard from '../components/PlacesManagementItemCard';
@@ -36,7 +37,7 @@ const PlacesManagementGridContainer: FunctionComponent<
   const {
     classes: { gridContainer, buttonStyles },
   } = usePlacesManagementContainerStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const router = useRouter();
   const [hasData, setHasData] = useState<boolean>(false);
   const sortOrder = SortOrder.Desc;
@@ -199,7 +200,7 @@ const PlacesManagementGridContainer: FunctionComponent<
             variant='contained'
             size='large'
             onClick={handleDoneButtonClick}>
-            {translate('Button.Done')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Back')}
           </Button>
         </Grid>
       )}

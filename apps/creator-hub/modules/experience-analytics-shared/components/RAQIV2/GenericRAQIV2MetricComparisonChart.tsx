@@ -289,33 +289,34 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
       // the flag is off (or the unit lacks a `formattingSpec`), we leave
       // `yAxisFormatter` undefined so axes use Highcharts' default formatter.
       const isPercentUnit = unit.formattingSpec?.numberFormatOptions.style === 'percent';
+      // Byte axes always use the metric formatter: Highcharts' default labels (`1.5G`) drop the unit.
+      const isByteUnit = unit.formattingSpec?.byteUnits === true;
       let yAxisFormatter: ((args: { value: string | number }) => string) | undefined;
       if (isPercentUnit) {
         yAxisFormatter = ({ value }) => {
           const num = typeof value === 'string' ? parseFloat(value) : value;
           return `${numberFormatter(num, 'percent')}`;
         };
-      } else if (enableMetricAwareYAxisFormatter && unit.formattingSpec) {
+      } else if ((enableMetricAwareYAxisFormatter || isByteUnit) && unit.formattingSpec) {
         const axisFormattingSpec = buildAxisFormattingSpec(unit.formattingSpec);
         yAxisFormatter = ({ value }) => {
           const num = typeof value === 'string' ? parseFloat(value) : value;
           if (!Number.isFinite(num)) {
             return '';
           }
-          // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- numberFormatters and types/FormattingSpec each declare an identical NumberIcon enum
           return formatChartUnit(num, axisFormattingSpec, translationDependencies);
         };
       }
 
       const yAxisId = shareYAxis ? '0' : `${specIndex}`;
       if (!shareYAxis || specIndex === 0) {
-        configs.push({ yAxisFormatter, id: yAxisId });
+        // 1024-based byte labels only read round on 1024-based ticks (`512 MB`, not `476.84 MB`).
+        configs.push({ yAxisFormatter, id: yAxisId, ...(isByteUnit && { binaryUnitTicks: true }) });
       }
 
       givenSeriesData.forEach(({ name, dataPoints, type, zones, custom }, idx) => {
         const seriesId = `${specIndex}-${idx}`;
         valueFormatters.set(seriesId, ({ y }) =>
-          // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- numberFormatters and types/FormattingSpec each declare an identical NumberIcon enum
           formatChartUnit(y, unit.formattingSpec ?? integerFormattingSpec, translationDependencies),
         );
 

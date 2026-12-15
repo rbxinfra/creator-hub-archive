@@ -44,6 +44,7 @@ import tryParseResponseError from '@modules/clients/utils/tryParseResponseError'
 import { CreatorType } from '@modules/miscellaneous/common';
 import { PRIVATE_SERVER_LEARN_MORE_URL } from '@modules/miscellaneous/common/constants/linkConstants';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ButtonLink } from '@modules/monetization-shared/button-link';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
@@ -119,7 +120,7 @@ function ExperienceAccessForm({
   const {
     classes: { switchStyle, privateServerGrid, devicesTooltip, tooltipLabel, title },
   } = useExperienceAccessFormStyles();
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const locale = useLocalization().locale ?? Locale.English;
 
   const { gameDetails, refreshGameDetails } = useCurrentGame();
@@ -505,7 +506,6 @@ function ExperienceAccessForm({
         const err = await tryParseResponseError(errRes);
         if (err) {
           const cooldownErr = err.allErrors?.find(
-            // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- API error codes are plain numbers
             (e) => e.code === UniverseSettingsErrorCode.PriceChangeTooSoon,
           );
           if (cooldownErr) {
@@ -589,7 +589,6 @@ function ExperienceAccessForm({
       const isAllowed = response.isSpecificJoinToNonRootPlacesAllowed ?? false;
 
       let joinRestrictionType;
-      // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- the API's join-restriction enum has the same values as the local one
       if (!responseType || responseType === PlaceJoinRestrictionType.Default) {
         joinRestrictionType = isAllowed
           ? PlaceJoinRestrictionType.Open
@@ -866,11 +865,12 @@ function ExperienceAccessForm({
                         <span>{translate('Message.PrivateServerInfo')}</span>{' '}
                         <Link
                           href={PRIVATE_SERVER_LEARN_MORE_URL}
-                          aria-label={`${translate('Message.PrivateServerInfo')}${translate(
-                            'Label.LearnMore',
-                          )}`}
+                          aria-label={`${translate('Message.PrivateServerInfo')}${translateWithNamespace(TranslationNamespace.Creations, 'Action.ViewDetails')}`}
                           target='_blank'>
-                          {translate('Label.LearnMore')}
+                          {translateWithNamespace(
+                            TranslationNamespace.Creations,
+                            'Action.ViewDetails',
+                          )}
                         </Link>
                       </>
                     }

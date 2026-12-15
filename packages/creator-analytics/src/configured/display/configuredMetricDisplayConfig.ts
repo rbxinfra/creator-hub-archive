@@ -147,8 +147,8 @@ const SESSIONS_ENDED_BUCKET_SECONDS = 300;
 const SECONDS_PER_MINUTE = 60;
 const COMPLETION_RATE_WIDTH_WEIGHT = 40;
 
-// Applied after catalog defaults: playback seconds are shown as hours, bandwidth bytes as KB
-// (paired with the matching ScaleBack data point transformer).
+// Applied after catalog defaults: playback seconds are shown as hours (paired with the matching
+// ScaleBack data point transformer).
 export const CONFIGURED_METRIC_UNIT_DISPLAY_OVERRIDE: Readonly<
   Partial<
     Record<TRAQIV2Metric, { readonly unit: RAQIV2MetricUnit; readonly decimalPrecision: number }>
@@ -156,14 +156,6 @@ export const CONFIGURED_METRIC_UNIT_DISPLAY_OVERRIDE: Readonly<
 > = {
   [RAQIV2Metric.VideoServiceExclusivePlaybackSeconds]: {
     unit: RAQIV2MetricUnit.Hours,
-    decimalPrecision: 1,
-  },
-  [RAQIV2Metric.BandwidthTotalRecvMaxBytes]: {
-    unit: RAQIV2MetricUnit.Kilobytes,
-    decimalPrecision: 1,
-  },
-  [RAQIV2Metric.BandwidthTotalSendMaxBytes]: {
-    unit: RAQIV2MetricUnit.Kilobytes,
     decimalPrecision: 1,
   },
 };
@@ -1098,12 +1090,6 @@ export const CONFIGURED_NUMERIC_METRIC_DISPLAY_OVERRIDES: Readonly<
   [RAQIV2Metric.VideoServiceExclusivePlaybackSeconds]: {
     defaultTotalSummaryTypes: TOTAL_SUMMATION_SUMMARY,
     dataPointTransformerType: NumericDataPointTransformerType.ScaleBackBy3600,
-  },
-  [RAQIV2Metric.BandwidthTotalRecvMaxBytes]: {
-    dataPointTransformerType: NumericDataPointTransformerType.ScaleBackBy1000,
-  },
-  [RAQIV2Metric.BandwidthTotalSendMaxBytes]: {
-    dataPointTransformerType: NumericDataPointTransformerType.ScaleBackBy1000,
   },
 };
 

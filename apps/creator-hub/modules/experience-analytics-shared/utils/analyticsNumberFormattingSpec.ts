@@ -79,6 +79,7 @@ const toAppSpec = (spec: CoreNumberFormattingSpec): TFormattingSpec => ({
   suffix: toAppAffix(spec.suffix),
   icon: spec.icon && NumberIcon.Robux,
   scalingFactor: spec.scalingFactor,
+  ...(spec.byteUnits && { byteUnits: spec.byteUnits }),
 });
 
 export const generateAnalyticsNumberFormattingSpec = ({

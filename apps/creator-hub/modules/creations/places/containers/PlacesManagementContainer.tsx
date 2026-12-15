@@ -72,6 +72,7 @@ const PlacesManagementContainer: FunctionComponent<React.PropsWithChildren> = ()
 };
 
 export default withTranslation(PlacesManagementContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.Error,
   TranslationNamespace.Places,
   TranslationNamespace.Creations,

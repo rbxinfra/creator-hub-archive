@@ -58,6 +58,12 @@ export type YAxisConfig = {
    */
   softMin?: number;
   softMax?: number;
+  /**
+   * Places ticks on a power of two times a power of 1024, so labels in 1024-based units read
+   * round. For example, a byte axis gets `256 MB`, `512 MB`, `768 MB`, `1 GB` rather than
+   * `190.73 MB`, `381.47 MB`. `centerZero` takes precedence when both are set.
+   */
+  binaryUnitTicks?: boolean;
 };
 
 export type YAxisFormatter = ({ value }: { value: string | number }) => string;
@@ -94,6 +100,48 @@ export const mirrorTicksAcrossZero = (ticks: number[]): number[] => {
     Highcharts.correctFloat((i - ticksPerSide) * interval),
   );
 };
+
+const BinaryUnitSize = 1024;
+
+const getBinaryUnitAtMost = (value: number): number =>
+  BinaryUnitSize ** Math.floor(Math.log(value) / Math.log(BinaryUnitSize));
+
+// Whole units only, so a byte axis never ticks at a fraction of a byte.
+const getBinaryIntervalAtLeast = (value: number, largestAbsTick: number): number => {
+  if (!(value > 1)) {
+    return 1;
+  }
+  const unit = getBinaryUnitAtMost(value);
+  const interval = unit * 2 ** Math.ceil(Math.log2(value / unit));
+  // Labels are printed in the largest tick's unit with up to 2 decimals. A step finer than a
+  // quarter of that unit would print rounded, such as `1.38 GB` for 1.375 GB.
+  const labelUnit = getBinaryUnitAtMost(Math.max(largestAbsTick, 1));
+  return labelUnit > interval ? Math.max(interval, labelUnit / 4) : interval;
+};
+
+/**
+ * Re-spaces Highcharts' default ticks onto 1024-based intervals, keeping about as many ticks and
+ * still covering the range they did.
+ */
+export const alignTicksToBinaryUnits = (ticks: number[]): number[] => {
+  // Fewer than two ticks means all values are equal, leaving no interval to re-space.
+  if (ticks.length < 2) {
+    return ticks;
+  }
+  const first = ticks[0];
+  const last = ticks[ticks.length - 1];
+  const interval = getBinaryIntervalAtLeast(
+    (last - first) / (ticks.length - 1),
+    Math.max(Math.abs(first), Math.abs(last)),
+  );
+  const startIndex = Math.floor(first / interval);
+  const endIndex = Math.ceil(last / interval);
+  return Array.from({ length: endIndex - startIndex + 1 }, (_, i) => (startIndex + i) * interval);
+};
+
+function binaryUnitTickPositioner(this: Axis): AxisTickPositionsArray {
+  return alignTicksToBinaryUnits(this.tickPositions ?? []);
+}
 
 function centerZeroTickPositioner(this: Axis): AxisTickPositionsArray {
   return mirrorTicksAcrossZero(this.tickPositions ?? []);
@@ -201,6 +249,7 @@ export const useLineChartYAxisOptions = ({
         plotLines,
         softMin,
         softMax,
+        binaryUnitTicks,
       } = yAxisConfig;
 
       function wrappedYAxisFormatter(this: AxisLabelsFormatterContextObject): string {
@@ -241,6 +290,13 @@ export const useLineChartYAxisOptions = ({
         // whenever the data dips below 0. Fold softMin into that min so the axis still reaches it.
         ...(softMin !== undefined &&
           minYAxisOverride !== undefined && { min: Math.min(minYAxisOverride, softMin) }),
+        // Set even when off: `Chart.update` merges axis options, so a left-out key would keep an
+        // earlier byte axis's positioner after the chart switches metrics. Like `centerZero`, the
+        // positioner sets its own tick count, so it opts out of aligning ticks with other axes.
+        // `alignTicks` is `true` rather than `undefined` when off, because Highcharts copies an
+        // `undefined` over its own `true` default and the axis would stop aligning.
+        tickPositioner: binaryUnitTicks ? binaryUnitTickPositioner : undefined,
+        alignTicks: !binaryUnitTicks,
         ...(centerZero && getCenterZeroOptions(theme)),
         ...(plotLines && {
           plotLines: [
@@ -353,12 +409,17 @@ export const useColumnChartYAxisOptions = ({
       gridLineWidth: 0.5,
       plotLines: highlightXAxis ? getZeroPlotLines(theme) : undefined,
       visible: yAxisConfig?.visible ?? defaultYAxisOptions.visible,
+      // Set even when off, so `Chart.update` clears a positioner from an earlier byte axis.
+      // `alignTicks` is `true` when off, since an `undefined` would overwrite Highcharts' default.
+      tickPositioner: yAxisConfig?.binaryUnitTicks ? binaryUnitTickPositioner : undefined,
+      alignTicks: !yAxisConfig?.binaryUnitTicks,
       ...(yAxisConfig?.centerZero && getCenterZeroOptions(theme)),
     }),
     [
       defaultYAxisOptions,
       highlightXAxis,
       theme,
+      yAxisConfig?.binaryUnitTicks,
       yAxisConfig?.centerZero,
       yAxisConfig?.id,
       yAxisConfig?.visible,
