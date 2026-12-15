@@ -119,6 +119,7 @@ export type CancelledManagedPricingEvent = BaseManagedPricingEvent & {
   totalProductCount: RawManagedPricingEvent['totalProductCount'];
   updatedProductCount: RawManagedPricingEvent['updatedProductCount'];
   revenueLiftMicros: null;
+  cancellationReason?: RawManagedPricingEvent['cancellationReason'];
 };
 
 // Failed events have an end time, but they may not have any other fields populated
@@ -131,11 +132,22 @@ export type FailedManagedPricingEvent = BaseManagedPricingEvent & {
   revenueLiftMicros: null;
 };
 
+// Rescheduled events may not have any other fields populated
+export type RescheduledManagedPricingEvent = BaseManagedPricingEvent & {
+  status: Extract<ManagedPricingEventStatus, 'Rescheduled'>;
+  startTime: RawManagedPricingEvent['startTime'];
+  endTime: RawManagedPricingEvent['endTime'];
+  totalProductCount: RawManagedPricingEvent['totalProductCount'];
+  updatedProductCount: RawManagedPricingEvent['updatedProductCount'];
+  revenueLiftMicros: null;
+};
+
 export type ManagedPricingEvent =
   | UpcomingManagedPricingEvent
   | ActiveManagedPricingEvent
   | CompletedManagedPricingEvent
   | CancelledManagedPricingEvent
-  | FailedManagedPricingEvent;
+  | FailedManagedPricingEvent
+  | RescheduledManagedPricingEvent;
 
 export type { ManagedPricingEventStatus, ManagedPricingEventType };

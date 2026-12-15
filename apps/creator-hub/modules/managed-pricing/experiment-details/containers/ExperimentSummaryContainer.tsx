@@ -135,8 +135,8 @@ function ExperimentSummaryContainer({
     );
   }
 
-  if (status === 'Cancelled' || status === 'Failed') {
-    // Cancelled/Failed events may never populate totalProductCount on the PCA side
+  if (status === 'Cancelled' || status === 'Failed' || status === 'Rescheduled') {
+    // Cancelled/Failed/Rescheduled events may never populate totalProductCount on the PCA side
     // (e.g. cancelled before any product ran). Distinguish unknown (null) from
     // legitimately zero so the card shows '—' rather than misreporting "0 items".
     const statCards: React.ComponentProps<typeof ManagedPricingCard>[] = [];

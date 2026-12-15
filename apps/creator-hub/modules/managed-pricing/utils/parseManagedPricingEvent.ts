@@ -5,6 +5,7 @@ import type {
   CancelledManagedPricingEvent,
   FailedManagedPricingEvent,
   ManagedPricingEvent,
+  RescheduledManagedPricingEvent,
   UpcomingManagedPricingEvent,
 } from '../types';
 
@@ -63,7 +64,20 @@ export function parseManagedPricingEvent(event: RawManagedPricingEvent): Managed
         totalProductCount: event.totalProductCount,
         updatedProductCount: event.updatedProductCount,
         revenueLiftMicros: null,
+        cancellationReason: event.cancellationReason,
       } satisfies CancelledManagedPricingEvent;
+    case 'Rescheduled':
+      return {
+        id: event.id,
+        eventType: event.eventType,
+        eventReferenceId: event.eventReferenceId,
+        status: event.status,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        totalProductCount: event.totalProductCount,
+        updatedProductCount: event.updatedProductCount,
+        revenueLiftMicros: null,
+      } satisfies RescheduledManagedPricingEvent;
     case 'Failed':
     default:
       return {

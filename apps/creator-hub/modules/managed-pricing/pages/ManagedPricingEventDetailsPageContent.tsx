@@ -1,10 +1,12 @@
 /* istanbul ignore file */
+import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import FeedbackAlertGroup from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
 import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
@@ -37,6 +39,16 @@ function ManagedPricingEventDetailsPageContent({ universeId, eventId }: Props) {
     isError: isErrorEvent,
   } = useGetManagedPricingEvent({ universeId, eventId });
 
+  const internalRescheduledAlertItems = useMemo(
+    () => [
+      {
+        title: translate('Heading.CanceledDueToInternalError'),
+        description: translate('Description.CanceledDueToInternalError'),
+      },
+    ],
+    [translate],
+  );
+
   const isLoading = isLoadingEvent || isLoadingPermissions;
   if (isLoading) {
     return <ProgressCircleLoader />;
@@ -66,6 +78,10 @@ function ManagedPricingEventDetailsPageContent({ universeId, eventId }: Props) {
   // Note: should dynamically render these based on event type - for now, we're only supporting price tests
   return (
     <div className='flex flex-col gap-xxlarge margin-bottom-large [container-type:inline-size]'>
+      {event.status === 'Cancelled' && event.cancellationReason === 'InternalRescheduled' && (
+        <FeedbackAlertGroup severity='Warning' items={internalRescheduledAlertItems} />
+      )}
+
       <ExperimentSummaryContainer
         {...event}
         universeId={universeId}

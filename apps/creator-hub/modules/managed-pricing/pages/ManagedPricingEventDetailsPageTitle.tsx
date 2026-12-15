@@ -28,7 +28,7 @@ function formatDate(date: Date, locale: Locale | null): string {
 }
 
 function getDisplayedEndTime(event: ManagedPricingEvent, startTime: Date): Date | null {
-  if (event.status === 'Cancelled') {
+  if (event.status === 'Cancelled' || event.status === 'Rescheduled') {
     return null;
   }
 

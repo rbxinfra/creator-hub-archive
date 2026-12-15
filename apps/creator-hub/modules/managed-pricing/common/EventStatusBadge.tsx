@@ -16,6 +16,7 @@ const STATUS_LABEL_KEYS = {
   Completed: 'Label.Completed',
   Cancelled: 'Label.Cancelled',
   Failed: 'Label.Failed',
+  Rescheduled: 'Label.Rescheduled',
 } satisfies Record<ManagedPricingEvent['status'], `Label.${string}`>;
 
 const BADGE_VARIANTS = {
@@ -24,6 +25,7 @@ const BADGE_VARIANTS = {
   Completed: 'Neutral',
   Cancelled: 'Neutral',
   Failed: 'Alert',
+  Rescheduled: 'Neutral',
 } satisfies Record<ManagedPricingEvent['status'], TBadgeVariant>;
 
 const STATUS_BADGE_VARIANTS: Record<ManagedPricingEvent['status'], TStatusBadgeVariant> = {
@@ -32,6 +34,7 @@ const STATUS_BADGE_VARIANTS: Record<ManagedPricingEvent['status'], TStatusBadgeV
   Completed: 'Standard',
   Cancelled: 'Standard',
   Failed: 'Alert',
+  Rescheduled: 'Standard',
 } satisfies Record<ManagedPricingEvent['status'], TStatusBadgeVariant>;
 
 type SharedProps = Pick<ManagedPricingEvent, 'status'> & {

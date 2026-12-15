@@ -78,6 +78,7 @@ export const MOCK_PRICING_EVENTS: ManagedPricingEvent[] = [
     totalProductCount: 70,
     updatedProductCount: null,
     revenueLiftMicros: null,
+    cancellationReason: 'InternalRescheduled',
   },
   {
     id: 'e9f10f0b-f5ba-4c25-8f90-042fe6deadfb',
