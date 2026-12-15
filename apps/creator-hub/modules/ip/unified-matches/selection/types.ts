@@ -9,6 +9,12 @@ export enum UnifiedMatchesSelectionThumbnailType {
   GameIcon = 'game-icon',
 }
 
+export interface UnifiedMatchesLicensingTarget {
+  contentId: number;
+  contentType: 'asset' | 'bundle';
+  sourceReference?: string;
+}
+
 export interface UnifiedMatchesSelectionItem {
   id: string;
   displayName: string;
@@ -17,6 +23,7 @@ export interface UnifiedMatchesSelectionItem {
   thumbnailType?: UnifiedMatchesSelectionThumbnailType;
   rootPlaceId?: number;
   ipFamilyId?: string;
+  licensingTarget?: UnifiedMatchesLicensingTarget;
   enforcementMatch?: Match;
   isLicensingEligible: boolean;
   isEnforcementEligible: boolean;

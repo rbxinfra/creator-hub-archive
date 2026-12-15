@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
-import type { SearchContent } from '@rbx/client-rights/v1';
+import type { UnifiedSearchContent } from '@rbx/client-rights/v1';
 import { Button, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
@@ -8,14 +8,14 @@ import type { SearchSource } from '../../rights/components/matches/SearchEnums';
 import UnifiedMatchesSearchResultTile from './UnifiedMatchesSearchResultTile';
 
 interface UnifiedMatchesSearchResultGridProps {
-  results: readonly SearchContent[];
+  results: readonly UnifiedSearchContent[];
   source: SearchSource;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
   fetchNextPage: () => void;
-  isSelected: (result: SearchContent) => boolean;
-  onToggle: (result: SearchContent) => void;
+  isSelected: (result: UnifiedSearchContent) => boolean;
+  onToggle: (result: UnifiedSearchContent) => void;
 }
 
 const UnifiedMatchesSearchResultGrid = ({

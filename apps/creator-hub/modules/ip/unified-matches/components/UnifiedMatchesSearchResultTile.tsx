@@ -1,6 +1,9 @@
 import { useCallback } from 'react';
-import type { SearchContent } from '@rbx/client-rights/v1';
-import { SearchContentContentTypeEnum, SearchContentCreatorTypeEnum } from '@rbx/client-rights/v1';
+import type { UnifiedSearchContent } from '@rbx/client-rights/v1';
+import {
+  SearchContentCreatorTypeEnum,
+  UnifiedSearchContentContentTypeEnum,
+} from '@rbx/client-rights/v1';
 import { Checkbox, clsx } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -14,21 +17,21 @@ import { CollectibleItemTile } from '../../license-manager/components/Collectibl
 import { SearchSource } from '../../rights/components/matches/SearchEnums';
 
 interface UnifiedMatchesSearchResultTileProps {
-  result: SearchContent;
+  result: UnifiedSearchContent;
   source: SearchSource;
   isSelected: boolean;
-  onToggle: (result: SearchContent) => void;
+  onToggle: (result: UnifiedSearchContent) => void;
 }
 
-const getContentHref = (result: SearchContent, source: SearchSource): string | undefined => {
+const getContentHref = (result: UnifiedSearchContent, source: SearchSource): string | undefined => {
   const contentId = Number(result.contentId);
   if (!contentId) {
     return undefined;
   }
-  if (result.contentType === SearchContentContentTypeEnum.Bundle) {
+  if (result.contentType === UnifiedSearchContentContentTypeEnum.Bundle) {
     return getUrlForItemType(Item.Bundle, contentId) ?? undefined;
   }
-  if (result.contentType !== SearchContentContentTypeEnum.Asset) {
+  if (result.contentType !== UnifiedSearchContentContentTypeEnum.Asset) {
     return undefined;
   }
   return (
@@ -39,7 +42,7 @@ const getContentHref = (result: SearchContent, source: SearchSource): string | u
   );
 };
 
-const getCreatorHref = (result: SearchContent): string | undefined => {
+const getCreatorHref = (result: UnifiedSearchContent): string | undefined => {
   const creatorId = Number(result.creator?.id);
   if (!creatorId || !result.creator?.type) {
     return undefined;
@@ -71,7 +74,9 @@ const UnifiedMatchesSearchResultTile = ({
   return (
     <CollectibleItemTile
       thumbnailTargetId={Number(result.contentId) || 0}
-      itemType={result.contentType === SearchContentContentTypeEnum.Bundle ? 'bundle' : 'asset'}
+      itemType={
+        result.contentType === UnifiedSearchContentContentTypeEnum.Bundle ? 'bundle' : 'asset'
+      }
       name={contentName}
       thumbnailAlt=''
       thumbnailOverlay={

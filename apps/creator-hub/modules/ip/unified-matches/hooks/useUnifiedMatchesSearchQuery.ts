@@ -1,10 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import type { InfiniteData, QueryKey } from '@tanstack/react-query';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { ErrorResponse, SearchQuery, SearchResponse } from '@rbx/client-rights/v1';
+import type { ErrorResponse, SearchQuery, UnifiedSearchResponse } from '@rbx/client-rights/v1';
 import { ErrorResponseFromJSON } from '@rbx/client-rights/v1';
 import { getResponseFromError } from '@modules/clients/utils';
-import { SearchType } from '../../rights/components/matches/SearchEnums';
+import type { SearchType } from '../../rights/components/matches/SearchEnums';
 import { searchUnifiedMatches } from '../clients/unifiedMatchesSearchClient';
 import { UNIFIED_MATCHES_SEARCH_QUERY_KEY } from '../queryKeys';
 
@@ -13,7 +13,7 @@ interface UseUnifiedMatchesSearchQueryOptions {
   ipFamilyId: string;
   searchType: SearchType;
   query: SearchQuery;
-  source: 'avatar' | 'creator';
+  source: 'avatar' | 'development';
   category: string;
 }
 
@@ -26,10 +26,6 @@ const useUnifiedMatchesSearchQuery = ({
   category,
 }: UseUnifiedMatchesSearchQueryOptions) => {
   const hasIpContentIds = Boolean(query.ipContentIds?.length);
-  const hasSearchInput =
-    searchType === SearchType.Image
-      ? Boolean(query.imageId) || hasIpContentIds
-      : Boolean(query.text) || hasIpContentIds;
   const queryKey = useMemo(
     () => [
       ...UNIFIED_MATCHES_SEARCH_QUERY_KEY,
@@ -44,9 +40,9 @@ const useUnifiedMatchesSearchQuery = ({
   );
 
   const searchResponse = useInfiniteQuery<
-    SearchResponse,
+    UnifiedSearchResponse,
     ErrorResponse,
-    InfiniteData<SearchResponse>,
+    InfiniteData<UnifiedSearchResponse>,
     QueryKey,
     string
   >({
@@ -55,7 +51,6 @@ const useUnifiedMatchesSearchQuery = ({
       try {
         return await searchUnifiedMatches({
           accountId,
-          ipFamilyId,
           searchType,
           query,
           pageToken: pageParam,
@@ -68,7 +63,7 @@ const useUnifiedMatchesSearchQuery = ({
         throw ErrorResponseFromJSON(await response?.json());
       }
     },
-    enabled: Boolean(ipFamilyId) && hasSearchInput,
+    enabled: Boolean(accountId) && Boolean(ipFamilyId) && hasIpContentIds,
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
     initialPageParam: '',
     staleTime: Infinity,

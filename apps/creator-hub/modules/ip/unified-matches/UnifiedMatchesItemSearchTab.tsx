@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import type { IPContent, SearchContent, SearchQuery } from '@rbx/client-rights/v1';
+import type { IPContent, SearchQuery, UnifiedSearchContent } from '@rbx/client-rights/v1';
 import {
   AccountStatusEnum,
   IPContentContentTypeEnum,
@@ -22,10 +22,7 @@ import {
   useGetRightsFeatureTimeoutIntervention,
 } from '../rights/hooks/useInterventions';
 import { ACCOUNTS_HREF, CLAIMS_HREF } from '../rights/urls';
-import submitAvatarBatchOffers, {
-  isAvatarBatchOfferContractAvailable,
-} from './clients/avatarBatchOfferAdapter';
-import { isItemActionContractAvailable } from './clients/unifiedMatchesSearchClient';
+import submitAvatarBatchOffers from './clients/avatarBatchOfferAdapter';
 import AvatarBulkOfferReviewSheet from './components/AvatarBulkOfferReviewSheet';
 import UnifiedMatchesImageSelectorDialog from './components/UnifiedMatchesImageSelectorDialog';
 import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
@@ -91,12 +88,11 @@ const UnifiedMatchesItemSearchTab = ({
   const [deactivatedEnforcementSnapshot, setDeactivatedEnforcementSnapshot] =
     useState<readonly UnifiedMatchesSelectionItem[]>();
   const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
-  const isItemActionAvailable = isItemActionContractAvailable();
   const { intervention } = useGetRightsFeatureTimeoutIntervention(
     RMCreateClaimFeatureName,
-    isItemActionAvailable ? account?.id : undefined,
+    account?.id,
   );
-  const isBlockedByFeatureTimeout = isItemActionAvailable && !!account && !!intervention;
+  const isBlockedByFeatureTimeout = !!account && !!intervention;
   useEffect(
     () => () => {
       onWorkflowActiveChange(false);
@@ -138,8 +134,10 @@ const UnifiedMatchesItemSearchTab = ({
     [ipFamiliesQuery.data?.ipFamilies],
   );
   const selectedIpFamilyName = ipFamilies.find(({ id }) => id === selectedIpFamilyId)?.name ?? '';
+  const licensingIpFamilyId = selections[0]?.ipFamilyId ?? '';
+  const licensingIpFamilyName = ipFamilies.find(({ id }) => id === licensingIpFamilyId)?.name ?? '';
   const licensesQuery = useLicenseByIpFamilyIdQuery(
-    selectedIpFamilyId ?? '',
+    licensingIpFamilyId,
     source === SearchSource.Avatar && isBulkOfferReviewOpen && licensingAvailability.isAvailable,
   );
   const ipContentsQuery = useListAllIpContentsByIpFamily(
@@ -183,7 +181,7 @@ const UnifiedMatchesItemSearchTab = ({
     [currentImage?.id, currentPrimary?.id, currentSecondary?.id, searchType],
   );
   const searchQuery = useMemo<SearchQuery>(() => ({ ipContentIds }), [ipContentIds]);
-  const searchSource = source === SearchSource.Avatar ? 'avatar' : 'creator';
+  const searchSource = source === SearchSource.Avatar ? 'avatar' : 'development';
   const searchResponse = useUnifiedMatchesSearchQuery({
     accountId: account?.id ?? '',
     ipFamilyId: selectedIpFamilyId ?? '',
@@ -200,8 +198,12 @@ const UnifiedMatchesItemSearchTab = ({
   } = searchResponse;
   const { isError: isIpFamiliesError, refetch: refetchIpFamilies } = ipFamiliesQuery;
   const { isError: isIpContentsError, refetch: refetchIpContents } = ipContentsQuery;
-  const searchResults = useMemo<SearchContent[]>(
+  const searchResults = useMemo<UnifiedSearchContent[]>(
     () => searchResponse.data?.pages.flatMap((page) => page.matches ?? []) ?? [],
+    [searchResponse.data?.pages],
+  );
+  const responseIpFamilyId = useMemo(
+    () => searchResponse.data?.pages.find(({ ipFamilyId }) => ipFamilyId)?.ipFamilyId,
     [searchResponse.data?.pages],
   );
 
@@ -239,22 +241,22 @@ const UnifiedMatchesItemSearchTab = ({
     setCategory('');
   }, []);
   const handleToggle = useCallback(
-    (result: SearchContent) => {
+    (result: UnifiedSearchContent) => {
       if (result.contentId) {
         toggleSelection(
           mapUnifiedMatchesSearchResultToSelectionItem(
             source,
             result,
             searchType,
-            selectedIpFamilyId,
+            responseIpFamilyId,
           ),
         );
       }
     },
-    [searchType, selectedIpFamilyId, source, toggleSelection],
+    [responseIpFamilyId, searchType, source, toggleSelection],
   );
   const isResultSelected = useCallback(
-    (result: SearchContent) => isSelected(getUnifiedMatchesSearchResultId(source, result)),
+    (result: UnifiedSearchContent) => isSelected(getUnifiedMatchesSearchResultId(source, result)),
     [isSelected, source],
   );
   const handleFetchNextPage = useCallback(() => {
@@ -294,7 +296,6 @@ const UnifiedMatchesItemSearchTab = ({
     setIsSelectionReviewOpen(true);
   }, []);
   const isEnforcementActionAvailable =
-    isItemActionAvailable &&
     account?.status === AccountStatusEnum.Verified &&
     !isBlockedByFeatureTimeout &&
     enforcementAvailability.isAvailable;
@@ -325,10 +326,10 @@ const UnifiedMatchesItemSearchTab = ({
   ]);
   const submitAvatarOffers = useCallback(
     (
-      items: Parameters<typeof submitAvatarBatchOffers>[0],
-      terms: Parameters<typeof submitAvatarBatchOffers>[1],
-    ) => submitAvatarBatchOffers(items, terms),
-    [],
+      items: Parameters<typeof submitAvatarBatchOffers>[1],
+      terms: Parameters<typeof submitAvatarBatchOffers>[2],
+    ) => submitAvatarBatchOffers(account?.id ?? '', items, terms),
+    [account?.id],
   );
   const handleOfferResults = useCallback(() => {
     setIsBulkOfferReviewOpen(false);
@@ -359,7 +360,6 @@ const UnifiedMatchesItemSearchTab = ({
   );
   const { disabledReason: licensingDisabledReason } =
     useLicensingDisabledReason(licensingAvailability);
-  const isAvatarOfferActionAvailable = isAvatarBatchOfferContractAvailable();
 
   const viewSelectionsLabel = tPendingTranslation(
     'View selections',
@@ -422,35 +422,22 @@ const UnifiedMatchesItemSearchTab = ({
         ? {
             label: offerLicensesLabel,
             onClick: handleOpenBulkOfferReview,
-            disabledReason:
-              licensingDisabledReason ??
-              (isAvatarOfferActionAvailable ? undefined : actionUnavailableLabel),
+            disabledReason: licensingDisabledReason,
           }
         : undefined,
-    [
-      actionUnavailableLabel,
-      handleOpenBulkOfferReview,
-      isAvatarOfferActionAvailable,
-      licensingDisabledReason,
-      offerLicensesLabel,
-      source,
-    ],
+    [handleOpenBulkOfferReview, licensingDisabledReason, offerLicensesLabel, source],
   );
   const enforcementReviewAction = useMemo(
     () => ({
       label: enforcementLabel,
       onClick: handleOpenEnforcement,
-      disabledReason: isItemActionAvailable
-        ? (enforcementAccountDisabledReason ?? enforcementAvailabilityDisabledReason)
-        : actionUnavailableLabel,
+      disabledReason: enforcementAccountDisabledReason ?? enforcementAvailabilityDisabledReason,
     }),
     [
-      actionUnavailableLabel,
       enforcementAccountDisabledReason,
       enforcementAvailabilityDisabledReason,
       enforcementLabel,
       handleOpenEnforcement,
-      isItemActionAvailable,
     ],
   );
 
@@ -612,7 +599,7 @@ const UnifiedMatchesItemSearchTab = ({
         <AvatarBulkOfferReviewSheet
           isOpen={isBulkOfferReviewOpen}
           selections={selections}
-          ipFamilyName={selectedIpFamilyName}
+          ipFamilyName={licensingIpFamilyName}
           licenses={licensesQuery.data}
           isLoadingLicenses={licensesQuery.isPending}
           hasLicenseLoadError={licensesQuery.isError}
