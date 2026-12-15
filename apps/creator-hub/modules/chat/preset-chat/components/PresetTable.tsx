@@ -84,7 +84,7 @@ const PresetTable: FunctionComponent<PresetTableProps> = ({
     <div className='flex flex-col gap-medium'>
       <div className='stroke-standard stroke-default radius-medium clip [&>div]:bg-none'>
         <DragDropProvider sensors={PRESET_LIST_SENSORS} onDragEnd={handleDragEnd}>
-          <Table size='Medium' variant='Divided'>
+          <Table size='Medium' variant='Divided' hasDivider={false}>
             <TableHeader>
               <TableRow>
                 <TableHeaderCell className='[width:215px] [&>div]:!content-emphasis [&>div]:!text-caption-large height-1200'>
@@ -92,12 +92,12 @@ const PresetTable: FunctionComponent<PresetTableProps> = ({
                 </TableHeaderCell>
                 <TableHeaderCell className='[&>div]:!content-emphasis [&>div]:!text-caption-large height-1200'>
                   <span className='flex items-center gap-xsmall'>
-                    {translate('Label.Status')}
+                    <span>{translate('Label.Status')}</span>
                     <Tooltip
                       position='top-center'
                       title={
                         <span>
-                          {translate('Tooltip.StatusInfo')}{' '}
+                          <span>{translate('Tooltip.StatusInfo')} </span>
                           <Link
                             className='content-link'
                             variant='Inline'
