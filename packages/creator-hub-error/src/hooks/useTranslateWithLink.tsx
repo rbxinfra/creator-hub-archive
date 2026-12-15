@@ -2,11 +2,7 @@ import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Link } from '@rbx/ui';
 
-const useTranslateWithLink = (
-  key: string,
-  href: string,
-  isLarge: boolean = false,
-): React.ReactNode => {
+const useTranslateWithLink = (key: string, href: string, isLarge = false): React.ReactNode => {
   const { translateHTML } = useTranslation();
 
   return translateHTML(key, [

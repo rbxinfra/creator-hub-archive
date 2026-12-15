@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { deleteCookie } from '@rbx/core';
 import type { CookiePolicyResponse, EssentialCookie, NonEssentialCookieNameType } from '../types';
+import { NonEssentialCookieName } from '../types';
 import getBaseDomain from '../utils/getBaseDomain';
 
 const COOKIE_CONSENT_COOKIE_NAME = 'RBXcb';
@@ -24,7 +25,7 @@ export type CookiePreferences = Record<NonEssentialCookieNameType, boolean>;
 interface CookieConsentContextType {
   cookiePolicy: CookiePolicy | null;
   preferences: CookiePreferences;
-  updatePreference: (cookieName: string, value: boolean) => void;
+  updatePreference: (cookieName: NonEssentialCookieNameType, value: boolean) => void;
   acceptAll: () => void;
   declineAll: () => void;
   isLoading: boolean;
@@ -79,12 +80,21 @@ const loadPreferencesFromCookie = (): CookiePreferences => {
   if (!savedPreferences) {
     return COOKIE_CONSENT_DEFAULT_PREFERENCES;
   }
-  const preferencesString = savedPreferences.substring(COOKIE_CONSENT_COOKIE_NAME.length + 1); // get the value of the cookie
-  return preferencesString.split('&').reduce((acc, curr) => {
-    const [key, value] = curr.split('=');
-    acc[key as NonEssentialCookieNameType] = value === 'true';
-    return acc;
-  }, {} as CookiePreferences);
+  const preferencesString = savedPreferences.slice(COOKIE_CONSENT_COOKIE_NAME.length + 1); // get the value of the cookie
+  const savedValues = new Map(
+    preferencesString.split('&').map((pair) => {
+      const [key, value] = pair.split('=');
+      return [key, value === 'true'];
+    }),
+  );
+  // Read only the known cookie names; a name missing from the cookie counts as declined.
+  return Object.values(NonEssentialCookieName).reduce<CookiePreferences>(
+    (preferences, name) => {
+      preferences[name] = savedValues.get(name) ?? false;
+      return preferences;
+    },
+    { ...COOKIE_CONSENT_DEFAULT_PREFERENCES },
+  );
 };
 
 interface CookieConsentProviderProps {
@@ -103,10 +113,10 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
   forceShowBanner = false,
 }) => {
   const [cookiePolicy, setCookiePolicy] = useState<CookiePolicy | null>(
-    initialCookiePolicy || null,
+    initialCookiePolicy ?? null,
   );
   const [preferences, setPreferences] = useState<CookiePreferences>(
-    initialPreferences || loadPreferencesFromCookie(),
+    initialPreferences ?? loadPreferencesFromCookie(),
   );
   const [isLoading, setIsLoading] = useState(!initialCookiePolicy);
   const [error, setError] = useState<Error | null>(null);
@@ -134,7 +144,8 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
         if (!response.ok) {
           throw new Error('Failed to fetch cookie policy');
         }
-        const data: CookiePolicyResponse = await response.json();
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON body; missing fields are defaulted below
+        const data = (await response.json()) as CookiePolicyResponse;
         setCookiePolicy({
           ShouldDisplayCookieBannerV3: data.ShouldDisplayCookieBannerV3 ?? false,
           NonEssentialCookieList: data.NonEssentialCookieList ?? [],
@@ -147,14 +158,14 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
       }
     };
 
-    fetchCookiePolicy();
+    void fetchCookiePolicy();
   }, [robloxSiteDomain, initialCookiePolicy]);
 
-  const updatePreference = useCallback((cookieName: string, value: boolean) => {
+  const updatePreference = useCallback((cookieName: NonEssentialCookieNameType, value: boolean) => {
     setPreferences((prev) => {
       const newPreferences = {
         ...prev,
-        [cookieName as NonEssentialCookieNameType]: value,
+        [cookieName]: value,
       };
       savePreferencesToCookie(newPreferences);
       return newPreferences;
@@ -166,11 +177,11 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
       return;
     }
     const allAccepted = cookiePolicy.NonEssentialCookieList.reduce<CookiePreferences>(
-      (acc, cookie) => ({
-        ...acc,
-        [cookie]: true,
-      }),
-      COOKIE_CONSENT_DEFAULT_PREFERENCES,
+      (nextPreferences, cookie) => {
+        nextPreferences[cookie] = true;
+        return nextPreferences;
+      },
+      { ...COOKIE_CONSENT_DEFAULT_PREFERENCES },
     );
     savePreferencesToCookie(allAccepted);
     setPreferences(allAccepted);
@@ -181,18 +192,18 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
       return;
     }
     const allDeclined = cookiePolicy.NonEssentialCookieList.reduce<CookiePreferences>(
-      (acc, cookie) => ({
-        ...acc,
-        [cookie]: false,
-      }),
-      COOKIE_CONSENT_DEFAULT_PREFERENCES,
+      (nextPreferences, cookie) => {
+        nextPreferences[cookie] = false;
+        return nextPreferences;
+      },
+      { ...COOKIE_CONSENT_DEFAULT_PREFERENCES },
     );
     savePreferencesToCookie(allDeclined);
     setPreferences(allDeclined);
   }, [cookiePolicy]);
 
   const hasAcceptedAnalyticsCookie = useMemo(() => {
-    return Object.values(preferences).some((value) => value === true);
+    return Object.values(preferences).some((value) => value);
   }, [preferences]);
 
   const contextValue = useMemo(

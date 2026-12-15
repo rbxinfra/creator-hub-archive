@@ -46,12 +46,13 @@ export function substituteStringArgs(
   translation: string,
   args?: { [key: string]: string },
 ): string {
-  return typeof args !== 'undefined' && Object.keys(args).length !== 0
-    ? translation.replace(
-        STRING_ARG_REPLACE_REGEX,
-        (_, argName: string) => args[argName] ?? `{${argName}}`,
-      )
-    : translation;
+  if (typeof args === 'undefined' || Object.keys(args).length === 0) {
+    return translation;
+  }
+  return translation.replaceAll(
+    STRING_ARG_REPLACE_REGEX,
+    (_, argName: string) => args[argName] ?? `{${argName}}`,
+  );
 }
 
 // Converts a translated string containing placeholder tokens into a React node tree.

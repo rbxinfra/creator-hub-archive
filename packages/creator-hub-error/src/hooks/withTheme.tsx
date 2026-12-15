@@ -7,6 +7,7 @@ export default function withTheme<T extends React.JSX.IntrinsicAttributes | obje
 ) {
   const displayName = WrappedComponent.displayName || WrappedComponent.name || 'Component';
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- false positive: this renders the captured `WrappedComponent`, a JSX reference the rule doesn't count
   const WithNavigationWrapper: FunctionComponent<T> = (props) => {
     return (
       <UIThemeProvider>

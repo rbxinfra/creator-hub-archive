@@ -79,12 +79,12 @@ const CookieBanner: React.FC<CookieBannerProps> = ({
     if (!text.includes(PRIVACY_POLICY_URL_PLACEHOLDER)) {
       return text;
     }
-    const parts = text.split(PRIVACY_POLICY_URL_PLACEHOLDER);
+    const [before, after] = text.split(PRIVACY_POLICY_URL_PLACEHOLDER);
     return (
       <>
-        {parts[0]}
+        <span>{before}</span>
         {privacyPolicyLink}
-        {parts[1] || ''}
+        <span>{after}</span>
       </>
     );
   }, [translate, privacyPolicyLink]);
@@ -96,8 +96,10 @@ const CookieBanner: React.FC<CookieBannerProps> = ({
       anchor='bottom'
       variant='temporary'
       ModalProps={{
-        BackdropProps: {
-          classes: { root: classes.backdrop },
+        slotProps: {
+          backdrop: {
+            classes: { root: classes.backdrop },
+          },
         },
       }}>
       <Grid className={classes.root}>

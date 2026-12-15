@@ -53,6 +53,7 @@ export const getGameThumbnailQueryOptions = (universeId: number) => {
               size: '576x324',
               format: 'Webp',
               countPerUniverse: MaxGameThumbnails,
+              defaults: false,
             },
           },
         },

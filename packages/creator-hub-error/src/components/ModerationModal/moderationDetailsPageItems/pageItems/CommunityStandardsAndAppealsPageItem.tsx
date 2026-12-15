@@ -14,7 +14,7 @@ const CommunityStandardsAndAppealsPageItem: React.FC = () => {
 
   return (
     <div data-testid='community-standards-and-appeals'>
-      {translateCommunityStandards} {translateAppeal}
+      <span>{translateCommunityStandards}</span> <span>{translateAppeal}</span>
     </div>
   );
 };

@@ -16,12 +16,10 @@ type UserThemeTypeSettingResponse = { themeType: string };
 
 const getThemeModeFromWWW = async (userSettingsClient: UserSettingsClient): Promise<ThemeMode> => {
   const rawResponse = await userSettingsClient.getUserSetting('themeType');
-  let response: UserThemeTypeSettingResponse;
-  if (typeof rawResponse === 'string') {
-    response = JSON.parse(rawResponse) as UserThemeTypeSettingResponse;
-  } else {
-    response = rawResponse as UserThemeTypeSettingResponse;
-  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped setting value: a JSON string or an already-parsed object
+  const response = (
+    typeof rawResponse === 'string' ? JSON.parse(rawResponse) : rawResponse
+  ) as UserThemeTypeSettingResponse;
 
   return response.themeType === 'Dark' ? DarkMode : LightMode;
 };

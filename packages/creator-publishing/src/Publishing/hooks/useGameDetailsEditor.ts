@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getPlaceImageMediaQueryKey,
   getUniverseIconQueryKey,
+  getUniverseIconQueryOptions,
 } from '../../queries/gameDetailsMediaQueries';
 import {
   getUploadGameIconMutationOptions,
@@ -22,6 +23,8 @@ import defaultGameThumbnail from '../game-details/defaultGameThumbnail.jpg';
 import type { TExperienceGenre, TExperienceSubgenre } from '../game-details/experienceGenres';
 import type { TGameDetailsFromProps } from '../game-details/GameDetailsForm';
 import { type TMediaError, validateImageFile } from '../game-details/mediaUpload';
+import placeholderIcon from '../game-details/placeholderIcon.jpg';
+import placeholderThumbnail from '../game-details/placeholderThumbnail.jpg';
 import useSaveGameDetailsFields, { type TGameDetailsFields } from './useSaveGameDetailsFields';
 
 type TStagedMediaChange = { type: 'upload'; file: File } | { type: 'default' };
@@ -95,6 +98,7 @@ const useGameDetailsEditor = ({
   onSaveSucceeded,
 }: TUseGameDetailsEditorOptions): TGameDetailsEditor => {
   const queryClient = useQueryClient();
+  const iconImageQuery = useQuery(getUniverseIconQueryOptions(universeId));
   const [pendingIconUrl, setPendingIconUrl] = useState<string | undefined>();
   const [pendingThumbnailUrl, setPendingThumbnailUrl] = useState<string | undefined>();
   const [stagedIcon, setStagedIcon] = useState<TStagedMediaChange | undefined>();
@@ -244,6 +248,17 @@ const useGameDetailsEditor = ({
       : (pendingThumbnailUrl ?? thumbnailUrl);
   const isIconRevertDisabled = displayedIconUrl === defaultGameIcon;
   const isThumbnailRevertDisabled = displayedThumbnailUrl === defaultGameThumbnail;
+  const previewIconUrl =
+    stagedIcon === undefined &&
+    pendingIconUrl === undefined &&
+    iconImageQuery.data === null &&
+    displayedIconUrl !== defaultGameIcon
+      ? placeholderIcon
+      : displayedIconUrl;
+  const previewThumbnailUrl =
+    stagedThumbnail === undefined && pendingThumbnailUrl === undefined && thumbnailUrl === undefined
+      ? placeholderThumbnail
+      : displayedThumbnailUrl;
 
   const handleRevertIcon = useCallback(() => {
     if (isIconMediaPending || isIconRevertDisabled) {
@@ -416,8 +431,8 @@ const useGameDetailsEditor = ({
       onRevertThumbnails: handleRevertThumbnails,
       isIconRevertDisabled,
       isThumbnailRevertDisabled,
-      iconUrl: displayedIconUrl,
-      thumbnailUrl: displayedThumbnailUrl,
+      iconUrl: previewIconUrl,
+      thumbnailUrl: previewThumbnailUrl,
       iconCreatorHubUrl,
       thumbnailCreatorHubUrl,
       mediaError,
@@ -436,8 +451,8 @@ const useGameDetailsEditor = ({
       isGenreLocked,
       subgenre,
       handleClose,
-      displayedIconUrl,
-      displayedThumbnailUrl,
+      previewIconUrl,
+      previewThumbnailUrl,
       handleRevertIcon,
       handleRevertThumbnails,
       isIconRevertDisabled,

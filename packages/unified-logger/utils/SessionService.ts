@@ -3,7 +3,9 @@ import type { TProduct } from '../core/types';
 import getSessionCookieDomain from './getSessionCookieDomain';
 
 type TSessionCache = { sessionId: string; lastActivity: number; timestamp: number };
-type TProductSessionCookie = Record<TProduct, { sessionId: string; lastActivity: number }>;
+type TProductSession = { sessionId: string; lastActivity: number };
+// Keyed by string: the shared cookie can hold sessions for any product.
+type TProductSessionCookie = Record<string, TProductSession>;
 
 const INACTIVE_SESSION_EXPIRY_TIME = 30 * 60 * 1000; // 30 minutes in milliseconds
 const CACHE_EXPIRY_TIME = 5 * 1000; // 5 seconds in milliseconds
@@ -47,32 +49,26 @@ export default class SessionService implements ISessionService {
   static parseCookieValue(): TProductSessionCookie {
     const cookie = getCookieValueByKey('UnifiedLoggerSession');
     if (!cookie) {
-      return {} as TProductSessionCookie;
+      return {};
     }
 
-    const products = decodeURIComponent(cookie)
+    return decodeURIComponent(cookie)
       .split('&')
-      .reduce((acc, cur) => {
-        const [productNameKey, productData] = cur.split('=');
-        const productName = productNameKey as TProduct;
-        acc[productName] = JSON.parse(productData);
+      .reduce<TProductSessionCookie>((acc, cur) => {
+        const [productName, productData] = cur.split('=');
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the cookie holds the JSON that updateCookie writes
+        acc[productName] = JSON.parse(productData) as TProductSession;
         return acc;
-      }, {} as TProductSessionCookie);
-
-    return products;
+      }, {});
   }
 
   initCacheFromCookies(): TSessionCache | undefined {
-    const productSessionData = SessionService.parseCookieValue();
-    if (productSessionData[this.productName] === undefined) {
+    const productSession = SessionService.parseCookieValue()[this.productName];
+    if (productSession === undefined) {
       return undefined;
     }
 
-    const cache = {
-      ...productSessionData[this.productName],
-      timestamp: Date.now(),
-    } as TSessionCache;
-    return cache;
+    return { ...productSession, timestamp: Date.now() };
   }
 
   /**
@@ -89,21 +85,21 @@ export default class SessionService implements ISessionService {
     try {
       const now = Date.now();
       if (this.isSessionCached(now)) {
-        if (this.isSessionActive(now)) {
+        if (this.cache && this.isSessionActive(now)) {
           // If the session is active and cached, simply update the lastActivity without updating the cookie.
-          this.cache!.lastActivity = now; // cache always exists here.
-          return this.cache!.sessionId;
+          this.cache.lastActivity = now;
+          return this.cache.sessionId;
         }
         return this.refreshSessionIdIfNeeded(now);
       }
       this.cache = this.initCacheFromCookies();
 
-      if (!this.isSessionActive(now)) {
+      if (!this.cache || !this.isSessionActive(now)) {
         return this.refreshSessionId(now);
       }
-      this.cache!.lastActivity = now;
+      this.cache.lastActivity = now;
       this.updateCookie();
-      return this.cache!.sessionId;
+      return this.cache.sessionId;
     } catch {
       console.error('fail to get session_id');
       return '';

@@ -3,21 +3,23 @@ type TCallback<Event = unknown, TArgs extends unknown[] = []> = (
   ...args: TArgs
 ) => void;
 
-type EventCallbacksMap<Events> = Map<keyof Events, TCallback<Events[keyof Events]>[]>;
+// Each event name keeps its own callback type, so no cast is needed to store them.
+type EventCallbacks<Events> = {
+  [TEventName in keyof Events]?: TCallback<Events[TEventName], unknown[]>[];
+};
 
 export default function emitter<
   Events extends Record<string, unknown> = Record<string, unknown>,
 >() {
-  const all: EventCallbacksMap<Events> = new Map();
+  const all: EventCallbacks<Events> = {};
 
   return {
     on<TEventName extends keyof Events>(type: TEventName, callback: TCallback<Events[TEventName]>) {
-      const typedCallback = callback as TCallback<Events[keyof Events]>;
-      if (all.has(type)) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        all.get(type)!.push(typedCallback);
+      const callbacks = all[type];
+      if (callbacks) {
+        callbacks.push(callback);
       } else {
-        all.set(type, [typedCallback]);
+        all[type] = [callback];
       }
     },
 
@@ -25,11 +27,9 @@ export default function emitter<
       type: TEventName,
       callback: TCallback<Events[TEventName]>,
     ) {
-      if (all.has(type)) {
-        all.set(
-          type,
-          (all.get(type) || []).filter((fn) => fn !== callback),
-        );
+      const callbacks = all[type];
+      if (callbacks) {
+        all[type] = callbacks.filter((fn) => fn !== callback);
       }
     },
 
@@ -38,7 +38,7 @@ export default function emitter<
       event: Events[TEventName],
       ...args: unknown[]
     ) {
-      (all.get(type) || []).forEach((callback: TCallback<Events[TEventName], unknown[]>) => {
+      (all[type] ?? []).forEach((callback) => {
         callback(event, ...args);
       });
     },

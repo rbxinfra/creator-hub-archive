@@ -25,15 +25,14 @@ import emitter from '../utils/emitter';
 import type { ISessionService } from '../utils/SessionService';
 import SessionService from '../utils/SessionService';
 import toEventUrl from '../utils/toEventUrl';
-import createNewEvent from './createNewEvent';
 import type { TProduct, TTag } from './types';
 
 function pushStateWithListener() {
   const orig = window.history.pushState;
   return function overridePushState(this: unknown, ...args: Parameters<typeof orig>) {
-    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
+    // oxlint-disable-next-line typescript/no-confusing-void-expression
     const rv = orig.apply(this, args);
-    const event = createNewEvent('pushState');
+    const event = new Event('pushState');
     window.dispatchEvent(event);
     return rv;
   };
@@ -90,7 +89,7 @@ export type TRawEvent =
   | ({ eventType: 'hover' } & TRawHoverEvent)
   | ({ eventType: 'webvitals' } & TRawWebVitalsEvent)
   | ({ eventType: 'apivitals' } & TRawWebVitalsEvent)
-  | ({ eventType: 'formvitals' } & TRawTaggableEvent)
+  | ({ eventType: 'formvitals' } & TRawFormVitalsEvent)
   | ({ eventType: 'error' } & TRawErrorEvent)
   | ({ eventType: 'session' } & TRawSessionEvent);
 
@@ -222,7 +221,6 @@ export default class UnifiedLogger {
   }
 
   logEvent(event: TRawEvent) {
-    // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
     switch (event.eventType) {
       case 'pageload':
         this.logPageLoadEvent();
@@ -258,6 +256,20 @@ export default class UnifiedLogger {
         break;
       case 'apivitals':
         this.logApiVitalsEvent({
+          eventName: event.eventName,
+          parameters: event.parameters,
+          tags: event.tags,
+        });
+        break;
+      case 'formvitals':
+        this.logFormVitalsEvent({
+          eventName: event.eventName,
+          parameters: event.parameters,
+          tags: event.tags,
+        });
+        break;
+      case 'error':
+        this.logErrorEvent({
           eventName: event.eventName,
           parameters: event.parameters,
           tags: event.tags,

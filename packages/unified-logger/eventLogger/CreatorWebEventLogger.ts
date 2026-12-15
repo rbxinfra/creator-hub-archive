@@ -31,7 +31,7 @@ export default class CreatorWebEventLogger implements EventLogger {
       target: CREATOR_WEB_TARGET,
       eventType: CREATOR_WEB_TARGET,
       localTime: new Date(),
-      context: String(event.eventType),
+      context: event.eventType,
       currentUrl: String(url),
       additionalProperties: {
         ...sanitizedFields,

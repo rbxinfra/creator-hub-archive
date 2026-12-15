@@ -9,7 +9,7 @@ const GAReadMoreLink = () => {
   const text = translate(TranslationKeys.GAReadMore);
 
   if (!text.includes(GA_READ_MORE_URL_PLACEHOLDER)) {
-    return <>{text}</>;
+    return <span>{text}</span>;
   }
 
   const [before, after] = text.split(GA_READ_MORE_URL_PLACEHOLDER);

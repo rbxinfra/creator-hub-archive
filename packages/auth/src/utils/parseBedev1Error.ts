@@ -13,12 +13,11 @@ type TBedev1Error = {
 
 const parseBedev1Error = async (response: Response): Promise<TBedev1Error | null> => {
   try {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped JSON error body; a malformed one throws below and returns null
     const responseBody = (await response.json()) as TErrorType;
-    if (responseBody.errors.length > 0) {
-      const error = responseBody.errors[0];
-      if (error) {
-        return { code: error.code, message: error.message };
-      }
+    const [error] = responseBody.errors;
+    if (error) {
+      return { code: error.code, message: error.message };
     }
     return null;
   } catch {
