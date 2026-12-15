@@ -22,6 +22,11 @@ export const isTextDocumentEnabled = defineFlag({
     name: 'isTextDocumentEnabled',
     defaultValue: false,
   });
+export const isVoiceAssetEnabled = defineFlag({
+    namespace: 'creator-creations',
+    name: 'isVoiceAssetEnabled',
+    defaultValue: false,
+  });
 export const isMomentsUploadLanguageSelectEnabled = defineFlag({
     namespace: 'creator-creations',
     name: 'isMomentsUploadLanguageSelectEnabled',

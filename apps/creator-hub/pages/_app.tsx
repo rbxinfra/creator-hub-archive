@@ -69,7 +69,7 @@ import {
   defaultMetadataJson,
 } from '@modules/miscellaneous/localization';
 import { MetricsMonitoringProvider } from '@modules/miscellaneous/metricsMonitoring';
-import { PageHead } from '@modules/miscellaneous/pageMetadata';
+import PageHead from '@modules/miscellaneous/pageMetadata/components/PageHead';
 import ModerationOverlay from '@modules/moderation/components/ModerationOverlay';
 import UniversalFeatureRestrictionsProvider from '@modules/moderation/providers/UniversalFeatureRestrictionsProvider';
 import { DialogOutlet as MonetizationDialogOutlet } from '@modules/monetization-shared/dialog/outlet';

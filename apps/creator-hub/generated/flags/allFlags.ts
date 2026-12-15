@@ -956,6 +956,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorCreationsFlags.isVoiceAssetEnabled,
+      metadata: {
+        namespace: 'creator-creations',
+        name: 'isVoiceAssetEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorCreationsFlags.isMomentsUploadLanguageSelectEnabled,
       metadata: {
         namespace: 'creator-creations',

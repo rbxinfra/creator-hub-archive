@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import type { TAlertProps } from '@rbx/ui';
 import { Alert, useSnackbar } from '@rbx/ui';
-import { toastDurationTime } from '@modules/miscellaneous/common';
+import { toastDurationTime } from '../common/constants/commonConstants';
 
 const useSnackbarAlert = () => {
   const { enqueue } = useSnackbar();
@@ -15,7 +15,7 @@ const useSnackbarAlert = () => {
         vertical: 'top' | 'bottom';
         horizontal: 'left' | 'center' | 'right';
       } = { vertical: 'top', horizontal: 'center' },
-      autoHide: boolean = true,
+      autoHide = true,
       autoHideDuration: number = toastDurationTime,
     ) => {
       enqueue({

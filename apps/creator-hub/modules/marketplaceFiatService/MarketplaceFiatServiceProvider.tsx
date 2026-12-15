@@ -23,7 +23,7 @@ export type CreatorStoreProductConfiguration = {
   basePrice?: Money;
 };
 
-export type MarketplaceFiatServiceProvider = {
+export type TMarketplaceFiatServiceProviderProps = {
   children?: React.ReactNode;
 };
 export type MarketplaceFiatServiceProviderContext = {
@@ -48,7 +48,7 @@ export const MarketplaceFiatServiceProviderContext =
 
 const MarketplaceFiatServiceProvider = ({
   children,
-}: MarketplaceFiatServiceProvider): React.JSX.Element => {
+}: TMarketplaceFiatServiceProviderProps): React.JSX.Element => {
   const queryClient = useQueryClient();
 
   const mapPurchaseToReportFilter = useCallback(
