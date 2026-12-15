@@ -7,7 +7,7 @@ import { EmptyState } from '@modules/miscellaneous/components';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 
 const UnlockEmptyState: FunctionComponent = () => {
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, translateWithNamespace } = useTranslationWrapper(useTranslation());
   return (
     <EmptyState
       size='large'
@@ -22,10 +22,13 @@ const UnlockEmptyState: FunctionComponent = () => {
         variant='Emphasis'
         size='Medium'
         onClick={() => window.open('/settings/eligibility/extended-services')}>
-        {translate(translationKey('Label.CheckEligibility', TranslationNamespace.CloudServices))}
+        {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted')}
       </Button>
     </EmptyState>
   );
 };
 
-export default withTranslation(UnlockEmptyState, [TranslationNamespace.CloudServices]);
+export default withTranslation(UnlockEmptyState, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.CloudServices,
+]);

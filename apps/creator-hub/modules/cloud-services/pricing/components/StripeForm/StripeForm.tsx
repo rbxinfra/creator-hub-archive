@@ -1,6 +1,6 @@
-import { PaymentElement, AddressElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import type { FunctionComponent } from 'react';
 import { useEffect, useState } from 'react';
+import { PaymentElement, AddressElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Divider, Button, CircularProgress } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -10,6 +10,12 @@ import { useGetStripeConfirmation } from '@modules/react-query/serviceEfficiency
 import type { StripeAddress } from '../../types';
 import { CardVerificationResultEnum } from '../shared/stripeConstants';
 import useStripeFormStyles from './StripeForm.styles';
+
+function delay(ms: number) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
 
 export interface StripeFormProps {
   setAsDefault: boolean;
@@ -59,23 +65,19 @@ const StripeForm: FunctionComponent<StripeFormProps> = ({
     addressElement?.on('change', (event) => {
       setAddressInfoComplete(event.complete);
     });
+    // oxlint-disable-next-line react/set-state-in-effect -- existing sync of button state with Stripe element completion; not changed in this copy update
     setSaveDisabled(!paymentInfoComplete || !addressInfoComplete);
     setIsProcessing(false);
   }, [elements, paymentInfoComplete, addressInfoComplete]);
 
   const { mutateAsync: confirmStripeSetup } = useGetStripeConfirmation(stripe, elements);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- type is unknown
-  const onSubmit = async (e: any) => {
+  const onSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
     setIsProcessing(true);
 
     if (!stripe || !elements) {
       return null;
-    }
-
-    function delay(ms: number) {
-      return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     try {
@@ -86,7 +88,7 @@ const StripeForm: FunctionComponent<StripeFormProps> = ({
         onStripeConfirmResponse(CardVerificationResultEnum.UNKNOWN_ERROR);
       } else if (stripeConfirmResponse.setupIntent && !stripeConfirmResponse.error) {
         const addressElement = elements?.getElement('address');
-        addressElement?.getValue().then(async function handleAddressResult(result) {
+        void addressElement?.getValue().then(async function handleAddressResult(result) {
           if (result.complete) {
             await delay(500);
             confirmAddressAndCard(result.value.name, result.value.address);
@@ -174,7 +176,7 @@ const StripeForm: FunctionComponent<StripeFormProps> = ({
           {!isProcessing ? (
             translate(
               translationKey(
-                step === 1 ? 'Label.NextStepper' : 'Label.SaveAndAuthenticate',
+                step === 1 ? 'Label.NextStepper' : 'Action.SaveChanges',
                 TranslationNamespace.CloudServices,
               ),
             )
@@ -187,10 +189,7 @@ const StripeForm: FunctionComponent<StripeFormProps> = ({
                       translationKey('Label.NextStepper', TranslationNamespace.CloudServices),
                     )
                   : translate(
-                      translationKey(
-                        'Label.SaveAndAuthenticate',
-                        TranslationNamespace.CloudServices,
-                      ),
+                      translationKey('Action.SaveChanges', TranslationNamespace.CloudServices),
                     )}
               </span>
             </div>

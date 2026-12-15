@@ -35,6 +35,7 @@ import { CreatorType, Item } from '@modules/miscellaneous/common';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import { ConfirmDialog } from '@modules/miscellaneous/components';
 import ThumbnailImageUploader from '@modules/miscellaneous/components/uploaders/components/ThumbnailImageUploader';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
@@ -70,7 +71,11 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
       rtlInputStyle,
     },
   } = useCreateBadgeFormStyles();
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
+  const viewDetailsLabel = translateWithNamespace(
+    TranslationNamespace.ConfigureItem,
+    'Action.ViewDetails',
+  );
   const { enqueue } = useSnackbar();
   const { error } = useMetricsMonitoring();
   const router = useRouter();
@@ -287,11 +292,9 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
               {translate('Message.CreateBadgeInfo')}&nbsp;
               <Link
                 href={docs.getBadgesPublishingUrl()}
-                aria-label={`${translate('Message.CreateBadgeInfo')}${translate(
-                  'Label.LearnMore',
-                )}`}
+                aria-label={`${translate('Message.CreateBadgeInfo')}${viewDetailsLabel}`}
                 target='_blank'>
-                {translate('Label.LearnMore')}
+                {viewDetailsLabel}
               </Link>
             </Typography>
           </Grid>
@@ -317,6 +320,7 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
                 }
               : {})}
             imageAltText={translate('Label.BadgeImage')}
+            changeText={translateWithNamespace(TranslationNamespace.Controls, 'Action.UploadImage')}
             ariaDescribedBy='thumbnail-aria-description'
             onChange={handleFileChange}
             imageType={['jpg', 'png', 'tga', 'bmp']}
@@ -454,7 +458,7 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
               onClick={handlePrimaryButtonClick}
               loading={isSubmitting}>
               {hasFreeQuota
-                ? translate('Action.CreateBadge')
+                ? translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')
                 : translate('Action.PurchaseBadge', {
                     price: `${badgeMetadata?.badgeCreationPrice}`,
                   })}

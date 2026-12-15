@@ -36,7 +36,7 @@ const PaymentsPageContainer: FunctionComponent = () => {
   const { user } = useAuthentication();
   const { reload: routerReload } = useRouter();
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, translateWithNamespace } = useTranslationWrapper(useTranslation());
   const [paymentProfiles, setPaymentProfiles] = useState<PaymentProfile[] | null>(null);
   const paymentId = useRef<string | null>(null);
   const { userIdOverride } = router.query;
@@ -308,9 +308,7 @@ const PaymentsPageContainer: FunctionComponent = () => {
             onClick={() => {
               onCreateApp();
             }}>
-            {translate(
-              translationKey('Label.AddPaymentMethodButton', TranslationNamespace.CloudServices),
-            )}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.Add')}
           </Button>
         </Grid>
       </Grid>

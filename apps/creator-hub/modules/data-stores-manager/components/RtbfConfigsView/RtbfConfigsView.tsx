@@ -20,6 +20,7 @@ import {
 } from '@rbx/ui';
 import { CreatorConfigsPublicApiHttpError } from '@modules/clients/creatorConfigsPublicApi';
 import { ErrorPage } from '@modules/miscellaneous/error';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { fetchRtbfConfig, saveRtbfConfig } from '../../rtbfConfigApi';
 import type { RtbfTemplateRow } from '../../types';
 import { RtbfConfigType, MAX_RTBF_TEMPLATES, RTBF_TEMPLATES_PER_PAGE } from '../../types';
@@ -102,7 +103,7 @@ const RtbfConfigsView: FunctionComponent<RtbfConfigsViewProps> = ({ universeId }
     },
     cx,
   } = useRtbfConfigsViewStyles();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const [templates, setTemplates] = useState<RtbfTemplateRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [permissionDenied, setPermissionDenied] = useState(false);
@@ -242,7 +243,7 @@ const RtbfConfigsView: FunctionComponent<RtbfConfigsViewProps> = ({ universeId }
             rel='noopener noreferrer'
             className={learnMoreLink}>
             <Typography variant='body1' color='primary' component='span'>
-              {translate('Action.LearnMore')}
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.ViewDocumentation')}
             </Typography>
           </a>
         </div>

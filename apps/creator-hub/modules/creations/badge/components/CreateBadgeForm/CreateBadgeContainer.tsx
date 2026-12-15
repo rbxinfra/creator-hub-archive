@@ -99,6 +99,7 @@ const CreateBadgeContainer: FunctionComponent<React.PropsWithChildren> = () => {
 };
 
 export default withTranslation(CreateBadgeContainer, [
+  TranslationNamespace.Controls,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.Badges,
   TranslationNamespace.Error,

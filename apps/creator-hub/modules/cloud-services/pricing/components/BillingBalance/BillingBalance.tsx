@@ -78,7 +78,8 @@ const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
   const [isPaymentProfilesNull, setIsPaymentProfileNull] = useState<boolean>(true);
   const [defaultPaymentProfile, setDefaultPaymentProfile] = useState<PaymentProfile | null>(null);
   const [selectedValue, setSelectedValue] = useState('default');
-  const { translate, translateHTML } = useTranslationWrapper(useTranslation());
+  const { translate, translateHTML, translateWithNamespace } =
+    useTranslationWrapper(useTranslation());
   const { open, close, configure } = useDialog();
 
   const setPaymentProfile = useCallback(
@@ -430,11 +431,7 @@ const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
               <MenuItem value='add'>
                 <div className={addMenuItem}>
                   <AddIcon />{' '}
-                  <span>
-                    {translate(
-                      translationKey('Label.AddNewCard', TranslationNamespace.CloudServices),
-                    )}
-                  </span>
+                  <span>{translateWithNamespace(TranslationNamespace.Controls, 'Action.Add')}</span>
                 </div>
               </MenuItem>
             </Select>
@@ -465,4 +462,7 @@ const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
   );
 };
 
-export default withTranslation(BillingBalance, [TranslationNamespace.CloudServices]);
+export default withTranslation(BillingBalance, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.CloudServices,
+]);

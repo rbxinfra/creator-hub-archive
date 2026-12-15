@@ -331,7 +331,7 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
   const cloudPricingClient = useCloudPricingClient();
   const [saveWarning, setSaveWarning] = useState<boolean>(false);
   const [warningDialogOpen, setWarningDialogOpen] = useState<boolean>(false);
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, translateWithNamespace } = useTranslationWrapper(useTranslation());
 
   const dataStoreConfig = useMemo(
     () => serviceConfigurations.find((sc) => sc.serviceId === (ServiceId.DataStore as string)),
@@ -665,11 +665,9 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
                           size='Small'
                           onClick={() => window.open('/settings/eligibility')}
                           className={premiumButton}>
-                          {translate(
-                            translationKey(
-                              'Label.CheckEligibility',
-                              TranslationNamespace.CloudServices,
-                            ),
+                          {translateWithNamespace(
+                            TranslationNamespace.Controls,
+                            'Action.GetStarted',
                           )}
                         </Button>
                       }
@@ -836,4 +834,7 @@ const UnlockServiceForm: FunctionComponent<TUnlockServiceFormProps> = ({
   );
 };
 
-export default withTranslation(UnlockServiceForm, [TranslationNamespace.CloudServices]);
+export default withTranslation(UnlockServiceForm, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.CloudServices,
+]);
