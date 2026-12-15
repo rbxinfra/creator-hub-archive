@@ -2,7 +2,11 @@ import { makeStyles } from '@rbx/ui';
 
 const useBasicLayoutStyles = makeStyles()(() => ({
   root: {
+    // Same toolbar overlap as `CreatorHubLayout`: only `main` scrolls, so mobile toolbars never hide.
     height: '100vh',
+    '@supports (height: 100dvh)': {
+      height: '100dvh',
+    },
   },
 
   main: {

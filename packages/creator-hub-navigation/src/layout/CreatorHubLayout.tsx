@@ -20,7 +20,12 @@ import { useRailContext } from './providers/RailProvider';
 const useStyles = makeStyles()(() => ({
   container: {
     display: 'grid',
+    // Mobile `100vh` assumes the browser toolbars are hidden, but they never hide because only the
+    // page content scrolls, so the bottom of the layout sits behind iOS Safari's toolbar.
     height: '100vh',
+    '@supports (height: 100dvh)': {
+      height: '100dvh',
+    },
     width: '100vw',
     overflow: 'hidden',
     gridTemplateAreas: `
