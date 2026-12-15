@@ -16,7 +16,7 @@ type DevelopmentItemVersionLabelProps = {
   className?: string;
   item: Pick<
     DevelopmentItemsInventoryItem,
-    'moderationState' | 'sources' | 'version' | 'versionStatus'
+    'moderationState' | 'revisionId' | 'sources' | 'versionStatus'
   >;
   labels: DevelopmentItemVersionLabels;
 };
@@ -29,13 +29,13 @@ const DevelopmentItemVersionLabel: FunctionComponent<DevelopmentItemVersionLabel
 }) => {
   const isDraft = item.versionStatus === 'Draft';
   const isRejected = item.moderationState === 'Rejected';
-  if (item.version == null && !isDraft && !isRejected) {
+  if (item.revisionId == null && !isDraft && !isRejected) {
     return null;
   }
 
   return (
     <span className={clsx('inline-flex items-center gap-xsmall text-no-wrap', className)}>
-      {item.version != null && <span>{labels.versionNumber(item.version)}</span>}
+      {item.revisionId != null && <span>{labels.versionNumber(item.revisionId)}</span>}
       {isRejected && (
         <DevelopmentItemRejectedWarning
           canAppeal={canConfigureDevelopmentItem(item)}

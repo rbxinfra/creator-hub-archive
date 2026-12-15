@@ -24,6 +24,7 @@ export type DevelopmentItemActionsMenuProps = DevelopmentItemActionsProps & {
 
 const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuProps> = ({
   analyticsSurface,
+  getAssetDetailsUrl,
   getConfigureAssetUrl,
   isArchivable,
   item,
@@ -94,6 +95,7 @@ const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuPr
         <PopoverContent align='end' ariaLabel={assetActionsLabel} side='bottom'>
           <DevelopmentItemActionsMenuContent
             analyticsSurface={analyticsSurface}
+            getAssetDetailsUrl={getAssetDetailsUrl}
             getConfigureAssetUrl={getConfigureAssetUrl}
             isArchivable={isArchivable}
             item={item}

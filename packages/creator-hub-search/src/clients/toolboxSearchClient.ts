@@ -4,7 +4,7 @@ import type {
   SearchCreatorStoreAssetsResponse,
   SearchCreatorStoreAssetsRequest,
 } from '@rbx/client-toolbox-service/v1';
-import { SearchCategoryType, ToolboxApi } from '@rbx/client-toolbox-service/v1';
+import { FrontendFlagsApi, SearchCategoryType, ToolboxApi } from '@rbx/client-toolbox-service/v1';
 import { Configuration } from '@rbx/clients-core';
 import { useSearchConfig } from '../contexts/SearchConfigContext';
 import throwError from '../utilities/error';
@@ -41,8 +41,10 @@ export interface ToolboxSearchResult {
   creatorName: string;
   /** First image preview asset id, when available; UI can hydrate via thumbnails service. */
   thumbnailAssetId: number | null;
-  /** Creator Hub Store detail URL, e.g. https://create.roblox.com/store/asset/123. */
+  /** Creator Hub Store detail URL without a version, e.g. https://create.roblox.com/store/asset/123. */
   url: string;
+  /** Latest version number from toolbox-service, or `null` when it is missing or not a positive integer. */
+  revisionId: number | null;
   /**
    * `true` when the asset is free to acquire — either no purchase price was
    * returned, or the price quantity is zero. Consumers should render a
@@ -70,6 +72,8 @@ export interface ToolboxSearchRequest {
 
 export interface ToolboxSearchClient {
   search(request: ToolboxSearchRequest): Promise<ToolboxSearchResponse>;
+  /** Resolves flag 1 (`PublicFrontendAVIU`). Reads as off after a failure, and asks again on the next call. */
+  isAssetVersionInUrlEnabled(): Promise<boolean>;
 }
 
 const DEFAULT_LIMIT = 10;
@@ -91,8 +95,25 @@ const TOOLBOX_SEARCH_CATEGORIES: ToolboxSearchCategoryEntry[] = [
   { categoryType: SearchCategoryType.Model, categoryPath: 'visual-effect' },
 ];
 
+// Same Obelix flag as creator-hub's FrontendFlagAssetVersionInUrl.
+const ASSET_VERSION_IN_URL_FLAG = 'PublicFrontendAVIU';
+
+const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
+
+const parseVersionNumber = (revisionId: string | null | undefined): number | null =>
+  revisionId != null && POSITIVE_INTEGER_PATTERN.test(revisionId) ? Number(revisionId) : null;
+
+/** The result's Store URL, with `?version=N` when flag 1 is on and the result has a version. */
+export const getStoreAssetUrl = (
+  { url, revisionId }: Pick<ToolboxSearchResult, 'url' | 'revisionId'>,
+  isAssetVersionInUrlEnabled: boolean,
+): string =>
+  isAssetVersionInUrlEnabled && revisionId != null ? `${url}?version=${revisionId}` : url;
+
 const MAX_RETRIES = 3;
 const BASE_RETRY_DELAY_MS = 200;
+// A slow flag request must not hold back search results, so it reads as off after this long.
+const ASSET_VERSION_FLAG_TIMEOUT_MS = 1000;
 
 const delay = (ms: number): Promise<void> =>
   new Promise((resolve) => {
@@ -112,16 +133,15 @@ function hasServerErrorStatus(error: unknown): boolean {
 }
 
 /**
- * Creates a ToolboxApi instance pointed at the given robloxSiteDomain.
+ * Creates a toolbox-service client configuration pointed at the given robloxSiteDomain.
  */
-function createToolboxApi(robloxSiteDomain: string): ToolboxApi {
-  const configuration = new Configuration({
+function createToolboxConfiguration(robloxSiteDomain: string): Configuration {
+  return new Configuration({
     robloxSiteDomain,
     basePath: getBEDEV2ServiceBasePath('toolbox-service', robloxSiteDomain),
     credentials: 'include',
     enableMrRouter: true,
   });
-  return new ToolboxApi(configuration);
 }
 
 /**
@@ -224,6 +244,7 @@ export function mapAssetToResult(
     creatorName: asset.creator?.name ?? '',
     thumbnailAssetId,
     url: `${creatorHubBaseUrl}/store/asset/${id}`,
+    revisionId: parseVersionNumber(inner.revisionId),
     isFree,
     price,
   };
@@ -298,6 +319,7 @@ export function dedupeByPreferredCategory(
 
 interface CreateToolboxSearchClientConfig {
   robloxSiteDomain: string;
+  frontendFlagsApi: FrontendFlagsApi;
 }
 
 /**
@@ -305,9 +327,45 @@ interface CreateToolboxSearchClientConfig {
  */
 export function createToolboxSearchClient(
   toolboxApi: ToolboxApi,
-  { robloxSiteDomain }: CreateToolboxSearchClientConfig,
+  { robloxSiteDomain, frontendFlagsApi }: CreateToolboxSearchClientConfig,
 ): ToolboxSearchClient {
   const creatorHubBaseUrl = getCreatorHubBaseUrl(robloxSiteDomain);
+
+  let isAssetVersionInUrlFlagOn: boolean | undefined;
+  let assetVersionInUrlRequest: Promise<boolean> | undefined;
+  const requestAssetVersionInUrlFlag = async (): Promise<boolean> => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error('flag request timed out'));
+      }, ASSET_VERSION_FLAG_TIMEOUT_MS);
+    });
+    try {
+      const response = await Promise.race([
+        frontendFlagsApi.frontendFlagsGetValues(
+          { flags: [ASSET_VERSION_IN_URL_FLAG] },
+          { signal: controller.signal },
+        ),
+        timeout,
+      ]);
+      isAssetVersionInUrlFlagOn = response.data?.[ASSET_VERSION_IN_URL_FLAG] === true;
+      return isAssetVersionInUrlFlagOn;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+      assetVersionInUrlRequest = undefined;
+    }
+  };
+  const getIsAssetVersionInUrlEnabled = (): Promise<boolean> => {
+    if (isAssetVersionInUrlFlagOn !== undefined) {
+      return Promise.resolve(isAssetVersionInUrlFlagOn);
+    }
+    assetVersionInUrlRequest ??= requestAssetVersionInUrlFlag();
+    return assetVersionInUrlRequest;
+  };
 
   const searchOneCategory = async (
     query: string,
@@ -348,6 +406,7 @@ export function createToolboxSearchClient(
   };
 
   return {
+    isAssetVersionInUrlEnabled: getIsAssetVersionInUrlEnabled,
     async search({
       query,
       limit = DEFAULT_LIMIT,
@@ -415,8 +474,11 @@ export function createToolboxSearchClient(
  */
 export function useToolboxSearchClient(): ToolboxSearchClient {
   const { robloxSiteDomain } = useSearchConfig();
-  return useMemo(
-    () => createToolboxSearchClient(createToolboxApi(robloxSiteDomain), { robloxSiteDomain }),
-    [robloxSiteDomain],
-  );
+  return useMemo(() => {
+    const configuration = createToolboxConfiguration(robloxSiteDomain);
+    return createToolboxSearchClient(new ToolboxApi(configuration), {
+      robloxSiteDomain,
+      frontendFlagsApi: new FrontendFlagsApi(configuration),
+    });
+  }, [robloxSiteDomain]);
 }

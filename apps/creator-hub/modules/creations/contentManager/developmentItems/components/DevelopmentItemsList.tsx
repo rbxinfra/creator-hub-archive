@@ -67,6 +67,7 @@ export type DevelopmentItemsListProps = {
   archivableAssetIds: ReadonlySet<number>;
   /** Adds an asset type column with these translated labels. Omitted hides the column. */
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
+  getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   /**
    * Adds a creator column at the end and moves the source column next to it, after the dates, to
@@ -140,6 +141,7 @@ const STICKY_ACTIONS_CELL_CLASS =
 type DevelopmentItemsListRowProps = {
   analyticsSurface?: string;
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
+  getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getCreatorName?: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel?: (item: DevelopmentItemsInventoryItem) => string;
@@ -162,6 +164,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
   ({
     analyticsSurface,
     getAssetTypeLabel,
+    getAssetDetailsUrl,
     getConfigureAssetUrl,
     getCreatorName,
     getSourceLabel,
@@ -412,6 +415,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
               analyticsSurface={analyticsSurface}
               isArchivable={isArchivable}
               item={item}
+              getAssetDetailsUrl={getAssetDetailsUrl}
               getConfigureAssetUrl={getConfigureAssetUrl}
               onArchiveStateChange={onArchiveStateChange}
               toolboxIds={toolboxIds}
@@ -422,6 +426,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             analyticsSurface={analyticsSurface}
             isArchivable={isArchivable}
             item={item}
+            getAssetDetailsUrl={getAssetDetailsUrl}
             getConfigureAssetUrl={getConfigureAssetUrl}
             onArchiveStateChange={onArchiveStateChange}
             onClose={handleCloseContextMenu}
@@ -438,6 +443,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   analyticsSurface,
   archivableAssetIds,
   getAssetTypeLabel,
+  getAssetDetailsUrl,
   getConfigureAssetUrl,
   getCreatorName,
   getSourceLabel,
@@ -507,6 +513,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
               <DevelopmentItemsListRow
                 analyticsSurface={analyticsSurface}
                 getAssetTypeLabel={getAssetTypeLabel}
+                getAssetDetailsUrl={getAssetDetailsUrl}
                 getConfigureAssetUrl={getConfigureAssetUrl}
                 getCreatorName={getCreatorName}
                 getSourceLabel={getSourceLabel}

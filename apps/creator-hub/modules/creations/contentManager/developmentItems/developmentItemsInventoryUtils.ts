@@ -122,7 +122,7 @@ export type DevelopmentItemsInventoryItem = {
   sources: DevelopmentItemsInventorySource[];
   state?: 'Active' | 'Archived';
   updated?: Date;
-  version?: number;
+  revisionId?: number;
   versionStatus?: 'Draft' | 'Published';
 };
 
@@ -482,6 +482,11 @@ const parseDate = (value: string | Date | undefined): Date | undefined => {
   return Number.isNaN(parsedDate.getTime()) ? undefined : parsedDate;
 };
 
+const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
+
+const parseVersionNumber = (revisionId: string | undefined): number | undefined =>
+  revisionId != null && POSITIVE_INTEGER_PATTERN.test(revisionId) ? Number(revisionId) : undefined;
+
 const getSources = (sources: CreatorInventorySource[] | undefined) => {
   const result = new Set<DevelopmentItemsInventorySource>();
   sources?.forEach((source) => {
@@ -522,8 +527,6 @@ export const mapCreatorInventoryItem = (
   }
   const displayName = asset.displayName?.trim();
   const creatorName = asset.creationContext?.creator?.name?.trim();
-  // creator-inventory fills revisionId with the latest version number.
-  const version = Number.parseInt(asset.revisionId ?? '', 10);
   const moderationState = asset.moderationResult?.moderationState;
 
   return {
@@ -547,7 +550,8 @@ export const mapCreatorInventoryItem = (
         ? asset.state
         : undefined,
     updated: parseDate(asset.updateTime),
-    version: Number.isNaN(version) || version <= 0 ? undefined : version,
+    // creator-inventory fills revisionId with the latest version number.
+    revisionId: parseVersionNumber(asset.revisionId),
     versionStatus:
       asset.versionStatus === CreatorInventoryApiAssetVersionStatus.Draft ||
       asset.versionStatus === CreatorInventoryApiAssetVersionStatus.Published

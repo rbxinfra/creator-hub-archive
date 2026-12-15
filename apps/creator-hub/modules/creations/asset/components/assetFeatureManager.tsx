@@ -15,7 +15,7 @@ const configureFeature: Feature = {
 
 const openInMarketplace: Feature = {
   adornment: <OpenInNewIcon fontSize='small' />,
-  getExternalPath: creatorStore.getAssetUrl,
+  getExternalPath: (assetId: number) => creatorStore.getAssetUrl(assetId),
   key: 'openInMarketplace',
   nameKey: 'Heading.OpenInCreatorStore',
   path: '',

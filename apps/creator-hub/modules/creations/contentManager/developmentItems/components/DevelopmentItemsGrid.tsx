@@ -25,6 +25,7 @@ export type DevelopmentItemsGridProps = {
   archivableAssetIds: ReadonlySet<number>;
   /** Shows each item's asset type with these translated labels. Omitted hides the asset type. */
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
+  getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   items: readonly DevelopmentItemsInventoryItem[];
@@ -41,6 +42,7 @@ export type DevelopmentItemsGridProps = {
 
 type DevelopmentItemsGridItemProps = {
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
+  getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
@@ -59,6 +61,7 @@ type DevelopmentItemsGridItemProps = {
 const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps> = memo(
   ({
     getAssetTypeLabel,
+    getAssetDetailsUrl,
     getConfigureAssetUrl,
     getItemUrl,
     isArchivable,
@@ -188,6 +191,7 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
             <DevelopmentItemActionsMenu
               isArchivable={isArchivable}
               item={item}
+              getAssetDetailsUrl={getAssetDetailsUrl}
               getConfigureAssetUrl={getConfigureAssetUrl}
               onArchiveStateChange={onArchiveStateChange}
               toolboxIds={toolboxIds}
@@ -198,6 +202,7 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
         <DevelopmentItemContextMenu
           isArchivable={isArchivable}
           item={item}
+          getAssetDetailsUrl={getAssetDetailsUrl}
           getConfigureAssetUrl={getConfigureAssetUrl}
           onArchiveStateChange={onArchiveStateChange}
           onClose={handleCloseContextMenu}
@@ -212,6 +217,7 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
 const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
   archivableAssetIds,
   getAssetTypeLabel,
+  getAssetDetailsUrl,
   getConfigureAssetUrl,
   getItemUrl,
   items,
@@ -228,6 +234,7 @@ const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
     {items.map((item, index) => (
       <DevelopmentItemsGridItem
         getAssetTypeLabel={getAssetTypeLabel}
+        getAssetDetailsUrl={getAssetDetailsUrl}
         getConfigureAssetUrl={getConfigureAssetUrl}
         getItemUrl={getItemUrl}
         isArchivable={archivableAssetIds.has(item.assetId)}

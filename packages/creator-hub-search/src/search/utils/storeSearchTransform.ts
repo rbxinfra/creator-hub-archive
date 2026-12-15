@@ -1,4 +1,4 @@
-import type { ToolboxSearchResult } from '../../clients/toolboxSearchClient';
+import { getStoreAssetUrl, type ToolboxSearchResult } from '../../clients/toolboxSearchClient';
 import { NavigationTypeRaw } from '../../utilities/pageBuild/types/NavigationRaw';
 import { DISPLAY_SEPARATOR } from '../searchListItemUtils';
 import type { TSearchListItem } from '../types/SearchListItem';
@@ -54,8 +54,10 @@ export function mapStoreResultsToListItems(
   searchSessionId: string,
   locale: string,
   translate: TranslateFn,
+  isAssetVersionInUrlEnabled = false,
 ): TSearchListItem[] {
   return results.map((result) => {
+    const url = getStoreAssetUrl(result, isAssetVersionInUrlEnabled);
     const category = translate(`Label.${result.categoryType}`) || result.categoryType;
     const pathEntry = result.categoryPath ? CATEGORY_PATH_DISPLAY[result.categoryPath] : null;
     const categoryPathLabel = pathEntry
@@ -72,7 +74,7 @@ export function mapStoreResultsToListItems(
     const searchResult: TSearchResult = {
       title: result.name,
       description: result.description,
-      url: result.url,
+      url,
       documentationContentType: 'Store',
       documentationSubType: null,
       documentationThirdType: null,
@@ -86,8 +88,8 @@ export function mapStoreResultsToListItems(
 
     return {
       ...searchResult,
-      id: result.url,
-      path: result.url,
+      id: url,
+      path: url,
       type: NavigationTypeRaw.Markdown,
       documentationContentType: 'Store',
       translatedCategoryDisplayText: secondaryLine,

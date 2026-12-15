@@ -9,7 +9,6 @@ import { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import developClient from '@modules/clients/develop';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { creatorHub } from '@modules/miscellaneous/urls';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import {
   logDevelopmentItemsMenuAction,
@@ -33,6 +32,7 @@ export type DevelopmentItemArchiveStateChangeHandler = (
 export type DevelopmentItemActionsProps = {
   /** Analytics surface for menu actions. Defaults to development_items. */
   analyticsSurface?: string;
+  getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
@@ -49,6 +49,7 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
   DevelopmentItemActionsMenuContentProps
 > = ({
   analyticsSurface,
+  getAssetDetailsUrl,
   getConfigureAssetUrl,
   isArchivable,
   item,
@@ -97,7 +98,7 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
   const isArchived = item.state === 'Archived';
   const isConfigurable = canConfigureDevelopmentItem(item);
   const hasCreatorStorePage = hasDevelopmentItemCreatorStorePage(item.assetType);
-  const assetDetailsUrl = creatorHub.creatorStore.getAssetUrl(item.assetId);
+  const assetDetailsUrl = getAssetDetailsUrl(item);
   const configureAssetUrl = getConfigureAssetUrl(item);
   const archiveActionLabel = translate(isArchived ? 'Action.Restore' : 'Action.Archive');
   const meshId =

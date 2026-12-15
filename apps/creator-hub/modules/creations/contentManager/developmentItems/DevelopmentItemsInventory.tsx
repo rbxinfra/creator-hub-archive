@@ -16,6 +16,8 @@ import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeni
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
+import { FrontendFlagName } from '@modules/toolboxService/toolboxFeatureManagement';
+import { useToolboxServiceApiProvider } from '@modules/toolboxService/ToolboxServiceApiProvider';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import useEnableMultiAssetSearch from '../../common/hooks/useEnableMultiAssetSearch';
 import { cacheDevelopmentItemArchiveState } from '../../common/utils/developmentItemsInventoryCache';
@@ -155,6 +157,8 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const { translate } = useTranslation();
   const queryClient = useQueryClient();
   const isTextDocumentEnabled = useTextDocumentGate();
+  const { frontendFlags } = useToolboxServiceApiProvider();
+  const isAssetVersionInUrlEnabled = frontendFlags[FrontendFlagName.FrontendFlagAssetVersionInUrl];
   // Waiting for IXP keeps the legacy inventory from loading only to be swapped for the new one.
   const { isEnabled: isMultiAssetSearchEnabled, isReady: isSearchExperienceReady } =
     useEnableMultiAssetSearch();
@@ -605,6 +609,13 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     },
     [router.asPath],
   );
+  const getAssetDetailsUrl = useCallback(
+    (item: DevelopmentItemsInventoryItem) =>
+      creatorHub.creatorStore.getAssetUrl(item.assetId, {
+        version: isAssetVersionInUrlEnabled ? item.revisionId : undefined,
+      }),
+    [isAssetVersionInUrlEnabled],
+  );
   const getItemUrl = useCallback(
     (item: DevelopmentItemsInventoryItem) => {
       if (
@@ -613,9 +624,9 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       ) {
         return getConfigureAssetUrl(item);
       }
-      return creatorHub.creatorStore.getAssetUrl(item.assetId);
+      return getAssetDetailsUrl(item);
     },
-    [getConfigureAssetUrl],
+    [getAssetDetailsUrl, getConfigureAssetUrl],
   );
   const handleSelectItem = useCallback(
     (item: DevelopmentItemsInventoryItem) => {
@@ -1091,6 +1102,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         <DevelopmentItemsGrid
           archivableAssetIds={archivableAssetIds}
           getAssetTypeLabel={getMixedResultsAssetTypeLabel}
+          getAssetDetailsUrl={getAssetDetailsUrl}
           getConfigureAssetUrl={getConfigureAssetUrl}
           getItemUrl={getItemUrl}
           items={items}
@@ -1111,6 +1123,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           getAssetTypeLabel={getListAssetTypeLabel}
           getCreatorName={getListCreatorName}
           getSourceLabel={getSourceLabel}
+          getAssetDetailsUrl={getAssetDetailsUrl}
           getConfigureAssetUrl={getConfigureAssetUrl}
           getItemUrl={getItemUrl}
           items={items}

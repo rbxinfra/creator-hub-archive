@@ -26,7 +26,8 @@ const categoryTypeToCreatorStorePath: Record<CategoryType, string> = {
 
 export const creatorStore = {
   getUrl: () => creatorStoreBaseUrl,
-  getAssetUrl: (assetId: number) => `${creatorStoreBaseUrl}/asset/${assetId}`,
+  getAssetUrl: (assetId: number, { version }: { version?: number } = {}) =>
+    `${creatorStoreBaseUrl}/asset/${assetId}${version == null ? '' : `?version=${version}`}`,
   getSearchUrl: (category: CategoryType, searchTerm: string) => {
     if (categoryTypeToCreatorStorePath[category] !== '') {
       return `${creatorStoreBaseUrl}/${categoryTypeToCreatorStorePath[category]}?keyword=${encodeURIComponent(searchTerm)}`;

@@ -16,6 +16,7 @@ export enum FrontendFlagName {
   FrontendFlagTaxonomyExperiment = 'PublicFrontendTE',
   FrontendFlagUniverseBansManagerLabelUpdate = 'PublicFrontendUBMLU',
   FrontendFlagEnableHiddenFromSearchVisibilityAlert = 'PublicFrontendHFS',
+  FrontendFlagAssetVersionInUrl = 'PublicFrontendAVIU',
 }
 export type FrontendFlags = Record<FrontendFlagName, boolean>;
 

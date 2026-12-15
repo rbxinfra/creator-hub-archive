@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Locale } from '@rbx/intl';
 import { SearchDisplayCategory } from '../../clients/docSiteSearchType';
-import { useToolboxSearchClient } from '../../clients/toolboxSearchClient';
+import {
+  type ToolboxSearchResult,
+  useToolboxSearchClient,
+} from '../../clients/toolboxSearchClient';
 import { useSearchConfig } from '../../contexts/SearchConfigContext';
 import { ESearchInteraction } from '../../eventStream/enum/DocsSiteSearch';
 import throwError from '../../utilities/error';
@@ -48,7 +51,11 @@ export function useStoreSearch({
   // multi-category fetch and re-fire the "search performed" analytics event,
   // double-counting Store impressions and deflating Store CTR. Scoped to the
   // hook instance (ref) so cached resultRefs keep this session's searchSessionId.
-  const resultCacheRef = useRef<Map<string, TSearchListItem[]>>(new Map());
+  // It holds raw results, not built links, so a query cached while the flag
+  // lookup failed picks up `?version=N` once the flag resolves.
+  const resultCacheRef = useRef<
+    Map<string, { results: ToolboxSearchResult[]; searchSessionId: string }>
+  >(new Map());
 
   useEffect(() => {
     if (query.length === 0) {
@@ -72,22 +79,43 @@ export function useStoreSearch({
     // Already fetched this query in the current session: restore the cached
     // results without re-fetching or re-logging the performed event. (An empty
     // array is a valid cache hit, so check presence via `has`.)
-    if (resultCacheRef.current.has(query)) {
-      setStoreResults(resultCacheRef.current.get(query) ?? []);
-      setStoreResultsQuery(query);
-      setIsStoreLoading(false);
-      return undefined;
+    const cached = resultCacheRef.current.get(query);
+    let invalidated = false;
+    if (cached != null) {
+      const restoreCached = async () => {
+        const isAssetVersionInUrlEnabled = await toolboxSearchClient.isAssetVersionInUrlEnabled();
+        if (invalidated) {
+          return;
+        }
+        setStoreResults(
+          mapStoreResultsToListItems(
+            cached.results,
+            cached.searchSessionId,
+            locale,
+            translate,
+            isAssetVersionInUrlEnabled,
+          ),
+        );
+        setStoreResultsQuery(query);
+        setIsStoreLoading(false);
+      };
+      void restoreCached();
+      return () => {
+        invalidated = true;
+      };
     }
 
-    let invalidated = false;
     setIsStoreLoading(true);
 
     const fetchStore = async () => {
       try {
-        const response = await toolboxSearchClient.search({
-          query,
-          limit: NUM_RESULTS_TO_GET,
-        });
+        const [response, isAssetVersionInUrlEnabled] = await Promise.all([
+          toolboxSearchClient.search({
+            query,
+            limit: NUM_RESULTS_TO_GET,
+          }),
+          toolboxSearchClient.isAssetVersionInUrlEnabled(),
+        ]);
         if (invalidated) {
           return;
         }
@@ -96,13 +124,14 @@ export function useStoreSearch({
           searchSessionId,
           locale,
           translate,
+          isAssetVersionInUrlEnabled,
         );
         setStoreResults(items);
         setStoreResultsQuery(query);
         setIsStoreLoading(false);
         // Don't cache (or log) error responses so a later trigger can retry.
         if (!response.isError) {
-          resultCacheRef.current.set(query, items);
+          resultCacheRef.current.set(query, { results: response.results, searchSessionId });
           if (items.length > 0) {
             trackSearchPerformed({
               eventLogger,
