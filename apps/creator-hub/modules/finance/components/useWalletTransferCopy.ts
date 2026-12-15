@@ -15,8 +15,7 @@ export const useWalletTransferCopy = (): {
 } => {
   const translation = useTranslation();
   const { locale } = useLocalization();
-  const { ready, tPendingHtmlTranslation, tPendingTranslation } =
-    useTranslationWrapper(translation);
+  const { ready, tPendingTranslation } = useTranslationWrapper(translation);
 
   const copy = useMemo<WalletTransferCopy>(() => {
     const formatMoney: WalletTransferCopy['formatMoney'] = (money) => {
@@ -370,19 +369,13 @@ export const useWalletTransferCopy = (): {
               options,
             );
       },
-      reviewLegal: (renderTermsLink) =>
-        tPendingHtmlTranslation(
-          'Confirming authorizes Roblox to debit your wallet and send the recipient amount. Transfers follow the {linkStart}Roblox Wallet Terms{linkEnd}. Transfers may be reviewed and fees may be non-refundable.',
-          'Legal text with a movable Roblox Wallet terms link during transfer review.',
-          translationKey('Legal.ReviewTerms', TranslationNamespace.Wallet),
-          [
-            {
-              opening: 'linkStart',
-              closing: 'linkEnd',
-              content: renderTermsLink,
-            },
-          ],
-        ),
+      reviewLegal: tPendingTranslation(
+        'By clicking "Confirm", you authorize the transfer. Processing times may vary depending on banking cutoffs, weekends, and public holidays.',
+        'Legal text below the Confirm button on the transfer review screen; "Confirm" matches the button label.',
+        translationKey('Legal.ReviewAuthorization', TranslationNamespace.Wallet),
+        undefined,
+        { fallbackToEnglishWhenMissing: true },
+      ),
       twoStepVerificationTitle: tPendingTranslation(
         '2-Step Verification',
         'Title for transfer two-step verification.',
@@ -418,7 +411,7 @@ export const useWalletTransferCopy = (): {
         new Intl.DateTimeFormat(locale ?? DefaultLocale, { dateStyle: 'medium' }).format(date),
       currencyCode: (money) => money.currency?.replace('CURRENCY_', '') ?? '',
     };
-  }, [locale, tPendingHtmlTranslation, tPendingTranslation]);
+  }, [locale, tPendingTranslation]);
 
   return { copy, ready };
 };

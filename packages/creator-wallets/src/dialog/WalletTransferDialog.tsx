@@ -121,7 +121,6 @@ export type WalletTransferDialogProps = {
   /** Number of decimal places accepted for this transfer currency. */
   currencyScale: number;
   copy: WalletTransferCopy;
-  onReviewTermsOpen?: () => void;
   onSubmitted?: (
     amount: MoneyAttos,
     response: InitiateWithdrawalResponse,
@@ -148,7 +147,6 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   maxWithdrawAmount,
   currencyScale,
   copy,
-  onReviewTermsOpen,
   onSubmitted,
   walletTarget,
   withdrawalLockedNotice,
@@ -555,7 +553,6 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 sourceWallet={sourceWallet}
                 account={selectedAccount}
                 initiatedAt={openedAt}
-                onTermsOpen={onReviewTermsOpen}
               />
             ) : null}
             {state.step === 'error' ? (
@@ -567,7 +564,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
               </p>
             ) : null}
           </DialogBody>
-          <DialogFooter className='flex gap-x-small padding-top-none'>
+          <DialogFooter className='flex wrap gap-x-small gap-y-medium padding-top-none'>
             <Button
               variant='Emphasis'
               size='Medium'
@@ -623,6 +620,11 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 }>
                 {copy.cancelAction}
               </Button>
+            ) : null}
+            {state.step === 'review' ? (
+              <p className='text-body-medium content-default margin-none width-full'>
+                {copy.reviewLegal}
+              </p>
             ) : null}
           </DialogFooter>
         </DialogContent>

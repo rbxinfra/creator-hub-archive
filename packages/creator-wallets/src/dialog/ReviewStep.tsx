@@ -40,15 +40,6 @@ const ReviewRow: FunctionComponent<{
   );
 };
 
-const legalLinkStyle = {
-  background: 'transparent',
-  border: 'none',
-  cursor: 'pointer',
-  font: 'inherit',
-  padding: 0,
-  textDecoration: 'underline',
-} as const;
-
 interface ReviewStepProps {
   copy: WalletTransferCopy;
   amount: MoneyAttos;
@@ -57,7 +48,6 @@ interface ReviewStepProps {
   sourceWallet: WalletTransferSourceWallet;
   account: WalletTransferRecipientAccount;
   initiatedAt: Date;
-  onTermsOpen?: () => void;
 }
 
 export const ReviewStep: FunctionComponent<ReviewStepProps> = ({
@@ -68,7 +58,6 @@ export const ReviewStep: FunctionComponent<ReviewStepProps> = ({
   sourceWallet,
   account,
   initiatedAt,
-  onTermsOpen,
 }) => {
   const transferMethod = getTransferMethodLabel(account.beneficiary, copy);
 
@@ -108,21 +97,6 @@ export const ReviewStep: FunctionComponent<ReviewStepProps> = ({
           emphasized
         />
       </div>
-      <p className='text-body-medium content-default margin-none'>
-        {copy.reviewLegal((label) =>
-          onTermsOpen ? (
-            <button
-              type='button'
-              className='content-link'
-              style={legalLinkStyle}
-              onClick={onTermsOpen}>
-              {label}
-            </button>
-          ) : (
-            label
-          ),
-        )}
-      </p>
     </div>
   );
 };
