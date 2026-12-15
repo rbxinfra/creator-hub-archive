@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type {
   Control,
   FormState,
@@ -9,8 +9,9 @@ import type {
   UseFormTrigger,
 } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
+import { Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, Link, Switch, TextField, Tooltip, Typography } from '@rbx/ui';
+import { Grid, Link, TextField, Tooltip, Typography } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import usersClient from '@modules/clients/users';
@@ -43,6 +44,7 @@ const EventFeaturingFields: FunctionComponent<
 > = ({ formState, initialStartTime, control, getValues, setValue, trigger }) => {
   const { translate, translateHTML } = useTranslation();
   const { errors } = formState;
+  const [mountTime] = useState(Date.now);
   // This is used to remember the state of the toggle before start time validation overrides
   const [lastUserToggledStatus, setLastUserToggledStatus] = useState(
     getValues('featuringOptInStatus'),
@@ -69,7 +71,7 @@ const EventFeaturingFields: FunctionComponent<
   };
 
   const startTimeValidationMessage = useMemo(() => {
-    const startTimeCutoff = new Date(Date.now() + REQUIRED_START_TIME_OFFSET_MS);
+    const startTimeCutoff = new Date(mountTime + REQUIRED_START_TIME_OFFSET_MS);
     // Any changes are allowed if start time is beyond the required buffer
     if (getValues('startTime') > startTimeCutoff) {
       return '';
@@ -103,7 +105,7 @@ const EventFeaturingFields: FunctionComponent<
       return translate('Label.EEFeaturingEventMovedEarlier');
     }
     return '';
-  }, [getValues, formState, initialStartTime, translate]);
+  }, [getValues, formState, initialStartTime, mountTime, translate]);
 
   useEffect(() => {
     if (startTimeValidationMessage) {
@@ -123,28 +125,27 @@ const EventFeaturingFields: FunctionComponent<
     !ixpParams?.enableEventRequestFeaturing ||
     getAgeBracketResponse?.ageBracket !== AGE_13_OR_OVER_AGE_BRACKET
   ) {
-    return;
+    return null;
   }
 
   return (
     <Tooltip title={startTimeValidationMessage} arrow>
       <Grid gap='14px' display='flex' flexDirection='column'>
         <Grid>
-          <Grid display='flex' alignItems='center'>
+          <div className='flex items-start gap-medium padding-bottom-small'>
             <Controller
               name='featuringOptInStatus'
               control={control}
               disabled={startTimeValidationFailed}
               render={({ field }) => (
-                <Switch
-                  {...field}
-                  disabled={startTimeValidationFailed}
-                  checked={field.value}
+                <Toggle
+                  isDisabled={startTimeValidationFailed}
+                  isChecked={field.value}
                   aria-label={translate('Label.EERequestFeaturing')}
-                  onChange={(event, checked) => {
-                    setLastUserToggledStatus(checked);
-                    field.onChange(event, checked);
-                    trigger('tagline');
+                  onCheckedChange={(isChecked) => {
+                    setLastUserToggledStatus(isChecked);
+                    field.onChange(isChecked);
+                    void trigger('tagline');
                   }}
                 />
               )}
@@ -154,7 +155,7 @@ const EventFeaturingFields: FunctionComponent<
               color={startTimeValidationFailed ? 'disabled' : 'inherit'}>
               {translate('Label.EERequestFeaturing')}
             </Typography>
-          </Grid>
+          </div>
           <Typography variant='caption' color={startTimeValidationFailed ? 'disabled' : 'inherit'}>
             {translateHTML('Description.EERequestFeaturing', [
               {
