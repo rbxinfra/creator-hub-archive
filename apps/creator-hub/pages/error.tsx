@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { useRouter } from 'next/router';
+import { StatusCodes } from '@rbx/core';
 import CreatorHubLayout from '@modules/creator-hub-layout/CreatorHubLayout';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import type { ErrorCode } from '@modules/miscellaneous/error/constants/errorCodeKeyConstants';
 
-const SUPPORTED_ERROR_CODES = new Set<number>([400, 403]);
-const DEFAULT_ERROR_CODE: ErrorCode = 400;
+const SUPPORTED_ERROR_CODES = new Set<number>([StatusCodes.BAD_REQUEST, StatusCodes.FORBIDDEN]);
+const DEFAULT_ERROR_CODE: ErrorCode = StatusCodes.BAD_REQUEST;
 
 function isSupportedErrorCode(rawCode: number): rawCode is ErrorCode {
   return !Number.isNaN(rawCode) && SUPPORTED_ERROR_CODES.has(rawCode);

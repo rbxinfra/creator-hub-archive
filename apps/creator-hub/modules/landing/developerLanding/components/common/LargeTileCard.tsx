@@ -57,7 +57,7 @@ type TCardProps = {
   image: string;
   alt: string;
   fullWidthImage?: boolean;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement;
   onClick?: () => void;
 };
 

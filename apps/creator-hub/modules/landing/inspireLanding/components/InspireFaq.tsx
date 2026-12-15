@@ -53,6 +53,7 @@ export default function InspireFaq() {
       <span className='text-heading-medium small:text-heading-large content-emphasis large:text-no-wrap'>
         {FAQ_SECTION.title}
       </span>
+      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- deferred to the systematic Foundation Tailwind migration; the class has never applied, and swapping in a Foundation class would change styling */}
       <Accordion size='Large' className='flex-1 max-width-[658px]'>
         {inspireFaqItems.map((item) => (
           <AccordionItem key={item.question}>

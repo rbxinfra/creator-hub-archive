@@ -1,4 +1,5 @@
 import type { NextLayoutPage } from 'next';
+import { StatusCodes } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import { isAssetDependenciesViewerEnabled } from '@generated/flags/contentAccessAndInventory';
 import Authenticated from '@modules/authentication/Authenticated';
@@ -15,7 +16,7 @@ const Dependencies: NextLayoutPage = () => {
   }
 
   if (!isEnabled) {
-    return <ErrorPage errorCode={404} />;
+    return <ErrorPage errorCode={StatusCodes.NOT_FOUND} />;
   }
 
   return (

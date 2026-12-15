@@ -1,6 +1,6 @@
 import { Button, clsx as cx, CollectionCarousel } from '@rbx/foundation-ui';
 import { useMediaQuery } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { gameThumbnail } from '../constants/assetConstants';
 import { hallOfFameEntries, HALL_OF_FAME_SECTION } from '../constants/inspireConstants';
 import Section from './Section';
@@ -27,7 +27,7 @@ function HallOfFameCard({
       className={cx(
         layoutStyles.card,
         styles.entryCard,
-        'flex flex-col bg-surface-100 clip overflow-hidden',
+        'flex flex-col bg-surface-100 clip',
         className,
       )}>
       <div className={styles.entryImageWrap}>
@@ -35,6 +35,7 @@ function HallOfFameCard({
       </div>
       <Flex
         className={cx(
+          // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- deferred to the systematic Foundation Tailwind migration; the class has never applied, and swapping in a Foundation class would change styling
           'padding-x-medium padding-y-xlarge medium:padding-x-large medium:padding-y-xlarge flex-1 flex flex-col gap-xsmall',
         )}
         flexDirection='column'

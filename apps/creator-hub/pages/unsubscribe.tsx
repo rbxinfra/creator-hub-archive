@@ -3,11 +3,14 @@ import type { NextLayoutPage } from 'next';
 import { useSearchParams } from 'next/navigation';
 import MarketingEmailsUnsubscribeContainer from '@modules/creator-settings/container/unsubscribe/MarketingEmailsUnsubscribeContainer';
 import UnsubscribeContainer from '@modules/creator-settings/container/unsubscribe/UnsubscribeContainer';
-import CreatorSettingsLeftNavigation from '@modules/creator-settings/leftNavigation/CreatorSettingsLeftNavigation';
+import StandaloneCreatorSettingsLeftNavigation from '@modules/creator-settings/leftNavigation/CreatorSettingsLeftNavigation';
 import UnsubscribePageLayout from '@modules/navigation/layout/components/UnsubscribePageLayout';
 
 const getUnsubscribePageLayout = (page: ReactNode) => (
-  <UnsubscribePageLayout leftNavigationContents={<CreatorSettingsLeftNavigation />} page={page} />
+  <UnsubscribePageLayout
+    leftNavigationContents={<StandaloneCreatorSettingsLeftNavigation />}
+    page={page}
+  />
 );
 
 const UnsubscribePage: NextLayoutPage = () => {

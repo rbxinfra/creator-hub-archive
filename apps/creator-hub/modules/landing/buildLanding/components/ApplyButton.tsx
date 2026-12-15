@@ -14,6 +14,7 @@ export default function ApplyButton() {
       className='margin-top-[16px] shrink-0'
       size={isMobile ? 'Small' : 'Medium'}
       onClick={onClick}>
+      {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- Program owners confirmed this landing page is English-only. */}
       Apply
     </Button>
   );

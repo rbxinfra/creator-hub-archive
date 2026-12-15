@@ -34,7 +34,6 @@ const CategorySetting: FunctionComponent<React.PropsWithChildren<CategorySetting
             return (
               <Grid item className={styles.option} key={channel.notificationChannel}>
                 <Switch
-                  color='primary'
                   aria-label='switch'
                   checked={
                     channel.status === NotificationPreferenceStatus.All ||

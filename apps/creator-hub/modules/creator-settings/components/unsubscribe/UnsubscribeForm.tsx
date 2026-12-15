@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { RadioGroup, FormControlLabel, Radio } from '@rbx/ui';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import UnsubscribeScope from './UnsubscribeScope';
 
 interface UnsubscribeFormProps {
@@ -18,8 +19,10 @@ const UnsubscribeForm: FunctionComponent<React.PropsWithChildren<UnsubscribeForm
   const { translate } = useTranslation();
   const handleUnsubscribePreferenceChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const newPreference = event.target.value as UnsubscribeScope;
-      onChange(newPreference);
+      const { value } = event.target;
+      if (isValidEnumValue(UnsubscribeScope, value)) {
+        onChange(value);
+      }
     },
     [onChange],
   );

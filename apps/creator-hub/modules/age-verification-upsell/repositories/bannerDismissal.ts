@@ -12,7 +12,8 @@ type Settings = {
 };
 
 const parseSettings = (settingsRaw: string): Settings => {
-  const settingsParsed = JSON.parse(settingsRaw);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- untyped localStorage JSON; validated below, and a non-date value becomes an invalid Date and throws
+  const settingsParsed = JSON.parse(settingsRaw) as { dismissedAt?: string | number } | null;
 
   // validate
   if (!settingsParsed?.dismissedAt) {
@@ -50,7 +51,7 @@ export const getIsDismissedToday = async () => {
     dismissedAt = parsedDismissedAt;
   } catch {
     // error during parse, deserialization or validation; clear the state and return false
-    clearDismissalState();
+    void clearDismissalState();
     return false;
   }
   const now = new Date();

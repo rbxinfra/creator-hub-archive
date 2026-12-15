@@ -44,31 +44,18 @@ export const metadataConstants: {
   title: englishMetaJson['Label.MetadataTitle'],
   description: englishMetaJson['Label.MetadataDescription'],
 };
-export const experienceIds = {
-  rivals: 6035872082,
-  scaryShawarmaKiosk: 8539298853,
-  dressToImpress: 5203828273,
-  drivingEmpire: 1202096104,
-  duelingGrounds: 9051406594,
-  dragonAdventures: 1235188606,
-  monsterVerze: 7113705633,
-  pixelQuest: 7458874788,
-  arcadeBasketball: 7884563721,
-  conquertheWorld: 4983034985,
-};
-
-export const experienceAssets = {
-  rivals: rivalsPath,
-  scaryShawarmaKiosk: scaryShawarmaKioskPath,
-  dressToImpress: dressToImpressPath,
-  drivingEmpire: drivingEmpirePath,
-  duelingGrounds: duelingGroundsPath,
-  dragonAdventures: dragonAdventuresPath,
-  monsterVerze: monsterVerzePath,
-  pixelQuest: pixelQuestPath,
-  arcadeBasketball: arcadeBasketballPath,
-  conquertheWorld: conquerTheWorldPath,
-};
+export const developerExperiences: Array<{ id: number; imageUrl: string }> = [
+  { id: 6035872082, imageUrl: rivalsPath },
+  { id: 8539298853, imageUrl: scaryShawarmaKioskPath },
+  { id: 5203828273, imageUrl: dressToImpressPath },
+  { id: 1202096104, imageUrl: drivingEmpirePath },
+  { id: 9051406594, imageUrl: duelingGroundsPath },
+  { id: 1235188606, imageUrl: dragonAdventuresPath },
+  { id: 7113705633, imageUrl: monsterVerzePath },
+  { id: 7458874788, imageUrl: pixelQuestPath },
+  { id: 7884563721, imageUrl: arcadeBasketballPath },
+  { id: 4983034985, imageUrl: conquerTheWorldPath },
+];
 export const creatorHubConstants: Array<{
   IconComponent: typeof DashboardOutlinedIcon | typeof RobuxIcon;
   title: string;

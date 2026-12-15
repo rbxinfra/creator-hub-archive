@@ -117,10 +117,12 @@ const Community: FunctionComponent<React.PropsWithChildren> = () => {
           justifyContent={isSm ? 'center' : 'space-between'}>
           <div className={videoContainer}>
             <div className={videoRoot}>
+              {/* oxlint-disable-next-line react/iframe-missing-sandbox -- trusted YouTube embed; a sandbox would need allowances that could break playback, fullscreen and its YouTube links */}
               <iframe
                 width='560'
                 height='315'
                 src={video}
+                // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- deferred to the systematic translation-string migration
                 title='YouTube video player'
                 allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
                 loading='lazy'

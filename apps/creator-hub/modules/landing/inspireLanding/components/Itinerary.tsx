@@ -36,11 +36,14 @@ function ItineraryCard({
         layoutStyles.card,
         'flex flex-col bg-surface-100 clip',
       )}>
+      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- deferred to the systematic Foundation Tailwind migration; the class has never applied, and swapping in a Foundation class would change styling */}
       <img className='width-full max-width-full aspect-16-9 object-cover' src={image} alt={title} />
+      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- deferred to the systematic Foundation Tailwind migration; the class has never applied, and swapping in a Foundation class would change styling */}
       <div className='flex flex-1 flex-col gap-medium padding-medium'>
         <span className='text-heading-small small:text-heading-medium content-emphasis'>
           {title}
         </span>
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- deferred to the systematic Foundation Tailwind migration; the class has never applied, and swapping in a Foundation class would change styling */}
         <span className='text-body-medium small:text-body-large content-default flex-1'>
           {description}
         </span>

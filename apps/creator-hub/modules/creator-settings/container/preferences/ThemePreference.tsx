@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useState } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import type { ThemeOption } from '@rbx/settings';
 import { useThemeMode } from '@rbx/settings';
 import {
   Alert,
@@ -13,9 +14,8 @@ import {
   Snackbar,
   Typography,
 } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { ThemeOption } from '../../constants/themeConstants';
 import { themeOptions } from '../../constants/themeConstants';
 import useThemePreferenceContainerStyles from './ThemePreference.styles';
 

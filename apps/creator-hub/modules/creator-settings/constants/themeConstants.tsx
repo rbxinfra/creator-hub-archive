@@ -1,17 +1,11 @@
 import React from 'react';
+import { ThemeOption } from '@rbx/settings';
 import {
   DarkModeOutlinedIcon,
   DevicesOutlinedIcon,
   LightModeOutlinedIcon,
   ManageAccountsOutlinedIcon,
 } from '@rbx/ui';
-
-export enum ThemeOption {
-  Dark = 'Dark',
-  Light = 'Light',
-  SyncWWW = 'SyncWWW',
-  SyncDevice = 'SyncDevice',
-}
 
 export type TThemeOption = {
   id: string;

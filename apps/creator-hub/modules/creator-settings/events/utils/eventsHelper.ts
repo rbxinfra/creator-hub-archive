@@ -17,7 +17,7 @@ const sendLanguageSettingAnalyticsEvent = (
     parameters: {
       from: from || Locale.English,
       to: to || Locale.English,
-      source: `${CreatorDashboardSource.DocumentationLanguageSetting}`,
+      source: CreatorDashboardSource.DocumentationLanguageSetting,
     },
   });
 };

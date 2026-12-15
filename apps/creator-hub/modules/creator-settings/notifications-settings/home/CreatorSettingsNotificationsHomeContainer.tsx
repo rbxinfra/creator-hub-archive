@@ -1,4 +1,3 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useContext } from 'react';
 import type { CreatorNotificationCategory } from '@rbx/client-creator-settings/v1';
@@ -24,8 +23,6 @@ const CreatorSettingsNotificationsHomeContainer: FunctionComponent<
     notificationSettingsFailedToLoad,
   } = useContext<TCreatorNotificationsSettingsContext>(CreatorNotificationsSettingsContext);
 
-  const router = useRouter();
-
   if (notificationSettingsFailedToLoad) {
     return <LoadError onReload={getNotificationSettings} />;
   }
@@ -45,7 +42,7 @@ const CreatorSettingsNotificationsHomeContainer: FunctionComponent<
         categoryKey={category.notificationCategoryName || ''}
         categoryFriendlyKey={translate(`Label.Category${category.notificationCategoryName}`)}
         categoryDescription={translate(`Description.Category${category.notificationCategoryName}`)}
-        onClick={() => router.push(`notifications/${category.notificationCategoryName}`)}
+        href={`/settings/notifications/${category.notificationCategoryName}`}
         divider={index !== Object.keys(notificationSettings).length - 1}
       />
     ),

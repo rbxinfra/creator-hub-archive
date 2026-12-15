@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { clsx as cx } from '@rbx/foundation-ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import layoutStyles from './Layout.module.css';
 
 type SectionProps = {
@@ -9,7 +9,7 @@ type SectionProps = {
   subtitle?: string;
   spacingClassName?: string;
   contentGapClassName?: string;
-  children: ReactNode;
+  children: ReactElement | ReactElement[];
 };
 
 export default function Section({
@@ -44,6 +44,7 @@ export default function Section({
       alignItems='stretch'>
       {sectionId ? <div data-inspire-section={sectionId} aria-hidden='true' /> : null}
       {headingSection}
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- rule blind spot: children is typed ReactElement | ReactElement[], and the rule doesn't accept arrays */}
       {children}
     </Flex>
   );

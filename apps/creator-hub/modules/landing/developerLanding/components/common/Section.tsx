@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useRef } from 'react';
 import { makeStyles, Typography } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import {
   waveBackgroundShortVideoSources,
   waveBackgroundShortImage,
@@ -101,9 +101,10 @@ type TSectionProps = {
   backgroundVariant?: 'short' | 'tall';
   classes?: Partial<{ root: string }>;
   section: EDeveloperLandingSection;
+  children: React.ReactElement | React.ReactElement[];
 };
 
-const Section: FunctionComponent<React.PropsWithChildren<TSectionProps>> = ({
+const Section: FunctionComponent<TSectionProps> = ({
   title,
   description,
   backgroundVariant,
@@ -175,6 +176,7 @@ const Section: FunctionComponent<React.PropsWithChildren<TSectionProps>> = ({
               {description}
             </Typography>
           )}
+          {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- rule blind spot: children is typed ReactElement | ReactElement[], and the rule doesn't accept arrays */}
           {children}
         </Flex>
       </Flex>

@@ -37,12 +37,8 @@ interface RemovalRequestFormProps {
 const cloneTakedownRequest = (originalRequest: TakedownRequest): TakedownRequest => {
   return {
     creationSource: originalRequest.creationSource,
-    /* eslint-disable unicorn/prefer-structured-clone, typescript/no-unsafe-assignment --
-     * Preserve the existing JSON cloning behavior because structuredClone is unavailable in Jest.
-     */
-    infringingContent: JSON.parse(JSON.stringify(originalRequest.infringingContent)),
-    myContent: originalRequest.myContent && JSON.parse(JSON.stringify(originalRequest.myContent)),
-    /* eslint-enable unicorn/prefer-structured-clone, typescript/no-unsafe-assignment */
+    infringingContent: structuredClone(originalRequest.infringingContent),
+    myContent: originalRequest.myContent && structuredClone(originalRequest.myContent),
     description: originalRequest.description,
     supportingFiles: originalRequest.supportingFiles.map((doc) => {
       const clonedFile = new File([doc.file ?? ''], doc.file?.name ?? '', { type: doc.file?.type });

@@ -12,7 +12,7 @@ const DEFAULT_SOCIAL_LINKS_BEHAVIOR = {
 };
 
 export default function useSocialLinksBehavior() {
-  const query = useQuery({
+  const { data, isLoading, isPending } = useQuery({
     queryKey: ['socialLinksBehavior'],
     queryFn: async () => {
       try {
@@ -24,7 +24,8 @@ export default function useSocialLinksBehavior() {
   });
 
   return {
-    ...query,
-    data: query.data ?? DEFAULT_SOCIAL_LINKS_BEHAVIOR,
+    data: data ?? DEFAULT_SOCIAL_LINKS_BEHAVIOR,
+    isLoading,
+    isPending,
   };
 }

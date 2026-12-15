@@ -4,7 +4,7 @@ import { makeStyles } from '@rbx/ui';
 import gamesClient, { type GameDetailResponse } from '@modules/clients/games';
 import { Carousel } from '@modules/miscellaneous/components';
 import mockGameDetailsResponse from '../../landing/constants/mockGameDetailsResponse';
-import { experienceAssets, experienceIds } from '../constants/contentConstants';
+import { developerExperiences } from '../constants/contentConstants';
 import { EDeveloperLandingSection } from '../utils/eventUtils';
 import useDeveloperLandingSectionImpression from '../utils/useDeveloperLandingSectionImpression';
 import { DEVELOPER_LANDING_HORIZONTAL_PADDING } from './DeveloperContainer.styles';
@@ -31,7 +31,9 @@ const DeveloperExperiences: FunctionComponent<React.PropsWithChildren> = () => {
   useEffect(() => {
     const getGameDetails = async () => {
       try {
-        const { data = [] } = await gamesClient.getDetails(Object.values(experienceIds));
+        const { data = [] } = await gamesClient.getDetails(
+          developerExperiences.map(({ id }) => id),
+        );
         const parsedData = data.reduce<Record<number, GameDetailResponse>>((acc, curr) => {
           acc[curr.id ?? 0] = curr;
           return acc;
@@ -46,27 +48,18 @@ const DeveloperExperiences: FunctionComponent<React.PropsWithChildren> = () => {
     };
 
     if (process.env.bedev1BaseDomain === 'roblox.com') {
-      getGameDetails();
+      void getGameDetails();
     } else {
-      mockGameDetails();
+      void mockGameDetails();
     }
   }, []);
 
   return (
     <div ref={experiencesContainerRef} className={root}>
       <Carousel>
-        {Object.keys(experienceIds).map((experience) => {
-          const experienceId = experienceIds[experience as keyof typeof experienceIds];
-          const experienceAsset = experienceAssets[experience as keyof typeof experienceIds];
-
-          return (
-            <DeveloperExperienceCard
-              key={experienceId}
-              details={gameDetails[experienceId]}
-              imageUrl={experienceAsset}
-            />
-          );
-        })}
+        {developerExperiences.map(({ id, imageUrl }) => (
+          <DeveloperExperienceCard key={id} details={gameDetails[id]} imageUrl={imageUrl} />
+        ))}
       </Carousel>
     </div>
   );

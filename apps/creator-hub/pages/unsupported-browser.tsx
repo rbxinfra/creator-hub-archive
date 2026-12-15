@@ -5,7 +5,7 @@ import type { NextLayoutPage } from 'next';
 import { useUnsupportedBrowserStyles } from '@modules/miscellaneous/error';
 import { ASSET_BASE_PATH } from '../modules/miscellaneous/error/constants/assetConstants';
 
-const getUnsupportedPageLayout = (page: ReactNode) => <>{page}</>;
+const getUnsupportedPageLayout = (page: ReactNode) => page;
 
 // Do not use webp or any newer image formats here. Use widely supported image formats.
 const supportedBrowsers = [
