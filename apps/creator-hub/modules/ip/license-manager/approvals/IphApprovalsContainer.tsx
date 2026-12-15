@@ -11,7 +11,6 @@ import { UserRoleEnum } from '@rbx/client-rights/v1';
 import { StatusCodes } from '@rbx/core';
 import { HubMeta } from '@rbx/creator-hub-history';
 import {
-  Breadcrumbs,
   Button,
   Chip,
   Dialog,
@@ -524,32 +523,15 @@ const IphApprovals = ({
   return (
     <div className={styles.page}>
       <HubMeta title={title} />
-      <Breadcrumbs
-        ariaLabel={translateWithNamespace(approvalsNamespace, 'Label.BreadcrumbNavigation')}
-        expansionAriaLabel={translateWithNamespace(
-          TranslationNamespace.Creations,
-          'Action.DevelopmentItems.ShowHiddenBreadcrumbs',
+      <p className='margin-none text-body-medium content-default'>
+        {tPendingTranslation(
+          'Items creators submitted under your license agreements. Approve or reject each before it can be published.',
+          'Introductory copy on the IP holder approvals page.',
+          translationKey('Description.ContentApprovals', TranslationNamespace.AgreementsManager),
+          undefined,
+          pendingCopyOptions,
         )}
-        items={[
-          {
-            label: translateWithNamespace(TranslationNamespace.Navigation, 'Heading.IP'),
-            href: '/dashboard/ip',
-          },
-          { label: title },
-        ]}
-      />
-      <header className='flex flex-col gap-xsmall'>
-        <h1 className='margin-none text-heading-large content-emphasis'>{title}</h1>
-        <p className='margin-none text-body-medium content-default'>
-          {tPendingTranslation(
-            'Items creators submitted under your license agreements. Approve or reject each before it can be published.',
-            'Introductory copy on the IP holder approvals page.',
-            translationKey('Description.ContentApprovals', TranslationNamespace.AgreementsManager),
-            undefined,
-            pendingCopyOptions,
-          )}
-        </p>
-      </header>
+      </p>
       {isPending ? (
         <PageLoading />
       ) : isError || accessError ? (
@@ -1166,6 +1148,7 @@ const IphApprovals = ({
                           )}
                           size='Medium'
                           rows={2}
+                          textareaClassName='[resize:none]'
                           maxLength={MAX_REJECTION_REASON_LENGTH}
                           required
                           value={rejectionReason}

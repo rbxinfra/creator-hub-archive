@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { useFlag } from '@rbx/flags';
+import { Translate } from '@rbx/intl';
 import { enableIpHolderContentApprovals } from '@generated/flags/contentLicensing';
 import Authenticated from '@modules/authentication/Authenticated';
 import IpAppNavigationLayout from '@modules/ip/IpAppNavigationLayout';
@@ -25,7 +26,16 @@ const ApprovalsPage: NextLayoutPage = () => {
 };
 
 ApprovalsPage.getPageLayout = (page: ReactNode) => (
-  <IpAppNavigationLayout requireRightsAccount requireAgreementsManager>
+  <IpAppNavigationLayout
+    requireRightsAccount
+    requireAgreementsManager
+    defaultTitle={
+      <Translate
+        namespace='CreatorDashboard.AgreementsManager'
+        translationKey='Heading.ContentApprovals'
+        fallback='Approvals'
+      />
+    }>
     {page}
   </IpAppNavigationLayout>
 );
