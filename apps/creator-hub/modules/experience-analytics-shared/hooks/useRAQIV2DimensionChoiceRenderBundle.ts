@@ -6,7 +6,7 @@ import {
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
   getConfiguredSupportedFilterDimensionOptions as getSupportedFilterDimensionOptions,
-  type TRAQIV2APIMetric,
+  type ConfiguredAnalyticsContextMetric,
   type TRAQIV2Dimension,
 } from '@rbx/creator-analytics/configured';
 import type { FormattedText } from '@modules/analytics-translations/types';
@@ -43,7 +43,7 @@ const getVisibleOptions = <TDimension extends TRAQIV2Dimension>(
  *
  * const useRAQIV2DimensionChoiceRenderBundle = <T extends RAQIV2Dimension>(
  *   raqiDimension: T,
- *   contextMetrics: TRAQIV2APIMetric[],
+ *   contextMetrics: readonly ConfiguredAnalyticsContextMetric[],
  * ): {
  *   enumOptions: TDimensionToBreakdownValues<T>[];
  *   isDataLoading: boolean;
@@ -58,7 +58,7 @@ const getVisibleOptions = <TDimension extends TRAQIV2Dimension>(
 const useRAQIV2DimensionChoiceRenderBundle = (
   resource: RAQIV2ChartResource,
   raqiDimension: TRAQIV2Dimension,
-  contextMetrics: TRAQIV2APIMetric[],
+  contextMetrics: readonly ConfiguredAnalyticsContextMetric[],
   dateRangeSelection?: TDateRangeSelection,
   options?: {
     onlyFilterSupportedValues?: boolean;

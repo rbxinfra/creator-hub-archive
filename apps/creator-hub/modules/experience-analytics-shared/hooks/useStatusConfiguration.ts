@@ -6,9 +6,8 @@ import {
   RAQIV2APIMetric,
   RAQIV2Dimension,
   RAQIV2Metric,
+  RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-  getConfiguredAllAPIMetricsFromUIMetric as getAllAPIMetricsFromUIMetric,
-  type TRAQIV2APIMetric,
   type TRAQIV2Dimension,
   type TRAQIV2UIMetric,
 } from '@rbx/creator-analytics/configured';
@@ -38,6 +37,7 @@ import {
   ChartWarningKey,
 } from '../constants/statusConfig';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
+import { getUIMetrics } from '../utils/getUIMetric';
 import { useUniverseAnalyticsRequestGate } from './useAnalyticsPermissions';
 
 // Common Status Config
@@ -78,6 +78,35 @@ const useStatusConfiguration = (rawUniverseId?: number) => {
   });
 };
 
+/**
+ * Matches a status-config target against the current surface's targets while
+ * preserving concrete API-variant specificity when both sides carry concrete
+ * API metrics (e.g. Explore Mode querying `ClientFpsP50` must not match a
+ * banner scoped to `ClientFpsP90`).
+ *
+ * When a surface passes a UI metric identity (predefined pages, chart warnings)
+ * and the config carries an API metric name, match via `getUIMetrics` so shared
+ * backing variants (such as `MemoryUsage*` -> both `ServerMemoryUsageV2` and
+ * `ServerMemoryUsageByServerAge`) match every owning UI metric.
+ */
+const isStatusConfigTargetMatching = (
+  configTarget: string,
+  currentTargetSet: ReadonlySet<string>,
+  currentUiMetricTargets: ReadonlySet<string>,
+  currentApiOwnedUiTargets: ReadonlySet<string>,
+): boolean => {
+  if (currentTargetSet.has(configTarget)) {
+    return true;
+  }
+  if (isValidEnumValue(RAQIV2APIMetric, configTarget)) {
+    return getUIMetrics(configTarget).some((uiMetric) => currentUiMetricTargets.has(uiMetric));
+  }
+  if (isValidEnumValue(RAQIV2UIMetric, configTarget)) {
+    return currentApiOwnedUiTargets.has(configTarget);
+  }
+  return false;
+};
+
 const getRelevantConfigurations = <
   T extends BannerConfiguration | AnnotationConfiguration | ChartWarningConfiguration,
 >(
@@ -85,10 +114,30 @@ const getRelevantConfigurations = <
   configs: T[],
 ): T[] => {
   const relevantConfigs: T[] = [];
+  const currentTargetSet = new Set(currentTargets);
+  const currentUiMetricTargets = new Set<string>();
+  const currentApiOwnedUiTargets = new Set<string>();
+  currentTargets.forEach((target) => {
+    if (isValidEnumValue(RAQIV2UIMetric, target)) {
+      currentUiMetricTargets.add(target);
+    } else if (isValidEnumValue(RAQIV2APIMetric, target)) {
+      getUIMetrics(target).forEach((uiMetric) => currentApiOwnedUiTargets.add(uiMetric));
+    }
+  });
 
   configs?.forEach((config) => {
     const { targets, key } = config;
-    if (key && !!targets?.some((target) => currentTargets.includes(target))) {
+    if (
+      key &&
+      !!targets?.some((target) =>
+        isStatusConfigTargetMatching(
+          target,
+          currentTargetSet,
+          currentUiMetricTargets,
+          currentApiOwnedUiTargets,
+        ),
+      )
+    ) {
       relevantConfigs.push({ ...config, key });
     }
   });
@@ -123,7 +172,7 @@ const useBannerConfiguration = (
 };
 
 export const useAnalyticsBannerConfiguration = (
-  pageVisibleMetrics: (TRAQIV2APIMetric | string)[],
+  pageVisibleMetrics: string[],
   universeId?: number,
   requiredCategory?: BannerCategory,
 ) => {
@@ -152,8 +201,14 @@ const isValidAnnotationKey = (key: string | undefined): key is AnnotationKey => 
   return key !== undefined && isValidEnumValue(AnnotationKey, key);
 };
 
-const isValidAnnotationMetricTarget = (target: string): target is TRAQIV2APIMetric => {
-  return isValidEnumValue(RAQIV2APIMetric, target) || isValidEnumValue(RAQIV2Metric, target);
+const toAnnotationUiMetricTargets = (target: string): TRAQIV2UIMetric[] => {
+  if (isValidEnumValue(RAQIV2Metric, target) || isValidEnumValue(RAQIV2UIMetric, target)) {
+    return [target];
+  }
+  if (isValidEnumValue(RAQIV2APIMetric, target)) {
+    return getUIMetrics(target);
+  }
+  return [];
 };
 
 const isValidAnnotationDimensionTarget = (target: string): target is TRAQIV2Dimension => {
@@ -229,7 +284,7 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
       const targetsMap = new Map<
         TAnnotationId,
         {
-          metricTargets: Set<TRAQIV2APIMetric>;
+          metricTargets: Set<TRAQIV2UIMetric>;
           dimensionTargets: Set<TRAQIV2Dimension>;
           isDimensionAgnostic: boolean;
         }
@@ -253,7 +308,17 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
             ? parsedEndTime
             : undefined;
 
-        const validMetricTargets = targets?.filter(isValidAnnotationMetricTarget) ?? [];
+        // Keep the original target names for annotationId so distinct configs
+        // targeting different API variants of the same UI metric do not collide.
+        const validRawMetricTargets: string[] = [];
+        const normalizedMetricTargets = new Set<TRAQIV2UIMetric>();
+        targets?.forEach((target) => {
+          const uiMetrics = toAnnotationUiMetricTargets(target);
+          if (uiMetrics.length > 0) {
+            validRawMetricTargets.push(target);
+            uiMetrics.forEach((uiMetric) => normalizedMetricTargets.add(uiMetric));
+          }
+        });
         const validDimensionTargets =
           dimensionTargets?.filter(isValidAnnotationDimensionTarget) ?? [];
         const unrecognizedDimensionTargets =
@@ -264,7 +329,7 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
             `Annotation config ${key} declared unrecognized dimensions: ${unrecognizedDimensionTargets.join(',')}`,
           );
         }
-        const validTargets = [...validMetricTargets, ...validDimensionTargets];
+        const validTargets = [...validRawMetricTargets, ...validDimensionTargets];
         if (validTargets.length === 0) {
           return;
         }
@@ -283,7 +348,7 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
         });
 
         targetsMap.set(annotationId, {
-          metricTargets: new Set(validMetricTargets),
+          metricTargets: normalizedMetricTargets,
           dimensionTargets: new Set(validDimensionTargets),
           isDimensionAgnostic: !dimensionTargets || dimensionTargets.length === 0,
         });
@@ -303,11 +368,7 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
   const isAnnotationTargetingMetric = useCallback(
     (annotationId: TAnnotationId, metric: TRAQIV2UIMetric): boolean => {
       const targets = annotationTargetsMap.get(annotationId)?.metricTargets;
-      if (isValidEnumValue(RAQIV2Metric, metric)) {
-        return targets?.has(metric) ?? false;
-      }
-      const apiMetrics = getAllAPIMetricsFromUIMetric(metric);
-      return apiMetrics.some((apiMetric) => targets?.has(apiMetric) ?? false);
+      return targets?.has(metric) ?? false;
     },
     [annotationTargetsMap],
   );
@@ -346,14 +407,7 @@ export const useChartWarningConfiguration = (
   } = useStatusConfiguration(universeId);
 
   return useMemo(() => {
-    const targetedMetrics = metrics.flatMap<TRAQIV2APIMetric>((metric) => {
-      if (isValidEnumValue(RAQIV2Metric, metric)) {
-        return [metric];
-      }
-      return getAllAPIMetricsFromUIMetric(metric);
-    });
-
-    const configs = getRelevantConfigurations(targetedMetrics, chartWarningConfigurations ?? []);
+    const configs = getRelevantConfigurations(metrics, chartWarningConfigurations ?? []);
     return configs
       .filter(
         (config): config is { key: ChartWarningKey } =>

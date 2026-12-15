@@ -5,7 +5,8 @@ import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
-  type TRAQIV2APIMetric,
+  resolveConfiguredContextMetricsToDefaultApiMetrics,
+  type ConfiguredAnalyticsContextMetric,
   type TRAQIV2Dimension,
 } from '@rbx/creator-analytics/configured';
 import {
@@ -33,7 +34,7 @@ export type RAQIV2CombinedDimensionValuesResult = null | {
 const useRAQIV2DimensionValuesRequest = (
   resource: RAQIV2ChartResource,
   dimension: TRAQIV2Dimension,
-  contextMetrics: readonly TRAQIV2APIMetric[],
+  contextMetrics: readonly ConfiguredAnalyticsContextMetric[],
   dateRangeSelection?: TDateRangeSelection,
   // Optional scoping filters forwarded to the gateway. Used so dependent
   // dimensions (e.g. PlaceVersion, whose YAML declares `required_dimensions:
@@ -96,6 +97,11 @@ const useRAQIV2DimensionValuesRequest = (
         );
       }
     }
+    // DimensionValues still requires concrete API metric names. Resolve
+    // default fanout here so UI layers can pass UI metric identities.
+    // Non-default fanout (Explore Mode) must pre-resolve before providing
+    // context — see resolveConfiguredContextMetricsToDefaultApiMetrics.
+    const apiMetrics = resolveConfiguredContextMetricsToDefaultApiMetrics(contextMetrics);
     if (
       isLoadingRAQIV2Prerequisites(resource) ||
       !isValidEnumValue(RAQIV2Dimension, dimension) ||
@@ -105,13 +111,13 @@ const useRAQIV2DimensionValuesRequest = (
       // on this hook (e.g. the dynamic page filter) treat the empty-context
       // window as "still resolving" and surface their own loading state until
       // a real metric arrives and triggers a re-run with non-empty `metrics`.
-      contextMetrics.length === 0
+      apiMetrics.length === 0
     ) {
       return null;
     }
     const { values: responseValues } = await platformGetDimension({
       resource,
-      metrics: [...contextMetrics],
+      metrics: apiMetrics,
       dimension,
       startTime,
       endTime,

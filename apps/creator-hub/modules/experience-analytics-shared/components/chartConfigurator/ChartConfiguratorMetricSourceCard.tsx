@@ -4,9 +4,7 @@ import type { FC, KeyboardEvent, MouseEvent, ReactNode, TransitionEvent } from '
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   RAQIV2Dimension,
-  RAQIV2UIMetric,
-  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
-  type TRAQIV2APIMetric,
+  type ConfiguredAnalyticsContextMetric,
 } from '@rbx/creator-analytics/configured';
 import { Badge, Button, Icon, IconButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -16,7 +14,6 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { ChartResource as RAQIV2ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { TChartConfiguratorMetrics } from '../../chartConfigurator/chartConfiguratorMetricsConfig';
 import { codegenChartConfiguratorMetricToGroup } from '../../chartConfigurator/codegenChartConfiguratorMetricGrouping';
 import getAnalyticsMetricDisplayConfig from '../../constants/AnalyticsMetricDisplayConfig';
@@ -279,17 +276,11 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
     [metric, translate, onMetricChange],
   );
 
-  const resolvedApiMetrics = useMemo((): TRAQIV2APIMetric[] => {
+  // Pass UI metric identity through; DimensionValues resolves the catalog
+  // default at the request boundary.
+  const contextMetrics = useMemo((): ConfiguredAnalyticsContextMetric[] => {
     if (!metric) {
       return [];
-    }
-    if (isValidEnumValue(RAQIV2UIMetric, metric)) {
-      return [
-        getAPIMetricFromUIMetric(metric, {
-          percentile: null,
-          aggregationType: null,
-        }),
-      ];
     }
     return [metric];
   }, [metric]);
@@ -496,7 +487,7 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
 
               <div className={addFilterRow}>
                 {metric && sourceFilterDrawerConfig && onSourceFiltersChange ? (
-                  <SourceMetricContextProvider metrics={resolvedApiMetrics}>
+                  <SourceMetricContextProvider metrics={contextMetrics}>
                     <ExperienceAnalyticsFilterDrawerButton
                       resource={sourceFilterDrawerConfig.resource}
                       dimensions={sourceFilterDrawerConfig.dimensions}

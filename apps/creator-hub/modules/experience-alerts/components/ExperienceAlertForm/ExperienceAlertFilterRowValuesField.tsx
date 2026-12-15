@@ -1,5 +1,8 @@
 import type { FC } from 'react';
-import type { TRAQIV2APIMetric, TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
+import type {
+  ConfiguredAnalyticsContextMetric,
+  TRAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { FoundationLikeMultiSelect } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelect';
@@ -18,7 +21,7 @@ const NS = TranslationNamespace.ExperienceAlerts;
 type FilterRowValuesLoadedProps = {
   resource: RAQIV2ChartResource;
   dimension: TRAQIV2Dimension;
-  contextMetrics: TRAQIV2APIMetric[];
+  contextMetrics: ConfiguredAnalyticsContextMetric[];
   value: string[];
   onChange: (next: string[]) => void;
   onBlur: () => void;
@@ -116,7 +119,7 @@ export type ExperienceAlertFilterRowValuesCellProps = {
   onChange: (next: string[]) => void;
   onBlur: () => void;
   resource: RAQIV2ChartResource;
-  contextMetrics: TRAQIV2APIMetric[];
+  contextMetrics: ConfiguredAnalyticsContextMetric[];
   hasError: boolean;
   hint?: string;
 };

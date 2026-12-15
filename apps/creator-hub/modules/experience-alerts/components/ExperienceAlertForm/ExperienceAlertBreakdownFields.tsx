@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Controller, useFormContext, useWatch, type UseFormSetValue } from 'react-hook-form';
 import {
   RAQIV2Dimension,
-  type TRAQIV2APIMetric,
+  type ConfiguredAnalyticsContextMetric,
   type TRAQIV2Dimension,
 } from '@rbx/creator-analytics/configured';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
@@ -26,16 +26,13 @@ import {
   AlertFormValidationError,
   getAlertFormValidationErrorMsg,
 } from '../../constants/validationErrorMessages';
-import {
-  getAlertBreakdownDimensionsForMetric,
-  uiAlertMetricToApiMetrics,
-} from '../../utils/analyticsAlertFormUtils';
+import { getAlertBreakdownDimensionsForMetric } from '../../utils/analyticsAlertFormUtils';
 
 type BreakdownCategoriesSelectProps = {
   label: FormattedText;
   resource: RAQIV2ChartResource;
   dimension: TRAQIV2Dimension;
-  contextMetrics: TRAQIV2APIMetric[];
+  contextMetrics: ConfiguredAnalyticsContextMetric[];
   value: string[];
   onChange: (next: string[]) => void;
   setValue: UseFormSetValue<ExperienceAlertFormValues>;
@@ -135,7 +132,10 @@ const ExperienceAlertBreakdownFields: FC<ExperienceAlertBreakdownFieldsProps> = 
 }) => {
   const { control, setValue } = useFormContext<ExperienceAlertFormValues>();
   const breakdownDimension = useWatch({ control, name: 'breakdownDimension' });
-  const contextMetrics = useMemo(() => (metric ? uiAlertMetricToApiMetrics(metric) : []), [metric]);
+  const contextMetrics = useMemo(
+    (): ConfiguredAnalyticsContextMetric[] => (metric ? [metric] : []),
+    [metric],
+  );
   const breakdownDimensions = useMemo(
     () => (metric ? getAlertBreakdownDimensionsForMetric(metric) : []),
     [metric],

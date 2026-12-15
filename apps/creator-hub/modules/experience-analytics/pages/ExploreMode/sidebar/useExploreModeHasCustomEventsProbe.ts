@@ -5,8 +5,7 @@ import {
   RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2UIMetric,
-  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
-  type TRAQIV2APIMetric,
+  type ConfiguredAnalyticsContextMetric,
 } from '@rbx/creator-analytics/configured';
 import type { RAQIV2ChartResource } from '@modules/clients/analytics';
 import { CUSTOM_EVENTS_RANGE_TYPE } from '@modules/experience-analytics-shared/chartConfigurator/customEventsDateRange';
@@ -24,17 +23,14 @@ const probeDateRangeSelection: TDateRangeSelection = {
   granularity: RAQIV2MetricGranularity.None,
 };
 
-const probeContextMetrics: TRAQIV2APIMetric[] = [
-  getAPIMetricFromUIMetric(RAQIV2UIMetric.CustomEventsV2, {
-    percentile: null,
-    aggregationType: null,
-  }),
-];
+// UI metric identity; DimensionValues resolves the catalog default at the
+// request boundary.
+const probeContextMetrics: ConfiguredAnalyticsContextMetric[] = [RAQIV2UIMetric.CustomEventsV2];
 
 // Stable empty-array reference for the disabled-probe path. Hoisted to module
 // scope so `useRAQIV2DimensionValuesRequest`'s `useCallback` dependency arrays
 // don't see a fresh `[]` on every render.
-const EMPTY_CONTEXT_METRICS: TRAQIV2APIMetric[] = [];
+const EMPTY_CONTEXT_METRICS: ConfiguredAnalyticsContextMetric[] = [];
 
 export type HasCustomEventsState = 'unknown' | 'yes' | 'no';
 

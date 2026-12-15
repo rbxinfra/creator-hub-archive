@@ -14,10 +14,7 @@ import {
   getAlertFormValidationErrorMsg,
 } from '../../constants/validationErrorMessages';
 import { useExperienceAlertFilterRowsEffects } from '../../hooks/useExperienceAlertFormFieldEffects';
-import {
-  getAlertFilterDimensionsForMetric,
-  uiAlertMetricToApiMetrics,
-} from '../../utils/analyticsAlertFormUtils';
+import { getAlertFilterDimensionsForMetric } from '../../utils/analyticsAlertFormUtils';
 import { ExperienceAlertFilterRowValuesCell } from './ExperienceAlertFilterRowValuesField';
 
 const NS = TranslationNamespace.ExperienceAlerts;
@@ -39,7 +36,7 @@ const ExperienceAlertFilterRows: FC<ExperienceAlertFilterRowsProps> = ({ metric,
       setValue,
       trigger,
     });
-  const contextMetrics = useMemo(() => (metric ? uiAlertMetricToApiMetrics(metric) : []), [metric]);
+  const contextMetrics = useMemo(() => (metric ? [metric] : []), [metric]);
   const filterDimensions = useMemo(
     () => (metric ? getAlertFilterDimensionsForMetric(metric) : []),
     [metric],

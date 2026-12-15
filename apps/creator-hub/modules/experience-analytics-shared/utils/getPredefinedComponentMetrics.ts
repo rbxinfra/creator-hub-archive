@@ -1,11 +1,5 @@
-import {
-  RAQIV2Metric,
-  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
-  type TRAQIV2APIMetric,
-  type TRAQIV2UIMetric,
-} from '@rbx/creator-analytics/configured';
+import type { TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
-import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
   RAQIV2ControlledSubcontextType,
   RAQIV2TimeRangeControlMode,
@@ -133,13 +127,14 @@ export const getPageGranularityMetrics = (body: RAQIV2UIComponent[]): TRAQIV2UIM
   ...new Set(body.flatMap((component) => getPredefinedComponentUIMetrics(component, true))),
 ];
 
-const getPredefinedComponentMetrics = (given: RAQIV2UIComponent): Array<TRAQIV2APIMetric> => {
-  return getPredefinedComponentUIMetrics(given).map((metric) => {
-    if (isValidEnumValue(RAQIV2Metric, metric)) {
-      return metric;
-    }
-    return getAPIMetricFromUIMetric(metric, { percentile: null, aggregationType: null });
-  });
-};
+/**
+ * Single-argument wrapper around {@link getPredefinedComponentUIMetrics} so
+ * `body.flatMap(getPredefinedComponentMetrics)` does not pass the array index
+ * as `onlyPageGranularityMetrics`. DimensionValues / MetricMetadata callers
+ * resolve defaults at the request boundary via
+ * `resolveConfiguredContextMetricsToDefaultApiMetrics`.
+ */
+const getPredefinedComponentMetrics = (given: RAQIV2UIComponent): Array<TRAQIV2UIMetric> =>
+  getPredefinedComponentUIMetrics(given);
 
 export default getPredefinedComponentMetrics;

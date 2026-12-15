@@ -4,8 +4,7 @@ import { useMemo } from 'react';
 import {
   RAQIV2Metric,
   RAQIV2UIMetric,
-  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
-  type TRAQIV2APIMetric,
+  type ConfiguredAnalyticsContextMetric,
 } from '@rbx/creator-analytics/configured';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
@@ -15,25 +14,22 @@ import { deserializeComputedMetricFromQueryParam } from '../types/ComputedMetric
 
 const metricParams = [AnalyticsQueryParams.Metric, AnalyticsQueryParams.ComputedMetric];
 
-const resolveSingleMetric = (rawMetric: unknown): TRAQIV2APIMetric | null => {
+const resolveSingleMetric = (rawMetric: unknown): ConfiguredAnalyticsContextMetric | null => {
   if (typeof rawMetric !== 'string') {
     return null;
   }
-  if (isValidEnumValue(RAQIV2Metric, rawMetric)) {
+  if (isValidEnumValue(RAQIV2Metric, rawMetric) || isValidEnumValue(RAQIV2UIMetric, rawMetric)) {
+    // Keep UI / plain metric identity; DimensionValues resolves the catalog
+    // default at the request boundary. Fanout-aware Explore Mode context
+    // supplies already-resolved API metrics via SourceMetricContextProvider.
     return rawMetric;
-  }
-  if (isValidEnumValue(RAQIV2UIMetric, rawMetric)) {
-    return getAPIMetricFromUIMetric(rawMetric, {
-      percentile: null,
-      aggregationType: null,
-    });
   }
   return null;
 };
 
 const resolveComputedMetrics = (
   rawComputedMetric: string | undefined,
-): Array<TRAQIV2APIMetric> | null => {
+): Array<ConfiguredAnalyticsContextMetric> | null => {
   if (rawComputedMetric === undefined) {
     return null;
   }
@@ -41,57 +37,58 @@ const resolveComputedMetrics = (
   if (!parsed?.sources.length) {
     return null;
   }
-  const seen = new Set<TRAQIV2APIMetric>();
-  const resolved: TRAQIV2APIMetric[] = [];
+  const seen = new Set<ConfiguredAnalyticsContextMetric>();
+  const resolved: ConfiguredAnalyticsContextMetric[] = [];
   parsed.sources.forEach((source) => {
-    const apiMetric = resolveSingleMetric(source.metric);
-    if (apiMetric && !seen.has(apiMetric)) {
-      seen.add(apiMetric);
-      resolved.push(apiMetric);
+    const contextMetric = resolveSingleMetric(source.metric);
+    if (contextMetric && !seen.has(contextMetric)) {
+      seen.add(contextMetric);
+      resolved.push(contextMetric);
     }
   });
   return resolved.length > 0 ? resolved : null;
 };
 
-const useCurrentAnalyticsPageContextMetrics = (): Array<TRAQIV2APIMetric> | null => {
-  const [queryParams] = useQueryParams(metricParams);
-  const exploreModeQueryMetric = queryParams[AnalyticsQueryParams.Metric];
-  const rawExploreModeQueryComputedMetric = queryParams[AnalyticsQueryParams.ComputedMetric];
-  const exploreModeQueryComputedMetric =
-    typeof rawExploreModeQueryComputedMetric === 'string'
-      ? rawExploreModeQueryComputedMetric
-      : undefined;
-  const contextResult = useRAQIV2ConfigurablePageSurfaceContextMetricsOrNull();
+const useCurrentAnalyticsPageContextMetrics =
+  (): Array<ConfiguredAnalyticsContextMetric> | null => {
+    const [queryParams] = useQueryParams(metricParams);
+    const exploreModeQueryMetric = queryParams[AnalyticsQueryParams.Metric];
+    const rawExploreModeQueryComputedMetric = queryParams[AnalyticsQueryParams.ComputedMetric];
+    const exploreModeQueryComputedMetric =
+      typeof rawExploreModeQueryComputedMetric === 'string'
+        ? rawExploreModeQueryComputedMetric
+        : undefined;
+    const contextResult = useRAQIV2ConfigurablePageSurfaceContextMetricsOrNull();
 
-  // The computed metric URL param encodes a formula whose `sources` carry the
-  // metrics that were actually queried. Unpacking them here means a chart-level
-  // dynamic filter (e.g., TransactionType) gets a well-defined metric context
-  // for its options query when the user is in operations / equation-builder
-  // mode — without the chart needing to wrap the drawer in a dedicated
-  // SourceMetricContextProvider.
-  const computedMetricResult = useMemo(
-    () => resolveComputedMetrics(exploreModeQueryComputedMetric),
-    [exploreModeQueryComputedMetric],
-  );
+    // The computed metric URL param encodes a formula whose `sources` carry the
+    // metrics that were actually queried. Unpacking them here means a chart-level
+    // dynamic filter (e.g., TransactionType) gets a well-defined metric context
+    // for its options query when the user is in operations / equation-builder
+    // mode — without the chart needing to wrap the drawer in a dedicated
+    // SourceMetricContextProvider.
+    const computedMetricResult = useMemo(
+      () => resolveComputedMetrics(exploreModeQueryComputedMetric),
+      [exploreModeQueryComputedMetric],
+    );
 
-  const exploreModeResult = useMemo((): Array<TRAQIV2APIMetric> | null => {
-    const apiMetric = resolveSingleMetric(exploreModeQueryMetric);
-    return apiMetric ? [apiMetric] : null;
-  }, [exploreModeQueryMetric]);
+    const exploreModeResult = useMemo((): Array<ConfiguredAnalyticsContextMetric> | null => {
+      const contextMetric = resolveSingleMetric(exploreModeQueryMetric);
+      return contextMetric ? [contextMetric] : null;
+    }, [exploreModeQueryMetric]);
 
-  const nonExploreModeResult = useMemo(() => {
-    if (contextResult?.length) {
-      return contextResult;
-    }
+    const nonExploreModeResult = useMemo(() => {
+      if (contextResult?.length) {
+        return contextResult;
+      }
 
-    return null;
-  }, [contextResult]);
+      return null;
+    }, [contextResult]);
 
-  // Precedence: an explicitly-provided page surface context (set by
-  // RAQIV2ConfigurablePageSurfaceContextProvider or SourceMetricContextProvider)
-  // wins; otherwise prefer a computed-metric URL param (operations mode) over a
-  // single-metric URL param (chart mode).
-  return nonExploreModeResult ?? computedMetricResult ?? exploreModeResult;
-};
+    // Precedence: an explicitly-provided page surface context (set by
+    // RAQIV2ConfigurablePageSurfaceContextProvider or SourceMetricContextProvider)
+    // wins; otherwise prefer a computed-metric URL param (operations mode) over a
+    // single-metric URL param (chart mode).
+    return nonExploreModeResult ?? computedMetricResult ?? exploreModeResult;
+  };
 
 export default useCurrentAnalyticsPageContextMetrics;

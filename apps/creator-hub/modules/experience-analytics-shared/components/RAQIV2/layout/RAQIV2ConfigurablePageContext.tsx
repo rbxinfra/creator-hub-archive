@@ -1,7 +1,10 @@
 'use memo';
 
 import React, { useMemo } from 'react';
-import type { RAQIV2Dimension, TRAQIV2APIMetric } from '@rbx/creator-analytics/configured';
+import type {
+  ConfiguredAnalyticsContextMetric,
+  RAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
 import type { BannerConfiguration } from '@modules/charts-generic/components/StatusBanner';
 import type { BannerKey } from '../../../constants/statusConfig';
 import { BannerCustomTarget } from '../../../constants/statusConfig';
@@ -21,7 +24,7 @@ import getCreatorAnalyticsPageSurfaceConfig from '../../../utils/getCreatorAnaly
 import getPredefinedComponentMetrics from '../../../utils/getPredefinedComponentMetrics';
 
 type RAQIV2ConfigurablePageSurfaceContextType = {
-  pageVisibleMetrics: TRAQIV2APIMetric[];
+  pageVisibleMetrics: ConfiguredAnalyticsContextMetric[];
   activeBanners: BannerConfiguration<BannerKey>[];
 };
 
@@ -45,7 +48,7 @@ export const useRAQIV2ConfigurablePageSurfaceContext = () => {
 };
 
 export const useRAQIV2ConfigurablePageSurfaceContextMetricsOrNull = ():
-  | TRAQIV2APIMetric[]
+  | ConfiguredAnalyticsContextMetric[]
   | null => {
   const context = React.useContext(RAQIV2ConfigurablePageSurfaceContext);
   return context.pageVisibleMetrics;
@@ -67,7 +70,7 @@ type RAQIV2ConfigurablePageSurfaceContextProviderProp<
 export function SourceMetricContextProvider({
   children,
   metrics,
-}: React.PropsWithChildren<{ metrics: TRAQIV2APIMetric[] }>) {
+}: React.PropsWithChildren<{ metrics: ConfiguredAnalyticsContextMetric[] }>) {
   const contextValue = useMemo(
     () => ({ pageVisibleMetrics: metrics, activeBanners: emptyBanners }),
     [metrics],

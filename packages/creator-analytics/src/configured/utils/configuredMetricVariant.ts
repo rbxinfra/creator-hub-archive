@@ -27,11 +27,25 @@ import {
 } from '../../core/utils/metricVariant';
 import {
   isConfiguredNumericUIMetric,
+  isConfiguredRAQIV2Metric,
   isConfiguredRAQIV2OnlyUIMetric,
   resolveMetricMetadata,
 } from '../resolvers/resolveMetricMetadata';
 
 export type ConfiguredMetricVariant = MetricVariant<RAQIV2PercentileType, RAQIV2AggregationType>;
+
+/**
+ * Metric identity carried in page/filter context before a wire call that still
+ * requires concrete API metric names (DimensionValues, MetricMetadata, ...).
+ * Explore Mode may also place already-resolved API metrics here when fanout
+ * selections matter.
+ */
+export type ConfiguredAnalyticsContextMetric = TRAQIV2UIMetric | TRAQIV2APIMetric;
+
+const DEFAULT_FANOUT_DIMENSION_VALUES: TRAQIV2UIMetricFanoutDimensionValues = {
+  percentile: null,
+  aggregationType: null,
+};
 
 export type ConfiguredMetricFanoutDimensionInfo = {
   dimension: RAQIV2UIPseudoDimension;
@@ -129,21 +143,40 @@ export const getConfiguredSupportedFilterDimensionOptions = (
   );
 };
 
-export const getConfiguredAllAPIMetricsFromUIMetric = (
-  givenMetric: RAQIV2UIMetric,
-): TRAQIV2APIMetric[] => {
-  const config = RAQIV2UIMetricToAPIConfig[givenMetric];
-  const fanoutDimension = config.dimension;
-  switch (fanoutDimension) {
-    case RAQIV2UIPseudoDimension.PercentileType:
-      return Object.values(config.byPercentileType);
-    case RAQIV2UIPseudoDimension.AggregationType:
-      return Object.values(config.byAggregationType);
-    default: {
-      const exhaustiveCheck: never = fanoutDimension;
-      throw new Error(`Unhandled fanout dimension: ${String(exhaustiveCheck)}`);
-    }
+/**
+ * Resolves a context metric to the API metric name required by DimensionValues /
+ * MetricMetadata until those endpoints accept UI metrics + pseudoDimensionValues
+ * (DSA-5692 / follow-ons). Fanout UI metrics use the catalog default variant;
+ * already-concrete API metrics and plain `RAQIV2Metric` values pass through.
+ *
+ * Callers that need a non-default fanout (Explore Mode chart context, alert
+ * create payloads) must keep resolving with explicit pseudoDimensionValues.
+ */
+export const resolveConfiguredContextMetricToDefaultApiMetric = (
+  metric: ConfiguredAnalyticsContextMetric,
+): TRAQIV2APIMetric => {
+  if (isConfiguredRAQIV2Metric(metric)) {
+    return metric;
   }
+  if (isConfiguredRAQIV2OnlyUIMetric(metric)) {
+    return getConfiguredAPIMetricFromUIMetric(metric, DEFAULT_FANOUT_DIMENSION_VALUES);
+  }
+  return metric;
+};
+
+export const resolveConfiguredContextMetricsToDefaultApiMetrics = (
+  metrics: readonly ConfiguredAnalyticsContextMetric[],
+): TRAQIV2APIMetric[] => {
+  const seen = new Set<TRAQIV2APIMetric>();
+  const out: TRAQIV2APIMetric[] = [];
+  metrics.forEach((metric) => {
+    const apiMetric = resolveConfiguredContextMetricToDefaultApiMetric(metric);
+    if (!seen.has(apiMetric)) {
+      seen.add(apiMetric);
+      out.push(apiMetric);
+    }
+  });
+  return out;
 };
 
 export const getConfiguredMetricFanoutDimensionInfo = (

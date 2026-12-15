@@ -7,8 +7,6 @@ import {
   RAQIV2MetricUnit,
   RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
-  getConfiguredAPIMetricFromUIMetric as getAPIMetricFromUIMetric,
-  type TRAQIV2APIMetric,
   type TRAQIV2Dimension,
 } from '@rbx/creator-analytics/configured';
 import type {
@@ -213,13 +211,6 @@ export const getAlertEligibleMetrics = (): TRAQIV2NumericUIMetric[] =>
         ALERT_HIDDEN_METRIC_TO_CANONICAL[m] == null,
     )
     .sort((a, b) => a.localeCompare(b));
-
-export const uiAlertMetricToApiMetrics = (metric: TAlertConditionMetric): TRAQIV2APIMetric[] => {
-  if (isValidEnumValue(RAQIV2Metric, metric)) {
-    return [metric];
-  }
-  return [getAPIMetricFromUIMetric(metric, { percentile: null, aggregationType: null })];
-};
 
 export const getConditionValueUnitDisplay = (
   metric: TAlertConditionMetric | null,

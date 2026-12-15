@@ -1389,19 +1389,20 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     );
   }
 
-  const isReportedToRoblox =
-    ticket.summary?.reportedToRoblox === true || translation.reportedToRoblox;
-  const isForwardedToRoblox =
-    ticket.summary?.forwardedToRoblox === true || translation.forwardedToRoblox;
-  if (isReportedToRoblox || isForwardedToRoblox) {
+  // One heading for every reason: a player report also sets reportedToRoblox, so naming the
+  // reason would tell the creator that the player reported them.
+  const isHidden =
+    ticket.summary?.reportedToRoblox === true ||
+    ticket.summary?.forwardedToRoblox === true ||
+    translation.reportedToRoblox ||
+    translation.forwardedToRoblox;
+  if (isHidden) {
     return (
       <div className='items-center padding-xlarge margin-top-large gap-medium flex flex-col'>
         <Icon name='icon-regular-triangle-exclamation' className='content-emphasis !size-1800' />
         <div className='items-center text-align-x-center gap-xsmall flex flex-col'>
           <span className='content-emphasis text-heading-small'>
-            {isForwardedToRoblox
-              ? translate('Heading.PlayerSupport.ForwardedRequest')
-              : translate('Heading.PlayerSupport.ReportedRequest')}
+            {translate('Heading.PlayerSupport.HiddenRequest')}
           </span>
           <span className='content-default text-body-medium'>
             {translate('Description.PlayerSupport.ReportedRequestHidden')}
