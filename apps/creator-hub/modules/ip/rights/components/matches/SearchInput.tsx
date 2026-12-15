@@ -111,6 +111,7 @@ const SearchInput = ({
                 {translate('Action.Clear')}
               </Button>
             </Grid>
+            {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- MUI's `renderGroup` children are the rendered option elements, typed `ReactNode` */}
             {children}
           </ul>
         );
@@ -147,6 +148,7 @@ const SearchInput = ({
       renderInput={(params) => (
         <TextField
           {...params}
+          // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- deferred to the systematic translation migration
           label='Search'
           onKeyDown={(event) => {
             if (event.key === 'Backspace') {

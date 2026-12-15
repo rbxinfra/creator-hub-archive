@@ -265,6 +265,7 @@ const SupportingDocumentationSection = ({ isSubmitting }: SupportingDocumentatio
           onClick={() => documentsInputRef.current?.click()}>
           {translate('Action.Upload2')}
         </Button>
+        {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
         <input
           ref={documentsInputRef}
           type='file'
@@ -375,6 +376,7 @@ const TrademarkContentSection = ({
               onClick={() => imageInputRef.current?.click()}>
               {translate('Action.Upload2')}
             </Button>
+            {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
             <input
               ref={imageInputRef}
               type='file'

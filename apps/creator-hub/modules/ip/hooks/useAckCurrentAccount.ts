@@ -6,12 +6,8 @@ export type AckCurrentAccountData = {
 };
 
 export default function useAckCurrentAccount() {
-  const submitHandler = async (data: AckCurrentAccountData) => {
-    return rightsClient.ackCurrentAccount(data.ackId);
-  };
-
   const mutation = useMutation({
-    mutationFn: submitHandler,
+    mutationFn: async (data: AckCurrentAccountData) => rightsClient.ackCurrentAccount(data.ackId),
   });
 
   return mutation;

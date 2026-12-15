@@ -1,7 +1,7 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import { useState } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useRouter } from 'next/router';
+import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Typography,
@@ -51,17 +51,20 @@ const EscalateForm: FunctionComponent<EscalateFormProps> = ({
     mode: FormMode.OnChange,
     reValidateMode: FormMode.OnChange,
     defaultValues: {
-      description: claimItem.originalDescription || '',
-      documents: claimItem.originalDocuments || [],
+      description: claimItem.originalDescription ?? '',
+      documents: claimItem.originalDocuments ?? [],
     },
   });
-  const { watch, handleSubmit, reset, control, formState } = formMethods;
+  const { handleSubmit, reset, control, formState } = formMethods;
   const { errors } = formState;
 
-  const descriptionValue = watch('description');
+  const [descriptionValue, documents, firstCheck, secondCheck, signature] = useWatch({
+    control,
+    name: ['description', 'documents', 'firstCheck', 'secondCheck', 'signature'],
+  });
   const isNextEnabled =
     (activeStep === 0 && !!descriptionValue && descriptionValue.length <= MAX_CHARACTER_COUNT) ||
-    (activeStep === 1 && watch('documents').length > 0);
+    (activeStep === 1 && documents.length > 0);
 
   const {
     classes: { container, hiddenContainer, buttonSuccess, buttonContainer, buttonContainerEnd },
@@ -108,10 +111,10 @@ const EscalateForm: FunctionComponent<EscalateFormProps> = ({
   const escalationSubmitEnabled =
     descriptionValue &&
     descriptionValue.length <= MAX_CHARACTER_COUNT &&
-    watch('documents').length > 0 &&
-    watch('firstCheck') &&
-    watch('secondCheck') &&
-    watch('signature');
+    documents.length > 0 &&
+    firstCheck &&
+    secondCheck &&
+    signature;
 
   return (
     <FormProvider {...formMethods}>
@@ -148,7 +151,6 @@ const EscalateForm: FunctionComponent<EscalateFormProps> = ({
             className={activeStep === 0 ? '' : hiddenContainer}>
             <ControlledDescription
               description={descriptionValue}
-              control={control}
               error={errors.description}
               placeholderKey='Description.EscalationDescribe'
               maxCharacterCount={MAX_CHARACTER_COUNT}

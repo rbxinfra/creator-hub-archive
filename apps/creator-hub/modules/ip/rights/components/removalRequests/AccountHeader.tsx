@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router';
+import Link from 'next/link';
 import type { Account } from '@rbx/client-rights/v1';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -20,7 +20,6 @@ export interface AccountHeaderProps {
 
 // AccountHeader displays status information for a rights manager account (pending, rejected, etc.)
 function AccountHeader({ account }: AccountHeaderProps) {
-  const router = useRouter();
   const { ready, translate, translateHTML } = useTranslation();
   const {
     isFetched: isIXPFetched,
@@ -46,7 +45,7 @@ function AccountHeader({ account }: AccountHeaderProps) {
             severity='error'
             action={
               editable && (
-                <Button color='inherit' onClick={() => router.push(ACCOUNT_HREF)}>
+                <Button color='inherit' component={Link} href={ACCOUNT_HREF}>
                   {translate('Label.EditProfile')}
                 </Button>
               )

@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import React from 'react';
+import { useRouter } from 'next/router';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { PageNotFound } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
@@ -16,33 +16,28 @@ export enum ClaimPages {
 const ViewClaimItemContainer = () => {
   const router = useRouter();
   const { account } = useCurrentAccountContext();
-  const claimId = (router.query.caseId as string) ?? '';
-  const claimItemId = router.query.claimItemId ? (router.query.claimItemId as string) : '';
+  const { caseId, claimItemId: claimItemIdParam } = router.query;
+  const claimId = typeof caseId === 'string' ? caseId : '';
+  const claimItemId = typeof claimItemIdParam === 'string' ? claimItemIdParam : '';
 
   const [{ claim }] = useQueryParams(['claim']);
-  const claimPage = claim as ClaimPages;
 
   if (!account) {
     return <PageLoading />;
   }
 
-  let claimPageView;
-  switch (claimPage) {
+  switch (claim) {
     case ClaimPages.ByMe:
-      claimPageView = (
-        <ViewMyClaimItem account={account} claimId={claimId} claimItemId={claimItemId} />
-      );
-      break;
+      return <ViewMyClaimItem account={account} claimId={claimId} claimItemId={claimItemId} />;
     case ClaimPages.AgainstMe:
-      claimPageView = (
+      return (
         <ViewIncomingClaimItem account={account} claimId={claimId} claimItemId={claimItemId} />
       );
-      break;
+    case null:
+    case undefined:
     default:
       return <PageNotFound />;
   }
-
-  return <>{claimPageView}</>;
 };
 
 export default ViewClaimItemContainer;

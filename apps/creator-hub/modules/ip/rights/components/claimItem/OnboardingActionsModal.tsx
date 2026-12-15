@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import React from 'react';
+import Link from 'next/link';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
@@ -77,12 +77,12 @@ const OnboardingActionsModal = () => {
               closing: 'guidelinesEnd',
               content(chunks) {
                 return (
-                  <Link
+                  <MuiLink
+                    component={Link}
                     href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/rights-manager`}
-                    passHref
-                    legacyBehavior>
-                    <MuiLink color='primary'>{chunks}</MuiLink>
-                  </Link>
+                    color='primary'>
+                    {chunks}
+                  </MuiLink>
                 );
               },
             },
@@ -91,12 +91,12 @@ const OnboardingActionsModal = () => {
               closing: 'faqEnd',
               content(chunks) {
                 return (
-                  <Link
+                  <MuiLink
+                    component={Link}
                     href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/dmca-guidelines`}
-                    passHref
-                    legacyBehavior>
-                    <MuiLink color='primary'>{chunks}</MuiLink>
-                  </Link>
+                    color='primary'>
+                    {chunks}
+                  </MuiLink>
                 );
               },
             },

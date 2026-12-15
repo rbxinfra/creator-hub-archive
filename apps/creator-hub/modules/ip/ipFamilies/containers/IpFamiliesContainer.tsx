@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Fragment } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Typography, CircularProgress } from '@rbx/ui';
 import { Pagination } from '@modules/miscellaneous/components';
@@ -37,7 +36,7 @@ const IpFamiliesContainer = () => {
     return <IpLoadError error={error} />;
   }
 
-  const ipFamilies = data?.ipFamilies || [];
+  const ipFamilies = data?.ipFamilies ?? [];
 
   return (
     <>
@@ -60,7 +59,7 @@ const IpFamiliesContainer = () => {
           </EmptyState>
         </EmptyStateBorder>
       ) : (
-        <Fragment>
+        <>
           <Button
             component={Link}
             href={IP_FAMILY_CREATE_HREF}
@@ -71,7 +70,7 @@ const IpFamiliesContainer = () => {
           </Button>
           <IpFamiliesTable ipFamilies={ipFamilies} />
           <Pagination {...paginationProps} />
-        </Fragment>
+        </>
       )}
     </>
   );

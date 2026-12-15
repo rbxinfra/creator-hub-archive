@@ -229,7 +229,6 @@ const IpContentDisplay: FunctionComponent<IpContentDisplayProps> = ({ ipContent 
               includeBackground={false}
               containerClass={classes.thumbnailContainer}
               imgClassName={classes.thumbnailImg}
-              // eslint-disable-next-line no-underscore-dangle -- external enum
               size={AssetThumbnailSize._150x150}
             />
           </div>
@@ -690,7 +689,6 @@ const EditIpContentDetails = ({
                             includeBackground={false}
                             containerClass={classes.thumbnailContainer}
                             imgClassName={classes.thumbnailImg}
-                            // eslint-disable-next-line no-underscore-dangle -- external enum
                             size={AssetThumbnailSize._150x150}
                           />
                         )}
@@ -709,6 +707,7 @@ const EditIpContentDetails = ({
                           size='small'
                           disabled={isSubmitting}>
                           {translate('Action.Replace')}
+                          {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
                           <input
                             type='file'
                             hidden

@@ -6,20 +6,20 @@ const contentsDetailsKey = 'rightsClient/contentsDetails';
 
 const bundleDetails = async (itemIds: number[]): Promise<number[]> => {
   const response = await catalogClient.postBundleDetails(itemIds);
-  const validIds = response.data?.map((item) => item.id) || [];
+  const validIds = response.data?.map((item) => item.id) ?? [];
   const invalidIds = itemIds.filter((id) => !validIds.includes(id));
   return invalidIds;
 };
 
 const assetDetails = async (itemIds: number[]): Promise<number[]> => {
   const response = await developClient.getAssetDetails(itemIds);
-  const validIds = response.data?.map((item) => item.id) || [];
+  const validIds = response.data?.map((item) => item.id) ?? [];
   const invalidIds = itemIds.filter((id) => !validIds.includes(id));
   return invalidIds;
 };
 
 export default function useValidateContentIds(assetIds: number[], bundleIds: number[]) {
-  const response = useQuery({
+  const { data } = useQuery({
     queryKey: [contentsDetailsKey, assetIds, bundleIds],
     queryFn: async () => {
       const invalidAssetIds = await assetDetails(assetIds);
@@ -29,5 +29,5 @@ export default function useValidateContentIds(assetIds: number[], bundleIds: num
     },
   });
 
-  return { invalidContentIds: response.data || [], ...response };
+  return { invalidContentIds: data ?? [] };
 }

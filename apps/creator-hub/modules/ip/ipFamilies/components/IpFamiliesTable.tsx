@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import React, { useState } from 'react';
+import { useRouter } from 'next/router';
 import type { IPFamily } from '@rbx/client-rights/v1';
 import { IPFamilyStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation } from '@rbx/intl';
@@ -47,10 +47,12 @@ const IpFamilyTableRow: React.FC<{ ipFamily: IPFamily }> = ({ ipFamily }) => {
   const { logEvent } = useLicenseManagerLogger();
 
   const handleActivate = () => {
-    logEvent(LicenseManagerClickEvent.ViewIpFamilyContentsClickEvent, {
-      ipFamilyId: ipFamily.id!,
-    });
-    router.push(IP_FAMILY_DETAILS_HREF(ipFamily.id!));
+    const { id } = ipFamily;
+    if (id == null) {
+      return;
+    }
+    logEvent(LicenseManagerClickEvent.ViewIpFamilyContentsClickEvent, { ipFamilyId: id });
+    void router.push(IP_FAMILY_DETAILS_HREF(id));
   };
 
   return (

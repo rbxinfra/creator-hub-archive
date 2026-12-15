@@ -35,7 +35,7 @@ const TrademarkContentGridById = ({
   return (
     <div className='flex flex-col justify-center min-width-0'>
       <span className='text-body-medium content-emphasis text-no-wrap'>
-        {translate('Label.ID')}: {trademarkId}
+        {`${translate('Label.ID')}: ${trademarkId}`}
       </span>
       {error && (
         <span className='text-body-medium content-system-alert'>

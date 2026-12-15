@@ -1,6 +1,6 @@
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import React, { useEffect, useMemo, useState } from 'react';
 import type { ClaimItem } from '@rbx/client-rights/v1';
 import { ClaimItemStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -30,7 +30,7 @@ import contentTypeToClaimContentType from '../../helpers/getClaimContentType';
 import contentTypeToThumbnailType from '../../helpers/getThumbnailType';
 import useClaimItemsByContent from '../../hooks/useClaimItemsByContent';
 import useContentDetails from '../../hooks/useContentDetails';
-import usePagination from '../../hooks/usePagination';
+import { usePagination } from '../../hooks/usePagination';
 import { RIGHTS_MANAGEMENT_HREF } from '../../urls';
 import useClaimItemDetailStyles from '../claimItem/useClaimItemDetailStyles';
 import RightsApiErrorView from '../error/RightsApiErrorView';
@@ -52,8 +52,9 @@ const ViewClaimsAgainstContent = () => {
   } = useClaimItemDetailStyles();
 
   const { account } = useCurrentAccountContext();
-  const contentId = (router.query.contentId as string) ?? '';
-  const contentType = (router.query.contentType as string) ?? '';
+  const { contentId: contentIdParam, contentType: contentTypeParam } = router.query;
+  const contentId = typeof contentIdParam === 'string' ? contentIdParam : '';
+  const contentType = typeof contentTypeParam === 'string' ? contentTypeParam : '';
   const claimContentType = contentTypeToClaimContentType(contentType);
   const {
     contentDetails,
@@ -105,9 +106,9 @@ const ViewClaimsAgainstContent = () => {
     setPageTitle(
       <Breadcrumbs maxItems={3} separator='/'>
         <Typography>
-          <Link href={RIGHTS_MANAGEMENT_HREF} passHref legacyBehavior>
-            <UILink color='inherit'>{translate('Label.ClaimsAgainstMe')}</UILink>
-          </Link>
+          <UILink component={Link} href={RIGHTS_MANAGEMENT_HREF} color='inherit'>
+            {translate('Label.ClaimsAgainstMe')}
+          </UILink>
         </Typography>
         {!contentError && (
           <Typography variant='largeLabel1' color='primary'>
@@ -138,7 +139,7 @@ const ViewClaimsAgainstContent = () => {
   if (contentError || claimItemsError || claimItems.length === 0) {
     return (
       <RightsApiErrorView
-        errorResponse={contentError || claimItemsError}
+        errorResponse={contentError ?? claimItemsError}
         handleReload={() => router.reload()}
       />
     );

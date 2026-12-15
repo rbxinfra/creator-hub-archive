@@ -1,9 +1,9 @@
 import React from 'react';
-import type { FieldError } from 'react-hook-form';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, TextField, Typography, Autocomplete } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import type RightsAccountFormType from '../../../types/RightsAccountFormType';
 
 export interface AddressFormProps {
   countries: string[];
@@ -11,7 +11,7 @@ export interface AddressFormProps {
 
 function AddressForm({ countries }: AddressFormProps) {
   const { ready, translate } = useTranslation();
-  const { control, formState } = useFormContext();
+  const { control, formState } = useFormContext<RightsAccountFormType>();
   const { errors } = formState;
 
   if (!ready) {
@@ -63,7 +63,7 @@ function AddressForm({ countries }: AddressFormProps) {
                   required
                   id='countryTextField'
                   label={translate('Label.Country')}
-                  helperText={errors.country && (errors.country as FieldError).message}
+                  helperText={errors.country?.message}
                 />
               )}
             />
@@ -91,7 +91,7 @@ function AddressForm({ countries }: AddressFormProps) {
               required
               id='addressTextField'
               label={translate('Label.AddressLine1')}
-              helperText={errors.address?.message as string}
+              helperText={errors.address?.message}
             />
           )}
         />
@@ -115,7 +115,7 @@ function AddressForm({ countries }: AddressFormProps) {
               fullWidth
               id='address2TextField'
               label={translate('Label.AddressLine2Optional')}
-              helperText={errors.address2?.message as string}
+              helperText={errors.address2?.message}
             />
           )}
         />
@@ -141,7 +141,7 @@ function AddressForm({ countries }: AddressFormProps) {
               required
               id='cityTextField'
               label={translate('Label.City')}
-              helperText={errors.city?.message as string}
+              helperText={errors.city?.message}
             />
           )}
         />
@@ -168,7 +168,7 @@ function AddressForm({ countries }: AddressFormProps) {
                 required
                 id='stateTextField'
                 label={translate('Label.State')}
-                helperText={errors.state?.message as string}
+                helperText={errors.state?.message}
               />
             )}
           />
@@ -194,7 +194,7 @@ function AddressForm({ countries }: AddressFormProps) {
                 required
                 id='postalCodeTextField'
                 label={translate('Label.Zip')}
-                helperText={errors.postalCode?.message as string}
+                helperText={errors.postalCode?.message}
               />
             )}
           />

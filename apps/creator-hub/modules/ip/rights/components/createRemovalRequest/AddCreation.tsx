@@ -607,7 +607,6 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
           <Grid item XSmall={12} Large={mdColSize}>
             <ControlledDescription
               description={description}
-              control={control}
               error={errors.description}
               placeholderKey='Description.Description'
             />

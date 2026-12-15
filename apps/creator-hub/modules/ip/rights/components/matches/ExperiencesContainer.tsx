@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RobloxGamesApiModelsResponsePlaceDetails } from '@rbx/client-games/v1';
 import type { Account } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';

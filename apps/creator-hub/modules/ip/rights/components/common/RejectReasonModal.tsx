@@ -37,14 +37,14 @@ const RejectReasonModal: FunctionComponent<RejectReasonModalProps> = ({
       <DialogContent>
         <DialogContentText>
           {reason?.split(/\\+n/).map((item, index) => (
-            // eslint-disable-next-line react/no-array-index-key -- reason segments are static text split from a fixed string; order never changes
+            // oxlint-disable-next-line react/no-array-index-key -- reason segments are static text split from a fixed string; order never changes
             <React.Fragment key={index}>
-              {renderReasonSegment(item, activeLink)}
+              <span>{renderReasonSegment(item, activeLink)}</span>
               <br />
             </React.Fragment>
           ))}
           <br />
-          <>
+          <span>
             {translateHTML('Description.LearnMoreWithIpPolicy', [
               {
                 opening: 'tosLinkStart',
@@ -61,7 +61,7 @@ const RejectReasonModal: FunctionComponent<RejectReasonModalProps> = ({
                 },
               },
             ])}
-          </>
+          </span>
         </DialogContentText>
       </DialogContent>
       <DialogActions>

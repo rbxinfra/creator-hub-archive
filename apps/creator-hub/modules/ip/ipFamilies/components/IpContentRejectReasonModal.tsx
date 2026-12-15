@@ -82,7 +82,6 @@ const IpContentRejectReasonModal: FunctionComponent<IpContentRejectReasonModalPr
               includeBackground={false}
               containerClass={classes.thumbnailContainer}
               imgClassName={classes.thumbnailImg}
-              // eslint-disable-next-line no-underscore-dangle -- external enum
               size={AssetThumbnailSize._110x110}
             />
           </div>
@@ -90,12 +89,12 @@ const IpContentRejectReasonModal: FunctionComponent<IpContentRejectReasonModalPr
         <DialogContentText>
           {reasonText?.split(/\\+n/).map((item) => (
             <React.Fragment key={item}>
-              {item}
+              <span>{item}</span>
               <br />
             </React.Fragment>
           ))}
           <br />
-          <>
+          <span>
             {translateHTML('Description.LearnMoreIpLibrary', [
               {
                 opening: 'pageStart',
@@ -105,7 +104,7 @@ const IpContentRejectReasonModal: FunctionComponent<IpContentRejectReasonModalPr
                 },
               },
             ])}
-          </>
+          </span>
         </DialogContentText>
       </DialogContent>
       <DialogActions>

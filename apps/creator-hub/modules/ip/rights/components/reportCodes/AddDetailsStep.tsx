@@ -124,7 +124,6 @@ const AddDetailsStep: FunctionComponent<AddDetailsStepProps> = ({
         <Grid item>
           <ControlledDescription
             description={description}
-            control={control}
             error={formMethods.formState.errors.description}
             placeholderKey='Description.Description'
           />

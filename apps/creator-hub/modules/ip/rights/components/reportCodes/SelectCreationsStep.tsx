@@ -182,6 +182,7 @@ const SelectCreationsStep: FunctionComponent<SelectCreationsStepProps> = ({
         )}
         {!hasItems && (
           <Grid item>
+            {/* oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration */}
             <FeedbackBanner severity='Info' title={translate('Title.NoReportCodeContent')} />
           </Grid>
         )}

@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { FunctionComponent } from 'react';
+import Link from 'next/link';
 import type { ClaimItem, ClaimItemView } from '@rbx/client-rights/v1';
 import { ClaimItemViewViewStatusEnum, ContentMetadataCreatorTypeEnum } from '@rbx/client-rights/v1';
 import { Icon } from '@rbx/foundation-ui';
@@ -9,7 +9,7 @@ import { CircularProgress, Grid, makeStyles, Typography, Link as UILink } from '
 import { Asset } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getGroupUrl, getUserUrl } from '@modules/miscellaneous/urls/www';
-import useClaimItemMetadata from '../../hooks/useClaimItemMetadata';
+import { useClaimItemMetadata } from '../../hooks/useClaimItemMetadata';
 import useClaimItemView from '../../hooks/useClaimItemView';
 import { getPrefixedCreatorName } from '../../hooks/useContentDetails';
 import SnapshotMediaPreview from '../reportCodes/SnapshotMediaPreview';
@@ -172,11 +172,9 @@ const SnapshotReportedCreationBlock: FunctionComponent<SnapshotReportedCreationB
           </Grid>
           {creatorName && (
             <Grid item XSmall={12}>
-              <Link href={creatorURL} passHref legacyBehavior>
-                <UILink color='inherit' target='_blank'>
-                  {getPrefixedCreatorName(creatorType, creatorName)}
-                </UILink>
-              </Link>
+              <UILink component={Link} href={creatorURL} color='inherit' target='_blank'>
+                {getPrefixedCreatorName(creatorType, creatorName)}
+              </UILink>
             </Grid>
           )}
         </Grid>

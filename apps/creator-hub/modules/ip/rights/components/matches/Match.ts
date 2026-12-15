@@ -37,7 +37,7 @@ export const MatchFromJSON = (json: JsonObject): Match => {
     searchContent: SearchContentFromJSON(json.searchContent),
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- cart JSON from localStorage is unvalidated; unknown values keep resolving to undefined
     discoveredFrom: ClaimItemDiscoveredFromEnum[json.discoveredFrom as ClaimItemDiscoveredFromEnum],
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- cart JSON from localStorage is unvalidated; unknown values keep resolving to undefined
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- cart JSON from localStorage is unvalidated; unknown values keep resolving to undefined
     source: SearchSource[json.source as SearchSource],
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- cart JSON from localStorage is unvalidated
     originalLink: exists(json, 'originalLink') ? (json.originalLink as string) : undefined,

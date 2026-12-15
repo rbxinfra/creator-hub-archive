@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { FunctionComponent } from 'react';
+import Link from 'next/link';
 import type { SnapshotContent } from '@rbx/client-rights/v1';
 import { Card, Checkbox, Grid, Link as UILink, Typography, useTheme } from '@rbx/ui';
 import { getPrefixedCreatorName } from '../../hooks/useContentDetails';
@@ -93,16 +93,16 @@ const SnapshotContentTile: FunctionComponent<SnapshotContentTileProps> = ({
         </Grid>
         {creatorName && (
           <Grid item>
-            <Link href={creatorUrl} passHref legacyBehavior>
-              <UILink
-                sx={textEllipsisSx}
-                variant='body2'
-                color='inherit'
-                target='_blank'
-                onClick={(event) => event.stopPropagation()}>
-                {getPrefixedCreatorName(item.creatorType, creatorName)}
-              </UILink>
-            </Link>
+            <UILink
+              component={Link}
+              href={creatorUrl}
+              sx={textEllipsisSx}
+              variant='body2'
+              color='inherit'
+              target='_blank'
+              onClick={(event) => event.stopPropagation()}>
+              {getPrefixedCreatorName(item.creatorType, creatorName)}
+            </UILink>
           </Grid>
         )}
       </Grid>

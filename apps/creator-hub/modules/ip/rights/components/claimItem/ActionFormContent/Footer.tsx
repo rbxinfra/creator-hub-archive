@@ -34,7 +34,7 @@ function Footer({
   const {
     classes: { buttonContainer, buttonContainerEnd, buttonSuccess },
   } = useModalStyles();
-  const { watch } = useFormContext();
+  const { watch } = useFormContext<DisputeFormFields>();
   const router = useRouter();
   const { enqueue, close: closeSnackbar } = useSnackbar();
   const showSnackbar = (success: boolean) => {

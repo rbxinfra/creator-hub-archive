@@ -40,7 +40,7 @@ export function DocumentUploader({
    */
   enableReactHookFormError = false,
 }: DocumentUploaderProps) {
-  const { control, setError, clearErrors } = useFormContext();
+  const { control, setError, clearErrors } = useFormContext<{ documents: Doc[] }>();
   const [errorMessages, setErrorMessagesState] = useState<string[]>([]);
   const { locale } = useLocalization();
   const localeDefault = locale ?? 'en-US';
@@ -87,7 +87,7 @@ export function DocumentUploader({
       }}
       render={({ field, fieldState: { error } }) => (
         <MultiDocumentUploader
-          documentList={field.value as Doc[]}
+          documentList={field.value}
           acceptedMIMETypes={acceptedMIMETypes}
           uploadButtonText={translate('Action.Upload')}
           placeholderForEmpty={placeholder}
@@ -98,7 +98,7 @@ export function DocumentUploader({
             enableReactHookFormError ? (error?.message && [error?.message]) || [] : errorMessages
           }
           onRemove={(key: string) => {
-            const documentList = field.value as Doc[];
+            const documentList = field.value;
             const indexToDelete = documentList.findIndex((doc) => doc.key === key);
             if (indexToDelete > -1) {
               URL.revokeObjectURL(documentList[indexToDelete].key ?? '');

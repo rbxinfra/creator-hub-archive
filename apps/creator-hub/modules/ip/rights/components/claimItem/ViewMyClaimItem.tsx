@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import type { Account } from '@rbx/client-rights/v1';
 import { ClaimItemDiscoveredFromEnum, ClaimItemStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -60,18 +60,18 @@ const ViewMyClaimItem = ({ account, claimId, claimItemId }: ViewMyClaimItemProps
     setPageTitle(
       <Breadcrumbs maxItems={2} separator='/'>
         <Typography>
-          <Link href={RIGHTS_MANAGEMENT_HREF} passHref legacyBehavior>
-            <UILink color='inherit'>{translate('Label.MyClaims')}</UILink>
-          </Link>
+          <UILink component={Link} href={RIGHTS_MANAGEMENT_HREF} color='inherit'>
+            {translate('Label.MyClaims')}
+          </UILink>
         </Typography>
         {!contentError && (
           <Typography variant='largeLabel1'>
-            <Link
+            <UILink
+              component={Link}
               href={CLAIMS_AGAINST_CONTENT_HREF(contentType, contentId.toString())}
-              passHref
-              legacyBehavior>
-              <UILink color='inherit'>{contentDetails?.contentName}</UILink>
-            </Link>
+              color='inherit'>
+              {contentDetails?.contentName}
+            </UILink>
           </Typography>
         )}
         {!!contentError && (

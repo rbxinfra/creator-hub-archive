@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import React, { useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -8,6 +8,7 @@ import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { useIXPParameters, useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { usePaginatedIpFamiliesQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { ACCOUNT_HREF } from '../../urls';
@@ -40,7 +41,7 @@ const RemovalRequestsContainer = () => {
 
   const [{ activeTab }, setQueryParams] = useQueryParams(['activeTab']);
   const handleTabChange = useCallback(
-    (_: React.SyntheticEvent<Element>, value: ListRemovalRequestsTabs) => {
+    (_: React.SyntheticEvent, value: ListRemovalRequestsTabs) => {
       setQueryParams({ activeTab: value.toString() });
     },
     [setQueryParams],
@@ -77,12 +78,12 @@ const RemovalRequestsContainer = () => {
   }
 
   const activeShadowTab: ListRemovalRequestsTabs = useMemo(() => {
-    if (!Object.values(ListRemovalRequestsTabs).includes(activeTab as ListRemovalRequestsTabs)) {
-      return isVerified
-        ? ListRemovalRequestsTabs.MyRemovalRequests
-        : ListRemovalRequestsTabs.ClaimsAgainstMe;
+    if (typeof activeTab === 'string' && isValidEnumValue(ListRemovalRequestsTabs, activeTab)) {
+      return activeTab;
     }
-    return activeTab as ListRemovalRequestsTabs;
+    return isVerified
+      ? ListRemovalRequestsTabs.MyRemovalRequests
+      : ListRemovalRequestsTabs.ClaimsAgainstMe;
   }, [activeTab, isVerified]);
 
   const displayingRemovalRequests = activeShadowTab === ListRemovalRequestsTabs.MyRemovalRequests;
@@ -91,7 +92,7 @@ const RemovalRequestsContainer = () => {
     return <PageLoading />;
   }
 
-  const ipFamilies = ipFamiliesData?.ipFamilies || [];
+  const ipFamilies = ipFamiliesData?.ipFamilies ?? [];
   const showAdvancedToolingAlert =
     account.status === AccountStatusEnum.Verified && ipFamilies.length === 0;
 
@@ -108,12 +109,12 @@ const RemovalRequestsContainer = () => {
                 closing: 'guidelinesEnd',
                 content(chunks) {
                   return (
-                    <Link
+                    <MuiLink
+                      component={Link}
                       href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/rights-manager`}
-                      passHref
-                      legacyBehavior>
-                      <MuiLink color='primary'>{chunks}</MuiLink>
-                    </Link>
+                      color='primary'>
+                      {chunks}
+                    </MuiLink>
                   );
                 },
               },
@@ -122,12 +123,12 @@ const RemovalRequestsContainer = () => {
                 closing: 'faqEnd',
                 content(chunks) {
                   return (
-                    <Link
+                    <MuiLink
+                      component={Link}
                       href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/dmca-guidelines`}
-                      passHref
-                      legacyBehavior>
-                      <MuiLink color='primary'>{chunks}</MuiLink>
-                    </Link>
+                      color='primary'>
+                      {chunks}
+                    </MuiLink>
                   );
                 },
               },
@@ -136,9 +137,9 @@ const RemovalRequestsContainer = () => {
                 closing: 'accountLinkEnd',
                 content(chunks) {
                   return (
-                    <Link href={ACCOUNT_HREF} passHref legacyBehavior>
-                      <MuiLink color='primary'>{chunks}</MuiLink>
-                    </Link>
+                    <MuiLink component={Link} href={ACCOUNT_HREF} color='primary'>
+                      {chunks}
+                    </MuiLink>
                   );
                 },
               },

@@ -34,6 +34,7 @@ function getContentNameLink(match: Match) {
           return getUrlForItemType(Item.CatalogAsset, Number(match.searchContent.contentId)) || '';
         case SearchSource.Development:
           return getUrlForItemType(Item.LibraryAsset, Number(match.searchContent.contentId)) || '';
+        case SearchSource.Experience:
         default:
           return '';
       }

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import type { Control, FieldError } from 'react-hook-form';
-import { Controller } from 'react-hook-form';
+import type { FieldError } from 'react-hook-form';
+import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TextField } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -11,8 +11,6 @@ const DEFAULT_PLACEHOLDER_KEY = 'Description.DescriptionPlaceholder';
 
 interface ControlledDescriptionProps {
   description: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- field values can be of any type
-  control: Control<any>;
   required?: boolean;
   maxCharacterCount?: number;
   labelKey?: string;
@@ -26,7 +24,6 @@ interface ControlledDescriptionProps {
  */
 const ControlledDescription = ({
   description,
-  control,
   error,
   required = false,
   maxCharacterCount = DEFAULT_MAX_CHARACTER_COUNT,
@@ -34,6 +31,8 @@ const ControlledDescription = ({
   placeholderKey = DEFAULT_PLACEHOLDER_KEY,
 }: ControlledDescriptionProps) => {
   const { ready, translate } = useTranslation();
+  // Callers render this inside their form's `FormProvider`; every one of those forms has a string `description`.
+  const { control } = useFormContext<{ description: string }>();
 
   const descriptionHelperText = useMemo(() => {
     return translate('Description.CharacterCount', {
@@ -52,7 +51,7 @@ const ControlledDescription = ({
       control={control}
       rules={{
         validate: {
-          required: (value) =>
+          required: (value: string) =>
             value.length <= maxCharacterCount ||
             translate('Error.TooManyCharacters', {
               max: maxCharacterCount.toString(),

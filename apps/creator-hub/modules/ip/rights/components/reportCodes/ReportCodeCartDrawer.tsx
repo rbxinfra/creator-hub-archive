@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { useMemo } from 'react';
+import Link from 'next/link';
 import type { SnapshotContent } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
@@ -70,16 +70,16 @@ function ReportCodeSelectedItemTile({
         </Grid>
         {creatorName && (
           <Grid item>
-            <Link href={creatorUrl} passHref legacyBehavior>
-              <UILink
-                sx={textEllipsisSx}
-                variant='body2'
-                color='inherit'
-                target='_blank'
-                onClick={(event) => event.stopPropagation()}>
-                {getPrefixedCreatorName(item.creatorType, creatorName)}
-              </UILink>
-            </Link>
+            <UILink
+              component={Link}
+              href={creatorUrl}
+              sx={textEllipsisSx}
+              variant='body2'
+              color='inherit'
+              target='_blank'
+              onClick={(event) => event.stopPropagation()}>
+              {getPrefixedCreatorName(item.creatorType, creatorName)}
+            </UILink>
           </Grid>
         )}
       </Grid>

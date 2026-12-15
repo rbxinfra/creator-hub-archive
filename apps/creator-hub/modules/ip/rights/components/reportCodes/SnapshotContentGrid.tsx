@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { FunctionComponent } from 'react';
+import Link from 'next/link';
 import type { SnapshotContent } from '@rbx/client-rights/v1';
 import { CircularProgress, Grid, Typography, HelpIcon, Link as UILink } from '@rbx/ui';
 import { getPrefixedCreatorName } from '../../hooks/useContentDetails';
@@ -51,15 +51,15 @@ const SnapshotContentGridTile: FunctionComponent<SnapshotContentGridTileProps> =
         </Grid>
         {creatorName && (
           <Grid item sx={contentTextSx}>
-            <Link href={creatorUrl} passHref legacyBehavior>
-              <UILink
-                variant='body2'
-                color='inherit'
-                target='_blank'
-                onClick={(event) => event.stopPropagation()}>
-                {getPrefixedCreatorName(item.creatorType, creatorName)}
-              </UILink>
-            </Link>
+            <UILink
+              component={Link}
+              href={creatorUrl}
+              variant='body2'
+              color='inherit'
+              target='_blank'
+              onClick={(event) => event.stopPropagation()}>
+              {getPrefixedCreatorName(item.creatorType, creatorName)}
+            </UILink>
           </Grid>
         )}
       </Grid>

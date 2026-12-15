@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid } from '@rbx/ui';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
@@ -17,7 +16,6 @@ export interface EmptyClaimsViewProps {
  * EmptyClaimsView shows some text explaining how to create a new claim and a button do it.
  *  */
 const EmptyClaimsView = ({ disableCreateClaim }: EmptyClaimsViewProps) => {
-  const router = useRouter();
   const { ready, translate } = useTranslation();
 
   const {
@@ -37,17 +35,20 @@ const EmptyClaimsView = ({ disableCreateClaim }: EmptyClaimsViewProps) => {
         description={translate('Label.FileAClaim')}>
         <Grid item sx={{ display: 'flex', gap: '8px' }}>
           <Button
+            component={Link}
+            href={CREATE_CLAIMS_HREF}
             variant='contained'
-            onClick={() => router.push(CREATE_CLAIMS_HREF)}
             disabled={disableCreateClaim}>
             {translate('Label.NewClaim')}
           </Button>
           {enableInExperienceIpReporting && (
-            <Link href={REPORT_CODE_CLAIMS_HREF} passHref legacyBehavior>
-              <Button variant='contained' color='secondary'>
-                {translate('Label.UseReportCode')}
-              </Button>
-            </Link>
+            <Button
+              component={Link}
+              href={REPORT_CODE_CLAIMS_HREF}
+              variant='contained'
+              color='secondary'>
+              {translate('Label.UseReportCode')}
+            </Button>
           )}
         </Grid>
       </EmptyState>

@@ -72,7 +72,7 @@ export interface SnapshotMediaPreviewProps {
   variant?: SnapshotMediaVariant;
   style?: CSSProperties;
   /** Used only when no preview URI/default preview exists, not for broken image loads. */
-  fallback?: React.ReactNode;
+  fallback?: React.ReactElement | null;
 }
 
 enum BrowserImageLoadState {

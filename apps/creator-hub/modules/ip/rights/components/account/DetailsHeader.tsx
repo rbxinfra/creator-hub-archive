@@ -50,6 +50,7 @@ function DetailsHeader({ account, editable, onEdit }: DetailsHeaderProps) {
       );
     case AccountStatusEnum.Verified:
     case AccountStatusEnum.Disabled:
+    case AccountStatusEnum.Unverified:
     default:
       return null;
   }

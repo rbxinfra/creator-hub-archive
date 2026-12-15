@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import {
   IPFamilyLicensingEligibilityReasonsEnum,
   IPFamilyOwnershipTypesEnum,
@@ -85,7 +85,9 @@ const IpFamilyCreateContainer = () => {
       },
       {
         onSuccess: (ipFamily, variables) => {
-          router.push(IP_FAMILY_DETAILS_HREF(ipFamily.id as string));
+          if (ipFamily.id != null) {
+            void router.push(IP_FAMILY_DETAILS_HREF(ipFamily.id));
+          }
           enqueueSuccessSnackbar('Message.YourIPFamilySubmitted', { ipFamilyName: variables.name });
         },
         onError: () => {

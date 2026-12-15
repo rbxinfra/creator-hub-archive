@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Button,
@@ -16,6 +16,19 @@ import {
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useDropClaimItem from '../../../hooks/useDropClaimItem';
 import useModalStyles from '../useModalStyles';
+
+const icons = (key: string) => {
+  switch (key) {
+    case 'Description.ReleaseConsequence1':
+      return <RobuxIcon />;
+    case 'Description.ReleaseConsequence2':
+      return <SearchIcon />;
+    case 'Description.ReleaseConsequence3':
+      return <StarIcon />;
+    default:
+      return null;
+  }
+};
 
 export interface ReleaseFormProps {
   open: boolean;
@@ -77,18 +90,6 @@ const ReleaseForm: FunctionComponent<ReleaseFormProps> = ({
     'Description.ReleaseConsequence2',
     'Description.ReleaseConsequence3',
   ];
-  const icons = (key: string) => {
-    switch (key) {
-      case 'Description.ReleaseConsequence1':
-        return <RobuxIcon />;
-      case 'Description.ReleaseConsequence2':
-        return <SearchIcon />;
-      case 'Description.ReleaseConsequence3':
-        return <StarIcon />;
-      default:
-        return null;
-    }
-  };
   return (
     <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth='Medium'>
       <DialogTitle>{translate('Heading.ReleaseClaim')}</DialogTitle>

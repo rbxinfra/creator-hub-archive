@@ -1,7 +1,7 @@
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { usePendingDialogState } from '@modules/charts-generic/components/FilterDrawer/DialogEventEmitter';
-import FilterDrawerGroup from '@modules/charts-generic/components/FilterDrawer/FilterDrawerGroup';
+import { FilterDrawerGroup } from '@modules/charts-generic/components/FilterDrawer/FilterDrawerGroup';
 import { useFilterDrawerEventEmitterContext } from '@modules/charts-generic/context/FilterDrawerEventEmitterContext';
 import SingleValueInCategoryChoice from './SingleValueInCategoryChoice';
 

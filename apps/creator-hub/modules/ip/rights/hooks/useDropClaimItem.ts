@@ -8,12 +8,9 @@ export type DropClaimItemData = {
 };
 
 export default function useDropClaimItem(onSuccess: () => void, onError: () => void) {
-  const submitHandler = async (data: DropClaimItemData) => {
-    return rightsClient.dropClaimItem(data.accountId, data.claimId, data.claimItemId);
-  };
-
   const mutation = useMutation({
-    mutationFn: submitHandler,
+    mutationFn: async (data: DropClaimItemData) =>
+      rightsClient.dropClaimItem(data.accountId, data.claimId, data.claimItemId),
     onSuccess,
     onError,
   });

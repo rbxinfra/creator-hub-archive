@@ -20,8 +20,8 @@ const DetailRejectionBlock: FunctionComponent<DetailRejectionBlockProps> = ({ cl
   const rawStatusReason = claimItem.statusReason;
   const activeLink = findRejectionReasonLink(rawStatusReason);
   const statusReason = rawStatusReason?.split(/\\+n/).map((item, index) => (
-    // eslint-disable-next-line react/no-array-index-key -- reason segments are static text split from a fixed string; order never changes
-    <React.Fragment key={index}>{renderReasonSegment(item, activeLink)} </React.Fragment>
+    // oxlint-disable-next-line react/no-array-index-key -- reason segments are static text split from a fixed string; order never changes
+    <span key={index}>{renderReasonSegment(item, activeLink)} </span>
   ));
 
   return (

@@ -7,11 +7,9 @@ export type SubmitClaimData = {
 };
 
 export default function useSubmitClaim() {
-  const submitHandler = async (data: SubmitClaimData) => {
-    return rightsClient.submitClaim(data.accountId, data.claimId);
-  };
   const mutation = useMutation({
-    mutationFn: submitHandler,
+    mutationFn: async (data: SubmitClaimData) =>
+      rightsClient.submitClaim(data.accountId, data.claimId),
   });
 
   return mutation;

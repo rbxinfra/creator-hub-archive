@@ -88,12 +88,14 @@ const RightsManagementContainer: FunctionComponent<{
         }
         size='large'
         illustration='rightsManager'>
-        {/* oxlint-disable-next-line typescript/no-deprecated -- legacyBehavior lets the Button render the link; migrating it is out of scope for a copy change */}
-        <NextLink href={REGISTRATION_HREF} passHref legacyBehavior>
-          <Button color='primaryBrand' variant='contained' endIcon={<ArrowForwardIcon />}>
-            {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted')}
-          </Button>
-        </NextLink>
+        <Button
+          component={NextLink}
+          href={REGISTRATION_HREF}
+          color='primaryBrand'
+          variant='contained'
+          endIcon={<ArrowForwardIcon />}>
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted')}
+        </Button>
       </EmptyState>
     </Grid>
   );

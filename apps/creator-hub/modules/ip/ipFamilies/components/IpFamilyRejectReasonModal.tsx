@@ -59,7 +59,7 @@ const IpFamilyRejectReasonModal: FunctionComponent<IpFamilyRejectReasonModalProp
           color='primaryBrand'
           variant='contained'
           onClick={onDialogClose}
-          href={IP_FAMILY_EDIT_HREF(ipFamily.id ? ipFamily.id : '')}>
+          href={IP_FAMILY_EDIT_HREF(ipFamily.id || '')}>
           {translate('Action.EditVerificationForm')}
         </Button>
         <Button color='secondary' variant='contained' onClick={onDialogClose}>

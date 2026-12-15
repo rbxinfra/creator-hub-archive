@@ -8,7 +8,7 @@ const ImageBeforeUploadPreview = ({ file, className }: { file: File; className?:
     if (file) {
       return URL.createObjectURL(file);
     }
-    return;
+    return undefined;
   }, [file]);
 
   return <img src={clientOnlyAssetUrl} alt='preview' className={className} />;

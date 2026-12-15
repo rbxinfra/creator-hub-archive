@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import type { Account } from '@rbx/client-rights/v1';
 import { ClaimItemStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -34,7 +34,7 @@ export enum FilterOption {
 }
 
 interface StatusWithTranslation {
-  status: ClaimItemStatusEnum | string;
+  status: ClaimItemStatusEnum | '';
   translationKey: string;
 }
 
@@ -211,23 +211,28 @@ const ClaimsByMeContainer = ({ account }: { account: Account }) => {
               {translate('Label.NewClaim')}
             </Button>
           ) : (
-            <Link href={CREATE_CLAIMS_HREF} passHref legacyBehavior>
-              <Button variant='contained' color='primaryBrand'>
-                <AddIcon sx={{ marginRight: '8px' }} />
-                {translate('Label.NewClaim')}
-              </Button>
-            </Link>
+            <Button
+              component={Link}
+              href={CREATE_CLAIMS_HREF}
+              variant='contained'
+              color='primaryBrand'>
+              <AddIcon sx={{ marginRight: '8px' }} />
+              {translate('Label.NewClaim')}
+            </Button>
           )}
           {enableInExperienceIpReporting && (
-            <Link href={REPORT_CODE_CLAIMS_HREF} passHref legacyBehavior>
-              <Button variant='contained' color='secondary'>
-                {translate('Label.UseReportCode')}
-              </Button>
-            </Link>
+            <Button
+              component={Link}
+              href={REPORT_CODE_CLAIMS_HREF}
+              variant='contained'
+              color='secondary'>
+              {translate('Label.UseReportCode')}
+            </Button>
           )}
         </Grid>
         <Grid item>
           <Select
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- deferred to the systematic translation migration
             label='Filter By'
             size='small'
             variant='outlined'

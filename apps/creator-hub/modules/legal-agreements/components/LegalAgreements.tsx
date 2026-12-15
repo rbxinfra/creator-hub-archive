@@ -1,5 +1,5 @@
 import type { ReactElement, FunctionComponent } from 'react';
-import React, { useCallback, useState, Fragment } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -48,7 +48,7 @@ const LegalAgreements: FunctionComponent<React.PropsWithChildren<LegalAgreements
         Object.values(checkboxes).filter((checked) => checked).length === legalStatements.length;
       const signatureEntered = !!currSignature && !errors.signature;
 
-      return allCheckboxesChecked && (isSignatureRequired ? !!signatureEntered : true);
+      return allCheckboxesChecked && (isSignatureRequired ? signatureEntered : true);
     },
     [errors, isSignatureRequired, legalStatements],
   );
@@ -84,10 +84,10 @@ const LegalAgreements: FunctionComponent<React.PropsWithChildren<LegalAgreements
       hasCheckBoxError = true;
     }
   });
-  const hasUnfilledErrorAfterDirty = !!(errors.signature || hasCheckBoxError);
+  const hasUnfilledErrorAfterDirty = errors.signature != null || hasCheckBoxError;
 
-  const spacing = statementSpacing === undefined ? 3 : statementSpacing;
-  const sigWidth = signatureWidth === undefined ? '100%' : signatureWidth;
+  const spacing = statementSpacing ?? 3;
+  const sigWidth = signatureWidth ?? '100%';
 
   return (
     <>
@@ -166,10 +166,12 @@ const LegalAgreements: FunctionComponent<React.PropsWithChildren<LegalAgreements
                 data-testid='signature-id'
                 error={hasUnfilledErrorAfterDirty}
                 id='signatureTextField'
+                // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration
                 label='Signature'
                 helperText={
                   hasUnfilledErrorAfterDirty
-                    ? 'Signature and Agreements are required'
+                    ? // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration
+                      'Signature and Agreements are required'
                     : translate('Description.EnterElectronicSignature')
                 }
                 required

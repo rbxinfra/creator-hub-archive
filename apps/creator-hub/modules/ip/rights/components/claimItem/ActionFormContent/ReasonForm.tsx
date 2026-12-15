@@ -5,6 +5,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { FormControl, FormControlLabel, Grid, Link, Radio, RadioGroup, Typography } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useModalStyles from '../useModalStyles';
+import type { DisputeFormFields } from './types';
 
 export interface ReasonFormProps {
   claimantName: string;
@@ -17,7 +18,7 @@ function ReasonForm({ claimantName, isDevMarketplace }: ReasonFormProps) {
   const {
     classes: { radioItem },
   } = useModalStyles();
-  const { control } = useFormContext();
+  const { control } = useFormContext<DisputeFormFields>();
   const claimant = claimantName === '' ? translate('Label.Claimant') : `@${claimantName}`;
   return (
     <Grid container item XSmall>

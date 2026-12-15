@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
 
-interface StoredItem<T> {
-  version: string;
-  value: T;
-}
 /**
  * useInitialLocalStorage does an initial load from local storage into memory and then saves to local storage asychronously on every change.
  * This is done on a best-effort basis. Values returned are those in memory.
@@ -18,7 +14,7 @@ interface StoredItem<T> {
  * @param serializer A function to convert the stored type into a JSON-friendly value. Should be stable. If not provided, the value will be stored directly.
  *
  */
-const useInitalLocalStorage = <T,>(
+const useInitalLocalStorage = <T>(
   key: string,
   initialValue: T,
   version: string,
@@ -29,9 +25,14 @@ const useInitalLocalStorage = <T,>(
     try {
       const storedValue = localStorage.getItem(key);
       if (storedValue) {
-        const parsedValue = JSON.parse(storedValue) as StoredItem<T>;
-        if (parsedValue.version === version) {
-          return deserializer(parsedValue.value);
+        const parsedValue: unknown = JSON.parse(storedValue);
+        if (
+          typeof parsedValue === 'object' &&
+          parsedValue !== null &&
+          'version' in parsedValue &&
+          parsedValue.version === version
+        ) {
+          return deserializer('value' in parsedValue ? parsedValue.value : undefined);
         }
       }
       return initialValue;

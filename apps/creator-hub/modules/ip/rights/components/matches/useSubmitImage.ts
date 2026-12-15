@@ -6,7 +6,7 @@ const useSubmitImage = (img: File | undefined) => {
     queryKey: [img?.size, img?.type, img?.name, img?.lastModified],
     queryFn: async () => {
       if (!img) {
-        return;
+        return undefined;
       }
       const id = await createImage(img);
       return {

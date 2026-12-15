@@ -1,6 +1,6 @@
 import type CustomSettingsManager from '@modules/settings/interfaces/CustomSettingsManager';
 
-export type ContentLicensingCustomSettings = {};
+export type ContentLicensingCustomSettings = Record<string, never>;
 
 export default class ContentLicensingCustomSettingsManager implements CustomSettingsManager<ContentLicensingCustomSettings> {
   name?: string | undefined;

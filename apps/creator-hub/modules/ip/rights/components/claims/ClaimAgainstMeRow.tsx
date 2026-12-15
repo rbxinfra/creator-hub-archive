@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import { useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { ClaimContentContentTypeEnum, ClaimItemStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { makeStyles, TableCell, TableRow } from '@rbx/ui';
@@ -66,6 +66,7 @@ const ClaimAgainstMeRow = ({ claimItems }: { claimItems: ClaimItemOverride[] }) 
     <TableRow
       key={representativeClaimItem.id ?? ''}
       className={tableRow}
+      // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- the whole table row is the click target, and a `<tr>` can't be a link (alternatives: a title link or a stretched link)
       onClick={() => router.push(respondURL)}>
       <TableCell className={claimDescription}>
         <ContentGrid

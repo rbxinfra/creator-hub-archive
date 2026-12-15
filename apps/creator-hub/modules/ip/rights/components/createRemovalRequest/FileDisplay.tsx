@@ -29,6 +29,7 @@ const FileDisplay: FunctionComponent<React.PropsWithChildren<FileDisplayProps>> 
               sx={{ textTransform: 'none', left: -5 }}
               size='small'
               onClick={() => setExpandFiles(true)}>
+              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- deferred to the systematic translation migration */}
               {`and ${docs.length - 1} more`}
             </Button>
           </Grid>

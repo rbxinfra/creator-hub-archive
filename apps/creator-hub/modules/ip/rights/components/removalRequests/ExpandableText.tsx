@@ -13,7 +13,7 @@ const ExpandableText: FunctionComponent<React.PropsWithChildren<ExpandableTextPr
   const [isExpanded, setIsExpanded] = useState(false);
   const displayText = children?.trim() || '';
   if (displayText.length > lengthBeforeTrim) {
-    const shortText = `${displayText.substring(0, lengthBeforeTrim)}...`;
+    const shortText = `${displayText.slice(0, lengthBeforeTrim)}...`;
     const finalText = isExpanded ? displayText : shortText;
     const moreOrLess = isExpanded ? 'less' : 'more';
     return (
@@ -23,6 +23,7 @@ const ExpandableText: FunctionComponent<React.PropsWithChildren<ExpandableTextPr
           sx={{ textTransform: 'none' }}
           size='small'
           onClick={() => setIsExpanded(!isExpanded)}>
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- existing copy; deferred to the systematic translation migration */}
           read {moreOrLess}
         </Button>
       </Typography>

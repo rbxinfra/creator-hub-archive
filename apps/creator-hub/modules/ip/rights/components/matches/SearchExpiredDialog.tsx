@@ -15,6 +15,7 @@ const SearchExpiredDialog = ({ onRestartSearch, onContinue }: SearchExpiredDialo
   }
   return (
     <Dialog open fullWidth maxWidth='Medium'>
+      {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- deferred to the systematic translation migration */}
       <DialogTitle>Search expired</DialogTitle>
       <DialogContent>
         <Typography variant='body2' color='secondary'>

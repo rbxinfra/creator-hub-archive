@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { FunctionComponent } from 'react';
+import Link from 'next/link';
 import { ClaimContentContentTypeEnum, ClaimItemSourceEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d } from '@rbx/thumbnails';
@@ -62,15 +62,15 @@ const ContentGridLayout: FunctionComponent<ContentGridLayoutProps> = ({
     return (
       <Grid item container direction='column' XSmall className={contentBlock}>
         <Grid item className={contentLink}>
-          <Link href={originalLink} passHref legacyBehavior>
-            <UILink
-              variant='body2'
-              color='inherit'
-              target='_blank'
-              onClick={(event) => event.stopPropagation()}>
-              {originalLink}
-            </UILink>
-          </Link>
+          <UILink
+            component={Link}
+            href={originalLink}
+            variant='body2'
+            color='inherit'
+            target='_blank'
+            onClick={(event) => event.stopPropagation()}>
+            {originalLink}
+          </UILink>
         </Grid>
       </Grid>
     );
@@ -110,15 +110,15 @@ const ContentGridLayout: FunctionComponent<ContentGridLayoutProps> = ({
         <Grid item container direction='column' XSmall className={contentBlock}>
           <Grid item className={contentLink}>
             {contentDetails?.contentName !== '' ? (
-              <Link href={originalLink ?? ''} passHref legacyBehavior>
-                <UILink
-                  variant='body2'
-                  color='inherit'
-                  target='_blank'
-                  onClick={(event) => event.stopPropagation()}>
-                  {contentDetails?.contentName}
-                </UILink>
-              </Link>
+              <UILink
+                component={Link}
+                href={originalLink ?? ''}
+                variant='body2'
+                color='inherit'
+                target='_blank'
+                onClick={(event) => event.stopPropagation()}>
+                {contentDetails?.contentName}
+              </UILink>
             ) : (
               <Typography noWrap variant='body2'>
                 {translate('Label.OffPlatformCreation')}
@@ -127,15 +127,15 @@ const ContentGridLayout: FunctionComponent<ContentGridLayoutProps> = ({
           </Grid>
           <Grid item className={contentLink}>
             {showCreatorName && contentDetails?.creatorName && (
-              <Link href={reportedUserURL} passHref legacyBehavior>
-                <UILink
-                  variant='body2'
-                  color='inherit'
-                  target='_blank'
-                  onClick={(event) => event.stopPropagation()}>
-                  {getPrefixedCreatorName(contentDetails.creatorType, contentDetails.creatorName)}
-                </UILink>
-              </Link>
+              <UILink
+                component={Link}
+                href={reportedUserURL}
+                variant='body2'
+                color='inherit'
+                target='_blank'
+                onClick={(event) => event.stopPropagation()}>
+                {getPrefixedCreatorName(contentDetails.creatorType, contentDetails.creatorName)}
+              </UILink>
             )}
           </Grid>
         </Grid>

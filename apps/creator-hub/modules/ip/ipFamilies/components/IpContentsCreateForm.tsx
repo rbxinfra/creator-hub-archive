@@ -162,6 +162,7 @@ const SupportingDocumentationSection = ({
           {translate('Action.Upload2')}
         </Button>
       </div>
+      {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
       <input
         ref={documentInputRef}
         type='file'
@@ -197,11 +198,11 @@ const SupportingDocumentationSection = ({
       )}
 
       <div className='padding-top-large'>
-        {existingOwnershipUrls && existingOwnershipUrls.length > 0 && (
+        {existingOwnershipUrls != null && existingOwnershipUrls.length > 0 && (
           <div className='flex flex-col items-center justify-between padding-bottom-small padding-top-small'>
             {existingOwnershipUrls.map((url, index) => (
               <div
-                // eslint-disable-next-line react/no-array-index-key -- no better key available
+                // oxlint-disable-next-line react/no-array-index-key -- no better key available
                 key={index}
                 className='flex flex-row items-center justify-between width-full gap-small'>
                 <div className='flex flex-row items-center justify-start gap-large padding-y-small clip'>
@@ -284,7 +285,7 @@ const PrimaryKeywordsSection = ({
       {primaryKeywordFields.fields.length > 0 &&
         primaryKeywordFields.fields.map((primaryKeywordField, index) => (
           <div
-            // eslint-disable-next-line react/no-array-index-key -- force re-renders on deletion due to Controllers not re-subscribing
+            // oxlint-disable-next-line react/no-array-index-key -- force re-renders on deletion due to Controllers not re-subscribing
             key={`${primaryKeywordField.id}-${index}`}
             className='flex flex-row items-center justify-between'>
             <div className='grid [grid-template-columns:7fr_5fr] gap-small items-start padding-bottom-small grow basis-0 min-width-0'>
@@ -443,7 +444,7 @@ const SecondaryKeywordsSection = ({ isSubmitting }: SecondaryKeywordsSectionProp
         <div className='flex flex-col gap-large padding-bottom-small'>
           {secondaryKeywordFields.fields.map((secondaryKeywordField, index) => (
             <div
-              // eslint-disable-next-line react/no-array-index-key -- force re-renders on deletion due to Controllers not re-subscribing
+              // oxlint-disable-next-line react/no-array-index-key -- force re-renders on deletion due to Controllers not re-subscribing
               key={`${secondaryKeywordField.id}-${index}`}
               className='flex flex-row items-center justify-between'>
               <div className='flex flex-col gap-small grow min-width-0 basis-0 padding-bottom-small'>
@@ -667,6 +668,7 @@ const MediaSection = ({
       )}
       {!hideAlert && (
         <div className='padding-bottom-large'>
+          {/* oxlint-disable-next-line typescript/no-deprecated -- FeedbackBanner; deferred to the systematic Foundation Alert migration */}
           <FeedbackBanner
             title={translate('Title.RecommendedImageUpload', { minImages: minImagesLocalized })}
             severity='Info'
@@ -680,7 +682,7 @@ const MediaSection = ({
       {imageFields.fields.length > 0 && (
         <div className='flex flex-col gap-large padding-top-small'>
           {imageFields.fields.map((item, index) => (
-            // eslint-disable-next-line react/no-array-index-key -- force re-renders on deletion due to Controllers not re-subscribing
+            // oxlint-disable-next-line react/no-array-index-key -- force re-renders on deletion due to Controllers not re-subscribing
             <div key={`${item.id}-${index}`} className='flex flex-col gap-small'>
               {/* Thumbnail row: preview left, trash right */}
               <div className='flex items-start justify-between'>
@@ -764,6 +766,7 @@ const MediaSection = ({
           onClick={() => imageInputRef.current?.click()}>
           {translate('Action.Upload2')}
         </Button>
+        {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
         <input
           ref={imageInputRef}
           type='file'

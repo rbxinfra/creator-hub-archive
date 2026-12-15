@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import {
   IPFamilyLicensingEligibilityReasonsEnum,
   IPFamilyOwnershipTypesEnum,
@@ -30,14 +30,18 @@ const IpFamilyEditContainer = () => {
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
   const router = useRouter();
   const { id } = router.query;
+  const ipFamilyId = typeof id === 'string' ? id : undefined;
 
   const { setPageTitle } = useIpLayoutContext();
-  const ipFamilyRequest = useIpFamilyQuery(id as string);
+  const ipFamilyRequest = useIpFamilyQuery(ipFamilyId);
   const updateIpFamilyMutation = useUpdateIpFamilyMutation();
 
   const isSubmitting = updateIpFamilyMutation.isPending;
 
   const handleEditSave = (data: IPFormData) => {
+    if (ipFamilyId == null) {
+      return;
+    }
     const ownershipUrls = data.ownershipUrls
       .split('\n')
       .map((url) => url.trim())
@@ -75,7 +79,7 @@ const IpFamilyEditContainer = () => {
 
     updateIpFamilyMutation.mutate(
       {
-        ipFamilyId: id as string,
+        ipFamilyId,
         name: data.name,
         newDocuments: data.documents,
         licensingEligilityReasons: licensingReasons,
@@ -89,7 +93,7 @@ const IpFamilyEditContainer = () => {
       },
       {
         onSuccess: (_, variables) => {
-          router.push(IP_FAMILIES_HREF);
+          void router.push(IP_FAMILIES_HREF);
           enqueueSuccessSnackbar('Message.YourIPFamilySubmitted', { ipFamilyName: variables.name });
         },
         onError: () => {

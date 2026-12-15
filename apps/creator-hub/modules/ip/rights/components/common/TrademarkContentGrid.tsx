@@ -55,7 +55,7 @@ const TrademarkContentGrid = ({ content }: TrademarkContentGridProps) => {
         )}
         {!trademarkName && (
           <span className='text-body-medium content-emphasis text-no-wrap'>
-            {translate('Label.ID')}: {content.id}
+            {`${translate('Label.ID')}: ${content.id}`}
           </span>
         )}
       </div>

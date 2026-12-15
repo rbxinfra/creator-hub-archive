@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import type { FunctionComponent } from 'react';
 import React, { useState } from 'react';
+import Link from 'next/link';
 import type { ClaimItem, ClaimItemView } from '@rbx/client-rights/v1';
 import {
   ClaimItemStatusEnum,
@@ -21,7 +21,7 @@ import {
 import { Asset } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getGroupUrl, getUserUrl } from '@modules/miscellaneous/urls/www';
-import useClaimItemMetadata from '../../hooks/useClaimItemMetadata';
+import { useClaimItemMetadata } from '../../hooks/useClaimItemMetadata';
 import useClaimItemView from '../../hooks/useClaimItemView';
 import { getPrefixedCreatorName } from '../../hooks/useContentDetails';
 import SnapshotMediaPreview from '../reportCodes/SnapshotMediaPreview';
@@ -68,19 +68,20 @@ const nonTerminalStatuses: ClaimItemStatusEnum[] = [
 
 const SnapshotContentGrid: FunctionComponent<SnapshotContentGridProps> = ({ claim }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const isNonTerminalStatus = nonTerminalStatuses.includes(claim.status as ClaimItemStatusEnum);
+  const isNonTerminalStatus =
+    claim.status !== undefined && nonTerminalStatuses.includes(claim.status);
   const {
     metadata,
     isPending: isMetadataPending,
     isSuccess: isMetadataSuccess,
     error: metadataError,
-  } = useClaimItemMetadata(claim.accountId as string, claim.id as string);
+  } = useClaimItemMetadata(claim.accountId ?? '', claim.id ?? '');
   const content = metadata?.[0];
   const isPlaceAsset = content?.assetType === Asset.Place;
   const isViewEnabled = isNonTerminalStatus && isMetadataSuccess && !isPlaceAsset;
   const { claimItemView, isPending: isViewPending } = useClaimItemView(
-    claim.accountId as string,
-    claim.id as string,
+    claim.accountId ?? '',
+    claim.id ?? '',
     isViewEnabled,
   );
   const contentView = claimItemView?.contentViews?.find(
@@ -214,15 +215,15 @@ const SnapshotContentGrid: FunctionComponent<SnapshotContentGridProps> = ({ clai
             </Grid>
             <Grid item className={contentLink}>
               {content?.creatorName && (
-                <Link href={creatorURL} passHref legacyBehavior>
-                  <UILink
-                    variant='body2'
-                    color='inherit'
-                    target='_blank'
-                    onClick={(event) => event.stopPropagation()}>
-                    {getPrefixedCreatorName(content?.creatorType, content?.creatorName)}
-                  </UILink>
-                </Link>
+                <UILink
+                  component={Link}
+                  href={creatorURL}
+                  variant='body2'
+                  color='inherit'
+                  target='_blank'
+                  onClick={(event) => event.stopPropagation()}>
+                  {getPrefixedCreatorName(content?.creatorType, content?.creatorName)}
+                </UILink>
               )}
             </Grid>
           </Grid>

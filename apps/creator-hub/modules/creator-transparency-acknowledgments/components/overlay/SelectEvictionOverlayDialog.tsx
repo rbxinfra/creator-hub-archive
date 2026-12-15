@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { SelectGracePeriodValues } from '@rbx/client-creator-transparency-service/v1';
 import {
@@ -94,7 +95,7 @@ const SelectEvictionOverlayDialog = ({
     });
   }, [unifiedLogger, logParameters]);
 
-  let body;
+  let body: ReactElement;
   if (isLoading) {
     body = (
       <div className='flex justify-center padding-y-large'>

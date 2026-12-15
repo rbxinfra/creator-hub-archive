@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { FunctionComponent } from 'react';
+import Link from 'next/link';
 import type { ClaimItem, ClaimContentContentTypeEnum } from '@rbx/client-rights/v1';
 import { withTranslation } from '@rbx/intl';
 import { Thumbnail2d, ReturnPolicy } from '@rbx/thumbnails';
@@ -64,24 +64,20 @@ const ReportedCreationBlock: FunctionComponent<ReportedCreationBlockProps> = ({
         <Grid container item rowSpacing={1} XSmall={12} className={contentBlock}>
           <Grid item XSmall={12} className={contentLink}>
             {contentURL && (
-              <Link href={contentURL} passHref legacyBehavior>
-                <UILink color='inherit' target='_blank'>
-                  {contentDetails.contentName}
-                </UILink>
-              </Link>
+              <UILink component={Link} href={contentURL} color='inherit' target='_blank'>
+                {contentDetails.contentName}
+              </UILink>
             )}
             {!contentURL && <Typography color='inherit'>{contentDetails.contentName}</Typography>}
           </Grid>
           <Grid item XSmall={12}>
-            <Link href={creatorURL} passHref legacyBehavior>
-              <UILink color='inherit' target='_blank'>
-                {getPrefixedCreatorName(contentDetails.creatorType, contentDetails.creatorName)}
-              </UILink>
-            </Link>
+            <UILink component={Link} href={creatorURL} color='inherit' target='_blank'>
+              {getPrefixedCreatorName(contentDetails.creatorType, contentDetails.creatorName)}
+            </UILink>
           </Grid>
         </Grid>
       )}
-      {!!contentError && (
+      {contentError && (
         <Grid item XSmall={12}>
           <Typography variant='body2' color='primary'>
             {translate('Label.ID')}: {contentId}

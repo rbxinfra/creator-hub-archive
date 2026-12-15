@@ -8,12 +8,9 @@ export type AcceptClaimItemData = {
 };
 
 export default function useAcceptClaimItem() {
-  const submitHandler = async (data: AcceptClaimItemData) => {
-    return rightsClient.acceptClaimItem(data.accountId, data.claimId, data.claimItemId);
-  };
-
   const mutation = useMutation({
-    mutationFn: submitHandler,
+    mutationFn: async (data: AcceptClaimItemData) =>
+      rightsClient.acceptClaimItem(data.accountId, data.claimId, data.claimItemId),
   });
 
   return mutation;

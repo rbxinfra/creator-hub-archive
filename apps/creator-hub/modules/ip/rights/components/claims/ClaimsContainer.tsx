@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import React, { useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -8,6 +8,7 @@ import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { useIXPParameters, useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import AccountHeader from '../removalRequests/AccountHeader';
 import OnboardingModal from '../removalRequests/OnboardingModal';
@@ -34,13 +35,13 @@ const ClaimsContainer = () => {
 
   const [{ activeTab }, setQueryParams] = useQueryParams(['activeTab']);
   const activeClaimsTab: ListClaimsTabs = useMemo(() => {
-    if (!Object.values(ListClaimsTabs).includes(activeTab as ListClaimsTabs)) {
-      return isVerified ? ListClaimsTabs.ByMe : ListClaimsTabs.AgainstMe;
+    if (typeof activeTab === 'string' && isValidEnumValue(ListClaimsTabs, activeTab)) {
+      return activeTab;
     }
-    return activeTab as ListClaimsTabs;
+    return isVerified ? ListClaimsTabs.ByMe : ListClaimsTabs.AgainstMe;
   }, [activeTab, isVerified]);
   const handleTabChange = useCallback(
-    (_: React.SyntheticEvent<Element>, value: ListClaimsTabs) => {
+    (_: React.SyntheticEvent, value: ListClaimsTabs) => {
       setQueryParams({ activeTab: value.toString() });
     },
     [setQueryParams],
@@ -89,12 +90,12 @@ const ClaimsContainer = () => {
                 closing: 'guidelinesEnd',
                 content(chunks) {
                   return (
-                    <Link
+                    <MuiLink
+                      component={Link}
                       href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/rights-manager`}
-                      passHref
-                      legacyBehavior>
-                      <MuiLink color='primary'>{chunks}</MuiLink>
-                    </Link>
+                      color='primary'>
+                      {chunks}
+                    </MuiLink>
                   );
                 },
               },
@@ -103,12 +104,12 @@ const ClaimsContainer = () => {
                 closing: 'faqEnd',
                 content(chunks) {
                   return (
-                    <Link
+                    <MuiLink
+                      component={Link}
                       href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/dmca-guidelines`}
-                      passHref
-                      legacyBehavior>
-                      <MuiLink color='primary'>{chunks}</MuiLink>
-                    </Link>
+                      color='primary'>
+                      {chunks}
+                    </MuiLink>
                   );
                 },
               },

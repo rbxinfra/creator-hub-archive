@@ -12,7 +12,7 @@ import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { usePaginatedIpFamiliesQuery } from '../../../ipFamilies/hooks/ipFamily';
 import ErrorType from '../../enums/ErrorType';
 import useEligibility from '../../hooks/useEligibility';
-import AuthFailureView from '../error/AuthFailureView';
+import { AuthFailureView } from '../error/AuthFailureView';
 import RightsApiErrorView from '../error/RightsApiErrorView';
 import DetailsFormView from './DetailsFormView';
 import DetailsHeader from './DetailsHeader';
@@ -83,8 +83,8 @@ const AccountContainer = () => {
       const response = await rightsClient.getCurrentAccountDetails();
       setIsEditing(true);
       setDialogOpen(false);
-      setUnobfuscatedAccount(response.account || {});
-      setUnobfuscatedUser(response.user || {});
+      setUnobfuscatedAccount(response.account ?? {});
+      setUnobfuscatedUser(response.user ?? {});
     } catch (e) {
       if (e instanceof Error) {
         // NOTE(npatel, 2024-03-25): Match with ChallengeError once that type can be exported. We
@@ -126,7 +126,7 @@ const AccountContainer = () => {
     if (account.status === AccountStatusEnum.Verified) {
       setDialogOpen(true);
     } else {
-      onEditHandler();
+      void onEditHandler();
     }
   };
 
@@ -140,7 +140,7 @@ const AccountContainer = () => {
       <Grid item>
         <Tabs
           value={activeTab}
-          onChange={(_, tab) => setQueryParams({ tab: tab.id })}
+          onChange={(_, tab: TabItem) => setQueryParams({ tab: tab.id })}
           sx={{ borderBottom: 1, borderColor: 'divider' }}
           hidden={tabs.length === 0}>
           {tabs.map((curTab) => (

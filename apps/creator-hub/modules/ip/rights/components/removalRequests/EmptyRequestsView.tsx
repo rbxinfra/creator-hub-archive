@@ -26,18 +26,18 @@ function EmptyRequestsView() {
         size='small'
         description={translate('Description.CreateFirstRemovalRequest')}>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <Link href={CREATE_REMOVAL_REQUEST_HREF} passHref legacyBehavior>
-            <Button variant='contained'>
-              <AddIcon sx={{ marginRight: '8px' }} />
-              {translate('Label.NewRemovalRequest')}
-            </Button>
-          </Link>
+          <Button component={Link} href={CREATE_REMOVAL_REQUEST_HREF} variant='contained'>
+            <AddIcon sx={{ marginRight: '8px' }} />
+            {translate('Label.NewRemovalRequest')}
+          </Button>
           {enableInExperienceIpReporting && (
-            <Link href={REPORT_CODE_REMOVAL_REQUESTS_HREF} passHref legacyBehavior>
-              <Button variant='contained' color='secondary'>
-                {translate('Label.UseReportCode')}
-              </Button>
-            </Link>
+            <Button
+              component={Link}
+              href={REPORT_CODE_REMOVAL_REQUESTS_HREF}
+              variant='contained'
+              color='secondary'>
+              {translate('Label.UseReportCode')}
+            </Button>
           )}
         </div>
       </EmptyState>

@@ -9,7 +9,7 @@ import type { DisputeFormFields } from './types';
 // DocumentForm displays the 2nd page of the dispute form that requests description and supporting documents
 function DocumentForm() {
   const { translate } = useTranslation();
-  const { control, formState, watch } = useFormContext<DisputeFormFields>();
+  const { formState, watch } = useFormContext<DisputeFormFields>();
   const { errors } = formState;
 
   const descriptionValue = watch('description');
@@ -22,7 +22,6 @@ function DocumentForm() {
       <Grid item XSmall={12}>
         <ControlledDescription
           description={descriptionValue}
-          control={control}
           error={errors.description}
           labelKey='Label.Rationale'
           placeholderKey='Description.DisputeDescribe'

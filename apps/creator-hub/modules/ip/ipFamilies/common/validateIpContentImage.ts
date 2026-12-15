@@ -31,7 +31,7 @@ const validateIpContentImage = async (
   const objectUrl = URL.createObjectURL(imageFile);
 
   const result = await new Promise<string | null>((resolve) => {
-    img.onload = () => {
+    img.addEventListener('load', () => {
       const { naturalWidth: width, naturalHeight: height } = img;
       const aspectRatio = width / height;
 
@@ -50,12 +50,12 @@ const validateIpContentImage = async (
         resolve(null);
       }
       URL.revokeObjectURL(objectUrl);
-    };
+    });
 
-    img.onerror = () => {
+    img.addEventListener('error', () => {
       resolve(translate('Error.IpContentImageCannotProcess'));
       URL.revokeObjectURL(objectUrl);
-    };
+    });
 
     img.src = objectUrl;
   });

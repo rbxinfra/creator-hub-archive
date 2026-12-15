@@ -63,6 +63,7 @@ const ImageSearchButton: FunctionComponent<React.PropsWithChildren<ImageSearchPr
       onClick={handleFileSelect}
       size='small'>
       <ImageIcon />
+      {/* oxlint-disable-next-line react/forbid-elements -- native element; deferred to the systematic Foundation component migration */}
       <input
         type='file'
         accept='image/png, image/jpeg'

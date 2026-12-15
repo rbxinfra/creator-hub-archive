@@ -3,10 +3,11 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, TextField } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import type RightsAccountFormType from '../../../types/RightsAccountFormType';
 
 function IndividualSection() {
   const { ready, translate } = useTranslation();
-  const { control, formState } = useFormContext();
+  const { control, formState } = useFormContext<RightsAccountFormType>();
   const { errors } = formState;
   const [legalNameFocused, setLegalNameFocused] = useState(false);
 
@@ -39,7 +40,7 @@ function IndividualSection() {
             id='legalNameTextField'
             label={translate('Label.YourFullNameNotSharedDisclosure')}
             helperText={
-              (errors.legalName?.message as string) ||
+              errors.legalName?.message ||
               (legalNameFocused && translate('Description.ThisIsYourFullLegalName'))
             }
           />

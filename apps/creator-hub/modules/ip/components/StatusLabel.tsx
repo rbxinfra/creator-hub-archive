@@ -34,7 +34,7 @@ const StatusLabel = ({
   variant = 'default',
   pill = false,
 }: {
-  icon: React.ReactNode | undefined;
+  icon: React.ReactElement | undefined;
   text: string | undefined;
   size?: sizes;
   variant?: variants;

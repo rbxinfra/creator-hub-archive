@@ -363,11 +363,7 @@ const BulkLinksForm = ({
           </Typography>
         </Grid>
         <Grid item XSmall={12} Large={12}>
-          <ControlledDescription
-            description={description}
-            control={control}
-            error={errors.description}
-          />
+          <ControlledDescription description={description} error={errors.description} />
         </Grid>
         <Grid item XSmall={12} Large={12}>
           <DocumentUploader
