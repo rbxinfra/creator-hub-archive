@@ -1,9 +1,9 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import localizationTableClient from '@modules/clients/localizationTables';
 import { UserRoleType } from '@modules/clients/translationRoles';
 import { extractStringValueFromError } from '@modules/clients/utils/errorHelpers';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
+import useFetchAutoLocalizationTable from '../../common/hooks/useFetchAutoLocalizationTable';
 import type { TranslationLanguage } from '../types/TranslationLanguage';
 import type TranslationTarget from '../types/TranslationTarget';
 import EntryManagementMetadataContext from './EntryManagementMetadataContext';
@@ -29,6 +29,7 @@ const EntryManagementMetadataProvider: FunctionComponent<
   children,
 }) => {
   const { error } = useMetricsMonitoring();
+  const fetchAutoLocalizationTable = useFetchAutoLocalizationTable();
   const [entryTableId, setEntryTableId] = useState<string>('');
   const [fetchEntryTableIdError, setFetchEntryTableIdError] = useState<Error | null>(null);
   const [tableIdLoading, setTableIdLoading] = useState<boolean>(false);
@@ -44,9 +45,7 @@ const EntryManagementMetadataProvider: FunctionComponent<
       setFetchEntryTableIdError(null);
       setTableIdLoading(true);
       try {
-        const entryTableIdResponse = await localizationTableClient.getAutoLocalizationTable({
-          gameId: _gameId,
-        });
+        const entryTableIdResponse = await fetchAutoLocalizationTable(_gameId);
         if (!entryTableIdResponse.autoLocalizationTableId) {
           throw new Error('Entry table Id is undefined');
         }
@@ -60,14 +59,15 @@ const EntryManagementMetadataProvider: FunctionComponent<
         setTableIdLoading(false);
       }
     },
-    [error],
+    [error, fetchAutoLocalizationTable],
   );
 
   useEffect(() => {
     if (!gameId) {
       return;
     }
-    getEntryTableId(gameId);
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: data fetch on mount
+    void getEntryTableId(gameId);
   }, [gameId, getEntryTableId]);
 
   return (

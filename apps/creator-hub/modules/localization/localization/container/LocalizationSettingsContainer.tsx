@@ -16,6 +16,7 @@ import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashb
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import Panel from '../../common/components/Panel';
+import useFetchAutoLocalizationTable from '../../common/hooks/useFetchAutoLocalizationTable';
 import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import useTranslationToast from '../../common/hooks/useTranslationToast';
 import {
@@ -74,30 +75,33 @@ const LocalizationSettingsContainer: FunctionComponent<
   const enableImageLocalizationSettings =
     (imageLocalizationSettingsFlag ?? false) || inImageTranslationAllowlist;
 
-  const getAutoTranslationStatus = useCallback(async (id: number) => {
-    try {
-      setTranslatedContentToggleLoading(true);
-      setAutoEntriesToggleLoading(true);
-      setAutoEntriesDeletionsToggleLoading(true);
-      setAssetCaptureToggleLoading(true);
-      setImageTranslationToggleLoading(true);
-      const res = await localizationTableClient.getAutoLocalizationTable({ gameId: id });
-      setShouldUseLocalizationTable(res.shouldUseLocalizationTable ?? false);
-      setIsAutomaticEntriesSettingEnabled(res.isAutomaticEntriesSettingEnabled ?? false);
-      setIsAutomaticDeletionsEnabled(res.isAutomaticEntriesDeletionEnabled ?? false);
-      setIsAutoLocalizationForImageEnabled(res.isAutoLocalizationForImageEnabled ?? false);
-      setShouldUseImageLocalizationTable(res.shouldUseImageLocalizationTable ?? false);
-    } catch {
-      // do nothing - sometimes the API returns 500 when a table already exists
-      // but it tries to create a new one anyway
-    } finally {
-      setTranslatedContentToggleLoading(false);
-      setAutoEntriesToggleLoading(false);
-      setAutoEntriesDeletionsToggleLoading(false);
-      setAssetCaptureToggleLoading(false);
-      setImageTranslationToggleLoading(false);
-    }
-  }, []);
+  const fetchAutoLocalizationTable = useFetchAutoLocalizationTable();
+  const getAutoTranslationStatus = useCallback(
+    async (id: number) => {
+      try {
+        setTranslatedContentToggleLoading(true);
+        setAutoEntriesToggleLoading(true);
+        setAutoEntriesDeletionsToggleLoading(true);
+        setAssetCaptureToggleLoading(true);
+        setImageTranslationToggleLoading(true);
+        const res = await fetchAutoLocalizationTable(id);
+        setShouldUseLocalizationTable(res.shouldUseLocalizationTable ?? false);
+        setIsAutomaticEntriesSettingEnabled(res.isAutomaticEntriesSettingEnabled ?? false);
+        setIsAutomaticDeletionsEnabled(res.isAutomaticEntriesDeletionEnabled ?? false);
+        setIsAutoLocalizationForImageEnabled(res.isAutoLocalizationForImageEnabled ?? false);
+        setShouldUseImageLocalizationTable(res.shouldUseImageLocalizationTable ?? false);
+      } catch {
+        // do nothing - the toggles keep their defaults
+      } finally {
+        setTranslatedContentToggleLoading(false);
+        setAutoEntriesToggleLoading(false);
+        setAutoEntriesDeletionsToggleLoading(false);
+        setAssetCaptureToggleLoading(false);
+        setImageTranslationToggleLoading(false);
+      }
+    },
+    [fetchAutoLocalizationTable],
+  );
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: data fetch on mount

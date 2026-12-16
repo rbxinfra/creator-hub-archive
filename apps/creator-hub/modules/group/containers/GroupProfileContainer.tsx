@@ -32,9 +32,15 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
   const currentGroup = useCurrentGroup();
   const { user } = useAuthentication();
   const { canAccess, isLoading: isLoadingAccess } = useCanAccessGroupProfile(currentGroup?.id);
-  const { permissions, isOwner } = useCurrentGroupPermissions();
+  const { permissions, isOwner, isPermissionsLoading } = useCurrentGroupPermissions();
+  // Only owners see these settings. Other members get a 403.
+  const canReadCreatorSettings = !!currentGroup?.id && !isPermissionsLoading && isOwner;
   const { data: assetPrivacyDefault, isLoading: isAssetPrivacyDefaultLoading } =
-    useGetGroupAssetPrivacyDefault(currentGroup?.id ?? -1, !!currentGroup?.id);
+    useGetGroupAssetPrivacyDefault(
+      currentGroup?.id ?? -1,
+      true, // Refetch on window focus
+      canReadCreatorSettings,
+    );
   const { value: showAssetDraftStatus } = useFlag(isAssetDraftStatusEnrollmentEnabled);
   const {
     data: assetDraftStatusEnabled,
@@ -42,7 +48,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
     isError: assetDraftStatusLoadFailed,
   } = useGetGroupAssetDraftStatusEnabled(
     currentGroup?.id ?? -1,
-    !!currentGroup?.id && showAssetDraftStatus === true,
+    canReadCreatorSettings && showAssetDraftStatus === true,
   );
 
   const {
@@ -115,6 +121,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   const isLoading =
     isLoadingAccess ||
+    isPermissionsLoading ||
     isGroupDetailsLoading ||
     isSocialLinksLoading ||
     isAssetPrivacyDefaultLoading ||
