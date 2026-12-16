@@ -57,7 +57,9 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
 
   const { translate } = useTranslation();
   const router = useRouter();
-  const { enabledItemTypesMetadata } = useEnabledIecItemTypes();
+  const { enabledItemTypesMetadata } = useEnabledIecItemTypes({
+    enabled: item.itemType === ItemType.AvatarCreationToken,
+  });
   const {
     params: { enableAudiencesReplacement },
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);

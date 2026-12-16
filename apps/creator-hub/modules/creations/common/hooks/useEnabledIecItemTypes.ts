@@ -32,6 +32,7 @@ const fetchEnabledItemTypes = async () => {
       parsedAssetType = 'TShirtAccessory';
     }
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- API asset type names; unknown types still pass through to the item type list as before
     enabledItemTypes.add(parsedAssetType as Asset);
     enabledItemTypesMetadata[parsedAssetType] = {
       displayName: `Label.${parsedAssetType}`,
@@ -49,12 +50,13 @@ const fetchEnabledItemTypes = async () => {
   return { enabledItemTypes, enabledItemTypesMetadata };
 };
 
-function useEnabledIecItemTypes() {
+function useEnabledIecItemTypes({ enabled = true }: { enabled?: boolean } = {}) {
   const { data, error, isLoading, isFetching } = useQuery({
     queryKey: ['enabledItemTypes'],
     queryFn: fetchEnabledItemTypes,
     staleTime: 10000, // 10 seconds
     retry: 1,
+    enabled,
   });
 
   if (error) {

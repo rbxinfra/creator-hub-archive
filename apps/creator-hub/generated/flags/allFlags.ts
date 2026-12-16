@@ -386,6 +386,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.enableV2LicenseCreation,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'enableV2LicenseCreation',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentPublishingFlags.isPromotionalTextEnabled,
       metadata: {
         namespace: 'content-publishing',
