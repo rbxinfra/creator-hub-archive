@@ -282,6 +282,7 @@ const getExploreSurfaceAnnotationOptions = (): AnalyticsPageConfigAnnotationOpti
     AnnotationType.CustomMatchmaking,
     AnnotationType.RetentionCorhortDisclaimer,
     AnnotationType.ConfigVersion,
+    AnnotationType.EngineRelease,
     AnnotationType.Announcement,
     AnnotationType.ConfiguredAlertIncident,
   ],
