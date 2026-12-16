@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import NextLink from 'next/link';
 import {
   Badge,
+  IconButton,
   Link,
   Table,
   TableBody,
@@ -33,9 +34,16 @@ type ComputeFunctionInvocationsTableProps = {
 };
 
 const NumberColumnClassName = 'text-no-wrap';
+// Badge renders as a block-level flex box, which ignores the cell's text alignment, so it needs
+// its own end-justified wrapper to line up with the plain-number rows.
+const EndAlignedBadgeClassName = 'flex justify-end';
 const MonospaceClassName = "text-body-medium [font-family:'Builder_Mono']";
 // Stretches the link over its row (the row is `relative`) so the whole row opens the logs.
 const StretchedLinkClassName = "after:[content:''] after:absolute after:[inset:0]";
+// Invocation ids are caller-supplied or generated tokens with no length cap, so this column takes
+// whatever width is left (`max-width: 0` plus `width: 100%` is the table-cell idiom for that) and
+// truncates. The table's min width keeps it from collapsing before the wrapper starts scrolling.
+const InvocationIdCellClassName = 'width-full max-width-0';
 
 const ComputeFunctionInvocationsTable: FC<ComputeFunctionInvocationsTableProps> = ({
   universeId,
@@ -61,6 +69,17 @@ const ComputeFunctionInvocationsTable: FC<ComputeFunctionInvocationsTableProps> 
     'Column header for the compute function version that ran in an invocation',
     translationKey('Label.InvocationVersion', TranslationNamespace.ComputeFunctions),
   );
+  const invocationIdHeader = tPendingTranslation(
+    'Invocation ID',
+    'Column header for the id of the compute function invocation a run belongs to; retries share it',
+    translationKey('Label.InvocationId', TranslationNamespace.ComputeFunctions),
+  );
+  const copyInvocationIdLabel = tPendingTranslation(
+    'Copy {label}',
+    'Button that copies a fixed value such as the asset ID to the clipboard; {label} is its name',
+    translationKey('Action.CopyId', TranslationNamespace.ComputeFunctions),
+    { label: invocationIdHeader },
+  );
   const startedHeader = tPendingTranslation(
     'Started',
     'Column header for when a compute function invocation started',
@@ -70,7 +89,7 @@ const ComputeFunctionInvocationsTable: FC<ComputeFunctionInvocationsTableProps> 
   return (
     // Scrolls sideways instead of clipping the count columns on narrow or zoomed-in viewports.
     <div className='min-width-0 [overflow-x:auto]'>
-      <Table size='Medium' variant='Framed' className='min-width-900'>
+      <Table size='Medium' variant='Framed' className='min-width-[1100px]'>
         <TableHeader>
           <TableRow>
             <TableHeaderCell>
@@ -80,13 +99,7 @@ const ComputeFunctionInvocationsTable: FC<ComputeFunctionInvocationsTableProps> 
                 translationKey('Label.RunId', TranslationNamespace.ComputeFunctions),
               )}
             </TableHeaderCell>
-            <TableHeaderCell>
-              {tPendingTranslation(
-                'Invocation ID',
-                'Column header for the id of the compute function invocation a run belongs to; retries share it',
-                translationKey('Label.InvocationId', TranslationNamespace.ComputeFunctions),
-              )}
-            </TableHeaderCell>
+            <TableHeaderCell>{invocationIdHeader}</TableHeaderCell>
             <TableHeaderCell
               sortDirection={getSortDirection('asset_version')}
               onSort={() => onSort('asset_version')}
@@ -144,13 +157,30 @@ const ComputeFunctionInvocationsTable: FC<ComputeFunctionInvocationsTableProps> 
                       assetId,
                       invocation.jobId,
                     )}
-                    className={`${StretchedLinkClassName} ${MonospaceClassName}`}>
+                    className={`${StretchedLinkClassName} ${MonospaceClassName} text-no-wrap`}>
                     {invocation.jobId}
                   </NextLink>
                 </Link>
               </TableCell>
-              <TableCell className={`${MonospaceClassName} text-no-wrap`}>
-                {invocation.invocationId}
+              <TableCell className={InvocationIdCellClassName}>
+                <div className='flex items-center gap-xsmall'>
+                  <div
+                    className={`${MonospaceClassName} min-width-0 text-no-wrap text-truncate-end`}>
+                    {invocation.invocationId}
+                  </div>
+                  {/* `relative` lifts it above the stretched row link so copying doesn't open the logs. */}
+                  <IconButton
+                    as='button'
+                    icon='icon-regular-two-stacked-squares'
+                    size='XSmall'
+                    variant='Utility'
+                    className='relative shrink-0'
+                    ariaLabel={copyInvocationIdLabel}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(invocation.invocationId);
+                    }}
+                  />
+                </div>
               </TableCell>
               <TableCell>
                 <Badge
@@ -171,17 +201,21 @@ const ComputeFunctionInvocationsTable: FC<ComputeFunctionInvocationsTableProps> 
               </TableCell>
               <TableCell align='end' className={NumberColumnClassName}>
                 {invocation.warningCount > 0 ? (
-                  <Badge
-                    variant='Warning'
-                    label={numberFormatter.format(invocation.warningCount)}
-                  />
+                  <div className={EndAlignedBadgeClassName}>
+                    <Badge
+                      variant='Warning'
+                      label={numberFormatter.format(invocation.warningCount)}
+                    />
+                  </div>
                 ) : (
                   numberFormatter.format(invocation.warningCount)
                 )}
               </TableCell>
               <TableCell align='end' className={NumberColumnClassName}>
                 {invocation.errorCount > 0 ? (
-                  <Badge variant='Alert' label={numberFormatter.format(invocation.errorCount)} />
+                  <div className={EndAlignedBadgeClassName}>
+                    <Badge variant='Alert' label={numberFormatter.format(invocation.errorCount)} />
+                  </div>
                 ) : (
                   numberFormatter.format(invocation.errorCount)
                 )}
