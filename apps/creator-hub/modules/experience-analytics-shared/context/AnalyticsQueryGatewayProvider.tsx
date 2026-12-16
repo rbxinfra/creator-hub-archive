@@ -2,12 +2,11 @@
 
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
-import { QueryObserver, useQueryClient } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
-import { throwIfAborted, withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useRobloxAuthentication } from '@rbx/auth';
 import type { AnalyticsQueryGatewayAPIApi } from '@rbx/client-analytics-query-gateway/v1';
 import { getMrRouterEnvName } from '@rbx/clients-core/mr-router';
+import { fetchSharedAnalyticsQuery } from '@modules/charts-generic/utils/fetchSharedAnalyticsQuery';
 import { RAQIV2WithPollingDefaults } from '@modules/clients/analytics';
 import type {
   AnalyticsQueryGatewayAPIQueryRequest,
@@ -20,7 +19,6 @@ import type {
 } from '@modules/clients/analytics/analyticsQueryGateway';
 import { makeAnalyticsQueryGatewayClient } from '@modules/clients/analytics/analyticsQueryGateway';
 import type { RAQIV2ExecutionScope } from '../hooks/useRAQIV2ExecutionScope';
-import { assertRAQIV2TransportScope } from '../utils/withRAQIV2Transport';
 
 export const AnalyticsQueryGatewayContext = React.createContext<{
   uncached: AnalyticsQueryGatewayClientWrapper;
@@ -209,49 +207,19 @@ export const createCachedAnalyticsQueryGatewayClient = (
     queryKeyRoot?: readonly string[];
   } = {},
 ): AnalyticsQueryGatewayClientWrapper => {
-  // A refresh reloads only keys this request uses; other charts keep their data.
-  const cacheOptions = {
-    staleTime: forceRefresh ? 0 : staleTime,
-    ...(gcTime === undefined ? {} : { gcTime }),
-    // The query path owns retries. Keep the legacy client's existing defaults.
-    ...(staleTime === Infinity ? {} : { retry: false as const }),
-  };
   const fetchCached = async <T,>(
     operation: string,
     requestKey: string | number | undefined,
     makeRequest: (signal: AbortSignal) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<T> => {
-    throwIfAborted(signal);
     const scope = getScope();
-    const queryKey = getScopedGatewayKey(operation, requestKey, scope, queryKeyRoot);
-    const options = {
-      queryKey,
-      queryFn: async ({ signal: sharedSignal }: { signal: AbortSignal }) => {
-        assertRAQIV2TransportScope(sharedSignal, scope.mrRouterEnv);
-        const data = await withAnalyticsAbort(() => makeRequest(sharedSignal), sharedSignal);
-        assertRAQIV2TransportScope(sharedSignal, scope.mrRouterEnv);
-        return data;
-      },
-      ...cacheOptions,
-    };
-    // Each caller owns a subscription, including legacy callers without a signal.
-    // The shared query owns transport; only its last caller can cancel it.
-    // Keep fetching explicit so a subscription cannot trigger a second refresh.
-    const observer = new QueryObserver(tanstackCache, { ...options, enabled: false });
-    const detach = observer.subscribe(() => {});
-    signal?.addEventListener('abort', detach, { once: true });
-    try {
-      const data = await withAnalyticsAbort(() => tanstackCache.fetchQuery(options), signal);
-      const state = tanstackCache.getQueryState(queryKey);
-      if (state) {
-        onDataUpdatedAt?.(state.dataUpdatedAt);
-      }
-      return data;
-    } finally {
-      signal?.removeEventListener('abort', detach);
-      detach();
-    }
+    return fetchSharedAnalyticsQuery(
+      tanstackCache,
+      getScopedGatewayKey(operation, requestKey, scope, queryKeyRoot),
+      makeRequest,
+      { mrRouterEnv: scope.mrRouterEnv, signal, staleTime, gcTime, forceRefresh, onDataUpdatedAt },
+    );
   };
   const query = async (
     queryRequest: AnalyticsQueryGatewayAPIQueryRequest,

@@ -21,6 +21,8 @@ export type TUseApiRequestOptions = {
   refetchShouldSetLoading?: boolean;
   /** Keep cancellation loading while a scoped caller supplies a replacement request. */
   keepLoadingOnAbort?: boolean;
+  /** Forget the denied value even if a later attempt fails for a different reason. */
+  clearDataOnForbidden?: boolean;
   invalidateCache?: () => void;
   trackRequestVersion?: boolean;
 };
@@ -75,6 +77,7 @@ const useApiRequest = <ResponseType>(
   const {
     enabled = true,
     refetchShouldSetLoading = false,
+    clearDataOnForbidden = false,
     keepLoadingOnAbort = false,
     invalidateCache,
     trackRequestVersion = false,
@@ -144,12 +147,22 @@ const useApiRequest = <ResponseType>(
         }
 
         // A failure without a response is not a 403, so don't keep an earlier attempt's denial.
-        setUserForbidden(getResponseFromError(e)?.status === forbiddenStatusCode);
+        const forbidden = getResponseFromError(e)?.status === forbiddenStatusCode;
+        if (forbidden && clearDataOnForbidden) {
+          setData(null);
+        }
+        setUserForbidden(forbidden);
         reportAnalyticsRequestError(e);
       }
     };
     void updateStateFromRequest();
-  }, [makeRequest, refetchShouldSetLoading, keepLoadingOnAbort, trackRequestVersion]);
+  }, [
+    makeRequest,
+    refetchShouldSetLoading,
+    keepLoadingOnAbort,
+    trackRequestVersion,
+    clearDataOnForbidden,
+  ]);
 
   useEffect(() => {
     if (enabled) {

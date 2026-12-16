@@ -10,15 +10,15 @@ export const CreatorAnnotationsClientContext = createContext<AnnotationsClientPr
 
 export const CreatorAnnotationsClientProvider: FC<React.PropsWithChildren> = ({ children }) => {
   const hydrateAnnotations = useCallback(async (): Promise<TimeSeriesAnnotation[]> => {
-    return new Promise(() => {
-      return [];
-    });
+    return [];
   }, []);
 
-  const value = useMemo(() => {
+  const value = useMemo<AnnotationsClientProviderState>(() => {
     return {
       annotationsClient: {
         ...creatorAnnotationsClient,
+        getScopedAnnotations: (request, { signal }) =>
+          creatorAnnotationsClient.getAnnotations(request, signal),
         hydrateAnnotations,
       },
     };

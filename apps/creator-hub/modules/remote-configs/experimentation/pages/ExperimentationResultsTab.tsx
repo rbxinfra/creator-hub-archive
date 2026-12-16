@@ -22,7 +22,9 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { isNonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
+import AnalyticsQueryRetry from '@modules/experience-analytics-shared/components/AnalyticsQueryRetry';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
+import { getLatestMappedAnalyticsQueryErrors } from '@modules/experience-analytics-shared/hooks/analyticsQueryResultAdapters';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -61,20 +63,17 @@ import {
 } from '../constants/experimentSegmentation';
 import { useIsEhdTabEnabled, useIsInEarlyHarmWindow } from '../hooks/useEarlyHarmDetection';
 import useExperiment from '../hooks/useExperiment';
+import useExperimentMetricsQuery from '../hooks/useExperimentMetricsQuery';
 import useExperimentSignificance from '../hooks/useExperimentSignificance';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
-import { buildResultsBasedResponseForMetric } from '../utils/resultsBasedResponse';
 import type { ResultsMetric } from '../utils/resultsMetric';
 import {
-  builtInRaqiResultsMetric,
   resultsMetricExperimentMetricKey,
   resultsMetricKey,
-  resultsMetricQueryMetric,
   resultsMetricSegmentedQueryMetric,
   toResultsMetrics,
 } from '../utils/resultsMetric';
-import { isRetentionResultLikelyBlank } from '../utils/retentionBlank';
 import {
   EXPERIMENT_SAMPLE_SIZE_KEY,
   parseSegmentedVariantSampleSizes,
@@ -87,7 +86,7 @@ import { getTargetedSegmentationDimensions } from '../utils/targetedSegmentation
 const emptyArray: never[] = [];
 
 // Whether any metric's RAQI response has a value.
-const hasRaqiValues = (responses: Map<string, RAQIV2QueryResponses | null>) =>
+const hasRaqiValues = (responses: ReadonlyMap<string, RAQIV2QueryResponses | null>) =>
   Array.from(responses.values()).some(
     (metricResponses) =>
       metricResponses !== null &&
@@ -108,6 +107,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
 }) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const translationDependencies = useRAQIV2TranslationDependencies();
+  // Sample sizes still use the legacy gateway cache. Migrated metrics select their client in the query hook.
   const { client: raqiClient } = useRAQIV2Client(false);
   const resource = useUniverseResource();
   const { ready: isEhdResultsFlagReady, value: isEhdResultsFlagValue } =
@@ -223,144 +223,29 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
     return experiment?.state === ExperimentState.Running && experiment.startedTime >= oneDayAgo;
   }, [experiment]);
 
-  const makeRequestsForMetrics = useCallback(
-    async (keys: string[]) => {
-      const responses = await Promise.all(
-        keys.map(async (key) => {
-          const resultsMetric = metricsByKey.get(key);
-          if (!resultsMetric || !isEhdResultsFlagReady) {
-            return {
-              key,
-              response: {
-                response: null,
-              },
-            };
-          }
-
-          // During the early-harm period, built-in metrics come from the results
-          // API (not RAQI). Custom metrics have no early-harm support, so they
-          // render as unavailable: a null response yields an N/A row that the
-          // table greys out (matching built-in metrics absent from the EHD data).
-          if (isEarlyHarmAnalysisPeriod) {
-            return {
-              key,
-              response:
-                resultsMetric.type === 'builtIn'
-                  ? buildResultsBasedResponseForMetric(
-                      resultsMetric.metric,
-                      experimentVariantsResults,
-                      orderedVariants,
-                    )
-                  : { response: null },
-            };
-          }
-
-          // Custom metrics are filtered by the ExperimentMetricKey dimension
-          // (the `id:version` key) in addition to the experiment id, and — since
-          // a user filter requires its corresponding breakdown — must ALSO break
-          // down by ExperimentMetricKey (the gateway rejects the query otherwise).
-          const filter =
-            resultsMetric.type === 'custom'
-              ? [
-                  { dimension: RAQIV2Dimension.Experiment, values: [experimentId] },
-                  {
-                    dimension: RAQIV2Dimension.ExperimentMetricKey,
-                    values: [resultsMetric.experimentMetricKey],
-                  },
-                ]
-              : [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }];
-          // Built-ins whose CI comes from RAQI query their V2 result metric
-          // broken down by MetricResultType, so the value (Mean) and the CI bounds
-          // come from the same RAQI response. That is every built-in when the V2
-          // metrics flag is on, and only the ads metrics (which have no results-API
-          // data) when it is off.
-          const builtInRaqiMetric =
-            resultsMetric.type === 'builtIn'
-              ? builtInRaqiResultsMetric(resultsMetric.metric, isMetricsV2Enabled)
-              : undefined;
-          let breakdown: RAQIV2Dimension[];
-          if (resultsMetric.type === 'custom') {
-            breakdown = [
-              RAQIV2Dimension.ExperimentMetricKey,
-              RAQIV2Dimension.ExperimentVariant,
-              RAQIV2Dimension.MetricResultType,
-            ];
-          } else if (builtInRaqiMetric) {
-            breakdown = [RAQIV2Dimension.ExperimentVariant, RAQIV2Dimension.MetricResultType];
-          } else {
-            breakdown = [RAQIV2Dimension.ExperimentVariant];
-          }
-          const raqiMetric =
-            builtInRaqiMetric ?? resultsMetricQueryMetric(resultsMetric, isMetricsV2Enabled);
-
-          const response = await makeRAQIV2Request(
-            {
-              resource,
-              metric: raqiMetric,
-              granularity: RAQIV2MetricGranularity.None,
-              breakdown,
-              filter,
-              timeSpec,
-            },
-            raqiClient,
-          );
-
-          // For built-in D1/D7 retention, display N/A instead of 0% if the
-          // experiment started within the last 1/7 days. The IXP response may
-          // return 0 in this scenario, so we check for that here. If all
-          // returned data points are 0, treat the result as null to represent N/A.
-          if (
-            isRetentionResultLikelyBlank({
-              resultsMetric,
-              response,
-              isD1RetentionLikelyToBeBlank,
-              isD7RetentionLikelyToBeBlank,
-            })
-          ) {
-            return {
-              key,
-              response: {
-                response: null,
-              },
-            };
-          }
-
-          return {
-            key,
-            response,
-          };
-        }),
-      );
-      return new Map(responses.map(({ key, response }) => [key, response]));
-    },
-    [
-      experimentId,
-      experimentVariantsResults,
-      isD1RetentionLikelyToBeBlank,
-      isD7RetentionLikelyToBeBlank,
-      isEarlyHarmAnalysisPeriod,
-      isEhdResultsFlagReady,
-      isMetricsV2Enabled,
-      metricsByKey,
-      orderedVariants,
-      raqiClient,
-      resource,
-      timeSpec,
-    ],
-  );
-
-  const { data: responsesByGoalMetric, ...goalMetricState } = useMappedApiRequest(
+  const {
+    goalMetricsQuery,
+    learningMetricsQuery,
+    goalMetricState,
+    learningMetricState,
+    responsesByGoalMetric,
+    responsesByLearningMetric,
+  } = useExperimentMetricsQuery({
+    resource,
+    timeSpec,
+    experimentId,
+    isD1RetentionLikelyToBeBlank,
+    isD7RetentionLikelyToBeBlank,
+    isEhdResultsFlagReady,
+    isEarlyHarmAnalysisPeriod,
+    isMetricsV2Enabled,
+    orderedVariants,
+    metricsByKey,
+    experimentVariantsResults,
     goalMetricKeys,
-    makeRequestsForMetrics,
-    areRaqiRequestsEnabled,
-  );
-
-  const { data: responsesByLearningMetric, ...learningMetricState } = useMappedApiRequest(
     learningMetricKeys,
-    makeRequestsForMetrics,
-    areRaqiRequestsEnabled,
-  );
-
+    enabled: areRaqiRequestsEnabled && !resource.isLoading,
+  });
   // Deduplicate the goal + learning metrics by stable key for the chart selector.
   const availableMetricOptions: ResultsMetric[] = useMemo(() => {
     const seen = new Set<string>();
@@ -813,7 +698,12 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
     isEhdTabEnabled &&
     experiment?.state === ExperimentState.Running &&
     resultsSource === ExperimentResultsSource.Batch &&
-    experimentVariantsResults?.variantResults.size === 0;
+    experimentVariantsResults?.variantResults.size === 0 &&
+    // A failed request may have no response entry. Show its error on the scorecard.
+    !goalMetricState.isResponseFailed &&
+    !learningMetricState.isResponseFailed &&
+    !goalMetricState.isUserForbidden &&
+    !learningMetricState.isUserForbidden;
   // Keep the spinner until RAQI has answered for every metric, so the scorecards don't flash before
   // the empty state. A request can stop loading without an answer, for example when it's retried
   // after a resource-loading error, so the responses themselves are checked too.
@@ -832,11 +722,6 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
   }
   const hasNoDailyResults =
     mayHaveNoDailyResults &&
-    // A failed or forbidden request keeps the scorecards, which show the failure.
-    !goalMetricState.isResponseFailed &&
-    !learningMetricState.isResponseFailed &&
-    !goalMetricState.isUserForbidden &&
-    !learningMetricState.isUserForbidden &&
     !hasRaqiValues(responsesByGoalMetric) &&
     !hasRaqiValues(responsesByLearningMetric);
   if (hasNoDailyResults) {
@@ -937,6 +822,15 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
           )}
         </div>
       )}
+      {goalMetricsQuery &&
+        goalMetricState.isResponseFailed &&
+        getLatestMappedAnalyticsQueryErrors(goalMetricsQuery).hasNonForbiddenFailure && (
+          <AnalyticsQueryRetry
+            showMessage={false}
+            refresh={goalMetricsQuery.refresh}
+            isRefreshing={goalMetricsQuery.isRefreshing}
+          />
+        )}
       <ExperimentMetricsResultTable
         orderedExperimentVariants={orderedVariants}
         state={goalMetricState}
@@ -966,6 +860,15 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
         metricSampleSizes={metricSampleSizes}
         metricVariantSampleSizes={metricVariantSampleSizes}
       />
+      {learningMetricsQuery &&
+        learningMetricState.isResponseFailed &&
+        getLatestMappedAnalyticsQueryErrors(learningMetricsQuery).hasNonForbiddenFailure && (
+          <AnalyticsQueryRetry
+            showMessage={false}
+            refresh={learningMetricsQuery.refresh}
+            isRefreshing={learningMetricsQuery.isRefreshing}
+          />
+        )}
       <ExperimentMetricsResultTable
         orderedExperimentVariants={orderedVariants}
         state={learningMetricState}

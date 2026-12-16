@@ -22,11 +22,16 @@ import type { RAQIV2CompoundDoubleMetricSummaryType } from '../enums/RAQIV2Summa
 import type { QuotaConfig } from '../types/RAQIV2ChartConfig';
 import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
 import type { RAQIV2TranslationDependencies } from '../types/RAQIV2DimensionRenderer';
-import type { FetchComparisonOptions } from '../utils/makeRAQIV2Request';
-import makeRAQIV2Request from '../utils/makeRAQIV2Request';
+import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
+import makeRAQIV2Request, { type FetchComparisonOptions } from '../utils/makeRAQIV2Request';
 import { hasChartBreakdown } from '../utils/metricVariant';
 import { maybeThrowRAQIV2InternalException } from '../utils/RAQIV2InternalException';
+import { getLatestAnalyticsQueryError } from './analyticsQueryResultAdapters';
+import type { AnalyticsQueryRetryState } from './analyticsQueryTypes';
 import { applyStaticQuotaToChart, type StaticQuotaConfig } from './applyStaticQuotaToChart';
+import { makeAnalyticsDomainRequest } from './makeAnalyticsDomainRequest';
+import useAnalyticsDomainRequestPath from './useAnalyticsDomainRequestPath';
+import useAnalyticsQuery from './useAnalyticsQuery';
 import useApiRequest from './useApiRequest';
 import useRAQIV2TranslationDependencies from './useRAQIV2TranslationDependencies';
 
@@ -40,6 +45,8 @@ export type AnalyticsQuotaProps = {
   ignoreCache?: boolean;
   showQuotaWithBreakdown?: boolean;
 };
+
+const AnalyticsQuotaQueryKeyRoot = ['analytics', 'quota', 1] as const;
 
 /**
  * `FormattedText` is a nominal brand with no runtime distinction from
@@ -83,10 +90,12 @@ export const useAnalyticsQuota = ({
 }: AnalyticsQuotaProps): {
   chartWithQuota: TimeSeriesSplineChartSpec;
   quotaSummary: ChartSummaryItemSpec[];
+  quotaRetry?: AnalyticsQueryRetryState;
 } => {
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { isEligible } = useAnalyticsRequestEligibility();
-  const { client, clearCache } = useRAQIV2Client(ignoreCache ?? false);
+  const path = useAnalyticsDomainRequestPath();
+  const { client, clearCache } = useRAQIV2Client(path === 'query' || !!ignoreCache);
 
   const quotaMetric = quotaConfig?.type === 'Metric' ? quotaConfig.metric : undefined;
   const staticQuotaConfig: StaticQuotaConfig | undefined =
@@ -133,12 +142,31 @@ export const useAnalyticsQuota = ({
     return makeRAQIV2Request(quotaSpec, client, quotaRequestOptions);
   }, [client, quotaRequestOptions, quotaSpec]);
 
-  const { data } = useApiRequest(makeQuotaRequest, {
-    enabled: isEligible,
+  const legacy = useApiRequest(makeQuotaRequest, {
+    clearDataOnForbidden: true,
+    enabled: isEligible && path === 'legacy',
     invalidateCache: ignoreCache ? clearCache : undefined,
   });
 
-  return useMemo(() => {
+  const quotaQuery = useAnalyticsQuery({
+    definition: {
+      keyRoot: AnalyticsQuotaQueryKeyRoot,
+      ignoreCache,
+      execute: async ({ spec, options }, context): Promise<RAQIV2QueryResponses | null> => {
+        if (!spec) {
+          return null;
+        }
+        maybeThrowRAQIV2InternalException(spec.resource, 'makeQuotaRequest');
+        return makeAnalyticsDomainRequest(spec, client, options, context);
+      },
+    },
+    input: { spec: quotaSpec, options: quotaRequestOptions },
+    enabled: path === 'query' && isEligible && quotaSpec !== null && !quotaSpec.resource.isLoading,
+  });
+  const quotaError = path === 'query' ? getLatestAnalyticsQueryError(quotaQuery) : null;
+  const data = path === 'query' ? quotaQuery.data : legacy.data;
+
+  const quotaProjection = useMemo(() => {
     // Static-value quota: delegate to the pure projection helper. No fetch,
     // no double-metric summary — see `applyStaticQuotaToChart` for the
     // suppression rules.
@@ -196,4 +224,14 @@ export const useAnalyticsQuota = ({
     summarySpec,
     translationDependencies,
   ]);
+  return useMemo(
+    () => ({
+      ...quotaProjection,
+      quotaRetry:
+        quotaError && quotaError.kind !== 'forbidden'
+          ? { refresh: quotaQuery.refresh, isRefreshing: quotaQuery.isRefreshing }
+          : undefined,
+    }),
+    [quotaProjection, quotaError, quotaQuery.refresh, quotaQuery.isRefreshing],
+  );
 };

@@ -16,6 +16,7 @@ import {
   getPlayerSupportTicketDetailQueryKey,
   getPlayerSupportTicketTranslationQueryKey,
 } from '../queryKeys';
+import isTicketHidden from '../utils/isTicketHidden';
 import isTicketTranslationAccessError from '../utils/isTicketTranslationAccessError';
 import useTicketTranslationPreference from './useTicketTranslationPreference';
 
@@ -87,10 +88,7 @@ const useTicketTranslationQuery = ({
     enabled &&
     ticketId &&
     creatorId &&
-    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-    !ticket?.summary?.reportedToRoblox &&
-    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-    !ticket?.summary?.forwardedToRoblox &&
+    !isTicketHidden(ticket?.summary) &&
     eligibleComments.some(Boolean),
   );
   if (session && (!canTranslate || session.scope !== scope)) {
@@ -126,11 +124,7 @@ const useTicketTranslationQuery = ({
           { signal },
         );
       const returned = response.creatorTicket;
-      // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-      const reportedToRoblox = returned?.summary?.reportedToRoblox === true;
-      // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-      const forwardedToRoblox = returned?.summary?.forwardedToRoblox === true;
-      const redacted = reportedToRoblox || forwardedToRoblox;
+      const redacted = isTicketHidden(returned?.summary);
       const sourceChanged = !redacted && getSourceSnapshot(returned?.comments) !== sourceSnapshot;
       const previous = queryClient.getQueryData<TranslationData>(queryKey);
       const messages =
@@ -306,10 +300,7 @@ const useTicketTranslationQuery = ({
         ? (data?.pendingMessages ?? eligibleComments)
         : undefined,
     sourceLanguageCode: hasTranslation ? data?.sourceLanguageCode : undefined,
-    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-    reportedToRoblox: data?.redactedTicket?.summary?.reportedToRoblox ?? false,
-    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-    forwardedToRoblox: data?.redactedTicket?.summary?.forwardedToRoblox ?? false,
+    hidden: isTicketHidden(data?.redactedTicket?.summary),
   };
 };
 

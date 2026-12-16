@@ -9,6 +9,7 @@ import {
   getSemanticAnalyticsQueryRequest,
   shouldRetryCoreAnalyticsQuery as shouldRetryAnalyticsQuery,
 } from '@rbx/creator-analytics/core';
+import { assertAnalyticsTransportScope } from '@modules/charts-generic/utils/assertAnalyticsTransportScope';
 import { createCachedAnalyticsQueryGatewayClient } from '../context/AnalyticsQueryGatewayProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
@@ -17,7 +18,7 @@ import type { MakeRAQIV2RequestOptions } from '../utils/makeRAQIV2Request';
 import makeRAQIV2Request from '../utils/makeRAQIV2Request';
 import { resolveRAQIV2RequestOptions } from '../utils/resolveRAQIV2RequestOptions';
 import { validateRAQIV2Request } from '../utils/validateRAQIV2Request';
-import { assertRAQIV2TransportScope, withRAQIV2Transport } from '../utils/withRAQIV2Transport';
+import { withRAQIV2Transport } from '../utils/withRAQIV2Transport';
 import type { RAQIV2ExecutionScope } from './useRAQIV2ExecutionScope';
 
 export { RaqiV2QueryKeyRoot };
@@ -113,7 +114,7 @@ export const getRAQIV2QueryOptions = ({
           },
         );
         // Optional fallbacks must not turn a cancelled execution into cached success.
-        assertRAQIV2TransportScope(signal, scope.mrRouterEnv);
+        assertAnalyticsTransportScope(signal, scope.mrRouterEnv);
         const cacheEntry = queryClient.getQueryCache().find({ queryKey, exact: true });
         if (cacheEntry) {
           gatewayFreshUntil.set(

@@ -16,11 +16,10 @@ const analyticsAlertControlPlaneApi = new AlertsApi(
   createClientConfiguration('analytics-alert-control-plane', 'bedev2'),
 );
 
-const getCustomAlertAnnotation = async ({
-  resource,
-  startUtc,
-  endUtc,
-}: GetCustomAlertAnnotationRequest): Promise<CustomAlertAnnotationItem[]> => {
+const getCustomAlertAnnotation = async (
+  { resource, startUtc, endUtc }: GetCustomAlertAnnotationRequest,
+  signal?: AbortSignal,
+): Promise<CustomAlertAnnotationItem[]> => {
   if (resource.type !== ChartResourceType.Universe) {
     return [];
   }
@@ -28,12 +27,15 @@ const getCustomAlertAnnotation = async ({
     return [];
   }
 
-  const incidents = await analyticsAlertControlPlaneApi.alertsGetAlertIncidents({
-    resourceType: ChartResourceType.Universe,
-    resourceId: String(resource.id),
-    startTime: startUtc,
-    endTime: endUtc,
-  });
+  const incidents = await analyticsAlertControlPlaneApi.alertsGetAlertIncidents(
+    {
+      resourceType: ChartResourceType.Universe,
+      resourceId: String(resource.id),
+      startTime: startUtc,
+      endTime: endUtc,
+    },
+    { signal },
+  );
 
   // Lift the SDK's nested `alertConfig` block to top-level fields so we read
   // from the new authoritative source (analytics-alerts PR #54). We stop at

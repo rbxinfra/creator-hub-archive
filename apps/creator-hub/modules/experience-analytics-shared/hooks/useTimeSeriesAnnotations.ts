@@ -11,12 +11,13 @@ import {
 } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import type {
-  TAnnotationId,
-  TimeSeriesAnnotation,
+import {
+  toAnnotationId,
+  type TimeSeriesAnnotation,
 } from '@modules/charts-generic/charts/types/Annotations';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import { useAnnotationsClient } from '@modules/charts-generic/context/AnnotationsClientProvider';
+import useLocale from '@modules/charts-generic/context/useLocale';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { NonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
@@ -50,8 +51,51 @@ import getMetricTooltipWithLinkRenderer from '../utils/getMetricTooltipWithLinkR
 import { hydrateAdsActivityDetails } from '../utils/hydrateAdsActivityDetails';
 import type { RAQIV2CombinedAPIClientWrapper } from '../utils/makeRAQIV2Request';
 import makeRAQIV2Request from '../utils/makeRAQIV2Request';
+import {
+  getLatestMappedAnalyticsQueryErrors,
+  mappedAnalyticsQueryResultToGenericChartState,
+} from './analyticsQueryResultAdapters';
+import type {
+  AnalyticsQueryExecutionContext,
+  AnalyticsQueryRetryState,
+} from './analyticsQueryTypes';
+import { createAnalyticsDomainClient } from './makeAnalyticsDomainRequest';
+import settleMappedAnalyticsRequests from './settleMappedAnalyticsRequests';
+import singleToMappedRequest from './singleToMappedRequest';
+import useAnalyticsDomainRequestPath from './useAnalyticsDomainRequestPath';
+import useMappedAnalyticsQuery, {
+  type MappedAnalyticsQueryResult,
+} from './useMappedAnalyticsQuery';
 import useMappedApiRequest from './useMappedApiRequest';
+import { useRAQIV2ExecutionScope } from './useRAQIV2ExecutionScope';
 import { useAnnotationConfiguration } from './useStatusConfiguration';
+
+const TimeSeriesAnnotationsQueryKeyRoot = ['analytics', 'time-series-annotations', 1] as const;
+// Annotation and configured-incident clients already use a one-minute freshness cadence.
+const TimeSeriesAnnotationsStaleTime = 60 * 1000;
+
+const useAnnotationGroupState = (
+  query: MappedAnalyticsQueryResult<AnnotationType, TimeSeriesAnnotation[]>,
+  enabled: boolean,
+) => {
+  const state = mappedAnalyticsQueryResultToGenericChartState(query);
+  // Retrying a group without cached data clears its error and returns it to pending.
+  // Only an initial load should hide the other group's annotations.
+  const [failedIdentity, setFailedIdentity] = useState<typeof query.queryIdentity | null>(null);
+  const retrying = enabled && state.isDataLoading && failedIdentity === query.queryIdentity;
+  const showRetry =
+    enabled && (retrying || getLatestMappedAnalyticsQueryErrors(query).hasNonForbiddenFailure);
+  const nextIdentity = showRetry ? query.queryIdentity : null;
+  if (failedIdentity !== nextIdentity) {
+    setFailedIdentity(nextIdentity);
+  }
+  return {
+    ...state,
+    isDataLoading: state.isDataLoading && !retrying,
+    showRetry,
+    isRefreshing: query.isRefreshing || retrying,
+  };
+};
 
 type RequestContextByUniqueKey = Map<
   string,
@@ -278,9 +322,14 @@ export const useTimeSeriesAnnotations = ({
     targetingDimensions?: readonly TRAQIV2Dimension[],
   ) => TimeSeriesAnnotation[] | undefined;
   updateTimeSeriesAnnotationsGivenChartContext: (context: RAQIV2ChartContext) => Promise<void>;
+  annotationRetry?: AnalyticsQueryRetryState;
 } & GenericChartState => {
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, ready: isTranslationReady } = useTranslationWrapper(useTranslation());
+  const locale = useLocale();
+  const path = useAnalyticsDomainRequestPath();
+  const scope = useRAQIV2ExecutionScope(path === 'query');
   const { client: raqiClient } = useRAQIV2Client(false);
+  const { client: uncachedRaqiClient } = useRAQIV2Client(true);
   const { annotationsClient } = useAnnotationsClient(resource.type);
   const { isEligible } = useAnalyticsRequestEligibility();
   const queryClient = useQueryClient();
@@ -314,6 +363,7 @@ export const useTimeSeriesAnnotations = ({
   const annotationRequestKey = useMemo(
     () =>
       JSON.stringify({
+        scope,
         resource: { id: resource.id, type: resource.type },
         placeId,
         rootPlaceId,
@@ -323,140 +373,268 @@ export const useTimeSeriesAnnotations = ({
         endUtc: endUtc.toISOString(),
         adsScope,
       }),
-    [adsScope, annotationTypes, endUtc, funnelName, placeId, resource, rootPlaceId, startUtc],
-  );
-  const activeAdsRequests = useRef(new Set<AbortController>());
-
-  const fetchAnnotationsByTypes = useCallback(
-    async (types: AnnotationType[]): Promise<Map<AnnotationType, TimeSeriesAnnotation[]>> => {
-      const results = await Promise.all(
-        types.map(async (annotationType): Promise<[AnnotationType, TimeSeriesAnnotation[]]> => {
-          // Remaining `AnnotationType` values use the default branch (`getAnnotations` + hydrate).
-          // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- default handles all non-alert/non-announcement types
-          switch (annotationType) {
-            case AnnotationType.RetentionCorhortDisclaimer:
-              return [
-                annotationType,
-                [
-                  {
-                    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- synthetic disclaimer row uses same id shape as server annotations
-                    id: `${annotationType}-${startUtc.getTime()}-${endUtc.getTime()}` as TAnnotationId,
-                    type: annotationType,
-                    startUtc,
-                    endUtc,
-                  },
-                ],
-              ];
-            case AnnotationType.ClientCrashRateNotStableAlert:
-            case AnnotationType.MemoryStoreRequestsAlert:
-            case AnnotationType.MemoryStoreMemoryUsageAlert: {
-              const annotations = await fetchInitialAnnotationAlerts(
-                annotationType,
-                resource,
-                startUtc,
-                endUtc,
-                raqiClient,
-              );
-              return [annotationType, annotations];
-            }
-            case AnnotationType.Announcement: {
-              return [annotationType, announcementAnnotations];
-            }
-            case AnnotationType.ConfiguredAlertIncident: {
-              if (needsIncidentPermission && !canListIncidents) {
-                return [annotationType, []];
-              }
-              const items = await annotationsClient.getCustomAlertAnnotation({
-                resource,
-                startUtc,
-                endUtc,
-              });
-              return [annotationType, adaptConfiguredAlertIncidentsToRangeAnnotations(items)];
-            }
-            default: {
-              const controller =
-                annotationType === AnnotationType.AdsActivity ? new AbortController() : undefined;
-              if (controller) {
-                activeAdsRequests.current.add(controller);
-              }
-              try {
-                const annotations = await annotationsClient.getAnnotations({
-                  annotationType,
-                  resource,
-                  placeId,
-                  rootPlaceId,
-                  funnelName,
-                  startUtc,
-                  endUtc,
-                });
-                const hydrated = await annotationsClient.hydrateAnnotations(
-                  annotations,
-                  annotationType,
-                  translate,
-                );
-                if (controller && resource.type === ChartResourceType.Universe && adsScope) {
-                  await hydrateAdsActivityDetails(
-                    queryClient,
-                    hydrated,
-                    adsScope,
-                    resource.id,
-                    controller.signal,
-                  );
-                }
-                return [annotationType, hydrated];
-              } finally {
-                if (controller) {
-                  activeAdsRequests.current.delete(controller);
-                }
-              }
-            }
-          }
-        }),
-      );
-      return new Map(results);
-    },
     [
-      annotationsClient,
       adsScope,
+      annotationTypes,
       endUtc,
       funnelName,
       placeId,
-      raqiClient,
-      queryClient,
       resource,
       rootPlaceId,
       startUtc,
-      translate,
-      announcementAnnotations,
+      scope,
+    ],
+  );
+  const annotationInput = useMemo(
+    () => ({
+      resource,
+      startUtc,
+      endUtc,
+      placeId,
+      rootPlaceId,
+      funnelName,
+      adsScope,
+      locale,
+      isTranslationReady,
+      needsIncidentPermission,
+      canListIncidents,
+    }),
+    [
+      resource,
+      startUtc,
+      endUtc,
+      placeId,
+      rootPlaceId,
+      funnelName,
+      adsScope,
+      locale,
+      isTranslationReady,
       needsIncidentPermission,
       canListIncidents,
     ],
   );
-
-  useEffect(() => {
-    const requests = activeAdsRequests.current;
-    return () => {
-      requests.forEach((controller) => controller.abort());
-      requests.clear();
-    };
-  }, [fetchAnnotationsByTypes]);
-
-  const {
-    isDataLoading,
-    isResponseFailed,
-    isUserForbidden,
-    orderedData: initialAnnotationData,
-  } = useMappedApiRequest(
-    annotationTypes,
-    fetchAnnotationsByTypes,
-    isEligible && (!needsIncidentPermission || !isIncidentPermissionPending),
+  const fetchAnnotation = useCallback(
+    async (
+      input: typeof annotationInput,
+      annotationType: AnnotationType,
+      signal: AbortSignal,
+      context?: AnalyticsQueryExecutionContext,
+    ): Promise<TimeSeriesAnnotation[] | null> => {
+      // Remaining `AnnotationType` values use the default branch (`getAnnotations` + hydrate).
+      // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check -- default handles all non-alert/non-announcement types
+      switch (annotationType) {
+        case AnnotationType.RetentionCorhortDisclaimer:
+          return [
+            {
+              id: toAnnotationId(
+                `${annotationType}-${input.startUtc.getTime()}-${input.endUtc.getTime()}`,
+              ),
+              type: annotationType,
+              startUtc: input.startUtc,
+              endUtc: input.endUtc,
+            },
+          ];
+        case AnnotationType.ClientCrashRateNotStableAlert:
+        case AnnotationType.MemoryStoreRequestsAlert:
+        case AnnotationType.MemoryStoreMemoryUsageAlert:
+          return fetchInitialAnnotationAlerts(
+            annotationType,
+            input.resource,
+            input.startUtc,
+            input.endUtc,
+            context ? createAnalyticsDomainClient(uncachedRaqiClient, context) : raqiClient,
+          );
+        case AnnotationType.Announcement:
+          return null; // Local announcements are merged after the requests settle.
+        case AnnotationType.ConfiguredAlertIncident: {
+          if (input.needsIncidentPermission && !input.canListIncidents) {
+            return [];
+          }
+          const items = await annotationsClient.getCustomAlertAnnotation(
+            {
+              resource: input.resource,
+              startUtc: input.startUtc,
+              endUtc: input.endUtc,
+            },
+            signal,
+          );
+          return adaptConfiguredAlertIncidentsToRangeAnnotations(items);
+        }
+        default: {
+          const request = {
+            annotationType,
+            resource: input.resource,
+            placeId: input.placeId,
+            rootPlaceId: input.rootPlaceId,
+            funnelName: input.funnelName,
+            startUtc: input.startUtc,
+            endUtc: input.endUtc,
+          };
+          const annotations = context
+            ? await annotationsClient.getScopedAnnotations(request, context)
+            : await annotationsClient.getAnnotations(request);
+          const hydrated = await annotationsClient.hydrateAnnotations(
+            annotations,
+            annotationType,
+            translate,
+          );
+          if (
+            annotationType === AnnotationType.AdsActivity &&
+            input.resource.type === ChartResourceType.Universe &&
+            input.adsScope
+          ) {
+            await hydrateAdsActivityDetails(
+              queryClient,
+              hydrated,
+              input.adsScope,
+              input.resource.id,
+              signal,
+            );
+          }
+          return hydrated;
+        }
+      }
+    },
+    [uncachedRaqiClient, raqiClient, annotationsClient, queryClient, translate],
   );
-
+  const executeAnnotations = useCallback(
+    (
+      input: typeof annotationInput,
+      types: readonly AnnotationType[],
+      context: AnalyticsQueryExecutionContext,
+    ) =>
+      settleMappedAnalyticsRequests(
+        types,
+        (type) => fetchAnnotation(input, type, context.signal, context),
+        context,
+      ),
+    [fetchAnnotation],
+  );
+  const activeLegacyRequests = useRef(new Set<AbortController>());
+  const fetchLegacyAnnotations = useCallback(
+    (types: AnnotationType[]) =>
+      singleToMappedRequest(async (type: AnnotationType) => {
+        const controller = new AbortController();
+        activeLegacyRequests.current.add(controller);
+        try {
+          return await fetchAnnotation(annotationInput, type, controller.signal);
+        } finally {
+          activeLegacyRequests.current.delete(controller);
+        }
+      })(types),
+    [annotationInput, fetchAnnotation],
+  );
+  useEffect(() => {
+    const active = activeLegacyRequests.current;
+    return () => {
+      active.forEach((controller) => controller.abort());
+      active.clear();
+    };
+  }, [fetchLegacyAnnotations, path]);
+  const annotationDefinition = useMemo(
+    () => ({
+      keyRoot: TimeSeriesAnnotationsQueryKeyRoot,
+      staleTime: TimeSeriesAnnotationsStaleTime,
+      execute: executeAnnotations,
+    }),
+    [executeAnnotations],
+  );
+  // Ads hydration has its own stable ID set so changing another annotation type
+  // does not cancel its in-flight campaign requests.
+  const otherAnnotationTypes = useMemo(
+    () =>
+      annotationTypes.filter(
+        (type) => type !== AnnotationType.AdsActivity && type !== AnnotationType.Announcement,
+      ),
+    [annotationTypes],
+  );
+  const hasAdsActivity = annotationTypes.includes(AnnotationType.AdsActivity);
+  const adsAnnotationTypes = useMemo(
+    () => (hasAdsActivity ? [AnnotationType.AdsActivity] : []),
+    [hasAdsActivity],
+  );
+  const permissionsReady = !needsIncidentPermission || !isIncidentPermissionPending;
+  const legacy = useMappedApiRequest(
+    annotationTypes,
+    fetchLegacyAnnotations,
+    path === 'legacy' && isEligible && permissionsReady,
+  );
+  const requestsEnabled =
+    path === 'query' && isEligible && isTranslationReady && !resource.isLoading;
+  const annotationsQuery = useMappedAnalyticsQuery({
+    definition: annotationDefinition,
+    input: annotationInput,
+    ids: otherAnnotationTypes,
+    enabled: requestsEnabled && permissionsReady,
+  });
+  const adsAnnotationInput = useMemo(
+    () => ({ ...annotationInput, needsIncidentPermission: false, canListIncidents: false }),
+    [annotationInput],
+  );
+  const adsQuery = useMappedAnalyticsQuery({
+    definition: annotationDefinition,
+    input: adsAnnotationInput,
+    ids: adsAnnotationTypes,
+    enabled: requestsEnabled,
+  });
+  const otherState = useAnnotationGroupState(annotationsQuery, requestsEnabled && permissionsReady);
+  const adsState = useAnnotationGroupState(adsQuery, requestsEnabled);
+  const hasOtherAnnotations = otherAnnotationTypes.length > 0;
+  const isDataLoading =
+    path !== 'query'
+      ? legacy.isDataLoading
+      : (hasOtherAnnotations && otherState.isDataLoading) ||
+        (hasAdsActivity && adsState.isDataLoading);
+  const isResponseFailed =
+    path !== 'query'
+      ? legacy.isResponseFailed
+      : (hasOtherAnnotations && otherState.isResponseFailed) ||
+        (hasAdsActivity && adsState.isResponseFailed);
+  const isUserForbidden =
+    path !== 'query'
+      ? legacy.isUserForbidden
+      : isResponseFailed &&
+        (!hasOtherAnnotations || otherState.isUserForbidden) &&
+        (!hasAdsActivity || adsState.isUserForbidden);
+  const { showRetry: retryOther } = otherState;
+  const { showRetry: retryAds } = adsState;
+  const { refresh: refreshOtherAnnotations, data: otherAnnotationData } = annotationsQuery;
+  const { refresh: refreshAdsAnnotations, data: adsAnnotationData } = adsQuery;
+  const refreshAnnotations = useCallback(async () => {
+    await Promise.all([
+      ...(retryOther ? [refreshOtherAnnotations()] : []),
+      ...(retryAds ? [refreshAdsAnnotations()] : []),
+    ]);
+  }, [retryOther, retryAds, refreshOtherAnnotations, refreshAdsAnnotations]);
+  const isRefreshingAnnotations = otherState.isRefreshing || adsState.isRefreshing;
+  // Announcements come from local status config. Updating them must not restart network work.
   const initialTimeSeriesAnnotations = useMemo(
     () =>
-      isDataLoading ? null : initialAnnotationData.flatMap((annotations) => annotations ?? []),
-    [initialAnnotationData, isDataLoading],
+      isDataLoading
+        ? null
+        : annotationTypes.flatMap((type) => {
+            if (type === AnnotationType.Announcement) {
+              return announcementAnnotations;
+            }
+            const results =
+              path !== 'query'
+                ? legacy.data
+                : type === AnnotationType.AdsActivity
+                  ? adsAnnotationData
+                  : otherAnnotationData;
+            return results.get(type) ?? [];
+          }),
+    [
+      isDataLoading,
+      path,
+      legacy.data,
+      annotationTypes,
+      announcementAnnotations,
+      adsAnnotationData,
+      otherAnnotationData,
+    ],
   );
+
   const timeSeriesAnnotations = useMemo(() => {
     if (
       initialTimeSeriesAnnotations === null ||
@@ -656,6 +834,10 @@ export const useTimeSeriesAnnotations = ({
       timeSeriesAnnotations,
       getCurrentSupportedAnnotations,
       updateTimeSeriesAnnotationsGivenChartContext,
+      annotationRetry:
+        retryOther || retryAds
+          ? { refresh: refreshAnnotations, isRefreshing: isRefreshingAnnotations }
+          : undefined,
     }),
     [
       isDataLoading,
@@ -664,6 +846,10 @@ export const useTimeSeriesAnnotations = ({
       timeSeriesAnnotations,
       getCurrentSupportedAnnotations,
       updateTimeSeriesAnnotationsGivenChartContext,
+      retryOther,
+      retryAds,
+      refreshAnnotations,
+      isRefreshingAnnotations,
     ],
   );
 };

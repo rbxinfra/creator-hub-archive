@@ -16,6 +16,7 @@ import {
 } from '../constants/ticketLabels';
 import { BULK_MANAGE_TICKETS_MUTATION_KEY } from '../hooks/useBulkManageTicketsMutation';
 import type useTicketTitleTranslations from '../hooks/useTicketTitleTranslations';
+import isTicketHidden from '../utils/isTicketHidden';
 import type { PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import {
   PlayerSupportTableHeaderCheckbox,
@@ -73,9 +74,7 @@ const TicketRow = ({
       ? TICKET_CATEGORY_TRANSLATION_KEY[ticket.category]
       : undefined;
   const categoryLabel = categoryKey ? translate(categoryKey) : (ticket.category ?? '');
-  const isReportedToRoblox = ticket.reportedToRoblox === true;
-  const isForwardedToRoblox = ticket.forwardedToRoblox === true;
-  const isContentHidden = isReportedToRoblox || isForwardedToRoblox;
+  const isContentHidden = isTicketHidden(ticket);
   const ticketId = ticket.creatorTicketId ?? '';
   const translatedTitle = translation.getTitle(ticketId);
   const displayTitle = isContentHidden
@@ -125,20 +124,6 @@ const TicketRow = ({
       <td className='content-default text-body-medium max-width-0 padding-left-small padding-right-medium'>
         <div className='items-center min-width-0 gap-small flex'>
           <div className='items-center min-width-0 grow-1 gap-medium flex'>
-            {isReportedToRoblox && (
-              <Badge
-                label={translate('Label.PlayerSupport.ReportedByYou')}
-                variant='Alert'
-                icon='icon-filled-flag'
-              />
-            )}
-            {isForwardedToRoblox && !isReportedToRoblox && (
-              <Badge
-                label={translate('Label.PlayerSupport.ForwardedToRoblox')}
-                variant='Alert'
-                icon='icon-filled-flag'
-              />
-            )}
             {translation.isPending(ticketId) && !isContentHidden ? (
               <output
                 aria-label={translate('Action.Translating')}
@@ -160,7 +145,7 @@ const TicketRow = ({
       <td className='width-[1%] padding-x-medium'>
         {ticket.creatorTicketId &&
           (ticket.status !== TicketStatus.Archived || translation.canTranslateTicket(ticketId)) &&
-          !isForwardedToRoblox && (
+          !isContentHidden && (
             <TicketActionsMenu
               universeId={universeId}
               ticketId={ticket.creatorTicketId}
@@ -210,9 +195,7 @@ const MobileTicketCard = ({
       ? TICKET_CATEGORY_TRANSLATION_KEY[ticket.category]
       : undefined;
   const categoryLabel = categoryKey ? translate(categoryKey) : (ticket.category ?? '');
-  const isReportedToRoblox = ticket.reportedToRoblox === true;
-  const isForwardedToRoblox = ticket.forwardedToRoblox === true;
-  const isContentHidden = isReportedToRoblox || isForwardedToRoblox;
+  const isContentHidden = isTicketHidden(ticket);
   const ticketId = ticket.creatorTicketId ?? '';
   const translatedTitle = translation.getTitle(ticketId);
   const displayTitle = isContentHidden
@@ -266,21 +249,6 @@ const MobileTicketCard = ({
               />
             </span>
             <div className='items-start min-width-0 grow-1 gap-xsmall flex flex-col'>
-              {isReportedToRoblox && (
-                /* TODO: update this to 20% opacity when Foundation Web is updated. */
-                <Badge
-                  label={translate('Label.PlayerSupport.ReportedByYou')}
-                  variant='Alert'
-                  icon='icon-filled-flag'
-                />
-              )}
-              {isForwardedToRoblox && !isReportedToRoblox && (
-                <Badge
-                  label={translate('Label.PlayerSupport.ForwardedToRoblox')}
-                  variant='Alert'
-                  icon='icon-filled-flag'
-                />
-              )}
               <span className='items-center min-width-0 width-full gap-xsmall flex'>
                 <span className='content-emphasis text-body-medium min-width-0 grow-1 clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]'>
                   {translation.isPending(ticketId) && !isContentHidden ? (
@@ -302,7 +270,7 @@ const MobileTicketCard = ({
           </div>
           {ticket.creatorTicketId &&
           (ticket.status !== TicketStatus.Archived || translation.canTranslateTicket(ticketId)) &&
-          !isForwardedToRoblox ? (
+          !isContentHidden ? (
             <TicketActionsMenu
               universeId={universeId}
               ticketId={ticket.creatorTicketId}

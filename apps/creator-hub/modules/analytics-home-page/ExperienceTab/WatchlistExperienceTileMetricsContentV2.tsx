@@ -1,178 +1,88 @@
 import type { FC } from 'react';
 import { useMemo, useState } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-analytics/configured';
+import { useFlag } from '@rbx/flags';
 import { Typography } from '@rbx/ui';
+import { isRaqiv2RequestQueryEnabled } from '@generated/flags/creatorAnalytics';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { filterNumericChartSummaryItemSpecs } from '@modules/charts-generic/charts/ChartSummaryItem';
 import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';
-import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import genericRAQIV2SeriesSummaryAdapter from '@modules/experience-analytics-shared/adapters/genericRAQIV2SeriesSummaryAdapter';
 import AnalyticsMetricsOverview from '@modules/experience-analytics-shared/components/AnalyticsMetricsOverview/AnalyticsMetricsOverview';
+import AnalyticsQueryRetry from '@modules/experience-analytics-shared/components/AnalyticsQueryRetry';
 import DeferredAnalyticsRequestBoundary from '@modules/experience-analytics-shared/components/RAQIV2/layout/DeferredAnalyticsRequestBoundary';
 import type { TWatchlistTileStyleConfig } from '@modules/experience-analytics-shared/constants/tileConstants';
-import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
-import type { RAQIV2RequestResult } from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
+import {
+  getLatestMappedAnalyticsQueryErrors,
+  mappedAnalyticsQueryResultToGenericChartState,
+} from '@modules/experience-analytics-shared/hooks/analyticsQueryResultAdapters';
+import type { AnalyticsQueryRetryState } from '@modules/experience-analytics-shared/hooks/analyticsQueryTypes';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
-import type RAQIV2ChartSpec from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import { generateAnalyticsNumberFormattingSpec } from '@modules/experience-analytics-shared/utils/analyticsNumberFormattingSpec';
-import computeRAQIV2SpecOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
-import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
+import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useLegacyWatchlistMetrics from './useLegacyWatchlistMetrics';
+import useWatchlistMetricsQuery from './useWatchlistMetricsQuery';
 import {
-  WatchlistExperienceTileMetricKeyConfig,
-  WatchlistExperienceTileMetricKeys,
+  getWatchlistMetricSpecs,
+  getWatchlistMetricsRange,
+  type WatchlistExperienceTileMetricKeys,
   WatchlistExperienceTileMetricsOrder,
   WatchlistExperienceTileMetricTranslationKeys,
+  type WatchlistMetricSpecs,
 } from './WatchlistExperienceTileMetrics';
-
-const requestOptions = { fetchTotalSeries: true };
 
 type WatchlistExperienceTileMetricsContentSpec = {
   universeId: number;
   styleConfig: TWatchlistTileStyleConfig;
 };
 
-const WatchlistExperienceTileMetricsContent: FC<WatchlistExperienceTileMetricsContentSpec> = ({
-  universeId,
+type WatchlistMetricsViewProps = Pick<WatchlistExperienceTileMetricsContentSpec, 'styleConfig'> & {
+  specByKey: WatchlistMetricSpecs;
+  responsesByKey?: ReadonlyMap<WatchlistExperienceTileMetricKeys, RAQIV2QueryResponses | null>;
+  isUserForbidden?: boolean;
+  retry?: AnalyticsQueryRetryState;
+};
+
+const WatchlistMetricsView: FC<WatchlistMetricsViewProps> = ({
   styleConfig,
+  specByKey,
+  responsesByKey,
+  isUserForbidden,
+  retry,
 }) => {
   const translationDependencies = useRAQIV2TranslationDependencies();
-  const [requestTime] = useState(() => new Date());
-  const { startDate, endDate } = useMemo(() => {
-    return calculateDatesFromRangeType({
-      rangeType: RAQIV2DateRangeType.Last7Days,
-      maxEndDate: requestTime,
-      minStartDate: requestTime,
-    });
-  }, [requestTime]);
-
-  const specByKey = useMemo(() => {
-    return new Map(
-      WatchlistExperienceTileMetricsOrder.map((key) => {
-        const { metric, overrides } = WatchlistExperienceTileMetricKeyConfig[key];
-        const tableContext: RAQIV2ChartSpec = {
-          resource: {
-            type: ChartResourceType.Universe,
-            id: universeId,
+  const metricValues = useMemo(() => {
+    return WatchlistExperienceTileMetricsOrder.map((key) => {
+      const spec = specByKey[key];
+      const responses = responsesByKey?.get(key);
+      const summaries = filterNumericChartSummaryItemSpecs(
+        genericRAQIV2SeriesSummaryAdapter({
+          responses: responses ?? {
+            response: null,
           },
-          metric,
-          timeSpec: {
-            rangeType: RAQIV2DateRangeType.Last7Days,
-            startTime: startDate,
-            endTime: endDate,
-          },
-          // TODO: https://roblox.atlassian.net/browse/DSA-3817
-          // use granularity None once we can get comparison date from it
-          granularity: RAQIV2MetricGranularity.OneDay,
-          // The watchlist tiles shouldn't have a shared time axis since the retention cards are shifted
-          timeAxisBounds: null,
-        };
-        return [key, computeRAQIV2SpecOverride({ ...tableContext }, overrides ?? {})];
-      }),
-    );
-  }, [endDate, startDate, universeId]);
-
-  const getSpec = (key: WatchlistExperienceTileMetricKeys): RAQIV2ChartSpec => {
-    const spec = specByKey.get(key);
-    if (!spec) {
-      throw new Error(`Watchlist spec not found for key: ${key}`);
-    }
-    return spec;
-  };
-  // Keep hook calls fixed while each metric owns its request and refresh.
-  const dau = useRAQIV2Request(getSpec(WatchlistExperienceTileMetricKeys.dau), requestOptions);
-  const newUsers = useRAQIV2Request(
-    getSpec(WatchlistExperienceTileMetricKeys.newUsers),
-    requestOptions,
-  );
-  const playtime = useRAQIV2Request(
-    getSpec(WatchlistExperienceTileMetricKeys.averagePlaytimePerDau),
-    requestOptions,
-  );
-  const retention = useRAQIV2Request(
-    getSpec(WatchlistExperienceTileMetricKeys.d1Retention),
-    requestOptions,
-  );
-  const revenue = useRAQIV2Request(
-    getSpec(WatchlistExperienceTileMetricKeys.dailyRevenue),
-    requestOptions,
-  );
-  const results: Record<WatchlistExperienceTileMetricKeys, RAQIV2RequestResult> = {
-    [WatchlistExperienceTileMetricKeys.dau]: dau,
-    [WatchlistExperienceTileMetricKeys.newUsers]: newUsers,
-    [WatchlistExperienceTileMetricKeys.averagePlaytimePerDau]: playtime,
-    [WatchlistExperienceTileMetricKeys.d1Retention]: retention,
-    [WatchlistExperienceTileMetricKeys.dailyRevenue]: revenue,
-  };
-  const resultList = WatchlistExperienceTileMetricsOrder.map((key) => results[key]);
-
-  // A query-path refetch without data clears its 403 until it settles, so keep each 403 for its
-  // request while it refetches. Any other outcome or a replacement request clears it, as on the
-  // legacy path. Latch only settled 403s: a legacy replacement still reports its predecessor's.
-  const [forbiddenRequestIdentities, setForbiddenRequestIdentities] = useState<
-    (RAQIV2RequestResult['requestIdentity'] | null)[]
-  >(() => WatchlistExperienceTileMetricsOrder.map(() => null));
-  const nextForbiddenRequestIdentities = resultList.map((result, index) =>
-    (result.isUserForbidden && !result.isDataLoading) ||
-    (result.isDataLoading && forbiddenRequestIdentities[index] === result.requestIdentity)
-      ? result.requestIdentity
-      : null,
-  );
-  if (
-    nextForbiddenRequestIdentities.some(
-      (identity, index) => identity !== forbiddenRequestIdentities[index],
-    )
-  ) {
-    setForbiddenRequestIdentities(nextForbiddenRequestIdentities);
-  }
-  const isUserForbidden = nextForbiddenRequestIdentities.some((identity) => identity !== null);
-  const isDataLoading = resultList.some((result) => result.isDataLoading);
-  const [settledRequestIdentities, setSettledRequestIdentities] = useState<
-    RAQIV2RequestResult['requestIdentity'][]
-  >([]);
-  const hasSettledRequests =
-    settledRequestIdentities.length === resultList.length &&
-    resultList.every((result, index) => result.requestIdentity === settledRequestIdentities[index]);
-
-  // Hide every value until each request's first outcome settles, so one 403 can hide the whole
-  // tile before any other metric appears. Same-key refetches (e.g. a reconnect refetch of a failed
-  // metric) keep their identity and don't re-arm this gate; a replacement request does.
-  if (!isDataLoading && !isUserForbidden && !hasSettledRequests) {
-    setSettledRequestIdentities(resultList.map((result) => result.requestIdentity));
-  }
-  const isInitialLoading = isDataLoading && !hasSettledRequests;
-
-  const metricValues = Array.from(specByKey.entries()).map(([key, spec]) => {
-    const result = results[key];
-    const responses =
-      isInitialLoading || result.isDataLoading || result.isResponseFailed ? null : result.data;
-    const summaries = filterNumericChartSummaryItemSpecs(
-      genericRAQIV2SeriesSummaryAdapter({
-        responses: responses ?? {
-          response: null,
-        },
-        spec,
-        translationDependencies,
-      }),
-    );
-
-    return {
-      metricKey: key,
-      metricTitle: translationDependencies.translate(
-        WatchlistExperienceTileMetricTranslationKeys[key],
-      ),
-      value: {
-        value: responses && summaries.length ? summaries[0].value : null,
-        comparisonChipSpec:
-          responses && summaries.length ? summaries[0].comparisonChipSpec : undefined,
-        analyticsFormattingSpec: generateAnalyticsNumberFormattingSpec({
-          metric: spec.metric,
-          context: NumberContext.CardSummary,
+          spec,
+          translationDependencies,
         }),
-      },
-    };
-  });
+      );
+
+      return {
+        metricKey: key,
+        metricTitle: translationDependencies.translate(
+          WatchlistExperienceTileMetricTranslationKeys[key],
+        ),
+        value: {
+          value: responses && summaries.length ? summaries[0].value : null,
+          comparisonChipSpec:
+            responses && summaries.length ? summaries[0].comparisonChipSpec : undefined,
+          analyticsFormattingSpec: generateAnalyticsNumberFormattingSpec({
+            metric: spec.metric,
+            context: NumberContext.CardSummary,
+          }),
+        },
+      };
+    });
+  }, [responsesByKey, specByKey, translationDependencies]);
 
   if (isUserForbidden) {
     return (
@@ -193,7 +103,102 @@ const WatchlistExperienceTileMetricsContent: FC<WatchlistExperienceTileMetricsCo
     );
   }
 
-  return <AnalyticsMetricsOverview metrics={metricValues} styleConfig={styleConfig} />;
+  return (
+    <>
+      {retry && <AnalyticsQueryRetry {...retry} />}
+      {/* Both tile sizes have fixed heights. Four tighter gaps make room for the retry row. */}
+      <AnalyticsMetricsOverview
+        metrics={metricValues}
+        styleConfig={
+          retry
+            ? {
+                ...styleConfig,
+                metricsLayoutSpacing: Math.max(0, styleConfig.metricsLayoutSpacing - 1),
+              }
+            : styleConfig
+        }
+      />
+    </>
+  );
+};
+
+const MappedWatchlistMetrics: FC<
+  WatchlistExperienceTileMetricsContentSpec & { requestTime: Date }
+> = ({ universeId, styleConfig, requestTime }) => {
+  const { metricsQuery, specByKey } = useWatchlistMetricsQuery(universeId, requestTime);
+  const { isResponseFailed } = mappedAnalyticsQueryResultToGenericChartState(metricsQuery);
+  const { data, queryIdentity, refresh, isRefreshing } = metricsQuery;
+  const { errorsById, requestError, hasForbidden } =
+    getLatestMappedAnalyticsQueryErrors(metricsQuery);
+  // Keep a forbidden result hidden while the same query retries, even if the retry clears its error.
+  const [forbiddenIdentity, setForbiddenIdentity] = useState<typeof queryIdentity | null>(null);
+  const isUserForbidden =
+    hasForbidden ||
+    (forbiddenIdentity === queryIdentity &&
+      (metricsQuery.status === 'pending' || metricsQuery.isRefreshing));
+  const nextForbiddenIdentity = isUserForbidden ? queryIdentity : null;
+  if (nextForbiddenIdentity !== forbiddenIdentity) {
+    setForbiddenIdentity(nextForbiddenIdentity);
+  }
+
+  // A failed metric must show a placeholder even when the shared query retains old data.
+  const responsesByKey = useMemo(
+    () =>
+      new Map(
+        Array.from(data, ([key, response]) => [
+          key,
+          requestError || errorsById.has(key) ? null : response,
+        ]),
+      ),
+    [data, errorsById, requestError],
+  );
+  const retry = useMemo(
+    () => (isResponseFailed ? { refresh, isRefreshing } : undefined),
+    [isResponseFailed, refresh, isRefreshing],
+  );
+  return (
+    <WatchlistMetricsView
+      styleConfig={styleConfig}
+      specByKey={specByKey}
+      responsesByKey={responsesByKey}
+      isUserForbidden={isUserForbidden}
+      retry={retry}
+    />
+  );
+};
+
+type LegacyWatchlistMetricsProps = Pick<WatchlistMetricsViewProps, 'styleConfig' | 'specByKey'>;
+
+const LegacyWatchlistMetrics: FC<LegacyWatchlistMetricsProps> = (props) => {
+  const { isUserForbidden, responsesByKey } = useLegacyWatchlistMetrics(props.specByKey);
+  return (
+    <WatchlistMetricsView
+      {...props}
+      responsesByKey={responsesByKey}
+      isUserForbidden={isUserForbidden}
+    />
+  );
+};
+
+const WatchlistExperienceTileMetricsContent: FC<WatchlistExperienceTileMetricsContentSpec> = (
+  props,
+) => {
+  const { universeId, styleConfig } = props;
+  const flag = useFlag(isRaqiv2RequestQueryEnabled);
+  const [requestTime] = useState(() => new Date());
+  const legacySpecs = useMemo(
+    () => getWatchlistMetricSpecs({ universeId, ...getWatchlistMetricsRange(requestTime) }),
+    [universeId, requestTime],
+  );
+
+  // Mount just one request path, and wait for the flag before mounting either one.
+  if (!flag.ready) {
+    return <WatchlistMetricsView specByKey={legacySpecs} styleConfig={styleConfig} />;
+  }
+  if (flag.value) {
+    return <MappedWatchlistMetrics {...props} requestTime={requestTime} />;
+  }
+  return <LegacyWatchlistMetrics specByKey={legacySpecs} styleConfig={styleConfig} />;
 };
 
 const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetricsContentSpec> = (

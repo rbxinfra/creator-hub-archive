@@ -10,6 +10,7 @@ import {
   TICKET_TRANSLATION_TIMEOUT_MS,
 } from '../constants/timeConstants';
 import { getPlayerSupportTicketTitleTranslationsQueryKey } from '../queryKeys';
+import isTicketHidden from '../utils/isTicketHidden';
 import isTicketTranslationAccessError from '../utils/isTicketTranslationAccessError';
 import useTicketTranslationPreference from './useTicketTranslationPreference';
 
@@ -69,12 +70,7 @@ const useTicketTitleTranslations = ({
     () =>
       Object.fromEntries(
         tickets.flatMap((ticket) =>
-          ticket.creatorTicketId &&
-          ticket.title?.trim() &&
-          // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-          !ticket.reportedToRoblox &&
-          // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
-          !ticket.forwardedToRoblox
+          ticket.creatorTicketId && ticket.title?.trim() && !isTicketHidden(ticket)
             ? [[ticket.creatorTicketId, ticket.title]]
             : [],
         ),

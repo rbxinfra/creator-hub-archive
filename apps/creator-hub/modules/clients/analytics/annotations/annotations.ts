@@ -169,7 +169,7 @@ export type AnnotationsClient = {
    * Returns annotations for a specific type. We iterate through all pFages within the client method, and returns as
    * a single list.
    */
-  getAnnotations(request: getAnnotationsRequest): Promise<Annotation[]>;
+  getAnnotations(request: getAnnotationsRequest, signal?: AbortSignal): Promise<Annotation[]>;
 
   /**
    * Returns user-configured alert incidents that overlap with the requested time range,
@@ -180,5 +180,6 @@ export type AnnotationsClient = {
    */
   getCustomAlertAnnotation(
     request: GetCustomAlertAnnotationRequest,
+    signal?: AbortSignal,
   ): Promise<CustomAlertAnnotationItem[]>;
 };

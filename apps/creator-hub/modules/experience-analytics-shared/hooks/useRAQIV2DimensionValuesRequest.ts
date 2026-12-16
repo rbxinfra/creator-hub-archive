@@ -20,15 +20,76 @@ import type {
   RAQIV2APIQueryFilter,
 } from '@modules/clients/analytics';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import { useCachedAnalyticsQueryGateway } from '../context/AnalyticsQueryGatewayProvider';
+import {
+  useCachedAnalyticsQueryGateway,
+  useUncachedAnalyticsQueryGateway,
+} from '../context/AnalyticsQueryGatewayProvider';
 import type TDateRangeSelection from '../types/DateRangeSelection';
 import { isLoadingRAQIV2Prerequisites } from '../utils/RAQIV2InternalException';
 import resolveDateRangeSelection from '../utils/resolveDateRangeSelection';
-import type { TUseApiRequestOptions, TUseApiRequestResponse } from './useApiRequest';
-import useApiRequest from './useApiRequest';
+import { analyticsQueryResultToGenericChartState } from './analyticsQueryResultAdapters';
+import { createAnalyticsDomainClient } from './makeAnalyticsDomainRequest';
+import useAnalyticsDomainRequestPath from './useAnalyticsDomainRequestPath';
+import useAnalyticsQuery from './useAnalyticsQuery';
+import useApiRequest, {
+  type TUseApiRequestOptions,
+  type TUseApiRequestResponse,
+} from './useApiRequest';
 
 export type RAQIV2CombinedDimensionValuesResult = null | {
   values: Array<RAQIV2BreakdownValue>;
+};
+
+const RaqiDimensionValuesQueryKeyRoot = ['analytics', 'raqi-dimension-values', 1] as const;
+
+type RaqiDimensionValuesResult = Omit<
+  TUseApiRequestResponse<RAQIV2CombinedDimensionValuesResult>,
+  'requestIdentity'
+>;
+
+const fetchDimensionValues = async (
+  input: {
+    resource: RAQIV2ChartResource;
+    dimension: TRAQIV2Dimension;
+    apiMetrics: ReturnType<typeof resolveConfiguredContextMetricsToDefaultApiMetrics>;
+    startTime: Date;
+    endTime: Date;
+    dimensionValueType: RAQIV2DimensionValueType;
+    scopingFilters: RAQIV2APIQueryFilter[] | undefined;
+  },
+  client: ReturnType<typeof useUncachedAnalyticsQueryGateway>,
+): Promise<RAQIV2CombinedDimensionValuesResult> => {
+  switch (input.dimensionValueType) {
+    case RAQIV2DimensionValueType.Dynamic:
+    case RAQIV2DimensionValueType.DynamicWithPreset:
+      break;
+    case RAQIV2DimensionValueType.Enum:
+      return null;
+    default: {
+      const exhaustiveCheck: never = input.dimensionValueType;
+      throw new Error(
+        `Unknown dimension value type ${String(exhaustiveCheck)} for dimension ${input.dimension}`,
+      );
+    }
+  }
+  if (
+    isLoadingRAQIV2Prerequisites(input.resource) ||
+    !isValidEnumValue(RAQIV2Dimension, input.dimension) ||
+    // Wait for a metric to scope the lookup while dependent filters are resolving.
+    input.apiMetrics.length === 0
+  ) {
+    return null;
+  }
+  const { values: responseValues } = await client.getDimensionValues({
+    resource: input.resource,
+    metrics: input.apiMetrics,
+    dimension: input.dimension,
+    startTime: input.startTime,
+    endTime: input.endTime,
+    filter: input.scopingFilters ? [...input.scopingFilters] : undefined,
+  });
+  const values = mergeDimensionValuesResponse(responseValues, input.dimension);
+  return values ? { values } : null;
 };
 
 const useRAQIV2DimensionValuesRequest = (
@@ -42,15 +103,21 @@ const useRAQIV2DimensionValuesRequest = (
   // filter dropdowns.
   filter?: readonly RAQIV2APIQueryFilter[],
   requestOptions?: Pick<TUseApiRequestOptions, 'refetchShouldSetLoading'>,
-): TUseApiRequestResponse<RAQIV2CombinedDimensionValuesResult> => {
-  const {
-    client: { getDimensionValues: platformGetDimension },
-  } = useCachedAnalyticsQueryGateway();
+): RaqiDimensionValuesResult => {
+  const path = useAnalyticsDomainRequestPath();
+  const { client: cachedGateway } = useCachedAnalyticsQueryGateway();
+  const gateway = useUncachedAnalyticsQueryGateway();
 
   const { valueType: dimensionValueType } = RAQIV2DimensionDisplayConfig[dimension];
 
   const { startDate: bundleStartTime, endDate: bundleEndTime } =
     useAnalyticsCurrentDateRangeBundle();
+  // The gateway requires concrete API metrics. Explore resolves non-default fanout choices
+  // before calling this hook. Sort metrics and filters so equivalent sets share one key.
+  const apiMetrics = useMemo(
+    () => resolveConfiguredContextMetricsToDefaultApiMetrics(contextMetrics).sort(),
+    [contextMetrics],
+  );
 
   const { startTime, endTime } = useMemo(() => {
     if (dateRangeSelection) {
@@ -64,79 +131,69 @@ const useRAQIV2DimensionValuesRequest = (
   // selected — and drop empty-value entries so we don't no-op filter on
   // the backend.
   const cleanedScopingFilters = useMemo(
-    () => cleanDimensionValueScopingFilters(filter, dimension),
+    () =>
+      cleanDimensionValueScopingFilters(filter, dimension)
+        ?.map((candidate) => ({
+          ...candidate,
+          values: [...(candidate.values ?? [])].sort(),
+        }))
+        .sort((left, right) =>
+          left.dimension < right.dimension ? -1 : left.dimension > right.dimension ? 1 : 0,
+        ),
     [filter, dimension],
   );
 
-  // Callers often build `filter` as a fresh array literal each render. Keep the
-  // previous identity while the contents are unchanged so `makeRequest` (and
-  // thus the request, and any `refetchShouldSetLoading` loading state) only
-  // changes when the scoping actually does.
-  const scopingSignature = JSON.stringify(cleanedScopingFilters ?? null);
-  const [stableScoping, setStableScoping] = useState({
-    signature: scopingSignature,
-    filters: cleanedScopingFilters,
-  });
-  if (stableScoping.signature !== scopingSignature) {
-    setStableScoping({ signature: scopingSignature, filters: cleanedScopingFilters });
-  }
-  const scopingFilters =
-    stableScoping.signature === scopingSignature ? stableScoping.filters : cleanedScopingFilters;
-
-  const makeRequest = useCallback(async (): Promise<RAQIV2CombinedDimensionValuesResult> => {
-    switch (dimensionValueType) {
-      case RAQIV2DimensionValueType.Dynamic:
-      case RAQIV2DimensionValueType.DynamicWithPreset:
-        break;
-      case RAQIV2DimensionValueType.Enum:
-        return null;
-      default: {
-        const exhaustiveCheck: never = dimensionValueType;
-        throw new Error(
-          `Unknown dimension value type ${String(exhaustiveCheck)} for dimension ${dimension}`,
-        );
-      }
-    }
-    // DimensionValues still requires concrete API metric names. Resolve
-    // default fanout here so UI layers can pass UI metric identities.
-    // Non-default fanout (Explore Mode) must pre-resolve before providing
-    // context — see resolveConfiguredContextMetricsToDefaultApiMetrics.
-    const apiMetrics = resolveConfiguredContextMetricsToDefaultApiMetrics(contextMetrics);
-    if (
-      isLoadingRAQIV2Prerequisites(resource) ||
-      !isValidEnumValue(RAQIV2Dimension, dimension) ||
-      // No metric context available yet — `platformGetDimension` requires at
-      // least one metric to scope the option lookup, so a request now would
-      // either error server-side or return unscoped data. Callers that depend
-      // on this hook (e.g. the dynamic page filter) treat the empty-context
-      // window as "still resolving" and surface their own loading state until
-      // a real metric arrives and triggers a re-run with non-empty `metrics`.
-      apiMetrics.length === 0
-    ) {
-      return null;
-    }
-    const { values: responseValues } = await platformGetDimension({
-      resource,
-      metrics: apiMetrics,
-      dimension,
-      startTime,
-      endTime,
-      filter: scopingFilters ? [...scopingFilters] : undefined,
-    });
-    const values = mergeDimensionValuesResponse(responseValues, dimension);
-    return values ? { values } : null;
-  }, [
+  const input = {
     resource,
-    platformGetDimension,
-    contextMetrics,
     dimension,
+    apiMetrics,
     startTime,
     endTime,
     dimensionValueType,
-    scopingFilters,
-  ]);
-
-  return useApiRequest(makeRequest, requestOptions);
+    scopingFilters: cleanedScopingFilters,
+  };
+  // The legacy effect keys off its callback. Equivalent inline filters must keep that callback stable.
+  const signature = JSON.stringify(input);
+  const [previous, setPrevious] = useState({ signature, input });
+  if (previous.signature !== signature) {
+    setPrevious({ signature, input });
+  }
+  const legacyRequest = useCallback(
+    () => fetchDimensionValues(previous.input, cachedGateway),
+    [previous.input, cachedGateway],
+  );
+  const legacy = useApiRequest(legacyRequest, {
+    ...requestOptions,
+    clearDataOnForbidden: true,
+    enabled: path === 'legacy' && !resource.isLoading,
+  });
+  const query = useAnalyticsQuery<typeof input, RAQIV2CombinedDimensionValuesResult>({
+    definition: {
+      keyRoot: RaqiDimensionValuesQueryKeyRoot,
+      execute: (request, context) =>
+        fetchDimensionValues(
+          request,
+          createAnalyticsDomainClient({ platformGatewayRAQIClient: gateway }, context)
+            .platformGatewayRAQIClient,
+        ),
+    },
+    retryOnMount: true,
+    enabled: path === 'query' && !resource.isLoading,
+    input,
+  });
+  if (path !== 'query') {
+    return legacy;
+  }
+  const state = analyticsQueryResultToGenericChartState(query);
+  return {
+    ...state,
+    isDataLoading:
+      state.isDataLoading ||
+      (requestOptions?.refetchShouldSetLoading === true && query.isRefreshing),
+    data: query.data,
+    refresh: query.refresh,
+    requestVersion: query.requestVersion,
+  };
 };
 
 export default useRAQIV2DimensionValuesRequest;

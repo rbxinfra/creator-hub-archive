@@ -79,6 +79,7 @@ import resolveComparisonConfig from '../../utils/resolveComparisonConfig';
 import shouldFetchChartPeriodSummary from '../../utils/shouldFetchChartPeriodSummary';
 import shouldFetchTotalSeries from '../../utils/shouldFetchTotalSeries';
 import useLoadThumbnailAssetIdsForData from '../../utils/thumbnailsUtils';
+import AnalyticsQueryRetry from '../AnalyticsQueryRetry';
 import getDimensionRenderer from '../getDimensionRenderer';
 import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
 import RAQIV2SingleChartCard from './RAQIV2SingleChartCard';
@@ -399,7 +400,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     ],
   );
 
-  const { chartWithQuota, quotaSummary } = useAnalyticsQuota(quotaProps);
+  const { chartWithQuota, quotaSummary, quotaRetry } = useAnalyticsQuota(quotaProps);
 
   const summary = useMemo(() => [...chartSummary, ...quotaSummary], [chartSummary, quotaSummary]);
 
@@ -766,29 +767,35 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   }, [exporter, onChartDataUpdated, requestStatus, summary]);
 
   return renderWithoutPeripherals ? (
-    chartComponent
+    <>
+      {quotaRetry && <AnalyticsQueryRetry {...quotaRetry} />}
+      <div className='[display:contents]'>{chartComponent}</div>
+    </>
   ) : (
-    <RAQIV2SingleChartCard
-      // Empty titleLabel should fall back to the translated title.
-      titleLabel={titleLabel || (titleKey ? translationDependencies.translate(titleKey) : '')}
-      titleTooltipLabel={
-        definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
-      }
-      chartSummarySpecs={charSummarySpecs}
-      chartConfig={chartConfig}
-      spec={spec}
-      kpiType={metricLabel}
-      exporter={exporter}
-      chartLocation={chartLocation}
-      visibleTimeSeriesAnnotations={timeSeriesAnnotations}
-      chartControl={chartControl}
-      chartBanner={chartBanner}
-      chartWarnings={chartWarnings}
-      footerProps={footerProps}
-      abnormalState={abnormalState}
-      slots={ownershipWatermarkSlots}>
-      {chartComponent}
-    </RAQIV2SingleChartCard>
+    <>
+      {quotaRetry && <AnalyticsQueryRetry {...quotaRetry} />}
+      <RAQIV2SingleChartCard
+        // Empty titleLabel should fall back to the translated title.
+        titleLabel={titleLabel || (titleKey ? translationDependencies.translate(titleKey) : '')}
+        titleTooltipLabel={
+          definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
+        }
+        chartSummarySpecs={charSummarySpecs}
+        chartConfig={chartConfig}
+        spec={spec}
+        kpiType={metricLabel}
+        exporter={exporter}
+        chartLocation={chartLocation}
+        visibleTimeSeriesAnnotations={timeSeriesAnnotations}
+        chartControl={chartControl}
+        chartBanner={chartBanner}
+        chartWarnings={chartWarnings}
+        footerProps={footerProps}
+        abnormalState={abnormalState}
+        slots={ownershipWatermarkSlots}>
+        {chartComponent}
+      </RAQIV2SingleChartCard>
+    </>
   );
 };
 

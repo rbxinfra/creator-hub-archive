@@ -886,6 +886,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isAnalyticsDomainQueryMigrationEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isAnalyticsDomainQueryMigrationEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isAnalyticsAlertCurrentValueQueryMigrationEnabled,
       metadata: {
         namespace: 'creator-analytics',

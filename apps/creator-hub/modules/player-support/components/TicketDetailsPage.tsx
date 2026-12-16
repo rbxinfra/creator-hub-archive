@@ -89,6 +89,7 @@ import {
   ARCHIVE_TOAST_LIFETIME_MS,
   getArchiveToastMessage,
 } from '../utils/archiveToast';
+import isTicketHidden from '../utils/isTicketHidden';
 import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import { getSpamChangeMessage, setPendingSpamChangeToast } from '../utils/spamToast';
 import { updateTicketDetailCache } from '../utils/updateTicketDetailCache';
@@ -1099,21 +1100,17 @@ const DetailsSidebar: React.FunctionComponent<{
         <h3 className='content-emphasis text-title-large margin-none'>
           {translate('Heading.Details')}
         </h3>
-        {ticketId &&
-          universeId != null &&
-          !isArchived &&
-          summary?.reportedToRoblox !== true &&
-          summary?.forwardedToRoblox !== true && (
-            <TicketActionsMenu
-              universeId={universeId}
-              ticketId={ticketId}
-              alwaysVisible
-              surface='detail'
-              isPotentialSpam={isSpamTicket}
-              onArchived={handleArchived}
-              onSpamChange={onSpamChange}
-            />
-          )}
+        {ticketId && universeId != null && !isArchived && !isTicketHidden(summary) && (
+          <TicketActionsMenu
+            universeId={universeId}
+            ticketId={ticketId}
+            alwaysVisible
+            surface='detail'
+            isPotentialSpam={isSpamTicket}
+            onArchived={handleArchived}
+            onSpamChange={onSpamChange}
+          />
+        )}
       </div>
       <div className='padding-x-xlarge'>
         <Divider variant='Standard' />
@@ -1389,14 +1386,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     );
   }
 
-  // One heading for every reason: a player report also sets reportedToRoblox, so naming the
-  // reason would tell the creator that the player reported them.
-  const isHidden =
-    ticket.summary?.reportedToRoblox === true ||
-    ticket.summary?.forwardedToRoblox === true ||
-    translation.reportedToRoblox ||
-    translation.forwardedToRoblox;
-  if (isHidden) {
+  if (isTicketHidden(ticket.summary) || translation.hidden) {
     return (
       <div className='items-center padding-xlarge margin-top-large gap-medium flex flex-col'>
         <Icon name='icon-regular-triangle-exclamation' className='content-emphasis !size-1800' />

@@ -1,7 +1,7 @@
 'use memo';
 
 import type { FC } from 'react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { SingleLineSeries, YAxisConfig } from '@rbx/analytics-ui';
 import { ChartStyleMode, LineChart, SingleChartCardContainer } from '@rbx/analytics-ui';
 import { numberFormatter } from '@rbx/core';
@@ -17,27 +17,26 @@ import { isNonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import { AnnotationType } from '@modules/clients/analytics';
 import { noSummarySpec } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
 import genericRAQIV2TimeSeriesSplineChartAdapter from '../../adapters/genericRAQIV2TimeSeriesSplineChartAdapter';
-import getAnalyticsMetricDisplayConfig, {
-  type TRAQIV2NumericUIMetric,
-} from '../../constants/AnalyticsMetricDisplayConfig';
+import getAnalyticsMetricDisplayConfig from '../../constants/AnalyticsMetricDisplayConfig';
 import type { ClientCacheStatus } from '../../context/AnalyticsQueryGatewayProvider';
-import { useAnalyticsRequestEligibility } from '../../context/AnalyticsRequestEligibilityContext';
-import { useRAQIV2Client } from '../../context/RAQIV2ClientProvider';
 import useExperienceAnalyticsCurrentXAxisGranularity from '../../context/useExperienceAnalyticsCurrentXAxisGranularity';
 import getEmptyArray from '../../emptyArray';
-import singleToMappedRequest from '../../hooks/singleToMappedRequest';
+import {
+  getLatestMappedAnalyticsQueryErrors,
+  mappedAnalyticsQueryResultToGenericChartState,
+} from '../../hooks/analyticsQueryResultAdapters';
 import useChartLoadTelemetry from '../../hooks/useChartLoadTelemetry';
 import { shouldShowConfiguredAlertIncident } from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
-import useMappedApiRequest from '../../hooks/useMappedApiRequest';
 import useMetricAwareYAxisFormatterEnabled from '../../hooks/useMetricAwareYAxisFormatterEnabled';
+import useMetricComparisonQuery from '../../hooks/useMetricComparisonQuery';
+import { getRAQIV2QueryClientCacheStatus } from '../../hooks/useRAQIV2RequestQuery';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import useSuccessfulChartRenderCallback from '../../hooks/useSuccessfulChartRenderCallback';
 import useTimeSeriesWebbloxAnnotations from '../../hooks/useTimeSeriesWebbloxAnnotations';
 import type { GenericRAQIV2MultiMetricChartProps } from '../../types/GenericRAQIV2ChartProps';
 import areMetricUnitsEqual from '../../utils/areMetricUnitsEqual';
-import makeRAQIV2Request from '../../utils/makeRAQIV2Request';
-import { isLoadingRAQIV2Prerequisites } from '../../utils/RAQIV2InternalException';
+import AnalyticsQueryRetry from '../AnalyticsQueryRetry';
 import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
 
 const warnedMixedUnitMetrics = new Set<string>();
@@ -72,48 +71,8 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate } = translationDependencies;
   const xAxisGranularity = useExperienceAnalyticsCurrentXAxisGranularity();
-  const { isEligible } = useAnalyticsRequestEligibility();
 
   const { getCurrentSupportedAnnotations } = useCurrentAnnotationsBundleProvider(resource.type);
-
-  const { createClientCacheTracking } = useRAQIV2Client(ignoreCache ?? false);
-  const cacheStatusByMetric = useRef(new Map<TRAQIV2NumericUIMetric, ClientCacheStatus>());
-
-  const makeRAQIRequestForSingleMetric = useCallback(
-    async (metric: TRAQIV2NumericUIMetric) => {
-      const currentMetricSpec = metricSpec.find((m) => m.metric === metric);
-      if (!currentMetricSpec || isLoadingRAQIV2Prerequisites(resource)) {
-        return null;
-      }
-      const cacheTracking = createClientCacheTracking();
-      try {
-        return await makeRAQIV2Request(
-          {
-            resource,
-            timeSpec,
-            granularity,
-            metric: currentMetricSpec.metric,
-            filter: currentMetricSpec.filter,
-          },
-          cacheTracking.client,
-        );
-      } finally {
-        const cacheStatus = cacheTracking.getClientCacheStatus();
-        if (cacheStatus !== undefined) {
-          cacheStatusByMetric.current.set(metric, cacheStatus);
-        }
-      }
-    },
-    [createClientCacheTracking, granularity, metricSpec, resource, timeSpec],
-  );
-
-  const makeMappedRequest = useMemo(() => {
-    const requestMetrics = singleToMappedRequest(makeRAQIRequestForSingleMetric);
-    return (requestedMetrics: TRAQIV2NumericUIMetric[]) => {
-      cacheStatusByMetric.current.clear();
-      return requestMetrics(requestedMetrics);
-    };
-  }, [makeRAQIRequestForSingleMetric]);
   const metrics = useMemo(() => metricSpec.map((mSpec) => mSpec.metric), [metricSpec]);
   const hasSameMetricUnit = useMemo(() => areMetricUnitsEqual(metrics), [metrics]);
   const shareYAxis = isSharedYAxisRequested && hasSameMetricUnit;
@@ -183,26 +142,34 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   }, [announcementTargetingDimensions, getCurrentSupportedAnnotations, metricSpec, metrics]);
 
   const {
-    data: raqiResponses,
-    isDataLoading,
-    isUserForbidden,
-    isResponseFailed,
-    requestIdentity,
-    requestVersion,
-  } = useMappedApiRequest(metrics, makeMappedRequest, isEligible, true);
-  const getClientCacheStatus = useCallback((): ClientCacheStatus | undefined => {
-    const cacheStatuses = metrics.flatMap((metric) => {
-      const status = cacheStatusByMetric.current.get(metric);
-      return status === undefined ? [] : [status];
-    });
-    const firstCacheStatus = cacheStatuses[0];
-    if (cacheStatuses.length !== metrics.length || firstCacheStatus === undefined) {
-      return undefined;
-    }
-    return cacheStatuses.every((status) => status === firstCacheStatus)
-      ? firstCacheStatus
-      : 'mixed';
-  }, [metrics]);
+    path,
+    query: metricsQuery,
+    legacy,
+    getLegacyCacheStatus,
+  } = useMetricComparisonQuery(spec, ignoreCache);
+  const isQuery = path === 'query';
+  const raqiResponses = isQuery ? metricsQuery.data : legacy.data;
+  const { isDataLoading, isResponseFailed } = isQuery
+    ? mappedAnalyticsQueryResultToGenericChartState(metricsQuery)
+    : legacy;
+  // A comparison requires access to every series.
+  const isUserForbidden = isQuery
+    ? getLatestMappedAnalyticsQueryErrors(metricsQuery).hasForbidden
+    : legacy.isUserForbidden;
+  const showRetry = isQuery && isResponseFailed && !isUserForbidden;
+  const hasAllMetricValues = metrics.every((metric) => raqiResponses.get(metric) != null);
+  const requestIdentity = isQuery ? metricsQuery.queryIdentity : legacy.requestIdentity;
+  const requestVersion = isQuery ? metricsQuery.requestVersion : legacy.requestVersion;
+  const { source } = metricsQuery;
+  const getClientCacheStatus = useCallback(
+    (): ClientCacheStatus | undefined =>
+      getRAQIV2QueryClientCacheStatus({
+        ignoreCache: ignoreCache ?? false,
+        fetched: source === 'network',
+        hasData: source === 'cache',
+      }),
+    [ignoreCache, source],
+  );
   const requestStatus = useMemo(
     () => ({
       isDataLoading,
@@ -210,8 +177,11 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
       isUserForbidden,
       requestIdentity,
       requestVersion,
-      getClientCacheStatus,
-      requestPath: 'legacy' as const,
+      getClientCacheStatus: isQuery ? getClientCacheStatus : getLegacyCacheStatus,
+      isRequestInFlight: isQuery
+        ? metricsQuery.isRefreshing || metricsQuery.status === 'pending'
+        : undefined,
+      requestPath: path === 'pending' ? undefined : path,
     }),
     [
       isDataLoading,
@@ -220,17 +190,26 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
       requestIdentity,
       requestVersion,
       getClientCacheStatus,
+      getLegacyCacheStatus,
+      path,
+      isQuery,
+      metricsQuery.isRefreshing,
+      metricsQuery.status,
     ],
   );
 
   const abnormalState = useMemo(
     () =>
       genericChartStateToChartAbnormalState({
-        state: { isDataLoading, isUserForbidden, isResponseFailed },
+        state: {
+          isDataLoading,
+          isUserForbidden,
+          isResponseFailed: isResponseFailed && !hasAllMetricValues,
+        },
         translate: translationDependencies.translate,
         tPendingTranslation: translationDependencies.tPendingTranslation,
       }),
-    [isDataLoading, isResponseFailed, isUserForbidden, translationDependencies],
+    [hasAllMetricValues, isDataLoading, isResponseFailed, isUserForbidden, translationDependencies],
   );
   const charts = useMemo(() => {
     return metricSpec.map((m) => {
@@ -438,22 +417,58 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   );
 
   if (renderWithoutPeripherals) {
-    return chartComponent;
+    // Insight cards omit the wrapper that normally replaces a denied comparison.
+    if (isUserForbidden) {
+      return null;
+    }
+    return (
+      <>
+        {showRetry && (
+          <AnalyticsQueryRetry
+            refresh={metricsQuery.refresh}
+            isRefreshing={metricsQuery.isRefreshing}
+          />
+        )}
+        <div className='[display:contents]'>{chartComponent}</div>
+      </>
+    );
   }
 
   return (
-    <SingleChartCardContainer
-      titleLabel={titleLabel ?? (titleKey ? translationDependencies.translate(titleKey) : '')}
-      titleTooltipLabel={
-        definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
-      }
-      chartSummarySpecs={getEmptyArray()}
-      chartControl={chartControl}
-      chartBanner={chartBanner}
-      footerContent={chartWarnings?.length || footerProps?.actionLink ? footer : undefined}
-      abnormalState={abnormalState}>
-      {chartComponent}
-    </SingleChartCardContainer>
+    <>
+      {showRetry && abnormalState && (
+        <AnalyticsQueryRetry
+          refresh={metricsQuery.refresh}
+          isRefreshing={metricsQuery.isRefreshing}
+        />
+      )}
+      <SingleChartCardContainer
+        titleLabel={titleLabel ?? (titleKey ? translationDependencies.translate(titleKey) : '')}
+        titleTooltipLabel={
+          definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
+        }
+        chartSummarySpecs={getEmptyArray()}
+        chartControl={chartControl}
+        chartBanner={chartBanner}
+        footerContent={
+          showRetry && !abnormalState ? (
+            <>
+              <AnalyticsQueryRetry
+                refresh={metricsQuery.refresh}
+                isRefreshing={metricsQuery.isRefreshing}
+              />
+              <div className='[display:contents]'>
+                {chartWarnings?.length || footerProps?.actionLink ? footer : undefined}
+              </div>
+            </>
+          ) : chartWarnings?.length || footerProps?.actionLink ? (
+            footer
+          ) : undefined
+        }
+        abnormalState={abnormalState}>
+        {chartComponent}
+      </SingleChartCardContainer>
+    </>
   );
 };
 

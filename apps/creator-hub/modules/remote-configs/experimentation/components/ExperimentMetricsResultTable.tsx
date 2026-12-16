@@ -182,7 +182,7 @@ type ExperimentMetricsResultTableProps = {
   headerAction?: ReactNode;
   tooltipKey?: TranslationKey;
   // Responses keyed by the stable results-metric key (see `resultsMetricKey`).
-  raqiResponseByMetric: Map<string, RAQIV2QueryResponses | null>;
+  raqiResponseByMetric: ReadonlyMap<string, RAQIV2QueryResponses | null>;
   /**
    * Per-segment V2 responses keyed like `raqiResponseByMetric`, broken down by
    * `ExperimentVariant` + `MetricResultType` + `segmentDimension`. Only used on the V2 path
@@ -700,7 +700,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   );
 
   const adaptToRows = useCallback(
-    (responses: Map<string, RAQIV2QueryResponses | null>) => {
+    (responses: ReadonlyMap<string, RAQIV2QueryResponses | null>) => {
       if (!baselineVariant) {
         return emptyArray;
       }

@@ -1,14 +1,7 @@
-import { throwIfAborted, withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
-import { getMrRouterEnvName } from '@rbx/clients-core/mr-router';
+import { withAnalyticsAbort } from '@rbx/analytics-query-gateway-helpers';
+import { assertAnalyticsTransportScope } from '@modules/charts-generic/utils/assertAnalyticsTransportScope';
 import type { AnalyticsQueryGatewayClientWrapper } from '@modules/clients/analytics/analyticsQueryGateway';
 import type { RAQIV2CombinedAPIClientWrapper } from './makeRAQIV2Request';
-
-export const assertRAQIV2TransportScope = (signal: AbortSignal, mrRouterEnv: string) => {
-  throwIfAborted(signal);
-  if (getMrRouterEnvName() !== mrRouterEnv) {
-    throw new DOMException('Analytics route changed', 'AbortError');
-  }
-};
 
 /** Bind one shared TanStack Query execution to every fanout, metadata, and DAG call. */
 export const withRAQIV2Transport = (
@@ -20,12 +13,12 @@ export const withRAQIV2Transport = (
   const bind =
     <TRequest, TResult>(call: (request: TRequest, signal?: AbortSignal) => Promise<TResult>) =>
     async (request: TRequest): Promise<TResult> => {
-      assertRAQIV2TransportScope(signal, mrRouterEnv);
+      assertAnalyticsTransportScope(signal, mrRouterEnv);
       const result = await withAnalyticsAbort(() => {
-        assertRAQIV2TransportScope(signal, mrRouterEnv);
+        assertAnalyticsTransportScope(signal, mrRouterEnv);
         return call(request, signal);
       }, signal);
-      assertRAQIV2TransportScope(signal, mrRouterEnv);
+      assertAnalyticsTransportScope(signal, mrRouterEnv);
       return result;
     };
   const platformGatewayRAQIClient: AnalyticsQueryGatewayClientWrapper = {

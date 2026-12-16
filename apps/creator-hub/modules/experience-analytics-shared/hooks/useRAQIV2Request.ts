@@ -1,21 +1,13 @@
 'use memo';
 
-import { useCallback, useMemo, useRef } from 'react';
 import { useFlag } from '@rbx/flags';
 import { isRaqiv2RequestQueryEnabled } from '@generated/flags/creatorAnalytics';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
 import { useAnalyticsRequestEligibility } from '../context/AnalyticsRequestEligibilityContext';
-import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';
 import type { RAQIV2UIQueryRequest } from '../types/RAQIV2UIQueryRequest';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 import type { MakeRAQIV2RequestOptions } from '../utils/makeRAQIV2Request';
-import makeRAQIV2Request from '../utils/makeRAQIV2Request';
-import { maybeThrowRAQIV2InternalException } from '../utils/RAQIV2InternalException';
-import { resolveRAQIV2RequestOptions } from '../utils/resolveRAQIV2RequestOptions';
-import { validateRAQIV2Request } from '../utils/validateRAQIV2Request';
-import { withRAQIV2Transport } from '../utils/withRAQIV2Transport';
-import useApiRequest from './useApiRequest';
-import { useRAQIV2ExecutionScope } from './useRAQIV2ExecutionScope';
+import useRAQIV2RequestLegacy from './useRAQIV2RequestLegacy';
 import useRAQIV2RequestQuery from './useRAQIV2RequestQuery';
 
 export type RAQIV2RequestPath = 'query' | 'legacy';
@@ -35,62 +27,6 @@ export type RAQIV2RequestResult = {
   requestIdentity?: object | string;
   requestVersion?: number;
   resolvedOptions?: MakeRAQIV2RequestOptions;
-};
-
-const useRAQIV2RequestLegacy = (
-  request: RAQIV2UIQueryRequest,
-  makeRAQIV2RequestOptions: MakeRAQIV2RequestOptions | undefined,
-  ignoreCache: boolean,
-  shouldFetch: boolean,
-): RAQIV2RequestResult => {
-  const { clearCache, createClientCacheTracking } = useRAQIV2Client(ignoreCache);
-  const scope = useRAQIV2ExecutionScope(shouldFetch);
-  const clientCacheStatus = useRef<ClientCacheStatus | undefined>(undefined);
-
-  const resolvedOptions = useMemo(
-    () => resolveRAQIV2RequestOptions(request, makeRAQIV2RequestOptions),
-    [makeRAQIV2RequestOptions, request],
-  );
-
-  const makeRaqiRequest = useCallback(async () => {
-    clientCacheStatus.current = undefined;
-    const cacheTracking = createClientCacheTracking();
-    const validationError = validateRAQIV2Request(request);
-    if (validationError.length > 0) {
-      throw validationError[0];
-    }
-    maybeThrowRAQIV2InternalException(request.resource, 'useRAQIV2Request');
-    try {
-      const scopedClient = withRAQIV2Transport(
-        cacheTracking.client,
-        new AbortController().signal,
-        scope.mrRouterEnv,
-      );
-      const result = await makeRAQIV2Request(request, scopedClient, resolvedOptions);
-      clientCacheStatus.current = cacheTracking.getClientCacheStatus();
-      return result;
-    } catch (error) {
-      clientCacheStatus.current = cacheTracking.getClientCacheStatus();
-      throw error;
-    }
-  }, [createClientCacheTracking, resolvedOptions, request, scope]);
-
-  const response = useApiRequest(makeRaqiRequest, {
-    enabled: shouldFetch,
-    refetchShouldSetLoading: true,
-    keepLoadingOnAbort: true,
-    invalidateCache: ignoreCache ? clearCache : undefined,
-    trackRequestVersion: true,
-  });
-  const getClientCacheStatus = useCallback(() => clientCacheStatus.current, []);
-
-  return {
-    ...response,
-    getClientCacheStatus,
-    requestPath: 'legacy',
-    requestIdentity: makeRaqiRequest,
-    resolvedOptions,
-  };
 };
 
 // NOTE(shumingxu, 02/22/2024): This is the ideal entry point for RAQI V2 requests as this handles

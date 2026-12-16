@@ -16,6 +16,7 @@ import {
 } from '@modules/clients/analytics';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import AnalyticsQueryRetry from '../../components/AnalyticsQueryRetry';
 import type { AnnotationOptions } from '../../constants/annotationConfig';
 import {
   getAnnotationOptionsFromAnnotationTypes,
@@ -148,6 +149,7 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     timeSeriesAnnotations,
     getCurrentSupportedAnnotations,
     updateTimeSeriesAnnotationsGivenChartContext,
+    annotationRetry,
   } = useTimeSeriesAnnotations({
     resource,
     annotationTypes: requestAnnotationTypes,
@@ -195,5 +197,10 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
     ? ExperienceAnalyticsCurrentAnnotationsBundleContext.Provider
     : CreatorAnalyticsCurrentAnnotationsBundleContext.Provider;
 
-  return <ContextProvider value={contextValue}>{children}</ContextProvider>;
+  return (
+    <ContextProvider value={contextValue}>
+      {annotationRetry && <AnalyticsQueryRetry {...annotationRetry} />}
+      <div className='[display:contents]'>{children}</div>
+    </ContextProvider>
+  );
 };
