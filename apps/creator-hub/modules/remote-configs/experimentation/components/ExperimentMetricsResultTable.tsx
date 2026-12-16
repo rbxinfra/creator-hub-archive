@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
 import {
@@ -176,6 +176,10 @@ type ExperimentMetricsResultTableProps = {
   orderedExperimentVariants: ValidExperimentConfiguration['variants'];
   state: GenericChartState;
   titleKey: TranslationKey;
+  // Overrides the translated `titleKey`, for a title that isn't a registered key yet.
+  title?: string;
+  // Rendered after the results updated time, such as a Refresh button.
+  headerAction?: ReactNode;
   tooltipKey?: TranslationKey;
   // Responses keyed by the stable results-metric key (see `resultsMetricKey`).
   raqiResponseByMetric: Map<string, RAQIV2QueryResponses | null>;
@@ -202,6 +206,8 @@ type ExperimentMetricsResultTableProps = {
   showResultsUpdatedAt?: boolean;
   isSRMDetected?: boolean;
   isEarlyHarmAnalysisPeriod?: boolean;
+  // The early harm window named in the metric tooltips. Defaults to 24 hours.
+  earlyHarmDurationHrs?: number;
   /**
    * Built-in metrics were queried from their V2 metric (see
    * `isExperimentMetricsV2Enabled`), so their confidence intervals are read from
@@ -235,6 +241,8 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   orderedExperimentVariants,
   state,
   titleKey,
+  title,
+  headerAction,
   tooltipKey,
   raqiResponseByMetric,
   segmentedRaqiResponseByMetric,
@@ -247,6 +255,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   showResultsUpdatedAt,
   isSRMDetected,
   isEarlyHarmAnalysisPeriod = false,
+  earlyHarmDurationHrs = DEFAULT_EARLY_HARM_DURATION_HRS,
   useV2Metrics = false,
   useRaqiSignificance = false,
   variantSampleSizes,
@@ -901,7 +910,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                           'Description.ExperimentResultTable.MetricsUnavailable',
                           TranslationNamespace.UniverseConfigAndExperimentation,
                         ),
-                        { durationHrs: String(DEFAULT_EARLY_HARM_DURATION_HRS) },
+                        { durationHrs: String(earlyHarmDurationHrs) },
                       )
                     : translate(
                         translationKey(
@@ -910,7 +919,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                         ),
                         {
                           updateFrequencyMins: String(DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS),
-                          durationHrs: String(DEFAULT_EARLY_HARM_DURATION_HRS),
+                          durationHrs: String(earlyHarmDurationHrs),
                         },
                       ),
                   ...unavailableEarlyHarmCellProps,
@@ -944,6 +953,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     },
     [
       baselineVariant,
+      earlyHarmDurationHrs,
       experimentVariantsResults,
       isEarlyHarmAnalysisPeriod,
       getMetricSampleSizeText,
@@ -1371,54 +1381,57 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     <Grid container item>
       <Grid item XSmall={12} justifyContent='space-between' display='flex' marginBottom='8px'>
         <div>
-          <Typography variant='h5'>{translate(titleKey)}</Typography>
+          <Typography variant='h5'>{title ?? translate(titleKey)}</Typography>
           {tooltipKey && (
             <Tooltip title={translate(tooltipKey)} placement='top' arrow>
               <InfoOutlinedIcon fontSize='small' classes={{ root: tooltipIcon }} />
             </Tooltip>
           )}
         </div>
-        {experimentVariantsResults && showResultsUpdatedAt && (
-          <Typography variant='body2' component='div' alignContent='center'>
-            {isEarlyHarmAnalysisPeriod
-              ? translate(
-                  translationKey(
-                    'Description.ExperimentResultTable.MetricsUpdatedAt',
-                    TranslationNamespace.UniverseConfigAndExperimentation,
-                  ),
-                  {
-                    time: dateTimeFormatter(locale).getCustomDateTime(
-                      experimentVariantsResults.resultsTime,
-                      {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      },
+        <div className='flex items-center gap-small'>
+          {experimentVariantsResults && showResultsUpdatedAt && (
+            <Typography variant='body2' component='div' alignContent='center'>
+              {isEarlyHarmAnalysisPeriod
+                ? translate(
+                    translationKey(
+                      'Description.ExperimentResultTable.MetricsUpdatedAt',
+                      TranslationNamespace.UniverseConfigAndExperimentation,
                     ),
-                  },
-                )
-              : translate(
-                  translationKey(
-                    'Description.ExperimentResultTable.ResultsUpdatedAt',
-                    TranslationNamespace.UniverseConfigAndExperimentation,
-                  ),
-                  {
-                    time: dateTimeFormatter(locale).getCustomDateTime(
-                      experimentVariantsResults.resultsTime,
-                      {
-                        month: 'short',
-                        day: 'numeric',
-                        // resultsTime is a UTC instant and the chart buckets metrics
-                        // by UTC reporting day; format in UTC so the "updated on" date
-                        // matches the chart instead of shifting a day in local time.
-                        timeZone: 'UTC',
-                      },
+                    {
+                      time: dateTimeFormatter(locale).getCustomDateTime(
+                        experimentVariantsResults.resultsTime,
+                        {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        },
+                      ),
+                    },
+                  )
+                : translate(
+                    translationKey(
+                      'Description.ExperimentResultTable.ResultsUpdatedAt',
+                      TranslationNamespace.UniverseConfigAndExperimentation,
                     ),
-                  },
-                )}
-          </Typography>
-        )}
+                    {
+                      time: dateTimeFormatter(locale).getCustomDateTime(
+                        experimentVariantsResults.resultsTime,
+                        {
+                          month: 'short',
+                          day: 'numeric',
+                          // resultsTime is a UTC instant and the chart buckets metrics
+                          // by UTC reporting day; format in UTC so the "updated on" date
+                          // matches the chart instead of shifting a day in local time.
+                          timeZone: 'UTC',
+                        },
+                      ),
+                    },
+                  )}
+            </Typography>
+          )}
+          {headerAction && <div>{headerAction}</div>}
+        </div>
       </Grid>
       <GenericTableV2
         {...state}

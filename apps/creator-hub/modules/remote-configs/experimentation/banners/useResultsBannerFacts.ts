@@ -17,6 +17,7 @@ import {
   isExperimentHarmDetected,
   isExperimentRunningAndDurationMet,
 } from '../../utils/experimentProperties';
+import { useIsEhdTabEnabled } from '../hooks/useEarlyHarmDetection';
 import useExperimentEnrollmentWarning from '../hooks/useExperimentEnrollmentWarning';
 import type { ExperimentSignificance } from '../hooks/useExperimentSignificance';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
@@ -51,6 +52,8 @@ const useResultsBannerFacts = ({
   const { ready: isEhdResultsFlagReady, value: isEhdResultsFlagValue } =
     useFlag(isEhdResultsEnabledFlag);
   const isEhdResultsEnabled = isEhdResultsFlagReady && (isEhdResultsFlagValue ?? false);
+  // The Early harm detection tab and the alerts above the tabs replace the early harm banners.
+  const { isEhdTabEnabled } = useIsEhdTabEnabled();
   const { ready: isSignificanceFlagReady, value: isSignificanceFlagValue } = useFlag(
     isExperimentSignificanceCaasEnabledFlag,
   );
@@ -77,7 +80,7 @@ const useResultsBannerFacts = ({
           resultsSource,
           caasSignificance,
         }),
-        ehd: isEhdResultsEnabled && experiment.isEarlyHarmAnalysisPeriod,
+        ehd: isEhdResultsEnabled && !isEhdTabEnabled && experiment.isEarlyHarmAnalysisPeriod,
         harmDetected: isExperimentHarmDetected(experimentVariantsResults),
         sufficientSample: hasSufficientEarlyHarmSampleSize(experimentVariantsResults),
         srm: isSRMDetected,
@@ -107,6 +110,7 @@ const useResultsBannerFacts = ({
     experimentId,
     experimentVariantsResults,
     isEhdResultsEnabled,
+    isEhdTabEnabled,
     isExperimentSignificanceCaasEnabled,
     isSRMDetected,
     resultsSource,

@@ -162,6 +162,11 @@ export const isEhdResultsAlwaysFetched = defineFlag({
     name: 'isEhdResultsAlwaysFetched',
     defaultValue: false,
   });
+export const isEhdTabEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isEhdTabEnabled',
+    defaultValue: false,
+  });
 export const isMetricVariantChartStateEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isMetricVariantChartStateEnabled',

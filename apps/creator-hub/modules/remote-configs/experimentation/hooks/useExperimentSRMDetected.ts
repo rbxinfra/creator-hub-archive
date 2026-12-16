@@ -10,6 +10,12 @@ const sleep = (ms: number) =>
 const interval = 2000; // 2 seconds
 const maxAttempts = 20;
 
+export const getExperimentSRMDetectedQueryKey = (experimentId: string, universeId: number) => [
+  'experiment-srm-detected',
+  experimentId,
+  universeId,
+];
+
 const useExperimentSRMDetected = (experimentId: string) => {
   const { id: universeId, isLoading: isUniverseLoading } = useUniverseResource();
   const client = useCreatorExperimentationClient();
@@ -46,7 +52,7 @@ const useExperimentSRMDetected = (experimentId: string) => {
   }, [fetchStats]);
 
   const { data, isPending } = useQuery({
-    queryKey: ['experiment-srm-detected', experimentId, universeId],
+    queryKey: getExperimentSRMDetectedQueryKey(experimentId, universeId),
     queryFn: pollStats,
     enabled: !isUniverseLoading,
   });

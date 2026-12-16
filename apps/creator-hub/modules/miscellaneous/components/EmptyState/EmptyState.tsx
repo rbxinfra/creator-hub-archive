@@ -1,4 +1,6 @@
 import React from 'react';
+import type { TIconProps } from '@rbx/foundation-ui';
+import { Icon } from '@rbx/foundation-ui';
 import { Typography, makeStyles } from '@rbx/ui';
 import { Flex } from '../Flex';
 import ThemedImage from '../ThemedImage';
@@ -25,6 +27,22 @@ const useStyles = makeStyles()(() => ({
     maxWidth: 480,
     marginBottom: 24,
   },
+  // An icon is smaller than an illustration, so the state takes less room around it.
+  iconContainer: {
+    margin: '64px 0',
+    padding: '0 24px',
+    width: '100%',
+    gap: 16,
+  },
+  iconText: {
+    gap: 4,
+    maxWidth: 640,
+    marginBottom: 0,
+  },
+  icon: {
+    display: 'inline-flex',
+    transform: 'rotate(-8deg)',
+  },
 }));
 
 type TEmptyStateIllustration = keyof typeof emptyStateIllustrations;
@@ -50,6 +68,8 @@ export type TEmptyState = {
   // legacy size prop used only for legacy illustrations, only for backwards compatibility
   size?: 'small' | 'large';
   illustration?: EmptyStateIllustrationKey;
+  // A Foundation icon shown instead of the illustration, for a compact state inside a page section.
+  icon?: TIconProps['name'];
   children?: React.ReactNode;
 };
 
@@ -93,9 +113,18 @@ const EmptyState = ({
   description,
   size = 'large',
   illustration,
+  icon,
 }: TEmptyState) => {
   const {
-    classes: { smallContainer, largeContainer, smallText, largeText },
+    classes: {
+      smallContainer,
+      largeContainer,
+      smallText,
+      largeText,
+      iconContainer,
+      iconText,
+      icon: iconClassName,
+    },
 
     cx,
   } = useStyles();
@@ -103,18 +132,26 @@ const EmptyState = ({
     <Flex
       classes={{
         root: cx({
-          [smallContainer]: size === 'small',
-          [largeContainer]: size === 'large',
+          [iconContainer]: !!icon,
+          [smallContainer]: !icon && size === 'small',
+          [largeContainer]: !icon && size === 'large',
         }),
       }}
       flexDirection='column'
       alignItems='center'>
-      <EmptyStateIllustration illustration={illustration} size={size} />
+      {icon ? (
+        <span aria-hidden='true' className={cx('content-muted', iconClassName)}>
+          <Icon name={icon} size='XXLarge' />
+        </span>
+      ) : (
+        <EmptyStateIllustration illustration={illustration} size={size} />
+      )}
       <Flex
         classes={{
           root: cx({
-            [smallText]: size === 'small',
-            [largeText]: size === 'large',
+            [iconText]: !!icon,
+            [smallText]: !icon && size === 'small',
+            [largeText]: !icon && size === 'large',
           }),
         }}
         flexDirection='column'
@@ -128,6 +165,7 @@ const EmptyState = ({
           </Typography>
         )}
       </Flex>
+      {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- callers pass elements; a wrapper would change every empty state's DOM */}
       {children}
     </Flex>
   );

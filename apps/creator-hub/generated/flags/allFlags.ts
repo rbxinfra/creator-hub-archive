@@ -776,6 +776,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isEhdTabEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isEhdTabEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isMetricVariantChartStateEnabled,
       metadata: {
         namespace: 'creator-analytics',

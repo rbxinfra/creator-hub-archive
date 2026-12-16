@@ -26,6 +26,7 @@ import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RA
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import combineRAQIV2QueryResponses from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { isRAQIV2LoadingException } from '@modules/experience-analytics-shared/utils/RAQIV2InternalException';
@@ -35,11 +36,6 @@ import {
   ExperimentState,
   ExperimentResultsSource,
 } from '../../api/universeExperimentationClientEnums';
-import type { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
-import type {
-  ValidExperimentVariantBase,
-  ValidExperimentVariantsResults,
-} from '../../api/validExperimentationTypes';
 import TargetingCriteriaChips from '../../components/TargetingCriteriaChips';
 import { getExperimentStartedTime, hasExperimentStarted } from '../../utils/experimentProperties';
 import {
@@ -51,20 +47,24 @@ import { getRpnTokenChipSegments } from '../../utils/getRpnTokenChipSegments';
 import { evaluateBannerRules, resultsTabRules } from '../banners/bannerRules';
 import BannerStack from '../banners/BannerStack';
 import useResultsBannerFacts from '../banners/useResultsBannerFacts';
+import { EarlyHarmActiveAlert } from '../components/EarlyHarmAlerts';
 import EmptyExperimentResultsCard from '../components/EmptyExperimentResultsCard';
 import ExperimentLiftChart from '../components/ExperimentLiftChart';
 import ExperimentMetricsResultChart from '../components/ExperimentMetricsResultChart';
 import ExperimentMetricsResultTable from '../components/ExperimentMetricsResultTable';
 import ExperimentStartedTime from '../components/ExperimentStartedTime';
+import NoDailyResultsCard from '../components/NoDailyResultsCard';
 import {
   ExperimentSegmentationDimensionByValue,
   ExperimentSegmentationDimensions,
   NoExperimentSegmentationValue,
 } from '../constants/experimentSegmentation';
+import { useIsEhdTabEnabled, useIsInEarlyHarmWindow } from '../hooks/useEarlyHarmDetection';
 import useExperiment from '../hooks/useExperiment';
 import useExperimentSignificance from '../hooks/useExperimentSignificance';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
+import { buildResultsBasedResponseForMetric } from '../utils/resultsBasedResponse';
 import type { ResultsMetric } from '../utils/resultsMetric';
 import {
   builtInRaqiResultsMetric,
@@ -86,46 +86,26 @@ import { getTargetedSegmentationDimensions } from '../utils/targetedSegmentation
 
 const emptyArray: never[] = [];
 
-// Build a RAQI response from experimentVariantsResults to bypass RAQI
-const buildResultsBasedResponseForMetric = (
-  metric: ExperimentMetric,
-  experimentVariantsResults: ValidExperimentVariantsResults | undefined,
-  orderedVariants: ReadonlyArray<ValidExperimentVariantBase>,
-) => {
-  const variantResults = experimentVariantsResults?.variantResults;
-  if (!variantResults) {
-    return { response: null };
-  }
-
-  let controlMean: number | undefined;
-  variantResults.forEach((metricResults) => {
-    const forMetric = metricResults.get(metric);
-    if (forMetric && controlMean === undefined) {
-      controlMean = forMetric.controlMean;
-    }
-  });
-
-  if (controlMean === undefined) {
-    return { response: null };
-  }
-
-  const values = orderedVariants.map((variant) => {
-    const metricResult = variantResults.get(variant.variantId)?.get(metric);
-    const value = variant.isBaseline ? controlMean : metricResult?.treatmentMean;
-    return {
-      breakdownValue: [{ dimension: RAQIV2Dimension.ExperimentVariant, value: variant.label }],
-      dataPoints: [{ value }],
-    };
-  });
-
-  return { response: { values } };
-};
+// Whether any metric's RAQI response has a value.
+const hasRaqiValues = (responses: Map<string, RAQIV2QueryResponses | null>) =>
+  Array.from(responses.values()).some(
+    (metricResponses) =>
+      metricResponses !== null &&
+      (combineRAQIV2QueryResponses(metricResponses).response?.values ?? []).some((value) =>
+        (value.dataPoints ?? []).some((dataPoint) => dataPoint.value != null),
+      ),
+  );
 
 type ExperimentationResultsTabProps = {
   experimentId: string;
+  // Opens the Early harm detection tab at its metrics. Used with `isEhdTabEnabled`.
+  onSeeEarlyHarmMetrics?: () => void;
 };
 
-const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experimentId }) => {
+const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
+  experimentId,
+  onSeeEarlyHarmMetrics,
+}) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { client: raqiClient } = useRAQIV2Client(false);
@@ -133,6 +113,8 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   const { ready: isEhdResultsFlagReady, value: isEhdResultsFlagValue } =
     useFlag(isEhdResultsEnabledFlag);
   const isEhdResultsEnabled = isEhdResultsFlagReady && (isEhdResultsFlagValue ?? false);
+  // With the Early harm detection tab, this tab always shows daily results.
+  const { ready: isEhdTabFlagReady, isEhdTabEnabled } = useIsEhdTabEnabled();
   const {
     ready: isExperimentationSegmentationEnabledFlagReady,
     value: isExperimentationSegmentationEnabledFlagValue,
@@ -163,10 +145,14 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   });
   const { isSRMDetected, isLoading: isSRMLoading } = useExperimentSRMDetected(experimentId);
   const startedTime = experiment ? getExperimentStartedTime(experiment) : undefined;
-  const isEarlyHarmAnalysisPeriod = isEhdResultsEnabled && !!experiment?.isEarlyHarmAnalysisPeriod;
+  const isEarlyHarmAnalysisPeriod =
+    isEhdResultsEnabled && !isEhdTabEnabled && !!experiment?.isEarlyHarmAnalysisPeriod;
+  const isInEarlyHarmWindow = useIsInEarlyHarmWindow(experiment);
 
-  // Disable metric requests if EHD period and flag is not ready
-  const areMetricRequestsEnabled = !experiment?.isEarlyHarmAnalysisPeriod || isEhdResultsFlagReady;
+  // Disable metric requests if EHD period and the EHD flags are not ready
+  const isEhdResultsSourceReady = isEhdResultsFlagReady && isEhdTabFlagReady;
+  const areMetricRequestsEnabled =
+    !experiment?.isEarlyHarmAnalysisPeriod || isEhdResultsSourceReady;
   // RAQI requests also wait for the V2 metrics flag, so the metric to query is
   // decided once instead of refetching when the flag resolves.
   const areRaqiRequestsEnabled = areMetricRequestsEnabled && isMetricsV2FlagReady;
@@ -179,9 +165,12 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     resultsSource: isEarlyHarmAnalysisPeriod
       ? ExperimentResultsSource.Ehd
       : ExperimentResultsSource.Batch,
-    fallbackResultsSource: isEhdResultsEnabled ? ExperimentResultsSource.Ehd : undefined,
+    // With the Early harm detection tab, EHD results live there, including those of an experiment
+    // stopped inside its window, so this tab shows daily results only.
+    fallbackResultsSource:
+      isEhdResultsEnabled && !isEhdTabEnabled ? ExperimentResultsSource.Ehd : undefined,
     disabled:
-      !isEhdResultsFlagReady ||
+      !isEhdResultsSourceReady ||
       isExperimentLoading ||
       experiment == null ||
       !areMetricRequestsEnabled,
@@ -790,7 +779,14 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     return getRpnTokenChipSegments(tokens, translationDependencies);
   }, [experiment, translationDependencies, isExperimentSegmentationEnabled]);
 
-  if (isExperimentLoading || isLoadingExperimentVariantsResults || isSRMLoading) {
+  // `useFlag` starts unresolved on every mount. When the tab remounts with cached results, waiting
+  // for the EHD flags keeps it from briefly rendering the layout for the wrong flag value.
+  if (
+    isExperimentLoading ||
+    isLoadingExperimentVariantsResults ||
+    isSRMLoading ||
+    !isEhdResultsSourceReady
+  ) {
     return (
       <EmptyGrid>
         <CircularProgress />
@@ -806,12 +802,60 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     );
   }
 
+  const earlyHarmActiveAlert =
+    isInEarlyHarmWindow && onSeeEarlyHarmMetrics ? (
+      <EarlyHarmActiveAlert onSeeEarlyHarmMetrics={onSeeEarlyHarmMetrics} />
+    ) : null;
+
+  // Until the first reporting day lands, a running experiment has no daily results to show. RAQI
+  // serves some daily values (custom, ads and V2 metrics), so both sources must be empty.
+  const mayHaveNoDailyResults =
+    isEhdTabEnabled &&
+    experiment?.state === ExperimentState.Running &&
+    resultsSource === ExperimentResultsSource.Batch &&
+    experimentVariantsResults?.variantResults.size === 0;
+  // Keep the spinner until RAQI has answered for every metric, so the scorecards don't flash before
+  // the empty state. A request can stop loading without an answer, for example when it's retried
+  // after a resource-loading error, so the responses themselves are checked too.
+  const hasAllRaqiResponses =
+    goalMetricKeys.every((key) => responsesByGoalMetric.has(key)) &&
+    learningMetricKeys.every((key) => responsesByLearningMetric.has(key));
+  if (
+    mayHaveNoDailyResults &&
+    (goalMetricState.isDataLoading || learningMetricState.isDataLoading || !hasAllRaqiResponses)
+  ) {
+    return (
+      <EmptyGrid>
+        <CircularProgress />
+      </EmptyGrid>
+    );
+  }
+  const hasNoDailyResults =
+    mayHaveNoDailyResults &&
+    // A failed or forbidden request keeps the scorecards, which show the failure.
+    !goalMetricState.isResponseFailed &&
+    !learningMetricState.isResponseFailed &&
+    !goalMetricState.isUserForbidden &&
+    !learningMetricState.isUserForbidden &&
+    !hasRaqiValues(responsesByGoalMetric) &&
+    !hasRaqiValues(responsesByLearningMetric);
+  if (hasNoDailyResults) {
+    return (
+      <Grid container item XSmall={12} gap='24px'>
+        {earlyHarmActiveAlert}
+        {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
+        <NoDailyResultsCard />
+      </Grid>
+    );
+  }
+
   // With no targeting, the start date fills the breakdown row's empty left side, so it shares a
   // line with the breakdown prompt instead of sitting alone above it.
   const isStartedTimeInBreakdownRow = !targetingSegments && areSegmentsAvailable;
 
   return (
     <Grid container item XSmall={12} gap='40px'>
+      {earlyHarmActiveAlert}
       {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
       {startedTime && !isStartedTimeInBreakdownRow && (
         <div className='width-full'>

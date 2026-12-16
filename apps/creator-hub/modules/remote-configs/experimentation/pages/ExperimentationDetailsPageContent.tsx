@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFlag } from '@rbx/flags';
+import { Icon } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { CircularProgress, Grid, Tab, Tabs } from '@rbx/ui';
+import { CircularProgress, Grid, Tab, Tabs, Tooltip } from '@rbx/ui';
 import { isEhdResultsEnabled as isEhdResultsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import {
@@ -24,19 +25,27 @@ import { getUserUrl } from '@modules/miscellaneous/urls/www';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ExperimentProductType } from '../../api/universeExperimentationClientEnums';
 import {
+  hasExperimentStarted,
   isExperimentEditable,
   isExperimentStartable,
   isExperimentStoppable,
 } from '../../utils/experimentProperties';
+import { EarlyHarmDetectedAlert } from '../components/EarlyHarmAlerts';
 import StartExperimentButton from '../components/StartExperimentButton';
 import StopExperimentButton from '../components/StopExperimentButton';
 import ToExperimentCreateOrEditPageButton from '../components/ToExperimentCreateOrEditPageButton';
+import { EARLY_HARM_WINDOW_HRS } from '../constants/earlyHarmAnalysisDefaults';
 import { VariantsConfigurationForInExperienceProvider } from '../context/VariantsConfigurationForInExperienceProvider';
 import { VariantsConfigurationForMatchmakingProvider } from '../context/VariantsConfigurationForMatchMakingProvider';
+import useEarlyHarmDetection from '../hooks/useEarlyHarmDetection';
 import useExperiment from '../hooks/useExperiment';
 import useExperimentCreator from '../hooks/useExperimentCreator';
+import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import { ExperimentDetailsTab } from '../types/UIEnums';
 import ExperimentationDetailsTab from './ExperimentationDetailsTab';
+import ExperimentationEarlyHarmTab, {
+  EARLY_HARM_METRICS_ANCHOR_ID,
+} from './ExperimentationEarlyHarmTab';
 import ExperimentationResultsTab from './ExperimentationResultsTab';
 
 const emptyArray: never[] = [];
@@ -52,12 +61,31 @@ const ExperimentationDetailsPageContent = ({
     useFlag(isEhdResultsEnabledFlag);
   const isEhdResultsEnabled = isEhdResultsFlagReady && (isEhdResultsFlagValue ?? false);
 
-  const { translate, translateHTML } = useTranslationWrapper(useTranslation());
+  const { translate, translateHTML, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { experiment, ...experimentQueryState } = useExperiment({
     experimentId,
   });
 
   const { data: experimentCreator } = useExperimentCreator(experiment?.createdBy);
+
+  const {
+    isEhdTabEnabled,
+    isInWindow: isInEarlyHarmWindow,
+    isStoppedInWindow: wasStoppedInEarlyHarmWindow,
+    isTabAvailable: isEarlyHarmTabAvailable,
+    experimentVariantsResults: earlyHarmResults,
+  } = useEarlyHarmDetection({ experimentId, experiment });
+  // A sample ratio mismatch makes early harm results unreliable, so the harm alert waits for the
+  // check and stays hidden when it finds one.
+  const { isSRMDetected, isLoading: isSRMLoading } = useExperimentSRMDetected(experimentId);
+  // Started experiments show the Early harm detection tab, disabled once the 72-hour window has
+  // passed. An experiment stopped inside the window shows it only when it has early harm results,
+  // since the "ended after 72 hours" tooltip would be wrong for it.
+  const showsEarlyHarmTab =
+    isEhdTabEnabled &&
+    !!experiment &&
+    hasExperimentStarted(experiment.state) &&
+    (!wasStoppedInEarlyHarmWindow || isEarlyHarmTabAvailable);
 
   const VariantsConfigurationProvider = useMemo(() => {
     if (!experiment?.experimentType) {
@@ -154,11 +182,15 @@ const ExperimentationDetailsPageContent = ({
     const queryValue = query[AnalyticsQueryParams.ExperimentDetailsTab];
     const queryTab = Array.isArray(queryValue) ? queryValue[0] : queryValue;
     if (queryTab && isValidEnumValue(ExperimentDetailsTab, queryTab)) {
+      // A link to the Early harm detection tab after its window opens the Results tab instead.
+      if (queryTab === ExperimentDetailsTab.EarlyHarmDetection && !isEarlyHarmTabAvailable) {
+        return ExperimentDetailsTab.Results;
+      }
       return queryTab;
     }
 
     return ExperimentDetailsTab.DetailsAndProgress;
-  }, [query]);
+  }, [isEarlyHarmTabAvailable, query]);
   const setSelectedTab = useCallback(
     (tab: ExperimentDetailsTab) => {
       setQuery({ [AnalyticsQueryParams.ExperimentDetailsTab]: tab });
@@ -167,10 +199,40 @@ const ExperimentationDetailsPageContent = ({
   );
   const handleSelectTab = useCallback(
     (_: React.SyntheticEvent, value: ExperimentDetailsTab) => {
+      if (value === ExperimentDetailsTab.EarlyHarmDetection && !isEarlyHarmTabAvailable) {
+        return;
+      }
       setSelectedTab(value);
     },
-    [setSelectedTab],
+    [isEarlyHarmTabAvailable, setSelectedTab],
   );
+
+  // "See early harm metrics" opens the tab, then scrolls to its table once it renders.
+  const isScrollToEarlyHarmMetricsPending = useRef(false);
+  const scrollToEarlyHarmMetrics = useCallback(() => {
+    const metricsTable = document.getElementById(EARLY_HARM_METRICS_ANCHOR_ID);
+    if (metricsTable) {
+      metricsTable.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      isScrollToEarlyHarmMetricsPending.current = false;
+    }
+  }, []);
+  const handleSeeEarlyHarmMetrics = useCallback(() => {
+    isScrollToEarlyHarmMetricsPending.current = true;
+    if (selectedTab === ExperimentDetailsTab.EarlyHarmDetection) {
+      scrollToEarlyHarmMetrics();
+    } else {
+      setSelectedTab(ExperimentDetailsTab.EarlyHarmDetection);
+    }
+  }, [scrollToEarlyHarmMetrics, selectedTab, setSelectedTab]);
+  // The table renders after the tab switch and once the early harm results load.
+  useEffect(() => {
+    if (
+      isScrollToEarlyHarmMetricsPending.current &&
+      selectedTab === ExperimentDetailsTab.EarlyHarmDetection
+    ) {
+      scrollToEarlyHarmMetrics();
+    }
+  }, [earlyHarmResults, scrollToEarlyHarmMetrics, selectedTab]);
 
   const visibleMetrics = useMemo(() => {
     if (!experiment || selectedTab !== ExperimentDetailsTab.Results) {
@@ -197,13 +259,51 @@ const ExperimentationDetailsPageContent = ({
       case ExperimentDetailsTab.DetailsAndProgress:
         return <ExperimentationDetailsTab experimentId={experimentId} />;
       case ExperimentDetailsTab.Results:
-        return <ExperimentationResultsTab experimentId={experimentId} />;
+        return (
+          <ExperimentationResultsTab
+            experimentId={experimentId}
+            onSeeEarlyHarmMetrics={handleSeeEarlyHarmMetrics}
+          />
+        );
+      case ExperimentDetailsTab.EarlyHarmDetection:
+        return <ExperimentationEarlyHarmTab experimentId={experimentId} experiment={experiment} />;
       default: {
         const exhaustiveCheck: never = selectedTab;
         throw new Error(`Unhandled tab: ${String(exhaustiveCheck)}`);
       }
     }
-  }, [experiment, selectedTab, experimentId]);
+  }, [experiment, selectedTab, experimentId, handleSeeEarlyHarmMetrics]);
+
+  const earlyHarmTabName = tPendingTranslation(
+    'Early harm detection',
+    'Label of the experiment details tab with near-real-time early harm metrics.',
+    translationKey(
+      'Label.EarlyHarmDetection',
+      TranslationNamespace.UniverseConfigAndExperimentation,
+    ),
+  );
+  // The tab stays focusable after the window so its tooltip can explain why it's unavailable.
+  const earlyHarmTabLabel = isEarlyHarmTabAvailable ? (
+    earlyHarmTabName
+  ) : (
+    <Tooltip
+      title={tPendingTranslation(
+        'Ended after the first {durationHrs} hours. Use daily results instead.',
+        'Tooltip on the disabled Early harm detection tab once the early harm window has passed. {durationHrs} is the window length in hours (72).',
+        translationKey(
+          'Description.EarlyHarmDetectionTabEnded',
+          TranslationNamespace.UniverseConfigAndExperimentation,
+        ),
+        { durationHrs: String(EARLY_HARM_WINDOW_HRS) },
+      )}
+      placement='top'
+      arrow>
+      <span className='flex items-center gap-xsmall'>
+        <span>{earlyHarmTabName}</span>
+        <Icon name='icon-regular-circle-i' size='Small' />
+      </span>
+    </Tooltip>
+  );
 
   if (experimentQueryState.isDataLoading) {
     return (
@@ -221,8 +321,20 @@ const ExperimentationDetailsPageContent = ({
           description={description}
           action={action}
           banners={banners}>
+          {isInEarlyHarmWindow && !isSRMLoading && !isSRMDetected && experiment && (
+            <Grid item XSmall={12} marginBottom='16px'>
+              <EarlyHarmDetectedAlert
+                experimentName={experiment.name}
+                experimentVariantsResults={earlyHarmResults}
+                onSeeEarlyHarmMetrics={handleSeeEarlyHarmMetrics}
+              />
+            </Grid>
+          )}
           <Grid item XSmall={12} marginBottom='24px'>
-            <Tabs value={selectedTab} onChange={handleSelectTab}>
+            <Tabs
+              value={selectedTab}
+              onChange={handleSelectTab}
+              variant={showsEarlyHarmTab ? 'fullWidth' : undefined}>
               <Tab
                 label={translate(
                   translationKey(
@@ -235,7 +347,7 @@ const ExperimentationDetailsPageContent = ({
               <Tab
                 label={translate(
                   translationKey(
-                    isEhdResultsEnabled && experiment?.isEarlyHarmAnalysisPeriod
+                    !isEhdTabEnabled && isEhdResultsEnabled && experiment?.isEarlyHarmAnalysisPeriod
                       ? 'Label.Metrics'
                       : 'Label.Results',
                     TranslationNamespace.UniverseConfigAndExperimentation,
@@ -243,6 +355,14 @@ const ExperimentationDetailsPageContent = ({
                 )}
                 value={ExperimentDetailsTab.Results}
               />
+              {showsEarlyHarmTab && (
+                <Tab
+                  label={earlyHarmTabLabel}
+                  value={ExperimentDetailsTab.EarlyHarmDetection}
+                  aria-disabled={!isEarlyHarmTabAvailable}
+                  className={isEarlyHarmTabAvailable ? undefined : 'content-muted'}
+                />
+              )}
             </Tabs>
           </Grid>
           {tabContent}
