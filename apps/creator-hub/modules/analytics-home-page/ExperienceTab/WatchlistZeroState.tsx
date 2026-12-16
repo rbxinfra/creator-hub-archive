@@ -37,7 +37,7 @@ const WatchlistZeroState = (): ReactElement => {
         <Grid Large={6} Medium={12} item className={watchlistImageContainer}>
           <img
             className={watchlistImage}
-            src={`${process.env.assetPathPrefix}/analytics/WatchlistZeroState.png`}
+            src={`${process.env.assetPathPrefix}/analytics/WatchlistZeroState.webp`}
             alt='watchlist zero state'
           />
         </Grid>

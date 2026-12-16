@@ -1,4 +1,5 @@
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import type { useTranslation } from '@rbx/intl';
 import {
   DialogTitle,
   DialogContent,
@@ -9,6 +10,7 @@ import {
   Link,
   LaunchIcon,
 } from '@rbx/ui';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 
 interface AgeVerifiedOAuthDialogCardProps {
   onCancel: () => void;
@@ -26,12 +28,14 @@ interface AgeVerifiedOAuthDialogCardProps {
       [key: string]: React.ReactNode;
     },
   ) => React.ReactNode;
+  translateWithNamespace: ReturnType<typeof useTranslation>['translateWithNamespace'];
 }
 
 const AgeVerifiedOAuthDialogCard = ({
   onCancel,
   translate,
   translateHTML,
+  translateWithNamespace,
 }: AgeVerifiedOAuthDialogCardProps) => {
   return (
     <>
@@ -81,7 +85,7 @@ const AgeVerifiedOAuthDialogCard = ({
             target='_blank'
             color='inherit'
             style={{ display: 'inline-flex' }}>
-            {translate('Label.Verify')}
+            {translateWithNamespace(TranslationNamespace.Controls, 'Action.GetStarted')}
             <LaunchIcon fontSize='small' color='inherit' />
           </Link>
         </Button>

@@ -1303,7 +1303,7 @@ function PublishPanel(props: PublishPanelProps) {
               {translate('Label.PublishAdvanceInfoDialogExample')}
             </span>
             <img
-              src={`${process.env.assetPathPrefix}/unifiedFeeSystem/PublishAdvanceInfoTable.png`}
+              src={`${process.env.assetPathPrefix}/unifiedFeeSystem/PublishAdvanceInfoTable.webp`}
               alt='publish-advance-info-table'
               className='max-width-full margin-top-[16px] [height:auto]'
             />

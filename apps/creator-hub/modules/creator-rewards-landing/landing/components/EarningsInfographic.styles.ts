@@ -71,7 +71,7 @@ const useEarningsInfographicStyles = makeStyles()((theme) => ({
   image: {
     maxWidth: '100%',
     marginTop: 80,
-    backgroundImage: `${process.env.assetPathPrefix}/creatorRewardsLanding/06_chart.png`,
+    backgroundImage: `${process.env.assetPathPrefix}/creatorRewardsLanding/06_chart.webp`,
   },
 
   heroText: {

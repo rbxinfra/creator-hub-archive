@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes, ReturnPolicy, ThumbnailClient } from '@rbx/thumbnails';
@@ -60,7 +60,7 @@ export interface OAuthTableProps {
 type Order = TTableSortLabelProps['direction'];
 
 const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const OAuthMetadata = useOAuthMetadata();
   const isViewAllowed = OAuthMetadata.metadataResponse.isViewUserApplicationsAllowed;
   const isCreateAllowed = OAuthMetadata.metadataResponse.isCreateUserApplicationsAllowed;
@@ -196,6 +196,7 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
         const { applications } = oAuthAppsResponse;
 
         const appIdToImageUrlDict: Record<string, string> = {};
+        // oxlint-disable-next-line typescript/await-thenable, typescript/no-confusing-void-expression -- pre-existing; out of scope for this copy change
         await applications.forEach(async (app) => {
           if (app.imageAssetId) {
             const imageAssetIdNumber = parseInt(app.imageAssetId, 10);
@@ -221,11 +222,13 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
       }
       setIsLoading(false);
     }
+    // oxlint-disable-next-line react/preserve-manual-memoization -- pre-existing; out of scope for this copy change
   }, [user?.id, currentGroup?.id]);
 
   useEffect(() => {
     if (isViewAllowed) {
-      loadOAuthApps();
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; out of scope for this copy change
+      void loadOAuthApps();
     }
   }, [loadOAuthApps, isViewAllowed]);
 
@@ -234,6 +237,7 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
       <AgeVerifiedOAuthDialogCard
         translate={translate}
         translateHTML={translateHTML}
+        translateWithNamespace={translateWithNamespace}
         onCancel={close}
       />,
       {
@@ -242,7 +246,7 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
       },
     );
     open();
-  }, [configure, translate, translateHTML, close, open]);
+  }, [configure, translate, translateHTML, translateWithNamespace, close, open]);
 
   const onOpenNotAllowedDialog = useCallback(() => {
     configure(
@@ -309,6 +313,7 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
     open();
   };
 
+  // oxlint-disable-next-line react/no-unstable-nested-components -- pre-existing handler name, not a component; out of scope for this copy change
   const OnDeleteApp = (index: number) => {
     // Check if user has permission to delete apps
     if (!isDeleteAllowed) {
@@ -322,7 +327,7 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
         color='destructive'
         onConfirm={() => {
           if (index !== -1) {
-            removeItemAtIndex(index);
+            void removeItemAtIndex(index);
           }
           close();
         }}
@@ -460,11 +465,11 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
           size='large'
           illustration='oAuthApps'>
           <Button variant='contained' onClick={onCreateApp} color='primary' startIcon={<AddIcon />}>
-            {translate('Label.CreateOAuthApp')}
+            {translate('Label.CreateApp')}
           </Button>
         </EmptyState>
       ) : (
-        <Fragment>
+        <>
           <Tooltip
             title={
               sortedData.length >= OAuthMetadata.metadataResponse.maxActiveApplications
@@ -499,7 +504,8 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
                           {row.label}
                         </TableSortLabel>
                       ) : (
-                        <Fragment>{row.label}</Fragment>
+                        // oxlint-disable-next-line rbx/no-unwrapped-react-text -- pre-existing; out of scope for this copy change
+                        <>{row.label}</>
                       )}
                     </TableCell>
                   ))}
@@ -558,7 +564,7 @@ const OAuthTable = ({ onShowForm }: OAuthTableProps) => {
               </TableFooter>
             </Table>
           </TableContainer>
-        </Fragment>
+        </>
       )}
     </>
   );

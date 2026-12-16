@@ -519,7 +519,7 @@ const PrivacyChoicesFooterLink: FunctionComponent<{ inline?: boolean }> = ({ inl
   }, []);
 
   const linkText = translate(linkYourPrivacyChoices) || '';
-  const privacyIconPath = `${process.env.assetPathPrefix}/navigation/privacy_icon.png`;
+  const privacyIconPath = `${process.env.assetPathPrefix}/navigation/privacy_icon.webp`;
 
   const linkElement = (
     // oxlint-disable-next-line react/forbid-elements -- deferred to the systematic native element migration

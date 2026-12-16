@@ -41,9 +41,9 @@ const MostRecentExperiencesTableWithZeroState: FC = () => {
         buttonAction={{
           onClick: () => open({ task: EStudioTaskType.Default }),
         }}
-        imageSrc={`${process.env.assetPathPrefix}/analytics/ExperienceZeroState.png`}
+        imageSrc={`${process.env.assetPathPrefix}/analytics/ExperienceZeroState.webp`}
       />
-      {dialog}
+      <div className='[display:contents]'>{dialog}</div>
     </>
   );
 };

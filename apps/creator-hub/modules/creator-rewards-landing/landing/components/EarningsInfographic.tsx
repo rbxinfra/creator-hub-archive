@@ -65,7 +65,7 @@ const EarningsInfographic: FunctionComponent = () => {
         <img
           className={classes.videoBackground}
           alt=''
-          src={`${process.env.assetPathPrefix}/creatorRewardsLanding/06_chart.png`}
+          src={`${process.env.assetPathPrefix}/creatorRewardsLanding/06_chart.webp`}
         />
       </div>
       <Grid container className={classes.infoContainer}>

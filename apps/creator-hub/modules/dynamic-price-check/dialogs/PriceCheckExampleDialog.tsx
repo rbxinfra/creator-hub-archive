@@ -10,7 +10,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { openDialog } from '@modules/monetization-shared/dialog/actions';
 
 export const priceCheckExampleImageLink =
-  `${process.env.assetPathPrefix}/dynamic-price-check/price_check_game_example.png` as const;
+  `${process.env.assetPathPrefix}/dynamic-price-check/price_check_game_example.webp` as const;
 
 type Props = {
   open: boolean;

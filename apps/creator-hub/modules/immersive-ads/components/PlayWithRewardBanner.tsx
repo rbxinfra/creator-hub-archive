@@ -11,8 +11,8 @@ interface PlayWithRewardBannerProps {
   createPlacementUrl: string;
 }
 
-const PLAY_WITH_REWARD_BANNER_LIGHT_ILLUSTRATION = `${process.env.assetPathPrefix}/immersive-ads/join-with-reward-banner-spot-light.png`;
-const PLAY_WITH_REWARD_BANNER_DARK_ILLUSTRATION = `${process.env.assetPathPrefix}/immersive-ads/join-with-reward-banner-spot-dark.png`;
+const PLAY_WITH_REWARD_BANNER_LIGHT_ILLUSTRATION = `${process.env.assetPathPrefix}/immersive-ads/join-with-reward-banner-spot-light.webp`;
+const PLAY_WITH_REWARD_BANNER_DARK_ILLUSTRATION = `${process.env.assetPathPrefix}/immersive-ads/join-with-reward-banner-spot-dark.webp`;
 // The shared promotion banner pads its content 32px. The rbx/ui Banner defaults to 48/32/24 by breakpoint.
 const SHARED_BANNER_PADDING_CLASS = '[&_.MuiCardContent-root]:!padding-[32px]';
 const BANNER_CLASSES = {

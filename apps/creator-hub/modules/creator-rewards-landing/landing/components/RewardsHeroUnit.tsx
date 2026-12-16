@@ -54,7 +54,7 @@ const RewardsHeroUnit: FunctionComponent = () => {
             <img
               className={classes.heroImage}
               alt=''
-              src={`${process.env.assetPathPrefix}/creatorRewardsLanding/00_hero_art.png`}
+              src={`${process.env.assetPathPrefix}/creatorRewardsLanding/00_hero_art.webp`}
             />
           </Grid>
           <Typography style={heroTextStyle} variant='hero'>
@@ -74,7 +74,7 @@ const RewardsHeroUnit: FunctionComponent = () => {
           <img
             className={classes.heroImage}
             alt=''
-            src={`${process.env.assetPathPrefix}/creatorRewardsLanding/00_hero_art.png`}
+            src={`${process.env.assetPathPrefix}/creatorRewardsLanding/00_hero_art.webp`}
           />
           <Typography style={heroTextStyle} variant='hero'>
             {splitHeroString[1]}

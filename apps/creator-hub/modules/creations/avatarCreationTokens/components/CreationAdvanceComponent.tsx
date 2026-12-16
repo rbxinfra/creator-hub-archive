@@ -92,7 +92,7 @@ const CreationAdvanceComponent: FC<React.PropsWithChildren<TCreationAdvanceCompo
               <br />
               <Typography>{translate('Label.PublishAdvanceInfoDialogExample')}</Typography>
               <img
-                src={`${process.env.assetPathPrefix}/unifiedFeeSystem/PublishAdvanceInfoTable.png`}
+                src={`${process.env.assetPathPrefix}/unifiedFeeSystem/PublishAdvanceInfoTable.webp`}
                 alt='publish-advance-info-table'
                 className='[max-width:100%] [height:auto] margin-top-[16px]'
               />

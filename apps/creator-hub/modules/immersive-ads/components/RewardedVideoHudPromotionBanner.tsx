@@ -7,8 +7,8 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import PromotionBanner from '@modules/monetization-shared/promotion-banner/PromotionBanner';
 
-const PLAY_ICON_LIGHT = `${process.env.assetPathPrefix}/immersive-ads/rewarded-video-hud-banner-play-light.png`;
-const PLAY_ICON_DARK = `${process.env.assetPathPrefix}/immersive-ads/rewarded-video-hud-banner-play-dark.png`;
+const PLAY_ICON_LIGHT = `${process.env.assetPathPrefix}/immersive-ads/rewarded-video-hud-banner-play-light.webp`;
+const PLAY_ICON_DARK = `${process.env.assetPathPrefix}/immersive-ads/rewarded-video-hud-banner-play-dark.webp`;
 const LIGHT_ILLUSTRATION = { src: PLAY_ICON_LIGHT };
 const DARK_ILLUSTRATION = { src: PLAY_ICON_DARK };
 // Overrides Foundation Button Large (48px, padding-x-medium) to match Play with Reward's rbx/ui large button.

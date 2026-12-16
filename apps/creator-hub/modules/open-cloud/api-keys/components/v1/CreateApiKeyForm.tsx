@@ -13,6 +13,7 @@ import type {
 import cloudAuthClient from '@modules/clients/cloudAuthentication';
 import { getResponseFromError } from '@modules/clients/utils';
 import { FormHeader, TooltipButton, EmptyGrid } from '@modules/miscellaneous/components';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import SelectionWarningDialog from '../../../common/components/SelectionWarningDialog';
 import useSnackbar from '../../../common/hooks/useSnackbar';
 import { isScopeTypeWarningRequired } from '../../../common/utils/warningDialogUtil';
@@ -72,7 +73,7 @@ const CreateApiKeyForm = ({
     classes: { bottomActionBtns, learnMoreLink },
   } = useCreateApiKeyFormStyles();
   const { getValidScopeInfos } = useScopeFormState();
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { showSnackbar } = useSnackbar();
   const { value: isUniverseCreatorTargetsOn } = useFlag(isUniverseCreatorTargetsEnabled);
   const {
@@ -514,7 +515,9 @@ const CreateApiKeyForm = ({
         canSubmit={isSubmitBtnActive}
         compact={compact}
         submitBtnMsg={
-          isPreCreate ? translate('Button.SaveAndGenerate') : translate('Button.SaveChangesToKey')
+          isPreCreate
+            ? translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')
+            : translate('Button.SaveChangesToKey')
         }
         tooltipOnDisableMsg={isPreCreate ? translate('Label.KeyCreationRequirements') : undefined}
         title={translate('Heading.NewAPIKey')}
@@ -594,7 +597,7 @@ const CreateApiKeyForm = ({
               disabled={!isSubmitBtnActive}
               btnMsg={
                 isPreCreate
-                  ? translate('Button.SaveAndGenerate')
+                  ? translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')
                   : translate('Button.SaveChangesToKey')
               }
               onClick={submitHandler}
@@ -617,7 +620,9 @@ const CreateApiKeyForm = ({
           groupApiKeyWarningDialogOpen
         }
         continueText={
-          isPreCreate ? translate('Button.SaveAndGenerate') : translate('Button.SaveChangesToKey')
+          isPreCreate
+            ? translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')
+            : translate('Button.SaveChangesToKey')
         }
         onClose={() => {
           setLuauExecutionsScopeWarningDialogOpen(false);

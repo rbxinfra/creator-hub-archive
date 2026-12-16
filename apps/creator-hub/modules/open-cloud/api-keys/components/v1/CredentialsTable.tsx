@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, Fragment, useEffect } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import type { PagingParameters, PageResponse } from '@rbx/core';
 import { CursorPager, PagerError, SortOrder } from '@rbx/core';
@@ -24,6 +24,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import type { CloudAuthInfo } from '@modules/clients/cloudAuthentication';
 import cloudAuthClient from '@modules/clients/cloudAuthentication';
 import { EmptyGrid, EmptyState, Pagination } from '@modules/miscellaneous/components';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import useSnackbar from '../../../common/hooks/useSnackbar';
 import useOAuthMetadata from '../../../oauth2/OAuthMetadataContext';
@@ -56,7 +57,7 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
   const [data, setData] = useState<CloudAuthInfo[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [hasError, setHasError] = useState<boolean>(false);
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, translateWithNamespace } = useTranslation();
   const [indexToRemove, setIndexToRemove] = useState<number>(-1);
   const { showSnackbar } = useSnackbar();
 
@@ -92,6 +93,7 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
     [setIsLoading, setData],
   );
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- pre-existing; out of scope for this copy change
   const loadApiKeys = async (
     pagingParameters: CredentialsTablePagingParameters,
   ): Promise<PageResponse<CloudAuthInfo>> => {
@@ -126,7 +128,8 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
       sortOrder: SortOrder.Desc,
       groupId,
     };
-    updateData(cursorPager.setPagingParametersAndLoadFirstPage(newPagingParameters));
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; out of scope for this copy change
+    void updateData(cursorPager.setPagingParametersAndLoadFirstPage(newPagingParameters));
   }, [groupId, cursorPager, updateData]);
 
   /* Binding util functions to pager object for Pagination component */
@@ -139,15 +142,15 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
   };
 
   const loadPreviousPage = () => {
-    updateData(cursorPager.loadPreviousPage());
+    void updateData(cursorPager.loadPreviousPage());
   };
 
   const loadNextPage = () => {
-    updateData(cursorPager.loadNextPage());
+    void updateData(cursorPager.loadNextPage());
   };
 
   const reloadCurrentPage = () => {
-    updateData(cursorPager.getCurrentPage());
+    void updateData(cursorPager.getCurrentPage());
   };
 
   /* Dialog Control methods */
@@ -158,7 +161,7 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
       try {
         if (typeof cloudAuthData.id !== 'undefined') {
           await cloudAuthClient.deleteApiKeyById(cloudAuthData.id);
-          updateData(cursorPager.removeItemAtIndex(index));
+          void updateData(cursorPager.removeItemAtIndex(index));
           showSnackbar('success', translate('Message.DeleteKeySuccess', { apiKeyName }), '');
         } else {
           throw new Error('Identifier for Api key was undefined');
@@ -274,9 +277,11 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
               color='primaryBrand'
               variant='contained'
               onClick={onCreateKey}>
-              {groupId ? translate('Button.CreateUserAPIKey') : translate('Button.CreateKey')}
+              {groupId
+                ? translate('Button.CreateUserAPIKey')
+                : translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')}
             </Button>
-            {groupId && (
+            {groupId ? (
               <Button
                 className={createButton}
                 color='primary'
@@ -284,7 +289,7 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
                 onClick={onCreateGroupKey}>
                 {translate('Button.CreateGroupAPIKey')}
               </Button>
-            )}
+            ) : null}
           </div>
           {OAuthMetadata.metadataResponse.isCreateUserApplicationsAllowed && (
             <Divider orientation='horizontal' />
@@ -337,9 +342,11 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
               variant='contained'
               startIcon={<AddIcon />}
               onClick={onCreateKey}>
-              {groupId ? translate('Button.CreateUserAPIKey') : translate('Button.CreateKey')}
+              {groupId
+                ? translate('Button.CreateUserAPIKey')
+                : translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')}
             </Button>
-            {groupId && (
+            {groupId ? (
               <Button
                 color='primary'
                 variant='outlined'
@@ -347,7 +354,7 @@ const CredentialsTable = ({ className, groupId, onShowForm }: CredentialsTablePr
                 onClick={onCreateGroupKey}>
                 {translate('Button.CreateGroupAPIKey')}
               </Button>
-            )}
+            ) : null}
           </div>
         </EmptyState>
       )}
