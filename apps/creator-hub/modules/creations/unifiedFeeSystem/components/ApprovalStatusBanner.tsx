@@ -94,17 +94,17 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
   }
 
   const cancelApprovalLabel = tPendingTranslation(
-    'Cancel approval',
+    'Cancel request',
     'Action button label to cancel a pending IP holder approval request',
     translationKey('Action.CancelApproval', TranslationNamespace.ConfigureItem),
   );
   const cancelDialogTitle = tPendingTranslation(
-    'Cancel approval request?',
+    'Cancel request?',
     'Heading of the confirmation dialog shown when cancelling a pending IP holder approval request',
     translationKey('Title.ConfirmCancelApproval', TranslationNamespace.ConfigureItem),
   );
   const cancelDialogDescription = tPendingTranslation(
-    'Cancelling withdraws this request from IP holder review, clears the selected license agreement, and resets approval-gated fields to their defaults.',
+    'Cancelling withdraws this request from IP holder approval, clears the license field, and resets item details to their defaults.',
     'Body text of the confirmation dialog explaining what happens when a pending IP holder approval is cancelled',
     translationKey('Description.ConfirmCancelApproval', TranslationNamespace.ConfigureItem),
   );
@@ -158,7 +158,7 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
       translationKey('Title.ApprovalPending', TranslationNamespace.ConfigureItem),
     );
     const description = tPendingTranslation(
-      'This item is awaiting IP holder review. Approval-gated fields are locked until the review is complete.',
+      "This item is awaiting IP holder approval. You won't be able to modify these item details until IP holder approval is complete.",
       'Body text of the status banner shown while an item is awaiting IP holder approval',
       translationKey('Description.ApprovalPending', TranslationNamespace.ConfigureItem),
     );
@@ -216,20 +216,27 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
   }
 
   if (status === 'stale') {
-    const title = tPendingTranslation(
-      'Approval is no longer valid',
-      'Heading of the warning banner shown when a previously approved item can no longer be published',
-      translationKey('Title.ApprovalStale', TranslationNamespace.ConfigureItem),
-    );
+    const title =
+      staleReason === 'publishInvalidated'
+        ? tPendingTranslation(
+            'Additional approval required',
+            'Heading of the warning banner shown when publishing fails because approved metadata or asset version drifted',
+            translationKey('Title.ApprovalStaleMismatch', TranslationNamespace.ConfigureItem),
+          )
+        : tPendingTranslation(
+            'Approval is no longer valid',
+            'Heading of the warning banner shown when a previously approved item can no longer be published',
+            translationKey('Title.ApprovalStale', TranslationNamespace.ConfigureItem),
+          );
     const description =
       staleReason === 'publishInvalidated'
         ? tPendingTranslation(
-            'Item details or the uploaded asset version changed after approval. Reset to unlock these details and resubmit for approval.',
+            'Item details or the uploaded asset version changed after approval. Unlock these details to make changes and resubmit for approval.',
             'Body text of the warning banner shown when publishing fails because approved metadata or asset version drifted',
             translationKey('Description.ApprovalStaleMismatch', TranslationNamespace.ConfigureItem),
           )
         : tPendingTranslation(
-            'The license agreement linked to this approval is no longer active. Reset to unlock these details and choose a valid agreement before resubmitting. Reloading before resubmitting restores this state.',
+            'The license agreement linked to this approval is no longer active. Unlock these details to choose a valid agreement and resubmit for approval.',
             'Body text of the warning banner shown when an approved item is linked to an expired or blocked agreement',
             translationKey(
               'Description.ApprovalStaleAgreement',
@@ -237,7 +244,7 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
             ),
           );
     const resetLabel = tPendingTranslation(
-      'Reset',
+      'Unlock details',
       'Action button label to unlock a stale approval on the Configure page',
       translationKey('Action.ResetApproval', TranslationNamespace.ConfigureItem),
     );
@@ -273,7 +280,7 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
     );
     const noteText = trimmedNote
       ? tPendingTranslation(
-          'Feedback: {note}',
+          'Rejection reason: {note}',
           'Feedback note provided by the IP holder explaining why an approval was rejected; {note} is the reviewer comment',
           translationKey('Label.ApprovalDecisionNote', TranslationNamespace.ConfigureItem),
           { note: trimmedNote },
@@ -311,7 +318,7 @@ const ApprovalStatusBanner: FunctionComponent<ApprovalStatusBannerProps> = ({
           translationKey('Description.ApprovalStatusForbidden', TranslationNamespace.ConfigureItem),
         )
       : tPendingTranslation(
-          "We couldn't check the IP holder approval status for this item. Try again to continue with a licensed publish.",
+          "We're having trouble checking the IP holder approval status for this item. Please try again later to continue with a licensed publish.",
           'Body text of the error banner shown when approval status lookup fails due to a service or network error',
           translationKey('Description.ApprovalStatusError', TranslationNamespace.ConfigureItem),
         );

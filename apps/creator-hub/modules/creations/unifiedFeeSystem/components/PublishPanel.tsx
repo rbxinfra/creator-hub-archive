@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ApprovalContentType } from '@rbx/client-content-licensing-api/v1';
 import type {
   RobloxItemConfigurationApiGetItemResponse,
@@ -19,6 +19,9 @@ import {
   Icon,
   IconButton,
   Link,
+  Tooltip,
+  TooltipTrigger,
+  VisuallyHidden,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -363,6 +366,11 @@ function PublishPanel(props: PublishPanelProps) {
     !(isLicensedSaleBlocked && isOnSale) &&
     !isMissingRequiredOffSaleTime &&
     !isBlockedByApproval;
+  const pendingPublishTooltipId = useId();
+  const pendingPublishDisabledReason =
+    isLicenseApprovalEnabled && approvalViewState === 'pending' && !isPublishAllowed
+      ? translate('Message.LicenseApprovalPending')
+      : undefined;
   const isPublishConfirmAllowed =
     isPublishAllowed && (!requiresConfirmedPublishingFee || confirmedPublishingFees !== undefined);
 
@@ -887,6 +895,27 @@ function PublishPanel(props: PublishPanelProps) {
                 isDisabled={!isSubmitForApprovalAllowed}>
                 {submitForApprovalLabel}
               </Button>
+            ) : pendingPublishDisabledReason ? (
+              <>
+                <Tooltip
+                  position='top-center'
+                  title={pendingPublishDisabledReason}
+                  contentClassName='max-width-[280px]'>
+                  <TooltipTrigger asChild>
+                    <span className='inline-flex'>
+                      <Button
+                        variant='Emphasis'
+                        isDisabled
+                        aria-describedby={pendingPublishTooltipId}>
+                        {translate('Action.PublishItem')}
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                </Tooltip>
+                <VisuallyHidden id={pendingPublishTooltipId}>
+                  {pendingPublishDisabledReason}
+                </VisuallyHidden>
+              </>
             ) : (
               <Button
                 variant='Emphasis'

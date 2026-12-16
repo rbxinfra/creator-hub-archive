@@ -58,7 +58,8 @@ const DeveloperItemStatus: FunctionComponent<React.PropsWithChildren> = () => {
 
   const isDecal = developerItemDetails?.type === Asset.Decal;
   const isMeshPart = developerItemDetails?.type === Asset.MeshPart;
-  const isTextDocument = developerItemDetails?.type === Asset.TextDocument;
+  const hasNoThumbnailOrMarketplacePage =
+    developerItemDetails?.type === Asset.TextDocument || developerItemDetails?.type === Asset.Voice;
   const { data: toolboxItemDetails } = useFetchItemDetails(
     Number(developerItemDetails?.id),
     isDecal || isMeshPart,
@@ -109,7 +110,7 @@ const DeveloperItemStatus: FunctionComponent<React.PropsWithChildren> = () => {
           />,
         ]
       : []),
-    ...(!isTextDocument
+    ...(!hasNoThumbnailOrMarketplacePage
       ? [
           <OpenLinkActionMenuItem
             key='view-on-marketplace'
@@ -124,7 +125,7 @@ const DeveloperItemStatus: FunctionComponent<React.PropsWithChildren> = () => {
   return (
     <List disablePadding classes={{ root: fullWidth }}>
       <ListItem disableGutters>
-        {isTextDocument ? null : (
+        {hasNoThumbnailOrMarketplacePage ? null : (
           <ListItemAvatar>
             <Avatar variant='rounded' alt='icon' data-testid='developer-item-avatar'>
               {developerItemImage}

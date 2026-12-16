@@ -175,6 +175,11 @@ const ASSET_TYPE_MAPPING: Record<
     asset: Asset.TextDocument,
     apiType: V1ItemsByCreatorGetAssetTypeEnum.NUMBER_0,
   },
+  // Voice has no ItemsByCreator asset-type code (not listed on Creator Store), so NUMBER_0 is an intentional placeholder.
+  [Asset.Voice]: {
+    asset: Asset.Voice,
+    apiType: V1ItemsByCreatorGetAssetTypeEnum.NUMBER_0,
+  },
   [Asset.AssetPermissionRequests]: {
     asset: Asset.AssetPermissionRequests,
     apiType: V1ItemsByCreatorGetAssetTypeEnum.NUMBER_0,

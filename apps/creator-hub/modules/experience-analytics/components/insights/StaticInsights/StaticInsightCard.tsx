@@ -2,6 +2,7 @@
 
 import type { FC, ComponentProps, ComponentType, ReactNode } from 'react';
 import { Link } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
 import {
   Card,
   CardActionArea,
@@ -62,6 +63,7 @@ type StaticInsightCardProps = {
 
 const StaticInsightCard: FC<StaticInsightCardProps> = ({ insightType }) => {
   const { translate, translateHTML } = useRAQIV2TranslationDependencies();
+  const { translateWithNamespace } = useTranslation();
   const Icon = insightIcons[insightType];
   const {
     classes: { card, cardContent, header, actionContainer },
@@ -79,7 +81,7 @@ const StaticInsightCard: FC<StaticInsightCardProps> = ({ insightType }) => {
     [StaticInsightType.OnboardRegularUpdates]: {
       headerText: translateHTML({ key: 'Header.OnboardRegularUpdates', namespace }),
       descriptionText: translateHTML({ key: 'Description.OnboardRegularUpdates', namespace }),
-      actionText: translateHTML({ key: 'Action.OpenStudio', namespace }),
+      actionText: translateHTML({ key: 'Action.AddNow', namespace }),
     },
     [StaticInsightType.OnboardImproveCoreLoop]: {
       headerText: translate({ key: 'Header.OnboardHourlyMetrics', namespace }),
@@ -139,7 +141,10 @@ const StaticInsightCard: FC<StaticInsightCardProps> = ({ insightType }) => {
                         variant='Inline'
                         underline='always'
                         isExternal={false}>
-                        {translateHTML({ key: 'Action.LearnMore', namespace })}
+                        {translateWithNamespace(
+                          TranslationNamespace.Controls,
+                          'Action.ViewDetails',
+                        )}
                       </Link>
                     </>
                   )}

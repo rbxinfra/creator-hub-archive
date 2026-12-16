@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
+import NextLink from 'next/link';
 import {
   onlineManager,
   queryOptions,
@@ -20,6 +21,7 @@ import {
   DialogTitle,
   Divider,
   IconButton,
+  Link,
   SheetActions,
   SheetBody,
   SheetContent,
@@ -56,6 +58,7 @@ import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import { useCurrentAccountContext } from '../../components/AccountProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
+import { IPH_AGREEMENT_DETAILS_HREF } from '../urls';
 import ApprovalThumbnail, {
   ApprovalArtworkPreview,
   ApprovalReviewArtwork,
@@ -749,7 +752,16 @@ const IphApprovals = ({
                         .join(' · ') || unavailable}
                     </span>
                   </SheetDescription>
-                  <StatusLabel status={selected.status} label={statusLabels[selected.status]} />
+                  <div className='flex wrap items-center gap-small'>
+                    <StatusLabel status={selected.status} label={statusLabels[selected.status]} />
+                    {selected.agreementId ? (
+                      <Link asChild size='Small' variant='Standalone' underline='hover'>
+                        <NextLink href={IPH_AGREEMENT_DETAILS_HREF(selected.agreementId)}>
+                          {translateWithNamespace(approvalsNamespace, 'Action.ViewAgreement')}
+                        </NextLink>
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>

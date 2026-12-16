@@ -41,6 +41,7 @@ enum Asset {
   Animation = 'Animation',
   Video = 'Video',
   TextDocument = 'TextDocument',
+  Voice = 'Voice',
   Event = 'Event',
   UpcomingEvent = 'UpcomingEvent',
   DraftEvent = 'DraftEvent',

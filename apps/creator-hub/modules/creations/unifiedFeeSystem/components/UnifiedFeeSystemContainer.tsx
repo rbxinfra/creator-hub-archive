@@ -633,7 +633,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       showSnackbarMessage(
         'error',
         tPendingTranslation(
-          "We couldn't cancel this approval request. Please try again.",
+          "We're having trouble cancelling this approval request. Please try again later.",
           'Toast message shown when cancelling a pending IP holder approval request fails',
           translationKey('Message.ApprovalCancelError', TranslationNamespace.ConfigureItem),
         ),
