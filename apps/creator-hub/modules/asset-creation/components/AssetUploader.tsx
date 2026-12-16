@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { Button, Icon, Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -17,10 +17,80 @@ import {
   assetTypeToMimeCategory,
   imagePreviewRequiredAssetTypes,
 } from '../constants/commonConstants';
+import useDisplayImageUrl from '../hooks/useDisplayImageUrl';
+import type { TgaDimensions } from '../utils/tga';
+import { isTgaFile, readTgaDimensions } from '../utils/tga';
+import { loadImage } from './avatarBackgroundPreview/utils/canvas';
 
 export type FileRejections = {
   file: File;
   errors: FileRejectStatus[];
+};
+
+const AVATAR_BACKGROUND_WIDTH = 2560;
+const AVATAR_BACKGROUND_HEIGHT = 1440;
+
+const readDecodedImageDimensions = async (file: File): Promise<TgaDimensions> => {
+  // Safari 12-14 have no createImageBitmap.
+  if (typeof createImageBitmap === 'function') {
+    const bitmap = await createImageBitmap(file);
+    const dimensions = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return dimensions;
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(objectUrl);
+    return { width: image.naturalWidth, height: image.naturalHeight };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
+/** Image width and height; null when they can't be read, leaving the check to the backend. */
+const getImageDimensions = async (file: File): Promise<TgaDimensions | null> => {
+  if (isTgaFile(file)) {
+    return readTgaDimensions(file);
+  }
+  try {
+    return await readDecodedImageDimensions(file);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Why a background that passed the type and size checks is rejected, or null when it is accepted.
+ * Images the browser can't decode are left to the backend, but a TGA file with an unreadable
+ * header isn't a TGA file at all.
+ */
+const getAvatarBackgroundRejection = async (file: File): Promise<FileRejectStatus | null> => {
+  const dimensions = await getImageDimensions(file);
+  if (dimensions === null) {
+    return isTgaFile(file) ? FileRejectStatus.FileWrongType : null;
+  }
+  return dimensions.width !== AVATAR_BACKGROUND_WIDTH ||
+    dimensions.height !== AVATAR_BACKGROUND_HEIGHT
+    ? FileRejectStatus.InvalidDimensions
+    : null;
+};
+
+export const getFileRejectMessage = (
+  status: FileRejectStatus,
+  translate: ReturnType<typeof useTranslation>['translate'],
+  maxFileSizeMB: number | null | undefined,
+): string | null => {
+  switch (status) {
+    case FileRejectStatus.FileWrongType:
+      return translate('Message.WrongFormatError');
+    case FileRejectStatus.FileTooBig:
+      return translate('Message.MaxSizeExceededError', { maxFileSize: `${maxFileSizeMB}MB` });
+    case FileRejectStatus.InvalidDimensions:
+      return translate('Message.AvatarBackgroundInvalidDimensions');
+    case FileRejectStatus.TooManyFiles:
+    default:
+      return null;
+  }
 };
 
 export type AssetUploaderProps = {
@@ -33,6 +103,10 @@ export type AssetUploaderProps = {
   maxResolutionLimit: string | null;
   onChange: (file: File | null) => void;
   onReject?: (rejection: FileRejections) => void;
+  /** When false, rejections are only reported through onReject; the parent shows the message. */
+  showRejectionErrors?: boolean;
+  /** Turns on the avatar background size and TGA checks; off keeps the earlier upload behavior. */
+  isBackgroundPreviewEnabled?: boolean;
   onRemove?: () => void;
   onReset?: () => void;
   testAssetUrl?: string;
@@ -61,6 +135,8 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
     onChange,
     onRemove,
     onReject,
+    showRejectionErrors = true,
+    isBackgroundPreviewEnabled = false,
     onReset,
     testAssetUrl,
     changeText,
@@ -87,40 +163,39 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
     [acceptedFileTypes, assetType],
   );
 
+  const isAvatarBackground = assetType === Asset.AvatarBackground;
+  const hasBackgroundChecks = isAvatarBackground && isBackgroundPreviewEnabled;
+  // With the background checks on, the tile URL is created and revoked by useDisplayImageUrl.
+  const [backgroundTileFile, setBackgroundTileFile] = useState<File | null>(null);
+  const backgroundTileUrl = useDisplayImageUrl(hasBackgroundChecks ? backgroundTileFile : null);
+  const tileUrl = hasBackgroundChecks ? backgroundTileUrl : newAssetUrl;
+
+  const clearTile = useCallback(() => {
+    setNewAssetUrl(null);
+    setBackgroundTileFile(null);
+  }, []);
+
   const fileChangeButtonText = useMemo(() => {
-    if (newAssetUrl || testAssetUrl) {
+    if (tileUrl || testAssetUrl) {
       return changeText ?? translate('Action.Change');
     }
     return uploadText ?? translate('Action.UploadSimple');
-  }, [newAssetUrl, testAssetUrl, uploadText, changeText, translate]);
+  }, [tileUrl, testAssetUrl, uploadText, changeText, translate]);
 
   const fileRemoveButtonText = useMemo(() => {
-    if (newAssetUrl || testAssetUrl) {
+    if (tileUrl || testAssetUrl) {
       return removeText ?? translate('Action.Remove');
     }
     return '';
-  }, [newAssetUrl, testAssetUrl, removeText, translate]);
+  }, [tileUrl, testAssetUrl, removeText, translate]);
 
   const fileExtensionInfoDisplay = useMemo(() => {
     if (fileErrors && fileErrors.length > 0) {
       return (
         <>
           {fileErrors.map((e) => {
-            switch (e) {
-              case FileRejectStatus.FileWrongType:
-                return <span key={e}>{translate('Message.WrongFormatError')}</span>;
-              case FileRejectStatus.FileTooBig:
-                return (
-                  <span key={e}>
-                    {translate('Message.MaxSizeExceededError', {
-                      maxFileSize: `${maxFileSizeMB}MB`,
-                    })}
-                  </span>
-                );
-              case FileRejectStatus.TooManyFiles:
-              default:
-                return null;
-            }
+            const message = getFileRejectMessage(e, translate, maxFileSizeMB);
+            return message ? <span key={e}>{message}</span> : null;
           })}
         </>
       );
@@ -226,18 +301,46 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
     );
   }, [maxFileSizeMB, assetType, translate, translateHTML]);
 
+  const latestFileRef = useRef<File | null>(null);
+
   const handleRemoveFile = useCallback(() => {
     if (onRemove) {
       onRemove();
     }
-    setNewAssetUrl(null);
+    latestFileRef.current = null;
+    clearTile();
     setCurrentFileName(null);
     setFileErrors(null);
-  }, [onRemove]);
+  }, [onRemove, clearTile]);
 
-  const handleRejectedImage = useCallback((rejection: FileRejections) => {
-    setFileErrors(rejection.errors);
-  }, []);
+  const rejectFile = useCallback(
+    (rejection: FileRejections) => {
+      // A rejected background replaces the earlier pick, so nothing stale stays selected.
+      // onChange(null) runs before onReject so a parent clearing its error on change keeps the new one.
+      if (hasBackgroundChecks) {
+        clearTile();
+        setCurrentFileName(null);
+        onChange(null);
+      }
+      onReject?.(rejection);
+      setFileErrors(showRejectionErrors ? rejection.errors : null);
+    },
+    [hasBackgroundChecks, clearTile, onChange, onReject, showRejectionErrors],
+  );
+
+  const acceptFile = useCallback(
+    (file: File) => {
+      if (hasBackgroundChecks) {
+        setBackgroundTileFile(file);
+      } else {
+        setNewAssetUrl(URL.createObjectURL(file));
+      }
+      setCurrentFileName(file.name);
+      onChange(file);
+      setFileErrors(null);
+    },
+    [hasBackgroundChecks, onChange],
+  );
 
   // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
   // responsible for triaging issue.
@@ -269,19 +372,40 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
           assetType === Asset.TextDocument &&
           file.type === '' &&
           acceptedFileTypes?.includes(fileExtension) === true;
-        if (!acceptMimeTypes?.includes(file.type) && !isAcceptedByExtension) {
+        // TGA has no MIME type registered on many systems; its header decides whether it is one.
+        const hasGenericTgaType =
+          hasBackgroundChecks &&
+          fileExtension === 'tga' &&
+          (file.type === '' || file.type === 'application/octet-stream');
+        if (!acceptMimeTypes?.includes(file.type) && !isAcceptedByExtension && !hasGenericTgaType) {
           rejectionStatus.push(FileRejectStatus.FileWrongType);
         }
+        latestFileRef.current = file;
         if (rejectionStatus.length > 0) {
-          if (onReject) {
-            onReject({
-              file,
-              errors: rejectionStatus,
-            });
-          }
-          handleRejectedImage({
-            file,
-            errors: rejectionStatus,
+          rejectFile({ file, errors: rejectionStatus });
+        } else if (hasBackgroundChecks) {
+          const selectedFile = file;
+          // Drop the previous pick right away so it can't be submitted while this one is checked.
+          clearTile();
+          setCurrentFileName(null);
+          setFileErrors(null);
+          onChange(null);
+          void getAvatarBackgroundRejection(selectedFile).then((rejection) => {
+            if (latestFileRef.current !== selectedFile) {
+              return;
+            }
+            if (rejection !== null) {
+              rejectFile({ file: selectedFile, errors: [rejection] });
+              return;
+            }
+            const acceptedFile = hasGenericTgaType
+              ? new File([selectedFile], selectedFile.name, {
+                  type: fileTypeToMimeTypes.tga?.[0] ?? '',
+                  lastModified: selectedFile.lastModified,
+                })
+              : selectedFile;
+            latestFileRef.current = acceptedFile;
+            acceptFile(acceptedFile);
           });
         } else {
           // Re-type extension-accepted files so the upload request carries a real content type
@@ -292,43 +416,51 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
                 lastModified: file.lastModified,
               })
             : file;
-          const url = URL.createObjectURL(acceptedFile);
-          setNewAssetUrl(url);
-          setCurrentFileName(acceptedFile.name);
-          onChange(acceptedFile);
-          setFileErrors(null);
+          acceptFile(acceptedFile);
         }
       } else {
-        setNewAssetUrl(null);
+        latestFileRef.current = null;
+        clearTile();
         setCurrentFileName(null);
         setFileErrors(null);
       }
     },
     [
+      acceptFile,
       acceptMimeTypes,
       acceptedFileTypes,
       assetType,
-      handleRejectedImage,
+      clearTile,
+      hasBackgroundChecks,
       isTextDocumentEnabled,
       maxFileSizeMB,
       onChange,
-      onReject,
+      rejectFile,
     ],
   );
 
-  const isAvatarBackground = assetType === Asset.AvatarBackground;
+  // A file picked before the preview flag loaded skipped the background checks, so check it now.
+  const hadBackgroundChecksRef = useRef<boolean>(hasBackgroundChecks);
+  useEffect(() => {
+    const hasTurnedOn = hasBackgroundChecks && !hadBackgroundChecksRef.current;
+    hadBackgroundChecksRef.current = hasBackgroundChecks;
+    if (hasTurnedOn && latestFileRef.current) {
+      handleChange(latestFileRef.current);
+    }
+  }, [hasBackgroundChecks, handleChange]);
+
   const placeholderAspectClass = isAvatarBackground ? 'aspect-16-9' : 'aspect-1-1';
   // Preserve the tile footprint in the row; the image itself scales inside it.
   const previewSizeClass = isAvatarBackground
     ? '[width:240px] max-width-full shrink-0'
     : '[width:150px] max-width-full shrink-0';
 
-  const imageContent = newAssetUrl ? (
+  const imageContent = tileUrl ? (
     <div
       data-testid='asset-preview-tile'
       className={`${placeholderAspectClass} ${previewSizeClass} radius-medium clip bg-surface-100`}>
       <img
-        src={newAssetUrl}
+        src={tileUrl}
         alt={tPendingTranslation(
           'Preview',
           'Alt text for the uploaded asset image preview, read by screen readers',

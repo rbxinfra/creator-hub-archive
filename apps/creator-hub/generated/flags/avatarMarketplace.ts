@@ -42,3 +42,8 @@ export const enableAvatarAnalyticsCreatedTimeSort = defineFlag({
     name: 'enableAvatarAnalyticsCreatedTimeSort',
     defaultValue: false,
   });
+export const isAvatarBackgroundPreviewEnabled = defineFlag({
+    namespace: 'avatar-marketplace',
+    name: 'isAvatarBackgroundPreviewEnabled',
+    defaultValue: false,
+  });

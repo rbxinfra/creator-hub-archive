@@ -1,5 +1,5 @@
-import type { FunctionComponent } from 'react';
-import React, { useCallback, useState, useEffect, useContext } from 'react';
+import type { FunctionComponent, ReactElement } from 'react';
+import React, { useCallback, useState, useEffect, useContext, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SubmitHandler } from 'react-hook-form';
@@ -72,8 +72,12 @@ import {
   assetCreationFailureEventModel,
 } from '../constants/eventConstants';
 import useAvatarBackgroundAccess from '../hooks/useAvatarBackgroundAccess';
+import useAvatarBackgroundPreviewGate from '../hooks/useAvatarBackgroundPreviewGate';
+import useDisplayImageUrl from '../hooks/useDisplayImageUrl';
 import AssetSelection from './AssetSelection';
-import AssetUploader from './AssetUploader';
+import type { FileRejections } from './AssetUploader';
+import AssetUploader, { getFileRejectMessage } from './AssetUploader';
+import AvatarBackgroundPreviewPanel from './avatarBackgroundPreview/AvatarBackgroundPreviewPanel';
 import createAssetFormContext from './providers/CreateAssetFormContext';
 import type { AssetUploadFormType, AssetUploadPollResult } from './type';
 import { AssetUploadPollStatus, CreateAssetRegisterOptions } from './type';
@@ -125,6 +129,31 @@ const parseUploadedAssetId = (assetId: unknown): number | null => {
   return Number.isSafeInteger(parsedAssetId) && parsedAssetId > 0 ? parsedAssetId : null;
 };
 
+/** How long a dropped background waits for the preview flag before it's handled as flag off. */
+const PREVIEW_GATE_TIMEOUT_MS = 3000;
+
+/**
+ * Puts the preview beside the form; without one, the wrapper doesn't affect layout. The wrapper is
+ * always rendered so the form isn't remounted (losing the selected file) when the flag loads.
+ */
+const FormLayout = ({
+  preview,
+  children,
+}: {
+  preview: ReactElement | null;
+  children: ReactElement;
+}) => (
+  <div
+    className={
+      preview
+        ? 'flex flex-col large:flex-row items-start gap-xlarge width-full'
+        : '[display:contents]'
+    }>
+    {children}
+    {preview}
+  </div>
+);
+
 const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetFormProps>> = ({
   assetType,
 }) => {
@@ -142,6 +171,8 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   const [disableUpload, setDisableUpload] = useState<boolean>(false);
   const [isAssetUploading, setIsAssetUploading] = useState<boolean>(false);
   const [assetCreationErrorMsg, setAssetCreationErrorMsg] = useState<string>('');
+  // Kept apart from assetCreationErrorMsg, which the fee effect resets whenever it re-runs.
+  const [fileRejectionErrorMsg, setFileRejectionErrorMsg] = useState<string>('');
   const [isConfirmDialogShown, setIsConfirmDialogShown] = useState<boolean>(false);
   const [quotaMessage, setQuotaMessage] = useState<string>(
     translate('Message.AssetLimitInfo', {
@@ -149,8 +180,32 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
     }),
   );
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [isAttestationComplete, setIsAttestationComplete] = useState<boolean>(false);
   const hasBackgroundAccess = useAvatarBackgroundAccess();
+  const { ready: isGateReady, isEnabled: isBackgroundPreviewEnabled } =
+    useAvatarBackgroundPreviewGate();
+  const [hasGateTimedOut, setHasGateTimedOut] = useState<boolean>(false);
+  const skipUploaderMountResetRef = useRef<boolean>(false);
+  const isAvatarBackground = selectAssetType === Asset.AvatarBackground;
+  // Until the flag loads, a background can't be submitted and a dropped one is held, so both get
+  // the checks the flag turns on.
+  const isGatePending = isAvatarBackground && !isGateReady && !hasGateTimedOut;
+  const isWaitingForGate = isGatePending && droppedFile != null;
+
+  useEffect(() => {
+    if (!isGatePending) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setHasGateTimedOut(true), PREVIEW_GATE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [isGatePending]);
+
+  useEffect(() => {
+    if (isWaitingForGate) {
+      skipUploaderMountResetRef.current = true;
+    }
+  }, [isWaitingForGate]);
 
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -183,6 +238,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
 
   const handleAssetTypeChange = (value: string) => {
     setAssetCreationErrorMsg('');
+    setFileRejectionErrorMsg('');
     setDisableUpload(false);
     setIsAttestationComplete(false);
     const selected = assetByValue.get(value) ?? assetType;
@@ -213,7 +269,18 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
       defaultValue: assetTypeTranslateFunction(selectAssetType),
     });
     setThumbnailFile(null);
+    setPreviewFile(null);
+    setFileRejectionErrorMsg('');
   }, [resetField, selectAssetType, assetTypeTranslateFunction]);
+
+  const handleUploaderReset = useCallback(() => {
+    // The uploader's mount reset after the wait would discard edits made while waiting.
+    if (skipUploaderMountResetRef.current) {
+      skipUploaderMountResetRef.current = false;
+      return;
+    }
+    handleReset();
+  }, [handleReset]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -335,14 +402,34 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   const handleFileChange = useCallback(
     (file: File | null) => {
       setAssetCreationErrorMsg('');
+      setFileRejectionErrorMsg('');
+      setPreviewFile(file);
+      // A cleared (rejected) file resets fields like Remove does, so no "required" errors appear.
+      if (file === null) {
+        resetField('file');
+        if (!getFieldState('name').isDirty) {
+          resetField('name', { keepDirty: false });
+        }
+        return;
+      }
       setValue('file', file, { shouldValidate: true });
-      let fileName = '';
       if (!getFieldState('name').isDirty) {
-        fileName = file ? file.name.slice(0, file.name.lastIndexOf('.')) : '';
-        setValue('name', fileName, { shouldValidate: true });
+        setValue('name', file.name.slice(0, file.name.lastIndexOf('.')), { shouldValidate: true });
       }
     },
-    [setValue, getFieldState],
+    [setValue, getFieldState, resetField],
+  );
+
+  const handleFileReject = useCallback(
+    (rejection: FileRejections) => {
+      setFileRejectionErrorMsg(
+        rejection.errors
+          .map((status) => getFileRejectMessage(status, translate, maxFileSizeMB(selectAssetType)))
+          .filter((message) => message !== null)
+          .join(' '),
+      );
+    },
+    [selectAssetType, translate],
   );
 
   const redirectBack = useCallback(() => {
@@ -701,11 +788,23 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   useEffect(() => {
     register('file', CreateAssetRegisterOptions.file);
 
-    if (droppedFile != null) {
-      handleFileChange(droppedFile);
+    if (droppedFile != null && !isWaitingForGate) {
+      // Enabled avatar background drops are reported by AssetUploader after validation.
+      if (!isAvatarBackground || !isBackgroundPreviewEnabled) {
+        handleFileChange(droppedFile);
+      }
       updateDroppedFile();
     }
-  }, [register, selectAssetType, droppedFile, handleFileChange, updateDroppedFile]);
+  }, [
+    register,
+    selectAssetType,
+    droppedFile,
+    handleFileChange,
+    isAvatarBackground,
+    isBackgroundPreviewEnabled,
+    isWaitingForGate,
+    updateDroppedFile,
+  ]);
 
   const handlePrimaryClick = useCallback(() => {
     if (purchasableAssetTypes.includes(selectAssetType) && uploadFee > 0) {
@@ -748,7 +847,8 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
     return translate('Action.UploadSimple');
   };
 
-  const isAvatarBackground = selectAssetType === Asset.AvatarBackground;
+  const showBackgroundPreview = isAvatarBackground && isBackgroundPreviewEnabled;
+  const previewImageUrl = useDisplayImageUrl(showBackgroundPreview ? previewFile : null);
   // Avatar background changes ship ungated; all other asset types are gated on Backgrounds access.
   const showCtaEnhancements = isAvatarBackground || hasBackgroundAccess;
   const isPurchasable = purchasableAssetTypes.includes(selectAssetType);
@@ -813,6 +913,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
       isDisabled={
         (!isValidating && !isValid) ||
         disableUpload ||
+        isGatePending ||
         isAssetUploading ||
         (isAudioRevampEnabled && !isAttestationComplete)
       }
@@ -831,169 +932,188 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
           breadcrumb={buildBreadcrumb(translate('Heading.Creations'), pageHeading)}
         />
       </div>
-      <div className='flex flex-col gap-large width-full'>
-        {showAssetTypePicker ? (
-          <AssetSelection
-            selectionValue={selectAssetType}
-            label={translate('Label.AssetType')}
-            translateFunction={assetTypeTranslateFunction}
-            listOfInputs={creatableAssetTypes}
-            handleChange={handleAssetTypeChange}
-          />
-        ) : null}
-        <p className='text-body-large content-emphasis margin-none'>
-          {selectAssetType === Asset.AvatarBackground ? (
-            translateHTML('Message.UploadAvatarBackgroundHint', [
-              {
-                opening: 'linkStart',
-                closing: 'linkEnd',
-                content(chunks) {
-                  return (
-                    <Link
-                      href={getInfoUrl(selectAssetType)}
-                      target='_blank'
-                      isExternal={false}
-                      variant='Inline'
-                      underline='always'>
-                      {chunks}
-                    </Link>
-                  );
+      <FormLayout
+        preview={
+          showBackgroundPreview ? (
+            <aside className='width-full large:[width:400px] large:shrink-0 large:sticky top-[16px]'>
+              <AvatarBackgroundPreviewPanel imageUrl={previewImageUrl} />
+            </aside>
+          ) : null
+        }>
+        <div
+          className={`flex flex-col gap-large width-full${showBackgroundPreview ? ' min-width-0' : ''}`}>
+          {showAssetTypePicker ? (
+            <AssetSelection
+              selectionValue={selectAssetType}
+              label={translate('Label.AssetType')}
+              translateFunction={assetTypeTranslateFunction}
+              listOfInputs={creatableAssetTypes}
+              handleChange={handleAssetTypeChange}
+            />
+          ) : null}
+          <p className='text-body-large content-emphasis margin-none'>
+            {selectAssetType === Asset.AvatarBackground ? (
+              translateHTML('Message.UploadAvatarBackgroundHint', [
+                {
+                  opening: 'linkStart',
+                  closing: 'linkEnd',
+                  content(chunks) {
+                    return (
+                      <Link
+                        href={getInfoUrl(selectAssetType)}
+                        target='_blank'
+                        isExternal={false}
+                        variant='Inline'
+                        underline='always'>
+                        {chunks}
+                      </Link>
+                    );
+                  },
                 },
-              },
-            ])
-          ) : (
-            <>
-              <span>
-                {selectAssetType === Asset.Audio || selectAssetType === Asset.Video
-                  ? quotaMessage
-                  : ''}
-              </span>
-              <Link
-                href={getInfoUrl(selectAssetType)}
-                aria-label={translate('Message.LearnMore')}
-                target='_blank'
-                isExternal={false}
-                variant='Inline'
-                underline='always'>
-                {translate('Message.LearnMore')}
-              </Link>
-            </>
+              ])
+            ) : (
+              <>
+                <span>
+                  {selectAssetType === Asset.Audio || selectAssetType === Asset.Video
+                    ? quotaMessage
+                    : ''}
+                </span>
+                <Link
+                  href={getInfoUrl(selectAssetType)}
+                  aria-label={translate('Message.LearnMore')}
+                  target='_blank'
+                  isExternal={false}
+                  variant='Inline'
+                  underline='always'>
+                  {translate('Message.LearnMore')}
+                </Link>
+              </>
+            )}
+          </p>
+          {/* Mounted after the wait, since the uploader only reads droppedFile on mount. */}
+          {isWaitingForGate ? null : (
+            <AssetUploader
+              data-testid='assetuploader'
+              acceptedFileTypes={allowedAssetTypeFormats(selectAssetType)}
+              onChange={handleFileChange}
+              onRemove={handleReset}
+              onReset={handleUploaderReset}
+              maxFileSizeMB={maxFileSizeMB(selectAssetType)}
+              durationLimit={maxDurationInSeconds(assetType)}
+              maxResolutionLimit={maxResolution(assetType)}
+              assetType={selectAssetType}
+              droppedFile={droppedFile}
+              onReject={showBackgroundPreview ? handleFileReject : undefined}
+              showRejectionErrors={!showBackgroundPreview}
+              isBackgroundPreviewEnabled={isBackgroundPreviewEnabled}
+            />
           )}
-        </p>
-        <AssetUploader
-          data-testid='assetuploader'
-          acceptedFileTypes={allowedAssetTypeFormats(selectAssetType)}
-          onChange={handleFileChange}
-          onRemove={handleReset}
-          onReset={handleReset}
-          maxFileSizeMB={maxFileSizeMB(selectAssetType)}
-          durationLimit={maxDurationInSeconds(assetType)}
-          maxResolutionLimit={maxResolution(assetType)}
-          assetType={selectAssetType}
-          droppedFile={droppedFile}
-        />
-        <div className='flex flex-col gap-large width-full small:[width:50%]'>
-          <Controller
-            name='name'
-            control={control}
-            rules={CreateAssetRegisterOptions.name}
-            render={({ field }) => (
-              <TextInput
-                {...field}
-                id='name'
-                size='Large'
-                isRequired
-                hasError={errors.name !== undefined}
-                label={translate('Label.Name')}
-                error={errors.name?.message ? translate(errors.name.message) : undefined}
-                helperText={getTextFieldMessage(50, getValues('name').length)}
-              />
-            )}
-          />
-          <Controller
-            name='description'
-            control={control}
-            rules={CreateAssetRegisterOptions.description}
-            render={({ field }) => (
-              <TextArea
-                {...field}
-                rows={6}
-                size='Large'
-                required
-                id='description'
-                textareaClassName='[resize:none]'
-                hasError={errors.description !== undefined}
-                label={`${translate('Label.Description')} *`}
-                helperText={
-                  errors.description && errors.description.message
-                    ? translate(errors.description.message)
-                    : getTextFieldMessage(1000, getValues('description').length)
-                }
-              />
-            )}
-          />
-        </div>
-        {isAudioRevampEnabled ? (
-          <div className='flex flex-col gap-small'>
-            <span className='text-title-medium content-emphasis'>
-              {translate('Label.ThumbnailOptional')}
-            </span>
-            <ThumbnailImageUploader
-              ariaDescribedBy='audio-thumbnail-create-aria-description'
-              imageType={thumbnailImageTypes}
-              imageAltText={translate('Label.AudioThumbnail')}
-              infoSection2={translate('Message.Moderation')}
-              changeText={translate('Action.UploadSimple')}
-              onChange={setThumbnailFile}
-            />
-          </div>
-        ) : null}
-        {isAudioRevampEnabled ? (
-          <div>
-            <AttestationSection
-              descriptionKey='Description.AttestToOwnershipSubtitle'
-              isEditMode={false}
-              tosKey='Message.AttestationTOSAgreement'
-              onAttestationChange={setIsAttestationComplete}
-            />
-          </div>
-        ) : null}
-        {showUploadFeeRow ? (
-          <div className='flex items-center gap-small'>
-            <span className='text-title-large content-emphasis'>{uploadFeeLabel}</span>
-            <Icon name='icon-filled-robux' size='Medium' />
-            <span className='text-title-large content-emphasis'>
-              {new Intl.NumberFormat(locale).format(uploadFee)}
-            </span>
-            <Tooltip position='right-center' title={uploadFeeTooltip}>
-              <TooltipTrigger asChild>
-                <IconButton
-                  ariaLabel={uploadFeeTooltip}
-                  icon='icon-regular-circle-i'
-                  variant='Utility'
-                  size='Small'
+          <div className='flex flex-col gap-large width-full small:[width:50%]'>
+            <Controller
+              name='name'
+              control={control}
+              rules={CreateAssetRegisterOptions.name}
+              render={({ field }) => (
+                <TextInput
+                  {...field}
+                  id='name'
+                  size='Large'
+                  isRequired
+                  hasError={errors.name !== undefined}
+                  label={translate('Label.Name')}
+                  error={errors.name?.message ? translate(errors.name.message) : undefined}
+                  helperText={getTextFieldMessage(50, getValues('name').length)}
                 />
-              </TooltipTrigger>
-            </Tooltip>
+              )}
+            />
+            <Controller
+              name='description'
+              control={control}
+              rules={CreateAssetRegisterOptions.description}
+              render={({ field }) => (
+                <TextArea
+                  {...field}
+                  rows={6}
+                  size='Large'
+                  required
+                  id='description'
+                  textareaClassName='[resize:none]'
+                  hasError={errors.description !== undefined}
+                  label={`${translate('Label.Description')} *`}
+                  helperText={
+                    errors.description && errors.description.message
+                      ? translate(errors.description.message)
+                      : getTextFieldMessage(1000, getValues('description').length)
+                  }
+                />
+              )}
+            />
           </div>
-        ) : null}
-        <div className='flex flex-col small:flex-row gap-small'>
-          {showCtaEnhancements ? (
-            <>
-              {primaryButton}
-              {cancelButton}
-            </>
-          ) : (
-            <>
-              {cancelButton}
-              {primaryButton}
-            </>
-          )}
+          {isAudioRevampEnabled ? (
+            <div className='flex flex-col gap-small'>
+              <span className='text-title-medium content-emphasis'>
+                {translate('Label.ThumbnailOptional')}
+              </span>
+              <ThumbnailImageUploader
+                ariaDescribedBy='audio-thumbnail-create-aria-description'
+                imageType={thumbnailImageTypes}
+                imageAltText={translate('Label.AudioThumbnail')}
+                infoSection2={translate('Message.Moderation')}
+                changeText={translate('Action.UploadSimple')}
+                onChange={setThumbnailFile}
+              />
+            </div>
+          ) : null}
+          {isAudioRevampEnabled ? (
+            <div>
+              <AttestationSection
+                descriptionKey='Description.AttestToOwnershipSubtitle'
+                isEditMode={false}
+                tosKey='Message.AttestationTOSAgreement'
+                onAttestationChange={setIsAttestationComplete}
+              />
+            </div>
+          ) : null}
+          {showUploadFeeRow ? (
+            <div className='flex items-center gap-small'>
+              <span className='text-title-large content-emphasis'>{uploadFeeLabel}</span>
+              <Icon name='icon-filled-robux' size='Medium' />
+              <span className='text-title-large content-emphasis'>
+                {new Intl.NumberFormat(locale).format(uploadFee)}
+              </span>
+              <Tooltip position='right-center' title={uploadFeeTooltip}>
+                <TooltipTrigger asChild>
+                  <IconButton
+                    ariaLabel={uploadFeeTooltip}
+                    icon='icon-regular-circle-i'
+                    variant='Utility'
+                    size='Small'
+                  />
+                </TooltipTrigger>
+              </Tooltip>
+            </div>
+          ) : null}
+          <div className='flex flex-col small:flex-row gap-small'>
+            {showCtaEnhancements ? (
+              <>
+                {primaryButton}
+                {cancelButton}
+              </>
+            ) : (
+              <>
+                {cancelButton}
+                {primaryButton}
+              </>
+            )}
+          </div>
+          {fileRejectionErrorMsg ? (
+            <span className='text-body-small content-system-alert'>{fileRejectionErrorMsg}</span>
+          ) : null}
+          {assetCreationErrorMsg ? (
+            <span className='text-body-small content-system-alert'>{assetCreationErrorMsg}</span>
+          ) : null}
         </div>
-        {assetCreationErrorMsg ? (
-          <span className='text-body-small content-system-alert'>{assetCreationErrorMsg}</span>
-        ) : null}
-      </div>
+      </FormLayout>
       <Dialog
         open={isConfirmDialogShown}
         onOpenChange={setIsConfirmDialogShown}

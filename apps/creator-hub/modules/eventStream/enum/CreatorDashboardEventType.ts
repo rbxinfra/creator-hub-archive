@@ -181,6 +181,8 @@ enum CreatorDashboardEventType {
   SelectEvictionAckOverlayImpression = 'selectEvictionAckOverlayImpression',
   SelectEvictionAckOverlayDetailClick = 'selectEvictionAckOverlayDetailClick',
   PromotionalTextEventsAndUpdatesClick = 'promotionalTextEventsAndUpdatesClick',
+  AvatarBackgroundPreviewImpression = 'avatarBackgroundPreviewImpression',
+  AvatarBackgroundPreviewClick = 'avatarBackgroundPreviewClick',
 }
 
 export default CreatorDashboardEventType;

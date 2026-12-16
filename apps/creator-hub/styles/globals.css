@@ -7848,6 +7848,10 @@ html.studio-webview,
   }
 }
 @media (min-width: 1141px) {
+  .large\:sticky {
+    position: -webkit-sticky;
+    position: sticky;
+  }
   .large\:margin-left-auto {
     margin-left: auto;
   }
@@ -7871,6 +7875,9 @@ html.studio-webview,
   }
   .large\:text-no-wrap {
     white-space: nowrap;
+  }
+  .large\:shrink-0 {
+    flex-shrink: 0;
   }
   .large\:width-\[280px\] {
     width: 280px;
@@ -7920,6 +7927,9 @@ html.studio-webview,
   }
   .large\:\[max-width\:58\.333\%\] {
     max-width: 58.333%;
+  }
+  .large\:\[width\:400px\] {
+    width: 400px;
   }
 }
 @media (min-width: 1521px) {

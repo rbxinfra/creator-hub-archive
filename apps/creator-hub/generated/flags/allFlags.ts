@@ -136,6 +136,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.isAvatarBackgroundPreviewEnabled,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'isAvatarBackgroundPreviewEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: collaborativeToolsFlags.enableEnvironments,
       metadata: {
         namespace: 'collaborative-tools',
