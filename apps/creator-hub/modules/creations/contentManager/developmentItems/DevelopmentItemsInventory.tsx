@@ -299,8 +299,8 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     narrowsArchivedAssetTypes,
     queryAssetTypes,
   ]);
-  // Preserve the unfiltered All request for Text Document users. Only the server knows which
-  // avatar items they can see, and changing the filter invalidates their saved cursors.
+  // An empty selection requests Development, including fonts and animated images but not avatar
+  // items. Voice is filtered below. Archived and Text Documents-off views need explicit lists.
   const inventoryAssetTypes = useMemo(() => {
     if (assetTypes.length > 0) {
       return assetTypes;

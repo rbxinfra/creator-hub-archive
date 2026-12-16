@@ -90,11 +90,11 @@ const useDevelopmentItemsInventory = ({
       const response = await searchCreatorInventoryItems(
         {
           query: query.trim(),
-          filter: buildCreatorInventorySearchFilter(scope, assetTypes, source),
+          filter: buildCreatorInventorySearchFilter(scope, assetTypes, source, isArchived),
           maxPageSize: pageSize,
           pageToken,
+          orderBy,
         },
-        { isArchived, orderBy },
         { signal },
       );
 

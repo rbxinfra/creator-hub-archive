@@ -75,7 +75,6 @@ export const useSearchAssets = (assetType: SupportedRobloxAssetTypeEnum, keyword
       do {
         const response = await searchCreatorInventoryItems(
           { query, filter, maxPageSize: PAGE_SIZE, pageToken },
-          {},
           { signal },
         );
         for (const item of response.items ?? []) {

@@ -1,11 +1,11 @@
 import {
-  AssetType as CreatorInventoryApiAssetType,
+  AssetTypeOrCategory as CreatorInventoryApiAssetTypeOrCategory,
   AssetVersionStatus as CreatorInventoryApiAssetVersionStatus,
   ModerationState as CreatorInventoryApiModerationState,
   State as CreatorInventoryApiState,
 } from '@rbx/client-creator-inventory-api/v1';
 import type {
-  AssetType as CreatorInventoryApiAssetTypeValue,
+  AssetTypeOrCategory as CreatorInventoryApiAssetTypeOrCategoryValue,
   SearchCreatorInventoryItemsFilter,
 } from '@rbx/client-creator-inventory-api/v1';
 import type {
@@ -231,25 +231,21 @@ export const developmentItemsItemAssetTypeLabelKeys: Record<CreatorInventoryAsse
   [CreatorInventoryAssetType.Voice]: 'Label.Voice',
 };
 
-// TODO: Replace with CreatorInventoryApiAssetType.Voice once @rbx/client-creator-inventory-api 2.1.0 is published.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Voice is not yet in @rbx/client-creator-inventory-api 2.0.0
-const VOICE_API_ASSET_TYPE = 'Voice' as CreatorInventoryApiAssetTypeValue;
-
 const assetTypeToApiAssetType: Record<
   CreatorInventoryAssetType,
-  CreatorInventoryApiAssetTypeValue
+  CreatorInventoryApiAssetTypeOrCategoryValue
 > = {
-  [CreatorInventoryAssetType.Animation]: CreatorInventoryApiAssetType.Animation,
-  [CreatorInventoryAssetType.Audio]: CreatorInventoryApiAssetType.Audio,
-  [CreatorInventoryAssetType.Decal]: CreatorInventoryApiAssetType.Decal,
-  [CreatorInventoryAssetType.Image]: CreatorInventoryApiAssetType.Image,
-  [CreatorInventoryAssetType.Mesh]: CreatorInventoryApiAssetType.Mesh,
-  [CreatorInventoryAssetType.MeshPart]: CreatorInventoryApiAssetType.MeshPart,
-  [CreatorInventoryAssetType.Model]: CreatorInventoryApiAssetType.Model,
-  [CreatorInventoryAssetType.Plugin]: CreatorInventoryApiAssetType.Plugin,
-  [CreatorInventoryAssetType.TextDocument]: CreatorInventoryApiAssetType.TextDocument,
-  [CreatorInventoryAssetType.Video]: CreatorInventoryApiAssetType.Video,
-  [CreatorInventoryAssetType.Voice]: VOICE_API_ASSET_TYPE,
+  [CreatorInventoryAssetType.Animation]: CreatorInventoryApiAssetTypeOrCategory.Animation,
+  [CreatorInventoryAssetType.Audio]: CreatorInventoryApiAssetTypeOrCategory.Audio,
+  [CreatorInventoryAssetType.Decal]: CreatorInventoryApiAssetTypeOrCategory.Decal,
+  [CreatorInventoryAssetType.Image]: CreatorInventoryApiAssetTypeOrCategory.Image,
+  [CreatorInventoryAssetType.Mesh]: CreatorInventoryApiAssetTypeOrCategory.Mesh,
+  [CreatorInventoryAssetType.MeshPart]: CreatorInventoryApiAssetTypeOrCategory.MeshPart,
+  [CreatorInventoryAssetType.Model]: CreatorInventoryApiAssetTypeOrCategory.Model,
+  [CreatorInventoryAssetType.Plugin]: CreatorInventoryApiAssetTypeOrCategory.Plugin,
+  [CreatorInventoryAssetType.TextDocument]: CreatorInventoryApiAssetTypeOrCategory.TextDocument,
+  [CreatorInventoryAssetType.Video]: CreatorInventoryApiAssetTypeOrCategory.Video,
+  [CreatorInventoryAssetType.Voice]: CreatorInventoryApiAssetTypeOrCategory.Voice,
 };
 
 const normalizedAssetTypes: Record<string, CreatorInventoryAssetType> = {
@@ -501,14 +497,17 @@ export const buildCreatorInventorySearchFilter = (
   scope: CreatorInventoryScope,
   assetTypes: DevelopmentItemsAssetTypesSelection,
   source: DevelopmentItemsSourceSelection,
+  isArchived?: boolean,
 ): SearchCreatorInventoryItemsFilter => ({
-  ...(assetTypes.length === 0
-    ? {}
-    : { assetTypes: assetTypes.map((assetType) => assetTypeToApiAssetType[assetType]) }),
+  assetTypes:
+    assetTypes.length === 0
+      ? [CreatorInventoryApiAssetTypeOrCategory.Development]
+      : assetTypes.map((assetType) => assetTypeToApiAssetType[assetType]),
   ...(scope.type === CreatorInventoryScopeType.Group
     ? { groupIds: [scope.id] }
     : { userIds: [scope.id] }),
   ...(source === DevelopmentItemsSourceFilter.All ? {} : { sources: [source] }),
+  ...(isArchived == null ? {} : { isArchived }),
 });
 
 const parseDate = (value: string | Date | undefined): Date | undefined => {
