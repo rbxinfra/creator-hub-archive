@@ -172,6 +172,7 @@ export function useSelectableLicenseAgreements({
     isPending: query.isPending,
     isLoading: query.isLoading,
     isError: query.isError,
+    initialErrorStatus: query.isLoadingError ? getClientErrorStatus(query.error) : undefined,
     refetch: query.refetch,
   };
 }

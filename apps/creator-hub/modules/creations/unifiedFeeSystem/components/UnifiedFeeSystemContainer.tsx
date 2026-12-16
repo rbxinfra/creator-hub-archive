@@ -17,6 +17,7 @@ import {
   RobloxItemConfigurationApiMarketplaceItemCollectibleItemTypeEnum,
   RobloxItemConfigurationApiModelsMarketplaceItemLicensingInfoStateEnum,
 } from '@rbx/client-itemconfiguration/v1';
+import { StatusCodes } from '@rbx/core';
 import { Divider } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -181,6 +182,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     targetAccountId,
     isLoading: isAgreementsLoading,
     isError: isAgreementsError,
+    initialErrorStatus: initialAgreementsErrorStatus,
     refetch: refetchAgreements,
   } = useSelectableLicenseAgreements({
     creatorType,
@@ -408,6 +410,14 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     (isItemCollectible
       ? hasLinkedAgreementFromReadPath
       : selectableAgreements.length > 0 || effectiveSelectedAgreement != null);
+  // Group editors can publish without access to the owner's agreements. A denied initial
+  // list isn't an approval lookup failure; keep showing errors on refresh or approval reads.
+  const isGroupAgreementAccessDenied =
+    isGroup &&
+    initialAgreementsErrorStatus === StatusCodes.FORBIDDEN &&
+    effectiveSelectedAgreement == null &&
+    approval == null &&
+    !isApprovalError;
 
   // No confirmed resale terms yet — still loading, the lookup failed, or the agreement wasn't
   // found. Used to fail the UI closed below; must never force a save value on its own.
@@ -1383,7 +1393,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       {!isCollectible &&
         !cannotBeSold &&
         (is2dAsset ? <ClassicItemVerificationAlert /> : <VerificationAlert />)}
-      {isLicenseApprovalEnabled && !isItemCollectible && (
+      {isLicenseApprovalEnabled && !isItemCollectible && !isGroupAgreementAccessDenied && (
         <ApprovalStatusBanner
           status={approvalViewState}
           staleReason={approvalStaleReason}
