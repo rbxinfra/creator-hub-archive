@@ -22,6 +22,7 @@ export enum CreatorInventoryAssetType {
   Plugin = 'Plugin',
   TextDocument = 'TextDocument',
   Video = 'Video',
+  Voice = 'Voice',
 }
 
 export { CreatorInventorySourceType };

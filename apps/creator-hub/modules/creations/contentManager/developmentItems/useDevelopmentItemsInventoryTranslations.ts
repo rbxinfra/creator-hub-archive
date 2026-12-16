@@ -288,6 +288,16 @@ const useDevelopmentItemsInventoryTranslations = () => {
       'Accessible label for the Development Items view selector.',
       translationKey('Label.DevelopmentItems.ViewSelector', TranslationNamespace.Creations),
     ),
+    voice: tPendingTranslation(
+      'Voice',
+      'Singular asset type for a Voice in Development Items and experience permissions.',
+      translationKey('Label.Voice', TranslationNamespace.AssetTypes),
+    ),
+    voices: tPendingTranslation(
+      'Voices',
+      'Plural label for Voice assets in Development Items.',
+      translationKey('Label.Voices', TranslationNamespace.AssetTypes),
+    ),
     uploadedByMe: tPendingTranslation(
       'Uploaded',
       'Source filter option for Development Items uploaded by the current creator.',

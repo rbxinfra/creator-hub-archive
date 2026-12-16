@@ -2,14 +2,16 @@ import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Link, makeStyles } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import AssetCreationEntryway from '@modules/asset-creation/components/AssetCreationEntryway';
 import { isCreateAssetAvailable } from '@modules/asset-creation/constants/AssetTypeConstants';
 import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
-import type { Asset } from '@modules/miscellaneous/common';
-import { Item, assetTypeToItemType } from '@modules/miscellaneous/common';
+import { Asset, Item, assetTypeToItemType } from '@modules/miscellaneous/common';
 import type Look from '@modules/miscellaneous/common/enums/Look';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import { Flex } from '@modules/miscellaneous/components/Flex';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import getEmptyStateProps from './assetConstants';
 
 type TCreationsGridEmptyStateProps = {
@@ -39,7 +41,9 @@ const CreationsGridEmptyState: FunctionComponent<
   hideAssetCreationEntryway = false,
   preserveUploadAssetCta = false,
 }) => {
-  const { translate, translateHTML } = useTranslation();
+  const intl = useTranslation();
+  const { translate, translateHTML } = intl;
+  const { tPendingTranslation } = useTranslationWrapper(intl);
   const { group, permissions } = useCurrentGroup();
 
   const {
@@ -50,17 +54,33 @@ const CreationsGridEmptyState: FunctionComponent<
 
   const emptyStateProps = getEmptyStateProps(assetType, lookType);
 
-  const description = emptyStateProps.linkHref
-    ? translateHTML(emptyStateProps.description, [
-        {
-          opening: 'linkStart',
-          closing: 'linkEnd',
-          content(chunks) {
-            return <Link href={emptyStateProps.linkHref}>{chunks}</Link>;
-          },
-        },
-      ])
-    : translate(emptyStateProps.description);
+  const title =
+    assetType === Asset.Voice
+      ? tPendingTranslation(
+          'Create Voices',
+          'Empty state heading shown when a creator has no Voice assets.',
+          translationKey('Label.EmptyStateVoices', TranslationNamespace.Creations),
+        )
+      : translate(emptyStateProps.title);
+
+  const description =
+    assetType === Asset.Voice
+      ? tPendingTranslation(
+          'Create custom Voices in Studio to use in your creations.',
+          'Empty state description shown when a creator has no Voice assets.',
+          translationKey('Description.EmptyStateVoices', TranslationNamespace.Creations),
+        )
+      : emptyStateProps.linkHref
+        ? translateHTML(emptyStateProps.description, [
+            {
+              opening: 'linkStart',
+              closing: 'linkEnd',
+              content(chunks) {
+                return <Link href={emptyStateProps.linkHref}>{chunks}</Link>;
+              },
+            },
+          ])
+        : translate(emptyStateProps.description);
 
   const canCreateAsset = useMemo(() => {
     const hasFileUpload = isCreateAssetAvailable(assetType);
@@ -90,7 +110,7 @@ const CreationsGridEmptyState: FunctionComponent<
         key={emptyStateProps.description}
         size='small'
         {...emptyStateProps}
-        title={translate(emptyStateProps.title)}
+        title={title}
         description={description}>
         {children}
       </EmptyState>

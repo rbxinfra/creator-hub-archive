@@ -140,9 +140,11 @@ const ungatedDevelopmentItemsAssetTypes = [
 
 // TextDocument (asset type 93) is behind the `isTextDocumentEnabled` flag. It maps to
 // TextDocument — never Text, which is the unrelated legacy Text type (7).
+// Voice (asset type 98) is behind the `isVoiceAssetEnabled` flag.
 const allDevelopmentItemsAssetTypes = [
   ...ungatedDevelopmentItemsAssetTypes,
   CreatorInventoryAssetType.TextDocument,
+  CreatorInventoryAssetType.Voice,
 ] as const;
 
 // Mirrors the legacy `allowedAssetTypesForDirectArchiving`, minus the experience types, which are
@@ -165,6 +167,7 @@ const archivedViewDevelopmentItemsAssetTypes = new Set<CreatorInventoryAssetType
 
 const developmentItemsAssetTypeSet = new Set<string>(allDevelopmentItemsAssetTypes);
 const textDocumentAssetTypeSet = new Set<string>([CreatorInventoryAssetType.TextDocument]);
+const voiceAssetTypeSet = new Set<string>([CreatorInventoryAssetType.Voice]);
 const developmentItemsSourceSet = new Set<string>([
   DevelopmentItemsSourceFilter.All,
   CreatorInventorySourceType.Created,
@@ -197,6 +200,7 @@ export const developmentItemsAssetTypeToAsset: Record<CreatorInventoryAssetType,
   [CreatorInventoryAssetType.Plugin]: Asset.Plugin,
   [CreatorInventoryAssetType.TextDocument]: Asset.TextDocument,
   [CreatorInventoryAssetType.Video]: Asset.Video,
+  [CreatorInventoryAssetType.Voice]: Asset.Voice,
 };
 
 export const developmentItemsAssetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
@@ -210,6 +214,7 @@ export const developmentItemsAssetTypeLabelKeys: Record<CreatorInventoryAssetTyp
   [CreatorInventoryAssetType.Plugin]: 'Label.Plugins',
   [CreatorInventoryAssetType.TextDocument]: 'Label.Text',
   [CreatorInventoryAssetType.Video]: 'Label.Videos',
+  [CreatorInventoryAssetType.Voice]: 'Label.Voices',
 };
 
 export const developmentItemsItemAssetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
@@ -223,7 +228,12 @@ export const developmentItemsItemAssetTypeLabelKeys: Record<CreatorInventoryAsse
   [CreatorInventoryAssetType.Plugin]: 'Label.Plugin',
   [CreatorInventoryAssetType.TextDocument]: 'Label.Text',
   [CreatorInventoryAssetType.Video]: 'Label.Video',
+  [CreatorInventoryAssetType.Voice]: 'Label.Voice',
 };
+
+// TODO: Replace with CreatorInventoryApiAssetType.Voice once @rbx/client-creator-inventory-api 2.1.0 is published.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Voice is not yet in @rbx/client-creator-inventory-api 2.0.0
+const VOICE_API_ASSET_TYPE = 'Voice' as CreatorInventoryApiAssetTypeValue;
 
 const assetTypeToApiAssetType: Record<
   CreatorInventoryAssetType,
@@ -239,6 +249,7 @@ const assetTypeToApiAssetType: Record<
   [CreatorInventoryAssetType.Plugin]: CreatorInventoryApiAssetType.Plugin,
   [CreatorInventoryAssetType.TextDocument]: CreatorInventoryApiAssetType.TextDocument,
   [CreatorInventoryAssetType.Video]: CreatorInventoryApiAssetType.Video,
+  [CreatorInventoryAssetType.Voice]: VOICE_API_ASSET_TYPE,
 };
 
 const normalizedAssetTypes: Record<string, CreatorInventoryAssetType> = {
@@ -250,6 +261,7 @@ const normalizedAssetTypes: Record<string, CreatorInventoryAssetType> = {
   '40': CreatorInventoryAssetType.MeshPart,
   '62': CreatorInventoryAssetType.Video,
   '93': CreatorInventoryAssetType.TextDocument,
+  '98': CreatorInventoryAssetType.Voice,
   ANIMATION: CreatorInventoryAssetType.Animation,
   AUDIO: CreatorInventoryAssetType.Audio,
   DECAL: CreatorInventoryAssetType.Decal,
@@ -260,6 +272,7 @@ const normalizedAssetTypes: Record<string, CreatorInventoryAssetType> = {
   PLUGIN: CreatorInventoryAssetType.Plugin,
   TEXTDOCUMENT: CreatorInventoryAssetType.TextDocument,
   VIDEO: CreatorInventoryAssetType.Video,
+  VOICE: CreatorInventoryAssetType.Voice,
 };
 
 const sourceDetailsToSourceType: Record<string, DevelopmentItemsInventorySource> = {
@@ -269,15 +282,25 @@ const sourceDetailsToSourceType: Record<string, DevelopmentItemsInventorySource>
 };
 
 /**
- * Text documents are behind the `isTextDocumentEnabled` flag, so callers pass the resolved gate.
+ * Text documents and voices are behind feature flags, so callers pass the resolved gates.
  * An unresolved gate (`undefined`) is treated as disabled.
  */
 export const getDevelopmentItemsAssetTypes = (
   isTextDocumentEnabled?: boolean,
-): readonly CreatorInventoryAssetType[] =>
-  isTextDocumentEnabled === true
-    ? allDevelopmentItemsAssetTypes
-    : ungatedDevelopmentItemsAssetTypes;
+  isVoiceAssetEnabled?: boolean,
+): readonly CreatorInventoryAssetType[] => {
+  if (isTextDocumentEnabled === true && isVoiceAssetEnabled === true) {
+    return allDevelopmentItemsAssetTypes;
+  }
+  if (isTextDocumentEnabled !== true && isVoiceAssetEnabled !== true) {
+    return ungatedDevelopmentItemsAssetTypes;
+  }
+  return [
+    ...ungatedDevelopmentItemsAssetTypes,
+    ...(isTextDocumentEnabled === true ? [CreatorInventoryAssetType.TextDocument] : []),
+    ...(isVoiceAssetEnabled === true ? [CreatorInventoryAssetType.Voice] : []),
+  ];
+};
 
 /**
  * The scoped-search options: the active type first, then every other type the creator can see.
@@ -286,9 +309,10 @@ export const getDevelopmentItemsAssetTypes = (
 export const getDevelopmentItemsSearchAssetTypes = (
   activeAssetType: CreatorInventoryAssetType,
   isTextDocumentEnabled?: boolean,
+  isVoiceAssetEnabled?: boolean,
 ): CreatorInventoryAssetType[] => [
   activeAssetType,
-  ...getDevelopmentItemsAssetTypes(isTextDocumentEnabled).filter(
+  ...getDevelopmentItemsAssetTypes(isTextDocumentEnabled, isVoiceAssetEnabled).filter(
     (assetType) => assetType !== activeAssetType,
   ),
 ];
@@ -296,17 +320,21 @@ export const getDevelopmentItemsSearchAssetTypes = (
 /**
  * Whether an asset type is served by the consolidated Creator Inventory flow.
  *
- * `isTextDocumentEnabled` is required rather than optional, and accepts `undefined` for a gate that
- * has not resolved yet. Omitting it read as "gate off", so a caller that forgot it silently got
- * `false` for text documents with no type error — which is how the filter-reset check in
+ * Gated asset type flags are required rather than optional, and accept `undefined` for a gate that
+ * has not resolved yet. Omitting them read as "gate off", so a caller that forgot them silently
+ * got `false` for gated types with no type error — which is how the filter-reset check in
  * `CreationsContainer` came to treat Model ↔ TextDocument as leaving the consolidated flow.
  */
 export const isDevelopmentItemAsset = (
   assetType: Asset,
   isTextDocumentEnabled: boolean | undefined,
+  isVoiceAssetEnabled?: boolean,
 ): boolean => {
   if (assetType === Asset.TextDocument) {
     return isTextDocumentEnabled === true;
+  }
+  if (assetType === Asset.Voice) {
+    return isVoiceAssetEnabled === true;
   }
   return developmentItemAssets.has(assetType);
 };
@@ -314,16 +342,18 @@ export const isDevelopmentItemAsset = (
 /**
  * Whether an item's asset type has a visual thumbnail worth requesting.
  *
- * Text documents have no visual representation, and the thumbnails service is called with a
- * placeholder return policy — so asking for one yields a placeholder image rather than nothing,
- * which would render a meaningless icon. Mirrors the developer-item status card and configure form,
- * which omit the thumbnail for text documents for the same reason.
+ * Text documents and voices have no visual representation, and the thumbnails service is called
+ * with a placeholder return policy — so asking for one yields a placeholder image rather than
+ * nothing, which would render a meaningless icon. Mirrors the developer-item status card and
+ * configure form, which omit the thumbnail for these asset types for the same reason.
  *
  * An unknown asset type keeps its thumbnail: absent evidence, the visual types are the common case.
  */
 export const hasDevelopmentItemThumbnail = (
   assetType: CreatorInventoryAssetType | undefined,
-): boolean => assetType !== CreatorInventoryAssetType.TextDocument;
+): boolean =>
+  assetType !== CreatorInventoryAssetType.TextDocument &&
+  assetType !== CreatorInventoryAssetType.Voice;
 
 export const isDevelopmentItemDirectlyArchivable = (
   assetType: CreatorInventoryAssetType | undefined,
@@ -357,15 +387,17 @@ export const getCreatorInventoryOrderBy = (
 /**
  * Whether an item's asset type has a Creator Store page worth linking to.
  *
- * Text documents are not listed on Creator Store, so "View Asset Details" would open a page that
- * does not exist. Mirrors the legacy `MARKETPLACE_LINK_EXCLUDED_ASSETS`, which drops the developer
- * item sidebar's "open in marketplace" link for the same reason.
+ * Text documents and voices are not listed on Creator Store, so "View Asset Details" would open a
+ * page that does not exist. Mirrors the legacy `MARKETPLACE_LINK_EXCLUDED_ASSETS`, which drops the
+ * developer item sidebar's "open in marketplace" link for the same reason.
  *
  * An unknown asset type keeps the link: absent evidence, the listed types are the common case.
  */
 export const hasDevelopmentItemCreatorStorePage = (
   assetType: CreatorInventoryAssetType | undefined,
-): boolean => assetType !== CreatorInventoryAssetType.TextDocument;
+): boolean =>
+  assetType !== CreatorInventoryAssetType.TextDocument &&
+  assetType !== CreatorInventoryAssetType.Voice;
 
 export const canConfigureDevelopmentItem = (
   item: Pick<DevelopmentItemsInventoryItem, 'sources'>,
@@ -374,12 +406,16 @@ export const canConfigureDevelopmentItem = (
 export const isDevelopmentItemsAssetType = (
   value: string | undefined,
   isTextDocumentEnabled?: boolean,
+  isVoiceAssetEnabled?: boolean,
 ): value is CreatorInventoryAssetType => {
   if (value == null || !developmentItemsAssetTypeSet.has(value)) {
     return false;
   }
   if (textDocumentAssetTypeSet.has(value)) {
     return isTextDocumentEnabled === true;
+  }
+  if (voiceAssetTypeSet.has(value)) {
+    return isVoiceAssetEnabled === true;
   }
   return true;
 };
@@ -391,9 +427,10 @@ export const isDevelopmentItemsAllAssetTypes = (
 export const isDevelopmentItemsAssetTypeSelection = (
   value: string | undefined,
   isTextDocumentEnabled?: boolean,
+  isVoiceAssetEnabled?: boolean,
 ): value is DevelopmentItemsAssetTypeSelection =>
   isDevelopmentItemsAllAssetTypes(value) ||
-  isDevelopmentItemsAssetType(value, isTextDocumentEnabled);
+  isDevelopmentItemsAssetType(value, isTextDocumentEnabled, isVoiceAssetEnabled);
 
 export const isDevelopmentItemsSourceSelection = (
   value: string | undefined,

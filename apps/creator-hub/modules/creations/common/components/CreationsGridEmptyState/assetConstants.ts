@@ -73,6 +73,11 @@ const emptyStateByNonCatalogAsset: Partial<Record<Asset, CreationsGridEmptyState
     description: 'Description.EmptyStateTextDocuments',
     illustration: 'textDocuments',
   },
+  [Asset.Voice]: {
+    title: 'Label.EmptyStateVoices',
+    description: 'Description.EmptyStateVoices',
+    illustration: 'audio',
+  },
   [Asset.Audio]: {
     title: 'Label.EmptyStateAudio',
     description: 'Description.EmptyStateAudio',

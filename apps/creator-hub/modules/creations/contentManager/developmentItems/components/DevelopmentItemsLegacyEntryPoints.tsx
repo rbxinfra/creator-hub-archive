@@ -17,6 +17,7 @@ const getEmptyStateAction = (assetType: CreatorInventoryAssetType): ReactNode =>
     case CreatorInventoryAssetType.Model:
     case CreatorInventoryAssetType.Plugin:
     case CreatorInventoryAssetType.TextDocument:
+    case CreatorInventoryAssetType.Voice:
       return <OpenStudioButton />;
     case CreatorInventoryAssetType.Image:
       return <DevelopmentItemsPrimitiveNavigation assetType={CreatorInventoryAssetType.Image} />;

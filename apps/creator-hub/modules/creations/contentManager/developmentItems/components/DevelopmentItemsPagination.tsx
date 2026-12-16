@@ -28,7 +28,11 @@ const getEstimatedTotalRows = (
   pageSize: number,
   itemCount: number,
   hasNextPage: boolean,
-) => (hasNextPage ? (page + 2) * pageSize - 1 : page * pageSize + itemCount);
+) => {
+  // Without at least one row on this page, TablePagination clamps it to the previous page.
+  const pageEnd = page * pageSize + Math.max(1, itemCount);
+  return hasNextPage ? Math.max((page + 2) * pageSize - 1, pageEnd) : pageEnd;
+};
 
 const DevelopmentItemsPagination: FunctionComponent<DevelopmentItemsPaginationProps> = ({
   hasNextPage,
@@ -45,8 +49,9 @@ const DevelopmentItemsPagination: FunctionComponent<DevelopmentItemsPaginationPr
   const isResettingRowsPerPage = useRef(false);
   const mutableRowsPerPageOptions = useMemo(() => [...rowsPerPageOptions], [rowsPerPageOptions]);
   const rangeLabel = useCallback(
-    (start: number, end: number, total: number) => range(start, end, total, hasNextPage),
-    [hasNextPage, range],
+    (start: number, end: number, total: number) =>
+      itemCount === 0 ? '' : range(start, end, total, hasNextPage),
+    [hasNextPage, itemCount, range],
   );
   const handlePageChange = useCallback(
     (nextPage: number) => {
@@ -80,11 +85,7 @@ const DevelopmentItemsPagination: FunctionComponent<DevelopmentItemsPaginationPr
     return null;
   }
 
-  const rangeEnd = page * pageSize + itemCount;
-  const totalRows = Math.max(
-    getEstimatedTotalRows(page, pageSize, itemCount, hasNextPage),
-    rangeEnd,
-  );
+  const totalRows = getEstimatedTotalRows(page, pageSize, itemCount, hasNextPage);
 
   return (
     <div className='width-full min-width-0 scroll-x padding-top-large'>
