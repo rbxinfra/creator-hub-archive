@@ -79,7 +79,27 @@ export const useSurfaceQueryReadiness = (eligible: boolean) => {
   return { isActive: eligible && !pending, isWaitingForDates: eligible && pending };
 };
 
+/** Unresolved selections. The same surface rules apply to local and host-controlled values. */
+export type AnalyticsSurfaceSelection = {
+  readonly rangeType?: AnalyticsDateRangeType;
+  readonly minTime?: number | null;
+  readonly maxTime?: number | null;
+  readonly granularity?: AnalyticsGranularity;
+  readonly breakdown?: readonly string[];
+  readonly annotations?: readonly (AnalyticsAnnotationType | 'None')[];
+  readonly filters?: readonly CoreFilterEntry[];
+};
+
+export type AnalyticsSurfaceBinding = {
+  readonly value: AnalyticsSurfaceSelection;
+  readonly onChange: (
+    patch: AnalyticsSurfaceSelection,
+    filterDimensions?: readonly string[],
+  ) => void;
+};
+
 export type AnalyticsSurfaceStateScopeProps = {
+  readonly binding?: AnalyticsSurfaceBinding;
   readonly dateRangeConfig?: CoreSurfaceDateRangeConfig;
   readonly defaultDateRangeSelection?: CoreDefaultDateRangeSelection;
   readonly maxEndDateOverride?: Date;
@@ -113,6 +133,7 @@ export const isCoreAlertAnnotationType = (type: AnalyticsAnnotationType): boolea
   ALERT_TYPES.has(type);
 
 export const AnalyticsSurfaceStateScope = ({
+  binding,
   dateRangeConfig,
   defaultDateRangeSelection,
   maxEndDateOverride,
@@ -128,17 +149,27 @@ export const AnalyticsSurfaceStateScope = ({
   defaultComparison = DEFAULT_COMPARISON_STATE,
   children,
 }: AnalyticsSurfaceStateScopeProps) => {
-  const [rawRangeType, setRawRangeType] = useState<AnalyticsDateRangeType | null>(null);
-  const [rawCustomBounds, setRawCustomBounds] = useState<{
-    minTime: number | null;
-    maxTime: number | null;
-  }>({ minTime: null, maxTime: null });
-  const [rawGranularity, setRawGranularity] = useState<AnalyticsGranularity | null>(null);
-  const [rawBreakdown, setRawBreakdown] = useState<string[] | undefined>(undefined);
-  const [rawSelectedAnnotationTypes, setRawSelectedAnnotationTypes] = useState<
-    Array<AnalyticsAnnotationType | 'None'> | undefined
-  >(undefined);
-  const [rawFilters, setRawFilters] = useState<readonly CoreFilterEntry[]>();
+  const [local, setLocal] = useState<AnalyticsSurfaceSelection>({});
+  const {
+    rangeType: rawRangeType,
+    minTime: rawMinTime,
+    maxTime: rawMaxTime,
+    granularity: rawGranularity,
+    breakdown: rawBreakdown,
+    annotations: rawSelectedAnnotationTypes,
+    filters: rawFilters,
+  } = binding?.value ?? local;
+  const onChange = binding?.onChange;
+  const update = useCallback(
+    (patch: AnalyticsSurfaceSelection) => {
+      if (onChange) {
+        onChange(patch);
+      } else {
+        setLocal((previous) => ({ ...previous, ...patch }));
+      }
+    },
+    [onChange],
+  );
   const [rawComparison, setComparison] = useState<AnalyticsSurfaceComparisonState>();
   const comparison = rawComparison ?? defaultComparison;
   const resolveFilters = useCallback(
@@ -150,11 +181,20 @@ export const AnalyticsSurfaceStateScope = ({
   );
   const filters = useMemo(() => resolveFilters(rawFilters), [rawFilters, resolveFilters]);
   const setFilters = useCallback<AnalyticsSurfaceScopeValue['setFilters']>(
-    (next) =>
-      setRawFilters((previous) =>
-        typeof next === 'function' ? next(resolveFilters(previous)) : next,
-      ),
-    [resolveFilters],
+    (next) => {
+      if (onChange) {
+        onChange(
+          { filters: typeof next === 'function' ? next(filters) : next },
+          supportedFilterDimensions,
+        );
+      } else {
+        setLocal((previous) => ({
+          ...previous,
+          filters: typeof next === 'function' ? next(resolveFilters(previous.filters)) : next,
+        }));
+      }
+    },
+    [filters, onChange, resolveFilters, supportedFilterDimensions],
   );
   const bounds = useMemo(
     () => calculateCoreDateRangeBounds(dateRangeConfig, maxEndDateOverride),
@@ -165,13 +205,13 @@ export const AnalyticsSurfaceStateScope = ({
     () =>
       resolveSurfaceDateRangeState({
         rawRangeType,
-        rawMinTime: rawCustomBounds.minTime,
-        rawMaxTime: rawCustomBounds.maxTime,
+        rawMinTime,
+        rawMaxTime,
         dateRangeConfig,
         defaultDateRangeSelection,
         bounds,
       }),
-    [rawRangeType, rawCustomBounds, dateRangeConfig, defaultDateRangeSelection, bounds],
+    [rawRangeType, rawMinTime, rawMaxTime, dateRangeConfig, defaultDateRangeSelection, bounds],
   );
 
   const granularity = useMemo(
@@ -213,20 +253,22 @@ export const AnalyticsSurfaceStateScope = ({
     [filters],
   );
 
-  const setRangeType = useCallback((nextType: AnalyticsDateRangeType) => {
-    setRawRangeType(nextType);
-    setRawCustomBounds({ minTime: null, maxTime: null });
-  }, []);
+  const setRangeType = useCallback(
+    (nextType: AnalyticsDateRangeType) => {
+      update({ rangeType: nextType, minTime: null, maxTime: null });
+    },
+    [update],
+  );
 
   const setCustomDateRange = useCallback(
     (minDate: Date | null, maxDate: Date | null, nextType: AnalyticsDateRangeType) => {
-      setRawRangeType(nextType);
-      setRawCustomBounds({
+      update({
+        rangeType: nextType,
         minTime: minDate ? minDate.getTime() : null,
         maxTime: maxDate ? maxDate.getTime() : null,
       });
     },
-    [],
+    [update],
   );
 
   const selectedAnnotationTypes = useMemo<Array<AnalyticsAnnotationType | 'None'>>(() => {
@@ -250,20 +292,21 @@ export const AnalyticsSurfaceStateScope = ({
       setRangeType,
       setCustomDateRange,
       granularity,
-      setGranularity: setRawGranularity,
+      setGranularity: (next) => update({ granularity: next }),
       breakdown,
-      setBreakdown: setRawBreakdown,
+      setBreakdown: (next) => update({ breakdown: next }),
       filters,
       queryFilters,
       setFilters,
       supportedAnnotationTypes,
       defaultAnnotationTypes,
       selectedAnnotationTypes,
-      setSelectedAnnotationTypes: setRawSelectedAnnotationTypes,
+      setSelectedAnnotationTypes: (next) => update({ annotations: next }),
       comparison,
       setComparison,
     }),
     [
+      update,
       dateRangeState,
       dateRangeConfig?.supportedRanges,
       dateRangeConfig?.maxRangeDays,

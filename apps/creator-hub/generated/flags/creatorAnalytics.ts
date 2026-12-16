@@ -7,6 +7,11 @@ export const ownershipWatermarkV4Enabled = defineFlag({
     name: 'ownershipWatermarkV4Enabled',
     defaultValue: false,
   });
+export const isAnalyticsEngagementSduiEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isAnalyticsEngagementSduiEnabled',
+    defaultValue: false,
+  });
 export const analyticsChartLoadEventstreamEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'analyticsChartLoadEventstreamEnabled',

@@ -24,26 +24,10 @@ export type AnalyticsCurrentGranularityProviderSpec = {
   loggingTarget?: LoggingTarget;
 };
 
-// This is to be a superset of LegacyPageGranularity, which will be deleted
-export enum QueryParamGranularity {
-  Weekly = 'Weekly',
-  Daily = 'Daily',
-  Hourly = 'Hourly',
-  Minutely = 'Minutely',
-  ThirtyMinutely = 'ThirtyMinutely',
-  Cumulative = 'Cumulative',
-  Monthly = 'Monthly',
-}
-
-export const uiGranularityToQueryGranularity: Record<TUIGranularity, QueryParamGranularity> = {
-  [RAQIV2MetricGranularity.OneMonth]: QueryParamGranularity.Monthly,
-  [RAQIV2MetricGranularity.OneWeek]: QueryParamGranularity.Weekly,
-  [RAQIV2MetricGranularity.OneDay]: QueryParamGranularity.Daily,
-  [RAQIV2MetricGranularity.OneHour]: QueryParamGranularity.Hourly,
-  [RAQIV2MetricGranularity.HalfHour]: QueryParamGranularity.ThirtyMinutely,
-  [RAQIV2MetricGranularity.OneMinute]: QueryParamGranularity.Minutely,
-  [RAQIV2MetricGranularity.None]: QueryParamGranularity.Cumulative,
-};
+export {
+  QueryParamGranularity,
+  uiGranularityToQueryGranularity,
+} from '../exploreMode/chartNavigationParams';
 
 export const useAnalyticsCurrentGranularityNullable = (): TUIGranularity | null => {
   const result = useContext(AnalyticsCurrentGranularityBundleContext);

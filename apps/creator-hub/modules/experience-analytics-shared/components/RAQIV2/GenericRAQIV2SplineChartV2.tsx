@@ -664,13 +664,13 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     // stays free of export-only metadata.
     const breakColumnHeaderKeys = (breakdown ?? []).map((d) => getDimensionRenderer(d).name);
 
-    const exporterArgs: ConstructorParameters<typeof TimeSeriesChartExporter> = [
+    const exporterArgs = [
       metricLabel,
       chart,
       translationDependencies.translate,
       fileNamePrefix,
       breakColumnHeaderKeys,
-    ];
+    ] satisfies ConstructorParameters<typeof TimeSeriesChartExporter>;
 
     if (!customExporter) {
       return new TimeSeriesChartExporter(...exporterArgs);

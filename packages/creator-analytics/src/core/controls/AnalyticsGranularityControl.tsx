@@ -60,6 +60,7 @@ export type AnalyticsGranularityControlProps = {
   readonly translateLabel?: (descriptor: TranslationDescriptor) => string;
   readonly translatePending?: PendingTranslationFormatter;
   readonly className?: string;
+  readonly minMenuWidth?: number;
 };
 
 export const AnalyticsGranularityControl: FC<AnalyticsGranularityControlProps> = ({
@@ -70,6 +71,7 @@ export const AnalyticsGranularityControl: FC<AnalyticsGranularityControlProps> =
   translateLabel,
   translatePending: translatePendingProp,
   className,
+  minMenuWidth,
 }) => {
   const {
     translate,
@@ -230,6 +232,7 @@ export const AnalyticsGranularityControl: FC<AnalyticsGranularityControlProps> =
   return (
     <FoundationLikeMultiSelect
       className={className}
+      minMenuWidth={minMenuWidth}
       label={selectorLabel}
       size='Medium'
       placeholder={selectorLabel}
@@ -246,14 +249,14 @@ export const AnalyticsGranularityControl: FC<AnalyticsGranularityControlProps> =
 export const AnalyticsSurfaceGranularityControl: FC<{
   readonly options: readonly CoreGranularityControlOption[];
   readonly className?: string;
-}> = ({ options, className }) => {
+  readonly minMenuWidth?: number;
+}> = (props) => {
   const { granularity, setGranularity } = useAnalyticsSurfaceState();
   return (
     <AnalyticsGranularityControl
-      options={options}
+      {...props}
       granularity={granularity}
       onChangeGranularity={setGranularity}
-      className={className}
     />
   );
 };

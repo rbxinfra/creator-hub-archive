@@ -4,7 +4,7 @@ import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useMemo } from 'react';
 import { useAuthentication } from '@modules/authentication/providers';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
-import { OwnerType } from '@modules/clients/analytics';
+import { OwnerType } from '@modules/clients/analytics/developerAnalyticsAggregations';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import type { ChartResourceContextType } from '../../types/ChartResourceContextType';
 import { useAnalyticsOwnerOverride } from '../AnalyticsOwnerOverrideProvider';

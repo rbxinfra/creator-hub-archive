@@ -1,13 +1,12 @@
 'use memo';
 
-import { useCallback, useMemo, useState, type MouseEvent } from 'react';
+import { useMemo } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 import { useTranslation } from '@rbx/intl';
 import { DownloadIcon } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';
-import { useDownloadAction } from '@modules/charts-generic/charts/GenericChartExportButton';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';
 import { Link } from '@modules/miscellaneous/components';
@@ -19,11 +18,9 @@ import useExploreModeAction from '../../exploreMode/useExploreModeAction';
 import useChartOverflowMenu from '../../hooks/useChartOverflowMenu';
 import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
-import ChartOverflowMenu, {
-  ChartSourceQueryDialog,
-  ChartSourceQueryMenuItem,
-} from '../ChartOverflowMenu';
+import ChartOverflowMenu from '../ChartOverflowMenu';
 import type { ChartHeaderActionLayout, ChartSecondaryAction } from './ChartActionsContext';
+import { useChartDownloadMenuAction, useViewSourceQueryHeaderAction } from './useChartDataActions';
 
 const DEFAULT_LAYOUT: Required<ChartHeaderActionLayout> = {
   showExploreAction: true,
@@ -172,79 +169,22 @@ function useCreateAlertHeaderAction({
   }, [createAlertAction]);
 }
 
-function useDownloadHeaderActions({
-  kpiType,
-  exporter,
-  disabled,
-}: UseDownloadHeaderActionArgs): ChartHeaderActionsByLayout {
-  const downloadAction = useDownloadAction({ kpiType, exporter });
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const downloadCsvLabel = tPendingTranslation(
-    'Download CSV',
-    'Menu item label to download chart data as a CSV file.',
-    translationKey('Action.ExploreMode.DownloadCsv', TranslationNamespace.Analytics),
-  );
+function useDownloadHeaderActions(
+  options: UseDownloadHeaderActionArgs,
+): ChartHeaderActionsByLayout {
+  const menuAction = useChartDownloadMenuAction(options);
 
   return useMemo(
     () => ({
       inlineAction: {
-        id: 'download',
-        kind: 'button',
-        label: downloadAction.tooltip ?? '',
-        onClick: downloadAction.onClick,
-        tooltip: downloadAction.tooltip,
+        ...menuAction,
+        label: menuAction.tooltip ?? '',
         icon: <DownloadIcon fontSize='small' />,
-        disabled,
         testId: 'chart-download-button',
       },
-      menuAction: {
-        id: 'download',
-        kind: 'button',
-        label: downloadCsvLabel,
-        onClick: downloadAction.onClick,
-        tooltip: downloadAction.tooltip,
-        disabled,
-        testId: 'chart-overflow-download-csv',
-      },
+      menuAction,
     }),
-    [disabled, downloadAction, downloadCsvLabel],
-  );
-}
-
-function useViewSourceQueryHeaderAction(spec: RAQIV2ChartSpec): ChartCardHeaderAction {
-  const [sourceDialogOpen, setSourceDialogOpen] = useState(false);
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const label = tPendingTranslation(
-    'View source query',
-    'Menu item label to view the source query for the chart.',
-    translationKey('Action.ExploreMode.ViewSourceQuery', TranslationNamespace.Analytics),
-  );
-  const handleOpenSourceDialog = useCallback((event: MouseEvent, closeMenu?: () => void) => {
-    event.stopPropagation();
-    setSourceDialogOpen(true);
-    closeMenu?.();
-  }, []);
-  const handleCloseSourceDialog = useCallback(() => {
-    setSourceDialogOpen(false);
-  }, []);
-
-  return useMemo(
-    () => ({
-      id: 'view-source-query',
-      kind: 'custom',
-      label,
-      render: ({ closeMenu }: { closeMenu?: () => void } = {}) => (
-        <ChartSourceQueryMenuItem onClick={(event) => handleOpenSourceDialog(event, closeMenu)} />
-      ),
-      renderOverlay: () => (
-        <ChartSourceQueryDialog
-          open={sourceDialogOpen}
-          spec={spec}
-          onClose={handleCloseSourceDialog}
-        />
-      ),
-    }),
-    [handleCloseSourceDialog, handleOpenSourceDialog, label, sourceDialogOpen, spec],
+    [menuAction],
   );
 }
 

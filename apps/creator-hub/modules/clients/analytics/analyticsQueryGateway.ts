@@ -18,7 +18,7 @@ import type {
   ValidateDagResponse as AnalyticsQueryGatewayAPIValidateDagResponse,
 } from '@rbx/client-analytics-query-gateway/v1';
 import {
-  AnalyticsQueryGatewayAPIApi,
+  type AnalyticsQueryGatewayAPIApi,
   DataStatus as AnalyticsDataStatus,
   FilterOperation as AnalyticsQueryGatewayAPIFilterOperation,
 } from '@rbx/client-analytics-query-gateway/v1';
@@ -29,17 +29,13 @@ import {
   type TRAQIV2APIMetric,
 } from '@rbx/creator-analytics/configured';
 import { fetchAnalyticsPeriodSummary } from '@rbx/creator-analytics/core';
-import { createClientConfiguration } from '../utils/createClientConfiguration';
+import { analyticsQueryGatewayApi } from './analyticsQueryGatewayApi';
 import type {
   ChartResource,
   QueryFilter,
   RAQIV2CombinedAPIQueryRequestBase,
 } from './analyticsRAQIShared';
 import { RAQIV2WithPollingDefaults } from './analyticsRAQIShared';
-
-const configuration = createClientConfiguration('analytics-query-gateway', 'bedev2');
-
-export const analyticsQueryGatewayApi = new AnalyticsQueryGatewayAPIApi(configuration);
 
 export type AnalyticsQueryGatewayAPIQueryRequest = RAQIV2CombinedAPIQueryRequestBase & {
   resource: ChartResource;

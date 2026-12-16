@@ -3,7 +3,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useContext, createContext, useMemo } from 'react';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
-import { OwnerType } from '@modules/clients/analytics';
+import { OwnerType } from '@modules/clients/analytics/developerAnalyticsAggregations';
 import useQueryParams, {
   normalizeSingleQueryParam,
 } from '@modules/miscellaneous/hooks/useQueryParams';

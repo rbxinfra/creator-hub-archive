@@ -1,18 +1,33 @@
 import { captureException } from '@sentry/nextjs';
-import type { AnalyticsHostErrorContext } from '@rbx/creator-analytics/core';
+import { isRAQIQueryError } from '@rbx/analytics-query-gateway-helpers';
+import {
+  AnalyticsValidationError,
+  AnalyticsValidationErrorType,
+  type AnalyticsHostErrorContext,
+} from '@rbx/creator-analytics/core';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
-import { isRAQIQueryError } from '@modules/clients/analytics';
 import { getResponseFromError } from '@modules/clients/utils';
 import { isAceDagExecutionError } from '../utils/AceDagExecutionError';
 import { isAnalyticsAbortError } from '../utils/isAnalyticsAbortError';
-import { RAQIV2ValidationError, RAQIV2ValidationErrorType } from '../utils/validateRAQIV2Request';
 import { isAnalyticsFetchError } from './analyticsQueryPolicy';
 
 const reportAnalyticsRequestError = (
   error: unknown,
-  { scope }: AnalyticsHostErrorContext = { scope: 'request' },
+  context: AnalyticsHostErrorContext = { scope: 'request' },
 ): void => {
   if (isAnalyticsAbortError(error)) {
+    return;
+  }
+  const { scope } = context;
+  if (scope === 'template') {
+    // Match chart requests: HTTP responses and network errors are handled by the transport.
+    if (context.stage === 'fetch' && context.fetchKind !== 'unknown') {
+      return;
+    }
+    // Transport and validation exceptions may include draft content. Only report the stage.
+    captureException(new Error(`Analytics template ${context.stage} failed`), {
+      tags: { module: 'analytics', analyticsFailureScope: scope, templateStage: context.stage },
+    });
     return;
   }
   const responseError = getResponseFromError(error);
@@ -21,7 +36,7 @@ const reportAnalyticsRequestError = (
   }
 
   const partialTags = scope === 'request' ? {} : { analyticsFailureScope: scope };
-  if (error instanceof RAQIV2ValidationError) {
+  if (error instanceof AnalyticsValidationError) {
     // NOTE(gperkins@20251202): This happens when a request is invalid
     // (e.g. unsupported filter/breakdown dimension or granularity)
     // This is somewhat commonplace in e.g. custom dashboards,
@@ -29,7 +44,7 @@ const reportAnalyticsRequestError = (
     // UI-facing message is picked by genericChartStateToChartAbnormalState.
     //
     // TODO(gperkins@20251202): DSA-5144: Handle the various errors more specifically in the UI
-    if (error.type === RAQIV2ValidationErrorType.InvalidOtherSeriesSelection) {
+    if (error.type === AnalyticsValidationErrorType.InvalidOtherSeriesSelection) {
       // Unlike the cases above, chart code builds this selection, so a chart
       // that starts hitting it is a bug we want to hear about.
       captureException(error, {

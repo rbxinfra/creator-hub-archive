@@ -6,24 +6,18 @@ import { ChartColor } from '@rbx/analytics-ui';
 import type { TRAQIV2UIMetric } from '@rbx/creator-analytics/configured';
 import { useTranslation } from '@rbx/intl';
 import { Link, Typography } from '@rbx/ui';
-import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import { AlertAnnotationSeverity } from '@modules/charts-generic/charts/types/Annotations';
 import {
-  AnnotationBenchmarkType,
   AnnotationType,
   AnnotationCustomMatchmakingChangeType,
   AnnotationEnablementType,
   AnnotationEngineReleasePlatform,
 } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import AdsActivityAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/AdsActivityAnnotationTooltipContent';
-import ConfigVersionAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/ConfigVersionAnnotationTooltipContent';
-import LiveEventAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/LiveEventAnnotationTooltipContent';
-import MiniImageCarousel from '../components/TimeSeriesAnnotationLabels/MiniImageCarousel';
-import PlaceIconAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/PlaceIconAnnotationTooltipContent';
+import { universeEventMarker } from '../adapters/universeEventMarker';
 import TextBasedAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/TextBasedAnnotationTooltipContent';
 import { AnnotationConfig, MetricAnnotationType } from '../constants/annotationConfig';
 
@@ -83,65 +77,15 @@ const useTimeSeriesWebbloxAnnotations = ({
 
       switch (annotation.type) {
         case AnnotationType.AdsActivity:
-          validAnnotation.icon = 'icon-regular-megaphone';
-          validAnnotation.tooltip = <AdsActivityAnnotationTooltipContent annotation={annotation} />;
-          break;
         case AnnotationType.PlaceIcon:
-          validAnnotation.icon = 'icon-regular-image';
-          validAnnotation.tooltip = <PlaceIconAnnotationTooltipContent annotation={annotation} />;
-          break;
         case AnnotationType.PlaceThumbnail:
-          validAnnotation.icon =
-            annotation.imageUrls.length > 1 ? 'icon-regular-image-stacked' : 'icon-regular-image';
-          validAnnotation.tooltip = (
-            <MiniImageCarousel imageUrls={annotation.imageUrls} imageWidth={115} imageHeight={64} />
-          );
-          break;
-        case AnnotationType.LiveEvent: {
-          validAnnotation.icon = 'icon-regular-calendar';
-          validAnnotation.tooltip = <LiveEventAnnotationTooltipContent annotation={annotation} />;
-          break;
-        }
-        case AnnotationType.PlaceVideo: {
-          validAnnotation.icon = 'icon-regular-video-camera';
-          validAnnotation.tooltip = (
-            <TextBasedAnnotationTooltipContent
-              text={translate(
-                translationKey('Description.GamePreviewVideo.Live', TranslationNamespace.Analytics),
-              )}
-            />
-          );
-          break;
-        }
+        case AnnotationType.LiveEvent:
+        case AnnotationType.PlaceVideo:
         case AnnotationType.PlaceVersion:
-          validAnnotation.icon = 'icon-regular-pencil';
-          validAnnotation.tooltip = <TextBasedAnnotationTooltipContent text={annotation.text} />;
-          break;
         case AnnotationType.ConfigVersion:
-          validAnnotation.icon = 'icon-regular-smartphone-portrait';
-          validAnnotation.tooltip = (
-            <ConfigVersionAnnotationTooltipContent annotation={annotation} />
-          );
+        case AnnotationType.Benchmark:
+          Object.assign(validAnnotation, universeEventMarker(annotation, translate));
           break;
-        case AnnotationType.Benchmark: {
-          validAnnotation.icon = 'icon-regular-circle-i';
-          let tooltipKey: TranslationKey | null = null;
-          if (annotation.to === AnnotationBenchmarkType.Similarity) {
-            tooltipKey = translationKey(
-              'Description.BenchmarkUpdate.Similarity',
-              TranslationNamespace.Analytics,
-            );
-          } else if (annotation.to === AnnotationBenchmarkType.Genre) {
-            tooltipKey = translationKey(
-              'Description.BenchmarkUpdate.Genre',
-              TranslationNamespace.Analytics,
-            );
-          }
-          validAnnotation.tooltip = tooltipKey ? (
-            <TextBasedAnnotationTooltipContent text={translate(tooltipKey)} />
-          ) : null;
-          break;
-        }
         case AnnotationType.FunnelStepNameChange:
           break;
         case AnnotationType.CustomMatchmaking:

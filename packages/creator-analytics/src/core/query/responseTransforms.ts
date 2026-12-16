@@ -1,3 +1,4 @@
+import { throwIfAborted } from '@rbx/analytics-query-gateway-helpers';
 import type {
   AnalyticsQueryGatewayAPIBreakdownValue,
   AnalyticsQueryGatewayAPIDataPoint,
@@ -289,6 +290,7 @@ export const executeWithPeriodSummaries = async <
   client,
   execute,
   noneGranularity,
+  periodSummaryOnly = false,
   onPartialFailure,
   signal,
 }: {
@@ -296,12 +298,22 @@ export const executeWithPeriodSummaries = async <
   readonly client: PeriodSummaryClient<TMetric, TResource, TGranularity, TFilter>;
   readonly execute: () => Promise<CoreAnalyticsQueryResponses>;
   readonly noneGranularity: Extract<TGranularity, typeof AnalyticsGranularity.None>;
+  readonly periodSummaryOnly?: boolean;
   readonly onPartialFailure?: () => void;
   readonly signal?: AbortSignal;
 }): Promise<CoreAnalyticsQueryResponses> => {
   const summaries = plan
     ? fetchCorePeriodSummaries(plan, client, noneGranularity, onPartialFailure, signal)
     : Promise.resolve(undefined);
+  // Inactive tabs can skip the series only when the optional summary actually
+  // supplied a value. Otherwise compute the same average as the active chart.
+  if (periodSummaryOnly) {
+    const result = await summaries;
+    throwIfAborted(signal);
+    if (result?.periodSummary) {
+      return { response: null, ...result };
+    }
+  }
   const [responses, periodSummaries] = await Promise.all([execute(), summaries]);
   return periodSummaries ? { ...responses, ...periodSummaries } : responses;
 };

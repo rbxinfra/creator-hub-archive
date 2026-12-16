@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import type { AnalyticsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
-import getCreationsPageLayout, {
-  type TGetCreationsPageLayoutContext,
-} from '@modules/creations/common/implementations/getCreationsPageLayout';
+import type { TGetCreationsPageLayoutContext } from '@modules/creations/common/implementations/getCreationsPageLayout';
+import getUniverseAnalyticsShellLayout from './getUniverseAnalyticsShellLayout';
 import getUniverseAnalyticsTabLayout from './getUniverseAnalyticsTabLayout';
 
 export type AnalyticsPageLayoutContext =
@@ -29,5 +28,5 @@ export default function getUniverseAnalyticsPageLayout(
   } else if ('noNavigationItem' in layoutContext) {
     context = layoutContext.context;
   }
-  return getCreationsPageLayout(getUniverseAnalyticsTabLayout(page), context);
+  return getUniverseAnalyticsShellLayout(getUniverseAnalyticsTabLayout(page), context);
 }

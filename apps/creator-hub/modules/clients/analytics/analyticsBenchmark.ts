@@ -87,25 +87,48 @@ export enum BenchmarkPercentile {
   P98 = '98',
 }
 
-const analyticsBenchmarkClient: AnalyticsBenchmarkClientWrapper = {
-  query: (query) => {
-    const benchmarkQuery: BenchmarkQuery = {
-      metric: query.metric,
-      startTime: query.startTime.toISOString(),
-      endTime: query.endTime.toISOString(),
-      filter: query.filter,
-      percentiles: query.percentiles,
-      benchmarkType: query.benchmarkType,
-    };
-    if (query.benchmarkVariantId != null) {
-      benchmarkQuery.benchmarkVariantId = query.benchmarkVariantId;
-    }
-    return analyticsBenchmarkApi.v1BenchmarksResourceResourceTypeIdResourceIdPost({
-      resourceType: mapChartResourceTypeToTargetResourceType(query.resourceType, ResourceType),
-      resourceId: query.resourceId,
-      v1BenchmarksResourceResourceTypeIdResourceIdPostRequest: benchmarkQuery,
-    });
-  },
+const queryBenchmark = (
+  query: Omit<AnalyticsBenchmarkQuery, 'metric'> & { metric: string },
+  signal?: AbortSignal,
+) => {
+  const benchmarkQuery: BenchmarkQuery = {
+    metric: query.metric,
+    startTime: query.startTime.toISOString(),
+    endTime: query.endTime.toISOString(),
+    filter: query.filter,
+    percentiles: query.percentiles,
+    benchmarkType: query.benchmarkType,
+  };
+  if (query.benchmarkVariantId != null) {
+    benchmarkQuery.benchmarkVariantId = query.benchmarkVariantId;
+  }
+  const request = {
+    resourceType: mapChartResourceTypeToTargetResourceType(query.resourceType, ResourceType),
+    resourceId: query.resourceId,
+    v1BenchmarksResourceResourceTypeIdResourceIdPostRequest: benchmarkQuery,
+  };
+  return signal
+    ? analyticsBenchmarkApi.v1BenchmarksResourceResourceTypeIdResourceIdPost(request, { signal })
+    : analyticsBenchmarkApi.v1BenchmarksResourceResourceTypeIdResourceIdPost(request);
 };
+
+/** SDUI uses the hydrated atomic metric ID, independent of the configured catalog. */
+export const hasSimilarityBenchmark = async (
+  query: Pick<AnalyticsBenchmarkQuery, 'resourceType' | 'resourceId' | 'startTime' | 'endTime'> & {
+    metric: string;
+  },
+  signal: AbortSignal,
+) => {
+  const { result } = await queryBenchmark(query, signal);
+  return (
+    result?.values?.some((series) =>
+      series.dataPoints?.some(
+        (point) => point.metadata?.benchmarkType === BenchmarkType.Similarity,
+      ),
+    ) ?? false
+  );
+};
+
+const analyticsBenchmarkClient: AnalyticsBenchmarkClientWrapper = { query: queryBenchmark };
 
 export default analyticsBenchmarkClient;

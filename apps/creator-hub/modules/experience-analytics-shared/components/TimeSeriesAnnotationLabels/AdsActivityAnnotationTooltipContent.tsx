@@ -9,6 +9,7 @@ import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import { AdsActivityEventType } from '@modules/clients/analytics/annotations/adsActivityAnnotations';
 import type { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
+import type { CampaignCreativePreview } from '@modules/clients/analytics/annotations/campaignCreatives';
 import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getAdsCampaignDetailsUrl } from '@modules/miscellaneous/urls/www';
@@ -65,9 +66,15 @@ const getActivityLabel = (
   }
 };
 
+export type ScopedCampaignPreview = {
+  scope: string;
+  preview: CampaignCreativePreview;
+};
+
 const AdsActivityAnnotationTooltipContent: FC<{
   annotation: Extract<TimeSeriesAnnotation, { type: AnnotationType.AdsActivity }>;
-}> = ({ annotation }) => {
+  campaignPreview?: ScopedCampaignPreview;
+}> = ({ annotation, campaignPreview }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { user } = useAuthentication();
   const currentGroup = useCurrentGroup();
@@ -89,6 +96,7 @@ const AdsActivityAnnotationTooltipContent: FC<{
             key={`${scope}:${annotation.campaignId}`}
             campaignId={annotation.campaignId}
             scope={scope}
+            fallback={campaignPreview?.scope === scope ? campaignPreview.preview : undefined}
           />
         </div>
       )}

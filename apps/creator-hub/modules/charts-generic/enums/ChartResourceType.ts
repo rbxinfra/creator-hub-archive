@@ -1,3 +1,3 @@
-import { RAQIV2ChartResourceType as ChartResourceType } from '@modules/clients/analytics';
+import { ChartResourceType } from '@modules/clients/analytics/analyticsRAQIShared';
 
 export default ChartResourceType;

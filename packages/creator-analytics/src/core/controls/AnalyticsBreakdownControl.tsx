@@ -31,6 +31,7 @@ export type AnalyticsBreakdownControlProps = {
   readonly isSupportedDimensionValue?: (dimensionId: string) => boolean;
   readonly translateLabel?: (descriptor: TranslationDescriptor) => string;
   readonly className?: string;
+  readonly minMenuWidth?: number;
 };
 
 const EMPTY_STRING_LIST: readonly string[] = [];
@@ -45,6 +46,7 @@ export const AnalyticsBreakdownControl: FC<AnalyticsBreakdownControlProps> = ({
   isSupportedDimensionValue,
   translateLabel,
   className,
+  minMenuWidth,
 }) => {
   const { translate } = useControlTranslation(translateLabel);
 
@@ -150,6 +152,7 @@ export const AnalyticsBreakdownControl: FC<AnalyticsBreakdownControlProps> = ({
   return (
     <FoundationLikeMultiSelect
       className={className}
+      minMenuWidth={minMenuWidth}
       label={controlLabel}
       size='Medium'
       placeholder={controlLabel}
@@ -166,7 +169,8 @@ export const AnalyticsBreakdownControl: FC<AnalyticsBreakdownControlProps> = ({
 export const AnalyticsSurfaceBreakdownControl: FC<{
   readonly dimensions: readonly Pick<DimensionMetadata, 'id' | 'name'>[];
   readonly className?: string;
-}> = ({ dimensions, className }) => {
+  readonly minMenuWidth?: number;
+}> = ({ dimensions, ...menuProps }) => {
   const { translate } = useControlTranslation();
   const { breakdown, setBreakdown } = useAnalyticsSurfaceState();
 
@@ -184,7 +188,7 @@ export const AnalyticsSurfaceBreakdownControl: FC<{
       dimensions={items}
       selectedBreakdown={breakdown}
       onChangeBreakdown={setBreakdown}
-      className={className}
+      {...menuProps}
     />
   );
 };

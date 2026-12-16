@@ -7,6 +7,7 @@ import {
 } from '@rbx/analytics-ui';
 import type { CoreQueryFilter } from '../client/gatewayClient';
 import { CoreNumberContext } from '../formatters/numberFormatters';
+import { useOptionalAnalyticsHost } from '../host/AnalyticsHostProvider';
 import { useCoreChartPresentation } from '../host/useCoreChartPresentation';
 import { useAnalyticsSurfaceState } from '../state/AnalyticsSurfaceStateScope';
 import { resolveEffectiveMetricQuery } from '../state/effectiveMetricQuery';
@@ -21,13 +22,14 @@ import type {
   CoreComparisonRangeSpec,
   CoreComparisonRangeTimeSpec,
 } from '../utils/comparisonRange';
-import { supportsCoreMetricDimension } from '../utils/metricVariant';
 import {
   AnalyticsChartBody,
   CoreAnalyticsChartType,
+  resolveChartHeaderActions,
   useCoreChartData,
   type CoreChartDataBundle,
 } from './AnalyticsChart';
+import { useChartAnnotations } from './useChartAnnotations';
 
 const EMPTY_TAB_BREAKDOWN: readonly string[] = [];
 
@@ -35,6 +37,7 @@ export type CoreChartTabSpec = {
   /** Optional per-tab wire overrides, already resolved against the shared surface. */
   readonly effectiveQuery?: ReturnType<typeof resolveEffectiveMetricQuery>;
   readonly key: string;
+  readonly chartKey?: string;
   readonly metricMeta: MetricMetadata;
   readonly labelOverride?: string;
   readonly tooltipOverride?: string;
@@ -44,41 +47,28 @@ export type CoreChartTabSpec = {
   readonly fixedBreakdown?: readonly string[];
 };
 
-type SingleTabDataParams = {
+type TabQuery = {
   readonly tab: CoreChartTabSpec;
+  readonly effective: ReturnType<typeof resolveEffectiveMetricQuery>;
   readonly resource: AnalyticsChartResource;
   readonly dimensionMetaById: Readonly<Record<string, DimensionMetadata>>;
-  readonly timeSpec: CoreComparisonRangeTimeSpec;
-  readonly granularity: AnalyticsGranularity;
-  readonly breakdown: readonly string[];
-  readonly baseFilter: readonly CoreQueryFilter[] | undefined;
-  readonly fetchComparison: CoreComparisonRangeSpec | undefined;
   readonly enabled: boolean;
-  readonly summaryOnly: boolean;
 };
 
-const useSingleTabData = ({
-  tab,
-  resource,
-  dimensionMetaById,
-  timeSpec,
-  granularity,
-  breakdown,
-  baseFilter,
+type TabSummaryObserverProps = {
+  readonly query: TabQuery;
+  readonly fetchComparison?: CoreComparisonRangeSpec;
+  readonly summaryOnly: boolean;
+  readonly onBundleReady: (query: TabQuery, bundle: CoreChartDataBundle) => void;
+};
+
+const TabDataBridge: FC<TabSummaryObserverProps> = ({
+  query,
   fetchComparison,
-  enabled,
   summaryOnly,
-}: SingleTabDataParams): CoreChartDataBundle => {
-  const effective = useMemo(
-    () =>
-      tab.effectiveQuery ??
-      resolveEffectiveMetricQuery(
-        tab.metricMeta,
-        { timeSpec, granularity, breakdown, filter: baseFilter },
-        { additionalFilters: tab.filter, fixedBreakdown: tab.fixedBreakdown },
-      ),
-    [tab, timeSpec, granularity, breakdown, baseFilter],
-  );
+  onBundleReady,
+}) => {
+  const { tab, effective, resource, dimensionMetaById, enabled } = query;
   const selectedSummary = useMemo(() => {
     const first = tab.tabSummaryType ?? tab.metricMeta.defaultTotalSummaryTypes?.[0];
     return [
@@ -93,32 +83,21 @@ const useSingleTabData = ({
     () => fetchComparison && { ...fetchComparison, granularity: effective.granularity },
     [fetchComparison, effective.granularity],
   );
-  const canFetchSummary =
-    tab.metricMeta.supportsPeriodSummary &&
-    selectedSummary[0].type === CoreChartSummaryType.Average;
-  return useCoreChartData({
+  const bundle = useCoreChartData({
     chartType: tab.chartType,
     summaryTypes: selectedSummary,
     numberContext: CoreNumberContext.TabSummary,
-    periodSummaryOnly: summaryOnly,
+    periodSummaryOnly: summaryOnly && selectedSummary[0].type === CoreChartSummaryType.Average,
     resource,
     metricMeta: tab.metricMeta,
     dimensionMetaById,
     ...effective,
     fetchComparison: resolvedComparison,
-    enabled: enabled && (!summaryOnly || canFetchSummary),
+    enabled,
   });
-};
-
-type TabSummaryObserverProps = SingleTabDataParams & {
-  readonly onBundleReady: (key: string, bundle: CoreChartDataBundle) => void;
-};
-
-const TabDataBridge: FC<TabSummaryObserverProps> = ({ onBundleReady, ...params }) => {
-  const bundle = useSingleTabData(params);
   React.useEffect(() => {
-    onBundleReady(params.tab.key, bundle);
-  }, [bundle, onBundleReady, params.tab.key]);
+    onBundleReady(query, bundle);
+  }, [bundle, onBundleReady, query]);
   return null;
 };
 
@@ -165,6 +144,7 @@ export type AnalyticsTabbedChartProps = {
   readonly breakdown?: readonly string[];
   readonly filter?: readonly CoreQueryFilter[];
   readonly fetchComparison?: CoreComparisonRangeSpec;
+  readonly enabledAnnotationIds?: readonly string[];
   readonly titleLabel?: string;
   readonly titleTooltipLabel?: string;
   readonly titleSuffix?: ReactNode;
@@ -190,6 +170,7 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
   breakdown = EMPTY_TAB_BREAKDOWN,
   filter,
   fetchComparison,
+  enabledAnnotationIds,
   titleLabel,
   titleTooltipLabel,
   titleSuffix,
@@ -205,6 +186,7 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
   height,
   enabled = true,
 }) => {
+  const host = useOptionalAnalyticsHost();
   const { translate } = useCoreChartPresentation();
   const [uncontrolledTabKey, setUncontrolledTabKey] = useState<string>(
     () => defaultActiveTabKey ?? tabs[0]?.key ?? '',
@@ -228,12 +210,49 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
     [controlledActiveTabKey, onActiveTabChanged],
   );
 
+  // A tab key can survive changes to filters, dates, resource or host scope. Only pair a
+  // bridge result with the query that produced it, including the render before its effect runs.
+  const queries = useMemo(
+    () =>
+      tabs.map((tab) => ({
+        tab,
+        resource,
+        dimensionMetaById,
+        enabled,
+        queryScopeKey: host?.queryScopeKey,
+        gateway: host?.queryGatewayClient,
+        effective:
+          tab.effectiveQuery ??
+          resolveEffectiveMetricQuery(
+            tab.metricMeta,
+            { timeSpec, granularity, breakdown, filter },
+            { additionalFilters: tab.filter, fixedBreakdown: tab.fixedBreakdown },
+          ),
+      })),
+    [
+      tabs,
+      resource,
+      dimensionMetaById,
+      enabled,
+      host?.queryScopeKey,
+      host?.queryGatewayClient,
+      timeSpec,
+      granularity,
+      breakdown,
+      filter,
+    ],
+  );
   const [bundlesByKey, setBundlesByKey] = useState<
-    Readonly<Record<string, CoreChartDataBundle | undefined>>
+    Readonly<Record<string, { query: TabQuery; bundle: CoreChartDataBundle } | undefined>>
   >({});
 
-  const handleBundleReady = useCallback((key: string, bundle: CoreChartDataBundle) => {
-    setBundlesByKey((prev) => (prev[key] === bundle ? prev : { ...prev, [key]: bundle }));
+  const handleBundleReady = useCallback((query: TabQuery, bundle: CoreChartDataBundle) => {
+    const { key } = query.tab;
+    setBundlesByKey((prev) =>
+      prev[key]?.query === query && prev[key].bundle === bundle
+        ? prev
+        : { ...prev, [key]: { query, bundle } },
+    );
   }, []);
 
   const [activated, setActivated] = useState<ReadonlySet<string>>(
@@ -245,8 +264,10 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
   }
   const containerTabSpecs = useMemo(
     () =>
-      tabs.map((tab) => {
-        const bundle = bundlesByKey[tab.key];
+      queries.map((query) => {
+        const { tab } = query;
+        const entry = bundlesByKey[tab.key];
+        const bundle = entry?.query === query ? entry.bundle : undefined;
         const spec = bundle?.chartSummarySpecs[0];
         const showStatus = activated.has(tab.key) || tab.key === resolvedActiveTabKey;
         return {
@@ -262,54 +283,45 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
             : undefined,
         };
       }),
-    [activated, bundlesByKey, resolvedActiveTabKey, tabs, translate],
+    [activated, bundlesByKey, resolvedActiveTabKey, queries, translate],
   );
 
-  const activeTab = useMemo(
-    () => tabs.find((t) => t.key === resolvedActiveTabKey) ?? tabs[0],
-    [resolvedActiveTabKey, tabs],
-  );
+  const activeQuery = queries.find(({ tab }) => tab.key === resolvedActiveTabKey);
+  const activeTab = activeQuery?.tab;
+  const activeEntry = bundlesByKey[resolvedActiveTabKey];
+  const activeBundle = activeEntry?.query === activeQuery ? activeEntry?.bundle : undefined;
 
-  const activeBundle = activeTab ? bundlesByKey[activeTab.key] : undefined;
+  const metricTitle = activeTab ? translate(activeTab.metricMeta.localizedName) : '';
 
-  const resolvedTitleLabel = useMemo(
-    () => titleLabel ?? (activeTab ? translate(activeTab.metricMeta.localizedName) : ''),
-    [activeTab, titleLabel, translate],
-  );
+  const activeBreakdown = activeQuery?.effective.breakdown ?? EMPTY_TAB_BREAKDOWN;
 
-  const activeBreakdown = useMemo(() => {
-    if (!activeTab) {
-      return [];
-    }
-    if (activeTab.effectiveQuery) {
-      return activeTab.effectiveQuery.breakdown ?? EMPTY_TAB_BREAKDOWN;
-    }
-    if (activeTab.fixedBreakdown) {
-      return activeTab.fixedBreakdown;
-    }
-    return breakdown.filter((dim) => supportsCoreMetricDimension(activeTab.metricMeta, dim));
-  }, [activeTab, breakdown]);
+  const chartType = activeTab?.chartType ?? CoreAnalyticsChartType.Spline;
+  const supportsAnnotations =
+    chartType === CoreAnalyticsChartType.Spline ||
+    chartType === CoreAnalyticsChartType.MultiMetricSpline;
+  const annotations = useChartAnnotations({
+    resource,
+    metricId: activeTab?.metricMeta.id,
+    // On first activation the bridge can still hold only the tab's period summary.
+    bundle: activeBundle?.series.length ? activeBundle : undefined,
+    breakdown: activeBreakdown,
+    enabledAnnotationIds: supportsAnnotations ? enabledAnnotationIds : undefined,
+    enabled,
+  });
 
   return (
     <>
-      {tabs.map((tab) => (
+      {queries.map((query) => (
         <TabDataBridge
-          key={tab.key}
-          tab={tab}
-          resource={resource}
-          dimensionMetaById={dimensionMetaById}
-          timeSpec={timeSpec}
-          granularity={granularity}
-          breakdown={breakdown}
-          baseFilter={filter}
+          key={query.tab.key}
+          query={query}
           fetchComparison={fetchComparison}
-          summaryOnly={tab.key !== resolvedActiveTabKey && !activated.has(tab.key)}
-          enabled={enabled}
+          summaryOnly={!activated.has(query.tab.key)}
           onBundleReady={handleBundleReady}
         />
       ))}
       <TabbedChartsCardContainer
-        titleLabel={resolvedTitleLabel}
+        titleLabel={titleLabel ?? metricTitle}
         titleTooltipLabel={titleTooltipLabel}
         titleSuffix={titleSuffix}
         slots={slots}
@@ -318,11 +330,30 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
         onActiveTabChanged={handleTabChange}
         chartControl={chartControl}
         headerActionItems={headerActionItems}
-        headerActions={headerActions}
+        headerActions={
+          activeTab && activeBundle
+            ? resolveChartHeaderActions({
+                ChartActions: host?.ChartActions,
+                headerActions,
+                headerActionItems,
+                resource,
+                metricMeta: activeTab.metricMeta,
+                dimensionMetaById,
+                title: activeTab.labelOverride ?? metricTitle,
+                tabKey: activeTab.key,
+                chartKey: activeTab.chartKey,
+                chartType,
+                breakdown: activeBreakdown,
+                limit: activeQuery.effective.limit,
+                enabledAnnotationIds: supportsAnnotations ? enabledAnnotationIds : undefined,
+                bundle: activeBundle,
+              })
+            : headerActions
+        }
         footerContent={footerContent}>
         {activeTab ? (
           <AnalyticsChartBody
-            chartType={activeTab.chartType ?? CoreAnalyticsChartType.Spline}
+            chartType={chartType}
             metricMeta={activeTab.metricMeta}
             series={activeBundle?.series ?? []}
             alignedComparisonSeries={activeBundle?.alignedComparisonSeries ?? []}
@@ -330,6 +361,7 @@ export const AnalyticsTabbedChart: FC<AnalyticsTabbedChartProps> = ({
             granularity={activeBundle?.granularity ?? granularity}
             breakdownDimensions={activeBreakdown}
             filter={activeBundle?.filter}
+            annotations={annotations}
             chartStyleMode={chartStyleMode}
             height={height}
           />

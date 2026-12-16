@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useMemo } from 'react';
-import { RAQIV2DateRangeType } from '@rbx/creator-analytics/configured';
+import { AnalyticsDateRangeType } from '@rbx/creator-analytics/core';
 import { makeStyles } from '@rbx/ui';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import { analyticsConfigsHistoryNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -52,7 +52,7 @@ const ConfigVersionAnnotationTooltipContent: FC<ConfigVersionAnnotationTooltipCo
         [AnalyticsQueryParams.ConfigVersion]: String(annotation.version),
         [AnalyticsQueryParams.MinTime]: String(minTime),
         [AnalyticsQueryParams.MaxTime]: String(maxTime),
-        [AnalyticsQueryParams.RangeType]: RAQIV2DateRangeType.Custom,
+        [AnalyticsQueryParams.RangeType]: AnalyticsDateRangeType.Custom,
       },
       universeId,
     );

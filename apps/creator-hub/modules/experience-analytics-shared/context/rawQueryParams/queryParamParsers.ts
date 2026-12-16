@@ -13,12 +13,17 @@ import {
   RAQIV2UIPseudoDimension,
   type TRAQIV2Dimension,
 } from '@rbx/creator-analytics/configured';
-import { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { TUIGranularity } from '../../utils/seriesGranularities';
 import { QueryParamGranularity } from '../AnalyticsCurrentGranularityProvider';
+import { BREAKDOWN_NONE_SENTINEL, type ParsedQueryParam } from './sharedQueryParams';
 
-export type ParsedQueryParam = string | string[] | null | undefined;
+export {
+  BREAKDOWN_NONE_SENTINEL,
+  type ParsedQueryParam,
+  parseTimestamp,
+  parseAnnotations,
+} from './sharedQueryParams';
 
 const isSupportedDimension = (value: string): value is TRAQIV2Dimension =>
   isValidEnumValue(RAQIV2Dimension, value) || isValidEnumValue(RAQIV2UIPseudoDimension, value);
@@ -46,28 +51,6 @@ export function parseRangeType(value: ParsedQueryParam): RAQIV2DateRangeType | u
   }
   return undefined;
 }
-
-/**
- * Parse timestamp from query param, returning undefined if invalid or not set.
- */
-export function parseTimestamp(value: ParsedQueryParam): number | undefined {
-  if (!value) {
-    return undefined;
-  }
-  const strValue = Array.isArray(value) ? value[0] : value;
-  const parsed = parseInt(strValue, 10);
-  if (Number.isNaN(parsed)) {
-    return undefined;
-  }
-  return parsed;
-}
-
-/**
- * Sentinel value written to the URL when the user explicitly selects "None"
- * in the breakdown dropdown. Distinguishes that intent from "no breakdown
- * param in the URL" (in which case page-config defaults should apply).
- */
-export const BREAKDOWN_NONE_SENTINEL = 'None';
 
 /**
  * Parse breakdown dimensions from query param.
@@ -119,21 +102,4 @@ export function parseSingleDateType(value: ParsedQueryParam): string | undefined
     return undefined;
   }
   return value;
-}
-
-/**
- * Parse annotations from query param, returning undefined if not set.
- * Accepts both AnnotationType values and 'None' (indicating explicit disable).
- */
-export function parseAnnotations(
-  value: ParsedQueryParam,
-): Array<AnnotationType | 'None'> | undefined {
-  if (!value) {
-    return undefined;
-  }
-  const values = Array.isArray(value) ? value : [value];
-  const parsed = values.filter(
-    (v): v is AnnotationType | 'None' => v === 'None' || isValidEnumValue(AnnotationType, v),
-  );
-  return parsed.length > 0 ? parsed : undefined;
 }

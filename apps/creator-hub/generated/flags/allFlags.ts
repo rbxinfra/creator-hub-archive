@@ -456,6 +456,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isAnalyticsEngagementSduiEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isAnalyticsEngagementSduiEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.analyticsChartLoadEventstreamEnabled,
       metadata: {
         namespace: 'creator-analytics',

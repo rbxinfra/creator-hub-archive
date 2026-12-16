@@ -291,6 +291,7 @@ export type AnalyticsAnnotationsControlProps<
   T extends CoreAnnotationOption = CoreAnnotationOption,
 > = {
   readonly className?: string;
+  readonly minMenuWidth?: number;
   readonly options: readonly T[];
   readonly value: readonly T[];
   readonly defaultValue?: readonly T[];
@@ -307,6 +308,7 @@ const EMPTY_EXTRA_LABELS: readonly string[] = [];
 
 export function AnalyticsAnnotationsControl<T extends CoreAnnotationOption = CoreAnnotationOption>({
   className,
+  minMenuWidth,
   options,
   value,
   defaultValue,
@@ -377,6 +379,7 @@ export function AnalyticsAnnotationsControl<T extends CoreAnnotationOption = Cor
   return (
     <FoundationLikeMultiSelect
       className={className}
+      minMenuWidth={minMenuWidth}
       label={label}
       size='Medium'
       placeholder={label}
@@ -395,7 +398,8 @@ export function AnalyticsAnnotationsControl<T extends CoreAnnotationOption = Cor
 
 export const AnalyticsSurfaceAnnotationsControl: FC<{
   readonly className?: string;
-}> = ({ className }) => {
+  readonly minMenuWidth?: number;
+}> = (menuProps) => {
   const {
     supportedAnnotationTypes,
     defaultAnnotationTypes,
@@ -428,9 +432,15 @@ export const AnalyticsSurfaceAnnotationsControl: FC<{
 
   const handleChange = useCallback(
     (nextOptions: CoreAnnotationOption[]) => {
-      setSelectedAnnotationTypes(getCoreAnnotationTypesFromOptions(nextOptions));
+      // A category can include types belonging to other pages. Do not write
+      // those types to a host binding (for example, a shared Engagement URL).
+      setSelectedAnnotationTypes(
+        getCoreAnnotationTypesFromOptions(nextOptions).filter(
+          (type) => type === 'None' || supportedAnnotationTypes.includes(type),
+        ),
+      );
     },
-    [setSelectedAnnotationTypes],
+    [setSelectedAnnotationTypes, supportedAnnotationTypes],
   );
 
   if (options.length === 1) {
@@ -439,7 +449,7 @@ export const AnalyticsSurfaceAnnotationsControl: FC<{
 
   return (
     <AnalyticsAnnotationsControl
-      className={className}
+      {...menuProps}
       options={options}
       value={selectedOptions}
       defaultValue={defaultValue}

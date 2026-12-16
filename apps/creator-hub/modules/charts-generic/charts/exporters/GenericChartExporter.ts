@@ -4,6 +4,15 @@ import type {
 } from '@modules/analytics-translations/types';
 import GenericCsvExporter from './GenericCsvExporter';
 
+/** Exporters only need the plotted columns, not the renderer's chart configuration. */
+export type ChartExportData = {
+  readonly unit: { readonly display: FormattedText };
+  readonly series: readonly {
+    readonly name: string;
+    readonly dataPoints: readonly (readonly [number, number | null, ...unknown[]])[];
+  }[];
+};
+
 export const wrapNonRAQIMetricAsFormattedTextForExporter = (metric: string): FormattedText => {
   /**
    * At some point we may want to translate the metric in our exporter, or be

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import type { AnalyticsQueryGatewayAPIApi } from '@rbx/client-analytics-query-gateway/v1';
+import type { CoreChartActionsProps } from '../charts/AnalyticsChart';
 import {
   createAnalyticsQueryGatewayClient,
   type AnalyticsQueryGatewayClientWrapper,
@@ -28,9 +29,17 @@ export type AnalyticsGatewaySource =
   | { readonly queryGatewayApi?: never; readonly queryGatewayClient?: never };
 
 /** What failed, independent of the error type or the host's reporting service. */
-export type AnalyticsHostErrorContext = {
-  readonly scope: 'request' | 'optional-node' | 'comparison' | 'annotation';
-};
+export type AnalyticsHostErrorContext =
+  | { readonly scope: 'request' | 'optional-node' | 'comparison' | 'annotation' }
+  | {
+      readonly scope: 'template';
+      readonly stage: 'fetch';
+      readonly fetchKind: 'http' | 'network' | 'unknown';
+    }
+  | {
+      readonly scope: 'template';
+      readonly stage: 'mapping' | 'hydration' | 'adaptation' | 'render';
+    };
 
 export type AnalyticsHostContextValue = {
   readonly queryGatewayClient?: AnalyticsQueryGatewayClientWrapper;
@@ -43,6 +52,7 @@ export type AnalyticsHostContextValue = {
   readonly translateHTML?: RichTranslationFormatter;
   readonly tPendingTranslation?: PendingTranslationFormatter;
   readonly LinkComponent?: React.ComponentType<AnalyticsHostLinkProps>;
+  readonly ChartActions?: React.ComponentType<CoreChartActionsProps>;
   readonly entityMaps: AnalyticsHostEntityMaps;
   readonly docUrls?: AnalyticsHostDocUrls;
   readonly queryScopeKey?: unknown;
@@ -78,6 +88,7 @@ export type AnalyticsHostProviderProps = AnalyticsGatewaySource & {
   readonly translateHTML?: RichTranslationFormatter;
   readonly tPendingTranslation?: PendingTranslationFormatter;
   readonly LinkComponent?: React.ComponentType<AnalyticsHostLinkProps>;
+  readonly ChartActions?: AnalyticsHostContextValue['ChartActions'];
   readonly entityMaps?: Partial<AnalyticsHostEntityMaps>;
   readonly docUrls?: AnalyticsHostDocUrls;
   readonly queryScopeKey?: unknown;
@@ -94,6 +105,7 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
   translateHTML,
   tPendingTranslation,
   LinkComponent,
+  ChartActions,
   entityMaps,
   docUrls,
   queryGatewayApi,
@@ -140,6 +152,7 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
       translateHTML,
       tPendingTranslation,
       LinkComponent,
+      ChartActions,
       entityMaps: mergedEntityMaps,
       docUrls,
       queryGatewayClient: resolvedClient,
@@ -149,6 +162,7 @@ export const AnalyticsHostProvider: React.FC<AnalyticsHostProviderProps> = ({
       onError,
     }),
     [
+      ChartActions,
       LinkComponent,
       annotationSources,
       docUrls,

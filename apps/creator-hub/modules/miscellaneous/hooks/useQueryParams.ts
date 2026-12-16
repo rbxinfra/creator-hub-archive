@@ -46,7 +46,7 @@ const isQueryValueEquivalent = (
   return lhsValues.every((value, idx) => value === rhsValues[idx]);
 };
 
-const isQueryEquivalent = (lhs: ParsedUrlQuery, rhs: ParsedUrlQuery): boolean => {
+export const isQueryEquivalent = (lhs: ParsedUrlQuery, rhs: ParsedUrlQuery): boolean => {
   const allKeys = new Set([...Object.keys(lhs), ...Object.keys(rhs)]);
   return Array.from(allKeys).every((key) => isQueryValueEquivalent(lhs[key], rhs[key]));
 };

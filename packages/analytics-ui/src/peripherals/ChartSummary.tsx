@@ -58,8 +58,12 @@ const ChartSummary: FC<ChartSummaryProps> = ({
   // Phrasing elements only, since the summary is also rendered inside tab buttons.
   return (
     <span className='block min-width-0 max-width-full'>
-      <span className='block text-body-medium content-default'>
-        <span>{description}</span>
+      <span
+        className={clsx(
+          'flex items-center gap-xsmall text-body-medium content-default',
+          centered && 'justify-center',
+        )}>
+        <span className='min-width-0'>{description}</span>
         {tooltip && <InfoTooltipIcon tooltip={tooltip} size='Medium' />}
       </span>
       <span className={clsx('flex wrap items-center gap-y-xsmall', centered && 'justify-center')}>

@@ -18,6 +18,7 @@ import {
   type SingleLineSeries,
   type SingleMapSeries,
 } from '@rbx/analytics-ui';
+import { dateTimeFormatter } from '@rbx/core';
 import {
   adaptCoreAreaSeries,
   adaptCoreDurationSeries,
@@ -78,8 +79,10 @@ import {
   type CoreComparisonRangeTimeSpec,
 } from '../utils/comparisonRange';
 import { supportsCoreMetricDimension } from '../utils/metricVariant';
+import { normalizeIntlLocale } from '../utils/normalizeIntlLocale';
 import { normalizeQuotaConfig } from '../utils/quota';
 import { deriveCoreChartAbnormalState, type CoreChartAbnormalState } from './chartAbnormalState';
+import { useChartAnnotations } from './useChartAnnotations';
 
 const ANALYTICS_NAMESPACE = 'CreatorDashboard.Analytics';
 const DEFAULT_QUOTA_LABEL = { key: 'Label.TypeLegendQuota', namespace: ANALYTICS_NAMESPACE };
@@ -99,6 +102,29 @@ export const CoreAnalyticsChartType = {
 } as const;
 export type CoreAnalyticsChartType =
   (typeof CoreAnalyticsChartType)[keyof typeof CoreAnalyticsChartType];
+
+type ChartActionContext = {
+  readonly resource: AnalyticsChartResource;
+  readonly metricMeta: MetricMetadata;
+  readonly dimensionMetaById: Readonly<Record<string, DimensionMetadata>>;
+  readonly title: string;
+  readonly chartType: CoreAnalyticsChartType;
+  readonly breakdown: readonly string[];
+  readonly limit?: number;
+  readonly enabledAnnotationIds?: readonly string[];
+  /** Original chart preset, never the layout node ID or generated tab key. */
+  readonly chartKey?: string;
+};
+
+/** The displayed atomic metric and its resolved query, without a catalog lookup or another read. */
+export type CoreChartActionsProps = ChartActionContext & {
+  readonly timeSpec: CoreComparisonRangeTimeSpec;
+  readonly granularity: AnalyticsGranularity;
+  readonly filter?: readonly CoreQueryFilter[];
+  readonly series: readonly CoreIngestedSeries[];
+  readonly isDownloadDisabled: boolean;
+  readonly durationBucketKind?: DimensionMetadata['durationBucketKind'];
+};
 
 export type CoreAdditionalMetricSpec = {
   readonly metricMeta: MetricMetadata;
@@ -142,6 +168,43 @@ export type CoreChartDataBundle = {
   readonly abnormalState: CoreChartAbnormalState | undefined;
   readonly isDataLoading: boolean;
   readonly refresh: () => void;
+};
+
+export const resolveChartHeaderActions = ({
+  ChartActions,
+  headerActions,
+  headerActionItems,
+  bundle,
+  tabKey,
+  ...props
+}: ChartActionContext &
+  Pick<SingleChartCardContainerProps, 'headerActions' | 'headerActionItems'> & {
+    readonly ChartActions?: React.ComponentType<CoreChartActionsProps>;
+    readonly bundle: CoreChartDataBundle;
+    readonly tabKey?: string;
+  }): ReactNode => {
+  if (
+    headerActions !== undefined ||
+    headerActionItems !== undefined ||
+    !ChartActions ||
+    props.chartType === CoreAnalyticsChartType.MultiMetricSpline
+  ) {
+    return headerActions;
+  }
+  // A previously inactive tab may have a period summary but no downloadable series yet.
+  const isDownloadDisabled = Boolean(bundle.abnormalState) || !bundle.series.length;
+  return (
+    <ChartActions
+      key={tabKey}
+      {...props}
+      timeSpec={bundle.effectiveTimeSpec}
+      granularity={bundle.granularity}
+      filter={bundle.filter}
+      durationBucketKind={bundle.durationBucketKind}
+      series={isDownloadDisabled ? EMPTY_INGESTED_SERIES : bundle.series}
+      isDownloadDisabled={isDownloadDisabled}
+    />
+  );
 };
 
 export const useCoreChartData = ({
@@ -551,6 +614,15 @@ const ChartBody: FC<AnalyticsChartBodyProps> = ({
     },
     [granularity, locale],
   );
+  // An event is an instant, even on a chart with daily or monthly buckets.
+  const formatAnnotationTime = useCallback(
+    (x: number | string) =>
+      dateTimeFormatter(normalizeIntlLocale(locale)).getCustomDateTime(new Date(Number(x)), {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }),
+    [locale],
+  );
 
   const primaryYAxis = useMemo(
     () =>
@@ -835,6 +907,7 @@ const ChartBody: FC<AnalyticsChartBodyProps> = ({
           xAxisBounds={xAxisBounds}
           yAxisConfigs={yAxisConfigs}
           annotations={annotations ? [...annotations] : undefined}
+          formatXForAnnotationTooltip={formatAnnotationTime}
           zoneLegendItemFormatter={zoneLegendItemFormatter}
           chartStyleMode={chartStyleMode}
           height={height}
@@ -871,6 +944,7 @@ const ChartBody: FC<AnalyticsChartBodyProps> = ({
 export const AnalyticsChartBody = React.memo(ChartBody);
 
 type BaseChartProps = {
+  readonly chartKey?: string;
   readonly metricMetaById?: Readonly<Record<string, MetricMetadata>>;
   readonly resource: AnalyticsChartResource;
   readonly metricMeta: MetricMetadata;
@@ -929,6 +1003,7 @@ type ChartVariant =
 export type AnalyticsChartProps = BaseChartProps & ChartVariant;
 
 export const AnalyticsChart: FC<AnalyticsChartProps> = ({
+  chartKey,
   resource,
   metricMeta,
   computedMetric,
@@ -1104,112 +1179,24 @@ export const AnalyticsChart: FC<AnalyticsChartProps> = ({
     return [...seen].sort((a, b) => a - b);
   }, [primaryData.series]);
 
-  const latestDataTimestamp = useMemo(
-    () => (timestampsMs.length > 0 ? new Date(timestampsMs[timestampsMs.length - 1]) : undefined),
-    [timestampsMs],
-  );
-
-  const annotationSources = host?.annotationSources;
-  const activeAnnotationSources = useMemo(() => {
-    if (
-      !supportsOverlays ||
-      !annotationSources ||
-      !enabledAnnotationIds ||
-      enabledAnnotationIds.length === 0
-    ) {
-      return [];
-    }
-    const idSet = new Set(enabledAnnotationIds);
-    const ctx = {
-      resource,
-      metricId: metricMeta.id,
-      startTime: overlayTime.startTime,
-      endTime: overlayTime.endTime,
-      granularity,
-      breakdown,
-      filter,
-      latestDataTimestamp,
-    };
-    return annotationSources.filter(
-      (src) => idSet.has(src.id) && (src.isSupported ? src.isSupported(ctx) : true),
-    );
-  }, [
-    supportsOverlays,
-    annotationSources,
-    breakdown,
-    enabledAnnotationIds,
-    filter,
-    granularity,
-    latestDataTimestamp,
-    metricMeta.id,
+  const pluginAnnotations = useChartAnnotations({
     resource,
-    overlayTime.endTime,
-    overlayTime.startTime,
-  ]);
-
-  const resolvedPluginAnnotationsQuery = useQuery<readonly CoreChartAnnotation[]>({
-    ...coreChartQueryPolicy,
-    queryKey: [
-      ...RaqiV2QueryKeyRoot,
-      'core-annotations',
-      host?.queryScopeKey ?? null,
-      resource.type,
-      resource.id,
-      metricMeta.id,
-      overlayTime.startTime.toISOString(),
-      overlayTime.endTime.toISOString(),
-      granularity,
-      breakdown,
-      filter,
-      latestDataTimestamp?.getTime(),
-      activeAnnotationSources.map((source) => [
-        source.id,
-        getQuerySourceId(source),
-        getQuerySourceId(source.getAnnotations),
-      ]),
-    ],
-    enabled:
-      overlaysReady &&
-      supportsOverlays &&
-      !primaryData.isDataLoading &&
-      activeAnnotationSources.length > 0,
-    queryFn: async ({ signal }) => {
-      const ctx = {
-        resource,
-        metricId: metricMeta.id,
-        startTime: overlayTime.startTime,
-        endTime: overlayTime.endTime,
-        granularity,
-        breakdown,
-        filter,
-        latestDataTimestamp,
-      };
-      const results = await Promise.allSettled(
-        activeAnnotationSources.map(async (src) => {
-          const annotations = await src.getAnnotations(ctx, signal);
-          return annotations.map((a) => ({ ...a, id: JSON.stringify([src.id, a.id]) }));
-        }),
-      );
-      return results.flatMap((result) => {
-        if (result.status === 'fulfilled') {
-          return result.value;
-        }
-        if (!signal.aborted) {
-          host?.onError?.(result.reason, { scope: 'annotation' });
-        }
-        return [];
-      });
-    },
+    metricId: metricMeta.id,
+    bundle: primaryData,
+    breakdown,
+    enabledAnnotationIds: supportsOverlays ? enabledAnnotationIds : undefined,
+    enabled,
   });
 
   const mergedAnnotations = useMemo(() => {
-    const fromPlugins = (!isWaitingForDates && resolvedPluginAnnotationsQuery.data) || [];
-    const fromProp = explicitAnnotations ?? [];
-    if (fromPlugins.length === 0 && fromProp.length === 0) {
-      return undefined;
+    if (!explicitAnnotations?.length) {
+      return pluginAnnotations;
     }
-    return [...fromPlugins, ...fromProp.map((a) => ({ ...a, id: JSON.stringify([a.id]) }))];
-  }, [explicitAnnotations, isWaitingForDates, resolvedPluginAnnotationsQuery.data]);
+    return [
+      ...(pluginAnnotations ?? []),
+      ...explicitAnnotations.map((a) => ({ ...a, id: JSON.stringify([a.id]) })),
+    ];
+  }, [explicitAnnotations, pluginAnnotations]);
 
   const benchmarkRange = useMemo(
     () => (benchmarkEnabled ? buildCoreBenchmarkRange(benchmarkQuery.data?.rangeBand) : undefined),
@@ -1402,7 +1389,21 @@ export const AnalyticsChart: FC<AnalyticsChartProps> = ({
       chartBanner={chartBanner}
       slots={slots}
       headerActionItems={headerActionItems}
-      headerActions={headerActions}
+      headerActions={resolveChartHeaderActions({
+        ChartActions: computedMetric ? undefined : host?.ChartActions,
+        headerActions,
+        headerActionItems,
+        resource,
+        metricMeta,
+        dimensionMetaById,
+        title: titleLabel,
+        chartKey,
+        chartType,
+        breakdown,
+        limit,
+        enabledAnnotationIds,
+        bundle: primaryData,
+      })}
       footerContent={footerContent}
       abnormalState={effectiveAbnormalState}>
       {bodyElement}

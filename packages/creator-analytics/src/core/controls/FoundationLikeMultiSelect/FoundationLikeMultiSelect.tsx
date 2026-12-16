@@ -44,7 +44,7 @@ export type TMultiSelectValue = string[];
 
 // Gap between the trigger and the popped-open menu, in pixels.
 const MENU_TRIGGER_GAP_PX = 4;
-// Breathing room kept between the menu's bottom and the viewport bottom.
+// Breathing room kept between the menu and viewport edges.
 const MENU_VIEWPORT_PADDING_PX = 8;
 const DROPDOWN_PORTAL_Z_INDEX_CLASS = '[z-index:1050]';
 
@@ -65,15 +65,23 @@ const getDropdownPortalContainer = (trigger: HTMLElement | null): HTMLElement | 
   );
 };
 
-const computeContentPosition = (rect: DOMRect) => ({
-  top: rect.bottom + MENU_TRIGGER_GAP_PX,
-  left: rect.left,
-  width: rect.width,
-  maxHeight: Math.max(
-    0,
-    window.innerHeight - rect.bottom - MENU_TRIGGER_GAP_PX - MENU_VIEWPORT_PADDING_PX,
-  ),
-});
+const computeContentPosition = (rect: DOMRect, minMenuWidth: number) => {
+  const maxViewportWidth = Math.max(0, window.innerWidth - MENU_VIEWPORT_PADDING_PX * 2);
+  const width = rect.width > 0 ? Math.min(Math.max(rect.width, minMenuWidth), maxViewportWidth) : 0;
+  const maxLeft = window.innerWidth - width - MENU_VIEWPORT_PADDING_PX;
+  const left =
+    width > 0 ? Math.max(MENU_VIEWPORT_PADDING_PX, Math.min(rect.left, maxLeft)) : rect.left;
+
+  return {
+    top: rect.bottom + MENU_TRIGGER_GAP_PX,
+    left,
+    width,
+    maxHeight: Math.max(
+      0,
+      window.innerHeight - rect.bottom - MENU_TRIGGER_GAP_PX - MENU_VIEWPORT_PADDING_PX,
+    ),
+  };
+};
 
 export type TMultiSelectProps = {
   label?: string;
@@ -88,6 +96,8 @@ export type TMultiSelectProps = {
   hint?: string;
   hasError?: boolean;
   className?: string;
+  /** Preferred minimum in pixels, capped by the space available in the viewport. */
+  minMenuWidth?: number;
   onValueChange?: (value: string[]) => void;
   onOpenChange?: (open: boolean) => void;
   locale?: string;
@@ -125,6 +135,7 @@ export const FoundationLikeMultiSelect = forwardRef<HTMLButtonElement, TMultiSel
       ariaLabelledBy,
       ariaLabel,
       className,
+      minMenuWidth = 0,
       size,
       variant = 'Standard',
       value: valueProp,
@@ -187,8 +198,10 @@ export const FoundationLikeMultiSelect = forwardRef<HTMLButtonElement, TMultiSel
       if (!triggerRef.current) {
         return;
       }
-      setContentPosition(computeContentPosition(triggerRef.current.getBoundingClientRect()));
-    }, []);
+      setContentPosition(
+        computeContentPosition(triggerRef.current.getBoundingClientRect(), minMenuWidth),
+      );
+    }, [minMenuWidth]);
 
     const handleItemSelect = useCallback(
       (itemValue: string) => {
@@ -224,8 +237,8 @@ export const FoundationLikeMultiSelect = forwardRef<HTMLButtonElement, TMultiSel
 
     const handleOpenChange = useCallback(
       (isOpen: boolean) => {
-        if (isOpen && triggerRef.current) {
-          setContentPosition(computeContentPosition(triggerRef.current.getBoundingClientRect()));
+        if (isOpen) {
+          updatePosition();
         }
         setOpen(isOpen);
         onOpenChange?.(isOpen);
@@ -233,7 +246,7 @@ export const FoundationLikeMultiSelect = forwardRef<HTMLButtonElement, TMultiSel
           resetTypeahead();
         }
       },
-      [onOpenChange, resetTypeahead],
+      [onOpenChange, resetTypeahead, updatePosition],
     );
 
     // Focus the last selected item (or first available) when the popover opens.

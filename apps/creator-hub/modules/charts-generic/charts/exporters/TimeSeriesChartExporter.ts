@@ -7,8 +7,7 @@ import type {
 } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { GenericTimeSeriesChartSpec } from '../types/TimeSeriesTypes';
-import GenericChartExporter from './GenericChartExporter';
+import GenericChartExporter, { type ChartExportData } from './GenericChartExporter';
 import { escapeFileName } from './GenericCsvExporter';
 
 const FALLBACK_BREAKDOWN_HEADER_KEY: TranslationKey = translationKey(
@@ -16,7 +15,13 @@ const FALLBACK_BREAKDOWN_HEADER_KEY: TranslationKey = translationKey(
   TranslationNamespace.Analytics,
 );
 
-class TimeSeriesChartExporter extends GenericChartExporter<GenericTimeSeriesChartSpec> {
+type TimeSeriesExportData = ChartExportData & {
+  readonly timestamps: readonly number[];
+  /** Hosts with their own translation namespaces can resolve this from the plotted dimensions. */
+  readonly breakdownHeader?: FormattedText;
+};
+
+class TimeSeriesChartExporter extends GenericChartExporter<TimeSeriesExportData> {
   // One translation key per breakdown dimension, in the same order as
   // the underlying spec's `breakdown` array. The CSV header collapses
   // these into a single comma-joined column (e.g.
@@ -28,7 +33,7 @@ class TimeSeriesChartExporter extends GenericChartExporter<GenericTimeSeriesChar
 
   constructor(
     exportMetricLabel: FormattedText,
-    chart: GenericTimeSeriesChartSpec,
+    chart: TimeSeriesExportData,
     translate: TranslationKeyToFormattedText,
     fileNamePrefix?: string,
     breakColumnHeaderKeys: readonly TranslationKey[] = [],
@@ -53,9 +58,9 @@ class TimeSeriesChartExporter extends GenericChartExporter<GenericTimeSeriesChar
     // `getBreakdownName`), so it lines up under that header without
     // any further row transformation. `compileCSV` handles escaping
     // the embedded comma into a quoted cell.
-    const joinedBreakdownHeader = this.effectiveBreakColumnHeaderKeys
-      .map((key) => this.translate(key))
-      .join(', ');
+    const joinedBreakdownHeader =
+      this.chart.breakdownHeader ??
+      this.effectiveBreakColumnHeaderKeys.map((key) => this.translate(key)).join(', ');
 
     lines.push([
       joinedBreakdownHeader,

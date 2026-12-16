@@ -8,13 +8,15 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { DurationSplineChartSpec } from '../types/DurationSplineChartTypes';
 import { DurationBucketTypeToTranslationKey } from '../types/DurationSplineChartTypes';
-import GenericChartExporter from './GenericChartExporter';
+import GenericChartExporter, { type ChartExportData } from './GenericChartExporter';
 import { escapeFileName } from './GenericCsvExporter';
 
-class DurationChartExporter extends GenericChartExporter<DurationSplineChartSpec> {
+type DurationExportData = ChartExportData & Pick<DurationSplineChartSpec, 'bucketType'>;
+
+class DurationChartExporter extends GenericChartExporter<DurationExportData> {
   constructor(
     exportMetricLabel: FormattedText,
-    chart: DurationSplineChartSpec,
+    chart: DurationExportData,
     translate: TranslationKeyToFormattedText,
     protected readonly queryDate: { startTime: Date; endTime: Date },
     protected readonly extraInfoAboveTabel?: string[],

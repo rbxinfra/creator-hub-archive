@@ -225,7 +225,7 @@ export const useCoreAnalyticsQuery = (
     fetchTotalSeries = false,
     fetchComparison: comparisonWindow,
     fetchPeriodSummary = false,
-    periodSummaryOnly = false,
+    periodSummaryOnly: preferPeriodSummaryOnly = false,
     comparisonRetentionDays,
     fillMissingDatapoints,
     enabled = true,
@@ -249,6 +249,13 @@ export const useCoreAnalyticsQuery = (
     isPeriodSummaryResource(resource) &&
     (!breakdown?.length || fetchTotalSeries) &&
     !hasFanoutBreakdown;
+  // Without a period-summary request, inactive tabs need the series to compute their
+  // label. Use the same query key as the active tab so selection reuses that series.
+  const periodSummaryOnly =
+    preferPeriodSummaryOnly &&
+    granularity !== AnalyticsGranularity.None &&
+    wantsSummary &&
+    Boolean(client?.getPeriodSummary);
   const regularTimeSpec = useMemo(
     () => buildSnappedTimeSpec(timeSpec, timeSpec.snapGranularity ?? granularity),
     [timeSpec, granularity],
@@ -311,6 +318,8 @@ export const useCoreAnalyticsQuery = (
     enabled: isActive,
     subscribed: isActive,
     ...coreChartQueryPolicy,
+    // A host-wide keepPreviousData default must not pair the old window/series with new filters.
+    placeholderData: undefined,
     staleTime: (entry) => (entry.state.data?.partial ? 0 : coreChartQueryPolicy.staleTime),
     queryFn: async ({ signal }) => {
       requireAnalyticsGatewayClient(client);
@@ -495,12 +504,10 @@ export const useCoreAnalyticsQuery = (
         plan: summaryPlan,
         client,
         noneGranularity: AnalyticsGranularity.None,
+        periodSummaryOnly,
         signal,
         onPartialFailure,
         execute: async () => {
-          if (periodSummaryOnly) {
-            return { response: null };
-          }
           const [mainResponse, total, metricMetadata] = await Promise.all([
             executePair(backendBreakdownList, hasFanoutBreakdown, apiMetric),
             shouldFetchSeparateTotal

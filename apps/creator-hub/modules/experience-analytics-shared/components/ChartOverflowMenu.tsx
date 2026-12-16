@@ -3,6 +3,7 @@
 import type { FC } from 'react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChartCardHeaderAction, ChartCardHeaderMenuAction } from '@rbx/analytics-ui';
+import type { CoreChartActionsProps } from '@rbx/creator-analytics/core';
 import { IconButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -80,6 +81,7 @@ const ChartOverflowMenu: FC<ChartOverflowMenuProps> = ({ action, actions }) => {
       {actions.map((menuAction) =>
         menuAction.kind === 'custom' && menuAction.renderOverlay ? (
           <React.Fragment key={`${menuAction.id}-overlay`}>
+            {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- Overlay slots render dialogs, not text. */}
             {menuAction.renderOverlay()}
           </React.Fragment>
         ) : null,
@@ -127,7 +129,7 @@ const ChartOverflowMenuItem: FC<{
   }
 
   if (action.kind === 'custom') {
-    return <>{action.render({ closeMenu })}</>;
+    return action.render({ closeMenu });
   }
 
   return null;
@@ -151,9 +153,18 @@ export const ChartSourceQueryMenuItem: FC<{
   );
 };
 
+export type ChartSourceQuerySpec =
+  | RAQIV2ChartSpec
+  | (Pick<
+      CoreChartActionsProps,
+      'resource' | 'timeSpec' | 'granularity' | 'breakdown' | 'filter' | 'limit'
+    > & {
+      readonly metric: string;
+    });
+
 export const ChartSourceQueryDialog: FC<{
   readonly open: boolean;
-  readonly spec: RAQIV2ChartSpec;
+  readonly spec: ChartSourceQuerySpec;
   readonly onClose: () => void;
 }> = ({ open, spec, onClose }) => {
   const [isCopied, setIsCopied] = useState(false);

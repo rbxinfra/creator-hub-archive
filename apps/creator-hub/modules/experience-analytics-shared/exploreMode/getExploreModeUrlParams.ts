@@ -1,9 +1,5 @@
 import type { NextRouter } from 'next/router';
-import {
-  RAQIV2DateRangeType,
-  type RAQIV2MetricGranularity,
-  type TRAQIV2Dimension,
-} from '@rbx/creator-analytics/configured';
+import type { RAQIV2MetricGranularity, TRAQIV2Dimension } from '@rbx/creator-analytics/configured';
 import {
   ChartType,
   type TExplicitTimeRangeSpec,
@@ -12,8 +8,7 @@ import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryPa
 import type { AnalyticsSearchParams } from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { AnnotationType } from '@modules/clients/analytics';
-import { isValidArrayEnumValue, isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import { raqiV2FiltersToLegacy } from '../adapters/legacyFiltersToRAQIV2';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { isChartConfiguratorSupportedChartType } from '../chartConfigurator/ChartConfiguratorChartTypes';
 import { isChartConfiguratorMetric } from '../chartConfigurator/chartConfiguratorMetricsConfig';
 import { isPureL7SmoothingComputedMetric } from '../chartConfigurator/l7MetricMapping';
@@ -28,7 +23,6 @@ import getMetricDisplayConfig, {
 } from '../constants/AnalyticsMetricDisplayConfig';
 import type { AnnotationOptions } from '../constants/annotationConfig';
 import { getAnnotationTypesFromAnnotationOptions } from '../constants/annotationConfig';
-import { raqiSupportedFilterBarDimensions } from '../constants/FilterDimensionConfig';
 import {
   getMetricRelatedConfigFromPredefinedChart,
   getOverlays,
@@ -36,8 +30,6 @@ import {
   getChartTypeFromPredefinedChart,
   getPredefinedChartKey,
 } from '../constants/RAQIV2PredefinedChartConfig';
-import { uiGranularityToQueryGranularity } from '../context/AnalyticsCurrentGranularityProvider';
-import { mergeUIFiltersIntoQueryParams } from '../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { isComputedMetric } from '../types/ComputedMetric';
 import { serializeComputedMetricToQueryParam } from '../types/ComputedMetricQueryParam';
 import type { ChartConfig } from '../types/RAQIV2ChartConfig';
@@ -54,7 +46,11 @@ import {
   isMetricVariantFanout,
   type MetricVariant,
 } from '../utils/metricVariant';
-import { UIGranularities } from '../utils/seriesGranularities';
+import {
+  getChartNavigationParams,
+  getReferrerQueryParams,
+  getTimeRangeQueryParamsFromTimeSpec,
+} from './chartNavigationParams';
 import type ExploreNavigationTarget from './ExploreNavigationTarget';
 import { serializeExploreTableColumnsForNavigation } from './exploreTableColumnsUrlCodec';
 import { L7_SMOOTHING_QUERY_VALUE } from './resolveExploreModeQueryState';
@@ -69,25 +65,6 @@ type TExploreModeChartContext = {
   timeSpec?: TExplicitTimeRangeSpec;
   metricVariant?: MetricVariant;
 } & Partial<Pick<RAQIV2ChartSpec, 'resource' | 'timeAxisBounds' | 'benchmarkPercentiles'>>;
-
-const getTimeRangeQueryParamsFromTimeSpec = (
-  timeSpec: TExplicitTimeRangeSpec | undefined,
-): Partial<AnalyticsSearchParams> | null => {
-  if (!timeSpec) {
-    return null;
-  }
-  // Relative preset on the origin (e.g. Last7Days): pass it through so
-  // Explore Mode shows the same picker selection and stays auto-rolling
-  // instead of snapshotting the resolved window into a fixed Custom range.
-  if (timeSpec.rangeType && timeSpec.rangeType !== RAQIV2DateRangeType.Custom) {
-    return { [AnalyticsQueryParams.RangeType]: timeSpec.rangeType };
-  }
-  return {
-    [AnalyticsQueryParams.RangeType]: RAQIV2DateRangeType.Custom,
-    [AnalyticsQueryParams.MinTime]: timeSpec.startTime.getTime().toString(),
-    [AnalyticsQueryParams.MaxTime]: timeSpec.endTime.getTime().toString(),
-  };
-};
 
 const getTimeRangeQueryParams = (
   metric: TRAQIV2NumericUIMetric,
@@ -112,18 +89,6 @@ const getTimeRangeQueryParams = (
   return {
     [AnalyticsQueryParams.RangeType]: exploreModeConfig.defaultDateRangeType,
   };
-};
-
-const getReferrerQueryParams = (router?: NextRouter): Partial<AnalyticsSearchParams> => {
-  if (!router) {
-    return {};
-  }
-  try {
-    return { [AnalyticsQueryParams.Referrer]: btoa(router.asPath) };
-  } catch {
-    // btoa cannot encode non-Latin1 paths.
-    return {};
-  }
 };
 
 export const getExploreTableUrlParams = ({
@@ -179,30 +144,14 @@ export const getSharedChartContextQueryParams = ({
   filter?: readonly RAQIV2QueryFilter[];
   metricVariant?: MetricVariant | null;
 }): AnalyticsSearchParams => {
-  // Omit the granularity param when the chart's granularity has no UI-enum
-  // mapping so we never serialize `granularity=undefined`.
-  const granularityParam: Partial<AnalyticsSearchParams> =
-    granularity != null && isValidArrayEnumValue(UIGranularities, granularity)
-      ? { [AnalyticsQueryParams.Granularity]: uiGranularityToQueryGranularity[granularity] }
-      : {};
-
-  const filterQueryParams = mergeUIFiltersIntoQueryParams(
-    raqiV2FiltersToLegacy(filter),
-    {},
-    raqiSupportedFilterBarDimensions,
-  );
-
   return {
-    ...(metric ? { [AnalyticsQueryParams.Metric]: metric } : {}),
-    ...granularityParam,
-    [AnalyticsQueryParams.Breakdown]: [...breakdown],
+    ...getChartNavigationParams({ metric, granularity, breakdown, filter }),
     ...(isMetricVariantFanout(metricVariant)
       ? {
           [AnalyticsQueryParams.MetricVariant]:
             serializeMetricVariantFanout(metricVariant) ?? undefined,
         }
       : {}),
-    ...filterQueryParams,
   };
 };
 

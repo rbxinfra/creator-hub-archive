@@ -52,12 +52,13 @@ type AdsActivityPageRequest = Omit<
 export const getAdsActivityAnnotationsPage = async (
   api: AdsActivityAnnotationsApi,
   request: AdsActivityPageRequest,
+  signal?: AbortSignal,
 ) => {
   // Preserve raw page validation and the limited metadata projection below.
-  const response = await api.v1UniversesUniverseIdAnnotationsGetRaw({
-    ...request,
-    annotationType: SwaggerAnnotationType.NUMBER_17,
-  });
+  const response = await api.v1UniversesUniverseIdAnnotationsGetRaw(
+    { ...request, annotationType: SwaggerAnnotationType.NUMBER_17 },
+    { signal },
+  );
   const page = pageSchema.parse(await response.raw.json());
   return {
     annotations: page.annotations.flatMap((annotation) => {
