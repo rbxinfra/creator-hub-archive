@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type MouseEvent, type SubmitEvent } from 'react';
+import { useCallback, useRef, useState, type MouseEvent } from 'react';
 import NextLink from 'next/link';
 import {
   onlineManager,
@@ -8,6 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
 import { UserRoleEnum } from '@rbx/client-rights/v1';
 import { StatusCodes } from '@rbx/core';
 import { HubMeta } from '@rbx/creator-hub-history';
@@ -59,6 +60,10 @@ import { useCurrentAccountContext } from '../../components/AccountProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
 import { IPH_AGREEMENT_DETAILS_HREF } from '../urls';
+import {
+  ApprovalNoteModerationError,
+  getApprovalNoteModerationError,
+} from './approvalNoteModeration';
 import ApprovalThumbnail, {
   ApprovalArtworkPreview,
   ApprovalReviewArtwork,
@@ -164,7 +169,15 @@ const IphApprovals = ({
   });
   const { data: approvals, dataUpdatedAt, isPending, isError, error } = useQuery(approvalsQuery);
   const [selectedId, setSelectedId] = useState<string>();
-  const [rejectionDraft, setRejectionDraft] = useState<string>();
+  const [isRejectionOpen, setIsRejectionOpen] = useState(false);
+  const {
+    control,
+    handleSubmit,
+    register,
+    reset: resetRejectionForm,
+    setFocus,
+  } = useForm({ defaultValues: { reason: '' } });
+  const rejectionReason = useWatch({ control, name: 'reason' });
   const [unauthorizedDecision, setUnauthorizedDecision] = useState<{
     error: unknown;
     listUpdatedAt: number;
@@ -236,17 +249,17 @@ const IphApprovals = ({
     (itemKind === 'Collectible' && itemId ? artworkByCollectible?.get(itemId) : undefined);
   const selectedArtwork = selected ? artworkFor(selected) : undefined;
   const canDecideSelected = canDecide && selected?.canReview === true && !isError;
-  const isRejecting = canDecideSelected && rejectionDraft !== undefined;
-  const rejectionReason = rejectionDraft ?? '';
+  const isRejecting = canDecideSelected && isRejectionOpen;
   // A refresh can remove the dialog's actions while the sheet stays open.
-  if (!canDecideSelected && rejectionDraft !== undefined) {
-    setRejectionDraft(undefined);
+  if (!canDecideSelected && isRejectionOpen) {
+    setIsRejectionOpen(false);
   }
   const {
     mutate: processDecision,
     reset: resetDecision,
     isPending: isSaving,
     isError: decisionFailed,
+    error: mutationFailure,
   } = useMutation({
     mutationFn: async ({
       approvalId,
@@ -287,17 +300,32 @@ const IphApprovals = ({
             listUpdatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0,
           });
           setSelectedId(undefined);
-          setRejectionDraft(undefined);
+          setIsRejectionOpen(false);
         }
         if (isAccessDenied(decisionError)) {
           // A 403 on the Editor-only write doesn't necessarily deny Viewer access to the list.
           void queryClient.invalidateQueries({ queryKey, exact: true });
+        }
+        if (decision.action === 'Reject') {
+          const moderationError = await getApprovalNoteModerationError(decisionError);
+          if (moderationError) {
+            unconfirmedDecisions.current.delete(approvalId);
+            throw moderationError;
+          }
         }
         throw decisionError;
       }
     },
     networkMode: 'always',
     retry: false,
+    onError: (mutationError) => {
+      if (
+        mutationError instanceof ApprovalNoteModerationError &&
+        mutationError.failure.kind === 'blocked'
+      ) {
+        setFocus('reason');
+      }
+    },
     onSuccess: async (submitted, { approvalId, decision }) => {
       if (!submitted) {
         return;
@@ -319,7 +347,7 @@ const IphApprovals = ({
               : row,
           ),
       );
-      setRejectionDraft(undefined);
+      setIsRejectionOpen(false);
       setSelectedId(undefined);
       if (decision.action === 'Approve') {
         enqueueSuccessSnackbar(
@@ -390,21 +418,24 @@ const IphApprovals = ({
   const approve = () => decide({ action: 'Approve' });
   const openRejection = () => {
     resetDecision();
-    setRejectionDraft('');
+    resetRejectionForm();
+    setIsRejectionOpen(true);
   };
   const dismissRejection = () => {
     if (!isSaving) {
       resetDecision();
-      setRejectionDraft(undefined);
+      setIsRejectionOpen(false);
     }
   };
-  const submitRejection = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const reason = rejectionReason.trim();
+  const submitRejection = handleSubmit(({ reason: draft }) => {
+    const reason = draft.trim();
     if (reason && reason.length <= MAX_REJECTION_REASON_LENGTH) {
       decide({ action: 'Reject', reason });
     }
-  };
+  });
+  const moderationFailure =
+    mutationFailure instanceof ApprovalNoteModerationError ? mutationFailure.failure : undefined;
+  const noteBlocked = moderationFailure?.kind === 'blocked';
   const closeLabel = translateWithNamespace(TranslationNamespace.Controls, 'Action.Close');
   const title = tPendingTranslation(
     'Approvals',
@@ -438,6 +469,13 @@ const IphApprovals = ({
     'Could not save your decision. Try again.',
     'Error shown when an IP holder approval decision fails to save.',
     translationKey('Error.SaveContentApprovalDecision', TranslationNamespace.AgreementsManager),
+    undefined,
+    pendingCopyOptions,
+  );
+  const moderationUnavailableMessage = tPendingTranslation(
+    "We couldn't check your rejection reason against our rules right now. Try again in a moment.",
+    'Error shown when moderation could not check a rejection reason; the draft is kept for another attempt.',
+    translationKey('Error.CheckContentApprovalRejection', TranslationNamespace.AgreementsManager),
     undefined,
     pendingCopyOptions,
   );
@@ -1077,7 +1115,11 @@ const IphApprovals = ({
                   )}
                 </output>
               ) : null}
-              {decisionFailed && !isRejecting ? <p role='alert'>{decisionErrorMessage}</p> : null}
+              {decisionFailed && !isRejecting ? (
+                <p role='alert' className='margin-none text-body-small content-system-alert'>
+                  {decisionErrorMessage}
+                </p>
+              ) : null}
               {selectedArtwork ? (
                 <ApprovalReviewArtwork
                   key={`${selectedArtwork.kind}:${selectedArtwork.id}`}
@@ -1148,6 +1190,13 @@ const IphApprovals = ({
                           )}
                         </p>
                         <TextArea
+                          {...register('reason', {
+                            onChange: () => {
+                              if (decisionFailed) {
+                                resetDecision();
+                              }
+                            },
+                          })}
                           label={tPendingTranslation(
                             'Reason (required)',
                             'Label for the required approval rejection reason.',
@@ -1163,19 +1212,38 @@ const IphApprovals = ({
                           textareaClassName='[resize:none]'
                           maxLength={MAX_REJECTION_REASON_LENGTH}
                           required
-                          value={rejectionReason}
-                          onChange={(event) => setRejectionDraft(event.currentTarget.value)}
-                          isDisabled={isSaving}
-                          helperText={translateWithNamespace(
-                            TranslationNamespace.ConfigureItem,
-                            'Label.CharacterCount',
-                            {
-                              characterCount: String(rejectionReason.length),
-                              totalCharacters: String(MAX_REJECTION_REASON_LENGTH),
-                            },
-                          )}
+                          readOnly={isSaving}
+                          hasError={noteBlocked}
+                          aria-invalid={noteBlocked}
+                          helperText={
+                            noteBlocked ? (
+                              <span role='alert'>
+                                {translateWithNamespace(
+                                  approvalsNamespace,
+                                  'Label.ModerationRejectionReasonGeneric',
+                                )}
+                              </span>
+                            ) : (
+                              translateWithNamespace(
+                                TranslationNamespace.ConfigureItem,
+                                'Label.CharacterCount',
+                                {
+                                  characterCount: String(rejectionReason.length),
+                                  totalCharacters: String(MAX_REJECTION_REASON_LENGTH),
+                                },
+                              )
+                            )
+                          }
                         />
-                        {decisionFailed ? <p role='alert'>{decisionErrorMessage}</p> : null}
+                        {decisionFailed && !noteBlocked ? (
+                          <p
+                            role='alert'
+                            className='margin-none text-body-small content-system-alert'>
+                            {moderationFailure
+                              ? moderationUnavailableMessage
+                              : decisionErrorMessage}
+                          </p>
+                        ) : null}
                       </DialogBody>
                       <Divider />
                       <DialogFooter className={styles.rejectionActions}>
@@ -1191,7 +1259,7 @@ const IphApprovals = ({
                           type='submit'
                           variant='Emphasis'
                           size='Medium'
-                          isDisabled={isSaving || !rejectionReason.trim()}>
+                          isDisabled={isSaving || noteBlocked || !rejectionReason.trim()}>
                           {rejectLabel}
                         </Button>
                       </DialogFooter>
