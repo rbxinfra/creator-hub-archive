@@ -33,6 +33,7 @@ import {
   getNotesBodyFromAgreementActivity,
   getNotesLabelFromAgreementActivity,
   getSpecificActivityExpireDate,
+  isContentApprovalActivity,
   parseRegisteredRevenueTargetNotes,
   shouldShowAgreementActivityNotesSection,
 } from '../utils/agreementActivity';
@@ -165,6 +166,28 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
     'Label shown above the name of a creation registered to a license agreement',
     translationKey('Label.CreationName', TranslationNamespace.AgreementsManager),
   );
+  const getContentApprovalLabel = (statusKey: string) => {
+    const status =
+      statusKey === 'Label.ContentApprovalSubmittedStatus'
+        ? tPendingTranslation(
+            'Submitted',
+            'Status of an item submitted for IP holder approval, not a submission date',
+            translationKey(
+              'Label.ContentApprovalSubmittedStatus',
+              TranslationNamespace.AgreementsManager,
+            ),
+            undefined,
+            { fallbackToEnglishWhenMissing: true },
+          )
+        : translate(statusKey);
+    return tPendingTranslation(
+      'Approval status: {status}',
+      'Agreement activity heading. {status} is the localized item status: Submitted, Approved, Rejected or Cancelled.',
+      translationKey('Label.ActivityContentApprovalStatus', TranslationNamespace.AgreementsManager),
+      { status },
+      { fallbackToEnglishWhenMissing: true },
+    );
+  };
   const getRegisteredRevenueTargetLabel = (labelKey: string) => {
     switch (labelKey) {
       case 'Label.ActivityAvatarItemRegistered':
@@ -235,7 +258,9 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
                       ),
                       activityTranslationArgs,
                     )
-                  : translate(activityLabelKey, activityTranslationArgs);
+                  : isContentApprovalActivity(activity)
+                    ? getContentApprovalLabel(activityLabelKey)
+                    : translate(activityLabelKey, activityTranslationArgs);
           const showNotes = shouldShowAgreementActivityNotesSection(
             activity,
             resolvedRegisteredRevenueTarget != null,
@@ -266,6 +291,7 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
                         variant='body2'
                         color='secondary'
                         component='dd'
+                        className='[overflow-wrap:anywhere]'
                         whiteSpace='pre-wrap'>
                         {getNotesBodyFromAgreementActivity(
                           activity,

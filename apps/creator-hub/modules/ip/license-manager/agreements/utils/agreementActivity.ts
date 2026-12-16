@@ -28,6 +28,17 @@ export const TIME_TO_RESPOND_TO_COMPLETED_CHANGE_REQUEST =
 const TIME_TO_RESPONSE_TO_NEW_CONDITIONAL_CHANGE_REQUEST =
   DAYS_FOR_CREATOR_TO_COMPLETE_CONDITIONAL_CHANGE_REQUEST * MS_PER_DAY;
 
+// These events describe the submitted item, not a change in the agreement's status.
+const approvalStatusKeys = new Map<AgreementTransition, string>([
+  [AgreementTransition.ContentSubmittedForApproval, 'Label.ContentApprovalSubmittedStatus'],
+  [AgreementTransition.ContentApproved, 'Label.Approved'],
+  [AgreementTransition.ContentRejected, 'Label.Rejected'],
+  [AgreementTransition.ContentApprovalCancelled, 'Label.Cancelled'],
+]);
+
+export const isContentApprovalActivity = ({ transition }: AgreementActivityResponse): boolean =>
+  transition != null && approvalStatusKeys.has(transition);
+
 /**
  * Time-limited approval activities store the Creator's original proposed period in `notes` as
  * `"<startISO> - <endISO>"` (spaces around `-` are allowed). The UI only needs the start instant.
@@ -197,7 +208,7 @@ export const getSpecificActivityExpireDate = (
 
   const { createdAt: createdAtRaw, transition, endStatus, notes } = activity;
 
-  if (notes && endStatus === AgreementStatus.Accepted) {
+  if (notes && endStatus === AgreementStatus.Accepted && !isContentApprovalActivity(activity)) {
     // Backend returns the Creator's original proposed date range in `notes` to preserve it if
     // the license activates early due to early IP usage; we display only the start date.
     return parseOriginalStartDateFromNotes(notes);
@@ -318,6 +329,11 @@ export const getLabelFromContentLicensingActivity = (
   registeredRevenueTargetDisplayType?: RegisteredRevenueTargetDisplayType,
 ): string => {
   const { transition, startStatus, endStatus } = activity;
+
+  const approvalStatusKey = transition && approvalStatusKeys.get(transition);
+  if (approvalStatusKey) {
+    return approvalStatusKey;
+  }
 
   // Check start and/or end status first to see if the agreement is
   // entering a terminal state (ie Active, Unsuccessful, Archive)
@@ -493,6 +509,10 @@ export const isConditionalOfferDisputeAgreement = (
  * Activity's notes.
  */
 export const getNotesLabelFromAgreementActivity = (activity: AgreementActivityResponse): string => {
+  if (isContentApprovalActivity(activity)) {
+    return 'Label.Details';
+  }
+
   const { transition } = activity;
   // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- unhandled transitions use default notes label
   switch (transition) {
@@ -572,6 +592,10 @@ export const shouldShowAgreementActivityNotesSection = (
   hasResolvedRegisteredRevenueTarget = false,
 ): boolean => {
   const { transition, notes } = activity;
+
+  if (isContentApprovalActivity(activity)) {
+    return Boolean(notes?.trim());
+  }
 
   if (transition === AgreementTransition.RegisterRevenueTarget) {
     return hasResolvedRegisteredRevenueTarget;
