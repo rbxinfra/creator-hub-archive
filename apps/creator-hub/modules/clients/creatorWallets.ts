@@ -15,6 +15,7 @@ import {
   type GetTaxRestrictionStateResponse,
   type GetWalletBalanceResponse,
   type GetWalletEarningsEstimateResponse,
+  type GetWalletUpcomingPayoutsResponse,
   type InitializeBeneficiaryEmbeddingRequest,
   type InitializeBeneficiaryEmbeddingResponse,
   type InitializeKycEmbeddingRequest,
@@ -198,6 +199,10 @@ const creatorWalletsClient: CreatorWalletsClient = {
             init,
           ),
     );
+  },
+
+  getWalletUpcomingPayouts(init): Promise<GetWalletUpcomingPayoutsResponse> {
+    return wrapError(api.getWalletUpcomingPayouts(init));
   },
 
   listBeneficiaries(groupId, init, options): Promise<ListBeneficiariesResponse> {

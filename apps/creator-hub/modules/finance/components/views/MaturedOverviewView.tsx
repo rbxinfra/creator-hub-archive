@@ -73,8 +73,6 @@ type MaturedOverviewViewProps = {
   isTransferLocked?: boolean;
 };
 
-const PAUSED_PAYOUT = { status: 'paused', amountUsd: 0 } as const;
-
 const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   showNewTransactionLinks,
   walletTarget,
@@ -253,18 +251,24 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   const formattedRobux =
     workspaceRobux !== null ? workspaceRobux.toLocaleString(resolvedLocale) : '—';
 
-  const upcomingPayout = useUpcomingWalletPayout(walletTarget);
+  // Upcoming payouts exist only for the creator's own wallet, so group wallets omit the card.
+  const upcomingPayout = useUpcomingWalletPayout({ enabled: !isGroupWallet });
   const { refetch: refetchUpcomingPayout } = upcomingPayout;
+  // A disabled query still returns the personal wallet's cached data, so groups never read it.
+  const payouts = isGroupWallet ? undefined : upcomingPayout.data;
+  const isWalletRestricted = payouts?.walletRestricted === true;
+  // A restricted wallet outranks a tax pause found locally, so that pause waits for the read.
+  const isPayoutReadSettled = payouts !== undefined || upcomingPayout.isError;
   const refreshUpcomingPayout = useCallback(() => {
     refetchUpcomingPayout().catch(() => undefined);
   }, [refetchUpcomingPayout]);
   const wasPayoutPaused = useRef(Boolean(payoutPausedReason));
   useEffect(() => {
-    if (wasPayoutPaused.current && !payoutPausedReason) {
+    if (!isGroupWallet && wasPayoutPaused.current && !payoutPausedReason) {
       refreshUpcomingPayout();
     }
     wasPayoutPaused.current = Boolean(payoutPausedReason);
-  }, [payoutPausedReason, refreshUpcomingPayout]);
+  }, [isGroupWallet, payoutPausedReason, refreshUpcomingPayout]);
   const buyRobuxLabel = tPendingTranslation(
     'Buy Robux',
     'Button that opens the Robux purchase page.',
@@ -287,7 +291,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
         {onTurnOnAccountSecurity ? (
           <AccountSecurityOffAlert onTurnOn={onTurnOnAccountSecurity} />
         ) : null}
-        {upcomingPayout.data?.payoutsPaused ? <PayoutsPausedAlert /> : null}
+        {payouts?.payoutsPaused && !isWalletRestricted ? <PayoutsPausedAlert /> : null}
         {isFinanceActionsPermissionError ? (
           <FinanceActionsPermissionAlert onRetry={retryFinanceActionsPermission} />
         ) : null}
@@ -396,34 +400,32 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
             ) : null}
           </WalletCardSlot>
 
-          <WalletCardSlot
-            variant='Standard'
-            className='!bg-surface-0 !stroke-thin !stroke-emphasis'
-            contentClassName='gap-medium'>
-            {isPayoutStatusLoading ? (
-              <Skeleton variant='Text' isAnimated className='width-full height-full' />
-            ) : payoutPausedReason ? (
-              // Separate keys so the paused card's dialog state doesn't carry over to the active card.
-              <UpcomingWalletPayoutCard
-                key='paused'
-                payout={PAUSED_PAYOUT}
-                pausedReason={payoutPausedReason}
-                canManageActions={canManageFinanceActions}
-                isManageActionsLoading={isFinanceActionsPermissionLoading}
-              />
-            ) : upcomingPayout.isError ? (
-              <FinanceLoadError onRetry={refreshUpcomingPayout} />
-            ) : !upcomingPayout.data ? (
-              <Skeleton variant='Text' isAnimated className='width-full height-full' />
-            ) : (
-              <UpcomingWalletPayoutCard
-                key='active'
-                payout={upcomingPayout.data}
-                canManageActions={canManageFinanceActions}
-                isManageActionsLoading={isFinanceActionsPermissionLoading}
-              />
-            )}
-          </WalletCardSlot>
+          {isGroupWallet ? null : (
+            <WalletCardSlot
+              variant='Standard'
+              className='!bg-surface-0 !stroke-thin !stroke-emphasis'
+              contentClassName='gap-medium'>
+              {isPayoutStatusLoading || (payoutPausedReason && !isPayoutReadSettled) ? (
+                <UpcomingWalletPayoutCard variant='loading' />
+              ) : payoutPausedReason && !isWalletRestricted ? (
+                // Separate keys so the paused card's dialog state doesn't carry over to the active card.
+                <UpcomingWalletPayoutCard
+                  key='paused'
+                  variant='paused'
+                  pausedReason={payoutPausedReason}
+                  canManageActions={canManageFinanceActions}
+                  isManageActionsLoading={isFinanceActionsPermissionLoading}
+                />
+              ) : upcomingPayout.isError ||
+                (payouts?.estimateUnavailable && payouts.inReviewUsd === 0) ? (
+                <UpcomingWalletPayoutCard variant='error' onRetry={refreshUpcomingPayout} />
+              ) : !payouts ? (
+                <UpcomingWalletPayoutCard variant='loading' />
+              ) : (
+                <UpcomingWalletPayoutCard key='active' variant='payouts' payouts={payouts} />
+              )}
+            </WalletCardSlot>
+          )}
         </WalletCardCarousel>
       </div>
 

@@ -29,6 +29,7 @@ import type {
   GetTaxRestrictionStateResponse,
   GetWalletBalanceResponse,
   GetWalletEarningsEstimateResponse,
+  GetWalletUpcomingPayoutsResponse,
   InitializeBeneficiaryEmbeddingRequest,
   InitializeBeneficiaryEmbeddingResponse,
   InitializeKycEmbeddingRequest,
@@ -97,6 +98,8 @@ export interface CreatorWalletsClient {
     groupId?: string,
     init?: RequestInit,
   ): Promise<GetWalletEarningsEstimateResponse>;
+  /** Upcoming post-tax USD payouts exist only for the signed-in user's own wallet. */
+  getWalletUpcomingPayouts(init?: RequestInit): Promise<GetWalletUpcomingPayoutsResponse>;
   listBeneficiaries(
     groupId?: string,
     init?: RequestInit,
@@ -290,6 +293,10 @@ export function createCreatorWalletsClient(
               init,
             ),
       );
+    },
+
+    getWalletUpcomingPayouts(init) {
+      return wrapError(api.getWalletUpcomingPayouts(init));
     },
 
     listBeneficiaries(groupId, init, listOptions) {

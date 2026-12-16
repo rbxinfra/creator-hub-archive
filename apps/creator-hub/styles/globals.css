@@ -2308,6 +2308,9 @@
 .height-\[20px\] {
   height: 20px;
 }
+.height-\[222px\] {
+  height: 222px;
+}
 .height-\[24px\] {
   height: 24px;
 }
@@ -3204,6 +3207,9 @@
 }
 .width-\[350px\] {
   width: 350px;
+}
+.width-\[352px\] {
+  width: 352px;
 }
 .width-\[35px\] {
   width: 35px;
@@ -8405,6 +8411,10 @@ html.studio-webview,
 }
 .\[\&\>span\>span\]\:\!padding-none>span>span {
   padding: var(--padding-none) !important;
+}
+.\[\&\>span\>span\]\:\!padding-y-none>span>span {
+  padding-top: var(--padding-none) !important;
+  padding-bottom: var(--padding-none) !important;
 }
 .\[\&\>span\]\:flex>span {
   display: flex;
