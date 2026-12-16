@@ -5,7 +5,7 @@ import { Configuration } from '@rbx/clients-core';
 import useNavigationConfigs from '../hooks/useNavigationConfigs';
 import { getBEDEV1ServiceBasePath } from '../utils/getBasePaths';
 
-const useGetUserLocalizationLocusSupportedLocales = () => {
+const useGetUserLocalizationLocusSupportedLocales = ({ enabled }: { enabled: boolean }) => {
   const { target, robloxEnvironment: environment } = useNavigationConfigs();
   const localeApi = useMemo(() => {
     const basePath = getBEDEV1ServiceBasePath('locale', target, environment);
@@ -24,6 +24,7 @@ const useGetUserLocalizationLocusSupportedLocales = () => {
     queryFn: () => {
       return localeApi.v1LocalesUserLocalizationLocusSupportedLocalesGet();
     },
+    enabled,
   });
 };
 

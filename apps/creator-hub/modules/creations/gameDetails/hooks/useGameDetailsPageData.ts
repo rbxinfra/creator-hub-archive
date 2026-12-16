@@ -81,8 +81,11 @@ export const useGameDetailsPageData = () => {
   });
 
   // The Configure Experience page shows an active personalized thumbnail when the creator has
-  // opted into thumbnail personalization, falling back to the universe thumbnail.
-  const homepageThumbnailsQuery = useGetHomepageThumbnailsQuery(universeId);
+  // opted into thumbnail personalization, falling back to the universe thumbnail. A denied
+  // configure check shows Access Denied, so it skips the request.
+  const homepageThumbnailsQuery = useGetHomepageThumbnailsQuery(
+    isConfigurationRequestAllowed ? universeId : undefined,
+  );
   const activeThumbnailUrl = useMemo(
     () => homepageThumbnailsQuery.data?.thumbnails.find((thumbnail) => thumbnail.active)?.imageUrl,
     [homepageThumbnailsQuery.data?.thumbnails],

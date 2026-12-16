@@ -19,7 +19,7 @@ export default function useFooterBehavior(): Required<TFooterBehavior> {
   const { Dashboard, Roblox } = useProductUrls();
   const { data, isError: isBehaviorError } = useLoadFooterBehavior();
   const { data: supportedLocals, isError: isLocalError } =
-    useGetUserLocalizationLocusSupportedLocales();
+    useGetUserLocalizationLocusSupportedLocales({ enabled: isBehaviorError });
 
   /**
    * * NOTE(@zwang, 01/29/24): logic here is to cover both UX and compliance considerations:
