@@ -55,7 +55,6 @@ export type CreationsFeatureSettings = CreationsCustomSettings & {
   canManageWebhooks: boolean;
   locale: Locale | null;
   shouldHideSocialLinksSection: boolean;
-  canGetSelectEligibilityData: boolean;
   // isClientSessionsEnabled and isPresetChatEnabled are undefined until their flags resolve. Items
   // shown only when one is off must check `=== false`, or they'd show and then vanish.
   isClientSessionsEnabled: boolean | undefined;

@@ -1,7 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo, useCallback } from 'react';
 import { useRouter } from 'next/router';
-import { useQuery } from '@tanstack/react-query';
 import { HoldState } from '@rbx/client-ownership-transfer-api/v1';
 import { useFlag } from '@rbx/flags';
 import { Icon } from '@rbx/foundation-ui';
@@ -28,7 +27,6 @@ import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/pre
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
-import coreContentClient from '@modules/clients/coreContent';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { TransferCreatorType, TransferResourceType } from '@modules/clients/ownershipTransferApi';
 import type { UniversePermissions } from '@modules/clients/universePermissions';
@@ -334,33 +332,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     gameAppealsParams.gameAppealsEnabled ? routeUniverseId : undefined,
   );
   const { launch } = useStudioEditPlaceLauncher();
-  const { data: eligibilityData } = useQuery({
-    queryKey: ['coreContentBatchGetUniversePublishEligibility', gameDetails?.id ?? 0],
-    queryFn: () =>
-      coreContentClient.coreContentBatchGetUniversePublishEligibility({
-        coreContentBatchGetUniversePublishEligibilityRequest: {
-          universeIds: [gameDetails?.id ?? 0],
-        },
-      }),
-    enabled: !!gameDetails?.id,
-  });
-  const canGetSelectEligibilityData = useMemo(() => {
-    if (
-      !(
-        eligibilityData &&
-        gameDetails &&
-        gameDetails.id &&
-        eligibilityData.universeEligibilities[gameDetails.id.toString()]
-      )
-    ) {
-      return false;
-    }
-    return (
-      eligibilityData.universeEligibilities[gameDetails.id.toString() ?? '']?.indicator !== null &&
-      eligibilityData.universeEligibilities[gameDetails.id.toString() ?? '']?.indicator !==
-        undefined
-    );
-  }, [eligibilityData, gameDetails]);
 
   const { ready: isNavigationReorderReady, value: isNavigationReorderEnabled } = useFlag(
     isCreationsNavigationReorderEnabledFlag,
@@ -445,7 +416,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       isExperienceCreatedByCurrentUserOrGroup:
         isExperienceCreatedByCurrentUser || isExperienceCreatedByCurrentGroup,
       shouldHideSocialLinksSection,
-      canGetSelectEligibilityData,
       enableEnvironments: enableEnvironmentsReady && enableEnvironmentsValue,
       isGameAppealsEnabled: gameAppealsParams.gameAppealsEnabled ?? false,
       canEditGame: gameAppealsPermissions?.canEdit ?? false,
@@ -615,7 +585,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     allFeatures,
     launch,
     shouldHideSocialLinksSection,
-    canGetSelectEligibilityData,
     pinnedDashboardFeatures,
     enableEnvironmentsReady,
     enableEnvironmentsValue,
