@@ -1,0 +1,13 @@
+__turbopack_context__.v({
+  "avatarRow": "wLSipa_avatarRow",
+  "avatarTrigger": "wLSipa_avatarTrigger",
+  "avatarTriggerOverlap": "wLSipa_avatarTriggerOverlap",
+  "metaRow": "wLSipa_metaRow",
+  "registerRow": "wLSipa_registerRow",
+  "scheduleGroup": "wLSipa_scheduleGroup",
+  "speakerAvatar": "wLSipa_speakerAvatar",
+  "tabsList": "wLSipa_tabsList",
+  "tabsRoot": "wLSipa_tabsRoot",
+  "tileGrid": "wLSipa_tileGrid",
+  "workshopCard": "wLSipa_workshopCard",
+});

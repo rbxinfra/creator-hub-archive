@@ -5,8 +5,10 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Alert, AlertTitle, Button, Grid, Link, Typography } from '@rbx/ui';
 import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpressionObserver';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common/constants/commonConstants';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import useCollaborationStatus from '../hooks/useCollaborationStatus';
 import useCollaborators from '../hooks/useCollaborators';
 
@@ -19,18 +21,26 @@ const AgeRestrictedOverviewBanner: FunctionComponent = () => {
   const { id } = router.query;
   const experienceId = typeof id === 'string' ? id : undefined;
   const universeId = Number(experienceId);
-  const { response: collaborationStatus } = useCollaborationStatus(universeId);
+  // team-create returns 500 to users who can't edit. Still send if the permission lookup fails.
+  const { data: permissions, isPending: isPermissionsPending } =
+    useUniversePermissions(experienceId);
+  const canRequestStatus = !isPermissionsPending && permissions?.canEdit !== false;
+  const { response: collaborationStatus } = useCollaborationStatus(
+    canRequestStatus ? universeId : uninitializedUniverseId,
+  );
   const isAdmin = collaborationStatus?.IsAdmin ?? false;
   const editorEntries = !isAdmin
     ? collaborationStatus?.EditView?.RequiresTrustedConnection
     : undefined;
   const { collaborators, isLoading } = useCollaborators(editorEntries);
+  // While skipped, the hooks can still hold the previous experience's status and collaborators.
+  const isHidden = !canRequestStatus || isLoading || collaborators.length === 0;
 
   const bannerRef = useRef<HTMLDivElement>(null);
   const { unifiedLogger } = useUnifiedLoggerProvider();
 
   const sendImpressionEvent = useCallback(() => {
-    if (isLoading || collaborators.length === 0) {
+    if (isHidden) {
       return;
     }
     unifiedLogger.logImpressionEvent({
@@ -40,7 +50,7 @@ const AgeRestrictedOverviewBanner: FunctionComponent = () => {
         universeId: universeId.toString(),
       },
     });
-  }, [unifiedLogger, isLoading, collaborators.length, universeId]);
+  }, [unifiedLogger, isHidden, universeId]);
 
   useImpressionObserver(bannerRef, sendImpressionEvent);
 
@@ -69,7 +79,7 @@ const AgeRestrictedOverviewBanner: FunctionComponent = () => {
     });
   }, [unifiedLogger, universeId]);
 
-  if (isLoading || collaborators.length === 0) {
+  if (isHidden) {
     return null;
   }
 

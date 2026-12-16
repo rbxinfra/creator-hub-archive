@@ -47,6 +47,11 @@ export const enablePlayerSupportLegacyTicketDeletionNotice = defineFlag({
     name: 'enablePlayerSupportLegacyTicketDeletionNotice',
     defaultValue: false,
   });
+export const enablePlayerSupportTicketLifecycle = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enablePlayerSupportTicketLifecycle',
+    defaultValue: false,
+  });
 export const enableEarlyTestersUserOwnedGame = defineFlag({
     namespace: 'creator-gameops',
     name: 'enableEarlyTestersUserOwnedGame',

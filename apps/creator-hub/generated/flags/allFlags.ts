@@ -1156,6 +1156,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enablePlayerSupportTicketLifecycle,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enablePlayerSupportTicketLifecycle',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorGameopsFlags.enableEarlyTestersUserOwnedGame,
       metadata: {
         namespace: 'creator-gameops',
