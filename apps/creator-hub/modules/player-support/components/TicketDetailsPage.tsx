@@ -953,7 +953,7 @@ const TicketCategoryControl: React.FunctionComponent<{
           ? summary.category
           : undefined
       }>
-      <Menu className='!width-max'>
+      <Menu className='!width-max' size='Medium'>
         <MenuSection>
           {categoryOptions.map(([option, labelKey]) => (
             <MenuItem
