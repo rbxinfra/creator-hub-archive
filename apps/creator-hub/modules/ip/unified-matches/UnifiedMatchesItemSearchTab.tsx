@@ -6,6 +6,7 @@ import {
   IPContentContentTypeEnum,
   IPContentStatusEnum,
 } from '@rbx/client-rights/v1';
+import { SegmentedControl, type TSegmentedControlIconItem } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -24,6 +25,7 @@ import {
 import { ACCOUNTS_HREF, CLAIMS_HREF } from '../rights/urls';
 import submitAvatarBatchOffers from './clients/avatarBatchOfferAdapter';
 import AvatarBulkOfferReviewSheet from './components/AvatarBulkOfferReviewSheet';
+import SearchResultList from './components/SearchResultList';
 import UnifiedMatchesImageSelectorDialog from './components/UnifiedMatchesImageSelectorDialog';
 import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
 import UnifiedMatchesSearchControls from './components/UnifiedMatchesSearchControls';
@@ -34,6 +36,7 @@ import useLicensingDisabledReason from './hooks/useLicensingDisabledReason';
 import useUnifiedMatchesSearchQuery from './hooks/useUnifiedMatchesSearchQuery';
 import MatchItemEnforcementBridge from './MatchItemEnforcementBridge';
 import {
+  MAX_ENFORCEMENT_SELECTIONS,
   UnifiedMatchesActionDisabledReason,
   type UnifiedMatchesSelectionItem,
 } from './selection/types';
@@ -48,6 +51,8 @@ interface UnifiedMatchesItemSearchTabProps {
   isActive: boolean;
   onWorkflowActiveChange: (isActive: boolean) => void;
 }
+
+type ItemSearchView = 'grid' | 'list';
 
 const UnifiedMatchesItemSearchTab = ({
   source,
@@ -70,6 +75,7 @@ const UnifiedMatchesItemSearchTab = ({
     licensingAvailability,
     licensingResults,
     mergeLicensingResults,
+    removeSelection,
     replaceWithLicensingResults,
     selections,
     toggleSelection,
@@ -80,6 +86,7 @@ const UnifiedMatchesItemSearchTab = ({
   const [currentSecondary, setCurrentSecondary] = useState<IPContent>();
   const [currentImage, setCurrentImage] = useState<IPContent>();
   const [category, setCategory] = useState('');
+  const [view, setView] = useState<ItemSearchView>('grid');
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
   const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
   const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
@@ -255,6 +262,27 @@ const UnifiedMatchesItemSearchTab = ({
     },
     [responseIpFamilyId, searchType, source, toggleSelection],
   );
+  const handleToggleAll = useCallback(
+    (results: readonly UnifiedSearchContent[], shouldSelect: boolean) => {
+      if (shouldSelect) {
+        addSelections(
+          results.map((result) =>
+            mapUnifiedMatchesSearchResultToSelectionItem(
+              source,
+              result,
+              searchType,
+              responseIpFamilyId,
+            ),
+          ),
+        );
+        return;
+      }
+      results.forEach((result) => {
+        removeSelection(getUnifiedMatchesSearchResultId(source, result));
+      });
+    },
+    [addSelections, removeSelection, responseIpFamilyId, searchType, source],
+  );
   const isResultSelected = useCallback(
     (result: UnifiedSearchContent) => isSelected(getUnifiedMatchesSearchResultId(source, result)),
     [isSelected, source],
@@ -370,6 +398,49 @@ const UnifiedMatchesItemSearchTab = ({
     'Offer licenses',
     'Button that starts offering licenses to selected matches.',
     translationKey('Action.OfferLicenses', TranslationNamespace.AgreementsManager),
+  );
+  const gridLabel = translate('Label.Grid');
+  const listLabel = translate('Label.List');
+  const viewSelectorLabel = tPendingTranslation(
+    'Choose result view',
+    'Accessible label for choosing between Grid and List match results.',
+    translationKey('Label.ResultView', TranslationNamespace.AgreementsManager),
+  );
+  const viewItems = useMemo<TSegmentedControlIconItem[]>(
+    () => [
+      {
+        value: 'grid',
+        icon: 'icon-regular-grid',
+        'aria-label': gridLabel,
+      },
+      {
+        value: 'list',
+        icon: 'icon-regular-list-bulleted',
+        'aria-label': listLabel,
+      },
+    ],
+    [gridLabel, listLabel],
+  );
+  const handleViewChange = useCallback((value: string) => {
+    if (value === 'grid' || value === 'list') {
+      setView(value);
+    }
+  }, []);
+  const viewControl = useMemo(
+    () => (
+      <SegmentedControl
+        aria-label={viewSelectorLabel}
+        className='shrink-0 !padding-x-none'
+        fillBehaviour='Hug'
+        fillStyle='Utility'
+        items={viewItems}
+        onValueChange={handleViewChange}
+        size='Medium'
+        value={view}
+        variant='Icon'
+      />
+    ),
+    [handleViewChange, view, viewItems, viewSelectorLabel],
   );
   const enforcementLabel = translation.translateWithNamespace(
     TranslationNamespace.RightsPortal,
@@ -538,18 +609,26 @@ const UnifiedMatchesItemSearchTab = ({
       />
     );
   } else {
-    resultContent = (
-      <UnifiedMatchesSearchResultGrid
-        results={searchResults}
-        source={source}
-        hasNextPage={isActive && searchResponse.hasNextPage}
-        isFetchingNextPage={searchResponse.isFetchingNextPage}
-        isFetchNextPageError={searchResponse.isFetchNextPageError}
-        fetchNextPage={handleFetchNextPage}
-        isSelected={isResultSelected}
-        onToggle={handleToggle}
-      />
-    );
+    const resultProps = {
+      results: searchResults,
+      source,
+      hasNextPage: isActive && searchResponse.hasNextPage,
+      isFetchingNextPage: searchResponse.isFetchingNextPage,
+      isFetchNextPageError: searchResponse.isFetchNextPageError,
+      fetchNextPage: handleFetchNextPage,
+      isSelected: isResultSelected,
+      onToggle: handleToggle,
+    };
+    resultContent =
+      view === 'list' ? (
+        <SearchResultList
+          {...resultProps}
+          isSelectionLimitReached={selections.length >= MAX_ENFORCEMENT_SELECTIONS}
+          onToggleAll={handleToggleAll}
+        />
+      ) : (
+        <UnifiedMatchesSearchResultGrid {...resultProps} />
+      );
   }
 
   return (
@@ -559,6 +638,7 @@ const UnifiedMatchesItemSearchTab = ({
       ) : null}
       <UnifiedMatchesSearchControls
         source={source}
+        viewControl={viewControl}
         searchType={searchType}
         ipFamilies={ipFamilies}
         selectedIpFamilyId={selectedIpFamilyId}

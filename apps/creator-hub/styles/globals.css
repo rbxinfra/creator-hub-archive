@@ -3121,6 +3121,9 @@
 .width-\[150px\] {
   width: 150px;
 }
+.width-\[160px\] {
+  width: 160px;
+}
 .width-\[168px\] {
   width: 168px;
 }
@@ -3255,6 +3258,9 @@
 }
 .width-\[720px\] {
   width: 720px;
+}
+.width-\[72px\] {
+  width: 72px;
 }
 .width-\[80px\] {
   width: 80px;
@@ -6093,6 +6099,9 @@
 .\[max-width\:643px\] {
   max-width: 643px;
 }
+.\[max-width\:72px\] {
+  max-width: 72px;
+}
 .\[max-width\:75px\] {
   max-width: 75px;
 }
@@ -6156,11 +6165,20 @@
 .\[min-width\:260px\] {
   min-width: 260px;
 }
+.\[min-width\:280px\] {
+  min-width: 280px;
+}
 .\[min-width\:320px\] {
   min-width: 320px;
 }
 .\[min-width\:580px\] {
   min-width: 580px;
+}
+.\[min-width\:720px\] {
+  min-width: 720px;
+}
+.\[min-width\:72px\] {
+  min-width: 72px;
 }
 .\[min-width\:calc\(var\(--size-3000\)\*2\)\] {
   min-width: calc(var(--size-3000) * 2);
@@ -6606,6 +6624,9 @@
 }
 .\[width\:70\%\] {
   width: 70%;
+}
+.\[width\:72px\] {
+  width: 72px;
 }
 .\[width\:80px\] {
   width: 80px;

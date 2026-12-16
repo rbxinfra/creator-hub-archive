@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useCallback, useId, useMemo, useState } from 'react';
 import type { IPContent, IPFamily } from '@rbx/client-rights/v1';
 import {
@@ -18,6 +19,7 @@ import UnifiedMatchesKeywordSelector from './UnifiedMatchesKeywordSelector';
 
 interface UnifiedMatchesSearchControlsProps {
   source: SearchSource;
+  viewControl: ReactNode;
   searchType: SearchType;
   ipFamilies: readonly IPFamily[];
   selectedIpFamilyId?: string;
@@ -38,6 +40,7 @@ interface UnifiedMatchesSearchControlsProps {
 
 const UnifiedMatchesSearchControls = ({
   source,
+  viewControl,
   searchType,
   ipFamilies,
   selectedIpFamilyId,
@@ -184,6 +187,7 @@ const UnifiedMatchesSearchControls = ({
             onClick={handleOpenFilterSheet}>
             {translate('Label.FilterBy')}
           </Button>
+          <span className='[display:contents]'>{viewControl}</span>
         </div>
       </div>
       <UnifiedMatchesFilterSheet

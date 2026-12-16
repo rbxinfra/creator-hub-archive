@@ -1,20 +1,14 @@
 import { useCallback } from 'react';
 import type { UnifiedSearchContent } from '@rbx/client-rights/v1';
-import {
-  SearchContentCreatorTypeEnum,
-  UnifiedSearchContentContentTypeEnum,
-} from '@rbx/client-rights/v1';
+import { UnifiedSearchContentContentTypeEnum } from '@rbx/client-rights/v1';
 import { Checkbox, clsx } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { Item } from '@modules/miscellaneous/common';
-import Creator from '@modules/miscellaneous/common/enums/Creator';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { getUrlForItemType } from '@modules/miscellaneous/urls';
-import { getCreatorUrl } from '@modules/miscellaneous/urls/www';
 import { CollectibleItemTile } from '../../license-manager/components/CollectibleItemTile';
-import { SearchSource } from '../../rights/components/matches/SearchEnums';
+import type { SearchSource } from '../../rights/components/matches/SearchEnums';
+import { getSearchResultContentHref, getSearchResultCreatorHref } from '../utils/searchResultLinks';
 
 interface UnifiedMatchesSearchResultTileProps {
   result: UnifiedSearchContent;
@@ -22,35 +16,6 @@ interface UnifiedMatchesSearchResultTileProps {
   isSelected: boolean;
   onToggle: (result: UnifiedSearchContent) => void;
 }
-
-const getContentHref = (result: UnifiedSearchContent, source: SearchSource): string | undefined => {
-  const contentId = Number(result.contentId);
-  if (!contentId) {
-    return undefined;
-  }
-  if (result.contentType === UnifiedSearchContentContentTypeEnum.Bundle) {
-    return getUrlForItemType(Item.Bundle, contentId) ?? undefined;
-  }
-  if (result.contentType !== UnifiedSearchContentContentTypeEnum.Asset) {
-    return undefined;
-  }
-  return (
-    getUrlForItemType(
-      source === SearchSource.Avatar ? Item.CatalogAsset : Item.LibraryAsset,
-      contentId,
-    ) ?? undefined
-  );
-};
-
-const getCreatorHref = (result: UnifiedSearchContent): string | undefined => {
-  const creatorId = Number(result.creator?.id);
-  if (!creatorId || !result.creator?.type) {
-    return undefined;
-  }
-  const creatorType =
-    result.creator.type === SearchContentCreatorTypeEnum.Group ? Creator.Group : Creator.User;
-  return getCreatorUrl(creatorType, creatorId) ?? undefined;
-};
 
 const UnifiedMatchesSearchResultTile = ({
   result,
@@ -60,8 +25,8 @@ const UnifiedMatchesSearchResultTile = ({
 }: UnifiedMatchesSearchResultTileProps) => {
   const translation = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const contentHref = getContentHref(result, source);
-  const creatorHref = getCreatorHref(result);
+  const contentHref = getSearchResultContentHref(result, source);
+  const creatorHref = getSearchResultCreatorHref(result);
   const contentName = result.contentName ?? '';
   const selectLabel = tPendingTranslation(
     'Select {matchName}',
