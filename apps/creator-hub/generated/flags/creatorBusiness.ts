@@ -17,6 +17,11 @@ export const newCreatorWallets = defineFlag({
     name: 'newCreatorWallets',
     defaultValue: false,
   });
+export const walletRfiCenter = defineFlag({
+    namespace: 'creator-business',
+    name: 'walletRfiCenter',
+    defaultValue: false,
+  });
 export const newTransactionsFlag = defineFlag({
     namespace: 'creator-business',
     name: 'newTransactionsFlag',

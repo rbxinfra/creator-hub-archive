@@ -916,6 +916,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorBusinessFlags.walletRfiCenter,
+      metadata: {
+        namespace: 'creator-business',
+        name: 'walletRfiCenter',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorBusinessFlags.newTransactionsFlag,
       metadata: {
         namespace: 'creator-business',

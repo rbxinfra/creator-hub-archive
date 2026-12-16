@@ -1,7 +1,9 @@
 import {
   CreatorWalletsAPIApi,
   type InitializeBeneficiaryEmbeddingResponse as GeneratedInitializeBeneficiaryEmbeddingResponse,
+  type ListRfisResponse,
   type SaveBeneficiaryResponse,
+  type V1SelfWalletRfisGetRequest,
 } from '@rbx/client-creator-wallets-api/v1';
 import {
   wrapError,
@@ -68,6 +70,17 @@ export type {
   WalletTarget,
 } from '@rbx/creator-wallets/core';
 export { Currency } from '@rbx/creator-wallets/core';
+export { RfiStatus, RfiType } from '@rbx/client-creator-wallets-api/v1';
+export type { ListRfisResponse, WalletRfi } from '@rbx/client-creator-wallets-api/v1';
+
+/** The filter and paging of `ListRfis`; the wallet is the signed-in creator's own. */
+export type ListRfisRequest = Pick<V1SelfWalletRfisGetRequest, 'status' | 'pageSize' | 'cursor'>;
+
+/** The shared client plus the endpoints only creator-hub calls. */
+export interface CreatorWalletsAppClient extends CreatorWalletsClient {
+  /** Lists the requests for information on the signed-in creator's own wallet. */
+  listRfis(request?: ListRfisRequest, init?: RequestInit): Promise<ListRfisResponse>;
+}
 
 export function createCreatorWalletsApi(): CreatorWalletsAPIApi {
   return new CreatorWalletsAPIApi(createClientConfiguration('creator-wallets', 'bedev2'));
@@ -107,7 +120,7 @@ function narrowSavedBeneficiary(response: SaveBeneficiaryResponse): WalletBenefi
   return beneficiary;
 }
 
-const creatorWalletsClient: CreatorWalletsClient = {
+const creatorWalletsClient: CreatorWalletsAppClient = {
   getOnboardingState(groupId, init): Promise<GetOnboardingStateResponse> {
     const creatorWalletIdGroupId = parseGroupId(groupId);
     return wrapError(
@@ -250,6 +263,10 @@ const creatorWalletsClient: CreatorWalletsClient = {
             initializeKycRfiEmbeddingRequest: request,
           }),
     );
+  },
+
+  listRfis(request = {}, init): Promise<ListRfisResponse> {
+    return wrapError(api.v1SelfWalletRfisGet(request, init));
   },
 
   async initializeBeneficiaryEmbedding(
