@@ -71,7 +71,9 @@ const useTicketTitleTranslations = ({
         tickets.flatMap((ticket) =>
           ticket.creatorTicketId &&
           ticket.title?.trim() &&
+          // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
           !ticket.reportedToRoblox &&
+          // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
           !ticket.forwardedToRoblox
             ? [[ticket.creatorTicketId, ticket.title]]
             : [],
@@ -130,7 +132,12 @@ const useTicketTitleTranslations = ({
       }
       const response =
         await creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsTranslateTitlesPost(
-          { translateTicketTitlesRequest: { universeId, creatorTicketIds } },
+          {
+            v1beta1CreatorCommunicationApiCreatorTicketsTranslateTitlesPostRequest: {
+              universeId,
+              creatorTicketIds,
+            },
+          },
           { signal },
         );
       const titles = { ...previous.titles };

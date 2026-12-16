@@ -32,7 +32,7 @@ const useDeleteTicketMutation = ({
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdDeletePost(
         {
           creatorTicketId: ticketId,
-          deleteCreatorTicketRequest: {
+          v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdDeletePostRequest: {
             creatorTicketId: ticketId,
             universeId,
             idempotencyKey: idempotencyKey.ensure(),

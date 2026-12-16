@@ -91,7 +91,7 @@ const useBulkManageTicketsMutation = (): UseMutationResult<
       creatorCommunicationApi.v1beta1CreatorCommunicationApiUniversesUniverseIdCreatorTicketsBulkManagePost(
         {
           universeId,
-          bulkManageCreatorTicketsRequest: {
+          v1beta1CreatorCommunicationApiUniversesUniverseIdCreatorTicketsBulkManagePostRequest: {
             universeId,
             creatorTicketIds: [...creatorTicketIds],
             action,

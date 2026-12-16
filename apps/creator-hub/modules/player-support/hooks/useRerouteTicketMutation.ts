@@ -38,7 +38,7 @@ const useRerouteTicketMutation = ({
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdReroutePost(
         {
           creatorTicketId: ticketId,
-          rerouteCreatorTicketToRobloxCSRequest: {
+          v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdReroutePostRequest: {
             creatorTicketId: ticketId,
             universeId,
             idempotencyKey: idempotencyKey.ensure(),

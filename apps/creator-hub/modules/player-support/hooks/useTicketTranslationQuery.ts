@@ -87,7 +87,9 @@ const useTicketTranslationQuery = ({
     enabled &&
     ticketId &&
     creatorId &&
+    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
     !ticket?.summary?.reportedToRoblox &&
+    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
     !ticket?.summary?.forwardedToRoblox &&
     eligibleComments.some(Boolean),
   );
@@ -117,11 +119,16 @@ const useTicketTranslationQuery = ({
       const requestNumber = ++requestCount.current;
       const response =
         await creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdTranslatePost(
-          { creatorTicketId: ticketId, translateTicketAsCreatorRequest: {} },
+          {
+            creatorTicketId: ticketId,
+            v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdTranslatePostRequest: {},
+          },
           { signal },
         );
       const returned = response.creatorTicket;
+      // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
       const reportedToRoblox = returned?.summary?.reportedToRoblox === true;
+      // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
       const forwardedToRoblox = returned?.summary?.forwardedToRoblox === true;
       const redacted = reportedToRoblox || forwardedToRoblox;
       const sourceChanged = !redacted && getSourceSnapshot(returned?.comments) !== sourceSnapshot;
@@ -299,7 +306,9 @@ const useTicketTranslationQuery = ({
         ? (data?.pendingMessages ?? eligibleComments)
         : undefined,
     sourceLanguageCode: hasTranslation ? data?.sourceLanguageCode : undefined,
+    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
     reportedToRoblox: data?.redactedTicket?.summary?.reportedToRoblox ?? false,
+    // oxlint-disable-next-line typescript/no-deprecated -- migrated to `hidden` in CSGO-2972 follow-up PR
     forwardedToRoblox: data?.redactedTicket?.summary?.forwardedToRoblox ?? false,
   };
 };

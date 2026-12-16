@@ -34,7 +34,7 @@ const useUpdateTicketCategoryMutation = ({
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdCategoryPatch(
         {
           creatorTicketId: ticketId,
-          updateTicketCategoryAsCreatorRequest: {
+          v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdCategoryPatchRequest: {
             creatorTicketId: ticketId,
             universeId,
             category,

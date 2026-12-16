@@ -31,7 +31,7 @@ const useArchiveTicketMutation = ({
     mutationFn: () =>
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdPatch({
         creatorTicketId: ticketId,
-        updateTicketAsCreatorRequest: {
+        v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdPatchRequest: {
           creatorTicketId: ticketId,
           universeId,
           idempotencyKey: idempotencyKey.ensure(),

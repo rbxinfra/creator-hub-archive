@@ -18,7 +18,7 @@ const usePlayerSupportExportMutation = (): UseMutationResult<
       creatorCommunicationApi.v1beta1CreatorCommunicationApiUniversesUniverseIdCreatorTicketsExportPost(
         {
           universeId,
-          exportCreatorTicketsRequest: {
+          v1beta1CreatorCommunicationApiUniversesUniverseIdCreatorTicketsExportPostRequest: {
             ...request,
             universeId,
           },

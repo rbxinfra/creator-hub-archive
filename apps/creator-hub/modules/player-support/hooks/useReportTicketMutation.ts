@@ -31,7 +31,7 @@ const useReportTicketMutation = ({
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdReportPost(
         {
           creatorTicketId: ticketId,
-          reportCreatorTicketRequest: {
+          v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdReportPostRequest: {
             creatorTicketId: ticketId,
             universeId,
             idempotencyKey: idempotencyKey.ensure(),

@@ -29,7 +29,7 @@ const useSendTicketReplyMutation = ({
     mutationFn: (response: TicketResponse) =>
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdPatch({
         creatorTicketId: ticketId,
-        updateTicketAsCreatorRequest: {
+        v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdPatchRequest: {
           creatorTicketId: ticketId,
           universeId,
           response,

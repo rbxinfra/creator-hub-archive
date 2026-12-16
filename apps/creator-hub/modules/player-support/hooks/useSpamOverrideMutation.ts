@@ -36,7 +36,7 @@ const useSpamOverrideMutation = ({
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdSpamOverridePatch(
         {
           creatorTicketId: ticketId,
-          updateCreatorSpamOverrideRequest: {
+          v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdSpamOverridePatchRequest: {
             creatorTicketId: ticketId,
             universeId,
             action,

@@ -26,7 +26,9 @@ const useMarkTicketViewedMutation = (): UseMutationResult<
       creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdViewedPatch(
         {
           creatorTicketId: tid,
-          updateViewedByCreatorRequest: { creatorTicketId: tid },
+          v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdViewedPatchRequest: {
+            creatorTicketId: tid,
+          },
         },
       ),
     // Optimistically clear the unread dot in any cached ticket list so the
