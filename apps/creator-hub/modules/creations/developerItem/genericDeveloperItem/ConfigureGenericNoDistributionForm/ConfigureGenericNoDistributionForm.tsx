@@ -4,12 +4,17 @@ import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SubmitHandler } from 'react-hook-form';
 import { FormProvider, useForm } from 'react-hook-form';
+import { RobloxApiDevelopAssetModelReviewStatusEnum } from '@rbx/client-develop/v1';
+import { Alert as FoundationAlert } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { AssetThumbnailSize, ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import { Button, Divider, FormHelperText, Grid, useSnackbar } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { getErrorCode } from '@modules/clients/utils/errorHelpers';
 import { Asset, AssetError, FormMode } from '@modules/miscellaneous/common';
 import useThumbnailImage from '@modules/miscellaneous/components/ThumbnailImage/useThumbnailImage';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils';
 import { cacheDevelopmentItemMetadataUpdate } from '../../../common/utils/developmentItemsInventoryCache';
 import AssetAccessForm from '../../common/AssetAccessForm/AssetAccessForm';
@@ -20,6 +25,7 @@ import type {
   DefaultSettingsFormType,
   DeveloperItemDetails,
 } from '../../common/types';
+import { isModeratedPlaceholder } from '../../media/ConfigureMediaFiatForm/ConfigureMediaFiatForm';
 import useConfigureGenericFormStyles from './ConfigureGenericNoDistributionForm.styles';
 
 export type ConfigureGenericFormType = BasicInfoDefaultFormType & DefaultSettingsFormType;
@@ -34,8 +40,9 @@ const ConfigureGenericNoDistributionForm: FunctionComponent<
   React.PropsWithChildren<TConfigureGenericNoDistributionFormProps>
 > = ({ developerItemDetails, enableAssetAccessForm, refreshData }) => {
   const assetId = parseInt(developerItemDetails.id, 10);
-  // TextDocument assets have no visual thumbnail, so avoid rendering the placeholder ("unknown") icon.
-  const isTextDocument = developerItemDetails.type === Asset.TextDocument;
+  // TextDocument and Voice assets have no visual thumbnail, so avoid rendering the placeholder ("unknown") icon.
+  const isVoice = developerItemDetails.type === Asset.Voice;
+  const hasNoThumbnail = developerItemDetails.type === Asset.TextDocument || isVoice;
 
   const {
     classes: {
@@ -48,17 +55,34 @@ const ConfigureGenericNoDistributionForm: FunctionComponent<
       pageContainer,
     },
   } = useConfigureGenericFormStyles();
-  const { translate } = useTranslation();
+  const intl = useTranslation();
+  const { translate } = intl;
+  const { tPendingTranslation } = useTranslationWrapper(intl);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { enqueue } = useSnackbar();
   const { thumbnailImage } = useThumbnailImage({
-    targetId: isTextDocument ? 0 : assetId,
+    targetId: hasNoThumbnail ? 0 : assetId,
     targetType: ThumbnailTypes.assetThumbnail,
     isStatusTextShown: true,
     returnPolicy: ReturnPolicy.PlaceHolder,
     size: AssetThumbnailSize._420x420,
   });
+
+  const isNameModerated = isVoice && isModeratedPlaceholder(developerItemDetails.name);
+  const isDescriptionModerated =
+    isVoice && isModeratedPlaceholder(developerItemDetails.description ?? '');
+  const isVoiceContentModerated =
+    isVoice &&
+    developerItemDetails.reviewStatus === RobloxApiDevelopAssetModelReviewStatusEnum.Finished &&
+    developerItemDetails.isModerated === true &&
+    !isNameModerated &&
+    !isDescriptionModerated;
+  const voiceContentModeratedMessage = tPendingTranslation(
+    'Your voice was moderated.',
+    'Error alert shown on the Voice configure page when a Voice asset has been moderated.',
+    translationKey('Message.VoiceContentModerated', TranslationNamespace.ConfigureItem),
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
@@ -132,17 +156,44 @@ const ConfigureGenericNoDistributionForm: FunctionComponent<
       <Grid container item classes={{ root: pageContainer }}>
         <Grid container item classes={{ root: formContainer }} alignItems='flex-start'>
           <Grid container item gap={2} XSmall={12} Medium={8} Large={6}>
+            {isVoiceContentModerated && (
+              <Grid item XSmall={12}>
+                <FoundationAlert hasCloseAffordance={false} severity='Error' variant='Feedback'>
+                  {voiceContentModeratedMessage}
+                </FoundationAlert>
+              </Grid>
+            )}
+            {isNameModerated && (
+              <Grid item XSmall={12}>
+                <FoundationAlert hasCloseAffordance={false} severity='Warning' variant='Feedback'>
+                  {translate('Message.AudioNameModerated')}
+                </FoundationAlert>
+              </Grid>
+            )}
             <Grid item XSmall={12}>
-              <BasicInfoForm />
+              <BasicInfoForm
+                betweenNameAndDescriptionSlot={
+                  isDescriptionModerated ? (
+                    <div className='margin-bottom-medium'>
+                      <FoundationAlert
+                        hasCloseAffordance={false}
+                        severity='Warning'
+                        variant='Feedback'>
+                        {translate('Message.AudioDescriptionModerated')}
+                      </FoundationAlert>
+                    </div>
+                  ) : undefined
+                }
+              />
             </Grid>
-            {enableAssetAccessForm && (
+            {enableAssetAccessForm && !isVoiceContentModerated && (
               <Grid item XSmall={12}>
                 <Divider classes={{ root: divider }} />
                 <AssetAccessForm developerItemDetails={developerItemDetails} />
               </Grid>
             )}
           </Grid>
-          {!isTextDocument && (
+          {!hasNoThumbnail && (
             <Grid
               container
               item

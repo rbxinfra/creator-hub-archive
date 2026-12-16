@@ -139,8 +139,10 @@ export const DeveloperItemProvider: FunctionComponent<React.PropsWithChildren> =
             },
             enableComments: developDetail.enableComments ?? false,
             isCopyingAllowed: developDetail.isCopyingAllowed ?? false,
+            isModerated: developDetail.isModerated,
             isVersioningEnabled: developDetail.isVersioningEnabled ?? false,
             description: developDetail.description,
+            reviewStatus: developDetail.reviewStatus,
           };
           const reconciledMetadata = reconcileDeveloperItemDetailsMetadata(
             queryClient,

@@ -13,12 +13,13 @@ export const ASSET_ACCESS_FORM_ASSETS = [
   Asset.Model,
   Asset.TextDocument,
   Asset.Video,
+  Asset.Voice,
 ];
 
 export const DEPENDENCIES_ASSETS = [Asset.Model, Asset.MeshPart];
 
-// TextDocuments have no Creator Store page, so they don't get an "open in marketplace" link.
-export const MARKETPLACE_LINK_EXCLUDED_ASSETS = [Asset.TextDocument];
+// TextDocuments and Voices have no Creator Store page, so they don't get an "open in marketplace" link.
+export const MARKETPLACE_LINK_EXCLUDED_ASSETS = [Asset.TextDocument, Asset.Voice];
 
 // EDIT permissions are only available for Model/Package collaborators
 // Experiences and other asset types only support USE permissions

@@ -38,6 +38,7 @@ const getDeveloperItemTypeToContainer = (): DeveloperItemTypeToContainerType => 
     [Asset.Image]: ConfigureGenericNoDistributionContainer,
     [Asset.Mesh]: ConfigureGenericNoDistributionContainer,
     [Asset.TextDocument]: ConfigureGenericNoDistributionContainer,
+    [Asset.Voice]: ConfigureGenericNoDistributionContainer,
   };
 };
 
