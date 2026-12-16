@@ -53,7 +53,8 @@ export const ClientSessionSchema = z.object({
   startedTime: z.date(),
   // duration might not be available for active sessions
   durationMilliseconds: z.preprocess((val) => val ?? null, z.number().nonnegative().nullable()),
-  minFps: z.number().nonnegative(),
+  // Missing when the session pipeline rejects every frame rate sample it receives.
+  minFps: z.preprocess((val) => val ?? null, z.number().nonnegative().nullable()),
   clientUsedMemoryMegabytes: z.preprocess(
     (val) => val ?? null,
     z.number().nonnegative().nullable(),
