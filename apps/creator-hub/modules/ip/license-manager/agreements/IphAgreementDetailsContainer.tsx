@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/v1';
+import { UserRoleEnum } from '@rbx/client-rights/v1';
 import { Button as FoundationButton } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab } from '@rbx/ui';
@@ -28,6 +29,7 @@ import { RevenueShareRateDisplay } from './components/IphAcceptRequestContent';
 import IphAgreementActions from './components/IphAgreementActions';
 import IphAgreementAlerts from './components/IphAgreementAlerts';
 import IphAgreementStatusLabel from './components/IphAgreementStatusLabel';
+import PendingApprovalsAlert from './components/PendingApprovalsAlert';
 import AgreementDetailsTabs from './enums/AgreementDetailsTabs';
 import { useEnableAgreementMonetizationMutation } from './hooks/agreements';
 import useConfirmation from './hooks/useConfirmation';
@@ -57,7 +59,7 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { logEvent } = useLicenseManagerLogger();
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
-  const { account } = useCurrentAccountContext();
+  const { account, user } = useCurrentAccountContext();
   const accountId = account?.id;
   const dontAcceptChangesDescription = tPendingTranslation(
     "Don't accept changes made by the creator?",
@@ -261,6 +263,10 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
       : experienceGuidelinesRequest.data;
   const isCollaborationEarningsAvailable =
     license.licenseType === LicenseType.CollaborationInExperienceSale;
+  const canReviewItems =
+    agreement.status === AgreementStatus.Active &&
+    license.licenseType === LicenseType.MarketplaceSale &&
+    (user?.role === UserRoleEnum.Owner || user?.role === UserRoleEnum.Editor);
 
   // Badge-only agreements have no revenue share on Roblox, so there's nothing to analyze.
   const showAnalytics = agreement.status === AgreementStatus.Active && !isInternalLicense;
@@ -355,6 +361,10 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
           handleApproveConditionalChangeRequest={handleApproveConditionalChangeRequest}
           handleRejectConditionalChangeRequest={handleRejectConditionalChangeRequest}
         />
+
+        {accountId && canReviewItems && (
+          <PendingApprovalsAlert accountId={accountId} agreementId={agreementId} />
+        )}
 
         <Flex flexDirection='column'>
           <Tabs value={currentTab} onChange={handleTabChange}>
