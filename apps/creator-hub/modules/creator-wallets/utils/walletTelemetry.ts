@@ -49,7 +49,8 @@ export type WalletErrorStage =
   | 'kyc_initialize'
   | 'kyc_embed'
   | 'rfi_embed'
-  | 'rfi_submit';
+  | 'rfi_submit'
+  | 'withdrawal_result_missing_id';
 export type WalletTransactionsTab = 'wallet' | 'robux';
 export type WalletTransactionsTabSource = 'initial' | 'tab_click' | 'deep_link';
 export type WalletTransactionsAction = 'page_change' | 'filter_apply';
@@ -92,6 +93,7 @@ export type WalletRfiType =
   | 'rfi_center_onboarding'
   | 'rfi_center_transaction';
 export type WalletBuyRobuxOutcome = 'success';
+export type WalletWithdrawalProviderOutcome = 'accepted' | 'failed' | 'timed_out';
 export type WalletPersonaEntryPoint = 'basic_information' | 'identity_rfi';
 export type WalletPersonaTryAction = 'first_try' | 'retry';
 export type WalletPersonaOpenFailureStage =
@@ -475,6 +477,28 @@ export const logWalletTransferEvent = (
     `${WALLET_EVENT_PREFIX}${name}`,
     params,
   );
+
+/**
+ * Logs the payout provider's answer to a withdrawal the transfer dialog reported as `success`.
+ * `transferId` and `amountBucket` come from that dialog event so the two can be joined.
+ */
+export const logWalletWithdrawalProviderResult = defineWalletEvent(
+  'impression',
+  'withdrawal_provider_result',
+  ({
+    outcome,
+    transferId,
+    amountBucket,
+  }: {
+    outcome: WalletWithdrawalProviderOutcome;
+    transferId?: string;
+    amountBucket?: string;
+  }): Record<string, string> => ({
+    outcome,
+    ...(transferId ? { transfer_id: transferId } : {}),
+    ...(amountBucket ? { amount_bucket: amountBucket } : {}),
+  }),
+);
 
 export const logWalletBuyRobuxClick = defineWalletEvent<NoParameters>(
   'click',

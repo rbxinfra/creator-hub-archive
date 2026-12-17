@@ -62,6 +62,8 @@ export const creatorWalletsKeys = {
     ['creatorWallets', 'beneficiaryWithdrawalLimit', groupId ?? 'self'] as const,
   beneficiaryWithdrawalLimit: (beneficiaryId: string, groupId?: string) =>
     ['creatorWallets', 'beneficiaryWithdrawalLimit', groupId ?? 'self', beneficiaryId] as const,
+  withdrawal: (moneyMovementIntentId: string, groupId?: string) =>
+    ['creatorWallets', 'withdrawal', groupId ?? 'self', moneyMovementIntentId] as const,
 };
 
 // =============================================================================

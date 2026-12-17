@@ -3,7 +3,11 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import type { WalletTarget } from '@rbx/creator-wallets/core';
+import type {
+  InitiateWithdrawalResponse,
+  MoneyAttos,
+  WalletTarget,
+} from '@rbx/creator-wallets/core';
 import { getWalletAmountBucket, moneyAttosToNumber } from '@rbx/creator-wallets/core';
 import {
   WalletTransferDialog,
@@ -16,15 +20,21 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import type { PreferentialRateProduct } from '@modules/clients/paymentsGateway';
 import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
+import {
+  useWithdrawalResult,
+  type WithdrawalOutcome,
+} from '@modules/creator-wallets/hooks/useWithdrawalResult';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import {
   logWalletBuyRobuxClick,
   logWalletBuyRobuxDialogViewed,
   logWalletBuyRobuxPurchaseStarted,
   logWalletBuyRobuxResult,
+  logWalletError,
   logWalletOverviewViewed,
   logWalletRecentTransactionsViewAllClick,
   logWalletTransferEvent,
+  logWalletWithdrawalProviderResult,
   logWalletWithdrawClick,
 } from '@modules/creator-wallets/utils/walletTelemetry';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -159,11 +169,58 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   }
   const transferLockedNoticeId = useId();
   /**
-   * Bumped each time a withdrawal is submitted so the Snackbar
+   * `key` is bumped for each transfer result so the Snackbar
    * (Figma 29244:734845) re-mounts and re-fires its enter animation
    * + auto-dismiss timer for back-to-back submissions.
    */
-  const [submittedSnackbarKey, setSubmittedSnackbarKey] = useState<number | null>(null);
+  const [transferResult, setTransferResult] = useState<{
+    outcome: WithdrawalOutcome;
+    key: number;
+  } | null>(null);
+  const dismissTransferResult = useCallback(() => setTransferResult(null), []);
+  /** Parameters of the dialog's `withdrawal_result` success event, joined to the provider's answer. */
+  const submittedTransferRef = useRef<WalletTransferTelemetryEvent['params'] | null>(null);
+  const showTransferResult = useCallback(
+    (outcome: WithdrawalOutcome) => {
+      refetchWalletBalance().catch(() => undefined);
+      queryClient
+        .invalidateQueries({ queryKey: transactionHistoryKeys.all })
+        .catch(() => undefined);
+      setTransferResult({ outcome, key: Date.now() });
+    },
+    [queryClient, refetchWalletBalance],
+  );
+  const handleTransferResult = useCallback(
+    (outcome: WithdrawalOutcome) => {
+      track(logWalletWithdrawalProviderResult, {
+        outcome,
+        transferId: submittedTransferRef.current?.transfer_id,
+        amountBucket: submittedTransferRef.current?.amount_bucket,
+      });
+      showTransferResult(outcome);
+    },
+    [showTransferResult, track],
+  );
+  const { isWaiting: isWaitingForTransferResult, waitForResult: waitForTransferResult } =
+    useWithdrawalResult(walletTarget, handleTransferResult);
+  const handleTransferSubmitted = useCallback(
+    (_amount: MoneyAttos, { moneyMovementIntentId }: InitiateWithdrawalResponse) => {
+      // Runs now as well as on the result, which never arrives if the creator leaves the overview.
+      queryClient
+        .invalidateQueries({ queryKey: transactionHistoryKeys.all })
+        .catch(() => undefined);
+      if (moneyMovementIntentId === undefined) {
+        // The withdrawal was initiated, but without an id its result cannot be read.
+        track(logWalletError, { stage: 'withdrawal_result_missing_id' });
+        showTransferResult('accepted');
+        return undefined;
+      }
+      // The generated type says number, but the int64 arrives as a string; it is kept opaque.
+      // Returning the wait keeps the transfer dialog open until the provider answers.
+      return waitForTransferResult(String(moneyMovementIntentId));
+    },
+    [queryClient, showTransferResult, track, waitForTransferResult],
+  );
   /*
     Live balances for the active workspace (personal user vs. group),
     keyed off the top-right "Switch to" account switcher via
@@ -220,7 +277,12 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
     [track],
   );
   const handleTransferTelemetry = useCallback(
-    (event: WalletTransferTelemetryEvent) => track(logWalletTransferEvent, event),
+    (event: WalletTransferTelemetryEvent) => {
+      if (event.name === 'withdrawal_result' && event.params.outcome === 'success') {
+        submittedTransferRef.current = event.params;
+      }
+      track(logWalletTransferEvent, event);
+    },
     [track],
   );
   // Checkout opens in a new tab and the app disables refetch on focus, so refresh on every return
@@ -338,10 +400,12 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                   <Button
                     variant='Emphasis'
                     size='Medium'
+                    isLoading={isWaitingForTransferResult}
                     isDisabled={
                       walletBalanceUnavailable ||
                       onTurnOnAccountSecurity !== undefined ||
-                      isTransferLocked
+                      isTransferLocked ||
+                      isWaitingForTransferResult
                     }
                     className='width-full'
                     aria-describedby={isTransferLocked ? transferLockedNoticeId : undefined}
@@ -486,23 +550,31 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                 )
               : undefined
           }
-          onSubmitted={() => {
-            queryClient
-              .invalidateQueries({ queryKey: transactionHistoryKeys.all })
-              .catch(() => undefined);
-            setSubmittedSnackbarKey(Date.now());
-          }}
+          onSubmitted={handleTransferSubmitted}
         />
       ) : null}
-      {submittedSnackbarKey !== null ? (
+      {transferResult !== null ? (
         <Snackbar
-          key={submittedSnackbarKey}
-          title={tPendingTranslation(
-            'Transfer initiated.',
-            'Confirmation shown after a creator wallet transfer is submitted',
-            translationKey('Message.TransferInitiated', TranslationNamespace.Wallet),
-          )}
-          onClose={() => setSubmittedSnackbarKey(null)}
+          key={transferResult.key}
+          icon={
+            transferResult.outcome === 'accepted'
+              ? 'icon-regular-circle-check'
+              : 'icon-regular-circle-x'
+          }
+          title={
+            transferResult.outcome === 'accepted'
+              ? tPendingTranslation(
+                  'Transfer initiated.',
+                  'Confirmation shown after a creator wallet transfer is submitted',
+                  translationKey('Message.TransferInitiated', TranslationNamespace.Wallet),
+                )
+              : tPendingTranslation(
+                  'Transfer failed.',
+                  'Shown after a creator wallet transfer is rejected or could not be confirmed. No reason is given.',
+                  translationKey('Message.TransferFailed', TranslationNamespace.Wallet),
+                )
+          }
+          onClose={dismissTransferResult}
         />
       ) : null}
     </div>

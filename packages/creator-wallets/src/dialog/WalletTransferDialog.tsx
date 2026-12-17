@@ -123,11 +123,15 @@ export type WalletTransferDialogProps = {
   /** Number of decimal places accepted for this transfer currency. */
   currencyScale: number;
   copy: WalletTransferCopy;
+  /**
+   * Called once the withdrawal is initiated. Return a promise to keep the dialog open, with Confirm
+   * loading, until it settles; the creator can still close the dialog meanwhile.
+   */
   onSubmitted?: (
     amount: MoneyAttos,
     response: InitiateWithdrawalResponse,
     account: WalletTransferRecipientAccount,
-  ) => void;
+  ) => void | Promise<unknown>;
   walletTarget?: WalletTarget;
   /**
    * When set, the creator can still add and manage recipients, but cannot continue to the amount
@@ -222,6 +226,18 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
     user must still be able to close the dialog.
   */
   const [isRereadingLimit, setIsRereadingLimit] = useState(false);
+  /*
+    Set while the host's `onSubmitted` promise is pending. It is not part of `isBusy`: the money has
+    already moved, so the creator may close the dialog instead of waiting.
+  */
+  const [isAwaitingResult, setIsAwaitingResult] = useState(false);
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const isBusy =
     isArchiving || isSaving || isSubmitting || isCreatingBeneficiary || archiveCandidate !== null;
 
@@ -458,8 +474,16 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
       hasSubmitted = true;
       emitTelemetry('withdrawal_result', { outcome: 'success', ...amountParams });
       settleChallenge('success');
+      const result = onSubmitted?.(parsedAmount.money, response, selectedAccount);
+      if (result) {
+        setIsAwaitingResult(true);
+        await result.catch(() => undefined);
+        // A dialog the creator closed meanwhile is gone; closing again could close a reopened one.
+        if (!isMountedRef.current) {
+          return;
+        }
+      }
       onOpenChange(false);
-      onSubmitted?.(parsedAmount.money, response, selectedAccount);
     } catch (err) {
       const isInProgress = isWithdrawalInProgressError(err);
       if (!hasSubmitted) {
@@ -535,7 +559,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
               title={titleByStep[state.step]}
               backLabel={copy.backAction}
               canGoBack={canGoBack}
-              isBackDisabled={isBusy || isRereadingLimit}
+              isBackDisabled={isBusy || isRereadingLimit || isAwaitingResult}
               onBack={() => dispatch({ type: 'back' })}
             />
             {/* Stays mounted across steps: screen readers can skip a live region inserted with content. */}
@@ -656,13 +680,14 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
               isDisabled={
                 isBusy ||
                 isRereadingLimit ||
+                isAwaitingResult ||
                 ((state.step === 'chooseAccount' || state.step === 'selectRecipient') &&
                   !canContinue) ||
                 (state.step === 'chooseAccount' && (isWithdrawalLocked || unmetMinimum !== null)) ||
                 (state.step === 'amount' && !isAmountValid) ||
                 (state.step === 'addBeneficiary' && !canSubmitBeneficiaryForm(beneficiaryStatus))
               }
-              isLoading={isSaving || isSubmitting || isCreatingBeneficiary}
+              isLoading={isSaving || isSubmitting || isCreatingBeneficiary || isAwaitingResult}
               onClick={
                 state.step === 'amount'
                   ? undefined

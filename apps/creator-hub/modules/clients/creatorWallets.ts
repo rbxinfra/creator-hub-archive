@@ -18,6 +18,7 @@ import {
   type GetWalletBalanceResponse,
   type GetWalletEarningsEstimateResponse,
   type GetWalletUpcomingPayoutsResponse,
+  type GetWithdrawalResponse,
   type InitializeBeneficiaryEmbeddingRequest,
   type InitializeBeneficiaryEmbeddingResponse,
   type InitializeKycEmbeddingRequest,
@@ -343,6 +344,16 @@ const creatorWalletsClient: CreatorWalletsAppClient = {
               : { ...request.creatorWalletId, groupId: groupIdNumber },
         },
       }),
+    );
+  },
+
+  getWithdrawal(moneyMovementIntentId, groupId, init): Promise<GetWithdrawalResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      api.v1WalletWithdrawalsMoneyMovementIntentIdGet(
+        { moneyMovementIntentId, creatorWalletIdGroupId },
+        init,
+      ),
     );
   },
 };

@@ -30,6 +30,7 @@ import type {
   GetWalletBalanceResponse,
   GetWalletEarningsEstimateResponse,
   GetWalletUpcomingPayoutsResponse,
+  GetWithdrawalResponse,
   InitializeBeneficiaryEmbeddingRequest,
   InitializeBeneficiaryEmbeddingResponse,
   InitializeKycEmbeddingRequest,
@@ -129,6 +130,15 @@ export interface CreatorWalletsClient {
     request: InitiateWithdrawalRequest,
     groupId?: string,
   ): Promise<InitiateWithdrawalResponse>;
+  /**
+   * Whether the payout provider has accepted or rejected a withdrawal from `initiateWithdrawal`.
+   * Rejects with 404 for a withdrawal outside the wallet. Responses must not be cached.
+   */
+  getWithdrawal(
+    moneyMovementIntentId: string,
+    groupId?: string,
+    init?: RequestInit,
+  ): Promise<GetWithdrawalResponse>;
 }
 
 /**
@@ -409,6 +419,16 @@ export function createCreatorWalletsClient(
               groupIdNum === undefined ? request.creatorWalletId : { groupId: groupIdNum },
           },
         }),
+      );
+    },
+
+    getWithdrawal(moneyMovementIntentId, groupId, init) {
+      const creatorWalletIdGroupId = parseGroupId(groupId);
+      return wrapError(
+        api.v1WalletWithdrawalsMoneyMovementIntentIdGet(
+          { moneyMovementIntentId, creatorWalletIdGroupId },
+          init,
+        ),
       );
     },
   };
