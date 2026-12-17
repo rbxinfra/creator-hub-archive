@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import economyClient from '@modules/clients/economy';
+import { useGetDevExInfo } from '@modules/devex/global/queries/useGetDevExInfo';
 
 /**
  * Whether the current user is eligible for DevEx.
@@ -13,19 +12,10 @@ export const useIsUserEligibleForDevEx = (): {
   isUserEligibleForDevEx: boolean;
   isFetched: boolean;
 } => {
-  const { data, isFetched } = useQuery({
-    queryKey: ['isUserEligibleForDevEx'],
-    queryFn: async () => {
-      try {
-        await economyClient.getDeveloperExchangeInfo();
-        return true;
-      } catch {
-        return false;
-      }
-    },
-  });
+  // Re-check on every visit. The rail's 5-minute staleTime still reuses this response.
+  const { data, isFetched } = useGetDevExInfo({ staleTime: 0 });
 
-  return { isUserEligibleForDevEx: data ?? false, isFetched };
+  return { isUserEligibleForDevEx: data != null, isFetched };
 };
 
 export default useIsUserEligibleForDevEx;

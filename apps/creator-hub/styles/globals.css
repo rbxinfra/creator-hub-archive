@@ -2772,9 +2772,6 @@
 .min-height-\[320px\] {
   min-height: 320px;
 }
-.min-height-\[32px\] {
-  min-height: 32px;
-}
 .min-height-\[336px\] {
   min-height: 336px;
 }
@@ -2798,9 +2795,6 @@
 }
 .min-height-\[520px\] {
   min-height: 520px;
-}
-.min-height-\[52px\] {
-  min-height: 52px;
 }
 .min-height-\[53px\] {
   min-height: 53px;
@@ -3165,9 +3159,6 @@
 }
 .width-\[220px\] {
   width: 220px;
-}
-.width-\[221px\] {
-  width: 221px;
 }
 .width-\[232px\] {
   width: 232px;
@@ -5869,9 +5860,6 @@
 }
 .\[grid-template-columns\:repeat\(auto-fit\2c minmax\(var\(--card-min-width\)\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fit,minmax(var(--card-min-width),1fr));
-}
-.\[grid-template-rows\:auto_minmax\(0\2c 1fr\)\] {
-  grid-template-rows: auto minmax(0,1fr);
 }
 .\[grid-template-rows\:minmax\(0\2c 0fr\)\] {
   grid-template-rows: minmax(0,0fr);

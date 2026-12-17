@@ -66,10 +66,6 @@ import {
   type TAgeVerificationPollingStopReason,
 } from '../age-verification/useAgeVerificationStatus';
 import { getPublishErrorTranslationKey } from '../game-details/configureUniverseErrorUtils';
-import {
-  getCreatorHubPlaceIconUrl,
-  getCreatorHubPlaceThumbnailsUrl,
-} from '../game-details/getCreatorHubPlaceMediaUrl';
 import type { TGameDetailsFulfillment } from '../game-details/useGameDetailsComplete';
 import useGameDetailsEditor, { type TGameDetailsEditor } from '../hooks/useGameDetailsEditor';
 import type { TInviteProps, TInviteShareSummary } from '../invite/Invite';
@@ -524,11 +520,6 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     return exitFlow;
   }, [exitFlow, platform, telemetry]);
 
-  const iconCreatorHubUrl = getCreatorHubPlaceIconUrl(universeId, experience.rootPlaceId);
-  const thumbnailCreatorHubUrl = getCreatorHubPlaceThumbnailsUrl(
-    universeId,
-    experience.rootPlaceId,
-  );
   const gameDetails = useGameDetailsEditor({
     universeId,
     rootPlaceId: experience.rootPlaceId,
@@ -541,8 +532,6 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     iconUrl,
     thumbnailUrl,
     thumbnailIds,
-    iconCreatorHubUrl,
-    thumbnailCreatorHubUrl,
     onClose: handleGameDetailsClosed,
     onSaveStarted: handleGameDetailsSaveStarted,
     onSaveCompleted: handleGameDetailsSaveCompleted,

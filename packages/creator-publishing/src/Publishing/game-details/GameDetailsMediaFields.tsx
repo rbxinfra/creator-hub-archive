@@ -14,15 +14,8 @@ const ThumbnailAspectRatio = '16:9';
 type TGameDetailsMediaFieldsProps = {
   iconUrl?: string;
   thumbnailUrl?: string;
-  iconCreatorHubUrl?: string;
-  thumbnailCreatorHubUrl?: string;
-  useInAppRouting: boolean;
   onEditIcon: (file: File) => void;
   onEditThumbnails: (file: File) => void;
-  onRevertIcon: VoidFunction;
-  onRevertThumbnails: VoidFunction;
-  isIconRevertDisabled?: boolean;
-  isThumbnailRevertDisabled?: boolean;
   mediaError?: TMediaError;
   isIconMediaPending: boolean;
   isThumbnailMediaPending: boolean;
@@ -33,15 +26,8 @@ type TGameDetailsMediaFieldsProps = {
 const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = ({
   iconUrl,
   thumbnailUrl,
-  iconCreatorHubUrl,
-  thumbnailCreatorHubUrl,
-  useInAppRouting,
   onEditIcon,
   onEditThumbnails,
-  onRevertIcon,
-  onRevertThumbnails,
-  isIconRevertDisabled = false,
-  isThumbnailRevertDisabled = false,
   mediaError,
   isIconMediaPending,
   isThumbnailMediaPending,
@@ -61,8 +47,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
           <EditableMedia
             imageUrl={iconUrl}
             fitIconAspectRatio
-            label={translate('Label.Icon')}
-            menuLabel={translate('Label.IconMenu')}
+            label={translate('Label.AddIcon')}
             infoTooltipTitle={
               <div className='flex flex-col'>
                 <span>{imageFormatLine}</span>
@@ -71,19 +56,14 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
               </div>
             }
             infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${iconRatioLine}`}
-            creatorHubUrl={iconCreatorHubUrl}
-            useInAppRouting={useInAppRouting}
             onUpload={onEditIcon}
-            onRevertToDefault={onRevertIcon}
-            isMenuDisabled={isIconMediaPending}
-            isRevertDisabled={isIconRevertDisabled}
+            isDisabled={isIconMediaPending}
           />
         )}
         {showThumbnail && (
           <EditableMedia
             imageUrl={thumbnailUrl}
-            label={translate('Label.Thumbnail')}
-            menuLabel={translate('Label.ThumbnailMenu')}
+            label={translate('Label.AddThumbnail')}
             infoTooltipTitle={
               <div className='flex flex-col'>
                 <span>{imageFormatLine}</span>
@@ -92,12 +72,8 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
               </div>
             }
             infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${thumbnailRatioLine}`}
-            creatorHubUrl={thumbnailCreatorHubUrl}
-            useInAppRouting={useInAppRouting}
             onUpload={onEditThumbnails}
-            onRevertToDefault={onRevertThumbnails}
-            isMenuDisabled={isThumbnailMediaPending}
-            isRevertDisabled={isThumbnailRevertDisabled}
+            isDisabled={isThumbnailMediaPending}
           />
         )}
       </div>

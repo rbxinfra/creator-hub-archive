@@ -6,7 +6,6 @@ import type { TGameDetailsField } from '../game-details/isGameDetailsComplete';
 import type { TGameDetailsFulfillment } from '../game-details/useGameDetailsComplete';
 import useMissingGameDetailsSession from '../game-details/useMissingGameDetailsSession';
 import PublishingErrorAlert from '../PublishingErrorAlert';
-import AddMetadataSubtitle from './AddMetadataSubtitle';
 import PublishStatusActionList from './PublishStatusActionList';
 import PublishStatusSummary from './PublishStatusSummary';
 
@@ -154,12 +153,6 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
         onPlaytest={onPlaytest}
         useStudioV2Layout={useStudioV2Layout}
         hideExperienceIcon={showGameDetailsForm}
-        hideGameLink={showGameDetailsForm}
-        subtitle={
-          showGameDetailsForm && gameDetailsSession?.missingFields ? (
-            <AddMetadataSubtitle missingFields={gameDetailsSession.missingFields} />
-          ) : undefined
-        }
         hideEditDetails={
           showGameDetailsForm ||
           (!isPrivate &&
@@ -174,16 +167,16 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
     <main
       className={
         showGameDetailsForm
-          ? 'grid height-full max-width-[640px] [grid-template-rows:minmax(0,1fr)]'
+          ? 'flex max-width-[640px] flex-col'
           : 'grid height-full max-width-[640px] [grid-template-rows:minmax(0,1fr)_auto]'
       }>
       <div
         data-publishing-transition-content
-        className={showGameDetailsForm ? 'min-height-0' : 'min-height-0 scroll-y'}>
+        className={showGameDetailsForm ? undefined : 'min-height-0 scroll-y'}>
         <div
           className={
             showGameDetailsForm
-              ? 'grid height-full min-height-0 gap-xxlarge [grid-template-rows:auto_minmax(0,1fr)]'
+              ? 'flex flex-col gap-xlarge'
               : 'flex min-height-full flex-col gap-xxlarge padding-x-large [.studio-webview_&]:padding-x-xxlarge'
           }>
           <div

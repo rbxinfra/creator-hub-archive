@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { RobloxItemConfigurationApiAssetDetailsAssetTypeEnum } from '@rbx/client-itemconfiguration/v1';
 import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d } from '@rbx/thumbnails';
@@ -34,24 +34,17 @@ const AssetStatus: FunctionComponent<React.PropsWithChildren<object>> = () => {
     classes: { fullWidth, overflowText },
   } = useLeftNavigationStatusStyles();
   const { translate } = useTranslation();
-  const { isLoadingItem, refreshItemDetails, marketplaceItemDetails } = useCurrentItem();
+  const { isLoadingItem, marketplaceItemDetails } = useCurrentItem();
 
   const assetTypeNumber =
     marketplaceItemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType ??
     RobloxItemConfigurationApiAssetDetailsAssetTypeEnum.NUMBER_0;
-  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- mapAssetTypeToString yields Asset keys used downstream
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion, typescript/no-unsafe-enum-assignment -- mapAssetTypeToString yields Asset keys used downstream
   const assetType = mapAssetTypeToString(assetTypeNumber) as Asset;
   const assetId = marketplaceItemDetails?.item?.id
     ? Number(marketplaceItemDetails.item.id)
     : undefined;
   const name = marketplaceItemDetails?.item?.name ?? '';
-
-  // Refresh asset details when component mounts to ensure status is up-to-date
-  useEffect(() => {
-    if (refreshItemDetails) {
-      refreshItemDetails();
-    }
-  }, [assetId, refreshItemDetails]);
 
   if (isLoadingItem || marketplaceItemDetails == null) {
     return (
