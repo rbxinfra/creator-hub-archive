@@ -6,12 +6,8 @@ import mapMemoizeSingleParamFunction from './utils/mapMemoizeSingleParamFunction
  */
 export enum CreatorDashboardParameters {
   ShowVrDeviceOption = 'showVrDeviceOption',
-  ShowIXPClientTest = 'showIXPClientTest',
-  ShowMemoryStoresDashboard = 'showMemoryStoresDashboard',
   ShowAdvancedSettingsPage = 'showAdvancedSettingsPage',
-  EnableIA = 'enableIA',
   EnableDevexEarnedRobux = 'enableDevexEarnedRobux',
-  EnableExperienceGenre = 'enableExperienceGenre',
   EnablePlayerFeedbackTranslationsWeb = 'EnablePlayerFeedbackTranslationsWeb',
   EnablePlayerFeedbackTranslationRetries = 'EnablePlayerFeedbackTranslationRetries',
   EnablePlayerFeedbackDetailedFilter = 'enablePlayerFeedbackDetailedFilter',
@@ -21,12 +17,8 @@ export enum CreatorDashboardParameters {
 
 export type CreatorDashboardParameterResults = {
   [CreatorDashboardParameters.ShowVrDeviceOption]: boolean | null;
-  [CreatorDashboardParameters.ShowIXPClientTest]: boolean | null;
-  [CreatorDashboardParameters.ShowMemoryStoresDashboard]: boolean | null;
   [CreatorDashboardParameters.ShowAdvancedSettingsPage]: boolean | null;
-  [CreatorDashboardParameters.EnableIA]: boolean | null;
   [CreatorDashboardParameters.EnableDevexEarnedRobux]: boolean | null;
-  [CreatorDashboardParameters.EnableExperienceGenre]: boolean | null;
   [CreatorDashboardParameters.EnablePlayerFeedbackTranslationsWeb]: boolean | null;
   [CreatorDashboardParameters.EnablePlayerFeedbackTranslationRetries]: boolean | null;
   [CreatorDashboardParameters.EnablePlayerFeedbackDetailedFilter]: boolean | null;
@@ -35,7 +27,6 @@ export type CreatorDashboardParameterResults = {
 };
 
 export enum RightsManagerParameters {
-  EnableRightsManager = 'enableRightsManager',
   EnableBulkFiling = 'enableBulkFiling',
   EnableOnDemandSearch = 'enableOnDemandSearch',
   EnableEditRegistration = 'enableEditRegistration',
@@ -48,7 +39,6 @@ export enum RightsManagerParameters {
 }
 
 export type RightsManagerParameterResults = {
-  [RightsManagerParameters.EnableRightsManager]: boolean | null;
   [RightsManagerParameters.EnableBulkFiling]: boolean | null;
   [RightsManagerParameters.EnableOnDemandSearch]: boolean | null;
   [RightsManagerParameters.EnableEditRegistration]: boolean | null;
@@ -68,14 +58,6 @@ export enum LicenseManagerParameters {
 export type LicenseManagerParameterResults = {
   [LicenseManagerParameters.EnableIPRecommender]: boolean | null;
   [LicenseManagerParameters.EnableContentBadges]: boolean | null;
-};
-
-enum CreatorHubHomePageParameters {
-  EnableVideoOnboarding = 'enableVideoOnboarding',
-}
-
-export type CreatorHubHomePageParameterResults = {
-  [CreatorHubHomePageParameters.EnableVideoOnboarding]: boolean;
 };
 
 enum CreatorHomeDiscoveryParameters {
@@ -99,14 +81,6 @@ export type CreatorHubHomePageOpportunitiesSectionParameterResults = {
 enum CreatorHubLandingPageParameters {}
 
 export type CreatorHubLandingPageParametersResults = Record<string, boolean | null>;
-
-enum CreatorHubLandingPageUserIdParameters {
-  mobileVariant = 'mobileVariant',
-}
-
-export type CreatorHubLandingPageUserIdParametersResults = {
-  [CreatorHubLandingPageUserIdParameters.mobileVariant]: 'A' | 'B' | null;
-};
 
 enum CreatorHubNavigationParameters {}
 
@@ -174,102 +148,57 @@ export type CreatorHubGameAppealsParameterResults = {
   [CreatorHubGameAppealsParameters.GameAppealsEnabled]: boolean | null;
 };
 
-enum CreatorHubHomePageExperienceTileParameters {
-  EnableExperienceDataTileV2 = 'enableExperienceDataTileV2',
-}
-
-export type CreatorHubHomePageExperienceTileParameterResults = {
-  [CreatorHubHomePageExperienceTileParameters.EnableExperienceDataTileV2]: boolean | null;
-};
-
 export enum IXPLayers {
   CreatorDashboard = 'CreatorDashboard',
-  CreatorHubHomePage = 'CreatorHub.HomePage.UserId',
   CreatorHomeDiscovery = 'CreatorHomeDiscovery',
-  CreatorHubHomePageExperienceTile = 'CreatorHub.HomePage.ExperienceTile.UserId',
   CreatorHubHomePageOpportunitiesSection = 'CreatorHub.HomePage.OpportunitiesSection.UserId',
   CreatorHubLandingPage = 'CreatorHub.LandingPage',
-  CreatorHubLandingPageUserId = 'CreatorHub.LandingPage.UserId',
   CreatorHubNavigation = 'CreatorHub.Navigation',
   CreatorHubNavigationUser = 'CreatorHub.Navigation.User',
   CreatorHubPublishing = 'CreatorHub.Publishing.UserId',
   LicenseManager = 'CreatorDashboard.LicenseManager',
   RightsManager = 'CreatorDashboard.RightsManager',
   CreatorSuccessOrganizations = 'CreatorSuccess.OrganizationsV2',
-  CreatorHubDocumentationSearch = 'CreatorHub.CreatorDocumentation.Search.UserId',
   CreatorHubCreationsPermission = 'CreatorHub.Creations.Permission',
   CreatorHubExperienceWebhooks = 'CreatorHub.ExperienceWebhooks.UserId',
   CreatorHubGameAppeals = 'CreatorHub.GameAppeals.UserId',
   TalentHub = 'CreatorHub.TalentHub.UserId',
 }
 
-export enum IXPUniverseLayers {
-  CreatorDashboardUniverses = 'CreatorDashboardUniverses',
-}
-
-enum CreatorDashboardUniversesParameters {
-  ShowMemoryStoresDashboard = 'showMemoryStoresDashboard',
-  ShowSecrets = 'showSecrets',
-  ShowQualitySignalCards = 'showQualitySignalCards',
-}
-
-export type CreatorDashboardUniversesParameterResults = {
-  [CreatorDashboardUniversesParameters.ShowMemoryStoresDashboard]: boolean | null;
-  [CreatorDashboardUniversesParameters.ShowSecrets]: boolean | null;
-  [CreatorDashboardUniversesParameters.ShowQualitySignalCards]: boolean | null;
-};
-
-export enum CreatorHubDocumentationSearchUserIdParameters {
-  SearchVersion = 'searchVersion',
-}
-
-export type CreatorHubDocumentationSearchUserIdParameterResults = {
-  [CreatorHubDocumentationSearchUserIdParameters.SearchVersion]: number | null; // 1 = MiniSearch, 2 = BackendSearch
-};
-
 type IXPParamEnum = Record<string, string>;
 // NOTE(gperkins@ 20221026): For layers with universe units, we don't need to send the params -- we get all of them back by default
 const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
   [IXPLayers.CreatorDashboard]: CreatorDashboardParameters,
-  [IXPLayers.CreatorHubHomePage]: CreatorHubHomePageParameters,
   [IXPLayers.CreatorHomeDiscovery]: CreatorHomeDiscoveryParameters,
   [IXPLayers.CreatorHubHomePageOpportunitiesSection]:
     CreatorHubHomePageOpportunitiesSectionParameters,
   [IXPLayers.CreatorHubLandingPage]: CreatorHubLandingPageParameters,
-  [IXPLayers.CreatorHubLandingPageUserId]: CreatorHubLandingPageUserIdParameters,
   [IXPLayers.CreatorHubNavigation]: CreatorHubNavigationParameters,
   [IXPLayers.CreatorHubNavigationUser]: CreatorHubNavigationUserParameters,
   [IXPLayers.CreatorHubPublishing]: CreatorHubPublishingParameters,
   [IXPLayers.LicenseManager]: LicenseManagerParameters,
   [IXPLayers.RightsManager]: RightsManagerParameters,
   [IXPLayers.CreatorSuccessOrganizations]: CreatorSuccessOrganizationsParameters,
-  [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameters,
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameters,
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameters,
   [IXPLayers.CreatorHubGameAppeals]: CreatorHubGameAppealsParameters,
-  [IXPLayers.CreatorHubHomePageExperienceTile]: CreatorHubHomePageExperienceTileParameters,
   [IXPLayers.TalentHub]: TalentHubParameters,
 };
 
 export type TIXPParameterResults = {
   [IXPLayers.CreatorDashboard]: CreatorDashboardParameterResults;
-  [IXPLayers.CreatorHubHomePage]: CreatorHubHomePageParameterResults;
   [IXPLayers.CreatorHomeDiscovery]: CreatorHomeDiscoveryParameterResults;
   [IXPLayers.CreatorHubHomePageOpportunitiesSection]: CreatorHubHomePageOpportunitiesSectionParameterResults;
   [IXPLayers.CreatorHubLandingPage]: CreatorHubLandingPageParametersResults;
-  [IXPLayers.CreatorHubLandingPageUserId]: CreatorHubLandingPageUserIdParametersResults;
-  [IXPUniverseLayers.CreatorDashboardUniverses]: CreatorDashboardUniversesParameterResults;
   [IXPLayers.CreatorHubNavigation]: CreatorHubNavigationParameterResults;
   [IXPLayers.CreatorHubNavigationUser]: CreatorHubNavigationUserParameterResults;
   [IXPLayers.CreatorHubPublishing]: CreatorHubPublishingParameterResults;
   [IXPLayers.LicenseManager]: LicenseManagerParameterResults;
   [IXPLayers.RightsManager]: RightsManagerParameterResults;
   [IXPLayers.CreatorSuccessOrganizations]: CreatorSuccessOrganizationsParameterResults;
-  [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameterResults;
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameterResults;
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameterResults;
   [IXPLayers.CreatorHubGameAppeals]: CreatorHubGameAppealsParameterResults;
-  [IXPLayers.CreatorHubHomePageExperienceTile]: CreatorHubHomePageExperienceTileParameterResults;
   [IXPLayers.TalentHub]: TalentHubParameterResults;
 };
 
