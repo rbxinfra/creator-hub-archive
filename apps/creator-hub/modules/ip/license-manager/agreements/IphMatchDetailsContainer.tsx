@@ -1,31 +1,47 @@
 import type { FunctionComponent, ReactNode } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import { AgreementCandidateType, AgreementStatus } from '@rbx/client-content-licensing-api/v1';
+import { AccountStatusEnum, UserRoleEnum } from '@rbx/client-rights/v1';
 import { useFlag } from '@rbx/flags';
-import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Button,
-  CircularProgress,
-  Link as UILink,
-  OpenInNewIcon,
-  Tab,
-  Tabs,
-  Typography,
-} from '@rbx/ui';
+  ProgressCircle,
+  Tooltip,
+  TooltipTrigger,
+  VisuallyHidden,
+} from '@rbx/foundation-ui';
+import { useTranslation, withTranslation } from '@rbx/intl';
+import { Link as UILink, OpenInNewIcon, Tab, Tabs, Typography } from '@rbx/ui';
 import {
   isCreatorVerifiedBadgeEnabled,
   isExperiencePreviewEnabled as isExperiencePreviewEnabledFlag,
   isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag,
+  isUnifiedMatchesEnabled as isUnifiedMatchesEnabledFlag,
 } from '@generated/flags/contentLicensing';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { PageNotFound } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useCurrentAccountContext } from '../../components/AccountProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
+import {
+  RMCreateClaimFeatureName,
+  useGetRightsFeatureTimeoutIntervention,
+} from '../../rights/hooks/useInterventions';
+import { ACCOUNTS_HREF, CLAIMS_HREF } from '../../rights/urls';
+import type { UnifiedMatchesSelectionItem } from '../../unified-matches/selection/types';
+import {
+  UnifiedMatchesSelectionProvider,
+  useUnifiedMatchesSelection,
+} from '../../unified-matches/selection/UnifiedMatchesSelectionProvider';
+import UnifiedGamesEnforcementBridge from '../../unified-matches/UnifiedGamesEnforcementBridge';
+import mapUniverseCandidateToSelectionItem from '../../unified-matches/utils/mapUniverseCandidateToSelectionItem';
 import AmDivider from '../components/AmDivider';
 import { ContentTile, ContentType } from '../components/ContentTile';
 import CreatorName from '../components/CreatorName';
@@ -54,7 +70,6 @@ import { useAgreementStatusesByIdsQuery } from './hooks/useAgreementStatusesById
 import { useGetAgreementCandidateByIdQuery } from './hooks/useGetAgreementCandidateByIdQuery';
 import { markMatchCandidateIgnored } from './hooks/useMatchesQuery';
 import { useUniverseDetailsQuery } from './hooks/useUniverseDetailsQuery';
-import { BUTTON_SPINNER_SIZE } from './utils/constants';
 import { logExperiencePreviewEvent } from './utils/experiencePreviewAnalytics';
 import { getExperiencePreviewAnalyticsContext } from './utils/experiencePreviewAnalytics';
 
@@ -81,15 +96,23 @@ interface IphMatchDetailsContainerProps {
 const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerProps> = ({
   agreementCandidateId,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { setPageTitle } = useIpLayoutContext();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { account, features, user } = useCurrentAccountContext();
+  const { addSelections, clearSelections, completeEnforcementSubmission } =
+    useUnifiedMatchesSelection();
+  const enforcementDisabledReasonId = useId();
 
   const [isOfferPanelOpen, setIsOfferPanelOpen] = useState(false);
   const [isIgnorePanelOpen, setIsIgnorePanelOpen] = useState(false);
+  const [enforcementSnapshot, setEnforcementSnapshot] =
+    useState<readonly UnifiedMatchesSelectionItem[]>();
   const offerPanelOpenedAtRef = useRef<number | null>(null);
   const offerPanelStateRef = useRef<'loading' | 'ready' | 'error'>('loading');
 
@@ -104,6 +127,13 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
   );
   const { ready: isIgnoreMatchFlagReady, value: isIgnoreMatchEnabled } =
     useFlag(isIgnoreMatchEnabledFlag);
+  const { ready: isUnifiedMatchesFlagReady, value: isUnifiedMatchesEnabled } = useFlag(
+    isUnifiedMatchesEnabledFlag,
+  );
+  const { intervention } = useGetRightsFeatureTimeoutIntervention(
+    RMCreateClaimFeatureName,
+    isUnifiedMatchesFlagReady && isUnifiedMatchesEnabled ? account?.id : undefined,
+  );
 
   const universeQuery = useUniverseDetailsQuery(experienceId);
   const universe = universeQuery.data;
@@ -118,6 +148,43 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
     enabled: isVerifiedBadgeFlagReady && isVerifiedBadgeEnabled && !!universe?.creatorName,
   });
   const hasVerifiedBadge = verifiedBadgeQuery.data === true;
+  const creatorName = universe?.creatorName ?? '';
+  const rootPlaceId =
+    universe?.rootPlaceId != null && universe.rootPlaceId > 0 ? universe.rootPlaceId : undefined;
+  const enforcementSelection = useMemo(
+    () =>
+      candidate
+        ? mapUniverseCandidateToSelectionItem(
+            candidate,
+            gameName,
+            creatorName || undefined,
+            rootPlaceId,
+          )
+        : undefined,
+    [candidate, creatorName, gameName, rootPlaceId],
+  );
+  const isBlockedByFeatureTimeout = intervention != null;
+  const isEnforcementAvailable =
+    account?.status === AccountStatusEnum.Verified &&
+    user?.role !== UserRoleEnum.Viewer &&
+    !isBlockedByFeatureTimeout &&
+    enforcementSelection?.isEnforcementEligible === true;
+  const actionUnavailableLabel = tPendingTranslation(
+    'This action isn’t available yet.',
+    'Accessible explanation for why a disabled license-offer or claim action cannot be used yet.',
+    translationKey('Error.ActionUnavailable', TranslationNamespace.AgreementsManager),
+  );
+  const removalRequestLabel = tPendingTranslation(
+    'Submit removal request',
+    'Button that starts a removal request for one Unified Matches result.',
+    translationKey('Action.SubmitRemovalRequest', TranslationNamespace.AgreementsManager),
+  );
+  const claimLabel = tPendingTranslation(
+    'Submit claim',
+    'Button that starts a claim for one Unified Matches result.',
+    translationKey('Action.SubmitClaim', TranslationNamespace.AgreementsManager),
+  );
+  const enforcementLabel = features?.enableClaimsAndDisputes ? claimLabel : removalRequestLabel;
 
   const agreementId = candidate?.agreementId ?? undefined;
   const statusQueryEnabled = !!agreementId;
@@ -242,6 +309,23 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
     void router.push(IP_MATCHES_HREF);
   }, [agreementCandidateId, isIgnoreMatchAllowed, queryClient, router]);
 
+  const handleOpenEnforcement = useCallback(() => {
+    if (!isEnforcementAvailable || !enforcementSelection) {
+      return;
+    }
+    clearSelections();
+    addSelections([enforcementSelection]);
+    setEnforcementSnapshot([enforcementSelection]);
+  }, [addSelections, clearSelections, enforcementSelection, isEnforcementAvailable]);
+  const handleEnforcementBack = useCallback(() => {
+    setEnforcementSnapshot(undefined);
+  }, []);
+  const handleEnforcementSuccess = useCallback(() => {
+    completeEnforcementSubmission(true);
+    setEnforcementSnapshot(undefined);
+    void router.push(features?.enableClaimsAndDisputes ? CLAIMS_HREF : ACCOUNTS_HREF);
+  }, [completeEnforcementSubmission, features?.enableClaimsAndDisputes, router]);
+
   const hasValidExperienceId = experienceId != null && Number.isFinite(experienceId);
 
   // Tab impressions fire once the page will actually render its content (mirrors the pending/not-
@@ -311,9 +395,17 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
     return <IpLoadError error={candidateQuery.error ?? universeQuery.error} />;
   }
 
-  const creatorName = universe.creatorName ?? '';
-  const rootPlaceId =
-    universe.rootPlaceId != null && universe.rootPlaceId > 0 ? universe.rootPlaceId : undefined;
+  if (enforcementSnapshot) {
+    return (
+      <UnifiedGamesEnforcementBridge
+        selectionsSnapshot={enforcementSnapshot}
+        isClaimsAndDisputesEnabled={features?.enableClaimsAndDisputes === true}
+        onBack={handleEnforcementBack}
+        onSuccess={handleEnforcementSuccess}
+      />
+    );
+  }
+
   const creationTile = (
     <ContentTile
       header={gameName}
@@ -350,18 +442,20 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
   let primaryCta: ReactNode;
   if (waitingOnAgreementStatus) {
     primaryCta = (
-      <Button variant='contained' color='primaryBrand' size='large' disabled>
-        <CircularProgress color='inherit' size={BUTTON_SPINNER_SIZE} />
+      <Button variant='Emphasis' size='Large' isDisabled>
+        <ProgressCircle
+          variant='Indeterminate'
+          size='Small'
+          ariaLabel={translate('Label.Loading')}
+        />
       </Button>
     );
   } else if (showViewAgreement && agreementId) {
     primaryCta = (
       <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
-        component={NextLink}
-        href={IPH_AGREEMENT_DETAILS_HREF(agreementId)}
+        asChild
+        variant='Emphasis'
+        size='Large'
         onClick={() =>
           logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewAgreementClickEvent, {
             candidateType: AgreementCandidateType.Universe,
@@ -370,12 +464,14 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
             source: 'fullPage',
           })
         }>
-        {translate('Action.ViewAgreement')}
+        <NextLink href={IPH_AGREEMENT_DETAILS_HREF(agreementId)}>
+          {translate('Action.ViewAgreement')}
+        </NextLink>
       </Button>
     );
   } else {
     primaryCta = (
-      <Button variant='contained' color='primaryBrand' size='large' onClick={handleOfferLicense}>
+      <Button variant='Emphasis' size='Large' onClick={handleOfferLicense}>
         {translate('Action.OfferLicense')}
       </Button>
     );
@@ -383,6 +479,31 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
 
   const isOfferLicenseCta = !waitingOnAgreementStatus && !showViewAgreement;
   const showIgnoreButton = isIgnoreMatchAllowed && isOfferLicenseCta;
+  const showEnforcementButton = isUnifiedMatchesFlagReady && isUnifiedMatchesEnabled;
+  const enforcementButton = showEnforcementButton ? (
+    isEnforcementAvailable ? (
+      <Button variant='Standard' size='Large' onClick={handleOpenEnforcement}>
+        {enforcementLabel}
+      </Button>
+    ) : (
+      <>
+        <Tooltip title={actionUnavailableLabel} position='top-center'>
+          <TooltipTrigger asChild>
+            <span>
+              <Button
+                variant='Standard'
+                size='Large'
+                isDisabled
+                aria-describedby={enforcementDisabledReasonId}>
+                {enforcementLabel}
+              </Button>
+            </span>
+          </TooltipTrigger>
+        </Tooltip>
+        <VisuallyHidden id={enforcementDisabledReasonId}>{actionUnavailableLabel}</VisuallyHidden>
+      </>
+    )
+  ) : null;
 
   const galleryTabLabel = translate('Label.Gallery');
 
@@ -444,15 +565,12 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
               />
             </div>
           </div>
-          <div className='flex items-center gap-small'>
+          <div className='flex [flex-wrap:wrap] items-center justify-end gap-small'>
             {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- primaryCta is a button element or undefined, never text */}
             {primaryCta}
+            {enforcementButton}
             {showIgnoreButton && (
-              <Button
-                variant='contained'
-                color='secondary'
-                size='large'
-                onClick={handleIgnoreClick}>
+              <Button variant='Utility' size='Large' onClick={handleIgnoreClick}>
                 {translate('Action.Ignore')}
               </Button>
             )}
@@ -539,7 +657,11 @@ const IphMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerProps>
     );
   }
 
-  return <UniverseMatchDetailsContainer {...props} />;
+  return (
+    <UnifiedMatchesSelectionProvider>
+      <UniverseMatchDetailsContainer {...props} />
+    </UnifiedMatchesSelectionProvider>
+  );
 };
 
 export default withTranslation(IphMatchDetailsContainer, [

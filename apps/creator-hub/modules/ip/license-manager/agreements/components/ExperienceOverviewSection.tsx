@@ -255,7 +255,11 @@ const ExperienceOverviewSection: FunctionComponent<ExperienceOverviewSectionProp
       <Typography variant='h6' component='h3'>
         {heading}
       </Typography>
-      <div className={OVERVIEW_BOX_CLASS} aria-live='polite'>
+      <div
+        className={`${OVERVIEW_BOX_CLASS} ${
+          phase === 'unavailable' ? 'width-fit max-width-full self-start' : ''
+        }`}
+        aria-live='polite'>
         {boxContent}
       </div>
       {actionButton && <div>{actionButton}</div>}
