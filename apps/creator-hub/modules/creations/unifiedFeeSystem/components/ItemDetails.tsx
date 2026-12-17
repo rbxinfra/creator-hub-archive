@@ -11,7 +11,7 @@ import { useFlag } from '@rbx/flags';
 import { Icon, TextArea, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
-import { Chip, Tooltip, useTheme } from '@rbx/ui';
+import { Chip, Tooltip } from '@rbx/ui';
 import { enableCoreContentGatedBanner } from '@generated/flags/avatarMarketplace';
 import {
   itemTypeToThumbnailType,
@@ -20,11 +20,13 @@ import {
   assetTypeToItemType,
 } from '@modules/miscellaneous/common';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { BundleType } from '../../avatarItem/constants/avatarItemConstants';
 import ItemThumbnail from '../../common/components/ItemThumbnail';
 import ScheduleReleaseToggle from '../../itemConfiguration/components/ScheduleReleaseToggle';
+import { getItemTypeIcon } from '../helper/itemTypeIcons';
 import { mapAssetTypeToString, mapBundleTypeToString } from '../helper/UnifiedFeeSystemConstants';
 import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
-import { getItemTypeChipIconSrc, getTaxonomyDisplayName } from '../helper/UnifiedFeeSystemHelper';
+import { getTaxonomyDisplayName } from '../helper/UnifiedFeeSystemHelper';
 import CoreContentGatedBanner from './CoreContentGatedBanner';
 import MarketplaceVisibilityBanner from './MarketplaceVisibilityBanner';
 
@@ -87,18 +89,22 @@ function ItemDetails(props: ItemDetailsProps) {
     isApprovalLocked = false,
   } = props;
   const { value: isCoreContentGatedBannerEnabled } = useFlag(enableCoreContentGatedBanner);
-  const theme = useTheme();
 
   const mappedAssetType = mapAssetTypeToString(
     itemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType ??
       RobloxItemConfigurationApiAssetDetailsAssetTypeEnum.NUMBER_0,
   );
   const assetType = isValidEnumValue(Asset, mappedAssetType) ? mappedAssetType : Asset.Hat;
-  const bundleType = mapBundleTypeToString(
+  const apiBundleType =
     itemDetails?.item?.marketplaceItemDetails?.bundleDetails?.bundleType ??
-      RobloxItemConfigurationApiBundleDetailsBundleTypeEnum.NUMBER_0,
-  );
+    RobloxItemConfigurationApiBundleDetailsBundleTypeEnum.NUMBER_0;
+  const bundleType = mapBundleTypeToString(apiBundleType);
   const itemType = isBundle ? bundleType : assetType;
+  const itemTypeIcon = isBundle
+    ? isValidEnumValue(BundleType, apiBundleType)
+      ? getItemTypeIcon(apiBundleType)
+      : undefined
+    : getItemTypeIcon(assetType);
   const itemTypeThumbnail = isBundle
     ? assetTypeToItemType[Asset.Hat]
     : assetTypeToItemType[assetType];
@@ -200,11 +206,11 @@ function ItemDetails(props: ItemDetailsProps) {
             <Tooltip title={translate('Label.ItemTypeDescription')} placement='top'>
               <Chip
                 icon={
-                  <img
-                    src={getItemTypeChipIconSrc(itemType, theme.palette.mode === 'dark')}
-                    alt=''
-                    className='padding-[5px]'
-                  />
+                  itemTypeIcon && (
+                    <span className='flex padding-left-xsmall'>
+                      <Icon name={itemTypeIcon} size='Small' />
+                    </span>
+                  )
                 }
                 variant='outlined'
                 color='secondary'

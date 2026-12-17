@@ -335,22 +335,6 @@ export function getTaxonomyDisplayName(
   return translated;
 }
 
-const unifiedFeeSystemIconBase = () => `${process.env.assetPathPrefix}/unifiedFeeSystem`;
-
-const classicTwoDAccessoryStems = new Set(
-  [Asset.TShirt, Asset.Pants, Asset.Shirt].map((a) => a.toLowerCase()),
-);
-
-/**
- * Returns correct SVG path for an item type chip icon based on item type and theme.
- */
-export function getItemTypeChipIconSrc(itemType: string, isDarkMode: boolean): string {
-  const lower = itemType.toLowerCase();
-  const stem = classicTwoDAccessoryStems.has(lower) ? `${lower}accessory` : lower;
-  const fileName = isDarkMode ? `${stem}.svg` : `${stem}_black.svg`;
-  return `${unifiedFeeSystemIconBase()}/${fileName}`;
-}
-
 /**
  * Display name for a license agreement — the license's own name (e.g. "Nike Q3 2026").
  * Falls back to the IP listing's brand name (`listing.name`, or its denormalized copy

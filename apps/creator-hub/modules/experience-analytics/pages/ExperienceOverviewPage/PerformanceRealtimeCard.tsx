@@ -37,7 +37,7 @@ import RAQIV2PredefinedSummaryItemConfig, {
   RAQIV2PredefinedSummaryItemKey,
 } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryItemConfig';
 import { useUniversePerformanceRaqiClientProvider } from '@modules/experience-analytics-shared/context/UniversePerformanceRaqiClientProvider';
-import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
+import { useAnalyticsExperiencePermissionsQuery } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useLiveConcurrentPlayersByPlatform from '@modules/experience-analytics-shared/hooks/useLiveConcurrentPlayersByPlatform';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -65,8 +65,6 @@ const baseSummaryItemKeys = [
   RAQIV2PredefinedSummaryItemKey.PerformanceClientFps,
 ] as const;
 
-// The analytics gateway only serves server memory to experiences with performance monitoring
-// access and rejects the request with a 400 for every other experience.
 const summaryItemKeysWithServerMemory = [
   ...baseSummaryItemKeys,
   RAQIV2PredefinedSummaryItemKey.PerformanceServerMemoryUsage,
@@ -94,9 +92,13 @@ const PerformanceRealtimeCard: FC = () => {
   } = usePerformanceRealtimeCardStyles();
   const { id: universeId } = useUniverseResource();
   const { universePerformanceRaqiClient } = useUniversePerformanceRaqiClientProvider();
-  const { experienceHasPerformanceMonitoringAccess } =
-    useAnalyticsExperiencePermissions(universeId);
-  const summaryItemKeys = experienceHasPerformanceMonitoringAccess
+  const { data: permissions, isPending: isPerformanceAccessPending } =
+    useAnalyticsExperiencePermissionsQuery(universeId);
+  // Without performance monitoring, the analytics gateway rejects every metric here but the
+  // live count with a 400. A failed lookup still sends them.
+  const hasPerformanceMonitoring = permissions?.experienceHasPerformanceMonitoringAccess;
+  const showPerformanceMetrics = !isPerformanceAccessPending && hasPerformanceMonitoring !== false;
+  const summaryItemKeys = hasPerformanceMonitoring
     ? summaryItemKeysWithServerMemory
     : baseSummaryItemKeys;
 
@@ -189,17 +191,20 @@ const PerformanceRealtimeCard: FC = () => {
           <Typography variant='h5'>
             {isLoading ? <Skeleton animate width={64} /> : formattedNumber}
           </Typography>
-          <RAQIV2PredefinedSummaryComparisonChip
-            predefinedKey={RAQIV2PredefinedSummaryItemKey.PerformancePeakConcurrentPlayers}
-            chartContext={chartContext}
-            eventLogging={summaryItemEventLogging}
-          />
+          {showPerformanceMetrics && (
+            <RAQIV2PredefinedSummaryComparisonChip
+              predefinedKey={RAQIV2PredefinedSummaryItemKey.PerformancePeakConcurrentPlayers}
+              chartContext={chartContext}
+              eventLogging={summaryItemEventLogging}
+            />
+          )}
         </Grid>
       </Container>
     );
   }, [
     chartContext,
     isLoading,
+    showPerformanceMetrics,
     summary,
     summaryItemEventLogging,
     translate,
@@ -229,24 +234,36 @@ const PerformanceRealtimeCard: FC = () => {
         </Typography>
       }
       alwaysInlineAction>
-      <Card classes={{ root: card }} variant='outlined'>
+      <Card classes={{ root: card }} className='width-full' variant='outlined'>
         <CardHeader title={title} classes={{ root: cardHeader }} disableTypography />
         <CardContent classes={{ root: cardContent }}>
           <Grid container item>
-            <Grid item XSmall={12} classes={{ root: miniChartContainer }}>
-              <AnalyticsConfigChart
-                chartConfig={chartConfigOverviewMiniConcurrentPlayers}
-                chartContext={chartContext}
-                onSelectChartRegion={null}
-                eventLogging={chartEventLogging}
-                chartHeight={72}
-                renderWithoutPeripherals
-                overlays={[]}
-                showStartAndEndXAxisTickOnly
-              />
-            </Grid>
+            {isPerformanceAccessPending && (
+              <Grid item XSmall={12} classes={{ root: miniChartContainer }}>
+                <Skeleton
+                  animate
+                  variant='rectangular'
+                  height={72}
+                  data-testid='realtime-metrics-skeleton'
+                />
+              </Grid>
+            )}
+            {showPerformanceMetrics && (
+              <Grid item XSmall={12} classes={{ root: miniChartContainer }}>
+                <AnalyticsConfigChart
+                  chartConfig={chartConfigOverviewMiniConcurrentPlayers}
+                  chartContext={chartContext}
+                  onSelectChartRegion={null}
+                  eventLogging={chartEventLogging}
+                  chartHeight={72}
+                  renderWithoutPeripherals
+                  overlays={[]}
+                  showStartAndEndXAxisTickOnly
+                />
+              </Grid>
+            )}
             <Grid container item gap={3} classes={{ root: summaryItemsContainer }}>
-              {summaryItemKeys.map((key) => (
+              {(showPerformanceMetrics ? summaryItemKeys : []).map((key) => (
                 <Grid
                   key={key}
                   item
