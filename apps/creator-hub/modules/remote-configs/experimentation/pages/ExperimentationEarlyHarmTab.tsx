@@ -52,10 +52,11 @@ const ExperimentationEarlyHarmTab: FC<ExperimentationEarlyHarmTabProps> = ({
   experiment,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { ready, experimentVariantsResults, isLoading, error, refresh } = useEarlyHarmDetection({
-    experimentId,
-    experiment,
-  });
+  const { ready, experimentVariantsResults, isLoading, isRefreshing, error, refresh } =
+    useEarlyHarmDetection({
+      experimentId,
+      experiment,
+    });
   const { isSRMDetected, isLoading: isSRMLoading } = useExperimentSRMDetected(experimentId);
 
   const orderedVariants = useMemo(
@@ -63,7 +64,8 @@ const ExperimentationEarlyHarmTab: FC<ExperimentationEarlyHarmTabProps> = ({
     [experiment.variants],
   );
 
-  // The metrics IXP computes early harm results for, in the experiment's goal then learning order.
+  // The metrics IXP computes early harm results for. The table sorts them by name, as the Results
+  // tab's scorecards do.
   const { metricKeys, metricsByKey, responsesByMetric } = useMemo(() => {
     const resultMetrics = new Set<ExperimentMetric>();
     experimentVariantsResults?.variantResults.forEach((metricResults) => {
@@ -110,6 +112,12 @@ const ExperimentationEarlyHarmTab: FC<ExperimentationEarlyHarmTabProps> = ({
       variant='Utility'
       size='Small'
       icon='icon-filled-arrow-spin-clockwise'
+      // isLoading only shows the spinner, so a refresh in progress also disables the button. It
+      // also hides the text, so the label keeps the button named for screen readers.
+      isLoading={isRefreshing}
+      isDisabled={isRefreshing}
+      aria-label={refreshLabel}
+      aria-busy={isRefreshing}
       onClick={refresh}>
       {refreshLabel}
     </Button>
@@ -120,6 +128,12 @@ const ExperimentationEarlyHarmTab: FC<ExperimentationEarlyHarmTabProps> = ({
       variant='Standard'
       size='Medium'
       icon='icon-filled-arrow-spin-clockwise'
+      // isLoading only shows the spinner, so a refresh in progress also disables the button. It
+      // also hides the text, so the label keeps the button named for screen readers.
+      isLoading={isRefreshing}
+      isDisabled={isRefreshing}
+      aria-label={refreshLabel}
+      aria-busy={isRefreshing}
       onClick={refresh}>
       {refreshLabel}
     </Button>
@@ -214,7 +228,6 @@ const ExperimentationEarlyHarmTab: FC<ExperimentationEarlyHarmTabProps> = ({
           headerAction={refreshButton}
           raqiResponseByMetric={responsesByMetric}
           metricsByKey={metricsByKey}
-          metricsSortOrder={metricKeys}
           experimentVariantsResults={experimentVariantsResults}
           resultsSource={ExperimentResultsSource.Ehd}
           showResultsUpdatedAt

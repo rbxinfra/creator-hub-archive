@@ -727,7 +727,6 @@ const ErrorReportRulesTabContent: FC = () => {
 
   const rulesContent = (
     <Tabs
-      className='[margin-top:calc(var(--size-400)*-1)]'
       value={selectedVisibleView}
       onValueChange={handleViewChange}
       fitBehavior='Fit'

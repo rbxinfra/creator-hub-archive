@@ -6096,9 +6096,6 @@
 .\[margin-top\:auto\] {
   margin-top: auto;
 }
-.\[margin-top\:calc\(var\(--size-400\)\*-1\)\] {
-  margin-top: calc(var(--size-400) * -1);
-}
 .\[margin-top\:var\(--size-100\)\] {
   margin-top: var(--size-100);
 }

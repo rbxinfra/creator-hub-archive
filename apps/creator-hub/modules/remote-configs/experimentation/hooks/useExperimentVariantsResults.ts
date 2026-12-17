@@ -143,18 +143,29 @@ const useExperimentVariantsResultsFromSource = ({
   );
 
   const experimentVariantsResults = data?.experimentResults;
+  const isPolling = error === null && (data?.pendingStreak ?? 0) > 0;
   const isAwaitingFirstResults =
-    experimentVariantsResults === undefined &&
-    (fetchStatus !== 'idle' || (error === null && (data?.pendingStreak ?? 0) > 0));
+    experimentVariantsResults === undefined && (fetchStatus !== 'idle' || isPolling);
 
   return useMemo(
     () => ({
       experimentVariantsResults,
       resultsSource,
       isLoading: isPending || isAwaitingFirstResults,
+      // True during any request, including a refresh or poll that keeps the cached results shown,
+      // and between polls of unfinished results, while the query waits to ask again.
+      isFetching: fetchStatus === 'fetching' || isPolling,
       error,
     }),
-    [experimentVariantsResults, resultsSource, isPending, isAwaitingFirstResults, error],
+    [
+      experimentVariantsResults,
+      resultsSource,
+      isPending,
+      isAwaitingFirstResults,
+      fetchStatus,
+      isPolling,
+      error,
+    ],
   );
 };
 
@@ -204,6 +215,7 @@ const useExperimentVariantsResults = ({
           ? fallback.resultsSource
           : primary.resultsSource,
       isLoading: primary.isLoading || (shouldUseFallback && fallback.isLoading),
+      isFetching: primary.isFetching || (shouldUseFallback && fallback.isFetching),
       error: primary.error,
     }),
     [fallback, primary, shouldUseFallback],

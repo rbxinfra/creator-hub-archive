@@ -62,7 +62,7 @@ const useEarlyHarmDetection = ({
     isEhdTabEnabled && !!experiment && wasExperimentStoppedInEarlyHarmWindow(experiment);
   const isFetched = isInWindow || isStoppedInWindow;
 
-  const { experimentVariantsResults, isLoading, error } = useExperimentVariantsResults({
+  const { experimentVariantsResults, isLoading, isFetching, error } = useExperimentVariantsResults({
     experimentId,
     resultsSource: ExperimentResultsSource.Ehd,
     disabled: !isFetched,
@@ -88,6 +88,8 @@ const useEarlyHarmDetection = ({
       isTabAvailable: isInWindow || (isStoppedInWindow && hasResults),
       experimentVariantsResults: isFetched ? experimentVariantsResults : undefined,
       isLoading: isFetched && isLoading,
+      // A refresh in progress, while the previous results stay on screen.
+      isRefreshing: isFetched && isFetching && !isLoading,
       // A failed fetch, so the tab doesn't show a failure as "on the way".
       error: isFetched ? error : null,
       refresh,
@@ -98,6 +100,7 @@ const useEarlyHarmDetection = ({
       hasResults,
       isEhdTabEnabled,
       isFetched,
+      isFetching,
       isInWindow,
       isLoading,
       isStoppedInWindow,
