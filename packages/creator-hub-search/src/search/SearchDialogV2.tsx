@@ -85,6 +85,8 @@ import {
 } from './utils/searchCategories';
 import type { ProcessedSearchData } from './utils/searchDataProcessing';
 import { processSearchResults, processCreatorSearchResponse } from './utils/searchDataProcessing';
+import type { LastSearched } from './utils/searchQualityHandoff';
+import { lastSearchedFrom, searchQualityResponse } from './utils/searchQualityHandoff';
 
 // useLayoutEffect resets scroll before paint (no flash) but warns during SSR;
 // fall back to useEffect on the server where there's no layout to measure.
@@ -99,6 +101,7 @@ const NUM_RESULTS_TO_GET = 20;
 const searchCache: Record<string, TSearchResult[]> = {};
 // Whether each cached search was semantic: a response's, so known even with no results.
 const semanticCache: Record<string, boolean> = {};
+const hubQueryVersionCache: Record<string, number | undefined> = {};
 
 const getSavedResultsKey = (
   query: string,
@@ -233,7 +236,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
   const [lastSearchedQuery, setLastSearchedQuery] = useState<string>('');
   // The query and filter the docs results are for (getSavedResultsKey), and whether that search
   // was semantic, for search quality.
-  const [lastSearched, setLastSearched] = useState({ key: '', isSemantic: false });
+  const [lastSearched, setLastSearched] = useState<LastSearched>({ key: '', isSemantic: false });
   const [isSearchLoading, setIsSearchLoading] = useState<boolean>(false);
   const [isRecommended, setIsRecommended] = useState<boolean>(false);
   const [isError, setIsError] = useState<boolean>(false);
@@ -379,8 +382,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
         typeFilter: viewFilter,
         isRecommended,
         results: shown,
-        // The Store-only view shows the Store's keyword search, not the docs search.
-        isSemantic: displayFilter !== SearchDisplayCategory.Store && lastSearched.isSemantic,
+        ...searchQualityResponse(lastSearched, displayFilter),
         isError,
       });
     }
@@ -394,7 +396,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
     isRecommended,
     isError,
     displayFilter,
-    lastSearched.isSemantic,
+    lastSearched,
     searchResultsFromCategorized,
   ]);
 
@@ -449,10 +451,12 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
         React.startTransition(() => {
           setSearchResults(results);
           setLastSearchedQuery(query);
-          setLastSearched({
-            key: savedResultsKey,
-            isSemantic: semanticCache[savedResultsKey] ?? false,
-          });
+          setLastSearched(
+            lastSearchedFrom(savedResultsKey, {
+              isSemantic: semanticCache[savedResultsKey] ?? false,
+              hubQueryVersion: hubQueryVersionCache[savedResultsKey],
+            }),
+          );
           setIsSearchLoading(false);
         });
         return;
@@ -516,7 +520,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
         setIsError(creatorSearchResponse.isError);
         setSearchResults(processedResponse);
         setLastSearchedQuery(query);
-        setLastSearched({ key: savedResultsKey, isSemantic: !!creatorSearchResponse.isSemantic });
+        setLastSearched(lastSearchedFrom(savedResultsKey, creatorSearchResponse));
         setIsSearchLoading(false);
       });
 
@@ -524,6 +528,7 @@ const SearchDialogV2Inner: FunctionComponent<React.PropsWithChildren<SearchDialo
       if (!creatorSearchResponse.isError) {
         searchCache[savedResultsKey] = processedResponse;
         semanticCache[savedResultsKey] = !!creatorSearchResponse.isSemantic;
+        hubQueryVersionCache[savedResultsKey] = creatorSearchResponse.hubQueryVersion;
       }
     };
 

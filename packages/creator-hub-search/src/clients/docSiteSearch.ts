@@ -44,6 +44,8 @@ export interface DocSiteSearchResponse {
   totalResults?: number;
   isSemantic?: boolean;
   isQueryUnderstandApplied?: boolean;
+  /** The Creator Hub pages query the backend used (IXP's `hubQueryVersion`): 1, or 2 in its experiment's Treatment. */
+  hubQueryVersion?: number;
   isError: boolean;
   results: DocSiteResult[];
 }
@@ -59,6 +61,7 @@ function resolveCreatorHubSearchResults(response: SearchCreatorHubResponse): Doc
       totalResults: response.totalResults,
       isSemantic: true,
       isQueryUnderstandApplied: response.isQueryUnderstandApplied,
+      hubQueryVersion: response.hubQueryVersion,
       isError: false,
       results: response.results.map((result: SearchCreatorHubResult) => ({
         elasticsearchDocumentId: result.elasticsearchDocumentId,
@@ -86,8 +89,15 @@ function resolveCreatorHubSearchResults(response: SearchCreatorHubResponse): Doc
       })),
     };
   }
-  return { isError: false, results: [] };
+  return { hubQueryVersion: response.hubQueryVersion, isError: false, results: [] };
 }
+
+/**
+ * The higher of two attempts' hub query versions. Only Treatment ever gets 2; an attempt whose
+ * IXP lookup timed out or failed gets 1, so the locale-free retry mustn't hide the first's 2.
+ */
+const higherHubQueryVersion = (a?: number, b?: number): number | undefined =>
+  a === undefined || b === undefined ? (a ?? b) : Math.max(a, b);
 
 // CreatorHub results are client-side ranked so we fetch a larger batch upfront.
 const CREATOR_HUB_SEARCH_LIMIT = 200;
@@ -127,7 +137,7 @@ function hasServerErrorStatus(error: unknown): boolean {
  * (`searchSearchCreatorHub`). Results are normalized to `DocSiteResult`s
  * and re-prefixed with the request locale when applicable.
  */
-function createSearchClient(searchApi: SearchApi): SearchClient {
+export function createSearchClient(searchApi: SearchApi): SearchClient {
   const makeRequest = async (
     requestParams: SearchDocSiteRequest,
   ): Promise<DocSiteSearchResponse> => {
@@ -238,6 +248,10 @@ function createSearchClient(searchApi: SearchApi): SearchClient {
               resultsWithoutLocale.results.length === 0
             ) {
               return {
+                hubQueryVersion: higherHubQueryVersion(
+                  results.hubQueryVersion,
+                  resultsWithoutLocale?.hubQueryVersion,
+                ),
                 isError: false,
                 results: [],
               };
@@ -290,6 +304,10 @@ function createSearchClient(searchApi: SearchApi): SearchClient {
 
             return {
               ...resultsWithoutLocale,
+              hubQueryVersion: higherHubQueryVersion(
+                results.hubQueryVersion,
+                resultsWithoutLocale.hubQueryVersion,
+              ),
               results: resultsWithLocaleResults,
             };
           }

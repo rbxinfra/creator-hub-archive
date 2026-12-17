@@ -193,6 +193,7 @@ interface PendingPick {
   at: number;
   ids: { searchSessionId: string; searchTaskId: string; currentProduct: string; locale: string };
   searchVersion: number;
+  hubQueryVersion?: number;
 }
 
 const isPendingPick = (value: unknown): value is PendingPick =>
@@ -290,6 +291,8 @@ interface ActiveQuery {
   isRecommended: boolean;
   results: TSearchResult[];
   isSemantic?: boolean;
+  /** The creator's hub query version as its results were shown: sent with it when it ends. */
+  hubQueryVersion?: number;
   shownAt: number;
   /** Time on screen counts only while the tab is visible. */
   hiddenAt?: number;
@@ -357,6 +360,13 @@ const guarded = (fn: () => void) => {
 
 export class SearchQualityTracker {
   private searchVersion = 1;
+
+  /**
+   * The Creator Hub pages query the backend used for this creator: the highest any response
+   * said. A response that didn't query the Creator Hub pages (Learn only, or signed out) says 1
+   * even in the experiment's Treatment, so 2, once seen, is the creator's variant.
+   */
+  private hubQueryVersion?: number;
 
   private session?: Session;
 
@@ -463,6 +473,8 @@ export class SearchQualityTracker {
     isSemantic?: boolean;
     /** The search failed: with no results, there's nothing to look at, so it isn't a query. */
     isError?: boolean;
+    /** The Creator Hub pages query its response says the backend used. */
+    hubQueryVersion?: number;
   }): void {
     guarded(() => this.show(input));
   }
@@ -476,7 +488,14 @@ export class SearchQualityTracker {
     guarded(() => this.endQuery('cleared'));
   }
 
-  private show({ isError, ...input }: Parameters<SearchQualityTracker['showResults']>[0]) {
+  private show({
+    isError,
+    hubQueryVersion,
+    ...input
+  }: Parameters<SearchQualityTracker['showResults']>[0]) {
+    if (hubQueryVersion !== undefined) {
+      this.hubQueryVersion = Math.max(this.hubQueryVersion ?? hubQueryVersion, hubQueryVersion);
+    }
     const session = this.session;
     const text = normalizeQuery(input.query);
     const key = `${text}|${input.typeFilter}`;
@@ -488,6 +507,7 @@ export class SearchQualityTracker {
       if (!failed) {
         session.active.results = input.results;
         session.active.isSemantic = input.isSemantic ?? session.active.isSemantic;
+        session.active.hubQueryVersion = this.hubQueryVersion;
       }
       return;
     }
@@ -507,6 +527,7 @@ export class SearchQualityTracker {
       active.query = input.query.trim();
       active.results = input.results;
       active.isSemantic = input.isSemantic;
+      active.hubQueryVersion = this.hubQueryVersion;
       active.isRecommended = input.isRecommended;
       active.shownAt = now;
       active.hiddenAt = document.hidden ? now : undefined;
@@ -527,6 +548,7 @@ export class SearchQualityTracker {
       key,
       query: input.query.trim(),
       text,
+      hubQueryVersion: this.hubQueryVersion,
       shownAt: now,
       hiddenAt: document.hidden ? now : undefined,
       hiddenMs: 0,
@@ -671,6 +693,7 @@ export class SearchQualityTracker {
         at: now,
         ids: { searchSessionId, searchTaskId, currentProduct, locale },
         searchVersion: this.searchVersion,
+        hubQueryVersion: this.hubQueryVersion,
       };
       // Several can be pending: a pick, then a pick from the page it went to, then Back twice.
       writePicks({ ...readPicks(now), [selectionId]: pick });
@@ -719,6 +742,7 @@ export class SearchQualityTracker {
         ...pick.ids,
         refPageUrl: pick.from,
         searchVersion: pick.searchVersion,
+        hubQueryVersion: pick.hubQueryVersion,
         selectionId: pick.selectionId,
         queryId: pick.queryId,
         section: pick.section,
@@ -758,6 +782,7 @@ export class SearchQualityTracker {
     const { first } = query;
     this.telemetry.searchQueryEnded({
       ...this.ids(session),
+      hubQueryVersion: query.hubQueryVersion,
       queryId: query.id,
       queryIndex,
       isFirstQuery: queryIndex === 1,
@@ -888,6 +913,7 @@ export class SearchQualityTracker {
       searchTaskId: session.taskId,
       ...session.context,
       searchVersion: this.searchVersion,
+      hubQueryVersion: this.hubQueryVersion,
     };
   }
 }
