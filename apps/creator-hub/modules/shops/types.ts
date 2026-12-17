@@ -29,6 +29,15 @@ export function isListedButExternallyIneligible(item: ShopItem): boolean {
   return item.isVisibleInShop && !item.isExternallyEligible;
 }
 
+export type ShopItemListingStatus = 'Listed' | 'Unlisted' | 'PartiallyListed';
+
+export function getShopItemListingStatus(item: ShopItem): ShopItemListingStatus {
+  if (isListedButExternallyIneligible(item)) {
+    return 'PartiallyListed';
+  }
+  return item.isVisibleInShop ? 'Listed' : 'Unlisted';
+}
+
 export function isVisibilityEditable(item: ShopItem): boolean {
   return item.type !== 'GamePass';
 }
@@ -60,7 +69,7 @@ const SORTABLE_SHOP_ITEM_COLUMNS = ['name', 'type', 'isVisibleInShop', 'category
 export type SortableShopItemColumn = (typeof SORTABLE_SHOP_ITEM_COLUMNS)[number];
 
 export type ShopItemsFilters = {
-  isVisibleInShop?: boolean;
+  listingStatus?: ShopItemListingStatus;
   type?: ProductType;
   categories?: string[];
 };

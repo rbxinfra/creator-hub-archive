@@ -86,7 +86,11 @@ export type WalletLegalNameRowBlocker = WalletBasicInformationRequirement | 'bir
 /** Whether the creator left and came back to the tab between seeing a requirement incomplete and completing it. */
 export type WalletRequirementCompletedAction = 'after_refocus' | 'without_refocus';
 export type WalletKycEmbedMode = 'kyc' | 'rfi';
-export type WalletRfiType = 'airwallex' | 'persona';
+export type WalletRfiType =
+  | 'airwallex'
+  | 'persona'
+  | 'rfi_center_onboarding'
+  | 'rfi_center_transaction';
 export type WalletBuyRobuxOutcome = 'success';
 export type WalletPersonaEntryPoint = 'basic_information' | 'identity_rfi';
 export type WalletPersonaTryAction = 'first_try' | 'retry';

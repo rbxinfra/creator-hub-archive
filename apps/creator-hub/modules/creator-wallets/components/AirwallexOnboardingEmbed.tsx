@@ -20,7 +20,7 @@ import {
   type WalletErrorStage,
 } from '../utils/walletTelemetry';
 
-type EmbedMode = 'kyc' | 'kycRfi';
+type EmbedMode = 'kyc' | 'kycRfi' | 'transactionRfi';
 type InitializeEmbedding = (codeChallenge: string) => Promise<InitializeKycEmbeddingResponse>;
 
 interface AirwallexOnboardingEmbedProps {
@@ -227,7 +227,7 @@ const AirwallexOnboardingEmbed = ({
     // An RFI widget that fails after it loaded failed on submit.
     const reportError = () => {
       let stage: WalletErrorStage = 'kyc_embed';
-      if (mode === 'kycRfi') {
+      if (mode !== 'kyc') {
         stage = hasLoaded ? 'rfi_submit' : 'rfi_embed';
       }
       trackAttemptRef.current(logWalletError, { stage });
@@ -265,7 +265,7 @@ const AirwallexOnboardingEmbed = ({
           clientId,
           codeVerifier,
           loginAs,
-          enabledElements: mode === 'kycRfi' ? ['onboarding', 'risk'] : ['onboarding'],
+          enabledElements: mode === 'kyc' ? ['onboarding'] : ['onboarding', 'risk'],
           env: process.env.targetEnvironment === 'production' ? 'prod' : 'demo',
           locale: airwallexLocale,
         });
@@ -344,7 +344,11 @@ const AirwallexOnboardingEmbed = ({
             hideHeader: true,
             hideNav: true,
           };
-          const rfiElement = await createElement('kycRfi', rfiOptions);
+          // Both RFI elements take the same options and emit the same events.
+          const rfiElement =
+            mode === 'transactionRfi'
+              ? await createElement('transactionRfi', rfiOptions)
+              : await createElement('kycRfi', rfiOptions);
           if (!rfiElement) {
             throw new Error('Airwallex RFI element was unavailable');
           }
@@ -391,7 +395,7 @@ const AirwallexOnboardingEmbed = ({
         if (isCurrent()) {
           // KYC initialization failures are reported by the onboarding flow, which knows whether
           // they were unmet prerequisites.
-          if (!isInitializing || mode === 'kycRfi') {
+          if (!isInitializing || mode !== 'kyc') {
             reportError();
           }
           setState('error');

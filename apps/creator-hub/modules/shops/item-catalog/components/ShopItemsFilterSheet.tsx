@@ -9,36 +9,23 @@ import {
 } from '@modules/monetization-shared/filter-sheet/FilterSheet';
 import { MultiSelect } from '@modules/monetization-shared/foundation-multiselect';
 import { noop } from '@modules/monetization-shared/noop';
-import type { ShopItemsFilters } from '../../types';
+import type { ShopItemListingStatus, ShopItemsFilters } from '../../types';
 
 const ALL_VALUE = 'all';
-
-const VISIBILITY_LISTED = 'listed';
-const VISIBILITY_UNLISTED = 'unlisted';
 
 const TYPE_PASS = ProductType.GamePass;
 const TYPE_DEVELOPER_PRODUCT = ProductType.DeveloperProduct;
 
 const DEFAULT_FILTERS: ShopItemsFilters = {};
 
-function toVisibilityFilter(value: string): boolean | undefined {
-  if (value === VISIBILITY_LISTED) {
-    return true;
-  }
-  if (value === VISIBILITY_UNLISTED) {
-    return false;
-  }
-  return undefined;
-}
+const LISTING_STATUSES: readonly ShopItemListingStatus[] = [
+  'Listed',
+  'PartiallyListed',
+  'Unlisted',
+];
 
-function fromVisibilityFilter(isVisibleInShop: boolean | undefined): string {
-  if (isVisibleInShop === true) {
-    return VISIBILITY_LISTED;
-  }
-  if (isVisibleInShop === false) {
-    return VISIBILITY_UNLISTED;
-  }
-  return ALL_VALUE;
+function toListingStatusFilter(value: string): ShopItemListingStatus | undefined {
+  return LISTING_STATUSES.find((status) => status === value);
 }
 
 function toTypeFilter(value: string): ProductType | undefined {
@@ -106,16 +93,17 @@ export const ShopItemsFilterSheet = memo(
               <div className='flex flex-col gap-xxlarge'>
                 <RadioGroup
                   groupLabel={translate('Label.ShopVisibility')}
-                  value={fromVisibilityFilter(draftFilters.isVisibleInShop)}
+                  value={draftFilters.listingStatus ?? ALL_VALUE}
                   onValueChange={(value) =>
                     setDraftFilters((prev) => ({
                       ...prev,
-                      isVisibleInShop: toVisibilityFilter(value),
+                      listingStatus: toListingStatusFilter(value),
                     }))
                   }>
                   <Radio value={ALL_VALUE} label={translate('Label.All')} />
-                  <Radio value={VISIBILITY_LISTED} label={translate('Label.Listed')} />
-                  <Radio value={VISIBILITY_UNLISTED} label={translate('Label.Unlisted')} />
+                  <Radio value='Listed' label={translate('Label.Listed')} />
+                  <Radio value='PartiallyListed' label={translate('Label.PartiallyListed')} />
+                  <Radio value='Unlisted' label={translate('Label.Unlisted')} />
                 </RadioGroup>
 
                 <RadioGroup
