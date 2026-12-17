@@ -764,10 +764,12 @@ const UnifiedMatchesItemSearchTab = ({
 
 export default withTranslation(UnifiedMatchesItemSearchTab, [
   TranslationNamespace.AgreementsManager,
+  TranslationNamespace.AssetTypes,
   TranslationNamespace.GameLocalizationTranslators,
   TranslationNamespace.Creations,
   TranslationNamespace.DeveloperItem,
   TranslationNamespace.Error,
   TranslationNamespace.RightsPortal,
   TranslationNamespace.Navigation,
+  TranslationNamespace.Taxonomy,
 ]);

@@ -4,6 +4,7 @@ import type { UnifiedSearchContent } from '@rbx/client-rights/v1';
 import { UnifiedSearchContentContentTypeEnum } from '@rbx/client-rights/v1';
 import { IconButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import MatchesSidePanel from '../../license-manager/agreements/components/MatchesSidePanel';
 import MatchPanelLayout from '../../license-manager/agreements/components/MatchPanelLayout';
 import type { MatchDetailsPanelNavigation } from '../../license-manager/agreements/components/matchPanelTypes';
@@ -11,6 +12,7 @@ import useMatchNavigationFocus from '../../license-manager/agreements/hooks/useM
 import { CollectibleItemTile } from '../../license-manager/components/CollectibleItemTile';
 import { KeyValuePair, KeyValuePairContainer } from '../../license-manager/components/KeyValuePair';
 import type { SearchSource } from '../../rights/components/matches/SearchEnums';
+import getUnifiedSearchItemSubtypeLabel from '../utils/getUnifiedSearchItemSubtypeLabel';
 import { getSearchResultContentHref, getSearchResultCreatorHref } from '../utils/searchResultLinks';
 
 interface MatchItemDetailsPanelProps {
@@ -30,7 +32,9 @@ const MatchItemDetailsPanel = ({
   actions,
   onClose,
 }: MatchItemDetailsPanelProps) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate, translateWithNamespace } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const [displayedResult, setDisplayedResult] = useState(result);
   if (result && displayedResult !== result) {
     setDisplayedResult(result);
@@ -46,6 +50,13 @@ const MatchItemDetailsPanel = ({
   const isBundle = displayedResult.contentType === UnifiedSearchContentContentTypeEnum.Bundle;
   const contentName = displayedResult.contentName ?? translate('Label.Unknown');
   const creatorName = displayedResult.creator?.displayName;
+  const itemSubtypeLabel = getUnifiedSearchItemSubtypeLabel(
+    displayedResult,
+    source,
+    translate,
+    translateWithNamespace,
+    tPendingTranslation,
+  );
   const title = translate('Heading.ViewMatch');
   const headerControls = (
     <>
@@ -97,11 +108,7 @@ const MatchItemDetailsPanel = ({
           metadataTextSize='large'
         />
         <KeyValuePairContainer itemSpacing='large'>
-          {/* TODO - aquach - MUS-3030 - Show the authoritative item subtype when Unified search exposes it. */}
-          <KeyValuePair
-            label={translate('Label.Type')}
-            value={translate(isBundle ? 'Label.Bundle' : 'Label.Asset')}
-          />
+          <KeyValuePair label={translate('Label.Type')} value={itemSubtypeLabel} />
           <KeyValuePair
             label={translate('Label.IpFamily')}
             value={ipFamilyName || translate('Label.Unknown')}

@@ -143,7 +143,7 @@ const UnifiedMatchesSearchControls = ({
   return (
     <>
       <div
-        className='flex width-full items-center gap-small padding-bottom-xxsmall [overflow-x:auto] [white-space:nowrap]'
+        className='flex width-full items-center gap-small [overflow-x:auto] [white-space:nowrap]'
         data-testid='unified-rights-search-controls'>
         <div className='width-[200px] shrink-0'>
           <VisuallyHidden id={ipFamilyLabelId}>{translate('Label.IpFamily')}</VisuallyHidden>

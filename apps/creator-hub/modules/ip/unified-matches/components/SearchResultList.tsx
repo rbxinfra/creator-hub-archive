@@ -21,13 +21,14 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { SearchSource } from '../../rights/components/matches/SearchEnums';
+import type { SearchSource } from '../../rights/components/matches/SearchEnums';
+import getUnifiedSearchItemSubtypeLabel from '../utils/getUnifiedSearchItemSubtypeLabel';
 import { getSearchResultContentHref, getSearchResultCreatorHref } from '../utils/searchResultLinks';
 import SearchResults from './SearchResults';
 
 interface SearchResultListProps {
   results: readonly UnifiedSearchContent[];
-  source: SearchSource;
+  source: SearchSource.Avatar | SearchSource.Development;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
@@ -40,14 +41,15 @@ interface SearchResultListProps {
 }
 
 const selectionColumnClassName =
-  '[width:72px] [min-width:72px] [max-width:72px] stroke-muted [border-right-style:solid] [border-right-width:1px]';
+  'width-[56px] stroke-muted [border-right-style:solid] [border-right-width:1px]';
 const interactiveSelectionColumnClassName = `${selectionColumnClassName} cursor-pointer hover:bg-shift-100`;
-const creationColumnClassName = '[min-width:280px]';
+const noWrapCellClassName = 'text-no-wrap';
+const creationColumnClassName = '[width:300px] [min-width:260px] [max-width:300px]';
 const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 
 interface SearchResultRowProps {
   result: UnifiedSearchContent;
-  source: SearchSource;
+  source: SearchSource.Avatar | SearchSource.Development;
   isSelected: boolean;
   onToggle: (result: UnifiedSearchContent) => void;
   onActivate: (result: UnifiedSearchContent) => void;
@@ -61,7 +63,7 @@ const SearchResultRow = ({
   onActivate,
 }: SearchResultRowProps) => {
   const translation = useTranslation();
-  const { translate } = translation;
+  const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const contentName = result.contentName ?? translate('Label.Unknown');
   const contentHref = getSearchResultContentHref(result, source);
@@ -69,6 +71,13 @@ const SearchResultRow = ({
   const creatorName = result.creator?.displayName;
   const contentId = Number(result.contentId);
   const isBundle = result.contentType === UnifiedSearchContentContentTypeEnum.Bundle;
+  const itemSubtypeLabel = getUnifiedSearchItemSubtypeLabel(
+    result,
+    source,
+    translate,
+    translateWithNamespace,
+    tPendingTranslation,
+  );
   const selectLabel = tPendingTranslation(
     'Select {matchName}',
     'Accessible label for selecting a match for an action.',
@@ -156,13 +165,9 @@ const SearchResultRow = ({
           </div>
         </div>
       </TableCell>
-      {source === SearchSource.Avatar ? (
-        <TableCell>
-          <span className='[display:contents]'>
-            {translate(isBundle ? 'Label.Bundle' : 'Label.Asset')}
-          </span>
-        </TableCell>
-      ) : null}
+      <TableCell className={noWrapCellClassName}>
+        <span className='[display:contents]'>{itemSubtypeLabel}</span>
+      </TableCell>
     </TableRow>
   );
 };
@@ -222,19 +227,13 @@ const SearchResultList = ({
       isFetchNextPageError={isFetchNextPageError}
       fetchNextPage={fetchNextPage}>
       <div className='width-full min-width-0 [&>div]:bg-none [&>div]:max-width-full [&>div]:!scroll-x'>
-        <Table size='Medium' variant='Framed' className='[min-width:720px] [table-layout:fixed]'>
-          <colgroup>
-            <col className='width-[72px]' />
-            <col />
-            {source === SearchSource.Avatar ? <col className='width-[160px]' /> : null}
-          </colgroup>
+        <Table size='Medium' variant='Framed' className='[min-width:720px] [table-layout:auto]'>
           <TableHeader>
             <TableRow>
               <TableHeaderCell
                 className={interactiveSelectionColumnClassName}
                 onClick={handleSelectionHeaderClick}>
                 <Checkbox
-                  className='inline-flex'
                   size='Medium'
                   placement='Start'
                   aria-label={selectLoadedMatchesLabel}
@@ -245,12 +244,12 @@ const SearchResultList = ({
                   onKeyDown={stopPropagation}
                 />
               </TableHeaderCell>
-              <TableHeaderCell className={creationColumnClassName}>
+              <TableHeaderCell className={`${creationColumnClassName} ${noWrapCellClassName}`}>
                 {translate('Label.Creation')}
               </TableHeaderCell>
-              {source === SearchSource.Avatar ? (
-                <TableHeaderCell>{translate('Label.Type')}</TableHeaderCell>
-              ) : null}
+              <TableHeaderCell className={noWrapCellClassName}>
+                {translate('Label.Type')}
+              </TableHeaderCell>
             </TableRow>
           </TableHeader>
           <TableBody>
