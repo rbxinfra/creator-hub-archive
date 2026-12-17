@@ -1,7 +1,13 @@
 import { ExperimentState } from '../../api/universeExperimentationClientEnums';
-import type { ValidExperiment } from '../../api/validExperimentationTypes';
+import type {
+  ValidExperiment,
+  ValidExperimentStateInfo,
+} from '../../api/validExperimentationTypes';
 import { getExperimentStartedTime } from '../../utils/experimentProperties';
-import { EARLY_HARM_WINDOW_HRS } from '../constants/earlyHarmAnalysisDefaults';
+import {
+  EARLY_HARM_DEFAULT_TAB_HRS,
+  EARLY_HARM_WINDOW_HRS,
+} from '../constants/earlyHarmAnalysisDefaults';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -11,9 +17,20 @@ const HOUR_MS = 60 * 60 * 1000;
  * only running experiments count.
  */
 export const isExperimentInEarlyHarmWindow = (
-  experiment: ValidExperiment,
+  experiment: ValidExperimentStateInfo,
   now: number = Date.now(),
-): boolean => {
+): boolean => isRunningForUnder(experiment, EARLY_HARM_WINDOW_HRS, now);
+
+/**
+ * Whether a running experiment's details page should open on the Early harm detection tab: its
+ * first `EARLY_HARM_DEFAULT_TAB_HRS`, before daily results matter.
+ */
+export const isExperimentInEarlyHarmDefaultTabPeriod = (
+  experiment: ValidExperimentStateInfo,
+  now: number = Date.now(),
+): boolean => isRunningForUnder(experiment, EARLY_HARM_DEFAULT_TAB_HRS, now);
+
+function isRunningForUnder(experiment: ValidExperimentStateInfo, hours: number, now: number) {
   if (experiment.state !== ExperimentState.Running) {
     return false;
   }
@@ -22,8 +39,8 @@ export const isExperimentInEarlyHarmWindow = (
     return false;
   }
   const elapsedMs = now - startedTime.getTime();
-  return elapsedMs >= 0 && elapsedMs < EARLY_HARM_WINDOW_HRS * HOUR_MS;
-};
+  return elapsedMs >= 0 && elapsedMs < hours * HOUR_MS;
+}
 
 /** When a running experiment's Early Harm Detection window ends, if it's still open. */
 export const getEarlyHarmWindowEndTime = (

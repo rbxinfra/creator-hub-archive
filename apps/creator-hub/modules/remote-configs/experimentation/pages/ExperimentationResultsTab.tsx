@@ -692,6 +692,20 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
       <EarlyHarmActiveAlert onSeeEarlyHarmMetrics={onSeeEarlyHarmMetrics} />
     ) : null;
 
+  const bannerStack = bannerInputs ? (
+    <BannerStack banners={banners} context={bannerInputs.context} />
+  ) : null;
+  // The early harm alert sits 32px above the results banners, closer than the page's other rows.
+  const alerts =
+    earlyHarmActiveAlert && bannerStack ? (
+      <div className='flex flex-col gap-[var(--size-800)] width-full'>
+        {earlyHarmActiveAlert}
+        {bannerStack}
+      </div>
+    ) : (
+      (earlyHarmActiveAlert ?? bannerStack)
+    );
+
   // Until the first reporting day lands, a running experiment has no daily results to show. RAQI
   // serves some daily values (custom, ads and V2 metrics), so both sources must be empty.
   const mayHaveNoDailyResults =
@@ -727,8 +741,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
   if (hasNoDailyResults) {
     return (
       <Grid container item XSmall={12} gap='24px'>
-        {earlyHarmActiveAlert}
-        {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
+        {alerts}
         <NoDailyResultsCard />
       </Grid>
     );
@@ -740,8 +753,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({
 
   return (
     <Grid container item XSmall={12} gap='40px'>
-      {earlyHarmActiveAlert}
-      {bannerInputs && <BannerStack banners={banners} context={bannerInputs.context} />}
+      {alerts}
       {startedTime && !isStartedTimeInBreakdownRow && (
         <div className='width-full'>
           <ExperimentStartedTime startedTime={startedTime} withDate />

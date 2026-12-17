@@ -43,10 +43,12 @@ import {
   isExperimentStoppable,
 } from '../../utils/experimentProperties';
 import { ExperimentCreationSteps } from '../hooks/useCreationStepAndQueryParams';
+import { useIsEhdTabEnabled } from '../hooks/useEarlyHarmDetection';
 import type { DiscardExperiment } from '../hooks/useExperimentActionWithOperationStatusObserver';
 import useExperimentsList from '../hooks/useExperimentsList';
-import { ExperimentDetailsTab, ExperimentUIStatus } from '../types/UIEnums';
+import { ExperimentUIStatus } from '../types/UIEnums';
 import buildExperimentDetailsPageUrlWithParams from '../utils/buildExperimentDetailsPageUrlWithParams';
+import getExperimentDetailsTabOnOpen from '../utils/getExperimentDetailsTabOnOpen';
 import StopExperimentDialog from './StopExperimentDialog';
 
 enum ExperimentsSummaryTableColumn {
@@ -287,6 +289,7 @@ const ExperimentsSummaryTable = ({
   const { canConfigure, canPublish, configureErrorMessage, publishErrorMessage } =
     useCanConfigureOrPublish();
   const { translate } = useTranslationWrapper(useTranslation());
+  const { isEhdTabEnabled } = useIsEhdTabEnabled();
   const { experimentsSummary, experimentsRequestState, pagination } = useExperimentsList({
     stateFilters,
     searchKey,
@@ -450,11 +453,7 @@ const ExperimentsSummaryTable = ({
       const viewExperimentUrl = buildExperimentDetailsPageUrlWithParams({
         universeId,
         experimentId: rest.id,
-        tabOnOpen:
-          uiStatus === ExperimentUIStatus.DecisionNeeded ||
-          uiStatus === ExperimentUIStatus.Completed
-            ? ExperimentDetailsTab.Results
-            : undefined,
+        tabOnOpen: getExperimentDetailsTabOnOpen(rest, uiStatus, isEhdTabEnabled),
       });
 
       const editParams: AnalyticsSearchParams = {
@@ -622,6 +621,7 @@ const ExperimentsSummaryTable = ({
     discardExperiment,
     experimentsSummary,
     getExperimentOperationStatus,
+    isEhdTabEnabled,
     openDialog,
     publishErrorMessage,
     configureErrorMessage,

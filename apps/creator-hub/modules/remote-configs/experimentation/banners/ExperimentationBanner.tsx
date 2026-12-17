@@ -78,8 +78,7 @@ const ExperimentationBanner = ({ banner, context }: ExperimentationBannerProps) 
             TranslationNamespace.UniverseConfigAndExperimentation,
           ),
         )}
-        buttonColor='primaryBrand'
-        buttonVariant='contained'
+        buttonVariant='Emphasis'
         experimentId={context.experimentId}
       />
     ) : undefined;

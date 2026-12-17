@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import type { TButtonVariant } from '@rbx/foundation-ui';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import type { TButtonProps } from '@rbx/ui';
-import { Button, Tooltip } from '@rbx/ui';
+import { Tooltip } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -13,14 +14,13 @@ import StopExperimentDialog from './StopExperimentDialog';
 
 type StopExperimentButtonProps = {
   buttonLabel: FormattedText;
-  buttonColor: TButtonProps['color'];
-  buttonVariant: TButtonProps['variant'];
+  /** `Alert` where stopping is the destructive action, such as the experiment header. */
+  buttonVariant: TButtonVariant;
   experimentId: string;
 };
 
 const StopExperimentButton = ({
   buttonLabel,
-  buttonColor,
   buttonVariant,
   experimentId,
 }: StopExperimentButtonProps) => {
@@ -61,10 +61,11 @@ const StopExperimentButton = ({
         <span>
           <Button
             onClick={openDialog}
-            color={buttonColor}
             variant={buttonVariant}
-            loading={isCompleting}
-            disabled={!canPublish}>
+            size='Medium'
+            isLoading={isCompleting}
+            // Foundation's isLoading only shows a spinner, so a pending operation also disables it.
+            isDisabled={!canPublish || isCompleting}>
             {label}
           </Button>
         </span>

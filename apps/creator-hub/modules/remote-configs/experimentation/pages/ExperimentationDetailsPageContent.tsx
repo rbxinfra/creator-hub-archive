@@ -27,6 +27,7 @@ import { ExperimentProductType } from '../../api/universeExperimentationClientEn
 import {
   hasExperimentStarted,
   isExperimentEditable,
+  isExperimentHarmDetected,
   isExperimentStartable,
   isExperimentStoppable,
 } from '../../utils/experimentProperties';
@@ -167,8 +168,7 @@ const ExperimentationDetailsPageContent = ({
                 TranslationNamespace.UniverseConfigAndExperimentation,
               ),
             )}
-            buttonColor='secondary'
-            buttonVariant='contained'
+            buttonVariant='Alert'
             experimentId={experimentId}
           />
         )}
@@ -321,15 +321,21 @@ const ExperimentationDetailsPageContent = ({
           description={description}
           action={action}
           banners={banners}>
-          {isInEarlyHarmWindow && !isSRMLoading && !isSRMDetected && experiment && (
-            <Grid item XSmall={12} marginBottom='16px'>
-              <EarlyHarmDetectedAlert
-                experimentName={experiment.name}
-                experimentVariantsResults={earlyHarmResults}
-                onSeeEarlyHarmMetrics={handleSeeEarlyHarmMetrics}
-              />
-            </Grid>
-          )}
+          {/* The top margin spaces the alert from the header row, which has no bottom margin. The
+              alert renders nothing without harm, so the check here keeps its margins out too. */}
+          {isInEarlyHarmWindow &&
+            !isSRMLoading &&
+            !isSRMDetected &&
+            experiment &&
+            isExperimentHarmDetected(earlyHarmResults) && (
+              <Grid item XSmall={12} marginTop='24px' marginBottom='16px'>
+                <EarlyHarmDetectedAlert
+                  experimentName={experiment.name}
+                  experimentVariantsResults={earlyHarmResults}
+                  onSeeEarlyHarmMetrics={handleSeeEarlyHarmMetrics}
+                />
+              </Grid>
+            )}
           <Grid item XSmall={12} marginBottom='24px'>
             <Tabs
               value={selectedTab}
