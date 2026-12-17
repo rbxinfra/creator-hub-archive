@@ -10,17 +10,13 @@ import { useIpFamilyQuery } from '../hooks/ipFamily';
 
 interface IpFamilyDetailsTabbedViewProps {
   isInventoryTabEnabled: boolean;
-  isLicensesTabEnabled: boolean;
 }
 
 /**
  * Flagged tabbed layout of the IP family details page. The IP family details container renders this
- * when either tab flag is enabled. It replaces IpFamilyDetailsLegacyView once the tab flags are fully enabled.
+ * when the inventory tab flag is enabled. It replaces IpFamilyDetailsLegacyView once the tab flag is fully enabled.
  */
-const IpFamilyDetailsTabbedView = ({
-  isInventoryTabEnabled,
-  isLicensesTabEnabled,
-}: IpFamilyDetailsTabbedViewProps) => {
+const IpFamilyDetailsTabbedView = ({ isInventoryTabEnabled }: IpFamilyDetailsTabbedViewProps) => {
   const router = useRouter();
   const { id: rawId } = router.query;
   const id = typeof rawId === 'string' ? rawId : '';
@@ -52,11 +48,7 @@ const IpFamilyDetailsTabbedView = ({
         </Typography>
         <IpFamilyStatusChip ipFamily={ipFamily} />
       </div>
-      <IpFamilyDetailsTabs
-        ipFamilyId={id}
-        isInventoryTabEnabled={isInventoryTabEnabled}
-        isLicensesTabEnabled={isLicensesTabEnabled}
-      />
+      <IpFamilyDetailsTabs ipFamilyId={id} isInventoryTabEnabled={isInventoryTabEnabled} />
     </div>
   );
 };

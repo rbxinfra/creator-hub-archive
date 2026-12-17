@@ -12,7 +12,6 @@ import IpFamilyMatchesLibrary from './IpFamilyMatchesLibrary';
 const IP_FAMILY_DETAILS_TAB = {
   Matches: 'matches',
   Inventory: 'inventory',
-  Licenses: 'licenses',
 } as const;
 
 type IpFamilyDetailsTab = (typeof IP_FAMILY_DETAILS_TAB)[keyof typeof IP_FAMILY_DETAILS_TAB];
@@ -25,25 +24,16 @@ const isIpFamilyDetailsTab = (value: string): value is IpFamilyDetailsTab =>
 interface IpFamilyDetailsTabsProps {
   ipFamilyId: string;
   isInventoryTabEnabled: boolean;
-  isLicensesTabEnabled: boolean;
 }
 
-const IpFamilyDetailsTabs = ({
-  ipFamilyId,
-  isInventoryTabEnabled,
-  isLicensesTabEnabled,
-}: IpFamilyDetailsTabsProps) => {
+const IpFamilyDetailsTabs = ({ ipFamilyId, isInventoryTabEnabled }: IpFamilyDetailsTabsProps) => {
   const translation = useTranslation();
-  const { translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const [activeTab, setActiveTab] = useState<IpFamilyDetailsTab>(IP_FAMILY_DETAILS_TAB.Matches);
 
   const isTabEnabled = (tab: IpFamilyDetailsTab) => {
     if (tab === IP_FAMILY_DETAILS_TAB.Inventory) {
       return isInventoryTabEnabled;
-    }
-    if (tab === IP_FAMILY_DETAILS_TAB.Licenses) {
-      return isLicensesTabEnabled;
     }
     return true;
   };
@@ -84,15 +74,6 @@ const IpFamilyDetailsTabs = ({
               value={IP_FAMILY_DETAILS_TAB.Inventory}
             />
           )}
-          {isLicensesTabEnabled && (
-            <Tab
-              label={translateWithNamespace(
-                TranslationNamespace.AgreementsManager,
-                'Label.Licenses',
-              )}
-              value={IP_FAMILY_DETAILS_TAB.Licenses}
-            />
-          )}
         </Tabs>
         <AmDivider />
       </div>
@@ -107,17 +88,6 @@ const IpFamilyDetailsTabs = ({
               'No assets in this inventory yet',
               'Empty state on the IP Inventory tab of the IP family details page',
               translationKey('Heading.NoIpInventoryAssets', TranslationNamespace.RightsPortal),
-            )}
-            size='large'
-          />
-        </EmptyStateBorder>
-      )}
-      {selectedTab === IP_FAMILY_DETAILS_TAB.Licenses && (
-        <EmptyStateBorder>
-          <EmptyState
-            title={translateWithNamespace(
-              TranslationNamespace.AgreementsManager,
-              'Heading.NoLicenseListings',
             )}
             size='large'
           />

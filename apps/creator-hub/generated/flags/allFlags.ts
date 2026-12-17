@@ -246,16 +246,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: contentLicensingFlags.enableIpFamilyLicensesTab,
-      metadata: {
-        namespace: 'content-licensing',
-        name: 'enableIpFamilyLicensesTab',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: contentLicensingFlags.isUnifiedMatchesEnabled,
       metadata: {
         namespace: 'content-licensing',

@@ -7,11 +7,6 @@ export const enableIpFamilyInventoryTab = defineFlag({
     name: 'enableIpFamilyInventoryTab',
     defaultValue: false,
   });
-export const enableIpFamilyLicensesTab = defineFlag({
-    namespace: 'content-licensing',
-    name: 'enableIpFamilyLicensesTab',
-    defaultValue: false,
-  });
 export const isUnifiedMatchesEnabled = defineFlag({
     namespace: 'content-licensing',
     name: 'isUnifiedMatchesEnabled',
