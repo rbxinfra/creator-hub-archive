@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   RAQIV2DateRangeType,
+  RAQIV2Dimension,
   RAQIV2MetricGranularity,
   RAQIV2UIMetric,
 } from '@rbx/creator-analytics/configured';
@@ -25,6 +26,10 @@ import type { OverlayOption } from '@modules/experience-analytics-shared/compone
 import useControlledChartConfiguratorDraft from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfiguratorDraft';
 import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import type { AnnotationOptions } from '@modules/experience-analytics-shared/constants/annotationConfig';
+import {
+  BREAKDOWN_NONE_SENTINEL,
+  parseBreakdown,
+} from '@modules/experience-analytics-shared/context/rawQueryParams/queryParamParsers';
 import { serializeExploreTableColumnsV1 } from '@modules/experience-analytics-shared/exploreMode/exploreTableColumnsUrlCodec';
 import { isL7SmoothingDisabled } from '@modules/experience-analytics-shared/exploreMode/l7SmoothingEligibility';
 import type { BenchmarkOverlayType } from '@modules/experience-analytics-shared/hooks/useAnalyticsBenchmarks';
@@ -462,6 +467,24 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     ],
   );
 
+  const queryBreakdown = queryParams[AnalyticsQueryParams.Breakdown];
+  const tableExitQueryParams = useMemo(() => {
+    const breakdown = parseBreakdown(queryBreakdown) ?? [];
+    const chartBreakdown = breakdown.filter((dimension) => dimension !== RAQIV2Dimension.ItemSku);
+    return {
+      [AnalyticsQueryParams.TableColumnsV1]: null,
+      ...serializeExploreMetricParams({
+        ...projectFirstCompletedTableColumnToChartSelection(state.tableColumns),
+        smoothingOption: state.smoothingOption,
+      }),
+      // Remove the table-only breakdown in the chart navigation itself.
+      ...(chartBreakdown.length !== breakdown.length && {
+        [AnalyticsQueryParams.Breakdown]:
+          chartBreakdown.length > 0 ? chartBreakdown : BREAKDOWN_NONE_SENTINEL,
+      }),
+    };
+  }, [queryBreakdown, state.smoothingOption, state.tableColumns]);
+
   const setChartType = useCallback(
     (chartType: ChartConfiguratorChartType | null, options?: SetQueryParamsOptions) => {
       dispatch({ type: ControlledChartConfiguratorActionType.SetChartType, chartType });
@@ -469,15 +492,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         chartType !== ChartType.Table && state.chartTypeOverride === ChartType.Table;
       const params = {
         [AnalyticsQueryParams.ChartType]: chartType,
-        ...(isLeavingTable
-          ? {
-              [AnalyticsQueryParams.TableColumnsV1]: null,
-              ...serializeExploreMetricParams({
-                ...projectFirstCompletedTableColumnToChartSelection(state.tableColumns),
-                smoothingOption: state.smoothingOption,
-              }),
-            }
-          : {}),
+        ...(isLeavingTable && tableExitQueryParams),
       };
       if (options) {
         setQueryParams(params, options);
@@ -485,7 +500,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       }
       setQueryParams(params);
     },
-    [dispatch, setQueryParams, state.chartTypeOverride, state.smoothingOption, state.tableColumns],
+    [dispatch, setQueryParams, state.chartTypeOverride, tableExitQueryParams],
   );
 
   const setGranularity = useCallback(
@@ -520,18 +535,10 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         chartType !== ChartType.Table && state.chartTypeOverride === ChartType.Table;
       setQueryParams({
         ...serializeExploreChartTypeGranularityParams({ chartType, granularity }),
-        ...(isLeavingTable
-          ? {
-              [AnalyticsQueryParams.TableColumnsV1]: null,
-              ...serializeExploreMetricParams({
-                ...projectFirstCompletedTableColumnToChartSelection(state.tableColumns),
-                smoothingOption: state.smoothingOption,
-              }),
-            }
-          : {}),
+        ...(isLeavingTable && tableExitQueryParams),
       });
     },
-    [dispatch, setQueryParams, state.chartTypeOverride, state.smoothingOption, state.tableColumns],
+    [dispatch, setQueryParams, state.chartTypeOverride, tableExitQueryParams],
   );
 
   const setDateRangeTypeWithGranularity = useCallback(
@@ -757,6 +764,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
 
   return {
     state,
+    isTableModeFromUrl: seed.initialState.chartType === ChartType.Table,
     displayMetric,
     displaySourceMetrics,
     dateRangeOptions,

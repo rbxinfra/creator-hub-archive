@@ -276,6 +276,8 @@ export const tableConfigInGameEconomyTransactions = {
 export const tableConfigInGameEconomyTransactionsMigration = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.InGameEconomyTransactionsMigration,
+  showCsvDownloadWithExplore: true,
+  spreadsheetSafeCsv: true,
   tableConfig: {
     stickyHeader: true,
     stickyFirstColumn: false,

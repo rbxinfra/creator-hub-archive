@@ -21,6 +21,7 @@ import type { ChartConfiguratorChartType } from '../../chartConfigurator/ChartCo
 import {
   getChartConfiguratorFilterOnlyDimensions,
   getChartConfiguratorSourceFilterDimensionsByMetric,
+  getMetricSupportedDimensions,
   getSharedChartConfiguratorDimensions,
   toSelectableBreakdownDimension,
   toSelectableBreakdownDimensions,
@@ -62,6 +63,7 @@ import type { ComputedMetric } from '../../types/ComputedMetric';
 import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../../types/ComputedMetric';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import type RAQIV2TableContext from '../../types/RAQIV2TableContext';
+import getReferencedComputedMetricSources from '../../utils/computedMetrics/getReferencedComputedMetricSources';
 import computeRAQIV2SpecOverride from '../../utils/computeRAQIV2SpecOverride';
 import extractPseudoDimensionsFromFilters, {
   hasPseudoDimensionValues,
@@ -331,10 +333,32 @@ export function useControlledChartConfiguratorFromDraft({
   );
   const rawSelectableBreakdownDimensions = useMemo(() => {
     const filterOnly = getChartConfiguratorFilterOnlyDimensions(chartTypeOverride);
-    return toSelectableBreakdownDimensions(dimensions).filter(
+    const includeItemSku =
+      chartTypeOverride === ChartType.Table &&
+      stateTableColumns.every((column) => {
+        if (!column.metric) {
+          return true;
+        }
+        if (column.type === 'metric') {
+          return getMetricSupportedDimensions(column.metric).includes(RAQIV2Dimension.ItemSku);
+        }
+        const sources = getReferencedComputedMetricSources(column.metric);
+        return (
+          sources.length > 0 &&
+          sources.every(({ metric: sourceMetric }) =>
+            getMetricSupportedDimensions(getUIMetricFromAtomicMetricLike(sourceMetric)).includes(
+              RAQIV2Dimension.ItemSku,
+            ),
+          )
+        );
+      });
+    const breakdownDimensions = includeItemSku
+      ? getSharedChartConfiguratorDimensions(displaySourceMetrics, { includeItemSku })
+      : dimensions;
+    return toSelectableBreakdownDimensions(breakdownDimensions).filter(
       (dimension) => !filterOnly.includes(dimension),
     );
-  }, [chartTypeOverride, dimensions]);
+  }, [chartTypeOverride, dimensions, displaySourceMetrics, stateTableColumns]);
   const selectableBreakdownDimensions = useStableArray(rawSelectableBreakdownDimensions);
 
   // Breakdown is intentionally hook-local state rather than part of

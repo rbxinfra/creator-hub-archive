@@ -340,6 +340,7 @@ const buildAnalyticsTableConfig = ({
     tableKey,
     dataColumns,
     breakdowns,
+    ...(breakdown.includes(RAQIV2Dimension.ItemSku) && { spreadsheetSafeCsv: true }),
     // Render breakdown dimension columns as plain text so every row has the
     // same visual weight.
     breakdownColumnTypeOverride: ColumnType.Text,

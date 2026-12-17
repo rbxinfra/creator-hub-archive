@@ -32,6 +32,10 @@ export const ChartConfiguratorFilterOnlyDimensions = [
   RAQIV2UIPseudoDimension.AggregationType,
 ] as const satisfies readonly TRAQIV2Dimension[];
 
+const tableFilterOnlyDimensions = ChartConfiguratorFilterOnlyDimensions.filter(
+  (dimension) => dimension !== RAQIV2Dimension.ItemSku,
+);
+
 /**
  * Raw PlaceVersion is unbounded. Selectable breakdowns use LatestPlaceVersion,
  * the existing Top-N pseudo-dimension from the analytics config.
@@ -123,6 +127,9 @@ export const toSupportedReplacementDimension = (
 export const getChartConfiguratorFilterOnlyDimensions = (
   chartType: ChartConfiguratorChartType | null,
 ): readonly TRAQIV2Dimension[] => {
+  if (chartType === ChartType.Table) {
+    return tableFilterOnlyDimensions;
+  }
   if (
     chartType === ChartType.Area ||
     // DurationSpline/DurationArea: makeRAQIV2Request's metric fanout path doesn't
@@ -149,13 +156,21 @@ const ChartConfiguratorExcludedDimensionFromCodegenConfig =
     (dimension) => RAQIV2DimensionDisplayConfig[dimension].isExploreModeDisabled === true,
   );
 
-const RAQIV2MetricToSupportedDimensions: typeof RAQIV2MetricToSupportedDimensionsFromCodegenConfig =
+const buildChartConfiguratorDimensionMap = (
+  includeItemSku: boolean,
+): typeof RAQIV2MetricToSupportedDimensionsFromCodegenConfig =>
   mapRecordValues(RAQIV2MetricToSupportedDimensionsFromCodegenConfig, (dimensions) =>
     dimensions.filter(
       (dimension) =>
+        (includeItemSku && dimension === RAQIV2Dimension.ItemSku) ||
         !isValidArrayEnumValue(ChartConfiguratorExcludedDimensionFromCodegenConfig, dimension),
     ),
   );
+
+const RAQIV2MetricToSupportedDimensions = buildChartConfiguratorDimensionMap(false);
+const chartConfiguratorDimensionsWithItemSku = buildChartConfiguratorDimensionMap(true);
+
+type ChartConfiguratorDimensionOptions = Readonly<{ includeItemSku?: boolean }>;
 
 /**
  * Returns all dimensions supported by a metric, including dimensions hidden from
@@ -167,11 +182,12 @@ export const getMetricSupportedDimensions = (
 ): readonly TRAQIV2Dimension[] => RAQIV2MetricToSupportedDimensionsFromCodegenConfig[metric] ?? [];
 
 /** If there are any metrics' dimensions that need to change based on a feature flag, implement that here */
-const getChartConfiguratorDimensions = (): Record<
-  TChartConfiguratorMetrics,
-  readonly TRAQIV2Dimension[]
-> => ({
-  ...RAQIV2MetricToSupportedDimensions,
+const getChartConfiguratorDimensions = (
+  options?: ChartConfiguratorDimensionOptions,
+): Record<TChartConfiguratorMetrics, readonly TRAQIV2Dimension[]> => ({
+  ...(options?.includeItemSku
+    ? chartConfiguratorDimensionsWithItemSku
+    : RAQIV2MetricToSupportedDimensions),
 });
 
 export type ChartConfiguratorSourceFilterDimensionsByMetric = Partial<
@@ -215,12 +231,13 @@ export const getChartConfiguratorSourceFilterDimensionsByMetric = (
 
 const getSharedChartConfiguratorDimensions = (
   metrics: readonly TChartConfiguratorMetrics[],
+  options?: ChartConfiguratorDimensionOptions,
 ): readonly TRAQIV2Dimension[] => {
   if (metrics.length === 0) {
     return [];
   }
 
-  const chartConfiguratorDimensions = getChartConfiguratorDimensions();
+  const chartConfiguratorDimensions = getChartConfiguratorDimensions(options);
   const firstMetric = metrics[0];
   if (firstMetric === undefined) {
     return [];

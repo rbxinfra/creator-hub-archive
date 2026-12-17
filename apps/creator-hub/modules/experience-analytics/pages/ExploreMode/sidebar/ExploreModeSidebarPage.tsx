@@ -128,6 +128,7 @@ import type {
   CreatorAnalyticsPageSurfaceConfig,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
+import getReferencedComputedMetricSources from '@modules/experience-analytics-shared/utils/computedMetrics/getReferencedComputedMetricSources';
 import computeRAQIV2SpecOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
 import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
 import extractPseudoDimensionsFromFilters, {
@@ -172,6 +173,8 @@ import useExploreModeLastSourcePersistence from './useExploreModeLastSourcePersi
 import useExploreModeOverlayState from './useExploreModeOverlayState';
 import { copyShareLinkToClipboard } from './utils/copyShareLink';
 import { getDefaultEventTypeForMetric } from './utils/getDefaultEventTypeForMetric';
+
+const exploreTableDimensionOptions = { includeItemSku: true } as const;
 
 const sourceOwnedFilterDimensions: readonly TRAQIV2Dimension[] = [
   RAQIV2Dimension.CustomEventName,
@@ -741,6 +744,10 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   const selectedChartType: ChartConfiguratorChartType = chartTypeOverride ?? defaultChartType;
 
   const isTableMode = selectedChartType === ChartType.Table;
+  const filterOnlyDimensions = useMemo(
+    () => getChartConfiguratorFilterOnlyDimensions(selectedChartType),
+    [selectedChartType],
+  );
   // Duration charts plot a bucketed, non-temporal x-axis, so a time-domain
   // 7-day moving average is not applicable. The control is still rendered so
   // the user sees the option and understands why it's unavailable (tooltip).
@@ -948,7 +955,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     }
     const overlayMetricVariant = metricVariantAllowedForFilterOnlyDimensions(
       chartContext.metricVariant,
-      getChartConfiguratorFilterOnlyDimensions(selectedChartType),
+      filterOnlyDimensions,
     );
     const baseSpec = {
       ...chartContext,
@@ -971,9 +978,9 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   }, [
     chartContext,
     displayMetric,
+    filterOnlyDimensions,
     isActiveMetricComputed,
     resolvedMetricForQuery,
-    selectedChartType,
   ]);
 
   const quotaConfigForDisplayMetric = useMemo(() => {
@@ -1144,7 +1151,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
         : chartContextForQuery),
       metric: resolvedMetricForQuery,
     };
-    const filterOnlyDimensions = getChartConfiguratorFilterOnlyDimensions(selectedChartType);
     if (spec.breakdown?.length && filterOnlyDimensions.length) {
       spec.breakdown = spec.breakdown.filter((dim) => !filterOnlyDimensions.includes(dim));
     }
@@ -1160,7 +1166,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   }, [
     resolvedMetricForQuery,
     chartContextForQuery,
-    selectedChartType,
+    filterOnlyDimensions,
     displayMetric,
     isActiveMetricComputed,
   ]);
@@ -1203,29 +1209,29 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     activeMetricForQuery,
   ]);
 
-  // Metrics that ultimately constrain the available breakdowns: the primary
-  // (display) metric plus any derived sources or additional columns that have
-  // a metric chosen.
-  const tableConstraintMetrics = useMemo<readonly TChartConfiguratorMetrics[]>(() => {
-    if (!isTableMode) {
-      return [];
+  // A shared table breakdown must be available to every query that contributes
+  // values. Formula queries only use the sources their expressions reference.
+  const { tableConstraintMetrics, hasConstantFormula } = useMemo(() => {
+    const metrics = new Set<TChartConfiguratorMetrics>();
+    let foundConstantFormula = false;
+    if (isTableMode) {
+      tableColumns.forEach((column) => {
+        if (!column.metric) {
+          return;
+        }
+        if (column.type === 'metric') {
+          metrics.add(column.metric);
+          return;
+        }
+        const sources = getReferencedComputedMetricSources(column.metric);
+        foundConstantFormula ||= sources.length === 0;
+        sources.forEach(({ metric: sourceMetric }) =>
+          metrics.add(getUIMetricFromAtomicMetricLike(sourceMetric)),
+        );
+      });
     }
-    const seen = new Set<TChartConfiguratorMetrics>();
-    if (displayMetric) {
-      seen.add(displayMetric);
-    }
-    derivedSourceColumns.forEach((c) => {
-      if (c.type === 'metric' && c.metric) {
-        seen.add(c.metric);
-      }
-    });
-    tableAdditionalColumns.forEach((c) => {
-      if (c.type === 'metric' && c.metric) {
-        seen.add(c.metric);
-      }
-    });
-    return Array.from(seen);
-  }, [isTableMode, displayMetric, derivedSourceColumns, tableAdditionalColumns]);
+    return { tableConstraintMetrics: [...metrics], hasConstantFormula: foundConstantFormula };
+  }, [isTableMode, tableColumns]);
 
   // Metrics that the chart-level filter drawer applies to, resolved to API
   // metrics so dynamic filter UIs (e.g. TransactionType) can fetch options
@@ -1338,16 +1344,16 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   const { data: activeBanners } = useAnalyticsBannerConfiguration(bannerTargets, resource.id);
 
   const breakdownDimensions = useMemo(() => {
+    if (hasConstantFormula) {
+      return [];
+    }
     const filtered = toSelectableBreakdownDimensions(
-      dimensions.filter(
-        (dimension): dimension is TRAQIV2Dimension =>
-          !getChartConfiguratorFilterOnlyDimensions(selectedChartType).includes(dimension),
-      ),
+      dimensions.filter((dimension) => !filterOnlyDimensions.includes(dimension)),
     );
     if (!isTableMode || tableConstraintMetrics.length === 0) {
       return filtered;
     }
-    const chartConfiguratorDims = getChartConfiguratorDimensions();
+    const chartConfiguratorDims = getChartConfiguratorDimensions(exploreTableDimensionOptions);
     return filtered.filter((dim) =>
       tableConstraintMetrics.every((m) => {
         const supported = chartConfiguratorDims[m];
@@ -1365,7 +1371,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
         return supported.includes(dim);
       }),
     );
-  }, [dimensions, selectedChartType, isTableMode, tableConstraintMetrics]);
+  }, [dimensions, filterOnlyDimensions, hasConstantFormula, isTableMode, tableConstraintMetrics]);
 
   const { breakdown } = useAnalyticsCurrentBreakdownBundle(breakdownDimensions);
   const { metricVariant, setBreakdownAndMetricVariant } = useQueryBasedMetricVariant({
@@ -1397,7 +1403,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     if (!isTableMode) {
       return [...availableMetrics];
     }
-    const chartConfiguratorDims = getChartConfiguratorDimensions();
+    const chartConfiguratorDims = getChartConfiguratorDimensions(exploreTableDimensionOptions);
     return availableMetrics.filter((m) => {
       if (breakdownForPicker.length > 0) {
         const supported = chartConfiguratorDims[m] || [];
@@ -1430,7 +1436,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     if (!isTableMode) {
       return;
     }
-    const chartConfiguratorDims = getChartConfiguratorDimensions();
+    const chartConfiguratorDims = getChartConfiguratorDimensions(exploreTableDimensionOptions);
     setTableAdditionalColumns((prev) => {
       let changed = false;
       const next = prev.map((col) => {
@@ -2178,14 +2184,21 @@ const ExploreModeSidebarPage: FC<ExploreModeSidebarPageProps> = ({
   const {
     displayMetric,
     displaySourceMetrics,
+    isTableModeFromUrl,
     dateRangeOptions,
     hasUnsupportedSourceMetrics,
     hasSharedDateRanges,
   } = controlledConfigurator;
 
-  const dimensions = useMemo(() => {
-    return getSharedChartConfiguratorDimensions(displaySourceMetrics);
-  }, [displaySourceMetrics]);
+  // Validate URL breakdowns against the URL's chart type until navigation completes.
+  const dimensions = useMemo(
+    () =>
+      getSharedChartConfiguratorDimensions(
+        displaySourceMetrics,
+        isTableModeFromUrl ? exploreTableDimensionOptions : undefined,
+      ),
+    [displaySourceMetrics, isTableModeFromUrl],
+  );
 
   const timeRangeOptions = useMemo(
     () =>

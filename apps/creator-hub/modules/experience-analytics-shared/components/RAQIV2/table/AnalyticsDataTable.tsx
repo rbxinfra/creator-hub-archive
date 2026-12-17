@@ -107,6 +107,7 @@ export type AnalyticsDataTableProps<TColumnKey extends string = string> = {
    * - some `dataColumnSpecs`, those which are `CustomTableColumnSpec`s
    * - some `chartWarnings`, those which are not preformatted strings
    * - `rowExpansion`
+   * - `csvActionContainer`
    */
   breakdowns: TRAQIV2Dimension[]; // Keep breakdowns for future implementation
   requiredBreakdownRows?: Array<RAQIV2BreakdownValue[]>;
@@ -124,6 +125,9 @@ export type AnalyticsDataTableProps<TColumnKey extends string = string> = {
     end: number;
   };
   exportButtonConfig?: TGenericChartExportConfig;
+  spreadsheetSafeCsv?: boolean;
+  /** Places the CSV action in the containing card header, once the target is mounted. */
+  csvActionContainer?: HTMLElement | null;
   footerProps?: Partial<React.ComponentProps<typeof ChartFooter>>;
   chartWarnings?: ReactNode[];
   // if true, the auto generated breakdown name columns will be hidden,
@@ -195,6 +199,8 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   pagination,
   rowRange,
   exportButtonConfig,
+  spreadsheetSafeCsv,
+  csvActionContainer,
   footerProps,
   chartWarnings,
   breakdownColumnTypeOverride,
@@ -590,11 +596,15 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   );
 
   const getTableHeader = useCallback(
-    (data: Map<ColumnKeyWithTimestamp, CellDataType>[], isDataLoading: boolean) => {
+    (
+      data: Map<ColumnKeyWithTimestamp, CellDataType>[],
+      isDataLoading: boolean,
+      hasDataError: boolean,
+    ) => {
       return (
         <AnalyticsTableHeader
           data={data}
-          isDataLoading={isDataLoading}
+          isExportUnavailable={isDataLoading || hasDataError}
           columnConfigs={columnConfigs}
           titleKey={titleKey}
           titleLabel={titleLabel}
@@ -606,6 +616,8 @@ const AnalyticsDataTable = <TColumnKey extends string>({
               : undefined
           }
           exportButtonConfig={exportButtonConfig}
+          spreadsheetSafeCsv={spreadsheetSafeCsv}
+          csvActionContainer={csvActionContainer}
           metricLabelsForExportLog={allColumnSpecs
             .filter(isRAQIV2TableColumnSpec)
             .map((config) => getMetricLabelFromMetricLike(config.metric, translationDependencies))}
@@ -624,6 +636,8 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       titleLabel,
       translationDependencies,
       exportButtonConfig,
+      spreadsheetSafeCsv,
+      csvActionContainer,
       onExporterReady,
       chartControl,
     ],

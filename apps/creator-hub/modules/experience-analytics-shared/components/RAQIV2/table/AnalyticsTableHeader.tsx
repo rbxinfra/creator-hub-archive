@@ -1,6 +1,7 @@
 'use memo';
 
 import React, { memo, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import ChartHeader from '@modules/charts-generic/charts/ChartHeader';
 import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';
@@ -21,11 +22,13 @@ type DataTableHeaderProps = {
   titleKey?: TranslationKey;
   titleLabel?: FormattedText;
   definitionTooltipKey?: TranslationKey;
-  isDataLoading?: boolean;
+  isExportUnavailable?: boolean;
   isInTabSwitchedContext?: boolean;
   fallbackFileName?: string;
   metricLabelsForExportLog?: FormattedText[];
   exportButtonConfig?: TGenericChartExportConfig;
+  spreadsheetSafeCsv?: boolean;
+  csvActionContainer?: HTMLElement | null;
   /**
    * When set, called whenever the table data updates with a getter for the
    * CSV exporter the parent can wire into a custom download-CSV control.
@@ -46,21 +49,28 @@ const AnalyticsTableHeader = ({
   titleKey,
   titleLabel,
   definitionTooltipKey,
-  isDataLoading,
+  isExportUnavailable,
   isInTabSwitchedContext,
   fallbackFileName,
   metricLabelsForExportLog,
   exportButtonConfig,
+  spreadsheetSafeCsv,
+  csvActionContainer,
   onExporterReady,
   chartControl,
 }: DataTableHeaderProps) => {
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate, ready: translationReady } = translationDependencies;
-  const tableExportButtonContext = useTabbedTableExportButtonProps();
+  const { updateTableExportButtonProps } = useTabbedTableExportButtonProps();
 
   const gameDetails = useExperienceAnalyticsGameDetails();
   const exportButtonProps: TTableExportButtonProps = useMemo(() => {
-    if (data.length === 0 || !translationReady || isDataLoading || gameDetails.isLoadingGame) {
+    if (
+      data.length === 0 ||
+      !translationReady ||
+      isExportUnavailable ||
+      gameDetails.isLoadingGame
+    ) {
       return null;
     }
     // Prefer the authored label, then the translated key, then the caller fallback.
@@ -89,11 +99,12 @@ const AnalyticsTableHeader = ({
       rowData: data,
       columnConfigs,
       fileName,
+      spreadsheetSafeCsv,
     };
   }, [
     data,
     translationReady,
-    isDataLoading,
+    isExportUnavailable,
     gameDetails,
     titleKey,
     titleLabel,
@@ -101,6 +112,7 @@ const AnalyticsTableHeader = ({
     fallbackFileName,
     columnConfigs,
     metricLabelsForExportLog,
+    spreadsheetSafeCsv,
   ]);
 
   const exportButton = useMemo(() => {
@@ -111,11 +123,10 @@ const AnalyticsTableHeader = ({
   }, [exportButtonProps, exportButtonConfig]);
 
   useEffect(() => {
-    if (isInTabSwitchedContext && exportButtonProps) {
-      const { updateTableExportButtonProps } = tableExportButtonContext;
+    if (isInTabSwitchedContext) {
       updateTableExportButtonProps(exportButtonProps);
     }
-  }, [exportButtonProps, isInTabSwitchedContext, tableExportButtonContext]);
+  }, [exportButtonProps, isInTabSwitchedContext, updateTableExportButtonProps]);
 
   useEffect(() => {
     if (!onExporterReady) {
@@ -142,11 +153,18 @@ const AnalyticsTableHeader = ({
         exportButtonProps.columnNames,
         exportButtonProps.rowData,
         exportButtonProps.fileName,
+        exportButtonProps.spreadsheetSafeCsv,
       );
       return cachedExporter;
     };
     onExporterReady(getExporter);
   }, [exportButtonProps, onExporterReady]);
+
+  if (csvActionContainer !== undefined) {
+    return csvActionContainer && exportButton
+      ? createPortal(exportButton, csvActionContainer)
+      : null;
+  }
 
   const resolvedTitle = titleLabel?.trim()
     ? titleLabel.trim()

@@ -1,7 +1,7 @@
 'use memo';
 
-import React, { type FC, useMemo } from 'react';
-import { SingleChartCardContainer } from '@rbx/analytics-ui';
+import React, { type FC, useMemo, useState } from 'react';
+import { SingleChartCardContainer, type ChartCardHeaderAction } from '@rbx/analytics-ui';
 import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';
 import type { GenericTableV2RowExpansionConfig } from '@modules/charts-generic/tables/types/GenericTableType';
 import { isCustomTableColumnConfig } from '../../../constants/RAQIV2PredefinedTableColumnConfig';
@@ -70,6 +70,7 @@ const AnalyticsConfigTable: FC<RAQIV2PredefinedTableProps> = ({
     titleKey,
     titleLabel,
     definitionTooltipKey,
+    showCsvDownloadWithExplore,
     ...otherConfig
   } = config;
   const { translate, ready } = useRAQIV2TranslationDependencies();
@@ -121,39 +122,56 @@ const AnalyticsConfigTable: FC<RAQIV2PredefinedTableProps> = ({
   );
   const exploreAction = useExploreModeAction(exploreState);
   const chartContainerId = useMemo(() => getUniqueKeyForAnalyticsComponent(config), [config]);
-  const headerActionItems = useMemo(() => {
-    if (actionsPolicy && typeof actionsPolicy === 'object' && 'actions' in actionsPolicy) {
-      return actionsPolicy.actions;
+  const [csvActionContainer, setCsvActionContainer] = useState<HTMLDivElement | null>(null);
+  const replacementActions =
+    actionsPolicy && 'actions' in actionsPolicy ? actionsPolicy.actions : undefined;
+  const actionOverrides =
+    actionsPolicy && 'strategy' in actionsPolicy ? actionsPolicy.overrides : undefined;
+  const showExploreAction =
+    actionsPolicy !== false &&
+    replacementActions === undefined &&
+    !isInTabSwitchedContext &&
+    actionOverrides?.showExploreAction !== false;
+  const moveCsvActionToCard =
+    !!showCsvDownloadWithExplore &&
+    showExploreAction &&
+    !!exploreAction &&
+    actionOverrides?.showDownloadAction !== false;
+  const headerActionItems = useMemo<readonly ChartCardHeaderAction[]>(() => {
+    if (replacementActions) {
+      return replacementActions;
     }
-    if (
-      actionsPolicy !== false &&
-      !isInTabSwitchedContext &&
-      exploreAction &&
-      !(
-        actionsPolicy &&
-        'strategy' in actionsPolicy &&
-        actionsPolicy.overrides?.showExploreAction === false
-      )
-    ) {
-      return [
-        { id: 'explore', kind: 'link' as const, ...exploreAction, testId: 'chart-explore-button' },
-      ];
+    if (!showExploreAction || !exploreAction) {
+      return [];
     }
-    return [];
-  }, [actionsPolicy, exploreAction, isInTabSwitchedContext]);
+    const actions: ChartCardHeaderAction[] = [
+      { id: 'explore', kind: 'link', ...exploreAction, testId: 'chart-explore-button' },
+    ];
+    if (moveCsvActionToCard) {
+      actions.push({
+        id: 'download',
+        kind: 'custom',
+        label: '',
+        render: () => <div ref={setCsvActionContainer} />,
+      });
+    }
+    return actions;
+  }, [exploreAction, replacementActions, moveCsvActionToCard, showExploreAction]);
   const resolvedTitleLabel = titleLabel?.trim()
     ? titleLabel.trim()
     : titleKey && ready
       ? String(translate(titleKey))
       : '';
   const shouldRenderCardChrome = !!dragDropContext?.isEnabled || headerActionItems.length > 0;
-  const hideTableHeaderTitle = shouldRenderCardChrome;
+  // When the card hosts the download, the table still uses its title for the CSV filename.
+  const omitTableTitle = shouldRenderCardChrome && !moveCsvActionToCard;
   const table = (
     <AnalyticsDataTable
       {...otherConfig}
-      titleKey={hideTableHeaderTitle ? undefined : titleKey}
-      titleLabel={hideTableHeaderTitle ? undefined : titleLabel}
+      titleKey={omitTableTitle ? undefined : titleKey}
+      titleLabel={omitTableTitle ? undefined : titleLabel}
       definitionTooltipKey={definitionTooltipKey}
+      csvActionContainer={moveCsvActionToCard ? csvActionContainer : undefined}
       dataColumnSpecs={fullDataColumnSpecs}
       breakdowns={breakdowns}
       isInTabSwitchedContext={isInTabSwitchedContext}

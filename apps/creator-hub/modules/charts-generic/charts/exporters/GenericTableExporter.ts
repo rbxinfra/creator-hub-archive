@@ -1,3 +1,4 @@
+import Papa from 'papaparse';
 import type { CSVData } from '@rbx/core';
 import { compileCSV } from '@rbx/core';
 import type { FormattedText } from '@modules/analytics-translations/types';
@@ -15,13 +16,14 @@ class GenericTableExporter<TKey extends string | number> extends GenericCsvExpor
     protected readonly columnNames: Map<TKey, FormattedText>,
     protected readonly rowData: GenericTableRowData<TKey>,
     protected readonly fileName?: string,
+    private readonly spreadsheetSafeCsv = false,
   ) {
     super();
   }
 
   private getRowData() {
     return this.rowData.map((row) => {
-      const newRow = new Map();
+      const newRow = new Map<TKey, string | number | boolean | Date | undefined>();
       row.forEach((cellValue, key) => {
         const { type } = cellValue;
         switch (type) {
@@ -85,7 +87,7 @@ class GenericTableExporter<TKey extends string | number> extends GenericCsvExpor
           }
           default: {
             const exhaustiveCheck: never = type;
-            throw new Error(`Unhandled column type: ${exhaustiveCheck}`);
+            throw new Error(`Unhandled column type: ${String(exhaustiveCheck)}`);
           }
         }
       });
@@ -94,15 +96,20 @@ class GenericTableExporter<TKey extends string | number> extends GenericCsvExpor
   }
 
   protected generateCSV(): CSVData {
-    const lines: string[][] = [];
-
-    lines.push(this.columnKeys.map((column) => this.columnNames.get(column) ?? `${column}`));
-
-    this.getRowData().forEach((row) => {
-      lines.push(this.columnKeys.map((column) => row.get(column)?.toString() ?? ''));
+    const header = this.columnKeys.map((column) => this.columnNames.get(column) ?? `${column}`);
+    const rows = this.getRowData().map((row) => {
+      return this.columnKeys.map((column) => {
+        const value = row.get(column);
+        return typeof value === 'number' ? value : (value?.toString() ?? '');
+      });
     });
-
-    return compileCSV(lines);
+    const lines = [header, ...rows];
+    if (this.spreadsheetSafeCsv) {
+      // Papa Parse escapes formula-like text. Numeric amounts stay numbers, including negatives.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- brands the serialized CSV.
+      return Papa.unparse(lines, { escapeFormulae: /^[=+\-@\t\r]/u, newline: '\n' }) as CSVData;
+    }
+    return compileCSV(lines.map((line) => line.map(String)));
   }
 
   protected getExportFilename(): string {

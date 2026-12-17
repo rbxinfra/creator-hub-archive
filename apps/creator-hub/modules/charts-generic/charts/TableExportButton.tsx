@@ -16,6 +16,7 @@ export type TableExportButtonProps<TKey extends string | number> = {
   fileName: string;
   rowData: GenericTableRowData<TKey>;
   exportButtonConfig?: TGenericChartExportConfig;
+  spreadsheetSafeCsv?: boolean;
 };
 
 const TableExportButton = <TKey extends string | number>({
@@ -26,10 +27,18 @@ const TableExportButton = <TKey extends string | number>({
   fileName,
   rowData,
   exportButtonConfig,
+  spreadsheetSafeCsv,
 }: TableExportButtonProps<TKey>) => {
   const exporter = useMemo(() => {
-    return new GenericTableExporter(columns, columnConfigs, columnNames, rowData, fileName);
-  }, [columnConfigs, columnNames, columns, fileName, rowData]);
+    return new GenericTableExporter(
+      columns,
+      columnConfigs,
+      columnNames,
+      rowData,
+      fileName,
+      spreadsheetSafeCsv,
+    );
+  }, [columnConfigs, columnNames, columns, fileName, rowData, spreadsheetSafeCsv]);
 
   return exporter.hasEmptyData ? null : (
     <GenericChartExportButton

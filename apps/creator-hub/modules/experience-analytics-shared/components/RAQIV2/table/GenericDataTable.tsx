@@ -63,6 +63,7 @@ export type TGenericDataTableProps<
   getTableHeader?: (
     data: Map<TColumnKey, CellDataType>[],
     isDataLoading: boolean,
+    hasDataError: boolean,
   ) => React.JSX.Element;
 
   footer?: React.JSX.Element | undefined;
@@ -308,10 +309,10 @@ const GenericDataTable = <TRowData, TRowKey extends string | number, TColumnKey 
 
   const tableHeader = useMemo(() => {
     if (getTableHeader) {
-      return getTableHeader(tableData, isDataLoading);
+      return getTableHeader(tableData, isDataLoading, isResponseFailed || isUserForbidden);
     }
     return undefined;
-  }, [getTableHeader, tableData, isDataLoading]);
+  }, [getTableHeader, tableData, isDataLoading, isResponseFailed, isUserForbidden]);
 
   // If primary column fails, show error
   if (isPrimaryFailed || isPrimaryForbidden) {
