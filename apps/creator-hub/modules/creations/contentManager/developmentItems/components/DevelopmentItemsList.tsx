@@ -76,7 +76,8 @@ export type DevelopmentItemsListProps = {
   getCreatorName?: (item: DevelopmentItemsInventoryItem) => string;
   /** Adds a source column with these translated labels. Omitted hides the column. */
   getSourceLabel?: (item: DevelopmentItemsInventoryItem) => string;
-  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
+  /** Returns undefined for an item the user can't open, which renders without a link. */
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string | undefined;
   items: readonly DevelopmentItemsInventoryItem[];
   labels: DevelopmentItemsListLabels;
   /** Caps the name column and truncates longer names with an ellipsis. */
@@ -145,7 +146,7 @@ type DevelopmentItemsListRowProps = {
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getCreatorName?: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel?: (item: DevelopmentItemsInventoryItem) => string;
-  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string | undefined;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
   labels: Pick<DevelopmentItemsListLabels, 'assetIdCopied' | 'assetIdWithValue' | 'package'>;
@@ -264,16 +265,54 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
     const handleCloseContextMenu = useCallback(() => {
       setContextMenuPosition(undefined);
     }, []);
-    const showsSourceWithCreator = getCreatorName != null;
-    const sourceCell = getSourceLabel != null && (
-      <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+    const itemUrl = getItemUrl(item);
+    const assetTypeLabel = getAssetTypeLabel?.(item.assetType);
+    const creatorName = getCreatorName?.(item);
+    // The overlay covers the cell text, so it carries the hover tooltip when present.
+    const renderCellLink = (title?: string) =>
+      itemUrl == null ? undefined : (
         <a
           aria-hidden
           className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-          href={getItemUrl(item)}
+          href={itemUrl}
           onClick={handleItemLinkClick}
           tabIndex={-1}
+          title={title}
         />
+      );
+    const nameContent = (
+      <>
+        {/* Asset types with no visual representation omit the slot entirely rather than showing
+            an empty tile. Every row on such a tab omits it, so the column stays aligned. */}
+        {hasDevelopmentItemThumbnail(item.assetType) && (
+          <div
+            className='relative size-1000 shrink-0 clip radius-medium bg-surface-200'
+            data-testid='development-item-thumbnail'>
+            {thumbnailUrl != null && (
+              <img
+                alt=''
+                className='width-full height-full [object-fit:contain]'
+                src={thumbnailUrl}
+              />
+            )}
+            {item.isPackage && <DevelopmentItemPackageBadge label={labels.package} />}
+          </div>
+        )}
+        <span
+          className='text-body-medium content-emphasis text-no-wrap text-truncate-split'
+          title={limitsNameWidth ? item.name : undefined}>
+          {item.name}
+        </span>
+      </>
+    );
+    const nameClassName = clsx(
+      'relative [z-index:2] flex items-center gap-medium min-width-0',
+      limitsNameWidth && NAME_CONTENT_MAX_WIDTH_CLASS,
+    );
+    const showsSourceWithCreator = getCreatorName != null;
+    const sourceCell = getSourceLabel != null && (
+      <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+        {renderCellLink()}
         {getSourceLabel(item)}
       </TableCell>
     );
@@ -281,47 +320,25 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
     return (
       <TableRow
         className='group'
-        isInteractive
-        onClick={handleSelect}
+        isInteractive={itemUrl != null}
+        onClick={itemUrl == null ? undefined : handleSelect}
         onContextMenu={handleContextMenu}
         ref={itemRef}>
         <TableCell className='relative'>
-          <a
-            aria-hidden
-            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-            href={getItemUrl(item)}
-            onClick={handleItemLinkClick}
-            tabIndex={-1}
-          />
-          <a
-            className={clsx(
-              'relative [z-index:2] flex items-center gap-medium min-width-0 content-inherit no-underline hover:underline focus-visible:outline-focus',
-              limitsNameWidth && NAME_CONTENT_MAX_WIDTH_CLASS,
-            )}
-            href={getItemUrl(item)}
-            onClick={handleItemLinkClick}>
-            {/* Asset types with no visual representation omit the slot entirely rather than showing
-                an empty tile. Every row on such a tab omits it, so the column stays aligned. */}
-            {hasDevelopmentItemThumbnail(item.assetType) && (
-              <div
-                className='relative size-1000 shrink-0 clip radius-medium bg-surface-200'
-                data-testid='development-item-thumbnail'>
-                {thumbnailUrl != null && (
-                  <img
-                    alt=''
-                    className='width-full height-full [object-fit:contain]'
-                    src={thumbnailUrl}
-                  />
-                )}
-                {item.isPackage && <DevelopmentItemPackageBadge label={labels.package} />}
-              </div>
-            )}
-            <span
-              className='text-body-medium content-emphasis text-no-wrap text-truncate-split'
-              title={limitsNameWidth ? item.name : undefined}>
-              {item.name}
-            </span>
-          </a>
+          {renderCellLink()}
+          {itemUrl == null ? (
+            <div className={nameClassName}>{nameContent}</div>
+          ) : (
+            <a
+              className={clsx(
+                nameClassName,
+                'content-inherit no-underline hover:underline focus-visible:outline-focus',
+              )}
+              href={itemUrl}
+              onClick={handleItemLinkClick}>
+              {nameContent}
+            </a>
+          )}
         </TableCell>
         <TableCell className={NO_WRAP_CELL_CLASS} onClick={handleNonNavigatingCellClick}>
           <Link
@@ -338,53 +355,29 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         </TableCell>
         {getAssetTypeLabel != null && (
           <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
-            {/* The overlay link covers the label, so it carries the hover tooltip. */}
-            <a
-              aria-hidden
-              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-              href={getItemUrl(item)}
-              onClick={handleItemLinkClick}
-              tabIndex={-1}
-              title={getAssetTypeLabel(item.assetType)}
-            />
-            <span className={clsx('block text-truncate-split', ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS)}>
-              {getAssetTypeLabel(item.assetType)}
+            {renderCellLink(assetTypeLabel)}
+            <span
+              className={clsx('block text-truncate-split', ASSET_TYPE_CONTENT_MAX_WIDTH_CLASS)}
+              title={itemUrl == null ? assetTypeLabel : undefined}>
+              {assetTypeLabel}
             </span>
           </TableCell>
         )}
         {versionLabels != null && (
           <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
-            <a
-              aria-hidden
-              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-              href={getItemUrl(item)}
-              onClick={handleItemLinkClick}
-              tabIndex={-1}
-            />
+            {renderCellLink()}
             <DevelopmentItemVersionLabel item={item} labels={versionLabels} />
           </TableCell>
         )}
         {!showsSourceWithCreator && sourceCell}
         <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
-          <a
-            aria-hidden
-            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-            href={getItemUrl(item)}
-            onClick={handleItemLinkClick}
-            tabIndex={-1}
-          />
+          {renderCellLink()}
           {item.created == null ? undefined : (
             <span>{getInternationalizedFormattedDate(item.created)}</span>
           )}
         </TableCell>
         <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
-          <a
-            aria-hidden
-            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-            href={getItemUrl(item)}
-            onClick={handleItemLinkClick}
-            tabIndex={-1}
-          />
+          {renderCellLink()}
           {item.updated == null ? undefined : (
             <span>{getInternationalizedFormattedDate(item.updated)}</span>
           )}
@@ -392,17 +385,11 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         {showsSourceWithCreator && sourceCell}
         {getCreatorName != null && (
           <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
-            {/* The overlay link covers the name, so it carries the hover tooltip. */}
-            <a
-              aria-hidden
-              className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
-              href={getItemUrl(item)}
-              onClick={handleItemLinkClick}
-              tabIndex={-1}
-              title={getCreatorName(item)}
-            />
-            <span className={clsx('block text-truncate-split', CREATOR_CONTENT_MAX_WIDTH_CLASS)}>
-              {getCreatorName(item)}
+            {renderCellLink(creatorName)}
+            <span
+              className={clsx('block text-truncate-split', CREATOR_CONTENT_MAX_WIDTH_CLASS)}
+              title={itemUrl == null ? creatorName : undefined}>
+              {creatorName}
             </span>
           </TableCell>
         )}

@@ -74,6 +74,7 @@ import {
   hasDevelopmentItemThumbnail,
   isDevelopmentItemArchivedViewAvailable,
   isDevelopmentItemDirectlyArchivable,
+  isDevelopmentItemPageEditGated,
   isDevelopmentItemsAllAssetTypes,
   isDevelopmentItemsAssetType,
   isDevelopmentItemsSort,
@@ -87,6 +88,7 @@ import {
   type DevelopmentItemsView,
 } from './developmentItemsInventoryUtils';
 import useDevelopmentItemArchivableAssetIds from './useDevelopmentItemArchivableAssetIds';
+import useDevelopmentItemEditPermissions from './useDevelopmentItemEditPermissions';
 import useDevelopmentItemsFilters from './useDevelopmentItemsFilters';
 import useDevelopmentItemsInventory, {
   DEFAULT_PAGE_SIZE,
@@ -650,8 +652,17 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       }),
     [isAssetVersionInUrlEnabled],
   );
+  const { data: editableAssetIds, isError: isEditPermissionsCheckFailed } =
+    useDevelopmentItemEditPermissions(items, userId);
   const getItemUrl = useCallback(
     (item: DevelopmentItemsInventoryItem) => {
+      if (isDevelopmentItemPageEditGated(item)) {
+        // A failed refresh retains the last Edit decision. Only fall back to Configure's
+        // own permission check when the request failed without a cached result.
+        return (editableAssetIds?.has(item.assetId) ?? isEditPermissionsCheckFailed)
+          ? getConfigureAssetUrl(item)
+          : undefined;
+      }
       if (
         canConfigureDevelopmentItem(item) ||
         !hasDevelopmentItemCreatorStorePage(item.assetType)
@@ -660,11 +671,14 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       }
       return getAssetDetailsUrl(item);
     },
-    [getAssetDetailsUrl, getConfigureAssetUrl],
+    [editableAssetIds, getAssetDetailsUrl, getConfigureAssetUrl, isEditPermissionsCheckFailed],
   );
   const handleSelectItem = useCallback(
     (item: DevelopmentItemsInventoryItem) => {
-      void router.push(getItemUrl(item));
+      const itemUrl = getItemUrl(item);
+      if (itemUrl != null) {
+        void router.push(itemUrl);
+      }
     },
     [getItemUrl, router],
   );

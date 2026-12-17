@@ -27,7 +27,8 @@ export type DevelopmentItemsGridProps = {
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
-  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
+  /** Returns undefined for an item the user can't open, which renders without a link. */
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string | undefined;
   items: readonly DevelopmentItemsInventoryItem[];
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
@@ -44,7 +45,7 @@ type DevelopmentItemsGridItemProps = {
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
-  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string | undefined;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
@@ -120,72 +121,85 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
     const handleCloseContextMenu = useCallback(() => {
       setContextMenuPosition(undefined);
     }, []);
+    const itemUrl = getItemUrl(item);
+
+    const tileContent = (
+      <>
+        {/* Asset types with no visual representation omit the tile image entirely rather than
+            showing an empty square, matching the list view. */}
+        {hasDevelopmentItemThumbnail(item.assetType) && (
+          <div
+            className='relative width-full aspect-1-1 clip radius-medium bg-shift-300'
+            data-testid='development-item-thumbnail'>
+            {thumbnailUrl != null && (
+              <img
+                alt=''
+                className='absolute inset-[0] width-full height-full [object-fit:contain]'
+                src={thumbnailUrl}
+              />
+            )}
+            {item.isPackage && <DevelopmentItemPackageBadge label={packageLabel} size='Medium' />}
+          </div>
+        )}
+        <div className='flex flex-col gap-xxsmall min-width-0 width-full padding-right-small padding-bottom-small'>
+          <span className='text-body-medium content-emphasis text-no-wrap text-truncate-split width-full'>
+            {item.name}
+          </span>
+          {getAssetTypeLabel != null && versionLabels == null && (
+            <span
+              className='text-body-small content-default text-no-wrap text-truncate-split width-full'
+              title={getAssetTypeLabel(item.assetType)}>
+              {getAssetTypeLabel(item.assetType)}
+            </span>
+          )}
+          {getAssetTypeLabel != null && versionLabels != null && (
+            <span className='flex items-center gap-xsmall min-width-0 width-full text-body-small content-default'>
+              <span
+                className='min-width-0 text-no-wrap text-truncate-split'
+                title={getAssetTypeLabel(item.assetType)}>
+                {getAssetTypeLabel(item.assetType)}
+              </span>
+              <DevelopmentItemVersionLabel
+                className='shrink-0'
+                item={item}
+                labels={versionLabels}
+              />
+            </span>
+          )}
+          {getAssetTypeLabel == null && versionLabels != null && (
+            <DevelopmentItemVersionLabel
+              className='text-body-small content-default'
+              item={item}
+              labels={versionLabels}
+            />
+          )}
+          {timestamp != null && (
+            <span className='text-body-small content-default text-no-wrap text-truncate-split width-full'>
+              {getInternationalizedFormattedDate(timestamp)}
+            </span>
+          )}
+        </div>
+      </>
+    );
 
     return (
       <div
         className='group relative min-width-0 width-full'
         onContextMenu={handleContextMenu}
         ref={itemRef}>
-        <a
-          aria-label={item.name}
-          className='flex flex-col gap-small min-width-0 width-full cursor-pointer text-align-x-left content-inherit no-underline focus-visible:outline-focus'
-          href={getItemUrl(item)}
-          onClick={handleSelect}>
-          {/* Asset types with no visual representation omit the tile image entirely rather than
-              showing an empty square, matching the list view. */}
-          {hasDevelopmentItemThumbnail(item.assetType) && (
-            <div
-              className='relative width-full aspect-1-1 clip radius-medium bg-shift-300'
-              data-testid='development-item-thumbnail'>
-              {thumbnailUrl != null && (
-                <img
-                  alt=''
-                  className='absolute inset-[0] width-full height-full [object-fit:contain]'
-                  src={thumbnailUrl}
-                />
-              )}
-              {item.isPackage && <DevelopmentItemPackageBadge label={packageLabel} size='Medium' />}
-            </div>
-          )}
-          <div className='flex flex-col gap-xxsmall min-width-0 width-full padding-right-small padding-bottom-small'>
-            <span className='text-body-medium content-emphasis text-no-wrap text-truncate-split width-full'>
-              {item.name}
-            </span>
-            {getAssetTypeLabel != null && versionLabels == null && (
-              <span
-                className='text-body-small content-default text-no-wrap text-truncate-split width-full'
-                title={getAssetTypeLabel(item.assetType)}>
-                {getAssetTypeLabel(item.assetType)}
-              </span>
-            )}
-            {getAssetTypeLabel != null && versionLabels != null && (
-              <span className='flex items-center gap-xsmall min-width-0 width-full text-body-small content-default'>
-                <span
-                  className='min-width-0 text-no-wrap text-truncate-split'
-                  title={getAssetTypeLabel(item.assetType)}>
-                  {getAssetTypeLabel(item.assetType)}
-                </span>
-                <DevelopmentItemVersionLabel
-                  className='shrink-0'
-                  item={item}
-                  labels={versionLabels}
-                />
-              </span>
-            )}
-            {getAssetTypeLabel == null && versionLabels != null && (
-              <DevelopmentItemVersionLabel
-                className='text-body-small content-default'
-                item={item}
-                labels={versionLabels}
-              />
-            )}
-            {timestamp != null && (
-              <span className='text-body-small content-default text-no-wrap text-truncate-split width-full'>
-                {getInternationalizedFormattedDate(timestamp)}
-              </span>
-            )}
+        {itemUrl == null ? (
+          <div className='flex flex-col gap-small min-width-0 width-full text-align-x-left'>
+            {tileContent}
           </div>
-        </a>
+        ) : (
+          <a
+            aria-label={item.name}
+            className='flex flex-col gap-small min-width-0 width-full cursor-pointer text-align-x-left content-inherit no-underline focus-visible:outline-focus'
+            href={itemUrl}
+            onClick={handleSelect}>
+            {tileContent}
+          </a>
+        )}
         <div className='absolute inset-[0] [z-index:1] flex items-start justify-end padding-small pointer-events-none'>
           <div className='pointer-events-auto'>
             <DevelopmentItemActionsMenu

@@ -399,6 +399,12 @@ export const canConfigureDevelopmentItem = (
   item: Pick<DevelopmentItemsInventoryItem, 'sources'>,
 ): boolean => item.sources.includes(CreatorInventorySourceType.Created);
 
+// A shared Voice may grant Use without Edit. Creators still open their own assets directly.
+export const isDevelopmentItemPageEditGated = (item: DevelopmentItemsInventoryItem): boolean =>
+  item.assetType === CreatorInventoryAssetType.Voice &&
+  item.sources.includes(CreatorInventorySourceType.Shared) &&
+  !canConfigureDevelopmentItem(item);
+
 export const isDevelopmentItemsAssetType = (
   value: string | undefined,
   isTextDocumentEnabled?: boolean,
