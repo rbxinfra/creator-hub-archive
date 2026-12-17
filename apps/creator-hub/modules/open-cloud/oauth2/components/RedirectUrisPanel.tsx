@@ -36,12 +36,11 @@ const RedirectUrisPanel = ({
   }
 
   function deleteUri(ind: number) {
-    redirectUris.splice(ind, 1);
-    setRedirectUrisHandler(redirectUris);
+    setRedirectUrisHandler(redirectUris.filter((_, uriIndex) => uriIndex !== ind));
   }
 
   function onChangeExecuted(uri: string, ind: number) {
-    const tmpUris = redirectUris;
+    const tmpUris = [...redirectUris];
     tmpUris[ind] = uri;
     setRedirectUrisHandler(tmpUris);
   }
@@ -62,11 +61,13 @@ const RedirectUrisPanel = ({
               }}
               helperText={
                 <>
-                  {translate('Description.OAuthAppRedirectUriMaxLength', {
-                    maxLength: OAuthMetadata.metadataResponse.maxRedirectUriLength.toString(),
-                  })}
+                  <span>
+                    {translate('Description.OAuthAppRedirectUriMaxLength', {
+                      maxLength: OAuthMetadata.metadataResponse.maxRedirectUriLength.toString(),
+                    })}
+                  </span>
                   <br />
-                  {translate('Description.UrlFormat')}
+                  <span>{translate('Description.UrlFormat')}</span>
                 </>
               }
               inputProps={{ maxLength: OAuthMetadata.metadataResponse.maxRedirectUriLength }}

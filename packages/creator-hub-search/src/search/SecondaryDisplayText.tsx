@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { TITLE_SEPARATOR } from '@rbx/creator-hub-history';
 import { getSecondaryDisplayParts, DISPLAY_SEPARATOR } from './searchListItemUtils';
 import useSecondaryDisplayTextStyles from './SecondaryDisplayText.styles';
@@ -23,7 +23,7 @@ const SecondaryDisplayText: React.FC<{ item: TSearchListItem }> = ({ item }) => 
   const { classes } = useSecondaryDisplayTextStyles();
   const { breadcrumb, detailText, detailHtml } = getSecondaryDisplayParts(item);
 
-  const sanitizedDetailHtml = useMemo(() => sanitizeHighlightHtml(detailHtml), [detailHtml]);
+  const sanitizedDetailHtml = sanitizeHighlightHtml(detailHtml);
   const hasDetail = !!detailText || !!sanitizedDetailHtml;
 
   const renderDetail = (className?: string) => {
@@ -41,7 +41,7 @@ const SecondaryDisplayText: React.FC<{ item: TSearchListItem }> = ({ item }) => 
     return renderDetail();
   }
   if (!hasDetail) {
-    return <>{breadcrumb}</>;
+    return <span>{breadcrumb}</span>;
   }
 
   const segments = breadcrumb.split(TITLE_SEPARATOR);
