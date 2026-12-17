@@ -1,9 +1,11 @@
-/** The wizard steps, in order. */
-export const WIZARD_STEPS: readonly WizardStep[] = [];
-export type WizardStep = never;
+export const WIZARD_STEPS = ['details'] as const;
+export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 /** The values the wizard steps collect. */
-export type LicenseOfferingDraft = Record<string, unknown>;
+export type LicenseOfferingDraft = {
+  name: string;
+  description: string;
+};
 
 /** Props every wizard step receives; `onChange` merges the changed fields into the draft. */
 export type WizardStepProps = {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/router';
 import type { TStepperStep, TStepperStepState } from '@rbx/foundation-ui';
-import { Button, Card, ProgressCircle, Stepper } from '@rbx/foundation-ui';
+import { Alert, Button, Card, ProgressCircle, Stepper } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -13,12 +13,22 @@ import { useIpLayoutContext } from '../../../IpAppNavigationLayout';
 import IpListingsBreadcrumbs from '../../ipListings/components/IpListingsBreadcrumbs';
 import { useIpListingQuery } from '../../ipListings/hooks/ipListings';
 import { IP_LISTING_DETAILS_HREF, IP_LISTINGS_HREF } from '../../urls';
+import DetailsStep from '../components/wizard/DetailsStep';
+import { useCreateLicenseOfferingMutation } from '../hooks/useCreateLicenseOfferingMutation';
 import useLicenseOfferingLabels from '../hooks/useLicenseOfferingLabels';
 import type { LicenseOfferingDraft, WizardStep, WizardStepProps } from '../licenseOfferingsTypes';
 import { WIZARD_STEPS } from '../licenseOfferingsTypes';
-import { createEmptyDraft, isWizardStepComplete } from '../utils/licenseOfferingDraft';
+import {
+  createEmptyDraft,
+  isDraftComplete,
+  isWizardStepComplete,
+} from '../utils/licenseOfferingDraft';
 
 const LAST_STEP_INDEX = WIZARD_STEPS.length - 1;
+
+const WIZARD_STEP_COMPONENTS: Record<WizardStep, ComponentType<WizardStepProps>> = {
+  details: DetailsStep,
+};
 
 /** Passed steps show as complete only once their required fields are filled. */
 const getStepState = (
@@ -37,15 +47,9 @@ const getListingId = (query: ParsedUrlQuery): string | undefined => {
   return typeof id === 'string' ? id : undefined;
 };
 
-const WIZARD_STEP_COMPONENTS = new Map<WizardStep, ComponentType<WizardStepProps>>();
-
-/** The component for a step, or nothing while the wizard has no steps. */
-const getStepComponent = (step: WizardStep): ComponentType<WizardStepProps> | undefined =>
-  WIZARD_STEP_COMPONENTS.get(step);
-
-const renderWizardStep = (step: WizardStep, props: WizardStepProps): ReactElement | null => {
-  const StepComponent = getStepComponent(step);
-  return StepComponent === undefined ? null : <StepComponent {...props} />;
+const renderWizardStep = (step: WizardStep, props: WizardStepProps): ReactElement => {
+  const StepComponent = WIZARD_STEP_COMPONENTS[step];
+  return <StepComponent {...props} />;
 };
 
 type LicenseOfferingCreateFormProps = {
@@ -55,6 +59,7 @@ type LicenseOfferingCreateFormProps = {
 const LicenseOfferingCreateForm: FunctionComponent<LicenseOfferingCreateFormProps> = ({
   listingId,
 }) => {
+  const router = useRouter();
   const translation = useTranslation();
   const { translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -63,6 +68,13 @@ const LicenseOfferingCreateForm: FunctionComponent<LicenseOfferingCreateFormProp
 
   const [draft, setDraft] = useState(createEmptyDraft);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const {
+    mutate: createLicenseOffering,
+    isPending: isCreatePending,
+    isSuccess: isCreateSuccess,
+    isError: isCreateError,
+  } = useCreateLicenseOfferingMutation();
+  const canCreate = isDraftComplete(draft);
 
   const headingText = translateWithNamespace(
     TranslationNamespace.AgreementsManager,
@@ -96,18 +108,28 @@ const LicenseOfferingCreateForm: FunctionComponent<LicenseOfferingCreateFormProp
   const handleContinue = useCallback(() => {
     setCurrentStepIndex((index) => Math.min(index + 1, LAST_STEP_INDEX));
   }, []);
+  const handleCreate = useCallback(() => {
+    createLicenseOffering(
+      { draft, listingId },
+      {
+        onSuccess: () => {
+          void router.push(IP_LISTING_DETAILS_HREF(listingId));
+        },
+      },
+    );
+  }, [createLicenseOffering, draft, listingId, router]);
 
   const stepperSteps = useMemo<TStepperStep[]>(
     () =>
       WIZARD_STEPS.map((step, index) => ({
         id: step,
-        label: labels.steps.get(step) ?? '',
+        label: labels.steps[step],
         state: getStepState(index, currentStepIndex, isWizardStepComplete(draft, step)),
       })),
     [currentStepIndex, draft, labels.steps],
   );
 
-  const isLastStep = currentStepIndex >= LAST_STEP_INDEX;
+  const isLastStep = currentStepIndex === LAST_STEP_INDEX;
   const currentStep = WIZARD_STEPS[currentStepIndex];
 
   return (
@@ -126,8 +148,25 @@ const LicenseOfferingCreateForm: FunctionComponent<LicenseOfferingCreateFormProp
       />
       <div className='flex flex-col gap-large max-width-[708px]'>
         {renderWizardStep(currentStep, { draft, onChange: handleDraftChange })}
+        {isCreateError && (
+          <Alert hasCloseAffordance={false} severity='Error' variant='Feedback'>
+            {tPendingTranslation(
+              "The license offering couldn't be created. Try again.",
+              'Error shown when the license offering fails to create',
+              translationKey('Message.CreateLicenseOfferingError', TranslationNamespace.Licenses),
+            )}
+          </Alert>
+        )}
         <div className='flex wrap items-center gap-small margin-top-large'>
-          {!isLastStep && (
+          {isLastStep ? (
+            <Button
+              isDisabled={!canCreate || isCreatePending || isCreateSuccess}
+              isLoading={isCreatePending}
+              variant='Emphasis'
+              onClick={handleCreate}>
+              {translateWithNamespace(TranslationNamespace.Controls, 'Action.Create')}
+            </Button>
+          ) : (
             <Button variant='Emphasis' onClick={handleContinue}>
               {translateWithNamespace(TranslationNamespace.Controls, 'Action.Continue')}
             </Button>
