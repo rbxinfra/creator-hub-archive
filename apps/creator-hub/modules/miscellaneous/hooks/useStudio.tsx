@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useMemo, useState, useCallback } from 'react';
+import { type PropsWithChildren, type ReactElement, useMemo, useState, useCallback } from 'react';
 import { captureException } from '@sentry/nextjs';
 import { useLocalization, Locale, useTranslation } from '@rbx/intl';
 import { useThemeMode, type ThemeMode } from '@rbx/settings';
@@ -73,10 +73,9 @@ const useStudio = (translations?: TUseRbxStudioParameters[0], options?: TUseStud
       translate('Message.DownloadStudioModalBody') || translate('Message.StartYourCreation'),
   };
 
-  const { isCompatible, open, dialog, getStudioDownloadUrlAsync } = useRbxStudio(
-    translations ?? defaultTranslations,
-    dialogEventHandlers,
-  );
+  const studio = useRbxStudio(translations ?? defaultTranslations, dialogEventHandlers);
+  const { isCompatible, open, getStudioDownloadUrlAsync } = studio;
+  const dialog: ReactElement = studio.dialog;
 
   const [experienceLockedDialogOpen, setExperienceLockedDialogOpen] = useState(false);
   const closeExperienceLockedDialog = useCallback(() => {
@@ -130,7 +129,6 @@ const useStudio = (translations?: TUseRbxStudioParameters[0], options?: TUseStud
     open: openSync,
     dialog: (
       <>
-        {/* oxlint-disable-next-line rbx/no-unwrapped-react-text -- `dialog` is a React element (or null) from @rbx/studio, not text */}
         {dialog}
         <ExperienceLockedDialog
           open={experienceLockedDialogOpen}

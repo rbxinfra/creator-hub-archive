@@ -8,6 +8,7 @@ import {
   type DragEvent,
   type FunctionComponent,
   type KeyboardEvent,
+  type ReactElement,
 } from 'react';
 import {
   Alert,
@@ -71,7 +72,9 @@ const ImportQueue: FunctionComponent = () => {
   const translations = useImportQueueTranslations();
   const { enqueue } = useSnackbar();
   const importStore = useImport();
-  const { isCompatible: isStudioCompatible, open: openStudio, dialog: studioDialog } = useStudio();
+  const studio = useStudio();
+  const { isCompatible: isStudioCompatible, open: openStudio } = studio;
+  const studioDialog: ReactElement = studio.dialog;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   // Tracked as state so the observer below re-attaches whenever the sheet mounts a new list node.

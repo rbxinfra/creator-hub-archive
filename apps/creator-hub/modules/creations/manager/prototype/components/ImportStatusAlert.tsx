@@ -46,7 +46,7 @@ const ImportStatusAlert: FunctionComponent<ImportStatusAlertProps> = ({ status, 
         }>
         <span>
           <strong>{partialHeading}</strong>
-          {unsupportedSummary != null && ` ${unsupportedSummary}`}
+          {unsupportedSummary != null && <span>{` ${unsupportedSummary}`}</span>}
         </span>
       </Alert>
     );
@@ -63,7 +63,7 @@ const ImportStatusAlert: FunctionComponent<ImportStatusAlertProps> = ({ status, 
         onPrimaryAction={batchStats.retryableFailed > 0 ? retryFailed : undefined}>
         <span>
           <strong>{translations.importFailedAll(failed)}</strong>
-          {unsupportedSummary != null && ` ${unsupportedSummary}`}
+          {unsupportedSummary != null && <span>{` ${unsupportedSummary}`}</span>}
         </span>
       </Alert>
     );
