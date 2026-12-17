@@ -33,11 +33,6 @@ const getItemShareLinksQueryOptions = (
 
 /** The item's share link target, or undefined when the item can't have Marketplace share links. */
 export function useItemShareLinkTarget(creation: CreationData): CreatorLinkTarget | undefined {
-  const { data: collectiblesMetadata } = useGetMetadata(itemconfigurationClient);
-  const isMarketplaceAffiliateLinkUiEnabled =
-    collectiblesMetadata !== undefined &&
-    'isMarketplaceAffiliateLinkUiEnabled' in collectiblesMetadata &&
-    collectiblesMetadata.isMarketplaceAffiliateLinkUiEnabled === true;
   const isBundle = creation.itemType === Item.Bundle;
   let targetId: number | string | undefined;
   if (isBundle) {
@@ -45,11 +40,14 @@ export function useItemShareLinkTarget(creation: CreationData): CreatorLinkTarge
   } else if (creation.itemType === Item.CatalogAsset) {
     targetId = creation.assetId;
   }
-  const isEligible =
-    isMarketplaceAffiliateLinkUiEnabled &&
-    targetId !== undefined &&
-    !creation.isIEC &&
-    isEligibleForMarketplaceShareLink(creation);
+  const canHaveShareLink =
+    targetId !== undefined && !creation.isIEC && isEligibleForMarketplaceShareLink(creation);
+  const { data: collectiblesMetadata } = useGetMetadata(itemconfigurationClient, canHaveShareLink);
+  const isMarketplaceAffiliateLinkUiEnabled =
+    collectiblesMetadata !== undefined &&
+    'isMarketplaceAffiliateLinkUiEnabled' in collectiblesMetadata &&
+    collectiblesMetadata.isMarketplaceAffiliateLinkUiEnabled === true;
+  const isEligible = canHaveShareLink && isMarketplaceAffiliateLinkUiEnabled;
 
   return useMemo(
     () =>

@@ -14,6 +14,7 @@ import { PageNotFound } from '@modules/miscellaneous/error';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import useAppBreadcrumbsData from '@modules/navigation/layout/hooks/useAppBreadcrumbsData';
 import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
 import {
@@ -330,7 +331,7 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
     getTokenName,
     getItemTypeIdempotencyKey,
     id,
-    user?.id,
+    user,
     currentGroup.currentItemGroupId,
     createAvatarCreationTokenAsync,
     pathname,
@@ -346,7 +347,11 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
     window.open(dashboard.getMonetizationAvatarCreationTokensUrl(Number(id)), '_self');
   }, [id]);
 
-  const { data: collectiblesMetadata } = useGetMetadata(itemconfigurationClient);
+  const { data: collectiblesMetadata, isPending: isMetadataPending } =
+    useGetMetadata(itemconfigurationClient);
+  if (isMetadataPending) {
+    return <ProgressCircleLoader />;
+  }
   if (
     collectiblesMetadata === undefined ||
     ('isAvatarCreationTokensUIEnabled' in collectiblesMetadata &&

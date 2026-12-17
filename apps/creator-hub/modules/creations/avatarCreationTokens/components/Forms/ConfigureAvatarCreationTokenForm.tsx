@@ -11,6 +11,7 @@ import { PageNotFound } from '@modules/miscellaneous/error';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
 import {
   useGetPricingPolicy,
@@ -52,7 +53,8 @@ const ConfigureAvatarCreationTokenForm: FC<
   const { translate } = useTranslation();
   const { user } = useAuthentication();
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const { data: collectiblesMetadata } = useGetMetadata(itemconfigurationClient);
+  const { data: collectiblesMetadata, isPending: isMetadataPending } =
+    useGetMetadata(itemconfigurationClient);
   const { enabledItemTypes, enabledItemTypesMetadata } = useEnabledIecItemTypes();
   const [displayInformation, setDisplayInformation] =
     useState<TAvatarCreationTokenDisplayInformation>({
@@ -165,13 +167,17 @@ const ConfigureAvatarCreationTokenForm: FC<
     saleInformation,
     updateAvatarCreationToken,
     unifiedLogger,
-    user?.id,
+    user,
     translate,
   ]);
 
   function handleSubmitButtonClick() {
     // oxlint-disable-next-line typescript/no-floating-promises -- preserve master form
     onSubmit();
+  }
+
+  if (isMetadataPending) {
+    return <ProgressCircleLoader />;
   }
 
   if (

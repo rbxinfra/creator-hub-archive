@@ -155,7 +155,10 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
   // is equivalent to hardcoding 999999999 today, exactly as it is for the two components above.
   // It is written this way so that if the casing is reconciled, all three start tracking the real
   // cap together rather than this one silently keeping a stale duplicate.
-  const { data: collectiblesMetadata } = useGetMetadata(itemconfigurationClient);
+  const { data: collectiblesMetadata, isPending: isMetadataPending } = useGetMetadata(
+    itemconfigurationClient,
+    open,
+  );
   const maxPrice = collectiblesMetadata?.maxCollectiblePrice ?? DefaultMaxCollectiblePrice;
 
   const [isLoading, setIsLoading] = useState(true);
@@ -329,6 +332,10 @@ const StudioPublishSettingsModal: FunctionComponent<StudioPublishSettingsModalPr
   const isSaveDisabled =
     isLoading ||
     isSaving ||
+    // Wait for the price cap, and re-check prices typed before it arrived.
+    isMetadataPending ||
+    Number(priceOffset) > maxPrice ||
+    Number(priceFloorMinimum) > maxPrice ||
     // The form is showing defaults because the read failed, not because none are stored, so
     // saving here would replace real preferences with values the creator never chose.
     didLoadFail ||

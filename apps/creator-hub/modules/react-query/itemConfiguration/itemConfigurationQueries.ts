@@ -7,7 +7,10 @@ import type {
 
 const defaultMetadataResponse: ItemConfigurationCollectiblesMetadataResponse = {};
 
-export default function useGetMetadata(itemConfigurationClient: ItemConfigurationClient) {
+export default function useGetMetadata(
+  itemConfigurationClient: ItemConfigurationClient,
+  enabled = true,
+) {
   return useQuery({
     queryKey: ['metadata'],
     queryFn: async () => {
@@ -18,6 +21,7 @@ export default function useGetMetadata(itemConfigurationClient: ItemConfiguratio
         return defaultMetadataResponse;
       }
     },
+    enabled,
   });
 }
 
