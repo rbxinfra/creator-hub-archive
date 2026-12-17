@@ -3,6 +3,7 @@ import type { UnifiedSearchContent } from '@rbx/client-rights/v1';
 import { UnifiedSearchContentContentTypeEnum } from '@rbx/client-rights/v1';
 import {
   Checkbox,
+  clsx,
   Link,
   Table,
   TableBody,
@@ -24,6 +25,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { SearchSource } from '../../rights/components/matches/SearchEnums';
 import getUnifiedSearchItemSubtypeLabel from '../utils/getUnifiedSearchItemSubtypeLabel';
 import { getSearchResultContentHref, getSearchResultCreatorHref } from '../utils/searchResultLinks';
+import MatchRowActions, { type MatchRowActionDescriptor } from './MatchRowActions';
 import SearchResults from './SearchResults';
 
 interface SearchResultListProps {
@@ -34,10 +36,12 @@ interface SearchResultListProps {
   isFetchNextPageError: boolean;
   fetchNextPage: () => void;
   isSelected: (result: UnifiedSearchContent) => boolean;
+  isActive: (result: UnifiedSearchContent) => boolean;
   isSelectionLimitReached: boolean;
   onToggle: (result: UnifiedSearchContent) => void;
   onToggleAll: (results: readonly UnifiedSearchContent[], isSelected: boolean) => void;
   onActivate: (result: UnifiedSearchContent) => void;
+  getRowActions: (result: UnifiedSearchContent) => readonly MatchRowActionDescriptor[];
 }
 
 const selectionColumnClassName =
@@ -45,22 +49,35 @@ const selectionColumnClassName =
 const interactiveSelectionColumnClassName = `${selectionColumnClassName} cursor-pointer hover:bg-shift-100`;
 const noWrapCellClassName = 'text-no-wrap';
 const creationColumnClassName = '[width:300px] [min-width:260px] [max-width:300px]';
+const actionsHeaderClassName =
+  'sticky [right:0] [z-index:2] [width:80px] [min-width:80px] [max-width:80px] !padding-left-small !padding-right-small ![background:linear-gradient(var(--color-shift-100),var(--color-shift-100)),var(--color-surface-0)] text-align-x-center';
+const actionsCellClassName =
+  'sticky [right:0] [z-index:1] [width:80px] [min-width:80px] [max-width:80px] !padding-left-small !padding-right-small text-align-x-center';
+const selectedActionsCellBackground =
+  '![background:linear-gradient(var(--color-shift-200),var(--color-shift-200)),var(--color-surface-0)]';
+const hoverActionsCellBackground =
+  'bg-surface-0 group-hover/unified-item-row:![background:linear-gradient(var(--color-state-hover),var(--color-state-hover)),var(--color-surface-0)]';
+const rowClassName = 'group/unified-item-row';
 const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 
 interface SearchResultRowProps {
   result: UnifiedSearchContent;
   source: SearchSource.Avatar | SearchSource.Development;
   isSelected: boolean;
+  isActive: boolean;
   onToggle: (result: UnifiedSearchContent) => void;
   onActivate: (result: UnifiedSearchContent) => void;
+  actions: readonly MatchRowActionDescriptor[];
 }
 
 const SearchResultRow = ({
   result,
   source,
   isSelected,
+  isActive,
   onToggle,
   onActivate,
+  actions,
 }: SearchResultRowProps) => {
   const translation = useTranslation();
   const { translate, translateWithNamespace } = translation;
@@ -99,11 +116,12 @@ const SearchResultRow = ({
   return (
     <TableRow
       data-ip-table-row-activatable
+      className={rowClassName}
       isInteractive
       isHoverable
-      isSelected={isSelected}
+      isSelected={isActive}
       tabIndex={0}
-      aria-selected={isSelected}
+      aria-selected={isActive}
       onClick={handleActivate}
       onKeyDown={handleKeyDown}>
       <TableCell className={selectionColumnClassName}>
@@ -136,6 +154,7 @@ const SearchResultRow = ({
                 href={contentHref}
                 target='_blank'
                 rel='noopener noreferrer'
+                isExternal={false}
                 onClick={stopPropagation}
                 onKeyDown={stopPropagation}>
                 {contentName}
@@ -152,6 +171,7 @@ const SearchResultRow = ({
                   href={creatorHref}
                   target='_blank'
                   rel='noopener noreferrer'
+                  isExternal={false}
                   onClick={stopPropagation}
                   onKeyDown={stopPropagation}>
                   <span className='[display:contents]'>{`@${creatorName}`}</span>
@@ -168,6 +188,13 @@ const SearchResultRow = ({
       <TableCell className={noWrapCellClassName}>
         <span className='[display:contents]'>{itemSubtypeLabel}</span>
       </TableCell>
+      <TableCell
+        className={clsx(
+          actionsCellClassName,
+          isActive ? selectedActionsCellBackground : hoverActionsCellBackground,
+        )}>
+        <MatchRowActions actions={actions} />
+      </TableCell>
     </TableRow>
   );
 };
@@ -180,10 +207,12 @@ const SearchResultList = ({
   isFetchNextPageError,
   fetchNextPage,
   isSelected,
+  isActive,
   isSelectionLimitReached,
   onToggle,
   onToggleAll,
   onActivate,
+  getRowActions,
 }: SearchResultListProps) => {
   const translation = useTranslation();
   const { translate } = translation;
@@ -250,6 +279,9 @@ const SearchResultList = ({
               <TableHeaderCell className={noWrapCellClassName}>
                 {translate('Label.Type')}
               </TableHeaderCell>
+              <TableHeaderCell className={actionsHeaderClassName}>
+                {translate('Label.Actions')}
+              </TableHeaderCell>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -259,8 +291,10 @@ const SearchResultList = ({
                 result={result}
                 source={source}
                 isSelected={isSelected(result)}
+                isActive={isActive(result)}
                 onToggle={onToggle}
                 onActivate={onActivate}
+                actions={getRowActions(result)}
               />
             ))}
           </TableBody>

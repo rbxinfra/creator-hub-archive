@@ -73,6 +73,7 @@ import NoMatchesContent from './NoMatchesContent';
 import NoMatchesWithFiltersContent from './NoMatchesWithFiltersContent';
 import UniverseMatchesTable from './UniverseMatchesTable';
 import type {
+  GetUniverseMatchDetailsAction,
   UniverseMatchesBulkSelection,
   UniverseMatchesTableProps,
 } from './UniverseMatchesTable';
@@ -144,6 +145,10 @@ interface MatchesProps {
   onCollectibleMatchesViewChange?: (view: GridListView) => void;
   universeBulkSelection?: UniverseMatchesBulkSelection;
   universeMatchesTableComponent?: React.ComponentType<UniverseMatchesTableProps>;
+  renderUniverseRowActions?: UniverseMatchesTableProps['renderRowActions'];
+  getUniverseMatchDetailsAction?: GetUniverseMatchDetailsAction;
+  areSidePanelsSuspended?: boolean;
+  matchDetailsRequest?: { candidate: AgreementCandidateResponse };
   offerLicenseDisabledReason?: string;
   allowIgnoreMatch?: boolean;
   loadAgreementStatuses?: boolean;
@@ -279,6 +284,10 @@ const Matches: React.FC<MatchesProps> = ({
   onCollectibleMatchesViewChange,
   universeBulkSelection,
   universeMatchesTableComponent: UniverseMatchesTableComponent = UniverseMatchesTable,
+  renderUniverseRowActions,
+  getUniverseMatchDetailsAction,
+  areSidePanelsSuspended = false,
+  matchDetailsRequest,
   offerLicenseDisabledReason,
   allowIgnoreMatch,
   loadAgreementStatuses,
@@ -348,6 +357,14 @@ const Matches: React.FC<MatchesProps> = ({
   const [currentMatchPanelView, setCurrentMatchPanelView] = useState<MatchPanelView>(
     MatchPanelView.None,
   );
+  const [handledMatchDetailsRequest, setHandledMatchDetailsRequest] = useState(matchDetailsRequest);
+  if (matchDetailsRequest !== handledMatchDetailsRequest) {
+    setHandledMatchDetailsRequest(matchDetailsRequest);
+    if (matchDetailsRequest) {
+      setSelectedCandidate(matchDetailsRequest.candidate);
+      setCurrentMatchPanelView(MatchPanelView.Details);
+    }
+  }
   const [handledBulkPromotedCandidateIds, setHandledBulkPromotedCandidateIds] =
     useState(bulkPromotedCandidateIds);
   if (bulkPromotedCandidateIds !== handledBulkPromotedCandidateIds) {
@@ -1029,6 +1046,7 @@ const Matches: React.FC<MatchesProps> = ({
           sortDirection={sort.sortDirection}
           onSort={handleSort}
           onLoadMore={handleLoadMore}
+          renderRowActions={renderUniverseRowActions}
         />
       );
   }
@@ -1120,7 +1138,7 @@ const Matches: React.FC<MatchesProps> = ({
       <span className='[display:contents]'>{tableSelectionBar}</span>
 
       <MatchesSidePanel
-        open={filterDrawerOpen}
+        open={filterDrawerOpen && !areSidePanelsSuspended}
         onDismiss={closeFilterDrawer}
         testId='matches-filter-side-panel'
         ariaLabel={translate('Action.FilterBy')}
@@ -1151,7 +1169,7 @@ const Matches: React.FC<MatchesProps> = ({
       </MatchesSidePanel>
 
       <MatchesSidePanel
-        open={isMatchPanelOpen}
+        open={isMatchPanelOpen && !areSidePanelsSuspended}
         onDismiss={handleDismissMatchPanel}
         testId='matches-side-panel'
         ariaLabel={matchPanelAriaLabel}
@@ -1182,6 +1200,7 @@ const Matches: React.FC<MatchesProps> = ({
               onIgnored={handleMatchIgnored}
               rowPosition={selectedMatchIndex + 1}
               onPanelStateChange={handlePanelStateChange}
+              getEnforcementAction={getUniverseMatchDetailsAction}
             />
           ))}
         {selectedCandidate &&

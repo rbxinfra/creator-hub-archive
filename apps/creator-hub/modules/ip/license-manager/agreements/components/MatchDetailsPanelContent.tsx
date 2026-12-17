@@ -79,6 +79,7 @@ import type {
   MatchPanelAgreementStatus,
   MatchPanelState,
 } from './matchPanelTypes';
+import type { GetUniverseMatchDetailsAction } from './UniverseMatchesTable.types';
 
 export type { MatchDetailsPanelNavigation, MatchPanelAgreementStatus } from './matchPanelTypes';
 
@@ -95,6 +96,7 @@ interface MatchDetailsPanelContentProps {
   onIgnored?: () => void;
   rowPosition?: number;
   onPanelStateChange?: (state: MatchPanelState) => void;
+  getEnforcementAction?: GetUniverseMatchDetailsAction;
 }
 
 /**
@@ -111,8 +113,10 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   onIgnored,
   rowPosition,
   onPanelStateChange,
+  getEnforcementAction,
 }) => {
   const offerLicenseDisabledReasonId = useId();
+  const enforcementDisabledReasonId = useId();
   const { translate } = useTranslation();
   const { locale } = useLocalization();
   const resolvedLocale = locale ?? Locale.English;
@@ -521,19 +525,19 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
 
   const isOfferLicenseCta = !waitingOnAgreementStatus && !showViewAgreement;
   const showIgnoreButton = isIgnoreMatchAllowed && isOfferLicenseCta;
-  const ctaClassName = 'fill [white-space:nowrap] text-align-x-center';
+  const ctaClassName = 'shrink-0 width-fit max-width-full [white-space:normal] text-align-x-center';
 
   let primaryCta: ReactNode;
   if (waitingOnAgreementStatus) {
     primaryCta = (
-      <Button variant='Emphasis' size='Large' className={ctaClassName} isDisabled isLoading />
+      <Button variant='Emphasis' size='Medium' className={ctaClassName} isDisabled isLoading />
     );
   } else if (showViewAgreement) {
     primaryCta = (
       <Button
         asChild
         variant='Emphasis'
-        size='Large'
+        size='Medium'
         className={ctaClassName}
         onClick={() =>
           logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewAgreementClickEvent, {
@@ -548,7 +552,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     );
   } else {
     const offerLicenseButton = (
-      <Button variant='Emphasis' size='Large' className={ctaClassName} onClick={onOfferLicense}>
+      <Button variant='Emphasis' size='Medium' className={ctaClassName} onClick={onOfferLicense}>
         {translate('Action.OfferLicense')}
       </Button>
     );
@@ -559,7 +563,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
             <span className={ctaClassName}>
               <Button
                 variant='Emphasis'
-                size='Large'
+                size='Medium'
                 className={ctaClassName}
                 isDisabled
                 aria-describedby={offerLicenseDisabledReasonId}>
@@ -578,9 +582,46 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   }
 
   const ignoreButton = showIgnoreButton ? (
-    <Button variant='Utility' size='Large' onClick={handleIgnoreClick}>
+    <Button variant='Utility' size='Medium' className={ctaClassName} onClick={handleIgnoreClick}>
       {ignoreButtonLabel}
     </Button>
+  ) : null;
+  const enforcementAction = getEnforcementAction?.({
+    candidate,
+    displayName: game.name ?? translate('Label.Unknown'),
+    creatorDisplayName: game.creator?.name,
+    rootPlaceId: game.rootPlaceId ?? undefined,
+  });
+  const enforcementButton = enforcementAction ? (
+    enforcementAction.disabledReason ? (
+      <>
+        <Tooltip title={enforcementAction.disabledReason} position='top-center'>
+          <TooltipTrigger asChild>
+            <span className={ctaClassName}>
+              <Button
+                variant='Standard'
+                size='Medium'
+                className={ctaClassName}
+                isDisabled
+                aria-describedby={enforcementDisabledReasonId}>
+                {enforcementAction.label}
+              </Button>
+            </span>
+          </TooltipTrigger>
+        </Tooltip>
+        <VisuallyHidden id={enforcementDisabledReasonId}>
+          {enforcementAction.disabledReason}
+        </VisuallyHidden>
+      </>
+    ) : (
+      <Button
+        variant='Standard'
+        size='Medium'
+        className={ctaClassName}
+        onClick={enforcementAction.onClick}>
+        {enforcementAction.label}
+      </Button>
+    )
   ) : null;
 
   const footerButtons =
@@ -590,16 +631,18 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
         <Button
           asChild
           variant='Standard'
-          size='Large'
+          size='Medium'
           className={ctaClassName}
           onClick={handleViewDetailsClick}>
           <Link href={matchDetailsPageHref}>{viewDetailsButtonLabel}</Link>
         </Button>
+        {enforcementButton}
         {ignoreButton}
       </>
     ) : (
       <>
         <span className='[display:contents]'>{primaryCta}</span>
+        {enforcementButton}
         {ignoreButton}
       </>
     );

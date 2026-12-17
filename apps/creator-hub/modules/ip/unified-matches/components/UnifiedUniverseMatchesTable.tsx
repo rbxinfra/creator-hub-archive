@@ -11,6 +11,7 @@ import {
   Checkbox,
   clsx,
   Icon,
+  Link,
   Skeleton,
   Table,
   TableBody,
@@ -25,11 +26,13 @@ import { AssetThumbnailSize, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { getCreatorUrl, getGameDetailsUrl } from '@modules/miscellaneous/urls/www';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import IpTableCellLink from '../../components/IpTableCellLink';
 import type { AgreementStatusesColumnProps } from '../../license-manager/agreements/components/IphMatchStatusLabel';
 import type {
   UniverseMatchesBulkSelection,
+  UniverseMatchesBulkSelectionRow,
   UniverseMatchesTableProps,
 } from '../../license-manager/agreements/components/UniverseMatchesTable.types';
 import useUniverseMatchesResolvedSelection from '../../license-manager/agreements/hooks/useUniverseMatchesResolvedSelection';
@@ -47,6 +50,10 @@ interface UnifiedUniverseMatchRowProps {
   agreementStatusesColumn?: AgreementStatusesColumnProps;
   isSelected?: boolean;
   bulkSelection?: UniverseMatchesBulkSelection;
+  renderRowActions?: (
+    row: UniverseMatchesBulkSelectionRow,
+    openDetails: () => void,
+  ) => React.ReactNode;
 }
 
 const statusToneToBadgeVariant: Record<
@@ -123,6 +130,15 @@ const sortableHeaderClassName =
   '[&>button]:width-fit [&>button]:padding-left-small [&>button]:padding-right-xsmall [&>button]:padding-y-xsmall [&>button]:[margin:calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-xsmall)*-1)_calc(var(--padding-small)*-1)]';
 const selectionColumnClassName =
   'width-[56px] stroke-muted [border-right-style:solid] [border-right-width:1px]';
+const actionsHeaderClassName =
+  'sticky [right:0] [z-index:2] [width:80px] [min-width:80px] [max-width:80px] !padding-left-small !padding-right-small ![background:linear-gradient(var(--color-shift-100),var(--color-shift-100)),var(--color-surface-0)] text-align-x-center';
+const actionsCellClassName =
+  'sticky [right:0] [z-index:1] [width:80px] [min-width:80px] [max-width:80px] !padding-left-small !padding-right-small text-align-x-center';
+const selectedActionsCellBackground =
+  '![background:linear-gradient(var(--color-shift-200),var(--color-shift-200)),var(--color-surface-0)]';
+const hoverActionsCellBackground =
+  'bg-surface-0 group-hover/unified-match-row:![background:linear-gradient(var(--color-state-hover),var(--color-state-hover)),var(--color-surface-0)]';
+const rowClassName = 'group/unified-match-row';
 const interactiveSelectionColumnClassName = `${selectionColumnClassName} cursor-pointer hover:bg-shift-100`;
 const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 
@@ -132,6 +148,7 @@ const UnifiedUniverseMatchRow = ({
   agreementStatusesColumn,
   isSelected,
   bulkSelection,
+  renderRowActions,
 }: UnifiedUniverseMatchRowProps) => {
   const translation = useTranslation();
   const { translate } = translation;
@@ -139,6 +156,7 @@ const UnifiedUniverseMatchRow = ({
   const { locale } = useLocalization();
   const {
     contentMaturity,
+    creatorId,
     creatorDisplayName,
     displayName: resolvedDisplayName,
     experienceId,
@@ -147,9 +165,11 @@ const UnifiedUniverseMatchRow = ({
     ipFamilyName,
     isGameUnavailable,
     isPending,
+    normalizedCreatorType,
     rootPlaceId,
   } = useUniverseMatchRowData(match);
-  const columnCount = (agreementStatusesColumn ? 7 : 6) + (bulkSelection ? 1 : 0);
+  const columnCount =
+    (agreementStatusesColumn ? 7 : 6) + (bulkSelection ? 1 : 0) + (renderRowActions ? 1 : 0);
   const displayName = resolvedDisplayName ?? translate('Label.Unknown');
   const handleToggleSelection = useCallback(() => {
     if (match.id) {
@@ -166,7 +186,7 @@ const UnifiedUniverseMatchRow = ({
 
   if (isPending) {
     return (
-      <TableRow aria-hidden='true'>
+      <TableRow className={rowClassName} aria-hidden='true'>
         {bulkSelection && (
           <TableCell className={selectionColumnClassName}>{selectionSkeleton}</TableCell>
         )}
@@ -185,6 +205,11 @@ const UnifiedUniverseMatchRow = ({
         <TableCell>{textSkeleton}</TableCell>
         <TableCell>{textSkeleton}</TableCell>
         <TableCell>{textSkeleton}</TableCell>
+        {renderRowActions && (
+          <TableCell className={`${actionsCellClassName} bg-surface-0`}>
+            {selectionSkeleton}
+          </TableCell>
+        )}
       </TableRow>
     );
   }
@@ -203,7 +228,7 @@ const UnifiedUniverseMatchRow = ({
 
   if (isGameUnavailable) {
     return (
-      <TableRow>
+      <TableRow className={rowClassName}>
         {bulkSelection && <TableCell className={selectionColumnClassName} />}
         <TableCell>
           {translate('Error.ExperienceNotAvailable', { id: match.candidateId ?? '' })}
@@ -216,11 +241,17 @@ const UnifiedUniverseMatchRow = ({
         <TableCell>
           {match.discoveredAt ? formatDate(match.discoveredAt, locale ?? Locale.English) : '-'}
         </TableCell>
+        {renderRowActions && <TableCell className={`${actionsCellClassName} bg-surface-0`} />}
       </TableRow>
     );
   }
 
   const matchDetailsHref = match.id ? IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(match.id) : undefined;
+  const experienceHref = rootPlaceId ? getGameDetailsUrl(rootPlaceId) : undefined;
+  const creatorHref =
+    creatorId && normalizedCreatorType
+      ? getCreatorUrl(normalizedCreatorType, creatorId)
+      : undefined;
   const handleActivate = () => onSelectMatch(match);
   const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
@@ -245,9 +276,16 @@ const UnifiedUniverseMatchRow = ({
     translationKey('Label.UnifiedMatches.SelectMatch', TranslationNamespace.AgreementsManager),
     { matchName: displayName },
   );
+  const resolvedRow = {
+    candidate: match,
+    displayName,
+    creatorDisplayName,
+    rootPlaceId,
+  };
 
   return (
     <TableRow
+      className={rowClassName}
       isInteractive
       isHoverable
       isSelected={isSelected}
@@ -285,14 +323,40 @@ const UnifiedUniverseMatchRow = ({
           />
           <div
             className={`flex min-width-0 grow-1 flex-col gap-xsmall ${experienceContentClassName}`}>
-            <span
-              className='text-body-medium content-emphasis text-no-wrap text-truncate-split'
-              title={gameName}>
-              {gameName}
-            </span>
-            <span className='text-body-small content-muted text-no-wrap text-truncate-split'>
-              {creatorDisplayName}
-            </span>
+            {experienceHref ? (
+              <Link
+                className='relative [z-index:2] width-fit max-width-full self-start text-body-medium content-emphasis text-no-wrap text-truncate-split'
+                href={experienceHref}
+                target='_blank'
+                rel='noopener noreferrer'
+                isExternal={false}
+                onClick={stopPropagation}
+                onKeyDown={stopPropagation}>
+                {gameName}
+              </Link>
+            ) : (
+              <span
+                className='text-body-medium content-emphasis text-no-wrap text-truncate-split'
+                title={gameName}>
+                {gameName}
+              </span>
+            )}
+            {creatorHref ? (
+              <Link
+                className='relative [z-index:2] width-fit max-width-full self-start text-body-small content-muted text-no-wrap text-truncate-split'
+                href={creatorHref}
+                target='_blank'
+                rel='noopener noreferrer'
+                isExternal={false}
+                onClick={stopPropagation}
+                onKeyDown={stopPropagation}>
+                {creatorDisplayName}
+              </Link>
+            ) : (
+              <span className='text-body-small content-muted text-no-wrap text-truncate-split'>
+                {creatorDisplayName}
+              </span>
+            )}
           </div>
         </div>
       </TableCell>
@@ -328,6 +392,15 @@ const UnifiedUniverseMatchRow = ({
             : translate('Label.Unknown')}
         </span>
       </TableCell>
+      {renderRowActions && (
+        <TableCell
+          className={clsx(
+            actionsCellClassName,
+            isSelected ? selectedActionsCellBackground : hoverActionsCellBackground,
+          )}>
+          {renderRowActions(resolvedRow, handleActivate)}
+        </TableCell>
+      )}
     </TableRow>
   );
 };
@@ -396,6 +469,7 @@ const UnifiedUniverseMatchesTable = ({
   sortDirection,
   onSort,
   onLoadMore,
+  renderRowActions,
 }: UniverseMatchesTableProps) => {
   const translation = useTranslation();
   const { translate } = translation;
@@ -499,6 +573,11 @@ const UnifiedUniverseMatchesTable = ({
                 sortDirection={sortDirection}
                 onSort={onSort}
               />
+              {renderRowActions && (
+                <TableHeaderCell className={actionsHeaderClassName}>
+                  {translate('Label.Actions')}
+                </TableHeaderCell>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -510,6 +589,7 @@ const UnifiedUniverseMatchesTable = ({
                 agreementStatusesColumn={agreementStatusesColumn}
                 isSelected={selectedMatchId != null && match.id === selectedMatchId}
                 bulkSelection={bulkSelection}
+                renderRowActions={renderRowActions}
               />
             ))}
           </TableBody>

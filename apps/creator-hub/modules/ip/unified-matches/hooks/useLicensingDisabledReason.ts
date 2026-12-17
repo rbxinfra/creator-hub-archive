@@ -51,10 +51,7 @@ const useLicensingDisabledReason = (licensingAvailability: UnifiedMatchesActionA
       availabilityDisabledReason = tPendingTranslation(
         'One or more selected matches cannot receive a license offer.',
         'Reason bulk licensing is unavailable when a selected match is not eligible.',
-        translationKey(
-          'Error.UnifiedMatches.LicensingIneligible',
-          TranslationNamespace.AgreementsManager,
-        ),
+        translationKey('Error.LicensingIneligible', TranslationNamespace.AgreementsManager),
       );
       break;
     case UnifiedMatchesActionDisabledReason.MissingIpFamily:

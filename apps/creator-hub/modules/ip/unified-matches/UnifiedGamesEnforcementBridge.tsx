@@ -50,6 +50,7 @@ export const mapUnifiedGamesSelectionsToMatches = (
 
 interface UnifiedGamesEnforcementBridgeProps {
   selectionsSnapshot: readonly UnifiedMatchesSelectionItem[];
+  restoreSelectionsSnapshot?: readonly UnifiedMatchesSelectionItem[];
   isClaimsAndDisputesEnabled: boolean;
   onBack: () => void;
   onSuccess: () => void;
@@ -57,6 +58,7 @@ interface UnifiedGamesEnforcementBridgeProps {
 
 const UnifiedGamesEnforcementBridge = ({
   selectionsSnapshot,
+  restoreSelectionsSnapshot = selectionsSnapshot,
   isClaimsAndDisputesEnabled,
   onBack,
   onSuccess,
@@ -130,9 +132,9 @@ const UnifiedGamesEnforcementBridge = ({
   );
   const handleBack = useCallback(() => {
     clearSelections();
-    addSelections(selectionsSnapshot);
+    addSelections(restoreSelectionsSnapshot);
     onBack();
-  }, [addSelections, clearSelections, onBack, selectionsSnapshot]);
+  }, [addSelections, clearSelections, onBack, restoreSelectionsSnapshot]);
 
   return isClaimsAndDisputesEnabled ? (
     <CreateSearchClaimContainer

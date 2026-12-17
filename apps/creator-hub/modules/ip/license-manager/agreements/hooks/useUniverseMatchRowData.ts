@@ -40,15 +40,18 @@ const useUniverseMatchRowData = (match: AgreementCandidateResponse) => {
   }
 
   const creatorName = gameData?.creator?.name;
+  const normalizedCreatorType = normalizeCreatorType(gameData?.creator?.type);
 
   return {
     contentMaturity,
+    creatorId: gameData?.creator?.id,
     creatorName: creatorName ?? '',
     creatorType: gameData?.creator?.type,
     creatorDisplayName: creatorName
-      ? getCreatorDisplayName(normalizeCreatorType(gameData?.creator?.type), creatorName)
+      ? getCreatorDisplayName(normalizedCreatorType, creatorName)
       : '',
     creatorHasVerifiedBadge: gameData?.creator?.hasVerifiedBadge === true,
+    normalizedCreatorType,
     displayName,
     experienceId,
     gameName: gameData?.name,

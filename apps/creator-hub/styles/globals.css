@@ -5370,6 +5370,18 @@
 .\[background\:linear-gradient\(to_right\2c var\(--chip-group-scrim-color\)_var\(--chip-group-scrim-stop\)\2c transparent\)\] {
   background: linear-gradient(to right,var(--chip-group-scrim-color) var(--chip-group-scrim-stop),transparent);
 }
+.\!\[background\:linear-gradient\(var\(--color-action-emphasis-background\)\2c var\(--color-action-emphasis-background\)\)\2c var\(--color-surface-0\)\] {
+  background: linear-gradient(var(--color-action-emphasis-background),var(--color-action-emphasis-background)),var(--color-surface-0) !important;
+}
+.\!\[background\:linear-gradient\(var\(--color-action-standard-background\)\2c var\(--color-action-standard-background\)\)\2c var\(--color-surface-0\)\] {
+  background: linear-gradient(var(--color-action-standard-background),var(--color-action-standard-background)),var(--color-surface-0) !important;
+}
+.\!\[background\:linear-gradient\(var\(--color-shift-100\)\2c var\(--color-shift-100\)\)\2c var\(--color-surface-0\)\] {
+  background: linear-gradient(var(--color-shift-100),var(--color-shift-100)),var(--color-surface-0) !important;
+}
+.\!\[background\:linear-gradient\(var\(--color-shift-200\)\2c var\(--color-shift-200\)\)\2c var\(--color-surface-0\)\] {
+  background: linear-gradient(var(--color-shift-200),var(--color-shift-200)),var(--color-surface-0) !important;
+}
 .\!\[background\:linear-gradient\(var\(--color-state-hover\)\2c var\(--color-state-hover\)\)\2c var\(--color-surface-0\)\] {
   background: linear-gradient(var(--color-state-hover),var(--color-state-hover)),var(--color-surface-0) !important;
 }
@@ -6165,6 +6177,9 @@
 .\[max-width\:75px\] {
   max-width: 75px;
 }
+.\[max-width\:80px\] {
+  max-width: 80px;
+}
 .\[max-width\:calc\(100vw-var\(--padding-medium\)-var\(--padding-medium\)\)\] {
   max-width: calc(100vw - var(--padding-medium) - var(--padding-medium));
 }
@@ -6236,6 +6251,9 @@
 }
 .\[min-width\:720px\] {
   min-width: 720px;
+}
+.\[min-width\:80px\] {
+  min-width: 80px;
 }
 .\[min-width\:calc\(var\(--size-3000\)\*2\)\] {
   min-width: calc(var(--size-3000) * 2);
@@ -7114,6 +7132,12 @@ html.studio-webview,
 }
 .group\/chip-group:hover .group-hover\/chip-group\:\[--chip-group-scrim-stop\:40\%\] {
   --chip-group-scrim-stop: 40%;
+}
+.group\/unified-item-row:hover .group-hover\/unified-item-row\:\!\[background\:linear-gradient\(var\(--color-state-hover\)\2c var\(--color-state-hover\)\)\2c var\(--color-surface-0\)\] {
+  background: linear-gradient(var(--color-state-hover),var(--color-state-hover)),var(--color-surface-0) !important;
+}
+.group\/unified-match-row:hover .group-hover\/unified-match-row\:\!\[background\:linear-gradient\(var\(--color-state-hover\)\2c var\(--color-state-hover\)\)\2c var\(--color-surface-0\)\] {
+  background: linear-gradient(var(--color-state-hover),var(--color-state-hover)),var(--color-surface-0) !important;
 }
 .group\/collectible-tile:hover .group-hover\/collectible-tile\:\[transform\:scale\(1\.05\)\] {
   transform: scale(1.05);

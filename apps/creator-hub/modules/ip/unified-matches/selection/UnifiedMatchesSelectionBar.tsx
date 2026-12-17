@@ -184,10 +184,7 @@ const UnifiedMatchesSelectionBar = ({
         return tPendingTranslation(
           'One or more selected matches cannot receive a license offer.',
           'Reason bulk licensing is unavailable when a selected match is not eligible.',
-          translationKey(
-            'Error.UnifiedMatches.LicensingIneligible',
-            TranslationNamespace.AgreementsManager,
-          ),
+          translationKey('Error.LicensingIneligible', TranslationNamespace.AgreementsManager),
         );
       case UnifiedMatchesActionDisabledReason.MissingIpFamily:
         return tPendingTranslation(
@@ -228,10 +225,7 @@ const UnifiedMatchesSelectionBar = ({
         return tPendingTranslation(
           'One or more selected matches are not eligible for this action.',
           'Reason bulk enforcement is unavailable when a selected match is not eligible.',
-          translationKey(
-            'Error.UnifiedMatches.EnforcementIneligible',
-            TranslationNamespace.AgreementsManager,
-          ),
+          translationKey('Error.EnforcementIneligible', TranslationNamespace.AgreementsManager),
         );
       case UnifiedMatchesActionDisabledReason.NoSelection:
       case UnifiedMatchesActionDisabledReason.MissingIpFamily:

@@ -72,6 +72,8 @@ const useStyles = makeStyles()(() => ({
 
 export type { AgreementStatusesColumnProps };
 export type {
+  GetUniverseMatchDetailsAction,
+  UniverseMatchDetailsAction,
   UniverseMatchesBulkSelection,
   UniverseMatchesBulkSelectionRow,
   UniverseMatchesTableProps,

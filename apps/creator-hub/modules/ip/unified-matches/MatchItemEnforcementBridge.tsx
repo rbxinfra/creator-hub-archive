@@ -17,6 +17,7 @@ export const mapItemSelectionsToMatches = (
 
 interface MatchItemEnforcementBridgeProps {
   selectionsSnapshot: readonly UnifiedMatchesSelectionItem[];
+  restoreSelectionsSnapshot?: readonly UnifiedMatchesSelectionItem[];
   isClaimsAndDisputesEnabled: boolean;
   onBack: () => void;
   onSuccess: () => void;
@@ -24,6 +25,7 @@ interface MatchItemEnforcementBridgeProps {
 
 const MatchItemEnforcementBridge = ({
   selectionsSnapshot,
+  restoreSelectionsSnapshot = selectionsSnapshot,
   isClaimsAndDisputesEnabled,
   onBack,
   onSuccess,
@@ -80,9 +82,9 @@ const MatchItemEnforcementBridge = ({
   );
   const handleBack = useCallback(() => {
     clearSelections();
-    addSelections(selectionsSnapshot);
+    addSelections(restoreSelectionsSnapshot);
     onBack();
-  }, [addSelections, clearSelections, onBack, selectionsSnapshot]);
+  }, [addSelections, clearSelections, onBack, restoreSelectionsSnapshot]);
 
   return isClaimsAndDisputesEnabled ? (
     <CreateSearchClaimContainer
