@@ -11,12 +11,13 @@ import { ASSET_ACCESS_PRIVACY } from '@modules/miscellaneous/common/constants/li
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import useVoiceAssetGate from '../../../home/hooks/useVoiceAssetGate';
 import UseAssetPermissionsStyles from './AssetPermissionsContainer.styles';
 import BulkAssetInputContainer from './BulkAssetInputContainer';
 import getAssetDetails, { MAX_PAGE_SIZE } from './common';
 import ExportButton from './ExportButton';
 import SaveAssetPermissionsContainer from './SaveAssetPermissionsContainer';
-import type { TAssetDetails } from './types';
+import { getPrivateAssetTypes, type TAssetDetails } from './types';
 import UniverseAssetDetailsTable from './UniverseAssetDetailsTable';
 
 const createToastMessage = (title: string, description?: string) => {
@@ -57,6 +58,7 @@ const AssetPermissionsContainer: FunctionComponent<
   const router = useRouter();
   const { canConfigure } = useCurrentGame();
   const { enqueue, close } = useSnackbar();
+  const isVoiceAssetEnabled = useVoiceAssetGate();
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
   const universeId = router.query.id as string;
   const universeIdNumber = parseInt(universeId, 10);
@@ -167,6 +169,10 @@ const AssetPermissionsContainer: FunctionComponent<
   );
 
   const getUniverseAssetDetails = useCallback(async () => {
+    // Pages loaded before the Voice gate resolves would leave out Voice grants.
+    if (isVoiceAssetEnabled === undefined) {
+      return;
+    }
     try {
       if (pageToken !== undefined) {
         setIsLoading(true);
@@ -183,8 +189,10 @@ const AssetPermissionsContainer: FunctionComponent<
           .map((a) => a.assetId) as number[];
 
         if (existingAssetIds.length > 0) {
-          const [existingAssetDetailsMap, , missingAssetDetailsMap] =
-            await getAssetDetails(existingAssetIds);
+          const [existingAssetDetailsMap, , missingAssetDetailsMap] = await getAssetDetails(
+            existingAssetIds,
+            getPrivateAssetTypes(isVoiceAssetEnabled),
+          );
           setResultMap((prev) => {
             const newMap = new Map(prev);
             existingAssetDetailsMap.forEach((value, key) => {
@@ -200,7 +208,7 @@ const AssetPermissionsContainer: FunctionComponent<
     } catch {
       // Don't throw an error in case of failed fetch.
     }
-  }, [universeIdNumber, pageToken]);
+  }, [isVoiceAssetEnabled, universeIdNumber, pageToken]);
 
   const handleSubmit = useCallback(() => {
     setPendingAssetIdsList(new Map());

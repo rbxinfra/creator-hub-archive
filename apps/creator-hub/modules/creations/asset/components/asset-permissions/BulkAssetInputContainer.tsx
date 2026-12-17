@@ -8,9 +8,10 @@ import {
 import { useTranslation } from '@rbx/intl';
 import { Button, TextField, FormHelperText, Grid } from '@rbx/ui';
 import assetPermissionsApiClient from '@modules/clients/assetPermissions';
+import useVoiceAssetGate from '../../../home/hooks/useVoiceAssetGate';
 import UseAssetPermissionsStyles from './AssetPermissionsContainer.styles';
 import getAssetDetails, { MAX_PAGE_SIZE } from './common';
-import type { TAssetDetails } from './types';
+import { getPrivateAssetTypes, type TAssetDetails } from './types';
 
 type BulkAssetInputContainerProps = {
   userId: number;
@@ -24,6 +25,7 @@ const BulkAssetInputContainer: FunctionComponent<
     classes: { buttonText, helperText },
   } = UseAssetPermissionsStyles();
   const { translate } = useTranslation();
+  const isVoiceAssetEnabled = useVoiceAssetGate();
 
   // State for storing the data
   const [inputErrors, setInputErrors] = useState<string[]>([]);
@@ -70,7 +72,7 @@ const BulkAssetInputContainer: FunctionComponent<
     try {
       // if it is invalid type or some missing details, show error for those but continue to add remaining in the list.
       const [pendingAssetIdsMap, invalidAssetTypeIdsSet, missingAssetDetailsMap] =
-        await getAssetDetails(inputUniqueAssetIds);
+        await getAssetDetails(inputUniqueAssetIds, getPrivateAssetTypes(isVoiceAssetEnabled));
 
       // Invalid asset types.
       if (invalidAssetTypeIdsSet.size > 0) {
@@ -146,7 +148,7 @@ const BulkAssetInputContainer: FunctionComponent<
     } finally {
       setIsAddingToListLoading(false);
     }
-  }, [userId, onItemsAdd, translate, textFieldInputValue]);
+  }, [userId, onItemsAdd, translate, textFieldInputValue, isVoiceAssetEnabled]);
 
   const handleTextFieldOnChange = useCallback((input: string) => {
     setTextFieldInputValue(input);
@@ -185,7 +187,7 @@ const BulkAssetInputContainer: FunctionComponent<
           <Button
             classes={{ root: buttonText }}
             color='primary'
-            disabled={textFieldInputValue === ''}
+            disabled={textFieldInputValue === '' || isVoiceAssetEnabled === undefined}
             loading={isAddingToListLoading}
             onClick={() => handleAddAssetIdsToList()}
             size='large'

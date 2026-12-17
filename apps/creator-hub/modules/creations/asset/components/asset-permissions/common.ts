@@ -21,8 +21,11 @@ const userNameCache: { [id: number]: string } = {};
 const groupNameCache: { [id: number]: string } = {};
 const experienceNameCache: { [id: number]: string } = {};
 
-const toPrivateAssetType = (assetType: string | undefined): Asset | undefined =>
-  [...PrivateAssetTypes].find((privateAssetType) => privateAssetType === assetType);
+const toPrivateAssetType = (
+  assetType: string | undefined,
+  allowedAssetTypes: ReadonlySet<Asset>,
+): Asset | undefined =>
+  [...allowedAssetTypes].find((privateAssetType) => privateAssetType === assetType);
 
 const cacheNames = (
   cache: { [id: number]: string },
@@ -86,6 +89,7 @@ const populateCreatorNames = async (results: RobloxApiDevelopAssetModel[]) => {
 
 const getAssetDetails = async (
   assetIds: number[],
+  allowedAssetTypes: ReadonlySet<Asset> = PrivateAssetTypes,
 ): Promise<[Map<number, TAssetDetails>, Set<number>, Map<number, TAssetDetails>]> => {
   const resultMap = new Map<number, TAssetDetails>();
   const missingAssetDetailsMap = new Map<number, TAssetDetails>();
@@ -100,7 +104,7 @@ const getAssetDetails = async (
     if (assetId === undefined) {
       return;
     }
-    const assetType = toPrivateAssetType(result.type);
+    const assetType = toPrivateAssetType(result.type, allowedAssetTypes);
     if (!assetType) {
       invalidAssetTypeIdsSet.add(assetId);
       return;
