@@ -9,7 +9,8 @@ type TResolvedQuestionnaireKind = { universeId: number | undefined; isLegacy: bo
 /**
  * Narrows a host's V2 gate for one universe: a Build universe keeps the legacy (V1) questionnaire
  * even when the gate is on. `isFetched` stays false until that is known. A failed lookup leaves the
- * gate as it is, and the V2 questionnaire handles the failure.
+ * gate as it is, and the V2 questionnaire handles the failure. Its refetch on mount resets the query
+ * to pending, so the gate waits only until the first lookup since mount settles.
  *
  * The first answer for a universe is kept. The questionnaires refetch this query when they mount
  * and on every save, and a different answer would swap out a questionnaire the creator is editing.
@@ -19,7 +20,9 @@ const useUniverseQuestionnaireV2Gate = (
   { isFetched, shouldUseV2 }: TQuestionnaireV2Gate,
 ): TQuestionnaireV2Gate => {
   const shouldResolve = isFetched && shouldUseV2;
-  const { data, isPending } = useLatestQuestionnaireId(universeId, { enabled: shouldResolve });
+  const { data, isPending, isFetchedAfterMount } = useLatestQuestionnaireId(universeId, {
+    enabled: shouldResolve,
+  });
   const [resolved, setResolved] = useState<TResolvedQuestionnaireKind | null>(null);
 
   let isLegacy = false;
@@ -31,7 +34,7 @@ const useUniverseQuestionnaireV2Gate = (
   }
 
   return {
-    isFetched: isFetched && !(shouldResolve && isPending),
+    isFetched: isFetched && !(shouldResolve && isPending && !isFetchedAfterMount),
     shouldUseV2: shouldUseV2 && !isLegacy,
   };
 };

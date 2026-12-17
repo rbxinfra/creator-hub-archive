@@ -20,15 +20,9 @@ import VERSION_HISTORY_ASSETS, {
 } from '../../constants';
 import { getBackToCreationsPageLink } from '../common';
 import { useCurrentDeveloperItem } from '../DeveloperItemProvider';
-import {
-  publishAttribtuionEnabledAssetTypes,
-  useCurrentDeveloperItemPublishAttribution,
-} from '../DeveloperItemPublishAttributionProvider';
-import DeveloperItemAttributionText from './DeveloperItemAttributionText';
 import developerItemFeatureManager, {
   DeveloperItemNavigationSectionTitleKeys,
   dependenciesFeature,
-  openInExperience,
   openInMarketplace,
   permissionsFeature,
   versionHistoryFeature,
@@ -40,7 +34,6 @@ const DeveloperItemLeftNavigation: FunctionComponent<React.PropsWithChildren> = 
   const router = useRouter();
   const { value: isDependenciesViewerEnabled } = useFlag(isAssetDependenciesViewerEnabled);
   const { developerItemDetails } = useCurrentDeveloperItem();
-  const { creatingUniverse } = useCurrentDeveloperItemPublishAttribution();
   const allFeatures = developerItemFeatureManager.getAllFeatures();
   const features = useMemo(
     () =>
@@ -58,12 +51,6 @@ const DeveloperItemLeftNavigation: FunctionComponent<React.PropsWithChildren> = 
               developerItemDetails?.type &&
               DEPENDENCIES_ASSETS.includes(developerItemDetails.type)
             );
-          } else if (filter && feature.key === openInExperience.key) {
-            filter = !!(
-              developerItemDetails?.type &&
-              publishAttribtuionEnabledAssetTypes.includes(developerItemDetails.type) &&
-              creatingUniverse
-            );
           } else if (filter && feature.key === permissionsFeature.key) {
             filter = !!(
               developerItemDetails?.type &&
@@ -79,34 +66,17 @@ const DeveloperItemLeftNavigation: FunctionComponent<React.PropsWithChildren> = 
         })
         .map((feature) => {
           if (feature.getExternalPath) {
-            // TODO(yanzhuang @ 20230535): CRF-3056, support rich text format in Features.tsx for sidebar
-            // render formatted text with adornment for now
-            const overrideFeature =
-              feature.key === openInExperience.key
-                ? {
-                    nameKey: '',
-                    adornment: <DeveloperItemAttributionText name={creatingUniverse?.name ?? ''} />,
-                  }
-                : {};
             return {
               ...feature,
-              ...overrideFeature,
               getExternalPath: () =>
                 feature.getExternalPath?.(
                   parseInt(typeof router.query.id === 'string' ? router.query.id : '0', 10),
-                  creatingUniverse?.rootPlaceId ?? 0,
                 ) ?? '',
             };
           }
           return feature;
         }),
-    [
-      allFeatures,
-      creatingUniverse,
-      developerItemDetails,
-      isDependenciesViewerEnabled,
-      router.query.id,
-    ],
+    [allFeatures, developerItemDetails, isDependenciesViewerEnabled, router.query.id],
   );
 
   const activeFeature = useMemo(
