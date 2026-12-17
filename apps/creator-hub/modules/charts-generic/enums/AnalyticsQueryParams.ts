@@ -62,6 +62,7 @@ enum AnalyticsQueryParams {
 
   /** For AI chat conversation persistence */
   ConversationId = 'conversationId',
+  PerformanceQuestionId = 'performanceQuestionId',
   OverviewQuestionId = 'overviewQuestionId',
 
   /** Explore Mode overlay selections (comma-separated: "benchmark", "comparison", "quota") */

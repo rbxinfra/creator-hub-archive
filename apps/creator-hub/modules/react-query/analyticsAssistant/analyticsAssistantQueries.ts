@@ -17,7 +17,7 @@ const CONVERSATIONS_PAGE_SIZE = 20;
 export const getConversationsQueryKey = (universeId: number) =>
   ['conversations', universeId] as const;
 
-export const getOverviewQuestionQueryKey = (universeId: number, questionId: string) =>
+export const getEntrypointQuestionQueryKey = (universeId: number, questionId: string) =>
   ['analyticsAssistantOverviewQuestion', universeId, questionId] as const;
 
 export const getSummaryReportQuestionQueryKey = (universeId: number, conversationId: string) =>

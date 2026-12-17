@@ -27,7 +27,7 @@ import { useQueryParams } from '@modules/miscellaneous/hooks';
 import {
   getConversationFirstMessageQueryKey,
   getConversationsQueryKey,
-  getOverviewQuestionQueryKey,
+  getEntrypointQuestionQueryKey,
   getSummaryReportQuestionQueryKey,
   usePendingSummaryReportQuestion,
 } from '@modules/react-query/analyticsAssistant/analyticsAssistantQueries';
@@ -79,8 +79,11 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
   const [queryParamValues, setQueryParamValues] = useQueryParams([
     AnalyticsQueryParams.ConversationId,
     AnalyticsQueryParams.OverviewQuestionId,
+    AnalyticsQueryParams.PerformanceQuestionId,
   ]);
-  const questionId = queryParamValues[AnalyticsQueryParams.OverviewQuestionId];
+  const performanceQuestionId = queryParamValues[AnalyticsQueryParams.PerformanceQuestionId];
+  const questionId =
+    performanceQuestionId ?? queryParamValues[AnalyticsQueryParams.OverviewQuestionId];
   const conversationId = queryParamValues[AnalyticsQueryParams.ConversationId];
 
   const normalizedConversationId = Array.isArray(conversationId)
@@ -173,6 +176,7 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
       setQueryParamValues({
         [AnalyticsQueryParams.ConversationId]: newConversationId,
         [AnalyticsQueryParams.OverviewQuestionId]: undefined,
+        [AnalyticsQueryParams.PerformanceQuestionId]: undefined,
       });
       if (isAnalyticsAssistantChatHistoryEnabled) {
         if (initialMessage?.trim()) {
@@ -224,7 +228,10 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
       onConversationCreated={handleConversationCreated}
       canSendMessage={effectiveCanSendMessage}>
       {isFreshChat && !conversationId && typeof questionId === 'string' && (
-        <SendEntrypointQuestion queryKey={getOverviewQuestionQueryKey(universeId, questionId)} />
+        <SendEntrypointQuestion
+          queryKey={getEntrypointQuestionQueryKey(universeId, questionId)}
+          source={performanceQuestionId ? 'performance' : undefined}
+        />
       )}
       {resolvedChatSession.kind === 'existing' && effectiveCanSendMessage && (
         <SendEntrypointQuestion

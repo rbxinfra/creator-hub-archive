@@ -1,20 +1,16 @@
 import type { FC } from 'react';
-import { useRouter } from 'next/router';
-import { useQueryClient } from '@tanstack/react-query';
 import { useController, useForm } from 'react-hook-form';
 import { Badge } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import AIChatInput from '@modules/ai-chat/components/chat/AIChatInput';
+import useStartAssistantQuestion from '@modules/analytics-assistant/hooks/useStartAssistantQuestion';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import { getOverviewQuestionQueryKey } from '@modules/react-query/analyticsAssistant/analyticsAssistantQueries';
 
 const OverviewAssistantEntrypoint: FC<{ universeId: number }> = ({ universeId }) => {
-  const router = useRouter();
-  const queryClient = useQueryClient();
+  const startQuestion = useStartAssistantQuestion(universeId);
   const { translate } = useTranslationWrapper(useTranslation());
   const {
     control,
@@ -31,23 +27,9 @@ const OverviewAssistantEntrypoint: FC<{ universeId: number }> = ({ universeId })
       return;
     }
 
-    const questionId = crypto.randomUUID();
-    const queryKey = getOverviewQuestionQueryKey(universeId, questionId);
-    queryClient.setQueryData(queryKey, text);
-    const pathname = dashboard.getAnalyticsAgentUrl(universeId);
-    try {
-      // Only the local cache holds the creator's question. The destination consumes it once.
-      const navigated = await router.push(
-        { pathname, query: { [AnalyticsQueryParams.OverviewQuestionId]: questionId } },
-        pathname,
-      );
-      if (navigated) {
-        return;
-      }
-    } catch {
+    if (!(await startQuestion(text, AnalyticsQueryParams.OverviewQuestionId))) {
       setError('question', { type: 'navigation' });
     }
-    queryClient.removeQueries({ queryKey, exact: true });
   });
   const heading = translate(
     translationKey('Heading.AskAssistant', TranslationNamespace.AnalyticsAssistant),

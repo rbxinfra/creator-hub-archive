@@ -65,7 +65,12 @@ const isTurnInProgress = (status: string): boolean =>
 const PROMPT_TEXT_MAX_LENGTH = 1000;
 
 /** How a message send was initiated, for chatMessageSend attribution. */
-export type ChatSendSource = 'typed' | 'starter_card' | 'ask_question_answer' | 'summaryReport';
+export type ChatSendSource =
+  | 'typed'
+  | 'starter_card'
+  | 'ask_question_answer'
+  | 'summaryReport'
+  | 'performance';
 
 export interface ChatSendTelemetry {
   source?: ChatSendSource;
