@@ -187,10 +187,15 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
     'Button that opens a review of all items selected in the current Matches tab.',
     translationKey('Action.ViewSelections', TranslationNamespace.AgreementsManager),
   );
-  const enforcementLabel = translation.translateWithNamespace(
-    TranslationNamespace.RightsPortal,
-    features?.enableClaimsAndDisputes ? 'Label.SubmitClaim' : 'Action.MatchRemoveExperiences',
-  );
+  const enforcementLabel = features?.enableClaimsAndDisputes
+    ? translation.translateWithNamespace(TranslationNamespace.RightsPortal, 'Label.SubmitClaim')
+    : tPendingTranslation(
+        'Submit removal requests',
+        'Button that starts removal requests for selected Unified Matches results.',
+        translationKey('Action.SubmitRemovalRequests', TranslationNamespace.AgreementsManager),
+        undefined,
+        { fallbackToEnglishWhenMissing: true },
+      );
   const enforcementAccountDisabledReason =
     account?.status === AccountStatusEnum.Verified
       ? undefined

@@ -8410,6 +8410,9 @@ html.studio-webview,
 .\[\&\>div\]\:max-width-full>div {
   max-width: 100%;
 }
+.\[\&\>div\]\:min-height-\[320px\]>div {
+  min-height: 320px;
+}
 .\[\&\>div\]\:width-full>div {
   width: 100%;
 }

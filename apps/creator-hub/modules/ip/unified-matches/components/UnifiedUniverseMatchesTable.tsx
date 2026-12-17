@@ -461,7 +461,7 @@ const UnifiedUniverseMatchesTable = ({
                 </TableHeaderCell>
               )}
               <TableHeaderCell className={`${experienceColumnClassName} ${noWrapCellClassName}`}>
-                {translate('Label.Experience')}
+                {translate('Label.Creation')}
               </TableHeaderCell>
               <TableHeaderCell className={noWrapCellClassName}>
                 {translate('Label.IpFamily')}
