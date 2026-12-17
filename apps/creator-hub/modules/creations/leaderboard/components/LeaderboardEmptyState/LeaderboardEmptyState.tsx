@@ -28,7 +28,7 @@ const LeaderboardEmptyState: FunctionComponent = () => {
 
   const description = (
     <>
-      {descriptionLead}{' '}
+      <span>{descriptionLead}</span>{' '}
       <a href={LEADERBOARD_LEARN_MORE_URL} target='_blank' rel='noopener noreferrer'>
         {learnMoreLabel}
       </a>

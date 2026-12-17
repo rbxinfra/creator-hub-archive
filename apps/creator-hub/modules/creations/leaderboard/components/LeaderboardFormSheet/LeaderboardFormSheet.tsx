@@ -347,7 +347,7 @@ const LeaderboardFormSheet: FunctionComponent<Props> = ({
                 {String(activeSectionTitle)}
               </span>
               <p className='text-body-small content-muted margin-none'>
-                {activeDescriptionRaw}{' '}
+                <span>{activeDescriptionRaw}</span>{' '}
                 <a
                   href={LEADERBOARD_LEARN_MORE_URL}
                   target='_blank'
