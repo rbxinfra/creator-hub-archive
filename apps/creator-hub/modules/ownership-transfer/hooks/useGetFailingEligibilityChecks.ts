@@ -9,6 +9,7 @@ import type {
 
 type TUseGetFailingEligibilityChecksParams<T extends TSupportedOwnershipTransferResourceTypes> = {
   resource: TOwnershipTransferResource & { resourceType: T };
+  enabled?: boolean;
 };
 
 type TUseGetFailingEligibilityChecksReturnValue<
@@ -28,11 +29,12 @@ const isSupportedEligibilityCheck = <T extends TSupportedOwnershipTransferResour
 
 const useGetFailingEligibilityChecks = <T extends TSupportedOwnershipTransferResourceTypes>({
   resource: { resourceType, resourceId },
+  enabled,
 }: TUseGetFailingEligibilityChecksParams<T>): TUseGetFailingEligibilityChecksReturnValue<T> => {
   const { data: eligibilityChecks, isLoading } = useTransferResourceEligibility(
     resourceType,
     resourceId,
-    { refetchOnWindowFocus: true },
+    { refetchOnWindowFocus: true, enabled },
   );
 
   const checks: Array<{ key: TSupportedEligibilityChecks<T>; isPassing: boolean }> = isLoading
@@ -47,6 +49,7 @@ const useGetFailingEligibilityChecks = <T extends TSupportedOwnershipTransferRes
 
   useEffect(() => {
     if (isIneligible) {
+      // oxlint-disable-next-line react/set-state-in-effect -- latches the first failure so the eligibility stage stays in the flow
       setWasEverIneligible(true);
     }
   }, [isIneligible]);

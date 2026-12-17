@@ -85,7 +85,7 @@ const PageNotFound = () => {
           href={productLink}
           variant='contained'
           onClick={handleReturnButtonClick}>
-          {translate('Action.ReturnToProduct1', {
+          {translate('Action.BackToProduct', {
             productLink: translate(productName),
           })}
         </Button>

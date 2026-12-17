@@ -46,10 +46,19 @@ const useGroupOwnershipTransfer = (
   const { showCancelledTransfer, trackReceiveAttempt } =
     useShowCancelledOwnershipTransferToRecipient(resource);
 
+  // The server answers only the owner or the target of a pending transfer; everyone else gets 403.
+  const userId = user?.id;
+  const eligibilityEnabled =
+    userId != null &&
+    (groupConfiguration.owner.id === userId ||
+      (latestTransfer?.holdState === 'Pending' &&
+        latestTransfer.targetCreator?.creatorId === userId));
+
   const { open: originalOpen, dialog } = useOwnershipTransferDialog(
     resource,
     { creatorId: groupConfiguration.owner.id ?? 0, creatorType: TransferCreatorType.User },
     latestTransfer?.targetCreator,
+    { eligibilityEnabled },
   );
 
   // Wrap the open function to track when user opens receive dialog
@@ -70,6 +79,7 @@ const useGroupOwnershipTransfer = (
     latestTransfer.currentCreator.creatorType === 'User' &&
     latestTransfer.currentCreator.creatorId === user?.id;
 
+  // oxlint-disable-next-line react/purity -- existing elapsed-time check, recomputed each render
   const elapsedTimeMs = Date.now() - (latestTransfer?.updatedUtcTime?.getTime() ?? 0);
 
   // Groups services have the owner cached, so it may show as outdated even after a transfer is completed.

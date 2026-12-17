@@ -5,6 +5,7 @@ import ownershipTransferClient from '@modules/clients/ownershipTransferApi';
 
 type TQueryOptions = {
   refetchOnWindowFocus: boolean;
+  enabled?: boolean;
 };
 
 const getOwnershipTransferQueryKey = (
@@ -116,7 +117,10 @@ const useTransferResourceEligibility = (
   queryOptions?: TQueryOptions,
 ) => {
   return useQuery({
-    enabled: resourceType !== TransferResourceType.Invalid && !!resourceId,
+    enabled:
+      (queryOptions?.enabled ?? true) &&
+      resourceType !== TransferResourceType.Invalid &&
+      !!resourceId,
     queryKey: getOwnershipTransferQueryKey('eligibility', resourceType, resourceId ?? 0),
     queryFn: async () => {
       if (resourceType === TransferResourceType.Group && resourceId) {

@@ -26,17 +26,22 @@ const OwnershipTransferDialogInternalStateContext =
 
 type TOwnershipTransferDialogInternalStateProviderProps = {
   resource: TOwnershipTransferResource;
+  eligibilityEnabled?: boolean;
 };
 
 const OwnershipTransferDialogInternalStateProvider = ({
   resource,
+  eligibilityEnabled,
   children,
 }: React.PropsWithChildren<TOwnershipTransferDialogInternalStateProviderProps>) => {
   const [acknowledgedTransferTerms, setAcknowledgedTransferTerms] = useState<boolean>(false);
   const [nameVerificationText, setNameVerificationText] = useState<string>('');
   const [selectedRecipient, setSelectedRecipient] = useState<TCreator | undefined>();
 
-  const { isIneligible, wasEverIneligible } = useGetFailingEligibilityChecks({ resource });
+  const { isIneligible, wasEverIneligible } = useGetFailingEligibilityChecks({
+    resource,
+    enabled: eligibilityEnabled,
+  });
 
   const resetState = useCallback(() => {
     setAcknowledgedTransferTerms(false);
@@ -62,7 +67,7 @@ const OwnershipTransferDialogInternalStateProvider = ({
         isVerificationValid: resource.resourceName.trim() === nameVerificationText,
         isResourceEligible: !isIneligible,
         wasResourceIneligible: wasEverIneligible,
-      }) as TOwnershipTransferDialogInternalState,
+      }) satisfies TOwnershipTransferDialogInternalState,
     [
       acknowledgedTransferTerms,
       setAcknowledgedTransferTerms,

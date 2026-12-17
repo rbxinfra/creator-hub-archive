@@ -38,6 +38,7 @@ type TOwnershipTransferDialogProps = {
   resource: TOwnershipTransferResource;
   currentCreator: TransferCreator;
   targetCreator?: TransferCreator;
+  eligibilityEnabled?: boolean;
 };
 
 const STAGE_CONTENT_GAP = 24;
@@ -106,6 +107,7 @@ const OwnershipTransferDialog: React.FC<TOwnershipTransferDialogProps> = ({
   resource,
   currentCreator,
   targetCreator,
+  eligibilityEnabled,
 }) => {
   const {
     classes: {
@@ -132,7 +134,7 @@ const OwnershipTransferDialog: React.FC<TOwnershipTransferDialogProps> = ({
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
 
   const state = useOwnershipTransferDialogInternalState();
-  const flowStages = useGetCurrentTransferStages(activeVariant, resource);
+  const flowStages = useGetCurrentTransferStages(activeVariant, resource, eligibilityEnabled);
 
   const { resetState, selectedRecipient } = state;
 

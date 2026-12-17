@@ -6,9 +6,11 @@ import useGetFailingEligibilityChecks from './useGetFailingEligibilityChecks';
 const useGetCurrentTransferStages = (
   activeVariant: TOwnershipTransferDialogVariant | null,
   resource: TOwnershipTransferResource,
+  eligibilityEnabled = true,
 ) => {
   const { wasEverIneligible, isLoading: isLoadingEligibility } = useGetFailingEligibilityChecks({
     resource,
+    enabled: eligibilityEnabled,
   });
 
   if (!activeVariant || !resource) {
