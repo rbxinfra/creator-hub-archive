@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TGroup } from '@modules/authentication/types';
 import useTextDocumentGate from '../../home/hooks/useTextDocumentGate';
+import useVoiceAssetGate from '../../home/hooks/useVoiceAssetGate';
 import useMomentsGate from '../../moments/hooks/useMomentsGate';
 import useShowcasesGate from '../../showcase/hooks/useShowcasesGate';
 import { getAvatarItemsEntryPointAssetTypes } from '../constants/MenuConstants';
@@ -21,6 +22,7 @@ const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): Men
   const isMomentsTabEnabled = useMomentsGate();
   const isShowcasesEnabled = useShowcasesGate();
   const isTextDocumentEnabled = useTextDocumentGate();
+  const isVoiceAssetEnabled = useVoiceAssetGate();
 
   // The entry-point set rather than the publish-permitted one: Avatar Backgrounds are uploadable
   // without being publish-permitted, and the tab row keys off what can be entered. Cached by
@@ -45,6 +47,7 @@ const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): Men
           isMomentsTabEnabled,
           isShowcasesEnabled,
           isTextDocumentEnabled,
+          isVoiceAssetEnabled,
         ),
       ) ?? [],
     [
@@ -55,6 +58,7 @@ const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): Men
       isMomentsTabEnabled,
       isShowcasesEnabled,
       isTextDocumentEnabled,
+      isVoiceAssetEnabled,
     ],
   );
 };

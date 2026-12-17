@@ -2,8 +2,11 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { Chip } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { TGroup } from '@modules/authentication/types';
 import { Asset } from '@modules/miscellaneous/common';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import TaxonomyL1Chips from '../../avatarItem/components/TaxonomyL1Chips';
 import { isAvatarItemsTab } from '../../avatarItem/utils/avatarItemsTabs';
 import useEnabledSubmenuItems from '../hooks/useEnabledSubmenuItems';
@@ -22,16 +25,27 @@ const SubmenuChip: FunctionComponent<TSubmenuChipProps> = ({
   isSelected,
   onSelect,
 }) => {
-  const { translate } = useTranslation();
+  const intl = useTranslation();
+  const { translate } = intl;
+  const { tPendingTranslation } = useTranslationWrapper(intl);
   const handleCheckedChange = useCallback(() => {
     if (!isSelected) {
       onSelect(submenuItem);
     }
   }, [isSelected, onSelect, submenuItem]);
 
+  const label =
+    submenuItem.type === Asset.Voice
+      ? tPendingTranslation(
+          'Voices',
+          'Plural label for Voice assets in Development Items.',
+          translationKey('Label.Voices', TranslationNamespace.AssetTypes),
+        )
+      : translate(submenuItem.nameKey);
+
   return (
     <Chip
-      text={translate(submenuItem.nameKey)}
+      text={label}
       size='Medium'
       variant='Standard'
       isChecked={isSelected}

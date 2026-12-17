@@ -50,8 +50,12 @@ const creationsMenuManager: MenuManager = {
     isMomentsTabEnabled?: boolean,
     isShowcasesEnabled?: boolean | null,
     isTextDocumentEnabled?: boolean,
+    isVoiceAssetEnabled?: boolean,
   ): boolean {
     if (menuItem?.type === Asset.TextDocument && !isTextDocumentEnabled) {
+      return false;
+    }
+    if (menuItem?.type === Asset.Voice && !isVoiceAssetEnabled) {
       return false;
     }
     if (menuItem?.type === Asset.AllCatalogAsset) {
@@ -105,6 +109,7 @@ const creationsMenuManager: MenuManager = {
     isMomentsTabEnabled?: boolean,
     isShowcasesEnabled?: boolean | null,
     isTextDocumentEnabled?: boolean,
+    isVoiceAssetEnabled?: boolean,
   ): MenuState {
     let validMenuItem;
     let validSubmenuItem;
@@ -127,6 +132,7 @@ const creationsMenuManager: MenuManager = {
         isMomentsTabEnabled,
         isShowcasesEnabled,
         isTextDocumentEnabled,
+        isVoiceAssetEnabled,
       )
     ) {
       [validMenuItem] = menuItems;
@@ -142,6 +148,7 @@ const creationsMenuManager: MenuManager = {
         isMomentsTabEnabled,
         isShowcasesEnabled,
         isTextDocumentEnabled,
+        isVoiceAssetEnabled,
       )
     ) {
       if (menuState.menuItem.submenuItems !== undefined) {
@@ -157,6 +164,7 @@ const creationsMenuManager: MenuManager = {
               isMomentsTabEnabled,
               isShowcasesEnabled,
               isTextDocumentEnabled,
+              isVoiceAssetEnabled,
             )
           ) {
             validSubmenuIndex = submenuSeekIndex;

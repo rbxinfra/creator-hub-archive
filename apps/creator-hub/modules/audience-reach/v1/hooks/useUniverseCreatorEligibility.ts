@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import type { GetUniverseCreatorEligibilityResponse } from '@rbx/client-core-content-api/v1';
 import coreContentClient from '@modules/clients/coreContent';
-import { TransientQueryRetry, transientQueryRetryDelay } from '../constants/audienceReachConstants';
+import { transientQueryRetry, transientQueryRetryDelay } from '../constants/audienceReachConstants';
 
 const universeCreatorEligibilityQueryKey = (universeId: number) =>
   ['coreContent', 'universeCreatorEligibility', universeId] as const;
@@ -20,7 +20,7 @@ export const useUniverseCreatorEligibility = (
     queryFn: (): Promise<GetUniverseCreatorEligibilityResponse> =>
       coreContentClient.coreContentGetUniverseCreatorEligibility({ universeId }),
     enabled: !!universeId,
-    retry: TransientQueryRetry,
+    retry: transientQueryRetry,
     retryDelay: transientQueryRetryDelay,
     refetchOnWindowFocus,
   });

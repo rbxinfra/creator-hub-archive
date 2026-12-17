@@ -82,6 +82,7 @@ const sectionAssetTypes: Record<CreationsSection, readonly Asset[]> = {
     Asset.Animation,
     Asset.Video,
     Asset.TextDocument,
+    Asset.Voice,
   ],
   [CreationsSection.Moments]: [Asset.Moments],
   [CreationsSection.Requests]: [Asset.AssetPermissionRequests],

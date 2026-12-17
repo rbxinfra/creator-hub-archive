@@ -11,6 +11,8 @@ import {
   AgeVerificationUpsellBanner,
   AgeVerificationUpsellPage,
 } from '@modules/age-verification-upsell/components/AgeVerificationUpsellBanner';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { TGroup, TUser } from '@modules/authentication/types';
 import { Asset } from '@modules/miscellaneous/common';
 import LoadError from '@modules/miscellaneous/error/LoadError';
@@ -57,6 +59,7 @@ import useMomentsGate from '../../moments/hooks/useMomentsGate';
 import useShowcasesGate from '../../showcase/hooks/useShowcasesGate';
 import useCreationsStyles from '../components/Creations.styles';
 import useTextDocumentGate from '../hooks/useTextDocumentGate';
+import useVoiceAssetGate from '../hooks/useVoiceAssetGate';
 
 const AvatarItemsGridContainer = dynamic(
   () => import('../../avatarItem/containers/AvatarItemsGridContainer'),
@@ -132,6 +135,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
 }) => {
   const router = useRouter();
   const [rawQuery, setQueryParams] = useQueryParams(['activeTab', 'filterIndex']);
+  const isVoiceAssetEnabled = useVoiceAssetGate();
   // Share Links, Moments, and Requests need no tab in the URL; their page alone selects them.
   const query = useMemo(
     () => ({
@@ -150,6 +154,16 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     if (activeTabSection !== undefined && activeTabSection !== creationsSection) {
       return { pathname: creationsSectionPaths[activeTabSection], query: router.query };
     }
+    if (readQueryValue(rawQuery.activeTab) === Asset.Voice && isVoiceAssetEnabled === false) {
+      // Replace the disabled bookmark before mounting inventory so Back can leave and Models
+      // never requests a page with a Voice cursor.
+      const fallbackQuery = { ...router.query };
+      fallbackQuery.activeTab = getCreationsSectionDefaultActiveTab(creationsSection);
+      delete fallbackQuery.filterIndex;
+      delete fallbackQuery.inventoryPage;
+      delete fallbackQuery.inventoryPageToken;
+      return { pathname: creationsSectionPaths[creationsSection], query: fallbackQuery };
+    }
     const defaultQuery = getCreationsSectionDefaultQuery(creationsSection);
     if (rawQuery.activeTab == null && defaultQuery.activeTab !== undefined) {
       return {
@@ -158,7 +172,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       };
     }
     return undefined;
-  }, [activeTabSection, rawQuery.activeTab, router.query, creationsSection]);
+  }, [activeTabSection, rawQuery.activeTab, router.query, creationsSection, isVoiceAssetEnabled]);
   const isRedirecting = redirectTarget !== undefined;
 
   useEffect(() => {
@@ -189,7 +203,9 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   const isMomentsTabEnabled = useMomentsGate();
   const isTextDocumentEnabled = useTextDocumentGate();
   const isShowcasesEnabled = useShowcasesGate();
-  const { translate, ready: areTranslationsReady } = useTranslation();
+  const intl = useTranslation();
+  const { translate, ready: areTranslationsReady } = intl;
+  const { tPendingTranslation } = useTranslationWrapper(intl);
   const previousAssetTypeRef = useRef<Asset | undefined>(undefined);
 
   const filteredTypes = useMemo(() => {
@@ -306,8 +322,13 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       return menuState;
     }
 
-    const isOnTextDocumentTab = parseActiveTabQueryParam(query.activeTab) === Asset.TextDocument;
+    const isOnTextDocumentTab = activeTab === Asset.TextDocument;
     if (isTextDocumentEnabled === undefined && isOnTextDocumentTab) {
+      return menuState;
+    }
+
+    const isOnVoiceTab = activeTab === Asset.Voice;
+    if (isVoiceAssetEnabled === undefined && isOnVoiceTab) {
       return menuState;
     }
 
@@ -322,6 +343,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       isMomentsTabEnabled,
       isShowcasesEnabled,
       isTextDocumentEnabled,
+      isVoiceAssetEnabled,
     );
 
     if (validMenuState !== menuState) {
@@ -346,6 +368,7 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     currentGroup,
     isMomentsTabEnabled,
     isTextDocumentEnabled,
+    isVoiceAssetEnabled,
     isShowcasesEnabled,
     isRedirecting,
     navigateToTab,
@@ -364,19 +387,23 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     const previousAssetType = previousAssetTypeRef.current;
     if (previousAssetType !== assetType) {
       previousAssetTypeRef.current = assetType;
-      // Both sides need the TextDocument gate. Without it the helper reads TextDocument as "not a
-      // development item", so moving between it and another development item tab looked like
+      // Both sides need the gated asset-type flags. Without them the helper reads a gated type as
+      // "not a development item", so moving between it and another development item tab looked like
       // leaving the consolidated flow and cleared the shared Archived filter.
       const isConsolidatedDevelopmentItemChange =
-        isDevelopmentItemAsset(previousAssetType, isTextDocumentEnabled) &&
-        isDevelopmentItemAsset(assetType, isTextDocumentEnabled);
+        isDevelopmentItemAsset(previousAssetType, isTextDocumentEnabled, isVoiceAssetEnabled) &&
+        isDevelopmentItemAsset(assetType, isTextDocumentEnabled, isVoiceAssetEnabled);
       if (!isConsolidatedDevelopmentItemChange) {
         resetAllFilters();
       }
     }
-  }, [assetType, isTextDocumentEnabled, resetAllFilters]);
+  }, [assetType, isTextDocumentEnabled, isVoiceAssetEnabled, resetAllFilters]);
 
-  const showDevelopmentItemsInventory = isDevelopmentItemAsset(assetType, isTextDocumentEnabled);
+  const showDevelopmentItemsInventory = isDevelopmentItemAsset(
+    assetType,
+    isTextDocumentEnabled,
+    isVoiceAssetEnabled,
+  );
 
   const assetsGridContainer = useMemo(() => {
     if (showDevelopmentItemsInventory) {
@@ -406,10 +433,11 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     if (assetType === Asset.MeshPart) {
       return <MeshPartGridContainer groupId={currentGroup?.id} />;
     }
-    // Text documents are served by the consolidated branch above once the gate resolves true, and
-    // with it resolved false the menu validation redirects to an enabled tab. The only way here is
-    // a deep link while the gate is still resolving, so wait rather than render another surface.
-    if (assetType === Asset.TextDocument) {
+    // Text documents and voices are served by the consolidated branch above once their gates
+    // resolve true, and with a gate resolved false the menu validation redirects to an enabled tab.
+    // The only way here is a deep link while the gate is still resolving, so wait rather than
+    // render another surface.
+    if (assetType === Asset.TextDocument || assetType === Asset.Voice) {
       return (
         <div className='flex justify-center items-center padding-y-xxlarge'>
           <ProgressCircle
@@ -467,20 +495,24 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     query.activeTab,
   ]);
 
+  const submenuTitle = validatedMenuState.submenuItem
+    ? validatedMenuState.submenuItem.type === Asset.Voice
+      ? tPendingTranslation(
+          'Voices',
+          'Plural label for Voice assets in Development Items.',
+          translationKey('Label.Voices', TranslationNamespace.AssetTypes),
+        )
+      : translate(validatedMenuState.submenuItem.nameKey)
+    : undefined;
+
   return (
     <ToolboxServiceApiRoot>
       <HubMeta
-        title={buildTitle(
-          validatedMenuState.submenuItem
-            ? translate(validatedMenuState.submenuItem.nameKey)
-            : translate(validatedMenuState.menuItem.nameKey),
-        )}
+        title={buildTitle(submenuTitle ?? translate(validatedMenuState.menuItem.nameKey))}
         breadcrumb={buildBreadcrumb(
           translate('Heading.Creations'),
           translate(validatedMenuState.menuItem.nameKey),
-          validatedMenuState.submenuItem
-            ? translate(validatedMenuState.submenuItem.nameKey)
-            : undefined,
+          submenuTitle,
         )}
       />
       <section className={section}>

@@ -164,14 +164,12 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const { translate, translateWithNamespace } = useTranslation();
   const queryClient = useQueryClient();
   const isTextDocumentEnabled = useTextDocumentGate();
-  const voiceGate = useVoiceAssetGate();
+  const isVoiceAssetEnabled = useVoiceAssetGate();
   const { frontendFlags } = useToolboxServiceApiProvider();
   const isAssetVersionInUrlEnabled = frontendFlags[FrontendFlagName.FrontendFlagAssetVersionInUrl];
   // Waiting for IXP keeps the legacy inventory from loading only to be swapped for the new one.
   const { isEnabled: isMultiAssetSearchEnabled, isReady: isSearchExperienceReady } =
     useEnableMultiAssetSearch();
-  // Legacy controls navigate by activeTab. Keep Voice out until its route is registered.
-  const isVoiceAssetEnabled = isMultiAssetSearchEnabled && voiceGate;
   const searchExperience = isMultiAssetSearchEnabled ? 'multi_asset' : 'legacy';
   const [queryParams, setQueryParams] = useQueryParams(INVENTORY_QUERY_KEYS);
   // The legacy experience keeps Archived in the Creations filters shared across tabs. The new
@@ -428,11 +426,17 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     [applySearch, assetType, browseContext],
   );
 
+  // Don't send a saved Voice cursor with the legacy Model fallback while the gate loads.
+  const isInventoryReady =
+    isSearchExperienceReady &&
+    (isMultiAssetSearchEnabled ||
+      activeTab !== CreatorInventoryAssetType.Voice ||
+      isVoiceAssetEnabled != null);
   const activeInventoryQuery = useDevelopmentItemsInventory({
     assetTypes: inventoryAssetTypes,
     // Waiting for gated asset-type flags keeps an All request from loading twice.
     enabled:
-      isSearchExperienceReady &&
+      isInventoryReady &&
       (assetTypes.length > 0 || (isTextDocumentEnabled != null && isVoiceAssetEnabled != null)),
     isArchived: isMultiAssetSearchEnabled ? isArchived : undefined,
     orderBy,
@@ -445,7 +449,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   });
   const archivedInventoryQuery = useLegacyArchivedDevelopmentItemsInventory({
     assetType: legacyAssetType,
-    enabled: isSearchExperienceReady && usesLegacyArchivedView && scope != null,
+    enabled: isInventoryReady && usesLegacyArchivedView && scope != null,
     groupId,
     pageSize: effectivePageSize,
     pageToken: currentPageToken,

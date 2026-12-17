@@ -308,6 +308,7 @@ const menuItems: MenuItem[] = [
       { type: Asset.MeshPart, nameKey: 'Label.MeshParts' },
       { type: Asset.Animation, nameKey: 'Label.Animations' },
       { type: Asset.TextDocument, nameKey: 'Label.Text' },
+      { type: Asset.Voice, nameKey: 'Label.Voices' },
     ],
   },
   {

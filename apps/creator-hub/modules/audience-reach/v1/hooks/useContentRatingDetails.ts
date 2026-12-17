@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import experienceGuidelinesServiceApiClient from '@modules/clients/experienceGuidelinesService';
 import {
   ContentMayVaryDescriptor,
-  TransientQueryRetry,
+  transientQueryRetry,
   transientQueryRetryDelay,
 } from '../constants/audienceReachConstants';
 import type { ContentRatingDetails } from '../types/audienceReach';
@@ -48,7 +48,7 @@ export const useContentRatingDetails = (universeId: number) => {
       return { ratingLabel, minimumAge, descriptors, isUnrated, isContentMayVary };
     },
     enabled: !!universeId,
-    retry: TransientQueryRetry,
+    retry: transientQueryRetry,
     retryDelay: transientQueryRetryDelay,
   });
 };

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { GetUniverseChipStatusResponse } from '@rbx/client-core-content-api/v1';
 import coreContentClient from '@modules/clients/coreContent';
-import { TransientQueryRetry, transientQueryRetryDelay } from '../constants/audienceReachConstants';
+import { transientQueryRetry, transientQueryRetryDelay } from '../constants/audienceReachConstants';
 
 const universeChipStatusQueryKey = (universeId: number) =>
   ['coreContent', 'universeChipStatus', universeId] as const;
@@ -15,7 +15,7 @@ export const useUniverseChipStatus = (universeId: number) => {
     queryFn: (): Promise<GetUniverseChipStatusResponse> =>
       coreContentClient.coreContentGetUniverseChipStatus({ universeId }),
     enabled: !!universeId,
-    retry: TransientQueryRetry,
+    retry: transientQueryRetry,
     retryDelay: transientQueryRetryDelay,
   });
 };
