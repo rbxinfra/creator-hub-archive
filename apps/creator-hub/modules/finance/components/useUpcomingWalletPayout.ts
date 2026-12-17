@@ -20,6 +20,7 @@ const PAYOUT_OPENING_UTC_HOUR = 17;
 
 /** Amounts are shown, and compared against $0.00, in whole cents. */
 const CENTS_PER_DOLLAR = 100;
+const ATTOS_PER_CENT = 1e16;
 
 /**
  * gRPC status messages from creator-wallets-api's `GetWalletUpcomingPayouts`. The endpoint answers
@@ -56,8 +57,16 @@ const usdAmount = (money: MoneyAttos | undefined): number => {
   return amount;
 };
 
-const usdCents = (money: MoneyAttos | undefined): number =>
-  Math.round(usdAmount(money) * CENTS_PER_DOLLAR) / CENTS_PER_DOLLAR;
+/**
+ * Truncates to whole cents, never rounding up: a payout can't include a fractional cent, so $3.0058
+ * shows as $3.00. Works from the integer fields, since `amount * 100` can land just below a cent.
+ */
+const usdCents = (money: MoneyAttos | undefined): number => {
+  usdAmount(money);
+  const cents =
+    (money?.units ?? 0) * CENTS_PER_DOLLAR + Math.floor((money?.attos ?? 0) / ATTOS_PER_CENT);
+  return cents / CENTS_PER_DOLLAR;
+};
 
 export type PayoutEstimate = {
   amountUsd: number;
@@ -70,11 +79,11 @@ export type PayoutEstimate = {
 
 export type UpcomingWalletPayouts = {
   /**
-   * Absent when there is no next payout, or it rounds to $0.00. The earnings-estimate fallback
+   * Absent when there is no next payout, or it is under one cent. The earnings-estimate fallback
    * keeps sub-cent earnings, which show as $0.00 with their arrival date.
    */
   next?: PayoutEstimate;
-  /** Absent when there is no following payout, or it rounds to $0.00. */
+  /** Absent when there is no following payout, or it is under one cent. */
   following?: PayoutEstimate;
   inReviewUsd: number;
   /** The next payout estimate is unavailable. The in-review amount is independent. */
@@ -140,8 +149,8 @@ export function toUpcomingPayouts(
 export function fromEarningsEstimate(
   estimate: GetWalletEarningsEstimateResponse,
 ): UpcomingWalletPayouts {
-  // Unrounded gross decides whether there are earnings, so sub-cent earnings keep their payout
-  // and arrival date rather than reading as none; the card shows the rounded post-tax amount.
+  // Untruncated gross decides whether there are earnings, so sub-cent earnings keep their payout
+  // and arrival date rather than reading as none; the card shows the truncated post-tax amount.
   const hasEarnings = usdAmount(estimate.grossAmount) > 0;
   const amountUsd = usdCents(estimate.estimatedPostTaxAmount);
   return {
