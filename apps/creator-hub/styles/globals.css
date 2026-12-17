@@ -1102,6 +1102,9 @@
 .bottom-\[var\(--padding-large\)\] {
   bottom: var(--padding-large);
 }
+.bottom-\[var\(--padding-medium\)\] {
+  bottom: var(--padding-medium);
+}
 .bottom-\[var\(--size-50\)\] {
   bottom: var(--size-50);
 }
@@ -6171,6 +6174,9 @@
 .\[max-width\:75px\] {
   max-width: 75px;
 }
+.\[max-width\:calc\(100vw-var\(--padding-medium\)-var\(--padding-medium\)\)\] {
+  max-width: calc(100vw - var(--padding-medium) - var(--padding-medium));
+}
 .\[max-width\:calc\(168px_-_2\*var\(--padding-xlarge\)\)\] {
   max-width: calc(168px - 2 * var(--padding-xlarge));
 }
@@ -6248,6 +6254,9 @@
 }
 .\[min-width\:calc\(var\(--size-3000\)\*2\)\] {
   min-width: calc(var(--size-3000) * 2);
+}
+.\[min-width\:min\(320px\2c calc\(100vw-var\(--padding-medium\)-var\(--padding-medium\)\)\)\] {
+  min-width: min(320px, calc(100vw - var(--padding-medium) - var(--padding-medium)));
 }
 .\[mix-blend-mode\:screen\] {
   mix-blend-mode: screen;
@@ -6528,8 +6537,8 @@
 .\[transform\:translateX\(0\)\] {
   transform: translateX(0);
 }
-.\[transform\:translateX\(100\%\)\] {
-  transform: translateX(100%);
+.\[transform\:translateX\(calc\(100\%_\+_var\(--padding-medium\)\)\)\] {
+  transform: translateX(calc(100% + var(--padding-medium)));
 }
 .\[transform\:translateY\(-50\%\)\] {
   transform: translateY(-50%);
@@ -6672,6 +6681,9 @@
 }
 .\[width\:38\%\] {
   width: 38%;
+}
+.\[width\:440px\] {
+  width: 440px;
 }
 .\[width\:480px\] {
   width: 480px;

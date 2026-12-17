@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import type { ReactNode, SyntheticEvent } from 'react';
+import { Divider } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles, Typography, IconButton, CloseIcon, CircularProgress } from '@rbx/ui';
 
@@ -38,7 +39,8 @@ const useStyles = makeStyles()((theme) => ({
   },
   buttonContainer: {
     display: 'flex',
-    gap: theme.spacing(1.5),
+    flexWrap: 'wrap',
+    gap: theme.spacing(1),
     paddingTop: theme.spacing(2),
   },
   headerContainer: {
@@ -126,7 +128,12 @@ const MatchPanelLayout: FunctionComponent<MatchPanelLayoutProps> = ({
 
       {actionError && <div className={classes.errorContainer}>{actionError}</div>}
 
-      {buttons && <div className={classes.buttonContainer}>{buttons}</div>}
+      {buttons && (
+        <>
+          <Divider className='margin-top-medium' />
+          <div className={classes.buttonContainer}>{buttons}</div>
+        </>
+      )}
     </>
   );
 

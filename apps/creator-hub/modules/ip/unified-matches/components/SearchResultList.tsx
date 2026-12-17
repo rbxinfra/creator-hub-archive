@@ -36,7 +36,7 @@ interface SearchResultListProps {
   isSelectionLimitReached: boolean;
   onToggle: (result: UnifiedSearchContent) => void;
   onToggleAll: (results: readonly UnifiedSearchContent[], isSelected: boolean) => void;
-  onActivate?: (result: UnifiedSearchContent) => void;
+  onActivate: (result: UnifiedSearchContent) => void;
 }
 
 const selectionColumnClassName =
@@ -50,7 +50,7 @@ interface SearchResultRowProps {
   source: SearchSource;
   isSelected: boolean;
   onToggle: (result: UnifiedSearchContent) => void;
-  onActivate?: (result: UnifiedSearchContent) => void;
+  onActivate: (result: UnifiedSearchContent) => void;
 }
 
 const SearchResultRow = ({
@@ -76,10 +76,7 @@ const SearchResultRow = ({
     { matchName: contentName },
   );
   const handleToggle = useCallback(() => onToggle(result), [onToggle, result]);
-  const handleActivate = useCallback(() => {
-    // TODO - aquach - MUS-3027 - Replace temporary row selection with single-result activation.
-    (onActivate ?? onToggle)(result);
-  }, [onActivate, onToggle, result]);
+  const handleActivate = useCallback(() => onActivate(result), [onActivate, result]);
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLTableRowElement>) => {
       if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
@@ -92,6 +89,7 @@ const SearchResultRow = ({
 
   return (
     <TableRow
+      data-ip-table-row-activatable
       isInteractive
       isHoverable
       isSelected={isSelected}

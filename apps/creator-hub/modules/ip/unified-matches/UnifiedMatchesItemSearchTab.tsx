@@ -25,6 +25,7 @@ import {
 import { ACCOUNTS_HREF, CLAIMS_HREF } from '../rights/urls';
 import submitAvatarBatchOffers from './clients/avatarBatchOfferAdapter';
 import AvatarBulkOfferReviewSheet from './components/AvatarBulkOfferReviewSheet';
+import MatchItemDetailsPanel from './components/MatchItemDetailsPanel';
 import SearchResultList from './components/SearchResultList';
 import UnifiedMatchesImageSelectorDialog from './components/UnifiedMatchesImageSelectorDialog';
 import UnifiedMatchesOfferSummary from './components/UnifiedMatchesOfferSummary';
@@ -87,6 +88,7 @@ const UnifiedMatchesItemSearchTab = ({
   const [currentImage, setCurrentImage] = useState<IPContent>();
   const [category, setCategory] = useState('');
   const [view, setView] = useState<ItemSearchView>('grid');
+  const [detailsResult, setDetailsResult] = useState<UnifiedSearchContent>();
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
   const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
   const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
@@ -112,6 +114,7 @@ const UnifiedMatchesItemSearchTab = ({
     if (!isActive) {
       setIsSelectionReviewOpen(false);
       setIsBulkOfferReviewOpen(false);
+      setDetailsResult(undefined);
       if (enforcementSnapshot) {
         setDeactivatedEnforcementSnapshot(enforcementSnapshot);
         setEnforcementSnapshot(undefined);
@@ -223,6 +226,7 @@ const UnifiedMatchesItemSearchTab = ({
       setSearchType(SearchType.Text);
       setCategory('');
       setIsImageSelectorOpen(false);
+      setDetailsResult(undefined);
       clearSelections();
     },
     [clearSelections],
@@ -233,12 +237,14 @@ const UnifiedMatchesItemSearchTab = ({
     setCurrentImage(undefined);
     setSearchType(SearchType.Text);
     setCategory('');
+    setDetailsResult(undefined);
   }, []);
   const handleSecondaryChange = useCallback((keyword?: IPContent) => {
     setCurrentSecondary(keyword);
     setCurrentImage(undefined);
     setSearchType(SearchType.Text);
     setCategory('');
+    setDetailsResult(undefined);
   }, []);
   const handleImageSelect = useCallback((image: IPContent) => {
     setCurrentImage(image);
@@ -246,6 +252,11 @@ const UnifiedMatchesItemSearchTab = ({
     setCurrentSecondary(undefined);
     setSearchType(SearchType.Image);
     setCategory('');
+    setDetailsResult(undefined);
+  }, []);
+  const handleCategoryChange = useCallback((nextCategory: string) => {
+    setCategory(nextCategory);
+    setDetailsResult(undefined);
   }, []);
   const handleToggle = useCallback(
     (result: UnifiedSearchContent) => {
@@ -286,6 +297,40 @@ const UnifiedMatchesItemSearchTab = ({
   const isResultSelected = useCallback(
     (result: UnifiedSearchContent) => isSelected(getUnifiedMatchesSearchResultId(source, result)),
     [isSelected, source],
+  );
+  const detailsResultIndex = detailsResult
+    ? searchResults.findIndex(
+        (result) =>
+          getUnifiedMatchesSearchResultId(source, result) ===
+          getUnifiedMatchesSearchResultId(source, detailsResult),
+      )
+    : -1;
+  const activeDetailsResult =
+    detailsResultIndex >= 0 ? searchResults[detailsResultIndex] : undefined;
+  const handleOpenDetails = useCallback((result: UnifiedSearchContent) => {
+    setDetailsResult(result);
+  }, []);
+  const handleCloseDetails = useCallback(() => {
+    setDetailsResult(undefined);
+  }, []);
+  const handlePreviousDetails = useCallback(() => {
+    if (detailsResultIndex > 0) {
+      setDetailsResult(searchResults[detailsResultIndex - 1]);
+    }
+  }, [detailsResultIndex, searchResults]);
+  const handleNextDetails = useCallback(() => {
+    if (detailsResultIndex >= 0 && detailsResultIndex < searchResults.length - 1) {
+      setDetailsResult(searchResults[detailsResultIndex + 1]);
+    }
+  }, [detailsResultIndex, searchResults]);
+  const detailsNavigation = useMemo(
+    () => ({
+      onPrevious: handlePreviousDetails,
+      onNext: handleNextDetails,
+      canGoPrevious: detailsResultIndex > 0,
+      canGoNext: detailsResultIndex >= 0 && detailsResultIndex < searchResults.length - 1,
+    }),
+    [detailsResultIndex, handleNextDetails, handlePreviousDetails, searchResults.length],
   );
   const handleFetchNextPage = useCallback(() => {
     fetchNextPage().catch(() => undefined);
@@ -625,6 +670,7 @@ const UnifiedMatchesItemSearchTab = ({
           {...resultProps}
           isSelectionLimitReached={selections.length >= MAX_ENFORCEMENT_SELECTIONS}
           onToggleAll={handleToggleAll}
+          onActivate={handleOpenDetails}
         />
       ) : (
         <UnifiedMatchesSearchResultGrid {...resultProps} />
@@ -654,7 +700,7 @@ const UnifiedMatchesItemSearchTab = ({
         onSecondaryChange={handleSecondaryChange}
         onOpenImageSelector={handleOpenImageSelector}
         onClearImage={handleClearImage}
-        onCategoryChange={setCategory}
+        onCategoryChange={handleCategoryChange}
       />
       {licensingResults ? null : (
         <UnifiedMatchesSelectionBar
@@ -689,6 +735,13 @@ const UnifiedMatchesItemSearchTab = ({
           onSubmit={offerWorkflow.submit}
         />
       ) : null}
+      <MatchItemDetailsPanel
+        result={activeDetailsResult}
+        source={source}
+        ipFamilyName={selectedIpFamilyName}
+        navigation={detailsNavigation}
+        onClose={handleCloseDetails}
+      />
       <UnifiedMatchesSelectionReviewSheet
         isOpen={isSelectionReviewOpen}
         licensingAction={licensingReviewAction}

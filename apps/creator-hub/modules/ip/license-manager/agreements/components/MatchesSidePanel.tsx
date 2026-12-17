@@ -7,9 +7,6 @@ import {
 } from '../utils/matchesSidePanelDismiss';
 
 const PANEL_SLIDE_DURATION_MS = 225;
-/** Matches `Matches.tsx` `classes.drawer`. */
-const PANEL_MIN_WIDTH_PX = 320;
-const PANEL_WIDTH_PX = 440;
 
 export type MatchesSidePanelDismissMode = 'match' | 'filter';
 export type MatchesSidePanelDismissReason = 'outsideClick' | 'escapeKey';
@@ -154,9 +151,12 @@ const MatchesSidePanel: FunctionComponent<MatchesSidePanelProps> = ({
   }
 
   const panelClassName = [
-    'fixed top-[0] right-[0] bottom-[0] [box-sizing:border-box] flex flex-col height-full padding-large bg-surface-100 clip pointer-events-auto',
+    'fixed top-[var(--padding-medium)] right-[var(--padding-medium)] bottom-[var(--padding-medium)] [box-sizing:border-box] flex flex-col padding-large bg-surface-100 stroke-muted stroke-standard radius-large clip pointer-events-auto',
+    '[width:440px] [min-width:min(320px,calc(100vw-var(--padding-medium)-var(--padding-medium)))] [max-width:calc(100vw-var(--padding-medium)-var(--padding-medium))]',
     'transition-transform duration-[225ms] ease-standard-out',
-    slideIn ? '[transform:translateX(0)]' : '[transform:translateX(100%)]',
+    slideIn
+      ? '[transform:translateX(0)]'
+      : '[transform:translateX(calc(100%_+_var(--padding-medium)))]',
   ].join(' ');
 
   return (
@@ -168,9 +168,6 @@ const MatchesSidePanel: FunctionComponent<MatchesSidePanelProps> = ({
       onTransitionEnd={handleTransitionEnd}
       className={panelClassName}
       style={{
-        minWidth: PANEL_MIN_WIDTH_PX,
-        maxWidth: PANEL_WIDTH_PX,
-        width: PANEL_WIDTH_PX,
         zIndex: theme.zIndex.drawer,
         boxShadow: theme.shadows[16],
       }}>
