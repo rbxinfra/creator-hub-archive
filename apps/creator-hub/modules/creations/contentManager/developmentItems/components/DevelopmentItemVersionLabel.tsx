@@ -13,16 +13,16 @@ export type DevelopmentItemVersionLabels = DevelopmentItemRejectedWarningLabels 
 };
 
 type DevelopmentItemVersionLabelProps = {
+  /** Whether the viewer can configure the item. Defaults to canConfigureDevelopmentItem. */
+  canConfigureItem?: (item: DevelopmentItemsInventoryItem) => boolean;
   className?: string;
-  item: Pick<
-    DevelopmentItemsInventoryItem,
-    'moderationState' | 'revisionId' | 'sources' | 'versionStatus'
-  >;
+  item: DevelopmentItemsInventoryItem;
   labels: DevelopmentItemVersionLabels;
 };
 
 /** Shows an item's latest version, a muted Draft when it is unpublished, and a rejection warning. */
 const DevelopmentItemVersionLabel: FunctionComponent<DevelopmentItemVersionLabelProps> = ({
+  canConfigureItem,
   className,
   item,
   labels,
@@ -38,7 +38,7 @@ const DevelopmentItemVersionLabel: FunctionComponent<DevelopmentItemVersionLabel
       {item.revisionId != null && <span>{labels.versionNumber(item.revisionId)}</span>}
       {isRejected && (
         <DevelopmentItemRejectedWarning
-          canAppeal={canConfigureDevelopmentItem(item)}
+          canAppeal={(canConfigureItem ?? canConfigureDevelopmentItem)(item)}
           labels={labels}
         />
       )}

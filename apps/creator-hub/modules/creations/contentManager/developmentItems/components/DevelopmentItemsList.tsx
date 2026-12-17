@@ -65,6 +65,8 @@ export type DevelopmentItemsListProps = {
   /** Analytics surface for item and menu events. Defaults to development_items. */
   analyticsSurface?: string;
   archivableAssetIds: ReadonlySet<number>;
+  /** Whether the viewer can configure the item. Defaults to canConfigureDevelopmentItem. */
+  canConfigureItem?: (item: DevelopmentItemsInventoryItem) => boolean;
   /** Adds an asset type column with these translated labels. Omitted hides the column. */
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
@@ -141,6 +143,7 @@ const STICKY_ACTIONS_CELL_CLASS =
 
 type DevelopmentItemsListRowProps = {
   analyticsSurface?: string;
+  canConfigureItem?: (item: DevelopmentItemsInventoryItem) => boolean;
   getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
@@ -164,6 +167,7 @@ type DevelopmentItemsListRowProps = {
 const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> = memo(
   ({
     analyticsSurface,
+    canConfigureItem,
     getAssetTypeLabel,
     getAssetDetailsUrl,
     getConfigureAssetUrl,
@@ -196,8 +200,12 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
       });
     }, [analyticsSurface, item, pageNumber, pageSize, position]);
     const itemRef = useVisibleImpression<HTMLTableRowElement>(logImpression);
+    const itemUrl = getItemUrl(item);
     const handleSelect = useCallback(
       (event?: MouseEvent<HTMLElement>) => {
+        if (itemUrl == null) {
+          return;
+        }
         if (
           event?.defaultPrevented ||
           (event?.button != null && event.button !== 0) ||
@@ -221,7 +229,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         });
         onSelectItem(item);
       },
-      [analyticsSurface, item, onSelectItem, pageNumber, pageSize, position],
+      [analyticsSurface, item, itemUrl, onSelectItem, pageNumber, pageSize, position],
     );
     const handleItemLinkClick = useCallback(
       (event: MouseEvent<HTMLAnchorElement>) => {
@@ -265,7 +273,6 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
     const handleCloseContextMenu = useCallback(() => {
       setContextMenuPosition(undefined);
     }, []);
-    const itemUrl = getItemUrl(item);
     const assetTypeLabel = getAssetTypeLabel?.(item.assetType);
     const creatorName = getCreatorName?.(item);
     // The overlay covers the cell text, so it carries the hover tooltip when present.
@@ -366,7 +373,11 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         {versionLabels != null && (
           <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
             {renderCellLink()}
-            <DevelopmentItemVersionLabel item={item} labels={versionLabels} />
+            <DevelopmentItemVersionLabel
+              canConfigureItem={canConfigureItem}
+              item={item}
+              labels={versionLabels}
+            />
           </TableCell>
         )}
         {!showsSourceWithCreator && sourceCell}
@@ -400,6 +411,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
           <div className='flex justify-end'>
             <DevelopmentItemActionsMenu
               analyticsSurface={analyticsSurface}
+              canConfigureItem={canConfigureItem}
               isArchivable={isArchivable}
               item={item}
               getAssetDetailsUrl={getAssetDetailsUrl}
@@ -411,6 +423,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
           </div>
           <DevelopmentItemContextMenu
             analyticsSurface={analyticsSurface}
+            canConfigureItem={canConfigureItem}
             isArchivable={isArchivable}
             item={item}
             getAssetDetailsUrl={getAssetDetailsUrl}
@@ -429,6 +442,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
 const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   analyticsSurface,
   archivableAssetIds,
+  canConfigureItem,
   getAssetTypeLabel,
   getAssetDetailsUrl,
   getConfigureAssetUrl,
@@ -499,6 +513,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
             {items.map((item, index) => (
               <DevelopmentItemsListRow
                 analyticsSurface={analyticsSurface}
+                canConfigureItem={canConfigureItem}
                 getAssetTypeLabel={getAssetTypeLabel}
                 getAssetDetailsUrl={getAssetDetailsUrl}
                 getConfigureAssetUrl={getConfigureAssetUrl}

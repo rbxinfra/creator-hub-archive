@@ -516,6 +516,16 @@ export const buildCreatorInventorySearchFilter = (
   ...(isArchived == null ? {} : { isArchived }),
 });
 
+export const buildIpFamilyInventorySearchFilter = (
+  ipFamilyId: string,
+  assetTypes: DevelopmentItemsAssetTypesSelection,
+): SearchCreatorInventoryItemsFilter => ({
+  ...(assetTypes.length === 0
+    ? {}
+    : { assetTypes: assetTypes.map((assetType) => assetTypeToApiAssetType[assetType]) }),
+  ipFamilyIds: [ipFamilyId],
+});
+
 const parseDate = (value: string | Date | undefined): Date | undefined => {
   if (value == null) {
     return undefined;

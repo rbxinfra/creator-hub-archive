@@ -32,6 +32,8 @@ export type DevelopmentItemArchiveStateChangeHandler = (
 export type DevelopmentItemActionsProps = {
   /** Analytics surface for menu actions. Defaults to development_items. */
   analyticsSurface?: string;
+  /** Whether the viewer can configure the item. Defaults to canConfigureDevelopmentItem. */
+  canConfigureItem?: (item: DevelopmentItemsInventoryItem) => boolean;
   getAssetDetailsUrl: (item: DevelopmentItemsInventoryItem) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
@@ -49,6 +51,7 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
   DevelopmentItemActionsMenuContentProps
 > = ({
   analyticsSurface,
+  canConfigureItem,
   getAssetDetailsUrl,
   getConfigureAssetUrl,
   isArchivable,
@@ -96,7 +99,7 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
     translationKey('Action.DevelopmentItems.ViewAssetDetails', TranslationNamespace.Creations),
   );
   const isArchived = item.state === 'Archived';
-  const isConfigurable = canConfigureDevelopmentItem(item);
+  const isConfigurable = (canConfigureItem ?? canConfigureDevelopmentItem)(item);
   const hasCreatorStorePage = hasDevelopmentItemCreatorStorePage(item.assetType);
   const assetDetailsUrl = getAssetDetailsUrl(item);
   const configureAssetUrl = getConfigureAssetUrl(item);
