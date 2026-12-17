@@ -29,6 +29,7 @@ import type {
 import { AnnotationType, isAnnotationAlertType } from '@modules/clients/analytics';
 import { AdsActivityEventType } from '@modules/clients/analytics/annotations/adsActivityAnnotations';
 import useAnalyticsAlertReadPermissions from '@modules/experience-alerts/hooks/useAnalyticsAlertReadPermissions';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { getRecordEntries } from '@modules/miscellaneous/utils/helperUtils';
 import { adaptConfiguredAlertIncidentsToRangeAnnotations } from '../adapters/configuredAlertIncidentAdapter';
 import { adaptAlertAnnotationSeriesToRange } from '../adapters/customAnnotationAdapter';
@@ -63,6 +64,7 @@ import { createAnalyticsDomainClient } from './makeAnalyticsDomainRequest';
 import settleMappedAnalyticsRequests from './settleMappedAnalyticsRequests';
 import singleToMappedRequest from './singleToMappedRequest';
 import useAnalyticsDomainRequestPath from './useAnalyticsDomainRequestPath';
+import { useUniverseAnalyticsRequestGate } from './useAnalyticsPermissions';
 import useMappedAnalyticsQuery, {
   type MappedAnalyticsQueryResult,
 } from './useMappedAnalyticsQuery';
@@ -360,6 +362,34 @@ export const useTimeSeriesAnnotations = ({
     annotationTypes.includes(AnnotationType.ConfiguredAlertIncident);
   const { canListIncidents, isPending: isIncidentPermissionPending } =
     useAnalyticsAlertReadPermissions(needsIncidentPermission ? resource.id : undefined);
+  // The annotations API returns 400 for an invalid universe id and 403 to users who can't view
+  // the universe's analytics. The gate never settles for an invalid id, so don't wait on it.
+  const isUniverseResource = resource.type === ChartResourceType.Universe;
+  const universeAnnotationsGate = useUniverseAnalyticsRequestGate(
+    isUniverseResource ? resource.id : uninitializedUniverseId,
+    { retryOnMount: false },
+  );
+  // Keep the last settled decision while a failed lookup is retried, so shown annotations stay.
+  const isGateSettled = universeAnnotationsGate.canRequest || universeAnnotationsGate.isDenied;
+  const [settledGate, setSettledGate] = useState<{
+    universeId: number;
+    canRequest: boolean;
+  } | null>(null);
+  if (
+    isGateSettled &&
+    (settledGate?.universeId !== resource.id ||
+      settledGate.canRequest !== universeAnnotationsGate.canRequest)
+  ) {
+    setSettledGate({ universeId: resource.id, canRequest: universeAnnotationsGate.canRequest });
+  }
+  const annotationsGate = isGateSettled
+    ? universeAnnotationsGate
+    : settledGate?.universeId === resource.id
+      ? settledGate
+      : null;
+  const canRequestAnnotations = !isUniverseResource || annotationsGate?.canRequest === true;
+  const isAnnotationPermissionPending =
+    isUniverseResource && resource.id > 0 && annotationsGate === null;
   const annotationRequestKey = useMemo(
     () =>
       JSON.stringify({
@@ -398,6 +428,7 @@ export const useTimeSeriesAnnotations = ({
       isTranslationReady,
       needsIncidentPermission,
       canListIncidents,
+      canRequestAnnotations,
     }),
     [
       resource,
@@ -411,6 +442,7 @@ export const useTimeSeriesAnnotations = ({
       isTranslationReady,
       needsIncidentPermission,
       canListIncidents,
+      canRequestAnnotations,
     ],
   );
   const fetchAnnotation = useCallback(
@@ -461,6 +493,9 @@ export const useTimeSeriesAnnotations = ({
           return adaptConfiguredAlertIncidentsToRangeAnnotations(items);
         }
         default: {
+          if (!input.canRequestAnnotations) {
+            return [];
+          }
           const request = {
             annotationType,
             resource: input.resource,
@@ -557,10 +592,14 @@ export const useTimeSeriesAnnotations = ({
   const legacy = useMappedApiRequest(
     annotationTypes,
     fetchLegacyAnnotations,
-    path === 'legacy' && isEligible && permissionsReady,
+    path === 'legacy' && isEligible && !isAnnotationPermissionPending && permissionsReady,
   );
   const requestsEnabled =
-    path === 'query' && isEligible && isTranslationReady && !resource.isLoading;
+    path === 'query' &&
+    isEligible &&
+    isTranslationReady &&
+    !resource.isLoading &&
+    !isAnnotationPermissionPending;
   const annotationsQuery = useMappedAnalyticsQuery({
     definition: annotationDefinition,
     input: annotationInput,
