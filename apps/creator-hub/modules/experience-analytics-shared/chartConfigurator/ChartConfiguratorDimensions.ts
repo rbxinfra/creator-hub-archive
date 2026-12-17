@@ -72,7 +72,14 @@ const SupersededDimensionReplacements: ReadonlyMap<string, readonly TRAQIV2Dimen
   ],
   [
     RAQIV2UIPseudoDimension.TopAcquisitionSources,
-    [RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources],
+    [
+      RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources,
+      RAQIV2Dimension.FirstPlayAcquisitionSource,
+    ],
+  ],
+  [
+    RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources,
+    [RAQIV2Dimension.FirstPlayAcquisitionSource],
   ],
 ]);
 

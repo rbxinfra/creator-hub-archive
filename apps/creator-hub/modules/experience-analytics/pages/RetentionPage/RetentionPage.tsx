@@ -121,7 +121,6 @@ const retentionPageConfig: CreatorAnalyticsUntabbedPageConfig = {
     RAQIV2Dimension.OperatingSystem,
     RAQIV2Dimension.Gender,
     RAQIV2Dimension.FirstPlayAcquisitionSource,
-    RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources,
     RAQIV2UIPseudoDimension.TopCountries,
     RAQIV2UIPseudoDimension.TopLocales,
   ],
