@@ -6,10 +6,15 @@ import { Divider } from '@rbx/ui';
 import {
   isRevenueShareAgreementsEnabled,
   newCreatorWallets,
+  walletRfiCenter,
 } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { RobloxWalletRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
+import {
+  RobloxWalletRoute,
+  WalletRfiCenterRoute,
+} from '@modules/creator-wallets/consts/robloxWalletRoutes';
+import { useOpenWalletRfis } from '@modules/creator-wallets/hooks/useWalletRfi';
 import { useWalletTelemetry } from '@modules/creator-wallets/hooks/useWalletTelemetry';
 import { logWalletNavClick } from '@modules/creator-wallets/utils/walletTelemetry';
 import { useTaxDocumentationAccess } from '@modules/devex/global/taxes/hooks/useTaxDocumentationAccess';
@@ -18,6 +23,10 @@ import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import getFinanceActiveKey from './getFinanceActiveKey';
 import useWalletAccountAccess from './hooks/useWalletAccountAccess';
+
+const RfiCenterKey = 'rfi-center';
+// Keeps the Overview item open so its RFI Center sub-item is visible without a click.
+const ExpandedKeys = ['overview'];
 
 const FinanceRail: React.FC = () => {
   const translation = useTranslation();
@@ -35,6 +44,11 @@ const FinanceRail: React.FC = () => {
   const { hasWalletAccount, canViewOverview } = useWalletAccountAccess({
     enabled: showCreatorWallets && !hasGroup,
   });
+  const { ready: rfiCenterReady, value: rfiCenterEnabled } = useFlag(walletRfiCenter);
+  const showRfiCenter = showCreatorWallets && rfiCenterReady && rfiCenterEnabled && !hasGroup;
+  const { openKinds: openRfiKinds } = useOpenWalletRfis({
+    enabled: showRfiCenter && hasWalletAccount,
+  });
   const trackWalletEvent = useWalletTelemetry();
   const taxesLabel = tPendingTranslation(
     'Taxes',
@@ -50,7 +64,14 @@ const FinanceRail: React.FC = () => {
     TranslationNamespace.Navigation,
     'Heading.Analytics',
   );
+  const rfiCenterLabel = tPendingTranslation(
+    'RFI Center',
+    'Layout title and navigation label for the page where a creator answers requests for information about their Roblox Wallet.',
+    translationKey('Heading.RfiCenter', TranslationNamespace.Wallet),
+  );
   const activeKey = useMemo(() => getFinanceActiveKey(pathname), [pathname]);
+  // Listed while there is a request to answer, and while the creator is on the page.
+  const hasRfiCenterItem = showRfiCenter && (activeKey === RfiCenterKey || openRfiKinds.length > 0);
 
   const [topItems, bottomItems] = useMemo(() => {
     const topMenuItems = [];
@@ -62,6 +83,9 @@ const FinanceRail: React.FC = () => {
         key: 'overview',
         href: `${baseUrl}/finance/overview`,
         label: overviewLabel,
+        ...(hasRfiCenterItem && {
+          subItems: [{ key: RfiCenterKey, href: WalletRfiCenterRoute, label: rfiCenterLabel }],
+        }),
       });
       if (hasWalletAccount) {
         topMenuItems.push({
@@ -156,10 +180,12 @@ const FinanceRail: React.FC = () => {
     canAccessTaxDocumentation,
     canViewOverview,
     hasGroup,
+    hasRfiCenterItem,
     hasWalletAccount,
     isGroupsFetched,
     overviewLabel,
     revShareAgreementsEnabled,
+    rfiCenterLabel,
     showCreatorWallets,
     taxesLabel,
     tPendingTranslation,
@@ -174,6 +200,7 @@ const FinanceRail: React.FC = () => {
         activeKey={activeKey}
         header={translate('Heading.Finances')}
         items={topItems}
+        defaultExpanded={ExpandedKeys}
       />
       <Divider sx={{ margin: '12px 0px' }} />
       <LeftNavigationMenuV2 activeKey={activeKey} items={bottomItems} />

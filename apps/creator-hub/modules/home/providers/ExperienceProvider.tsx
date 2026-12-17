@@ -18,7 +18,6 @@ import {
 import type { TPageSettledOutcome } from '@rbx/unified-logger';
 import { usePageSettled } from '@rbx/unified-logger/react';
 import type { UniverseResponse } from '@modules/clients/develop';
-import gamesClient, { type GameDetailResponse } from '@modules/clients/games';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import universesClient, { type V1SearchUniversesRequest } from '@modules/clients/universes';
 import type { ReachStatus } from '@modules/creations/common/components/ReachStatusBadge';
@@ -29,6 +28,9 @@ import type { RAQIV2CombinedAPIClientWrapper } from '@modules/experience-analyti
 import { CreatorType } from '@modules/miscellaneous/common';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import useExperienceAnalyticsPermission from '../hooks/useExperienceAnalyticsPermission';
+import useHomeExperienceDetails, {
+  type TExperienceDetails,
+} from '../hooks/useHomeExperienceDetails';
 import type { TCreator } from './CreatorProvider';
 import type { TExperienceAnalytics } from './getExperienceAnalytics';
 import { getRAQIV2ExperienceAnalytics } from './getExperienceAnalytics';
@@ -39,7 +41,11 @@ export type TExperience = Omit<UniverseResponse, 'audiences'> & {
   audiences?: number[];
   reachStatus?: ReachStatus | null;
 };
-export type TExperienceDetails = GameDetailResponse & { id: number };
+type TExperienceSearch = {
+  context: TCreator;
+  results: Record<TExperience['id'], TExperience>;
+  outcome: TPageSettledOutcome;
+};
 
 // The carousel renders at most this many tiles. Per-experience analytics fan-out
 // is restricted to the same top-N by `updated` so we don't pay for data the user can't see.
@@ -112,7 +118,6 @@ export const ExperienceProvider: FunctionComponent<
 > = ({ context, window, children }) => {
   const rolloutFlag = useDeferredAnalyticsFlag();
   const { client } = useRAQIV2Client(false);
-  const [pageState, setPageState] = useState<TPageSettledOutcome | undefined>(undefined);
   const translationDependency = useRAQIV2TranslationDependencies();
   const getAnalyticsPermissionCheck = useExperienceAnalyticsPermission();
 
@@ -122,9 +127,9 @@ export const ExperienceProvider: FunctionComponent<
   const audiencesReplacementOn = enableAudiencesReplacement === true;
 
   // Audiences are filtered at read time, so the IXP flag resolving doesn't reload the list.
-  const [searchResults, setSearchResults] = useState<Record<TExperience['id'], TExperience> | null>(
-    null,
-  );
+  const [search, setSearch] = useState<TExperienceSearch | null>(null);
+  const currentSearch = search?.context === context ? search : null;
+  const searchResults = currentSearch?.results ?? null;
   const experiences = useMemo(() => {
     if (!searchResults || audiencesReplacementOn) {
       return searchResults;
@@ -136,15 +141,11 @@ export const ExperienceProvider: FunctionComponent<
       ]),
     );
   }, [searchResults, audiencesReplacementOn]);
-  const [experiencesDetails, setExperiencesDetails] = useState<Record<
-    TExperienceDetails['id'],
-    TExperienceDetails
-  > | null>(null);
-
-  const [experiencesAnalytics, setExperiencesAnalytics] = useState<Record<
+  const [loadedExperienceAnalytics, setExperiencesAnalytics] = useState<Record<
     TExperience['id'],
     TExperienceAnalytics | null
   > | null>(null);
+  const experiencesAnalytics = currentSearch ? loadedExperienceAnalytics : null;
 
   const analyticsRequestGeneration = useRef(0);
   const completedAnalyticsRequests = useRef(new Set<number>());
@@ -250,79 +251,67 @@ export const ExperienceProvider: FunctionComponent<
     );
   }, []);
 
-  const getExperienceDetails = async (universeIds: number[]) => {
-    try {
-      const { data = [] } = await gamesClient.getDetails(universeIds);
-      const result: Record<TExperienceDetails['id'], TExperienceDetails> = {};
-      for (const curr of data) {
-        result[curr.id ?? 0] = { ...curr, id: curr.id ?? 0 };
-      }
-      return result;
-    } catch {
-      return {};
-    }
-  };
-
   useEffect(() => {
+    let isCurrent = true;
+    analyticsRequestGeneration.current += 1;
+    completedAnalyticsRequests.current.clear();
+    analyticsRequestsInFlight.current.clear();
+
     const loadData = async () => {
-      let isError = false;
-      let loadedExperiences: TExperience[] = [];
-      analyticsRequestGeneration.current += 1;
-      completedAnalyticsRequests.current.clear();
-      analyticsRequestsInFlight.current.clear();
-      setSearchResults(null);
-      setExperiencesAnalytics(null);
-      setExperiencesDetails(null);
+      let results: TExperienceSearch['results'] = {};
+      let outcome: TPageSettledOutcome = 'ready';
       try {
-        loadedExperiences = await getExperiences(context);
-        setSearchResults(
-          loadedExperiences.reduce<Record<TExperience['id'], TExperience>>((acc, curr) => {
-            acc[curr.id || 0] = { ...curr, id: curr.id || 0 };
-            return acc;
-          }, {}),
+        const loadedExperiences = await getExperiences(context);
+        results = Object.fromEntries(
+          loadedExperiences.map((experience) => [experience.id, experience]),
         );
-        setExperiencesAnalytics({});
       } catch {
-        isError = true;
-        setSearchResults([]);
+        outcome = 'error';
+      }
+      if (isCurrent) {
+        setSearch({ context, results, outcome });
         setExperiencesAnalytics({});
       }
-
-      // Load game details only for experiences shown in the carousel.
-      const topExperiences = pickVisibleExperiences(loadedExperiences);
-      const universeIds = topExperiences
-        .map((experience) => experience.id)
-        .filter((id) => id !== 0);
-
-      // Analytics are loaded independently and do not determine page-settled timing.
-      const details = await getExperienceDetails(universeIds);
-      setPageState(isError ? 'error' : 'ready');
-      setExperiencesDetails(details);
     };
 
     void loadData();
+    return () => {
+      isCurrent = false;
+    };
   }, [context, getExperiences]);
 
-  const removeExperience = useCallback((id: number) => {
-    setSearchResults((prevState) => {
-      if (prevState !== null) {
-        const newState = { ...prevState };
-        delete newState[id];
-        return newState;
-      }
-      return prevState;
-    });
-  }, []);
+  const removeExperience = useCallback(
+    (id: number) => {
+      setSearch((previous) => {
+        if (previous?.context !== context) {
+          return previous;
+        }
+        const results = { ...previous.results };
+        delete results[id];
+        return { ...previous, results };
+      });
+    },
+    [context],
+  );
 
-  const updateExperience = useCallback((id: number, experience: TExperience) => {
-    setSearchResults((prevState) => {
-      if (prevState !== null) {
+  const updateExperience = useCallback(
+    (id: number, experience: TExperience) => {
+      setSearch((previous) => {
+        if (previous?.context !== context) {
+          return previous;
+        }
         // `experience` may be the filtered copy, so keep the stored audiences.
-        return { ...prevState, [id]: { ...experience, audiences: prevState[id]?.audiences } };
-      }
-      return prevState;
-    });
-  }, []);
+        return {
+          ...previous,
+          results: {
+            ...previous.results,
+            [id]: { ...experience, audiences: previous.results[id]?.audiences },
+          },
+        };
+      });
+    },
+    [context],
+  );
 
   const visibleExperiences = useMemo(
     () => (experiences ? pickVisibleExperiences(Object.values(experiences)) : null),
@@ -336,6 +325,9 @@ export const ExperienceProvider: FunctionComponent<
         : null,
     [searchResults],
   );
+  const { data: experienceDetails, isInitialRequestPending: isExperienceDetailsPending } =
+    useHomeExperienceDetails(context, visibleExperienceIds);
+  const experiencesDetails = experienceDetails ?? null;
   const isExperienceAnalyticsDeferred = !rolloutFlag.ready || rolloutFlag.value;
 
   useEffect(() => {
@@ -382,7 +374,8 @@ export const ExperienceProvider: FunctionComponent<
     visibleExperienceIds,
   ]);
 
-  usePageSettled(pageState);
+  // Only the initial details request participates in readiness. Background refreshes keep the card visible.
+  usePageSettled(isExperienceDetailsPending ? undefined : currentSearch?.outcome);
 
   const value = useMemo(
     () => ({

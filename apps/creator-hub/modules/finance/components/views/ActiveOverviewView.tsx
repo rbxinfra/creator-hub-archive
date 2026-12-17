@@ -24,6 +24,7 @@ import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
+import WalletRfiAlert from '../WalletRfiAlert';
 
 const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
 
@@ -55,6 +56,8 @@ type ActiveOverviewViewProps = {
   walletTarget?: WalletTarget;
   /** Self wallets show the "Set up your wallet" checklist; group wallets keep the static card. */
   setup?: ActiveOverviewSetup;
+  /** Set while the creator has a request for information to answer in the RFI Center. */
+  hasOpenRfi?: boolean;
 };
 
 const WalletSetupLockNotice: React.FC<{ id: string }> = ({ id }) => {
@@ -83,6 +86,7 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
   showNewTransactionLinks,
   walletTarget,
   setup,
+  hasOpenRfi = false,
 }) => {
   const walletBalance = useWalletBalance(walletTarget);
   const { refetch: refetchWalletBalance } = walletBalance;
@@ -170,6 +174,7 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
   return (
     <div className='flex width-full flex-col [gap:var(--size-800)]'>
       <div className='flex width-full flex-col gap-medium'>
+        {hasOpenRfi ? <WalletRfiAlert /> : null}
         <WalletCardCarousel previousLabel={previousCardLabel} nextLabel={nextCardLabel}>
           {setup ? (
             <WalletCardSlot className='!bg-shift-300'>

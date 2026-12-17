@@ -51,6 +51,7 @@ import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
+import WalletRfiAlert from '../WalletRfiAlert';
 
 const TRANSACTIONS_HREF = '/dashboard/transactions';
 const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
@@ -71,6 +72,8 @@ type MaturedOverviewViewProps = {
   isBuyRobuxLocked?: boolean;
   /** Set while the wallet cannot withdraw; Transfer stays disabled until resolved. */
   isTransferLocked?: boolean;
+  /** Set while the creator has a request for information to answer in the RFI Center. */
+  hasOpenRfi?: boolean;
 };
 
 const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
@@ -82,6 +85,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   onTurnOnAccountSecurity,
   isBuyRobuxLocked = false,
   isTransferLocked = false,
+  hasOpenRfi = false,
 }) => {
   const queryClient = useQueryClient();
   const track = useWalletTelemetry();
@@ -288,6 +292,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   return (
     <div className='flex width-full max-width-[1085px] flex-col [gap:var(--size-800)]'>
       <div className='flex width-full flex-col gap-medium'>
+        {hasOpenRfi ? <WalletRfiAlert /> : null}
         {onTurnOnAccountSecurity ? (
           <AccountSecurityOffAlert onTurnOn={onTurnOnAccountSecurity} />
         ) : null}

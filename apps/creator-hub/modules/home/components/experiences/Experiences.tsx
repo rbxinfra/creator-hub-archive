@@ -65,6 +65,8 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
     const getTileProps = (id: number | undefined): TExperienceTileContextProps => ({
       analytics: id === undefined ? undefined : experiencesAnalytics?.[id],
       concurrentUserCount: id === undefined ? undefined : experiencesDetails?.[id]?.playing,
+      concurrentUserCountUpdatedAt:
+        id === undefined ? undefined : experiencesDetails?.[id]?.fetchedAt,
       removeExperience,
       updateExperience,
       isExperienceAnalyticsDeferred,

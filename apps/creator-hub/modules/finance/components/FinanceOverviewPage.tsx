@@ -9,14 +9,15 @@ import {
 import { useRouter } from 'next/router';
 import { CreatorTaxRestrictionState, type WalletCapabilityFlags } from '@rbx/creator-wallets/core';
 import { useFlag } from '@rbx/flags';
-import { ProgressCircle } from '@rbx/foundation-ui';
+import { ProgressCircle, Snackbar } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { newTransactionsFlag } from '@generated/flags/creatorBusiness';
+import { newTransactionsFlag, walletRfiCenter } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TaxOnboardingStatus } from '@modules/clients/creatorTaxApi';
 import {
   FinanceOverviewRoute,
+  isWalletRfiSubmitted,
   RobloxWalletRoute,
 } from '@modules/creator-wallets/consts/robloxWalletRoutes';
 import { isWalletSetupTaxSubmitted } from '@modules/creator-wallets/consts/walletSetupNavigation';
@@ -25,6 +26,7 @@ import {
   useOnboardingState,
   useTaxRestrictionState,
 } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
+import { useOpenWalletRfis } from '@modules/creator-wallets/hooks/useWalletRfi';
 import {
   getOnboardingStatus,
   isWalletAccountOpen,
@@ -203,9 +205,17 @@ const FinanceOverviewPage: FunctionComponent = () => {
   const isSetupFinished = setupStatus.isSecurityOn && setupStatus.isTaxSubmitted;
   const isTaxReturnReady =
     isSelfOpenWallet && isSetupFinished && isWalletSetupTaxSubmitted(router.query);
-  const dismissTaxReturn = useCallback(() => {
+  // Drops a one-time `?walletSetup=` or `?walletRfi=` confirmation from the URL.
+  const clearOverviewQuery = useCallback(() => {
     router.replace(FinanceOverviewRoute, undefined, { shallow: true }).catch(() => undefined);
   }, [router]);
+  // The banner is best effort: a failed status read leaves the overview as it was.
+  const { ready: isRfiCenterFlagReady, value: isRfiCenterEnabled } = useFlag(walletRfiCenter);
+  // Gates what is shown as well as the fetch, since the cached list outlives a flag turned off.
+  const showRfiCenter = isSelfOpenWallet && isRfiCenterFlagReady && isRfiCenterEnabled;
+  const { openKinds: openRfiKinds } = useOpenWalletRfis({ enabled: showRfiCenter });
+  const hasOpenRfi = showRfiCenter && openRfiKinds.length > 0;
+  const isRfiSubmitted = showRfiCenter && isWalletRfiSubmitted(router.query);
   const isSecurityOff =
     isSelfOpenWallet && setupStatus.hasSecurityStatus && !setupStatus.isSecurityOn;
   const walletCapabilityFlags = onboardingState.data?.walletCapabilityFlags;
@@ -285,6 +295,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
         payoutPausedReason={payoutPausedReason}
         isPayoutStatusLoading={isPayoutStatusLoading}
         onTurnOnAccountSecurity={isSecurityOff ? setupFlow.openUnlock : undefined}
+        hasOpenRfi={hasOpenRfi}
         isBuyRobuxLocked={buyRobuxLocked}
         isTransferLocked={isTransferLocked(walletCapabilityFlags)}
       />
@@ -296,11 +307,12 @@ const FinanceOverviewPage: FunctionComponent = () => {
         payoutPausedReason={payoutPausedReason}
         isPayoutStatusLoading={isPayoutStatusLoading}
         isWithdrawalLocked
+        hasOpenRfi={hasOpenRfi}
         isBuyRobuxLocked={buyRobuxLocked}
       />
     );
   } else if (onboardingStatus === 'accountCreated') {
-    view = <ActiveOverviewView {...viewProps} setup={activeSetup} />;
+    view = <ActiveOverviewView {...viewProps} setup={activeSetup} hasOpenRfi={hasOpenRfi} />;
   } else {
     view = <UnverifiedOverviewView />;
   }
@@ -312,7 +324,17 @@ const FinanceOverviewPage: FunctionComponent = () => {
         <WalletSetupDialogs
           flow={setupFlow}
           isTaxReturnReady={isTaxReturnReady}
-          onTaxReturnDismissed={dismissTaxReturn}
+          onTaxReturnDismissed={clearOverviewQuery}
+        />
+      ) : null}
+      {isRfiSubmitted ? (
+        <Snackbar
+          title={tPendingTranslation(
+            "Thanks, we're reviewing your information",
+            'Confirmation shown on the finance overview after the creator answers a request for information.',
+            translationKey('Message.WalletRfiSubmitted', TranslationNamespace.Wallet),
+          )}
+          onClose={clearOverviewQuery}
         />
       ) : null}
     </>

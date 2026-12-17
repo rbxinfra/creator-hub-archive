@@ -3,7 +3,7 @@ import type { FunctionComponent } from 'react';
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Router from 'next/router';
-import { getPrettifiedNumber } from '@rbx/core';
+import { dateTimeFormatter, getPrettifiedNumber } from '@rbx/core';
 import {
   Badge,
   Button,
@@ -14,7 +14,7 @@ import {
   Tooltip,
   TooltipTrigger,
 } from '@rbx/foundation-ui';
-import { withTranslation, useTranslation } from '@rbx/intl';
+import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { IconButton, MoreVertIcon } from '@rbx/ui';
 import {
@@ -54,6 +54,7 @@ export type TExperienceDataTileContextProps = Pick<
 > & {
   analytics?: TExperienceAnalytics | null;
   concurrentUserCount?: number;
+  concurrentUserCountUpdatedAt?: number;
 };
 
 export type TExperienceDataTileV2Props = TExperienceDataTileContextProps & {
@@ -77,9 +78,18 @@ const getMetricChange = (metric: TExperienceMetricAnalytics | undefined) => {
 
 const ExperienceDataTileV2: FunctionComponent<
   React.PropsWithChildren<TExperienceDataTileV2Props>
-> = ({ data, insight, analytics, concurrentUserCount, removeExperience, updateExperience }) => {
+> = ({
+  data,
+  insight,
+  analytics,
+  concurrentUserCount,
+  concurrentUserCountUpdatedAt,
+  removeExperience,
+  updateExperience,
+}) => {
   const { id, name, isActive, isArchived, rootPlaceId } = data;
   const { translate, translateWithNamespace } = useTranslation();
+  const { locale } = useLocalization();
   const { isMenuOpen: menu, setIsMenuOpen: setMenu, onMenuOpenChange } = useItemCardMenuOpenState();
   const [isHovered, setIsHovered] = useState(false);
   const [isInsightHovered, setIsInsightHovered] = useState(false);
@@ -141,6 +151,10 @@ const ExperienceDataTileV2: FunctionComponent<
     [id, onConvert],
   );
 
+  const updatedAt =
+    concurrentUserCount !== undefined && concurrentUserCountUpdatedAt !== undefined
+      ? new Date(concurrentUserCountUpdatedAt)
+      : undefined;
   const concurrentUsersSection = (
     <div className='flex flex-col gap-xsmall padding-top-large'>
       <Link
@@ -155,6 +169,18 @@ const ExperienceDataTileV2: FunctionComponent<
         onClick={handleConcurrentUsersClick}>
         {concurrentUserCount !== undefined ? getPrettifiedNumber(concurrentUserCount) : '--'}
       </Link>
+      {updatedAt && (
+        <time className='text-body-small content-muted' dateTime={updatedAt.toISOString()}>
+          {translateWithNamespace(TranslationNamespace.Analytics, 'Message.DataLastUpdatedOn', {
+            time: dateTimeFormatter(locale ?? Locale.English).getCustomDateTime(updatedAt, {
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: 'numeric',
+            }),
+          })}
+        </time>
+      )}
     </div>
   );
 
@@ -542,6 +568,7 @@ const ExperienceDataTileV2: FunctionComponent<
 export default memo(
   withTranslation(ExperienceDataTileV2, [
     TranslationNamespace.Home,
+    TranslationNamespace.Analytics,
     TranslationNamespace.Controls,
     TranslationNamespace.Creations,
     TranslationNamespace.Error,
