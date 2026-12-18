@@ -10,6 +10,7 @@ const PORTAL_MENU_INTERACTION_SELECTORS = [
   '.MuiList-root',
   '.MuiMenu-paper',
   'dialog[open]',
+  '[data-disabled-action-tooltip-content]',
 ] as const;
 
 function eventComposedPathMatchesAnySelector(event: Event, selectors: readonly string[]): boolean {

@@ -22,6 +22,12 @@ import {
   useBatchPromoteAgreementCandidatesMutation,
   useLicenseByIpFamilyIdQuery,
 } from '../license-manager/agreements/hooks/agreements';
+import {
+  LicenseManagerClickEvent,
+  UnifiedMatchesLicensingGuidanceReason,
+  UnifiedMatchesLicensingGuidanceSurface,
+  useLicenseManagerLogger,
+} from '../license-manager/utils/logger';
 import useScrollRef from '../rights/helpers/useScrollRef';
 import {
   RMCreateClaimFeatureName,
@@ -49,6 +55,7 @@ import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
 import { useUnifiedMatchesSelection } from './selection/UnifiedMatchesSelectionProvider';
 import UnifiedMatchesSelectionReviewSheet from './selection/UnifiedMatchesSelectionReviewSheet';
 import UnifiedGamesEnforcementBridge from './UnifiedGamesEnforcementBridge';
+import { UnifiedMatchesTab } from './UnifiedMatchesTabs';
 import mapUniverseCandidateToSelectionItem from './utils/mapUniverseCandidateToSelectionItem';
 
 const mergeCandidateIds = (
@@ -67,6 +74,7 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
   const { enqueueSuccessSnackbar } = useIpSnackbar();
   const { account, features, user } = useCurrentAccountContext();
   const { scrollRef } = useScrollRef();
+  const { logEvent } = useLicenseManagerLogger();
   const {
     selections,
     licensingResults,
@@ -171,8 +179,33 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
   );
   const {
     accountDisabledReason: offerLicenseDisabledReason,
+    accountDisabledReasonLink: offerLicenseDisabledReasonLink,
     availabilityDisabledReason: licensingAvailabilityDisabledReason,
   } = useLicensingDisabledReason(licensingAvailability);
+  const offerLicenseDisabledReasonLinks = useMemo(() => {
+    const createTrackedLink = (surface: UnifiedMatchesLicensingGuidanceSurface) =>
+      offerLicenseDisabledReasonLink
+        ? {
+            ...offerLicenseDisabledReasonLink,
+            onClick: () => {
+              logEvent(LicenseManagerClickEvent.UnifiedMatchesLicensingGuidanceLinkClickEvent, {
+                surface,
+                tab: UnifiedMatchesTab.Games,
+                reason: UnifiedMatchesLicensingGuidanceReason.AccountNotEnabledForLicensing,
+              });
+            },
+          }
+        : undefined;
+
+    return {
+      bulkSelectionBar: createTrackedLink(UnifiedMatchesLicensingGuidanceSurface.BulkSelectionBar),
+      rowActionBar: createTrackedLink(UnifiedMatchesLicensingGuidanceSurface.RowActionBar),
+      detailsPanel: createTrackedLink(UnifiedMatchesLicensingGuidanceSurface.DetailsPanel),
+      selectionReviewSheet: createTrackedLink(
+        UnifiedMatchesLicensingGuidanceSurface.SelectionReviewSheet,
+      ),
+    };
+  }, [logEvent, offerLicenseDisabledReasonLink]);
   let enforcementAvailabilityDisabledReason: string | undefined;
   switch (enforcementAvailability.disabledReason) {
     case UnifiedMatchesActionDisabledReason.SelectionLimitExceeded:
@@ -301,6 +334,7 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
   });
   const createRowLicensingAction = useRowLicensingAction({
     accountDisabledReason: offerLicenseDisabledReason,
+    accountDisabledReasonLink: offerLicenseDisabledReasonLinks.rowActionBar,
     requiresLicensingTarget: false,
   });
   const renderUniverseRowActions = useCallback(
@@ -416,17 +450,34 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
     },
     [resetSubmissionError],
   );
-  const licensingAction = useMemo(
+  const bulkSelectionLicensingAction = useMemo(
     () => ({
       label: offerLicensesLabel,
       onClick: handleOpenBulkOfferReview,
       disabledReason: offerLicenseDisabledReason ?? licensingAvailabilityDisabledReason,
+      disabledReasonLink: offerLicenseDisabledReason
+        ? offerLicenseDisabledReasonLinks.bulkSelectionBar
+        : undefined,
     }),
     [
       handleOpenBulkOfferReview,
       licensingAvailabilityDisabledReason,
       offerLicenseDisabledReason,
+      offerLicenseDisabledReasonLinks.bulkSelectionBar,
       offerLicensesLabel,
+    ],
+  );
+  const selectionReviewLicensingAction = useMemo(
+    () => ({
+      ...bulkSelectionLicensingAction,
+      disabledReasonLink: offerLicenseDisabledReason
+        ? offerLicenseDisabledReasonLinks.selectionReviewSheet
+        : undefined,
+    }),
+    [
+      bulkSelectionLicensingAction,
+      offerLicenseDisabledReason,
+      offerLicenseDisabledReasonLinks.selectionReviewSheet,
     ],
   );
   const enforcementAction = useMemo(
@@ -452,7 +503,7 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
       hasTopMargin={false}
       viewSelectionsAction={viewSelectionsAction}
       viewSelectionsButtonRef={viewSelectionsButtonRef}
-      licensingAction={licensingAction}
+      licensingAction={bulkSelectionLicensingAction}
       enforcementAction={enforcementAction}
     />
   );
@@ -470,6 +521,7 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
           matchDetailsRequest={matchDetailsRequest}
           onSingleOfferSuccess={handleSingleOfferSuccess}
           offerLicenseDisabledReason={offerLicenseDisabledReason}
+          offerLicenseDisabledReasonLink={offerLicenseDisabledReasonLinks.detailsPanel}
           allowIgnoreMatch={user?.role !== UserRoleEnum.Viewer}
           loadAgreementStatuses={features?.enableAgreements === true}
           bulkPromotedCandidateIds={bulkPromotedCandidateIds}
@@ -508,7 +560,7 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
         />
         <UnifiedMatchesSelectionReviewSheet
           isOpen={isSelectionReviewOpen}
-          licensingAction={licensingAction}
+          licensingAction={selectionReviewLicensingAction}
           enforcementAction={enforcementAction}
           returnFocusRef={viewSelectionsButtonRef}
           onOpenChange={setIsSelectionReviewOpen}

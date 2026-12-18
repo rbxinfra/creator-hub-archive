@@ -5,7 +5,6 @@ import {
   Checkbox,
   clsx,
   Link,
-  Table,
   TableBody,
   TableCell,
   TableHeader,
@@ -27,6 +26,7 @@ import getUnifiedSearchItemSubtypeLabel from '../utils/getUnifiedSearchItemSubty
 import { getSearchResultContentHref, getSearchResultCreatorHref } from '../utils/searchResultLinks';
 import MatchRowActions, { type MatchRowActionDescriptor } from './MatchRowActions';
 import SearchResults from './SearchResults';
+import UnifiedMatchesStickyTable from './UnifiedMatchesStickyTable';
 
 interface SearchResultListProps {
   results: readonly UnifiedSearchContent[];
@@ -247,6 +247,51 @@ const SearchResultList = ({
       TranslationNamespace.AgreementsManager,
     ),
   );
+  const renderHeader = (headerKind: 'sticky' | 'semantic') => (
+    <TableHeader
+      role={headerKind === 'sticky' ? 'presentation' : undefined}
+      data-unified-matches-measurement-header={headerKind === 'semantic' || undefined}
+      data-unified-matches-sticky-table-header={headerKind === 'sticky' || undefined}>
+      <TableRow role={headerKind === 'sticky' ? 'presentation' : undefined}>
+        <TableHeaderCell
+          role={headerKind === 'sticky' ? 'presentation' : undefined}
+          className={interactiveSelectionColumnClassName}
+          aria-label={headerKind === 'semantic' ? selectLoadedMatchesLabel : undefined}
+          onClick={headerKind === 'sticky' ? handleSelectionHeaderClick : undefined}>
+          {headerKind === 'sticky' ? (
+            <Checkbox
+              size='Medium'
+              placement='Start'
+              aria-label={selectLoadedMatchesLabel}
+              isChecked={selectAllState}
+              isDisabled={selectableResults.length === 0}
+              onCheckedChange={() => handleToggleAll(!shouldClearLoadedResults)}
+              onClick={stopPropagation}
+              onKeyDown={stopPropagation}
+            />
+          ) : null}
+        </TableHeaderCell>
+        <TableHeaderCell
+          role={headerKind === 'sticky' ? 'presentation' : undefined}
+          aria-hidden={headerKind === 'sticky' || undefined}
+          className={`${creationColumnClassName} ${noWrapCellClassName}`}>
+          {translate('Label.Creation')}
+        </TableHeaderCell>
+        <TableHeaderCell
+          role={headerKind === 'sticky' ? 'presentation' : undefined}
+          aria-hidden={headerKind === 'sticky' || undefined}
+          className={noWrapCellClassName}>
+          {translate('Label.Type')}
+        </TableHeaderCell>
+        <TableHeaderCell
+          role={headerKind === 'sticky' ? 'presentation' : undefined}
+          aria-hidden={headerKind === 'sticky' || undefined}
+          className={actionsHeaderClassName}>
+          {translate('Label.Actions')}
+        </TableHeaderCell>
+      </TableRow>
+    </TableHeader>
+  );
 
   return (
     <SearchResults
@@ -255,51 +300,24 @@ const SearchResultList = ({
       isFetchingNextPage={isFetchingNextPage}
       isFetchNextPageError={isFetchNextPageError}
       fetchNextPage={fetchNextPage}>
-      <div className='width-full min-width-0 [&>div]:bg-none [&>div]:max-width-full [&>div]:!scroll-x'>
-        <Table size='Medium' variant='Framed' className='[min-width:720px] [table-layout:auto]'>
-          <TableHeader>
-            <TableRow>
-              <TableHeaderCell
-                className={interactiveSelectionColumnClassName}
-                onClick={handleSelectionHeaderClick}>
-                <Checkbox
-                  size='Medium'
-                  placement='Start'
-                  aria-label={selectLoadedMatchesLabel}
-                  isChecked={selectAllState}
-                  isDisabled={selectableResults.length === 0}
-                  onCheckedChange={() => handleToggleAll(!shouldClearLoadedResults)}
-                  onClick={stopPropagation}
-                  onKeyDown={stopPropagation}
-                />
-              </TableHeaderCell>
-              <TableHeaderCell className={`${creationColumnClassName} ${noWrapCellClassName}`}>
-                {translate('Label.Creation')}
-              </TableHeaderCell>
-              <TableHeaderCell className={noWrapCellClassName}>
-                {translate('Label.Type')}
-              </TableHeaderCell>
-              <TableHeaderCell className={actionsHeaderClassName}>
-                {translate('Label.Actions')}
-              </TableHeaderCell>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {results.map((result) => (
-              <SearchResultRow
-                key={`${result.contentType ?? 'unknown'}:${result.contentId ?? 'unknown'}`}
-                result={result}
-                source={source}
-                isSelected={isSelected(result)}
-                isActive={isActive(result)}
-                onToggle={onToggle}
-                onActivate={onActivate}
-                actions={getRowActions(result)}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <UnifiedMatchesStickyTable
+        className='[min-width:720px] [table-layout:auto]'
+        renderHeader={renderHeader}>
+        <TableBody>
+          {results.map((result) => (
+            <SearchResultRow
+              key={`${result.contentType ?? 'unknown'}:${result.contentId ?? 'unknown'}`}
+              result={result}
+              source={source}
+              isSelected={isSelected(result)}
+              isActive={isActive(result)}
+              onToggle={onToggle}
+              onActivate={onActivate}
+              actions={getRowActions(result)}
+            />
+          ))}
+        </TableBody>
+      </UnifiedMatchesStickyTable>
     </SearchResults>
   );
 };

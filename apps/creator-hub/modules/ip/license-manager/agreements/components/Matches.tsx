@@ -20,6 +20,7 @@ import GridListViewToggle, {
 } from '@modules/licenses/components/GridListViewToggle';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
+import type { DisabledActionTooltipLink } from '../../../components/DisabledActionTooltip';
 import IpLoadError from '../../../components/error/IpLoadError';
 import { useIpFamiliesQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { IP_FAMILY_CREATE_HREF } from '../../../ipFamilies/urls';
@@ -159,6 +160,7 @@ interface MatchesProps {
     agreement: AgreementResponse,
   ) => void;
   offerLicenseDisabledReason?: string;
+  offerLicenseDisabledReasonLink?: DisabledActionTooltipLink;
   allowIgnoreMatch?: boolean;
   loadAgreementStatuses?: boolean;
   tableSelectionBar?: React.ReactNode;
@@ -299,6 +301,7 @@ const Matches: React.FC<MatchesProps> = ({
   matchDetailsRequest,
   onSingleOfferSuccess,
   offerLicenseDisabledReason,
+  offerLicenseDisabledReasonLink,
   allowIgnoreMatch,
   loadAgreementStatuses,
   tableSelectionBar,
@@ -1119,7 +1122,13 @@ const Matches: React.FC<MatchesProps> = ({
       : undefined;
 
   return (
-    <div className={tableSelectionBar != null ? 'flex flex-col gap-small' : undefined}>
+    <div
+      className={
+        tableSelectionBar != null
+          ? 'flex flex-col gap-small [--unified-matches-selection-bar-height:0px]'
+          : undefined
+      }
+      data-unified-matches-sticky-scope={tableSelectionBar != null ? true : undefined}>
       {candidateType !== AgreementCandidateType.Collectible && (
         <div
           className={cx(
@@ -1241,6 +1250,7 @@ const Matches: React.FC<MatchesProps> = ({
               onClose={handleCloseButtonClick}
               onOfferLicense={handleOfferLicense}
               offerLicenseDisabledReason={offerLicenseDisabledReason}
+              offerLicenseDisabledReasonLink={offerLicenseDisabledReasonLink}
               allowIgnoreMatch={allowIgnoreMatch}
               agreementStatusFromList={matchPanelAgreementStatus}
               navigation={matchDetailsNavigation}

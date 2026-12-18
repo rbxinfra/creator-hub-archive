@@ -52,6 +52,7 @@ const SearchResults = ({
       next={handleFetchNextPage}
       hasMore={hasNextPage}
       loader={isFetchingNextPage ? loadingIndicator : undefined}
+      style={{ overflow: 'visible' }}
       scrollableTarget={SCROLL_CONTAINER_ID}>
       {children}
       {isFetchNextPageError ? (

@@ -16,6 +16,12 @@ import useIpSnackbar from '../hooks/useIpSnackbar';
 import { SupportedRobloxAssetTypeEnum } from '../ipFamilies/constants';
 import { useIpFamiliesQuery, useListAllIpContentsByIpFamily } from '../ipFamilies/hooks/ipFamily';
 import { useLicenseByIpFamilyIdQuery } from '../license-manager/agreements/hooks/agreements';
+import {
+  LicenseManagerClickEvent,
+  UnifiedMatchesLicensingGuidanceReason,
+  UnifiedMatchesLicensingGuidanceSurface,
+  useLicenseManagerLogger,
+} from '../license-manager/utils/logger';
 import ClaimCreationRestrictionBanner from '../rights/components/error/ClaimCreationRestrictionBanner';
 import { SearchSource, SearchType } from '../rights/components/matches/SearchEnums';
 import useScrollRef from '../rights/helpers/useScrollRef';
@@ -73,6 +79,7 @@ const UnifiedMatchesItemSearchTab = ({
   const { enqueueSuccessSnackbar } = useIpSnackbar();
   const { account, features } = useCurrentAccountContext();
   const { scrollRef } = useScrollRef();
+  const { logEvent } = useLicenseManagerLogger();
   const {
     addSelections,
     clearSelections,
@@ -604,21 +611,67 @@ const UnifiedMatchesItemSearchTab = ({
   );
   const {
     accountDisabledReason: licensingAccountDisabledReason,
+    accountDisabledReasonLink: licensingAccountDisabledReasonLink,
     disabledReason: licensingDisabledReason,
   } = useLicensingDisabledReason(licensingAvailability);
+  const licensingDisabledReasonLinks = useMemo(() => {
+    const createTrackedLink = (surface: UnifiedMatchesLicensingGuidanceSurface) =>
+      licensingAccountDisabledReasonLink
+        ? {
+            ...licensingAccountDisabledReasonLink,
+            onClick: () => {
+              logEvent(LicenseManagerClickEvent.UnifiedMatchesLicensingGuidanceLinkClickEvent, {
+                surface,
+                source,
+                reason: UnifiedMatchesLicensingGuidanceReason.AccountNotEnabledForLicensing,
+              });
+            },
+          }
+        : undefined;
+
+    return {
+      bulkSelectionBar: createTrackedLink(UnifiedMatchesLicensingGuidanceSurface.BulkSelectionBar),
+      rowActionBar: createTrackedLink(UnifiedMatchesLicensingGuidanceSurface.RowActionBar),
+      detailsPanel: createTrackedLink(UnifiedMatchesLicensingGuidanceSurface.DetailsPanel),
+      selectionReviewSheet: createTrackedLink(
+        UnifiedMatchesLicensingGuidanceSurface.SelectionReviewSheet,
+      ),
+    };
+  }, [licensingAccountDisabledReasonLink, logEvent, source]);
   const createRowLicensingAction = useRowLicensingAction({
     accountDisabledReason: licensingAccountDisabledReason,
+    accountDisabledReasonLink: licensingDisabledReasonLinks.rowActionBar,
     requiresLicensingTarget: true,
     onAction: handleOpenRowLicensing,
   });
   const getRowActions = useCallback(
-    (result: UnifiedSearchContent) => {
+    (result: UnifiedSearchContent, isDetailsPanel = false) => {
       const enforcementAction = getRowEnforcementAction(result);
-      return source === SearchSource.Avatar
-        ? [createRowLicensingAction(getRowSelection(result)), enforcementAction]
-        : [enforcementAction];
+      if (source !== SearchSource.Avatar) {
+        return [enforcementAction];
+      }
+      const licensingAction = createRowLicensingAction(getRowSelection(result));
+      return [
+        {
+          ...licensingAction,
+          disabledReasonLink: licensingAccountDisabledReason
+            ? isDetailsPanel
+              ? licensingDisabledReasonLinks.detailsPanel
+              : licensingDisabledReasonLinks.rowActionBar
+            : undefined,
+        },
+        enforcementAction,
+      ];
     },
-    [createRowLicensingAction, getRowEnforcementAction, getRowSelection, source],
+    [
+      createRowLicensingAction,
+      getRowEnforcementAction,
+      getRowSelection,
+      licensingAccountDisabledReason,
+      licensingDisabledReasonLinks.detailsPanel,
+      licensingDisabledReasonLinks.rowActionBar,
+      source,
+    ],
   );
 
   const viewSelectionsLabel = tPendingTranslation(
@@ -716,16 +769,41 @@ const UnifiedMatchesItemSearchTab = ({
     () => ({ label: viewSelectionsLabel, onClick: handleOpenSelectionReview }),
     [handleOpenSelectionReview, viewSelectionsLabel],
   );
-  const licensingReviewAction = useMemo(
+  const bulkSelectionLicensingAction = useMemo(
     () =>
       source === SearchSource.Avatar
         ? {
             label: offerLicensesLabel,
             onClick: handleOpenBulkOfferReview,
             disabledReason: licensingDisabledReason,
+            disabledReasonLink: licensingDisabledReason
+              ? licensingDisabledReasonLinks.bulkSelectionBar
+              : undefined,
           }
         : undefined,
-    [handleOpenBulkOfferReview, licensingDisabledReason, offerLicensesLabel, source],
+    [
+      handleOpenBulkOfferReview,
+      licensingDisabledReason,
+      licensingDisabledReasonLinks.bulkSelectionBar,
+      offerLicensesLabel,
+      source,
+    ],
+  );
+  const selectionReviewLicensingAction = useMemo(
+    () =>
+      bulkSelectionLicensingAction
+        ? {
+            ...bulkSelectionLicensingAction,
+            disabledReasonLink: licensingDisabledReason
+              ? licensingDisabledReasonLinks.selectionReviewSheet
+              : undefined,
+          }
+        : undefined,
+    [
+      bulkSelectionLicensingAction,
+      licensingDisabledReason,
+      licensingDisabledReasonLinks.selectionReviewSheet,
+    ],
   );
   const enforcementReviewAction = useMemo(
     () => ({
@@ -865,7 +943,9 @@ const UnifiedMatchesItemSearchTab = ({
   }
 
   return (
-    <div className='flex flex-col gap-small'>
+    <div
+      className='flex flex-col gap-small [--unified-matches-selection-bar-height:0px]'
+      data-unified-matches-sticky-scope>
       {isBlockedByFeatureTimeout && intervention ? (
         <ClaimCreationRestrictionBanner intervention={intervention} />
       ) : null}
@@ -894,7 +974,7 @@ const UnifiedMatchesItemSearchTab = ({
           hasTopMargin={false}
           viewSelectionsAction={viewSelectionsAction}
           viewSelectionsButtonRef={viewSelectionsButtonRef}
-          licensingAction={licensingReviewAction}
+          licensingAction={bulkSelectionLicensingAction}
           enforcementAction={enforcementReviewAction}
         />
       )}
@@ -952,14 +1032,17 @@ const UnifiedMatchesItemSearchTab = ({
         navigation={detailsNavigation}
         actions={
           activeDetailsResult ? (
-            <MatchRowActionButtons actions={getRowActions(activeDetailsResult)} size='Medium' />
+            <MatchRowActionButtons
+              actions={getRowActions(activeDetailsResult, true)}
+              size='Medium'
+            />
           ) : undefined
         }
         onClose={handleCloseDetails}
       />
       <UnifiedMatchesSelectionReviewSheet
         isOpen={isSelectionReviewOpen}
-        licensingAction={licensingReviewAction}
+        licensingAction={selectionReviewLicensingAction}
         enforcementAction={enforcementReviewAction}
         returnFocusRef={viewSelectionsButtonRef}
         onOpenChange={setIsSelectionReviewOpen}

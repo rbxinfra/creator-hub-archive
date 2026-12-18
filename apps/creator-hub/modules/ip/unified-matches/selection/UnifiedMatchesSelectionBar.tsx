@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   Button,
   IconButton,
@@ -9,14 +9,16 @@ import {
   PopoverContent,
   PopoverTrigger,
   Snackbar,
-  Tooltip,
-  TooltipTrigger,
-  VisuallyHidden,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import DisabledActionTooltip, {
+  dismissDisabledActionTooltips,
+  type DisabledActionTooltipLink,
+} from '../../components/DisabledActionTooltip';
 import { UnifiedMatchesActionDisabledReason, type UnifiedMatchesActionAvailability } from './types';
 import { useUnifiedMatchesSelection } from './UnifiedMatchesSelectionProvider';
 
@@ -31,6 +33,7 @@ export interface UnifiedMatchesSelectionBarAvailabilityAction extends Omit<
 > {
   onClick?: () => void;
   disabledReason?: string;
+  disabledReasonLink?: DisabledActionTooltipLink;
 }
 
 interface UnifiedMatchesSelectionBarProps {
@@ -54,6 +57,9 @@ interface SelectionActionButtonProps {
 const EXTERNALLY_DISABLED_AVAILABILITY: UnifiedMatchesActionAvailability = {
   isAvailable: false,
 };
+const STICKY_SCOPE_SELECTOR = '[data-unified-matches-sticky-scope]';
+const SELECTION_BAR_HEIGHT_PROPERTY = '--unified-matches-selection-bar-height';
+const SELECTION_BAR_GAP_PROPERTY = '--unified-matches-selection-bar-gap';
 
 const SelectionActionButton = ({
   action,
@@ -61,32 +67,31 @@ const SelectionActionButton = ({
   disabledReason,
   variant,
 }: SelectionActionButtonProps) => {
-  const disabledReasonId = useId();
-  const button = (
+  const button = (ariaDescribedBy?: string) => (
     <Button
       type='button'
       size='Small'
       variant={variant}
       isDisabled={!availability.isAvailable}
-      aria-describedby={!availability.isAvailable && disabledReason ? disabledReasonId : undefined}
+      aria-describedby={ariaDescribedBy}
+      onPointerEnter={availability.isAvailable ? dismissDisabledActionTooltips : undefined}
+      onMouseEnter={availability.isAvailable ? dismissDisabledActionTooltips : undefined}
       onClick={action.onClick}>
       {action.label}
     </Button>
   );
 
   if (availability.isAvailable || !disabledReason) {
-    return button;
+    return button();
   }
 
   return (
-    <>
-      <Tooltip title={disabledReason} position='top-center'>
-        <TooltipTrigger asChild>
-          <span>{button}</span>
-        </TooltipTrigger>
-      </Tooltip>
-      <VisuallyHidden id={disabledReasonId}>{disabledReason}</VisuallyHidden>
-    </>
+    <DisabledActionTooltip
+      reason={disabledReason}
+      link={action.disabledReasonLink}
+      position='top-center'>
+      {(ariaProps) => button(ariaProps['aria-describedby'])}
+    </DisabledActionTooltip>
   );
 };
 
@@ -143,8 +148,79 @@ const UnifiedMatchesSelectionBar = ({
     clearSelections,
     dismissSelectionLimitFeedback,
   } = useUnifiedMatchesSelection();
+  const stickyContainerRef = useRef<HTMLDivElement>(null);
+  const isVisible = selections.length > 0 && !licensingResults;
 
-  if (selections.length === 0 || licensingResults) {
+  useLayoutEffect(() => {
+    const stickyContainer = stickyContainerRef.current;
+    if (!isVisible || !stickyContainer) {
+      return undefined;
+    }
+
+    const stickyScope = stickyContainer.closest<HTMLElement>(STICKY_SCOPE_SELECTOR);
+    if (!stickyScope) {
+      return undefined;
+    }
+
+    const updateSelectionBarHeight = () => {
+      stickyScope.style.setProperty(
+        SELECTION_BAR_HEIGHT_PROPERTY,
+        `${stickyContainer.offsetHeight}px`,
+      );
+      stickyScope.style.setProperty(
+        SELECTION_BAR_GAP_PROPERTY,
+        window.getComputedStyle(stickyScope).rowGap,
+      );
+    };
+    const clearSelectionBarMeasurements = () => {
+      stickyScope.style.removeProperty(SELECTION_BAR_HEIGHT_PROPERTY);
+      stickyScope.style.removeProperty(SELECTION_BAR_GAP_PROPERTY);
+    };
+    const revealFocusedGridControl = (event: FocusEvent) => {
+      const target = event.target;
+      if (
+        !(target instanceof HTMLElement) ||
+        stickyContainer.contains(target) ||
+        target.closest('[data-unified-matches-table-region]') ||
+        target.closest('aside') ||
+        (stickyContainer.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) === 0
+      ) {
+        return;
+      }
+
+      const scrollContainer = document.getElementById(SCROLL_CONTAINER_ID);
+      if (!scrollContainer) {
+        return;
+      }
+
+      const scrollContainerRect = scrollContainer.getBoundingClientRect();
+      const stickyBottom = stickyContainer.getBoundingClientRect().bottom;
+      const targetRect = target.getBoundingClientRect();
+      if (targetRect.top < stickyBottom && targetRect.bottom > scrollContainerRect.top) {
+        scrollContainer.scrollBy({ top: targetRect.top - stickyBottom - 1 });
+      }
+    };
+    updateSelectionBarHeight();
+    stickyScope.addEventListener('focusin', revealFocusedGridControl);
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        stickyScope.removeEventListener('focusin', revealFocusedGridControl);
+        clearSelectionBarMeasurements();
+      };
+    }
+
+    const resizeObserver = new ResizeObserver(updateSelectionBarHeight);
+    resizeObserver.observe(stickyContainer);
+
+    return () => {
+      resizeObserver.disconnect();
+      stickyScope.removeEventListener('focusin', revealFocusedGridControl);
+      clearSelectionBarMeasurements();
+    };
+  }, [isVisible]);
+
+  if (!isVisible) {
     return null;
   }
 
@@ -254,49 +330,60 @@ const UnifiedMatchesSelectionBar = ({
         />
       ) : null}
       <div
-        className={`${hasTopMargin ? 'margin-top-medium' : ''} flex width-full flex-col gap-small bg-[rgb(from_var(--color-action-emphasis-background)_r_g_b/0.12)] padding-small radius-medium medium:flex-row medium:items-center ${className ?? ''}`}>
-        <div className='flex [flex-wrap:wrap] items-center gap-small'>
-          <span
-            className='text-label-medium content-emphasis [font-variant-numeric:tabular-nums]'
-            aria-live='polite'>
-            {selectedLabel}
-          </span>
-          <Button type='button' size='Small' variant='Utility' onClick={clearSelections}>
-            {clearSelectionLabel}
-          </Button>
-        </div>
-        <div className='flex [flex-wrap:wrap] items-center gap-xsmall medium:margin-left-auto'>
-          {viewSelectionsAction ? (
-            <Button
-              type='button'
-              ref={viewSelectionsButtonRef}
-              size='Small'
-              variant='Standard'
-              onClick={viewSelectionsAction.onClick}>
-              {viewSelectionsAction.label}
+        ref={stickyContainerRef}
+        data-testid='unified-matches-selection-bar-sticky'
+        data-unified-matches-selection-bar-sticky
+        className={`${hasTopMargin ? 'margin-top-medium' : ''} sticky [top:0] [z-index:1048] width-full bg-surface-0`}>
+        <div
+          className={`flex width-full flex-col gap-small bg-[rgb(from_var(--color-action-emphasis-background)_r_g_b/0.12)] padding-small radius-medium medium:flex-row medium:items-center ${className ?? ''}`}>
+          <div className='flex [flex-wrap:wrap] items-center gap-small'>
+            <span
+              className='text-label-medium content-emphasis [font-variant-numeric:tabular-nums]'
+              aria-live='polite'>
+              {selectedLabel}
+            </span>
+            <Button type='button' size='Small' variant='Utility' onClick={clearSelections}>
+              {clearSelectionLabel}
             </Button>
-          ) : null}
-          {licensingAction ? (
-            <SelectionActionButton
-              action={licensingAction}
-              availability={effectiveLicensingAvailability}
-              disabledReason={licensingAction.disabledReason ?? licensingDisabledReason}
-              variant='Emphasis'
-            />
-          ) : null}
-          {enforcementAction ? (
-            <SelectionActionButton
-              action={enforcementAction}
-              availability={effectiveEnforcementAvailability}
-              disabledReason={enforcementAction.disabledReason ?? enforcementDisabledReason}
-              variant='Standard'
-            />
-          ) : null}
-          {ignoreAction ? (
-            <SelectionOverflowMenu action={ignoreAction} ariaLabel={moreOptionsLabel} />
-          ) : null}
-          <span className='[display:contents]'>{overflowActions}</span>
+          </div>
+          <div className='flex [flex-wrap:wrap] items-center gap-xsmall medium:margin-left-auto'>
+            {viewSelectionsAction ? (
+              <Button
+                type='button'
+                ref={viewSelectionsButtonRef}
+                size='Small'
+                variant='Standard'
+                onClick={viewSelectionsAction.onClick}>
+                {viewSelectionsAction.label}
+              </Button>
+            ) : null}
+            {licensingAction ? (
+              <SelectionActionButton
+                action={licensingAction}
+                availability={effectiveLicensingAvailability}
+                disabledReason={licensingAction.disabledReason ?? licensingDisabledReason}
+                variant='Emphasis'
+              />
+            ) : null}
+            {enforcementAction ? (
+              <SelectionActionButton
+                action={enforcementAction}
+                availability={effectiveEnforcementAvailability}
+                disabledReason={enforcementAction.disabledReason ?? enforcementDisabledReason}
+                variant='Standard'
+              />
+            ) : null}
+            {ignoreAction ? (
+              <SelectionOverflowMenu action={ignoreAction} ariaLabel={moreOptionsLabel} />
+            ) : null}
+            <span className='[display:contents]'>{overflowActions}</span>
+          </div>
         </div>
+        <div
+          aria-hidden
+          data-testid='unified-matches-selection-bar-backing'
+          className='pointer-events-none absolute [right:0] [bottom:calc(var(--gap-small)*-1)] [left:0] height-[var(--gap-small)] bg-surface-0'
+        />
       </div>
     </>
   );

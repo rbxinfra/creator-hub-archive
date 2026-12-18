@@ -4,6 +4,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentAccountContext } from '../../components/AccountProvider';
+import { ROBLOX_CREATOR_DOCS_IP_LICENSING_GET_STARTED_HREF } from '../../license-manager/urls';
 import {
   UnifiedMatchesActionDisabledReason,
   type UnifiedMatchesActionAvailability,
@@ -15,6 +16,7 @@ const useLicensingDisabledReason = (licensingAvailability: UnifiedMatchesActionA
   const { features, user } = useCurrentAccountContext();
 
   let accountDisabledReason: string | undefined;
+  let accountDisabledReasonLink: { href: string; label: string } | undefined;
   if (!features?.enableAgreements) {
     accountDisabledReason = tPendingTranslation(
       'This account isn’t set up for IP licensing.',
@@ -24,6 +26,14 @@ const useLicensingDisabledReason = (licensingAvailability: UnifiedMatchesActionA
         TranslationNamespace.AgreementsManager,
       ),
     );
+    accountDisabledReasonLink = {
+      href: ROBLOX_CREATOR_DOCS_IP_LICENSING_GET_STARTED_HREF,
+      label: tPendingTranslation(
+        'View details',
+        'Action that opens additional details about the current item or topic.',
+        translationKey('Action.ViewDetails', TranslationNamespace.AgreementsManager),
+      ),
+    };
   } else if (user?.role === UserRoleEnum.Viewer) {
     accountDisabledReason = tPendingTranslation(
       'You need Editor access to offer licenses.',
@@ -80,8 +90,10 @@ const useLicensingDisabledReason = (licensingAvailability: UnifiedMatchesActionA
   }
   return {
     accountDisabledReason,
+    accountDisabledReasonLink,
     availabilityDisabledReason,
     disabledReason: accountDisabledReason ?? availabilityDisabledReason,
+    disabledReasonLink: accountDisabledReason ? accountDisabledReasonLink : undefined,
   };
 };
 

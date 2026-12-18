@@ -13,7 +13,6 @@ import {
   Icon,
   Link,
   Skeleton,
-  Table,
   TableBody,
   TableCell,
   TableHeader,
@@ -43,6 +42,7 @@ import {
   getCreationDauRangeLabelFromEnum,
   getLifetimeVisitsRangeLabelFromEnum,
 } from '../../license-manager/utils/dauEnum';
+import UnifiedMatchesStickyTable from './UnifiedMatchesStickyTable';
 
 interface UnifiedUniverseMatchRowProps {
   match: AgreementCandidateResponse;
@@ -411,6 +411,7 @@ interface SortableHeaderProps {
   activeSortBy?: AgreementCandidateIndexSortBy;
   sortDirection?: AgreementCandidateIndexSortDirection;
   onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
+  isPresentational?: boolean;
 }
 
 const SortableHeader = ({
@@ -419,6 +420,7 @@ const SortableHeader = ({
   activeSortBy,
   sortDirection,
   onSort,
+  isPresentational = false,
 }: SortableHeaderProps) => {
   const translation = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -438,11 +440,12 @@ const SortableHeader = ({
 
   return (
     <TableHeaderCell
+      role={isPresentational ? 'presentation' : undefined}
       aria-sort={direction}
       className={clsx(noWrapCellClassName, sortableHeaderClassName)}
       onSort={onSort ? () => onSort(sortKey) : undefined}
       sortLabel={sortLabel}>
-      <span className='flex items-center gap-small'>
+      <span aria-hidden={isPresentational || undefined} className='flex items-center gap-small'>
         <span>{label}</span>
         <Icon
           className={clsx('shrink-0 content-emphasis', direction === 'none' && 'invisible')}
@@ -509,92 +512,117 @@ const UnifiedUniverseMatchesTable = ({
       TranslationNamespace.AgreementsManager,
     ),
   );
+  const renderHeader = (headerKind: 'sticky' | 'semantic') => (
+    <TableHeader
+      role={headerKind === 'sticky' ? 'presentation' : undefined}
+      data-unified-matches-measurement-header={headerKind === 'semantic' || undefined}
+      data-unified-matches-sticky-table-header={headerKind === 'sticky' || undefined}>
+      <TableRow role={headerKind === 'sticky' ? 'presentation' : undefined}>
+        {bulkSelection && (
+          <TableHeaderCell
+            role={headerKind === 'sticky' ? 'presentation' : undefined}
+            className={interactiveSelectionColumnClassName}
+            aria-label={headerKind === 'semantic' ? selectLoadedMatchesLabel : undefined}
+            onClick={headerKind === 'sticky' ? handleSelectionHeaderClick : undefined}>
+            {headerKind === 'sticky' ? (
+              <Checkbox
+                size='Medium'
+                placement='Start'
+                aria-label={selectLoadedMatchesLabel}
+                isChecked={areAllResolvedRowsSelected}
+                isDisabled={isBulkSelectionDisabled}
+                onCheckedChange={(checked) =>
+                  bulkSelection.onToggleAll(resolvedSelectionRows, checked === true)
+                }
+                onClick={stopPropagation}
+                onKeyDown={stopPropagation}
+              />
+            ) : null}
+          </TableHeaderCell>
+        )}
+        <TableHeaderCell
+          role={headerKind === 'sticky' ? 'presentation' : undefined}
+          aria-hidden={headerKind === 'sticky' || undefined}
+          className={`${experienceColumnClassName} ${noWrapCellClassName}`}>
+          {translate('Label.Creation')}
+        </TableHeaderCell>
+        <TableHeaderCell
+          role={headerKind === 'sticky' ? 'presentation' : undefined}
+          aria-hidden={headerKind === 'sticky' || undefined}
+          className={noWrapCellClassName}>
+          {translate('Label.IpFamily')}
+        </TableHeaderCell>
+        {agreementStatusesColumn && (
+          <TableHeaderCell
+            role={headerKind === 'sticky' ? 'presentation' : undefined}
+            aria-hidden={headerKind === 'sticky' || undefined}
+            className={noWrapCellClassName}>
+            {translate('Label.Status')}
+          </TableHeaderCell>
+        )}
+        <SortableHeader
+          label={translate('Label.DauRange')}
+          sortKey={AgreementCandidateIndexSortBy.Dau7DayBucket}
+          activeSortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={headerKind === 'sticky' ? onSort : undefined}
+          isPresentational={headerKind === 'sticky'}
+        />
+        <SortableHeader
+          label={translate('Label.LifetimeVisitsRange')}
+          sortKey={AgreementCandidateIndexSortBy.CreatorLifetimeVisitBucket}
+          activeSortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={headerKind === 'sticky' ? onSort : undefined}
+          isPresentational={headerKind === 'sticky'}
+        />
+        <SortableHeader
+          label={translate('Label.ContentMaturity')}
+          sortKey={AgreementCandidateIndexSortBy.ContentMaturity}
+          activeSortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={headerKind === 'sticky' ? onSort : undefined}
+          isPresentational={headerKind === 'sticky'}
+        />
+        <SortableHeader
+          label={translate('Label.DateMatched')}
+          sortKey={AgreementCandidateIndexSortBy.DiscoveredAt}
+          activeSortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={headerKind === 'sticky' ? onSort : undefined}
+          isPresentational={headerKind === 'sticky'}
+        />
+        {renderRowActions && (
+          <TableHeaderCell
+            role={headerKind === 'sticky' ? 'presentation' : undefined}
+            aria-hidden={headerKind === 'sticky' || undefined}
+            className={actionsHeaderClassName}>
+            {translate('Label.Actions')}
+          </TableHeaderCell>
+        )}
+      </TableRow>
+    </TableHeader>
+  );
 
   return (
     <div className='flex flex-col width-full min-width-0'>
-      <div className='width-full min-width-0 [&>div]:bg-none [&>div]:max-width-full [&>div]:!scroll-x'>
-        <Table size='Medium' variant='Framed' className='[min-width:1000px] [table-layout:auto]'>
-          <TableHeader>
-            <TableRow>
-              {bulkSelection && (
-                <TableHeaderCell
-                  className={interactiveSelectionColumnClassName}
-                  onClick={handleSelectionHeaderClick}>
-                  <Checkbox
-                    size='Medium'
-                    placement='Start'
-                    aria-label={selectLoadedMatchesLabel}
-                    isChecked={areAllResolvedRowsSelected}
-                    isDisabled={isBulkSelectionDisabled}
-                    onCheckedChange={(checked) =>
-                      bulkSelection.onToggleAll(resolvedSelectionRows, checked === true)
-                    }
-                    onClick={stopPropagation}
-                    onKeyDown={stopPropagation}
-                  />
-                </TableHeaderCell>
-              )}
-              <TableHeaderCell className={`${experienceColumnClassName} ${noWrapCellClassName}`}>
-                {translate('Label.Creation')}
-              </TableHeaderCell>
-              <TableHeaderCell className={noWrapCellClassName}>
-                {translate('Label.IpFamily')}
-              </TableHeaderCell>
-              {agreementStatusesColumn && (
-                <TableHeaderCell className={noWrapCellClassName}>
-                  {translate('Label.Status')}
-                </TableHeaderCell>
-              )}
-              <SortableHeader
-                label={translate('Label.DauRange')}
-                sortKey={AgreementCandidateIndexSortBy.Dau7DayBucket}
-                activeSortBy={sortBy}
-                sortDirection={sortDirection}
-                onSort={onSort}
-              />
-              <SortableHeader
-                label={translate('Label.LifetimeVisitsRange')}
-                sortKey={AgreementCandidateIndexSortBy.CreatorLifetimeVisitBucket}
-                activeSortBy={sortBy}
-                sortDirection={sortDirection}
-                onSort={onSort}
-              />
-              <SortableHeader
-                label={translate('Label.ContentMaturity')}
-                sortKey={AgreementCandidateIndexSortBy.ContentMaturity}
-                activeSortBy={sortBy}
-                sortDirection={sortDirection}
-                onSort={onSort}
-              />
-              <SortableHeader
-                label={translate('Label.DateMatched')}
-                sortKey={AgreementCandidateIndexSortBy.DiscoveredAt}
-                activeSortBy={sortBy}
-                sortDirection={sortDirection}
-                onSort={onSort}
-              />
-              {renderRowActions && (
-                <TableHeaderCell className={actionsHeaderClassName}>
-                  {translate('Label.Actions')}
-                </TableHeaderCell>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {allAgreementCandidates.map((match) => (
-              <UnifiedUniverseMatchRow
-                key={match.id}
-                match={match}
-                onSelectMatch={onSelectMatch}
-                agreementStatusesColumn={agreementStatusesColumn}
-                isSelected={selectedMatchId != null && match.id === selectedMatchId}
-                bulkSelection={bulkSelection}
-                renderRowActions={renderRowActions}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <UnifiedMatchesStickyTable
+        className='[min-width:1000px] [table-layout:auto]'
+        renderHeader={renderHeader}>
+        <TableBody>
+          {allAgreementCandidates.map((match) => (
+            <UnifiedUniverseMatchRow
+              key={match.id}
+              match={match}
+              onSelectMatch={onSelectMatch}
+              agreementStatusesColumn={agreementStatusesColumn}
+              isSelected={selectedMatchId != null && match.id === selectedMatchId}
+              bulkSelection={bulkSelection}
+              renderRowActions={renderRowActions}
+            />
+          ))}
+        </TableBody>
+      </UnifiedMatchesStickyTable>
       {hasNextPage && (
         <div className='flex justify-center padding-large'>
           <Button

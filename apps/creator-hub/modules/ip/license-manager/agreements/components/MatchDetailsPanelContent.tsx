@@ -30,6 +30,9 @@ import {
   isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag,
 } from '@generated/flags/contentLicensing';
 import { Flex } from '@modules/miscellaneous/components/Flex';
+import DisabledActionTooltip, {
+  type DisabledActionTooltipLink,
+} from '../../../components/DisabledActionTooltip';
 import { useNeutralIpSnackbar } from '../../../hooks/useIpSnackbar';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { ContentTile, ContentType } from '../../components/ContentTile';
@@ -91,6 +94,7 @@ interface MatchDetailsPanelContentProps {
   onClose: () => void;
   onOfferLicense: (row: UniverseMatchesBulkSelectionRow) => void;
   offerLicenseDisabledReason?: string;
+  offerLicenseDisabledReasonLink?: DisabledActionTooltipLink;
   allowIgnoreMatch?: boolean;
   /** From {@link Matches} agreement status batch query when the candidate has an agreement id. */
   agreementStatusFromList?: MatchPanelAgreementStatus;
@@ -110,6 +114,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   onClose,
   onOfferLicense,
   offerLicenseDisabledReason,
+  offerLicenseDisabledReasonLink,
   allowIgnoreMatch = true,
   agreementStatusFromList,
   navigation,
@@ -118,7 +123,6 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   onPanelStateChange,
   getEnforcementAction,
 }) => {
-  const offerLicenseDisabledReasonId = useId();
   const enforcementDisabledReasonId = useId();
   const { translate } = useTranslation();
   const { locale } = useLocalization();
@@ -570,25 +574,22 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
       </Button>
     );
     primaryCta = offerLicenseDisabledReason ? (
-      <>
-        <Tooltip title={offerLicenseDisabledReason} position='top-center'>
-          <TooltipTrigger asChild>
-            <span className={ctaClassName}>
-              <Button
-                variant='Emphasis'
-                size='Medium'
-                className={ctaClassName}
-                isDisabled
-                aria-describedby={offerLicenseDisabledReasonId}>
-                {translate('Action.OfferLicense')}
-              </Button>
-            </span>
-          </TooltipTrigger>
-        </Tooltip>
-        <VisuallyHidden id={offerLicenseDisabledReasonId}>
-          {offerLicenseDisabledReason}
-        </VisuallyHidden>
-      </>
+      <DisabledActionTooltip
+        reason={offerLicenseDisabledReason}
+        link={offerLicenseDisabledReasonLink}
+        position='top-center'
+        wrapperClassName={ctaClassName}>
+        {(ariaProps) => (
+          <Button
+            variant='Emphasis'
+            size='Medium'
+            className={ctaClassName}
+            isDisabled
+            aria-describedby={ariaProps['aria-describedby']}>
+            {translate('Action.OfferLicense')}
+          </Button>
+        )}
+      </DisabledActionTooltip>
     ) : (
       offerLicenseButton
     );

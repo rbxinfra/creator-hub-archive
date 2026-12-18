@@ -2377,6 +2377,9 @@
 .height-\[8px\] {
   height: 8px;
 }
+.height-\[var\(--gap-small\)\] {
+  height: var(--gap-small);
+}
 .height-\[var\(--stroke-thick\)\] {
   height: var(--stroke-thick);
 }
@@ -5270,6 +5273,9 @@
 .\[--license-hero-side-space\:46px\] {
   --license-hero-side-space: 46px;
 }
+.\[--unified-matches-selection-bar-height\:0px\] {
+  --unified-matches-selection-bar-height: 0px;
+}
 .\[-ms-overflow-style\:none\] {
   -ms-overflow-style: none;
 }
@@ -5380,12 +5386,6 @@
 .\[background\:linear-gradient\(to_right\2c var\(--chip-group-scrim-color\)_var\(--chip-group-scrim-stop\)\2c transparent\)\] {
   background: linear-gradient(to right,var(--chip-group-scrim-color) var(--chip-group-scrim-stop),transparent);
 }
-.\!\[background\:linear-gradient\(var\(--color-action-emphasis-background\)\2c var\(--color-action-emphasis-background\)\)\2c var\(--color-surface-0\)\] {
-  background: linear-gradient(var(--color-action-emphasis-background),var(--color-action-emphasis-background)),var(--color-surface-0) !important;
-}
-.\!\[background\:linear-gradient\(var\(--color-action-standard-background\)\2c var\(--color-action-standard-background\)\)\2c var\(--color-surface-0\)\] {
-  background: linear-gradient(var(--color-action-standard-background),var(--color-action-standard-background)),var(--color-surface-0) !important;
-}
 .\!\[background\:linear-gradient\(var\(--color-shift-100\)\2c var\(--color-shift-100\)\)\2c var\(--color-surface-0\)\] {
   background: linear-gradient(var(--color-shift-100),var(--color-shift-100)),var(--color-surface-0) !important;
 }
@@ -5412,6 +5412,9 @@
 }
 .\[background\:var\(--color-content-muted\)\] {
   background: var(--color-content-muted);
+}
+.\[border-bottom-left-radius\:0\] {
+  border-bottom-left-radius: 0;
 }
 .\[border-bottom-style\:solid\] {
   border-bottom-style: solid;
@@ -5509,6 +5512,9 @@
 .\[border-style\:solid\] {
   border-style: solid;
 }
+.\[border-top-left-radius\:0\] {
+  border-top-left-radius: 0;
+}
 .\[border-top-left-radius\:var\(--radius-medium\)\] {
   border-top-left-radius: var(--radius-medium);
 }
@@ -5559,6 +5565,9 @@
 }
 .\!\[bottom\:auto\] {
   bottom: auto !important;
+}
+.\[bottom\:calc\(var\(--gap-small\)\*-1\)\] {
+  bottom: calc(var(--gap-small) * -1);
 }
 .\[bottom\:var\(--gap-small\)\] {
   bottom: var(--gap-small);
@@ -6752,6 +6761,12 @@
 }
 .\[z-index\:0\] {
   z-index: 0;
+}
+.\[z-index\:1046\!important\] {
+  z-index: 1046 !important;
+}
+.\[z-index\:1048\] {
+  z-index: 1048;
 }
 .\[z-index\:1050\] {
   z-index: 1050;

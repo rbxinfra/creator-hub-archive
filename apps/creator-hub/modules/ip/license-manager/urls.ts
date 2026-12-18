@@ -48,6 +48,7 @@ export const EXTERNAL_MY_TRANSACTIONS_HREF = () =>
 export const ROBLOX_CREATOR_DOCS_IP_GUIDELINES_HREF = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ip-licensing/creators`;
 export const ROBLOX_CREATOR_DOCS_REVIEW_LICENSE_OFFER_HREF = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ip-licensing/creators#review-a-license-offer`;
 export const ROBLOX_CREATOR_DOCS_MANUAL_REQUESTS_HREF = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ip-licensing/license-manager#review-matches-and-send-a-license-offer`;
+export const ROBLOX_CREATOR_DOCS_IP_LICENSING_GET_STARTED_HREF = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ip-licensing/get-started`;
 
 export const EXPLORE_LICENSES_HREF = '/explore/licenses';
 

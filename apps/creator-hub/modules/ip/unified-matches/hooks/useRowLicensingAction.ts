@@ -3,17 +3,20 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import type { DisabledActionTooltipLink } from '../../components/DisabledActionTooltip';
 import type { MatchRowActionDescriptor } from '../components/MatchRowActions';
 import type { UnifiedMatchesSelectionItem } from '../selection/types';
 
 interface UseRowLicensingActionOptions {
   accountDisabledReason?: string;
+  accountDisabledReasonLink?: DisabledActionTooltipLink;
   requiresLicensingTarget: boolean;
   onAction?: (selection: UnifiedMatchesSelectionItem) => void;
 }
 
 const useRowLicensingAction = ({
   accountDisabledReason,
+  accountDisabledReasonLink,
   requiresLicensingTarget,
   onAction,
 }: UseRowLicensingActionOptions) => {
@@ -46,9 +49,17 @@ const useRowLicensingAction = ({
           }
         },
         disabledReason,
+        disabledReasonLink: accountDisabledReason ? accountDisabledReasonLink : undefined,
       };
     },
-    [accountDisabledReason, ineligibleLabel, offerLicenseLabel, onAction, requiresLicensingTarget],
+    [
+      accountDisabledReason,
+      accountDisabledReasonLink,
+      ineligibleLabel,
+      offerLicenseLabel,
+      onAction,
+      requiresLicensingTarget,
+    ],
   );
 };
 

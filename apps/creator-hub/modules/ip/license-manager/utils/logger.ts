@@ -4,6 +4,7 @@ import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLo
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 
 export enum LicenseManagerClickEvent {
+  UnifiedMatchesLicensingGuidanceLinkClickEvent = 'unifiedMatchesLicensingGuidanceLinkClickEvent',
   ViewListingDetailsClickEvent = 'viewListingDetailsClickEvent',
   ViewLicenseDetailsClickEvent = 'viewLicenseDetailsClickEvent',
   RequestLicenseClickEvent = 'requestLicenseClickEvent',
@@ -129,6 +130,17 @@ export enum LicenseManagerClickEvent {
   ExperienceOverviewGenerateClickEvent = 'experienceOverviewGenerateClickEvent',
   // Experience Overview: "Report description" clicked on a generated overview.
   ExperienceOverviewReportClickEvent = 'experienceOverviewReportClickEvent',
+}
+
+export enum UnifiedMatchesLicensingGuidanceSurface {
+  BulkSelectionBar = 'bulkSelectionBar',
+  RowActionBar = 'rowActionBar',
+  DetailsPanel = 'detailsPanel',
+  SelectionReviewSheet = 'selectionReviewSheet',
+}
+
+export enum UnifiedMatchesLicensingGuidanceReason {
+  AccountNotEnabledForLicensing = 'accountNotEnabledForLicensing',
 }
 
 export enum LicenseManagerImpressionEvent {

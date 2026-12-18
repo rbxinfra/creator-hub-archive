@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { useCallback, useId } from 'react';
+import { useCallback } from 'react';
 import {
   Button,
   IconButton,
@@ -9,15 +9,16 @@ import {
   SheetDescription,
   SheetRoot,
   SheetTitle,
-  Tooltip,
-  TooltipTrigger,
-  VisuallyHidden,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import DisabledActionTooltip, {
+  dismissDisabledActionTooltips,
+  type DisabledActionTooltipLink,
+} from '../../components/DisabledActionTooltip';
 import getUnifiedMatchesSelectionThumbnailProps from '../utils/getUnifiedMatchesSelectionThumbnailProps';
 import type { UnifiedMatchesSelectionItem } from './types';
 import { useUnifiedMatchesSelection } from './UnifiedMatchesSelectionProvider';
@@ -26,6 +27,7 @@ export interface UnifiedMatchesSelectionReviewAction {
   label: string;
   onClick?: () => void;
   disabledReason?: string;
+  disabledReasonLink?: DisabledActionTooltipLink;
   isLoading?: boolean;
 }
 
@@ -44,34 +46,33 @@ const ReviewActionButton = ({
   action: UnifiedMatchesSelectionReviewAction;
   variant: 'Emphasis' | 'Standard';
 }) => {
-  const disabledReasonId = useId();
   const isDisabled = action.onClick === undefined || action.disabledReason !== undefined;
-  const button = (
+  const button = (ariaDescribedBy?: string) => (
     <Button
       type='button'
       variant={variant}
       size='Medium'
       isDisabled={isDisabled}
       isLoading={action.isLoading}
-      aria-describedby={isDisabled && action.disabledReason ? disabledReasonId : undefined}
+      aria-describedby={ariaDescribedBy}
+      onPointerEnter={isDisabled ? undefined : dismissDisabledActionTooltips}
+      onMouseEnter={isDisabled ? undefined : dismissDisabledActionTooltips}
       onClick={action.onClick}>
       {action.label}
     </Button>
   );
 
   if (!isDisabled || !action.disabledReason) {
-    return button;
+    return button();
   }
 
   return (
-    <>
-      <Tooltip title={action.disabledReason} position='top-center'>
-        <TooltipTrigger asChild>
-          <span>{button}</span>
-        </TooltipTrigger>
-      </Tooltip>
-      <VisuallyHidden id={disabledReasonId}>{action.disabledReason}</VisuallyHidden>
-    </>
+    <DisabledActionTooltip
+      reason={action.disabledReason}
+      link={action.disabledReasonLink}
+      position='top-center'>
+      {(ariaProps) => button(ariaProps['aria-describedby'])}
+    </DisabledActionTooltip>
   );
 };
 
