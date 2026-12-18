@@ -2790,6 +2790,9 @@
 .min-height-\[40px\] {
   min-height: 40px;
 }
+.min-height-\[42px\] {
+  min-height: 42px;
+}
 .min-height-\[480px\] {
   min-height: 480px;
 }
@@ -3389,6 +3392,9 @@
 .\!stroke-muted {
   border-color: var(--color-stroke-muted) !important;
 }
+.\!stroke-system-contrast {
+  border-color: var(--color-system-contrast) !important;
+}
 .\!stroke-system-emphasis {
   border-color: var(--color-system-emphasis) !important;
 }
@@ -3952,6 +3958,10 @@
 .\!text-title-medium {
   font: var(--typography-title-medium-font) !important;
   letter-spacing: var(--typography-title-medium-letter-spacing) !important;
+}
+.\!text-title-small {
+  font: var(--typography-title-small-font) !important;
+  letter-spacing: var(--typography-title-small-letter-spacing) !important;
 }
 .text-body-large {
   font: var(--typography-body-large-font);
@@ -7178,6 +7188,9 @@ html.studio-webview,
   border-width: var(--stroke-standard);
   box-sizing: border-box;
 }
+.data-\[state\=checked\]\:\!stroke-system-contrast[data-state="checked"] {
+  border-color: var(--color-system-contrast) !important;
+}
 .data-\[state\=open\]\:stroke-system-emphasis[data-state="open"] {
   border-color: var(--color-system-emphasis);
 }
@@ -7189,6 +7202,9 @@ html.studio-webview,
 }
 .data-\[state\=active\]\:bg-inverse-surface-0[data-state="active"] {
   background-color: var(--inverse-surface-0);
+}
+.data-\[state\=checked\]\:\!bg-none[data-state="checked"] {
+  background-color: var(--color-none) !important;
 }
 .data-\[state\=checked\]\:bg-\[var\(--inverse-content-emphasis\)\][data-state="checked"] {
   background-color: var(--inverse-content-emphasis);
@@ -8039,8 +8055,8 @@ html.studio-webview,
   .large\:\[max-width\:58\.333\%\] {
     max-width: 58.333%;
   }
-  .large\:\[width\:400px\] {
-    width: 400px;
+  .large\:\[width\:350px\] {
+    width: 350px;
   }
 }
 @media (min-width: 1521px) {
@@ -8589,6 +8605,9 @@ html.studio-webview,
 }
 .\[\&_\.action-icons\.hover-hide\]\:opacity-\[0\] .action-icons.hover-hide {
   opacity: 0;
+}
+.\[\&_\.bg-inverse-action-sub-emphasis\]\:\!bg-system-contrast .bg-inverse-action-sub-emphasis {
+  background-color: var(--color-system-contrast) !important;
 }
 .\[\&_\.content-default\]\:content-muted .content-default {
   color: var(--color-content-muted);

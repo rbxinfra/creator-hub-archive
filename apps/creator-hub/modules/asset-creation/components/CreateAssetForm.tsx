@@ -848,6 +848,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   };
 
   const showBackgroundPreview = isAvatarBackground && isBackgroundPreviewEnabled;
+  // Only set for a file that passed the uploader's checks, so the preview stays hidden otherwise.
   const previewImageUrl = useDisplayImageUrl(showBackgroundPreview ? previewFile : null);
   // Avatar background changes ship ungated; all other asset types are gated on Backgrounds access.
   const showCtaEnhancements = isAvatarBackground || hasBackgroundAccess;
@@ -934,8 +935,8 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
       </div>
       <FormLayout
         preview={
-          showBackgroundPreview ? (
-            <aside className='width-full large:[width:400px] large:shrink-0 large:sticky top-[16px]'>
+          previewImageUrl !== null ? (
+            <aside className='width-full large:[width:350px] large:shrink-0 large:sticky top-[16px]'>
               <AvatarBackgroundPreviewPanel imageUrl={previewImageUrl} />
             </aside>
           ) : null

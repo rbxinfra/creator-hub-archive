@@ -17,11 +17,6 @@ const useAvatarBackgroundPreviewStrings = () => {
         'Title of the preview card on the Create background page',
         translationKey('Heading.PreviewAsset', ns),
       ),
-      helper: t(
-        'Use the arrows to preview how your asset appears to users across different surfaces and device types.',
-        'Helper text at the bottom of the background preview card',
-        translationKey('Message.PreviewAssetHelper', ns),
-      ),
       empty: t(
         'Upload an image to preview how your background will look.',
         'Empty state of the background preview card before an image is selected',
@@ -37,25 +32,25 @@ const useAvatarBackgroundPreviewStrings = () => {
         'Shown under background previews whose framing is approximate',
         translationKey('Message.PreviewAssetDisclaimer', ns),
       ),
-      deviceTabs: t(
+      deviceGroup: t(
         'Preview device',
-        'Accessible name of the device tabs in the background preview card',
-        translationKey('Label.PreviewDeviceTabs', ns),
+        'Accessible name of the device selector in the background preview card',
+        translationKey('Label.PreviewDeviceGroup', ns),
       ),
       devices: {
         mobile: t(
           'Mobile',
-          'Background preview tab for mobile app placements',
+          'Background preview device option for mobile app placements',
           translationKey('Label.PreviewDeviceMobile', ns),
         ),
         desktop: t(
           'Desktop',
-          'Background preview tab for desktop app placements',
+          'Background preview device option for desktop app placements',
           translationKey('Label.PreviewDeviceDesktop', ns),
         ),
         web: t(
           'Web',
-          'Background preview tab for roblox.com placements',
+          'Background preview device option for roblox.com placements',
           translationKey('Label.PreviewDeviceWeb', ns),
         ),
       } satisfies Record<PreviewDevice, string>,
@@ -88,6 +83,11 @@ const useAvatarBackgroundPreviewStrings = () => {
           translationKey('Label.PreviewAspectRatio', ns),
           { aspectRatio },
         ),
+      circular: t(
+        'Circular',
+        'Background preview caption for the circular avatar headshot',
+        translationKey('Label.PreviewCircular', ns),
+      ),
       fixedHeight: (height: number) =>
         t(
           '{height}px fixed height',
