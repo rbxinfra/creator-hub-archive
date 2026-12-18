@@ -3,8 +3,7 @@ import { useTranslation } from '@rbx/intl';
 import { Tab, Tabs } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
-import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
+import IpFamilyInventory from '@modules/creations/contentManager/ipFamilyInventory/components/IpFamilyInventory';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import AmDivider from '../../license-manager/components/AmDivider';
 import IpFamilyMatchesLibrary from './IpFamilyMatchesLibrary';
@@ -82,16 +81,7 @@ const IpFamilyDetailsTabs = ({ ipFamilyId, isInventoryTabEnabled }: IpFamilyDeta
         <IpFamilyMatchesLibrary ipFamilyId={ipFamilyId} />
       )}
       {selectedTab === IP_FAMILY_DETAILS_TAB.Inventory && (
-        <EmptyStateBorder>
-          <EmptyState
-            title={tPendingTranslation(
-              'No assets in this inventory yet',
-              'Empty state on the IP Inventory tab of the IP family details page',
-              translationKey('Heading.NoIpInventoryAssets', TranslationNamespace.RightsPortal),
-            )}
-            size='large'
-          />
-        </EmptyStateBorder>
+        <IpFamilyInventory ipFamilyId={ipFamilyId} />
       )}
     </div>
   );
