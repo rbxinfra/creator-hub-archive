@@ -12,6 +12,7 @@ import {
   LicenseVisibility,
   LicenseDurationType,
 } from '@rbx/client-content-licensing-api/v1';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   Grid,
@@ -27,6 +28,7 @@ import {
   ExpandMoreIcon,
   AccordionDetails,
 } from '@rbx/ui';
+import { enableV2LicenseCreation } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CONTENT_STANDARDS_HREF } from '@modules/licenses/urls';
@@ -59,8 +61,8 @@ import {
 import { maturityRatingOptions } from '../../utils/maturityRating';
 import type { LicenseDurationBucket } from '../../utils/timeLimitedLicense';
 import {
-  maximumDurationBuckets,
-  minimumDurationBuckets,
+  convertNumDaysToDurationBucket,
+  getDurationBucketOptions,
   getLabelForDurationBucket,
   validateDurationBuckets,
 } from '../../utils/timeLimitedLicense';
@@ -459,6 +461,10 @@ const LicenseForm = ({
   const { enqueueErrorSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
+  const { ready: isFlagReady, value: isV2LicenseCreationEnabled } =
+    useFlag(enableV2LicenseCreation);
+  const allowFixedDuration = isFlagReady && isV2LicenseCreationEnabled;
+  const durationBucketOptions = getDurationBucketOptions(allowFixedDuration);
   const unknownDurationLabel = translate('Label.Unknown');
   const resellPreferenceYesLabel = translateWithNamespace(
     TranslationNamespace.Controls,
@@ -508,8 +514,8 @@ const LicenseForm = ({
 
   const applyDurationBucketErrors = useCallback(
     (min: LicenseDurationBucket | undefined, max: LicenseDurationBucket | undefined) => {
-      const minResult = validateDurationBuckets(true, max)(min);
-      const maxResult = validateDurationBuckets(false, min)(max);
+      const minResult = validateDurationBuckets(true, max, allowFixedDuration)(min);
+      const maxResult = validateDurationBuckets(false, min, allowFixedDuration)(max);
       if (minResult !== true) {
         setError('minDuration', {
           type: 'durationBuckets',
@@ -527,7 +533,7 @@ const LicenseForm = ({
         clearErrors('maxDuration');
       }
     },
-    [setError, clearErrors, translate],
+    [setError, clearErrors, translate, allowFixedDuration],
   );
 
   const [
@@ -1127,10 +1133,10 @@ const LicenseForm = ({
                     label={translate('Action.SelectDurationMinimum')}
                     onChange={(e) => {
                       field.onChange(e);
-                      const newMin = Number(e.target.value);
+                      const newMin = convertNumDaysToDurationBucket(Number(e.target.value));
                       applyDurationBucketErrors(newMin, getValues('maxDuration'));
                     }}>
-                    {minimumDurationBuckets.map((value) => (
+                    {durationBucketOptions.minimum.map((value) => (
                       <MenuItem key={value} value={value}>
                         {getLabelForDurationBucket(value, translate, unknownDurationLabel)}
                       </MenuItem>
@@ -1140,7 +1146,11 @@ const LicenseForm = ({
                 rules={{
                   required: translate('Label.FieldIsRequired'),
                   validate: (value) => {
-                    const result = validateDurationBuckets(true, maxDuration)(value);
+                    const result = validateDurationBuckets(
+                      true,
+                      maxDuration,
+                      allowFixedDuration,
+                    )(value);
                     return result === true ? true : translate(result);
                   },
                 }}
@@ -1159,10 +1169,10 @@ const LicenseForm = ({
                     label={translate('Action.SelectDurationMaximum')}
                     onChange={(e) => {
                       field.onChange(e);
-                      const newMax = Number(e.target.value);
+                      const newMax = convertNumDaysToDurationBucket(Number(e.target.value));
                       applyDurationBucketErrors(getValues('minDuration'), newMax);
                     }}>
-                    {maximumDurationBuckets.map((value) => (
+                    {durationBucketOptions.maximum.map((value) => (
                       <MenuItem key={value} value={value}>
                         {getLabelForDurationBucket(value, translate, unknownDurationLabel)}
                       </MenuItem>
@@ -1172,7 +1182,11 @@ const LicenseForm = ({
                 rules={{
                   required: translate('Label.FieldIsRequired'),
                   validate: (value) => {
-                    const result = validateDurationBuckets(false, minDuration)(value);
+                    const result = validateDurationBuckets(
+                      false,
+                      minDuration,
+                      allowFixedDuration,
+                    )(value);
                     return result === true ? true : translate(result);
                   },
                 }}

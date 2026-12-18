@@ -77,3 +77,8 @@ export const enableV2LicenseCreation = defineFlag({
     name: 'enableV2LicenseCreation',
     defaultValue: false,
   });
+export const enableMultipleLicenseOptionsCreation = defineFlag({
+    namespace: 'content-licensing',
+    name: 'enableMultipleLicenseOptionsCreation',
+    defaultValue: false,
+  });

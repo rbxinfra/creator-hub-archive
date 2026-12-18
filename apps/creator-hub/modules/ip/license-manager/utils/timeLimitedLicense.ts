@@ -15,7 +15,9 @@ export enum LicenseDurationBucket {
   ThreeMonths = 90, // Rough approx as placeholder
 }
 
-const allDurationBucketsSorted = (Object.values(LicenseDurationBucket) as (string | number)[])
+export const allDurationBucketsSorted = (
+  Object.values(LicenseDurationBucket) as (string | number)[]
+)
   .filter((v): v is LicenseDurationBucket => typeof v === 'number')
   .sort((a, b) => a - b);
 
@@ -28,17 +30,37 @@ export const minimumDurationBuckets: LicenseDurationBucket[] = allDurationBucket
 // All LicenseDurationBucket enums except the smallest bucket
 export const maximumDurationBuckets: LicenseDurationBucket[] = allDurationBucketsSorted.slice(1);
 
+/** Minimum and maximum dropdown options; both offer every bucket when fixed durations are allowed. */
+export const getDurationBucketOptions = (
+  allowFixedDuration: boolean,
+): { minimum: LicenseDurationBucket[]; maximum: LicenseDurationBucket[] } =>
+  allowFixedDuration
+    ? { minimum: allDurationBucketsSorted, maximum: allDurationBucketsSorted }
+    : { minimum: minimumDurationBuckets, maximum: maximumDurationBuckets };
+
+/** Translates the duration label keys, all in the AgreementsManager namespace. */
+export type DurationTranslate = (
+  key: DurationLabelKey,
+  args?: {
+    [key: string]: string;
+  },
+) => string;
+
+/** Keys the duration helpers translate; each must exist in the AgreementsManager namespace. */
+type DurationLabelKey =
+  | 'Label.Unknown'
+  | 'Label.Perpetual'
+  | 'Label.LicenseDateRangeNumDaysOther'
+  | 'Label.LicenseDateRangeNumMonthsOne'
+  | 'Label.LicenseDateRangeNumMonthsOther'
+  | 'Label.DurationRangeWithValues';
+
 /**
  * Helper to fetch the appropriate translation key for the duration bucket.
  */
 export const getLabelForDurationBucket = (
   bucket: LicenseDurationBucket,
-  translate: (
-    key: string,
-    args?: {
-      [key: string]: string;
-    },
-  ) => string,
+  translate: DurationTranslate,
   unknownLabel: string,
 ) => {
   switch (bucket) {
@@ -91,28 +113,34 @@ export type DurationBucketValidationErrorKey =
 
 /**
  * Validates minimum vs maximum duration bucket selections.
+ * Equal buckets are valid only when `allowFixedDuration` is true.
  * Returns `true` when valid, or a translation key to pass to `translate` at the call site.
  */
 export const validateDurationBuckets =
-  (isMinBucket: boolean, otherBucket?: LicenseDurationBucket) =>
+  (isMinBucket: boolean, otherBucket?: LicenseDurationBucket, allowFixedDuration = false) =>
   (currentBucket?: LicenseDurationBucket): true | DurationBucketValidationErrorKey => {
     if (currentBucket && otherBucket) {
-      if (currentBucket === otherBucket) {
+      if (!allowFixedDuration && currentBucket === otherBucket) {
         return 'Error.SameMinMaxDurationRange';
       }
       if (isMinBucket && currentBucket > otherBucket) {
         return 'Error.MinLargerThanMaxDurationRange';
       }
       if (!isMinBucket && currentBucket < otherBucket) {
-        return 'Error.SameMinMaxDurationRange';
+        return allowFixedDuration
+          ? 'Error.MinLargerThanMaxDurationRange'
+          : 'Error.SameMinMaxDurationRange';
       }
     }
 
     return true;
   };
 
+const isLicenseDurationBucket = (value: number): value is LicenseDurationBucket =>
+  allDurationBucketsSorted.some((bucket) => bucket === value);
+
 /**
- * Helper to check if numDays exists as a key in the reverse-mapped enum, otherwise return undefined.
+ * Helper to check if numDays is a LicenseDurationBucket value, otherwise return undefined.
  */
 export const convertNumDaysToDurationBucket = (
   numDays?: number,
@@ -120,7 +148,7 @@ export const convertNumDaysToDurationBucket = (
   if (!numDays) {
     return undefined;
   }
-  return numDays in LicenseDurationBucket ? numDays : undefined;
+  return isLicenseDurationBucket(numDays) ? numDays : undefined;
 };
 
 /**

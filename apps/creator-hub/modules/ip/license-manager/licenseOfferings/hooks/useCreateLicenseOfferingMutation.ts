@@ -1,6 +1,10 @@
+import { useRef } from 'react';
 import { captureException } from '@sentry/nextjs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { LicensesCreateLicenseRequest } from '@rbx/client-content-licensing-api/v1';
+import type {
+  LicenseType,
+  LicensesCreateLicenseRequest,
+} from '@rbx/client-content-licensing-api/v1';
 import contentLicensingClient from '@modules/clients/contentLicensing';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { LICENSES_QUERY_KEY } from '../../queryKeys';
@@ -12,19 +16,29 @@ export type CreateLicenseOfferingParams = {
   listingId: string;
 };
 
-/** Creates the licenses one at a time so a failure stops the remaining requests. */
-const createLicenses = async (accountId: string, requests: LicensesCreateLicenseRequest[]) => {
-  const createdLicenses = [];
+/**
+ * Creates the licenses one at a time so a failure stops the remaining requests.
+ * License types in `createdLicenseTypes` already succeeded in an earlier attempt, so they are skipped.
+ */
+const createLicenses = async (
+  accountId: string,
+  requests: LicensesCreateLicenseRequest[],
+  createdLicenseTypes: Set<LicenseType | undefined>,
+) => {
   for (const request of requests) {
-    createdLicenses.push(await contentLicensingClient.createLicense(accountId, request));
+    if (createdLicenseTypes.has(request.licenseType)) {
+      continue;
+    }
+    await contentLicensingClient.createLicense(accountId, request);
+    createdLicenseTypes.add(request.licenseType);
   }
-  return createdLicenses;
 };
 
 export const useCreateLicenseOfferingMutation = () => {
   const queryClient = useQueryClient();
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
+  const createdLicenseTypes = useRef(new Set<LicenseType | undefined>());
 
   return useMutation({
     mutationFn: async ({ draft, listingId }: CreateLicenseOfferingParams) => {
@@ -32,9 +46,11 @@ export const useCreateLicenseOfferingMutation = () => {
         throw new Error('Missing account ID');
       }
       const requests = buildCreateLicenseRequests(draft, listingId);
-      return createLicenses(accountId, requests);
+      await createLicenses(accountId, requests, createdLicenseTypes.current);
+      createdLicenseTypes.current.clear();
     },
-    onSuccess: () => {
+    // Runs on failure too, since a partial create may have already added licenses to the list.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: LICENSES_QUERY_KEY });
     },
     onError: (error) => {

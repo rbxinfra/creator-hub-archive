@@ -386,6 +386,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.enableMultipleLicenseOptionsCreation,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'enableMultipleLicenseOptionsCreation',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentPublishingFlags.isPromotionalTextEnabled,
       metadata: {
         namespace: 'content-publishing',

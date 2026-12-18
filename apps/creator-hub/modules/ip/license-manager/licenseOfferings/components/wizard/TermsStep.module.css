@@ -1,0 +1,25 @@
+/* Expands an offering's follow-up settings by animating the row from 0fr to 1fr. */
+.followups {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 400ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.followups[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.followupsInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .followups {
+    transition: none;
+  }
+}

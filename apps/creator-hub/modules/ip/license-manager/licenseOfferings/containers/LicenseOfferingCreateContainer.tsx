@@ -14,6 +14,7 @@ import IpListingsBreadcrumbs from '../../ipListings/components/IpListingsBreadcr
 import { useIpListingQuery } from '../../ipListings/hooks/ipListings';
 import { IP_LISTING_DETAILS_HREF, IP_LISTINGS_HREF } from '../../urls';
 import DetailsStep from '../components/wizard/DetailsStep';
+import TermsStep from '../components/wizard/TermsStep';
 import { useCreateLicenseOfferingMutation } from '../hooks/useCreateLicenseOfferingMutation';
 import useLicenseOfferingLabels from '../hooks/useLicenseOfferingLabels';
 import type { LicenseOfferingDraft, WizardStep, WizardStepProps } from '../licenseOfferingsTypes';
@@ -28,6 +29,7 @@ const LAST_STEP_INDEX = WIZARD_STEPS.length - 1;
 
 const WIZARD_STEP_COMPONENTS: Record<WizardStep, ComponentType<WizardStepProps>> = {
   details: DetailsStep,
+  terms: TermsStep,
 };
 
 /** Passed steps show as complete only once their required fields are filled. */
