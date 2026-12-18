@@ -63,6 +63,9 @@ function mapLicenseResponseToFormDefaults(license: LicenseResponse): LicenseForm
       license.licenseTerms?.reselling === ResellingPermission.Allowed
         ? RESELL_PREFERENCE.Yes
         : RESELL_PREFERENCE.No,
+    requiresContentApproval:
+      licenseType === LicenseType.MarketplaceSale &&
+      license.licenseTerms?.requiresContentApproval === true,
     minimumCreatorEarningsBucket: license.licenseTerms?.minimumCreatorEarningsBucket,
   };
 }

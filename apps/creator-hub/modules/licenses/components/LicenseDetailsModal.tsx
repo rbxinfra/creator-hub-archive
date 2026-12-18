@@ -7,9 +7,11 @@ import {
   ResellingPermission,
   type LicenseResponse,
 } from '@rbx/client-content-licensing-api/v1';
+import { useFlag } from '@rbx/flags';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, Typography, Tooltip, makeStyles, InfoOutlinedIcon } from '@rbx/ui';
+import { enableConfigurableContentApproval } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import LinkButton from '@modules/ip/components/LinkButton';
@@ -148,6 +150,7 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
   licenseRequestCancelReturnTo,
 }) => {
   const router = useRouter();
+  const { value: showContentApproval } = useFlag(enableConfigurableContentApproval);
   const translation = useTranslation();
   const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -454,6 +457,35 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
                           </Typography>
                         </Grid>
                       </Grid>
+                    </Grid>
+                    <Grid item>
+                      <AmDivider />
+                    </Grid>
+                  </>
+                )}
+                {isMarketplaceSaleLicense && showContentApproval && (
+                  <>
+                    <Grid item>
+                      <div className='flex justify-between gap-medium text-body-medium'>
+                        <span className='content-muted'>
+                          {tPendingTranslation(
+                            'IP holder approval required',
+                            'Label for the yes or no value showing whether a Marketplace license requires item approval.',
+                            translationKey(
+                              'Label.ContentApprovalRequired',
+                              TranslationNamespace.Licenses,
+                            ),
+                          )}
+                        </span>
+                        <strong>
+                          {translateWithNamespace(
+                            TranslationNamespace.Controls,
+                            license.licenseTerms?.requiresContentApproval
+                              ? 'Action.Yes'
+                              : 'Action.No',
+                          )}
+                        </strong>
+                      </div>
                     </Grid>
                     <Grid item>
                       <AmDivider />

@@ -72,6 +72,11 @@ export const enableIpHolderContentApprovals = defineFlag({
     name: 'enableIpHolderContentApprovals',
     defaultValue: false,
   });
+export const enableConfigurableContentApproval = defineFlag({
+    namespace: 'content-licensing',
+    name: 'enableConfigurableContentApproval',
+    defaultValue: false,
+  });
 export const enableV2LicenseCreation = defineFlag({
     namespace: 'content-licensing',
     name: 'enableV2LicenseCreation',

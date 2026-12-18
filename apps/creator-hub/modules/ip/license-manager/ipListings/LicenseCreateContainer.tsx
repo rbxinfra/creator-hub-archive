@@ -8,8 +8,10 @@ import {
   ResellingPermission,
   UniverseContentMaturity,
 } from '@rbx/client-content-licensing-api/v1';
+import { useFlag } from '@rbx/flags';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Grid, Typography, CircularProgress } from '@rbx/ui';
+import { enableConfigurableContentApproval } from '@generated/flags/contentLicensing';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
@@ -39,11 +41,13 @@ const EMPTY_CREATE_DEFAULTS: LicenseFormData = {
   monitorType: null,
   contentStandardScope: '',
   contentStandardAnswers: [],
+  requiresContentApproval: false,
 };
 
 /** Page to create a license for an IP listing */
 const LicenseCreateContainer = () => {
   const { translate } = useTranslation();
+  const { value: showContentApproval } = useFlag(enableConfigurableContentApproval);
   const router = useRouter();
   const { id } = router.query;
   const ipListingId = typeof id === 'string' ? id : '';
@@ -98,7 +102,10 @@ const LicenseCreateContainer = () => {
     if (!copyFromLicenseId || !licenseQuery.data || licenseQuery.data.listingId !== ipListingId) {
       return EMPTY_CREATE_DEFAULTS;
     }
-    return mapLicenseResponseToFormDefaults(licenseQuery.data);
+    return {
+      ...mapLicenseResponseToFormDefaults(licenseQuery.data),
+      requiresContentApproval: false,
+    };
   }, [copyFromLicenseId, licenseQuery.data, ipListingId]);
 
   const licenseFormKey = `${ipListingId}-${copyFromLicenseId ?? 'new'}`;
@@ -204,6 +211,9 @@ const LicenseCreateContainer = () => {
                     ? ResellingPermission.Allowed
                     : ResellingPermission.Disallowed,
                 minimumCreatorEarningsBucket: data.minimumCreatorEarningsBucket,
+                ...(showContentApproval && {
+                  requiresContentApproval: data.requiresContentApproval,
+                }),
               },
       },
       {
@@ -246,6 +256,7 @@ const LicenseCreateContainer = () => {
         <Grid item>
           <LicenseForm
             key={licenseFormKey}
+            showContentApproval={showContentApproval === true}
             onBeforeSubmitModeratedChanges={handleBeforeSubmitModeratedChanges}
             defaultValues={defaultValues}
             onSubmit={handleSave}

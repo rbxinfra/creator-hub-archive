@@ -13,6 +13,7 @@ import {
   LicenseDurationType,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
+import { Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   Grid,
@@ -96,6 +97,7 @@ export interface LicenseFormData {
   licenseType?: LicenseType | null;
   licenseCategory?: LicenseCategory;
   resellPreference?: ResellPreference;
+  requiresContentApproval: boolean;
   minimumCreatorEarningsBucket?: CreatorEarningsBucket;
 }
 
@@ -142,6 +144,7 @@ interface Props {
   submitButtonText: string;
   cancelButtonText?: string;
   isSubmitting: boolean;
+  showContentApproval?: boolean;
   mode?: LicenseFormMode;
   /**
    * The license's persisted type, used in edit mode to resolve the content standards question set.
@@ -448,6 +451,7 @@ const LicenseForm = ({
   submitButtonText,
   cancelButtonText,
   isSubmitting,
+  showContentApproval = false,
   mode = CREATE_MODE,
   savedLicenseType,
   hasPendingEdits = false,
@@ -466,25 +470,20 @@ const LicenseForm = ({
   const allowFixedDuration = isFlagReady && isV2LicenseCreationEnabled;
   const durationBucketOptions = getDurationBucketOptions(allowFixedDuration);
   const unknownDurationLabel = translate('Label.Unknown');
-  const resellPreferenceYesLabel = translateWithNamespace(
-    TranslationNamespace.Controls,
-    'Action.Yes',
-  );
-  const resellPreferenceNoLabel = translateWithNamespace(
-    TranslationNamespace.Controls,
-    'Action.No',
-  );
+  const approvalId = React.useId();
+  const yesLabel = translateWithNamespace(TranslationNamespace.Controls, 'Action.Yes');
+  const noLabel = translateWithNamespace(TranslationNamespace.Controls, 'Action.No');
   const renderResellPreferenceValue = useCallback(
     (value: unknown) => {
       if (value === RESELL_PREFERENCE.Yes) {
-        return resellPreferenceYesLabel;
+        return yesLabel;
       }
       if (value === RESELL_PREFERENCE.No) {
-        return resellPreferenceNoLabel;
+        return noLabel;
       }
       return null;
     },
-    [resellPreferenceNoLabel, resellPreferenceYesLabel],
+    [noLabel, yesLabel],
   );
 
   // The type cannot be changed in edit mode, so the saved type is authoritative for the answers
@@ -843,6 +842,7 @@ const LicenseForm = ({
                     }
                     setValue('resellPreference', undefined);
                     clearErrors('resellPreference');
+                    setValue('requiresContentApproval', false);
                     setValue('minimumCreatorEarningsBucket', undefined);
                     clearErrors('minimumCreatorEarningsBucket');
                     if (mode.type === 'create' && selectedCategory === LICENSE_CATEGORY.FullGame) {
@@ -908,6 +908,7 @@ const LicenseForm = ({
                         if (event.target.value !== LicenseType.MarketplaceSale) {
                           setValue('resellPreference', undefined);
                           clearErrors('resellPreference');
+                          setValue('requiresContentApproval', false);
                           setValue('minimumCreatorEarningsBucket', undefined);
                           clearErrors('minimumCreatorEarningsBucket');
                         }
@@ -949,7 +950,9 @@ const LicenseForm = ({
                       ),
                     )}
                   </Typography>
-                  <FormControl fullWidth>
+                  <FormControl
+                    fullWidth
+                    className={showContentApproval ? classes.semanticGapLargerBottom : undefined}>
                     <Controller
                       name='resellPreference'
                       control={control}
@@ -972,12 +975,12 @@ const LicenseForm = ({
                           <MenuItem
                             value={RESELL_PREFERENCE.Yes}
                             data-testid='resell-preference-yes-option'>
-                            {resellPreferenceYesLabel}
+                            {yesLabel}
                           </MenuItem>
                           <MenuItem
                             value={RESELL_PREFERENCE.No}
                             data-testid='resell-preference-no-option'>
-                            {resellPreferenceNoLabel}
+                            {noLabel}
                           </MenuItem>
                         </LicenseFormControlledSelect>
                       )}
@@ -988,6 +991,51 @@ const LicenseForm = ({
                       }}
                     />
                   </FormControl>
+                  {showContentApproval && (
+                    <div className='flex flex-col gap-medium'>
+                      <span id={approvalId} className='text-title-medium content-default'>
+                        {tPendingTranslation(
+                          'Require content approval',
+                          'Label for rights holders to choose whether Marketplace items require approval.',
+                          translationKey(
+                            'Label.RequireContentApproval',
+                            TranslationNamespace.AgreementsManager,
+                          ),
+                        )}
+                      </span>
+                      <span
+                        id={`${approvalId}-description`}
+                        className='text-body-medium content-muted'>
+                        {tPendingTranslation(
+                          'Do creators need your approval to publish items or change previously approved details? You can’t change this setting once the license has an agreement.',
+                          'Explains when creators need the rights holder’s approval under a Marketplace license.',
+                          translationKey(
+                            'Description.RequireContentApproval',
+                            TranslationNamespace.AgreementsManager,
+                          ),
+                        )}
+                      </span>
+                      <Controller
+                        name='requiresContentApproval'
+                        control={control}
+                        render={({ field }) => (
+                          <RadioGroup
+                            aria-labelledby={approvalId}
+                            aria-describedby={`${approvalId}-description`}
+                            orientation='horizontal'
+                            name={field.name}
+                            value={field.value ? 'true' : 'false'}
+                            onValueChange={(value) => field.onChange(value === 'true')}
+                            isDisabled={areAgreementLockedFieldsDisabled}>
+                            <div className='flex gap-xlarge'>
+                              <Radio value='true' label={yesLabel} />
+                              <Radio value='false' label={noLabel} />
+                            </div>
+                          </RadioGroup>
+                        )}
+                      />
+                    </div>
+                  )}
                 </>
               )}
             </>

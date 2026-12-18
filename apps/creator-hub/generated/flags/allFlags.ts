@@ -376,6 +376,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.enableConfigurableContentApproval,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'enableConfigurableContentApproval',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentLicensingFlags.enableV2LicenseCreation,
       metadata: {
         namespace: 'content-licensing',

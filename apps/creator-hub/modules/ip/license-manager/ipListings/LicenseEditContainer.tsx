@@ -9,8 +9,10 @@ import {
   ResellingPermission,
   UniverseContentMaturity,
 } from '@rbx/client-content-licensing-api/v1';
+import { useFlag } from '@rbx/flags';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
+import { enableConfigurableContentApproval } from '@generated/flags/contentLicensing';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import IpLoadError from '../../components/error/IpLoadError';
@@ -51,6 +53,8 @@ interface Props {
 /** Page to edit a license */
 const LicenseEditContainer = ({ licenseId }: Props) => {
   const { translate } = useTranslation();
+  const approvalFlag = useFlag(enableConfigurableContentApproval);
+  const showContentApproval = approvalFlag.ready && approvalFlag.value;
   const router = useRouter();
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
@@ -148,6 +152,7 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
         <Grid item>
           <LicenseForm
             mode={hasAgreements ? EDIT_WITH_AGREEMENTS_MODE : EDIT_MODE}
+            showContentApproval={showContentApproval}
             savedLicenseType={license.licenseType}
             hasPendingEdits={areModeratedFieldsLocked}
             onBeforeSubmitModeratedChanges={handleBeforeSubmitModeratedChanges}
@@ -233,6 +238,9 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
                             ? ResellingPermission.Allowed
                             : ResellingPermission.Disallowed,
                         minimumCreatorEarningsBucket: data.minimumCreatorEarningsBucket,
+                        requiresContentApproval: showContentApproval
+                          ? data.requiresContentApproval
+                          : (license.licenseTerms?.requiresContentApproval ?? false),
                       },
                     }),
                 },
