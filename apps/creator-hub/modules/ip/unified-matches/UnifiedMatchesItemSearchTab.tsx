@@ -37,11 +37,14 @@ import UnifiedMatchesSearchState from './components/UnifiedMatchesSearchState';
 import useBulkOfferWorkflow from './hooks/useBulkOfferWorkflow';
 import useLicensingDisabledReason from './hooks/useLicensingDisabledReason';
 import useRowEnforcementAction from './hooks/useRowEnforcementAction';
+import useRowLicensingAction from './hooks/useRowLicensingAction';
 import useUnifiedMatchesSearchQuery from './hooks/useUnifiedMatchesSearchQuery';
 import MatchItemEnforcementBridge from './MatchItemEnforcementBridge';
 import {
   MAX_ENFORCEMENT_SELECTIONS,
   UnifiedMatchesActionDisabledReason,
+  UnifiedMatchesOfferResultStatus,
+  type UnifiedMatchesOfferResult,
   type UnifiedMatchesSelectionItem,
 } from './selection/types';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
@@ -96,6 +99,10 @@ const UnifiedMatchesItemSearchTab = ({
   const [isImageSelectorOpen, setIsImageSelectorOpen] = useState(false);
   const [isSelectionReviewOpen, setIsSelectionReviewOpen] = useState(false);
   const [isBulkOfferReviewOpen, setIsBulkOfferReviewOpen] = useState(false);
+  const [isSingleOfferReviewOpen, setIsSingleOfferReviewOpen] = useState(false);
+  const [singleOfferSelection, setSingleOfferSelection] = useState<UnifiedMatchesSelectionItem>();
+  const [singleOfferResults, setSingleOfferResults] =
+    useState<readonly UnifiedMatchesOfferResult[]>();
   const [enforcementSnapshot, setEnforcementSnapshot] =
     useState<readonly UnifiedMatchesSelectionItem[]>();
   const [enforcementRestoreSnapshot, setEnforcementRestoreSnapshot] =
@@ -121,6 +128,7 @@ const UnifiedMatchesItemSearchTab = ({
     if (!isActive) {
       setIsSelectionReviewOpen(false);
       setIsBulkOfferReviewOpen(false);
+      setIsSingleOfferReviewOpen(false);
       setDetailsResult(undefined);
       if (enforcementSnapshot) {
         setDeactivatedEnforcementSnapshot(enforcementRestoreSnapshot ?? enforcementSnapshot);
@@ -153,11 +161,13 @@ const UnifiedMatchesItemSearchTab = ({
     [ipFamiliesQuery.data?.ipFamilies],
   );
   const selectedIpFamilyName = ipFamilies.find(({ id }) => id === selectedIpFamilyId)?.name ?? '';
-  const licensingIpFamilyId = selections[0]?.ipFamilyId ?? '';
+  const licensingIpFamilyId =
+    (isSingleOfferReviewOpen ? singleOfferSelection?.ipFamilyId : selections[0]?.ipFamilyId) ?? '';
   const licensingIpFamilyName = ipFamilies.find(({ id }) => id === licensingIpFamilyId)?.name ?? '';
   const licensesQuery = useLicenseByIpFamilyIdQuery(
     licensingIpFamilyId,
-    source === SearchSource.Avatar && isBulkOfferReviewOpen && licensingAvailability.isAvailable,
+    source === SearchSource.Avatar &&
+      (isSingleOfferReviewOpen || (isBulkOfferReviewOpen && licensingAvailability.isAvailable)),
   );
   const ipContentsQuery = useListAllIpContentsByIpFamily(
     { ipFamilyId: selectedIpFamilyId ?? '' },
@@ -235,6 +245,9 @@ const UnifiedMatchesItemSearchTab = ({
       setSearchType(SearchType.Text);
       setCategory('');
       setIsImageSelectorOpen(false);
+      setIsSingleOfferReviewOpen(false);
+      setSingleOfferSelection(undefined);
+      setSingleOfferResults(undefined);
       setDetailsResult(undefined);
       clearSelections();
     },
@@ -382,20 +395,21 @@ const UnifiedMatchesItemSearchTab = ({
     isBlockedByLicensingResults: Boolean(licensingResults),
     onAction: handleOpenRowEnforcement,
   });
-  const getRowEnforcementActions = useCallback(
-    (result: UnifiedSearchContent) => [
-      createRowEnforcementAction(
-        result.contentId
-          ? mapUnifiedMatchesSearchResultToSelectionItem(
-              source,
-              result,
-              searchType,
-              responseIpFamilyId,
-            )
-          : undefined,
-      ),
-    ],
-    [createRowEnforcementAction, responseIpFamilyId, searchType, source],
+  const getRowSelection = useCallback(
+    (result: UnifiedSearchContent) =>
+      result.contentId
+        ? mapUnifiedMatchesSearchResultToSelectionItem(
+            source,
+            result,
+            searchType,
+            responseIpFamilyId,
+          )
+        : undefined,
+    [responseIpFamilyId, searchType, source],
+  );
+  const getRowEnforcementAction = useCallback(
+    (result: UnifiedSearchContent) => createRowEnforcementAction(getRowSelection(result)),
+    [createRowEnforcementAction, getRowSelection],
   );
   const handleFetchNextPage = useCallback(() => {
     fetchNextPage().catch(() => undefined);
@@ -525,8 +539,87 @@ const UnifiedMatchesItemSearchTab = ({
     },
     [offerWorkflow],
   );
-  const { disabledReason: licensingDisabledReason } =
-    useLicensingDisabledReason(licensingAvailability);
+  const replaceWithSingleOfferResults = useCallback(
+    (results: readonly UnifiedMatchesOfferResult[]) => setSingleOfferResults(results),
+    [],
+  );
+  const mergeSingleOfferResults = useCallback((results: readonly UnifiedMatchesOfferResult[]) => {
+    setSingleOfferResults((current) => {
+      if (!current) {
+        return results;
+      }
+      const replacements = new Map(results.map((result) => [result.selection.id, result]));
+      return current.map((result) => replacements.get(result.selection.id) ?? result);
+    });
+  }, []);
+  const dismissSingleOfferResults = useCallback(() => {
+    setSingleOfferResults(undefined);
+  }, []);
+  const handleSingleOfferResults = useCallback(
+    (results: readonly UnifiedMatchesOfferResult[]) => {
+      results.forEach(({ selection, status }) => {
+        if (status === UnifiedMatchesOfferResultStatus.Succeeded) {
+          removeSelection(selection.id);
+        }
+      });
+      setIsSingleOfferReviewOpen(false);
+      setSingleOfferSelection(undefined);
+      setDetailsResult(undefined);
+    },
+    [removeSelection],
+  );
+  const singleOfferWorkflow = useBulkOfferWorkflow({
+    selections: singleOfferSelection ? [singleOfferSelection] : [],
+    licensingResults: singleOfferResults,
+    includeIdempotencyKeys: true,
+    submitOffers: submitAvatarOffers,
+    replaceWithLicensingResults: replaceWithSingleOfferResults,
+    mergeLicensingResults: mergeSingleOfferResults,
+    dismissLicensingResults: dismissSingleOfferResults,
+    onResults: handleSingleOfferResults,
+  });
+  const handleOpenRowLicensing = useCallback(
+    (selection: UnifiedMatchesSelectionItem) => {
+      const result = searchResults.find(
+        (candidate) => getUnifiedMatchesSearchResultId(source, candidate) === selection.id,
+      );
+      if (result) {
+        setDetailsResult(result);
+      }
+      setSingleOfferSelection(selection);
+      singleOfferWorkflow.resetSubmissionError();
+      setIsSingleOfferReviewOpen(true);
+    },
+    [searchResults, singleOfferWorkflow, source],
+  );
+  const handleSingleOfferReviewOpenChange = useCallback(
+    (isOpen: boolean) => {
+      if (!isOpen) {
+        singleOfferWorkflow.resetSubmissionError();
+        setSingleOfferSelection(undefined);
+      }
+      setIsSingleOfferReviewOpen(isOpen);
+    },
+    [singleOfferWorkflow],
+  );
+  const {
+    accountDisabledReason: licensingAccountDisabledReason,
+    disabledReason: licensingDisabledReason,
+  } = useLicensingDisabledReason(licensingAvailability);
+  const createRowLicensingAction = useRowLicensingAction({
+    accountDisabledReason: licensingAccountDisabledReason,
+    requiresLicensingTarget: true,
+    onAction: handleOpenRowLicensing,
+  });
+  const getRowActions = useCallback(
+    (result: UnifiedSearchContent) => {
+      const enforcementAction = getRowEnforcementAction(result);
+      return source === SearchSource.Avatar
+        ? [createRowLicensingAction(getRowSelection(result)), enforcementAction]
+        : [enforcementAction];
+    },
+    [createRowLicensingAction, getRowEnforcementAction, getRowSelection, source],
+  );
 
   const viewSelectionsLabel = tPendingTranslation(
     'View selections',
@@ -764,7 +857,7 @@ const UnifiedMatchesItemSearchTab = ({
           isSelectionLimitReached={selections.length >= MAX_ENFORCEMENT_SELECTIONS}
           onToggleAll={handleToggleAll}
           onActivate={handleOpenDetails}
-          getRowActions={getRowEnforcementActions}
+          getRowActions={getRowActions}
         />
       ) : (
         <UnifiedMatchesSearchResultGrid {...resultProps} />
@@ -796,7 +889,7 @@ const UnifiedMatchesItemSearchTab = ({
         onClearImage={handleClearImage}
         onCategoryChange={handleCategoryChange}
       />
-      {licensingResults ? null : (
+      {licensingResults || singleOfferResults ? null : (
         <UnifiedMatchesSelectionBar
           hasTopMargin={false}
           viewSelectionsAction={viewSelectionsAction}
@@ -815,6 +908,15 @@ const UnifiedMatchesItemSearchTab = ({
           onDismiss={offerWorkflow.dismiss}
         />
       ) : null}
+      {isActive && source === SearchSource.Avatar && singleOfferResults ? (
+        <UnifiedMatchesOfferSummary
+          results={singleOfferResults}
+          retryingSelectionIds={singleOfferWorkflow.retryingSelectionIds}
+          hasRetryError={singleOfferWorkflow.hasRetryError}
+          onRetry={singleOfferWorkflow.retry}
+          onDismiss={singleOfferWorkflow.dismiss}
+        />
+      ) : null}
       {source === SearchSource.Avatar ? (
         <AvatarBulkOfferReviewSheet
           isOpen={isBulkOfferReviewOpen}
@@ -829,17 +931,28 @@ const UnifiedMatchesItemSearchTab = ({
           onSubmit={offerWorkflow.submit}
         />
       ) : null}
+      {source === SearchSource.Avatar ? (
+        <AvatarBulkOfferReviewSheet
+          isOpen={isSingleOfferReviewOpen}
+          selections={singleOfferSelection ? [singleOfferSelection] : []}
+          ipFamilyName={licensingIpFamilyName}
+          licenses={licensesQuery.data}
+          isLoadingLicenses={licensesQuery.isPending}
+          hasLicenseLoadError={licensesQuery.isError}
+          isSubmitting={singleOfferWorkflow.isSubmitting}
+          hasSubmissionError={singleOfferWorkflow.hasSubmissionError}
+          onOpenChange={handleSingleOfferReviewOpenChange}
+          onSubmit={singleOfferWorkflow.submit}
+        />
+      ) : null}
       <MatchItemDetailsPanel
-        result={activeDetailsResult}
+        result={isSingleOfferReviewOpen ? undefined : activeDetailsResult}
         source={source}
         ipFamilyName={selectedIpFamilyName}
         navigation={detailsNavigation}
         actions={
           activeDetailsResult ? (
-            <MatchRowActionButtons
-              actions={getRowEnforcementActions(activeDetailsResult)}
-              size='Medium'
-            />
+            <MatchRowActionButtons actions={getRowActions(activeDetailsResult)} size='Medium' />
           ) : undefined
         }
         onClose={handleCloseDetails}

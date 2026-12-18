@@ -79,14 +79,17 @@ import type {
   MatchPanelAgreementStatus,
   MatchPanelState,
 } from './matchPanelTypes';
-import type { GetUniverseMatchDetailsAction } from './UniverseMatchesTable.types';
+import type {
+  GetUniverseMatchDetailsAction,
+  UniverseMatchesBulkSelectionRow,
+} from './UniverseMatchesTable.types';
 
 export type { MatchDetailsPanelNavigation, MatchPanelAgreementStatus } from './matchPanelTypes';
 
 interface MatchDetailsPanelContentProps {
   candidate: AgreementCandidateResponse;
   onClose: () => void;
-  onOfferLicense: () => void;
+  onOfferLicense: (row: UniverseMatchesBulkSelectionRow) => void;
   offerLicenseDisabledReason?: string;
   allowIgnoreMatch?: boolean;
   /** From {@link Matches} agreement status batch query when the candidate has an agreement id. */
@@ -526,6 +529,12 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   const isOfferLicenseCta = !waitingOnAgreementStatus && !showViewAgreement;
   const showIgnoreButton = isIgnoreMatchAllowed && isOfferLicenseCta;
   const ctaClassName = 'shrink-0 width-fit max-width-full [white-space:normal] text-align-x-center';
+  const matchRow = {
+    candidate,
+    displayName: game.name ?? translate('Label.Unknown'),
+    creatorDisplayName: game.creator?.name,
+    rootPlaceId: game.rootPlaceId ?? undefined,
+  };
 
   let primaryCta: ReactNode;
   if (waitingOnAgreementStatus) {
@@ -552,7 +561,11 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     );
   } else {
     const offerLicenseButton = (
-      <Button variant='Emphasis' size='Medium' className={ctaClassName} onClick={onOfferLicense}>
+      <Button
+        variant='Emphasis'
+        size='Medium'
+        className={ctaClassName}
+        onClick={() => onOfferLicense(matchRow)}>
         {translate('Action.OfferLicense')}
       </Button>
     );
@@ -586,12 +599,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
       {ignoreButtonLabel}
     </Button>
   ) : null;
-  const enforcementAction = getEnforcementAction?.({
-    candidate,
-    displayName: game.name ?? translate('Label.Unknown'),
-    creatorDisplayName: game.creator?.name,
-    rootPlaceId: game.rootPlaceId ?? undefined,
-  });
+  const enforcementAction = getEnforcementAction?.(matchRow);
   const enforcementButton = enforcementAction ? (
     enforcementAction.disabledReason ? (
       <>

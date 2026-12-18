@@ -18,6 +18,7 @@ export enum OrganizationsEventName {
   ClickOrgsCancelDeactivateGroupDialog = 'clickOrgsCancelDeactivateGroupDialog',
   ClickOrgsConfirmDeactivateGroup = 'clickOrgsConfirmDeactivateGroup',
   ClickOrgsDeactivateGroupResult = 'clickOrgsDeactivateGroupResult',
+  ClickOrgsDeactivateGroupEligibilityResult = 'clickOrgsDeactivateGroupEligibilityResult',
 }
 
 export const logOrganizationsEvent = (

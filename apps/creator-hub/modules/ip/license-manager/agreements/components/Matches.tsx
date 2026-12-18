@@ -75,6 +75,7 @@ import UniverseMatchesTable from './UniverseMatchesTable';
 import type {
   GetUniverseMatchDetailsAction,
   UniverseMatchesBulkSelection,
+  UniverseMatchesBulkSelectionRow,
   UniverseMatchesTableProps,
 } from './UniverseMatchesTable';
 
@@ -145,10 +146,18 @@ interface MatchesProps {
   onCollectibleMatchesViewChange?: (view: GridListView) => void;
   universeBulkSelection?: UniverseMatchesBulkSelection;
   universeMatchesTableComponent?: React.ComponentType<UniverseMatchesTableProps>;
-  renderUniverseRowActions?: UniverseMatchesTableProps['renderRowActions'];
+  renderUniverseRowActions?: (
+    row: UniverseMatchesBulkSelectionRow,
+    openDetails: () => void,
+    openOffer: () => void,
+  ) => React.ReactNode;
   getUniverseMatchDetailsAction?: GetUniverseMatchDetailsAction;
   areSidePanelsSuspended?: boolean;
   matchDetailsRequest?: { candidate: AgreementCandidateResponse };
+  onSingleOfferSuccess?: (
+    row: UniverseMatchesBulkSelectionRow,
+    agreement: AgreementResponse,
+  ) => void;
   offerLicenseDisabledReason?: string;
   allowIgnoreMatch?: boolean;
   loadAgreementStatuses?: boolean;
@@ -288,6 +297,7 @@ const Matches: React.FC<MatchesProps> = ({
   getUniverseMatchDetailsAction,
   areSidePanelsSuspended = false,
   matchDetailsRequest,
+  onSingleOfferSuccess,
   offerLicenseDisabledReason,
   allowIgnoreMatch,
   loadAgreementStatuses,
@@ -377,6 +387,7 @@ const Matches: React.FC<MatchesProps> = ({
   const offerPanelOpenedAtRef = useRef<number | null>(null);
   const panelNavigationCountRef = useRef(0);
   const panelStateRef = useRef<MatchPanelState>('loading');
+  const singleOfferRowRef = useRef<UniverseMatchesBulkSelectionRow | undefined>(undefined);
   const lastImpressedCollectibleMatchesViewRef = useRef<GridListView | null>(null);
 
   const ipFamiliesReq = useIpFamiliesQuery();
@@ -822,28 +833,48 @@ const Matches: React.FC<MatchesProps> = ({
     filterButtonRef.current?.focus();
   }, []);
 
-  const handleOfferLicense = useCallback(() => {
-    offerPanelOpenedAtRef.current = Date.now();
-    panelStateRef.current = 'loading';
-    logEvent(LicenseManagerClickEvent.MatchDetailsPanelOfferLicenseClickEvent, {
-      candidateType: analyticsCandidateType,
-      agreementCandidateId: selectedCandidate?.id ?? '',
-      rowPosition: selectedMatchIndex + 1,
-      ...(isCollectibleMatchesRequest
-        ? { source: 'sidebar', sourceView: collectibleMatchesView }
-        : {}),
-    });
-    setCurrentMatchPanelView(MatchPanelView.Offer);
-  }, [
-    analyticsCandidateType,
-    collectibleMatchesView,
-    isCollectibleMatchesRequest,
-    logEvent,
-    selectedCandidate?.id,
-    selectedMatchIndex,
-  ]);
+  const handleOfferLicense = useCallback(
+    (row?: UniverseMatchesBulkSelectionRow) => {
+      singleOfferRowRef.current = row;
+      offerPanelOpenedAtRef.current = Date.now();
+      panelStateRef.current = 'loading';
+      logEvent(LicenseManagerClickEvent.MatchDetailsPanelOfferLicenseClickEvent, {
+        candidateType: analyticsCandidateType,
+        agreementCandidateId: selectedCandidate?.id ?? '',
+        rowPosition: selectedMatchIndex + 1,
+        ...(isCollectibleMatchesRequest
+          ? { source: 'sidebar', sourceView: collectibleMatchesView }
+          : {}),
+      });
+      setCurrentMatchPanelView(MatchPanelView.Offer);
+    },
+    [
+      analyticsCandidateType,
+      collectibleMatchesView,
+      isCollectibleMatchesRequest,
+      logEvent,
+      selectedCandidate?.id,
+      selectedMatchIndex,
+    ],
+  );
+  const handleOpenCandidateOffer = useCallback(
+    (row: UniverseMatchesBulkSelectionRow) => {
+      singleOfferRowRef.current = row;
+      offerPanelOpenedAtRef.current = Date.now();
+      panelStateRef.current = 'loading';
+      logEvent(LicenseManagerClickEvent.MatchDetailsPanelOfferLicenseClickEvent, {
+        candidateType: analyticsCandidateType,
+        agreementCandidateId: row.candidate.id ?? '',
+        rowPosition: allAgreementCandidates.findIndex(({ id }) => id === row.candidate.id) + 1,
+      });
+      setSelectedCandidate(row.candidate);
+      setCurrentMatchPanelView(MatchPanelView.Offer);
+    },
+    [allAgreementCandidates, analyticsCandidateType, logEvent],
+  );
 
   const handleBackFromOffer = useCallback(() => {
+    singleOfferRowRef.current = undefined;
     offerPanelOpenedAtRef.current = null;
     panelStateRef.current = 'ready';
     setCurrentMatchPanelView(MatchPanelView.Details);
@@ -856,6 +887,8 @@ const Matches: React.FC<MatchesProps> = ({
       offerPanelOpenedAtRef.current = null;
       const agreementId = agreement.id?.trim();
       if (selectedCandidate && agreementId) {
+        const singleOfferRow = singleOfferRowRef.current;
+        singleOfferRowRef.current = undefined;
         if (selectedCandidate.id) {
           universeBulkSelection?.onRemove(selectedCandidate.id);
         }
@@ -863,9 +896,18 @@ const Matches: React.FC<MatchesProps> = ({
           ...selectedCandidate,
           agreementId,
         });
+        if (singleOfferRow && singleOfferRow.candidate.id === selectedCandidate.id) {
+          onSingleOfferSuccess?.(singleOfferRow, agreement);
+        }
       }
     },
-    [setCurrentMatchPanelView, selectedCandidate, setSelectedCandidate, universeBulkSelection],
+    [
+      onSingleOfferSuccess,
+      setCurrentMatchPanelView,
+      selectedCandidate,
+      setSelectedCandidate,
+      universeBulkSelection,
+    ],
   );
 
   const matchPanelAriaLabel =
@@ -1046,7 +1088,12 @@ const Matches: React.FC<MatchesProps> = ({
           sortDirection={sort.sortDirection}
           onSort={handleSort}
           onLoadMore={handleLoadMore}
-          renderRowActions={renderUniverseRowActions}
+          renderRowActions={
+            renderUniverseRowActions
+              ? (row, openDetails) =>
+                  renderUniverseRowActions(row, openDetails, () => handleOpenCandidateOffer(row))
+              : undefined
+          }
         />
       );
   }
@@ -1180,7 +1227,7 @@ const Matches: React.FC<MatchesProps> = ({
             <CollectibleMatchDetailsPanelContent
               candidate={selectedCandidateFromMatches}
               onClose={handleCloseButtonClick}
-              onOfferLicense={handleOfferLicense}
+              onOfferLicense={() => handleOfferLicense()}
               onIgnored={handleMatchIgnored}
               agreementStatusFromList={matchPanelAgreementStatus}
               navigation={matchDetailsNavigation}
@@ -1217,6 +1264,7 @@ const Matches: React.FC<MatchesProps> = ({
             />
           ) : (
             <MatchOfferPanelContent
+              key={selectedCandidate.id}
               candidate={selectedCandidate}
               onSuccess={handleAgreementSuccess}
               onBack={handleBackFromOffer}

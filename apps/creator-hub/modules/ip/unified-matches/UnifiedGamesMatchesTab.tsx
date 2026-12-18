@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import {
   AgreementCandidateType,
   type AgreementCandidateResponse,
+  type AgreementResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { AccountStatusEnum, UserRoleEnum } from '@rbx/client-rights/v1';
 import { useTranslation } from '@rbx/intl';
@@ -37,9 +38,11 @@ import UnifiedUniverseMatchesTable from './components/UnifiedUniverseMatchesTabl
 import useBulkOfferWorkflow from './hooks/useBulkOfferWorkflow';
 import useLicensingDisabledReason from './hooks/useLicensingDisabledReason';
 import useRowEnforcementAction from './hooks/useRowEnforcementAction';
+import useRowLicensingAction from './hooks/useRowLicensingAction';
 import {
   UnifiedMatchesActionDisabledReason,
   UnifiedMatchesOfferResultStatus,
+  type UnifiedMatchesOfferResult,
   type UnifiedMatchesSelectionItem,
 } from './selection/types';
 import UnifiedMatchesSelectionBar from './selection/UnifiedMatchesSelectionBar';
@@ -89,6 +92,8 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
   const [matchDetailsRequest, setMatchDetailsRequest] = useState<{
     candidate: AgreementCandidateResponse;
   }>();
+  const [singleOfferResults, setSingleOfferResults] =
+    useState<readonly UnifiedMatchesOfferResult[]>();
   const viewSelectionsButtonRef = useRef<HTMLButtonElement>(null);
   const [bulkPromotedCandidateIds, setBulkPromotedCandidateIds] = useState<readonly string[]>();
   const { intervention } = useGetRightsFeatureTimeoutIntervention(
@@ -294,30 +299,39 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
     isBlockedByLicensingResults: Boolean(licensingResults),
     onAction: handleOpenRowEnforcement,
   });
+  const createRowLicensingAction = useRowLicensingAction({
+    accountDisabledReason: offerLicenseDisabledReason,
+    requiresLicensingTarget: false,
+  });
   const renderUniverseRowActions = useCallback(
-    (row: UniverseMatchesBulkSelectionRow) => {
+    (row: UniverseMatchesBulkSelectionRow, _openDetails: () => void, openOffer: () => void) => {
       const selection = mapUniverseCandidateToSelectionItem(
         row.candidate,
         row.displayName,
         row.creatorDisplayName,
         row.rootPlaceId,
       );
-      const action = createRowEnforcementAction(selection);
+      const licensingAction = createRowLicensingAction(selection);
+      const enforcementAction = createRowEnforcementAction(selection);
       return (
         <MatchRowActions
           actions={[
             {
-              ...action,
+              ...licensingAction,
+              onClick: openOffer,
+            },
+            {
+              ...enforcementAction,
               onClick: () => {
                 setMatchDetailsRequest({ candidate: row.candidate });
-                action.onClick();
+                enforcementAction.onClick();
               },
             },
           ]}
         />
       );
     },
-    [createRowEnforcementAction],
+    [createRowEnforcementAction, createRowLicensingAction],
   );
   const getUniverseMatchDetailsAction = useCallback(
     (row: UniverseMatchesBulkSelectionRow) =>
@@ -331,6 +345,32 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
       ),
     [createRowEnforcementAction],
   );
+  const handleSingleOfferSuccess = useCallback(
+    (row: UniverseMatchesBulkSelectionRow, agreement: AgreementResponse) => {
+      const selection = mapUniverseCandidateToSelectionItem(
+        row.candidate,
+        row.displayName,
+        row.creatorDisplayName,
+        row.rootPlaceId,
+      );
+      if (!selection) {
+        return;
+      }
+      removeSelection(selection.id);
+      setSingleOfferResults([
+        {
+          selection,
+          status: UnifiedMatchesOfferResultStatus.Succeeded,
+          agreementId: agreement.id ?? undefined,
+          isRetryable: false,
+        },
+      ]);
+    },
+    [removeSelection],
+  );
+  const handleDismissSingleOfferResults = useCallback(() => {
+    setSingleOfferResults(undefined);
+  }, []);
   const submitGamesOffers = useCallback(
     (items: Parameters<typeof submitGamesBatchOffers>[0], terms: UnifiedGamesBulkOfferTerms) =>
       submitGamesBatchOffers(items, terms, batchPromote),
@@ -406,7 +446,8 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
     () => ({ label: viewSelectionsLabel, onClick: handleOpenSelectionReview }),
     [handleOpenSelectionReview, viewSelectionsLabel],
   );
-  const tableSelectionContent = licensingResults ? undefined : (
+  const hasOfferResults = Boolean(licensingResults ?? singleOfferResults);
+  const tableSelectionContent = hasOfferResults ? undefined : (
     <UnifiedMatchesSelectionBar
       hasTopMargin={false}
       viewSelectionsAction={viewSelectionsAction}
@@ -421,12 +462,13 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
       <div className={enforcementSnapshot ? 'hidden' : undefined}>
         <Matches
           candidateType={AgreementCandidateType.Universe}
-          universeBulkSelection={licensingResults ? undefined : bulkSelection}
+          universeBulkSelection={hasOfferResults ? undefined : bulkSelection}
           universeMatchesTableComponent={UnifiedUniverseMatchesTable}
           renderUniverseRowActions={renderUniverseRowActions}
           getUniverseMatchDetailsAction={getUniverseMatchDetailsAction}
           areSidePanelsSuspended={Boolean(enforcementSnapshot)}
           matchDetailsRequest={matchDetailsRequest}
+          onSingleOfferSuccess={handleSingleOfferSuccess}
           offerLicenseDisabledReason={offerLicenseDisabledReason}
           allowIgnoreMatch={user?.role !== UserRoleEnum.Viewer}
           loadAgreementStatuses={features?.enableAgreements === true}
@@ -441,6 +483,15 @@ const UnifiedGamesMatchesTab = ({ onWorkflowActiveChange }: UnifiedGamesMatchesT
             hasRetryError={offerWorkflow.hasRetryError}
             onRetry={offerWorkflow.retry}
             onDismiss={offerWorkflow.dismiss}
+          />
+        ) : null}
+        {singleOfferResults ? (
+          <UnifiedMatchesOfferSummary
+            results={singleOfferResults}
+            retryingSelectionIds={[]}
+            hasRetryError={false}
+            onRetry={() => undefined}
+            onDismiss={handleDismissSingleOfferResults}
           />
         ) : null}
         <UnifiedGamesBulkOfferReviewSheet

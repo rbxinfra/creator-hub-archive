@@ -6,6 +6,7 @@ import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Button } from '@rbx/ui';
 import { enableGroupDeactivationEligibilityChecks } from '@generated/flags/groups';
+import type { GroupDeactivationEligibilityResponse } from '@modules/clients/groups';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
@@ -32,6 +33,27 @@ type DeactivateGroupDialogStep =
   | 'confirm'
   | 'exitingConfirmForRequirements';
 
+type DeactivateGroupCancelStep = 'checking' | 'requirements' | 'requirements_error' | 'confirm';
+
+const getFailedDeactivationEligibilityChecks = (
+  eligibility: GroupDeactivationEligibilityResponse,
+): string[] =>
+  [
+    !eligibility.isEligibleGroupFunds && 'group_funds',
+    !eligibility.isEligibleExtendedServices && 'extended_services',
+    !eligibility.isEligiblePaidAccessInLocalCurrency && 'fiat_paid_access',
+    !eligibility.isEligibleCommerceProducts && 'commerce_items',
+  ].filter((check): check is string => Boolean(check));
+
+const getDeactivateGroupErrorParams = (error: unknown): Record<string, string> => {
+  const failure = error instanceof DeactivateGroupError ? error : undefined;
+  return {
+    reason: failure?.reason ?? 'Unknown',
+    ...(failure?.errorCode !== undefined && { error_code: failure.errorCode.toString() }),
+    ...(failure?.httpStatus !== undefined && { http_status: failure.httpStatus.toString() }),
+  };
+};
+
 type DeactivateGroupButtonProps = {
   groupId: number;
   disabled?: boolean;
@@ -55,6 +77,7 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
   const deactivateButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusOnCloseRef = useRef(false);
   const wasConfirmOpenRef = useRef(false);
+  const lastLoggedEligibilityOutcomeRef = useRef<'none' | 'eligible' | 'blocked' | 'error'>('none');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogStep, setDialogStep] = useState<DeactivateGroupDialogStep>('confirm');
   const [isAcknowledged, setIsAcknowledged] = useState(false);
@@ -74,6 +97,16 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
     error: eligibilityError,
     refetch: refetchEligibility,
   } = useGetGroupDeactivationEligibility(groupId, isCheckingEligibility);
+  const isRequirementsLoading =
+    isEligibilityPending ||
+    dialogStep === 'exitingRequirementsForAutoConfirm' ||
+    ((dialogStep === 'checking' || isEligibilityError) && isEligibilityFetching);
+  const requirementsCancelStep: Exclude<DeactivateGroupCancelStep, 'confirm'> =
+    isRequirementsLoading
+      ? 'checking'
+      : isEligibilityError || !eligibility
+        ? 'requirements_error'
+        : 'requirements';
   const isEligibilityUnavailable =
     eligibilityError instanceof DeactivateGroupError &&
     eligibilityError.reason === 'OperationUnavailable';
@@ -120,6 +153,63 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
     }
   }, [isConfirmOpen, isDialogOpen]);
 
+  useEffect(() => {
+    if (
+      !isDialogOpen ||
+      !isEligibilityChecksEnabled ||
+      dialogStep === 'exitingConfirmForRequirements'
+    ) {
+      lastLoggedEligibilityOutcomeRef.current = 'none';
+      return;
+    }
+
+    if (isEligibilityPending || isEligibilityFetching) {
+      return;
+    }
+
+    let outcome: 'eligible' | 'blocked' | 'error';
+    let extraParams: Record<string, string> = {};
+
+    if (isEligibilityError || !eligibility) {
+      outcome = 'error';
+      extraParams = getDeactivateGroupErrorParams(eligibilityError);
+    } else {
+      const failedChecks = getFailedDeactivationEligibilityChecks(eligibility);
+      if (failedChecks.length > 0) {
+        outcome = 'blocked';
+        extraParams = { failed_checks: failedChecks.join(',') };
+      } else {
+        outcome = 'eligible';
+      }
+    }
+
+    if (lastLoggedEligibilityOutcomeRef.current === outcome) {
+      return;
+    }
+
+    lastLoggedEligibilityOutcomeRef.current = outcome;
+    logOrganizationsEvent(
+      unifiedLogger,
+      OrganizationsEventName.ClickOrgsDeactivateGroupEligibilityResult,
+      {
+        group_id: groupId.toString(),
+        outcome,
+        ...extraParams,
+      },
+    );
+  }, [
+    dialogStep,
+    eligibility,
+    eligibilityError,
+    groupId,
+    isDialogOpen,
+    isEligibilityChecksEnabled,
+    isEligibilityError,
+    isEligibilityFetching,
+    isEligibilityPending,
+    unifiedLogger,
+  ]);
+
   const handleOpen = useCallback(() => {
     if (!isEligibilityChecksFlagReady) {
       return;
@@ -153,16 +243,30 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
   ]);
 
   const handleCancel = useCallback(
-    (reason: DeactivateGroupDialogCloseReason) => {
+    (reason: DeactivateGroupDialogCloseReason, step: DeactivateGroupCancelStep) => {
       logOrganizationsEvent(
         unifiedLogger,
         OrganizationsEventName.ClickOrgsCancelDeactivateGroupDialog,
-        { group_id: groupId.toString(), reason },
+        { group_id: groupId.toString(), reason, step },
       );
       restoreFocusOnCloseRef.current = true;
       setIsDialogOpen(false);
     },
     [groupId, unifiedLogger],
+  );
+
+  const handleRequirementsCancel = useCallback(
+    (reason: DeactivateGroupDialogCloseReason) => {
+      handleCancel(reason, requirementsCancelStep);
+    },
+    [handleCancel, requirementsCancelStep],
+  );
+
+  const handleConfirmCancel = useCallback(
+    (reason: DeactivateGroupDialogCloseReason) => {
+      handleCancel(reason, 'confirm');
+    },
+    [handleCancel],
   );
 
   const handleRetryEligibility = useCallback(() => {
@@ -219,9 +323,7 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
       logOrganizationsEvent(unifiedLogger, OrganizationsEventName.ClickOrgsDeactivateGroupResult, {
         group_id: groupIdParam,
         outcome: 'error',
-        reason: failure?.reason ?? 'Unknown',
-        ...(failure?.errorCode !== undefined && { error_code: failure.errorCode.toString() }),
-        ...(failure?.httpStatus !== undefined && { http_status: failure.httpStatus.toString() }),
+        ...getDeactivateGroupErrorParams(error),
       });
       if (isEligibilityChecksEnabled && failure?.reason === 'GroupNotEligibleForDeactivation') {
         restoreFocusOnCloseRef.current = false;
@@ -268,16 +370,12 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
           eligibility={eligibility}
           // Keep the loading state during auto-skip so Radix's exit transition fades out the
           // spinner instead of rendering the four requirement rows.
-          isLoading={
-            isEligibilityPending ||
-            dialogStep === 'exitingRequirementsForAutoConfirm' ||
-            ((dialogStep === 'checking' || isEligibilityError) && isEligibilityFetching)
-          }
+          isLoading={isRequirementsLoading}
           isRefreshing={isEligibilityFetching}
           isError={isEligibilityError}
           isOperationUnavailable={isEligibilityUnavailable}
           onRetry={handleRetryEligibility}
-          onClose={handleCancel}
+          onClose={handleRequirementsCancel}
           onNext={handleRequirementsNext}
           onCloseAutoFocus={handleRequirementsCloseAutoFocus}
           onExited={handleRequirementsExited}
@@ -286,7 +384,7 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
       <DeactivateGroupDialog
         isOpen={isConfirmOpen}
         isAcknowledged={isAcknowledged}
-        onClose={handleCancel}
+        onClose={handleConfirmCancel}
         onAcknowledgedChange={setIsAcknowledged}
         onConfirm={handleConfirm}
         onExited={handleConfirmExited}
