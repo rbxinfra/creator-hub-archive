@@ -192,9 +192,16 @@ const ComputeFunctionEditor: FC<ComputeFunctionEditorProps> = ({
   const uploadErrorMessages: Record<ScriptUploadError, string> = useMemo(
     () => ({
       [ScriptUploadError.InvalidFileType]: tPendingTranslation(
-        'Only .luau files can be uploaded.',
-        'Error when the user uploads a script that is not a .luau file',
-        translationKey('Error.InvalidScriptFileType', TranslationNamespace.ComputeFunctions),
+        'Only .lua and .luau files can be uploaded.',
+        'Error when the user uploads a script that is not a .lua or .luau file',
+        // A new key, not an edit to Error.InvalidScriptFileType: the meaning changed (".luau only"),
+        // and editing that key in place would leave stale translations in other locales.
+        translationKey(
+          'Error.InvalidScriptFileTypeLuaOrLuau',
+          TranslationNamespace.ComputeFunctions,
+        ),
+        undefined,
+        { fallbackToEnglishWhenMissing: true },
       ),
       [ScriptUploadError.FileTooLarge]: tPendingTranslation(
         'Script must be 5 MB or smaller.',

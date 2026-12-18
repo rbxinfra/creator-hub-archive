@@ -21,8 +21,8 @@ export type ComputeFunctionTriggerType = (typeof ComputeFunctionTriggerTypes)[nu
 /** Uncompressed bundle limit enforced by the processor. */
 export const MaxBundleUncompressedBytes = 5 * 1024 * 1024;
 
-/** Script uploads populate the code editor; only Luau source files are allowed. */
-export const AcceptedScriptExtensions = ['.luau'];
+/** Script uploads populate the code editor. Bundles name scripts .lua, but .luau is common too. */
+export const AcceptedScriptExtensions = ['.lua', '.luau'];
 export const AcceptedScriptAccept = AcceptedScriptExtensions.join(',');
 
 export const ComputeFunctionListLimit = 100;
