@@ -10,6 +10,7 @@ import {
   noBreakdownOverride,
 } from './baseConfigs';
 import configConstants from './configConstants';
+import { OverviewAdFormatIntersectFilter } from './filters';
 
 /*
 --------------------------------
@@ -17,8 +18,11 @@ START: Overview Charts
 --------------------------------
 */
 
+const overviewOverrides = { filter: OverviewAdFormatIntersectFilter };
+
 const totalRevenueRobuxChartConfig = {
   ...baseSplineChartConfigWithTotalAndAverageSummary,
+  overrides: overviewOverrides,
   titleKey: configConstants.TotalRobuxEarningsTitleKey,
   definitionTooltipKey: configConstants.TotalRobuxEarningsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalRevenueRobux,
@@ -26,6 +30,7 @@ const totalRevenueRobuxChartConfig = {
 
 const totalImpressionsChartConfig = {
   ...baseSplineChartConfigWithTotalAndAverageSummary,
+  overrides: overviewOverrides,
   titleKey: configConstants.TotalImpressionsTitleKey,
   definitionTooltipKey: configConstants.TotalImpressionsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalImpressions,
@@ -33,6 +38,7 @@ const totalImpressionsChartConfig = {
 
 const totalRevenueRobuxPieChartConfig = {
   ...basePieChartConfigWithTotalBreakdownSummary,
+  overrides: overviewOverrides,
   titleKey: configConstants.TotalRobuxEarningsTitleKey,
   definitionTooltipKey: configConstants.TotalRobuxEarningsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalRevenueRobux,
@@ -40,6 +46,7 @@ const totalRevenueRobuxPieChartConfig = {
 
 const totalImpressionsPieChartConfig = {
   ...basePieChartConfigWithTotalBreakdownSummary,
+  overrides: overviewOverrides,
   titleKey: configConstants.TotalImpressionsTitleKey,
   definitionTooltipKey: configConstants.TotalImpressionsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalImpressions,
@@ -50,7 +57,7 @@ const overviewEarningsChartConfig = {
   titleKey: configConstants.TotalRobuxEarningsTitleKey,
   definitionTooltipKey: configConstants.TotalRobuxEarningsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalRevenueRobux,
-  overrides: noBreakdownOverride,
+  overrides: { ...noBreakdownOverride, ...overviewOverrides },
   overlays: [ChartOverlay.benchmark()],
 } as const satisfies ChartConfig;
 
@@ -59,12 +66,13 @@ const overviewImpressionsChartConfig = {
   titleKey: configConstants.TotalImpressionsTitleKey,
   definitionTooltipKey: configConstants.TotalImpressionsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalImpressions,
-  overrides: noBreakdownOverride,
+  overrides: { ...noBreakdownOverride, ...overviewOverrides },
   overlays: [ChartOverlay.benchmark()],
 } as const satisfies ChartConfig;
 
 const overviewEarningsByFormatChartConfig = {
   ...basePieChartConfigWithTotalBreakdownSummary,
+  overrides: overviewOverrides,
   titleKey: configConstants.EarningsByFormatTitleKey,
   definitionTooltipKey: configConstants.TotalRobuxEarningsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalRevenueRobux,
@@ -72,6 +80,7 @@ const overviewEarningsByFormatChartConfig = {
 
 const overviewImpressionsByFormatChartConfig = {
   ...basePieChartConfigWithTotalBreakdownSummary,
+  overrides: overviewOverrides,
   titleKey: configConstants.ImpressionsByFormatTitleKey,
   definitionTooltipKey: configConstants.TotalImpressionsDescriptionKey,
   metric: RAQIV2Metric.AdsPublisherReportingTotalImpressions,
