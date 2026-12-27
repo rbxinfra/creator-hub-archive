@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "sources": [],
+  "debugId": "14357eaa-4908-21a4-67ed-1006ab6d3ea0",
+  "sections": [
+    {"offset": {"line": 1, "column": 136}, "map": {"version":3,"sources":["turbopack:///[project]/apps/creator-hub/pages/dashboard/creations/experiences/[id]/referral-reward-details/index.tsx"],"sourcesContent":["import type { NextLayoutPage } from 'next';\nimport { Translate } from '@rbx/intl';\nimport Authenticated from '@modules/authentication/Authenticated';\nimport getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';\nimport ReferralRewardDetailsContainer from '@modules/creations/referralRewardDetails/containers/ReferralRewardDetailsContainer';\n\nconst ListReferralRewardDetails: NextLayoutPage = () => {\n  return (\n    <Authenticated>\n      <ReferralRewardDetailsContainer.ListDetailsContainer />\n    </Authenticated>\n  );\n};\n\nListReferralRewardDetails.getPageLayout = (page) =>\n  getCreationsPageLayout(page, {\n    title: (\n      <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.ReferralRewards' />\n    ),\n  });\nListReferralRewardDetails.loggerConfig = { rosId: RosTeams.CreatorSettings };\n\nexport default ListReferralRewardDetails;\n"],"names":["ListReferralRewardDetails","ListDetailsContainer","getPageLayout","page","title","namespace","translationKey","loggerConfig","rosId"],"mappings":"kBACA,EAAA,EAAA,CAAA,CAAA,OACA,EAAA,EAAA,CAAA,CAAA,QACA,EAAA,EAAA,CAAA,CAAA,QACA,EAAA,EAAA,CAAA,CAAA,QAEA,IAAMA,EAA4C,IAE9C,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAa,CAAA,UACZ,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAA8B,CAACC,oBAAoB,CAAA,CAAA,KAK1DD,EAA0BE,aAAa,CAAG,AAACC,GACzC,CAAA,EAAA,EAAA,CAAsB,EAACA,EAAM,CAC3BC,MACE,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAS,CAAA,CAACC,UAAU,8BAA8BC,eAAe,2BAEtE,GACFN,EAA0BO,YAAY,CAAG,CAAEC,KAAK,CAAA,MAA2B,mBAE5DR"}},
+    {"offset": {"line": 1, "column": 471}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 479}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 574}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 582}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 677}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 684}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 778}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 786}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 881}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 889}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 984}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 992}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1087}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1095}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1190}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1198}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1292}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1300}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1395}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1403}, "map": {"version":3,"sources":["turbopack:///[next]/entry/page-loader.ts"],"sourcesContent":["const PAGE_PATH = \"/dashboard/creations/experiences/[id]/referral-reward-details\";\n\n/// <reference types=\"next/client\" />\n\n// inserted by rust code\ndeclare const PAGE_PATH: string\n\n  // Adapted from https://github.com/vercel/next.js/blob/b7f9f1f98fc8ab602e84825105b5727272b72e7d/packages/next/src/build/webpack/loaders/next-client-pages-loader.ts\n;(window.__NEXT_P = window.__NEXT_P || []).push([\n  PAGE_PATH,\n  () => {\n    return require('PAGE')\n  },\n])\n// @ts-expect-error module.hot exists\nif (module.hot) {\n  // @ts-expect-error module.hot exists\n  module.hot.dispose(function () {\n    window.__NEXT_P.push([PAGE_PATH])\n  })\n}\n"],"names":["PAGE_PATH","window","__NEXT_P","push","module","hot","dispose"],"mappings":"UAAA,IAAMA,EAAY,gEAQjB,CAACC,OAAOC,QAAQ,CAAGD,OAAOC,QAAQ,EAAI,EAAE,EAAEC,IAAI,CAAC,CAC9CH,EACA,IACE,EAAA,CAAA,CAAA,QAEH,EAEGI,EAAOC,GAAG,EAAE,AAEdD,EAAOC,GAAG,CAACC,OAAO,CAAC,WACjBL,OAAOC,QAAQ,CAACC,IAAI,CAAC,CAACH,EAAU,CAClC","ignoreList":[0]}},
+    {"offset": {"line": 1, "column": 1607}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

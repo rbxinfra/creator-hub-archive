@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "sources": [],
+  "debugId": "ae7561d7-2f8e-66b4-fbf7-2b0596c84e40",
+  "sections": [
+    {"offset": {"line": 1, "column": 136}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 173}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 198}, "map": {"version":3,"sources":["turbopack:///[project]/apps/creator-hub/pages/roadmap.tsx"],"sourcesContent":["import { useEffect } from 'react';\nimport type { NextLayoutPage } from 'next';\nimport { useRouter } from 'next/router';\nimport { PageLoading } from '@modules/miscellaneous/components';\n\n/**\n * Legacy `/roadmap` route: Creator roadmap now lives under Updates at `/updates/roadmap`.\n */\nconst RoadMap: NextLayoutPage = () => {\n  const router = useRouter();\n\n  useEffect(() => {\n    router.replace('/updates/roadmap').catch(() => {});\n  }, [router]);\n\n  return <PageLoading />;\n};\n\nRoadMap.loggerConfig = { rosId: RosTeams.Knowledge };\nexport default RoadMap;\n"],"names":["RoadMap","router","replace","catch","loggerConfig","rosId"],"mappings":"kBAAA,EAAA,EAAA,CAAA,CAAA,QAEA,EAAA,EAAA,CAAA,CAAA,QACA,EAAA,EAAA,CAAA,CAAA,QAKA,IAAMA,EAA0B,KAC9B,IAAMC,EAAS,CAAA,EAAA,EAAA,SAAS,IAMxB,MAJA,CAAA,EAAA,EAAA,SAAS,EAAC,KACRA,EAAOC,OAAO,CAAC,oBAAoBC,KAAK,CAAC,KAAO,EAClD,EAAG,CAACF,EAAO,EAEJ,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAW,CAAA,CAAA,EACrB,EAEAD,EAAQI,YAAY,CAAG,CAAEC,KAAK,CAAA,MAAqB,mBACpCL"}},
+    {"offset": {"line": 1, "column": 440}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 448}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 542}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 550}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 645}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 652}, "map": {"version":3,"sources":["turbopack:///[next]/entry/page-loader.ts"],"sourcesContent":["const PAGE_PATH = \"/roadmap\";\n\n/// <reference types=\"next/client\" />\n\n// inserted by rust code\ndeclare const PAGE_PATH: string\n\n  // Adapted from https://github.com/vercel/next.js/blob/b7f9f1f98fc8ab602e84825105b5727272b72e7d/packages/next/src/build/webpack/loaders/next-client-pages-loader.ts\n;(window.__NEXT_P = window.__NEXT_P || []).push([\n  PAGE_PATH,\n  () => {\n    return require('PAGE')\n  },\n])\n// @ts-expect-error module.hot exists\nif (module.hot) {\n  // @ts-expect-error module.hot exists\n  module.hot.dispose(function () {\n    window.__NEXT_P.push([PAGE_PATH])\n  })\n}\n"],"names":["PAGE_PATH","window","__NEXT_P","push","module","hot","dispose"],"mappings":"UAAA,IAAMA,EAAY,WAQjB,CAACC,OAAOC,QAAQ,CAAGD,OAAOC,QAAQ,EAAI,EAAE,EAAEC,IAAI,CAAC,CAC9CH,EACA,IACE,EAAA,CAAA,CAAA,QAEH,EAEGI,EAAOC,GAAG,EAAE,AAEdD,EAAOC,GAAG,CAACC,OAAO,CAAC,WACjBL,OAAOC,QAAQ,CAACC,IAAI,CAAC,CAACH,EAAU,CAClC","ignoreList":[0]}},
+    {"offset": {"line": 1, "column": 803}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

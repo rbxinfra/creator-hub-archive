@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "sources": [],
+  "debugId": "84b771e0-b9ae-5e8d-20d2-4ef4cdb388e4",
+  "sections": [
+    {"offset": {"line": 1, "column": 136}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 162}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 170}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 265}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 273}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 368}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 375}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 469}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 477}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 572}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 580}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 675}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 683}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 778}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 786}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 881}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 889}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 983}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 991}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1086}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1094}, "map": {"version":3,"sources":["turbopack:///[next]/entry/page-loader.ts"],"sourcesContent":["const PAGE_PATH = \"/dashboard/creations/experiences/[id]/server-management/[placeId]/servers\";\n\n/// <reference types=\"next/client\" />\n\n// inserted by rust code\ndeclare const PAGE_PATH: string\n\n  // Adapted from https://github.com/vercel/next.js/blob/b7f9f1f98fc8ab602e84825105b5727272b72e7d/packages/next/src/build/webpack/loaders/next-client-pages-loader.ts\n;(window.__NEXT_P = window.__NEXT_P || []).push([\n  PAGE_PATH,\n  () => {\n    return require('PAGE')\n  },\n])\n// @ts-expect-error module.hot exists\nif (module.hot) {\n  // @ts-expect-error module.hot exists\n  module.hot.dispose(function () {\n    window.__NEXT_P.push([PAGE_PATH])\n  })\n}\n"],"names":["PAGE_PATH","window","__NEXT_P","push","module","hot","dispose"],"mappings":"UAAA,IAAMA,EAAY,4EAQjB,CAACC,OAAOC,QAAQ,CAAGD,OAAOC,QAAQ,EAAI,EAAE,EAAEC,IAAI,CAAC,CAC9CH,EACA,IACE,EAAA,CAAA,CAAA,QAEH,EAEGI,EAAOC,GAAG,EAAE,AAEdD,EAAOC,GAAG,CAACC,OAAO,CAAC,WACjBL,OAAOC,QAAQ,CAACC,IAAI,CAAC,CAACH,EAAU,CAClC","ignoreList":[0]}},
+    {"offset": {"line": 1, "column": 1310}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

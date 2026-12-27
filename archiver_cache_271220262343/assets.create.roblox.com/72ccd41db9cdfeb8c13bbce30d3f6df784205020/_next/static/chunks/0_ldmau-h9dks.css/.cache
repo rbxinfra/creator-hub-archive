@@ -1,0 +1,1 @@
+.O71JbW_followups{opacity:0;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.23,1,.32,1),opacity .24s cubic-bezier(.23,1,.32,1);display:grid}.O71JbW_followups[data-open=true]{opacity:1;grid-template-rows:1fr}.O71JbW_followupsInner{min-height:0;overflow:hidden}@media (prefers-reduced-motion:reduce){.O71JbW_followups{transition:none}}

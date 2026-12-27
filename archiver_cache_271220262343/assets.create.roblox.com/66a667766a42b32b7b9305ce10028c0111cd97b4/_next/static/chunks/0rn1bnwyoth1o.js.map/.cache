@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "sources": [],
+  "debugId": "a7e42404-6a9a-18dd-9d54-21876a0b7442",
+  "sections": [
+    {"offset": {"line": 1, "column": 136}, "map": {"version":3,"sources":["turbopack:///[project]/apps/creator-hub/pages/dashboard/creations/experiences/[id]/collaborators.tsx"],"sourcesContent":["import type { NextLayoutPage } from 'next';\nimport { Translate } from '@rbx/intl';\nimport getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';\nimport CollaboratorPermissionsAccessContainer from '@modules/creations/permissions/containers/CollaboratorPermissionsAccessContainer';\n\nconst Permissions: NextLayoutPage = () => {\n  return <CollaboratorPermissionsAccessContainer />;\n};\n\nPermissions.getPageLayout = (page) =>\n  getCreationsPageLayout(page, {\n    title: <Translate namespace='CreatorDashboard.Creations' translationKey='Tab.Collaborators' />,\n  });\nPermissions.loggerConfig = { rosId: RosTeams.CollaborativeTools };\n\nexport default Permissions;\n"],"names":["Permissions","getPageLayout","page","title","namespace","translationKey","loggerConfig","rosId"],"mappings":"kBACA,EAAA,EAAA,CAAA,CAAA,OACA,EAAA,EAAA,CAAA,CAAA,QACA,EAAA,EAAA,CAAA,CAAA,OAEA,IAAMA,EAA8B,IAC3B,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAsC,CAAA,CAAA,GAGhDA,EAAYC,aAAa,CAAG,AAACC,GAC3B,CAAA,EAAA,EAAA,CAAsB,EAACA,EAAM,CAC3BC,MAAO,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAS,CAAA,CAACC,UAAU,6BAA6BC,eAAe,qBAC1E,GACFL,EAAYM,YAAY,CAAG,CAAEC,KAAK,CAAA,MAA8B,mBAEjDP"}},
+    {"offset": {"line": 1, "column": 402}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 410}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 505}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 513}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 608}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 615}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 709}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 717}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 812}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 820}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 915}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 923}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1018}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1026}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1121}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1129}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1223}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1231}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1326}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1334}, "map": {"version":3,"sources":["turbopack:///[next]/entry/page-loader.ts"],"sourcesContent":["const PAGE_PATH = \"/dashboard/creations/experiences/[id]/collaborators\";\n\n/// <reference types=\"next/client\" />\n\n// inserted by rust code\ndeclare const PAGE_PATH: string\n\n  // Adapted from https://github.com/vercel/next.js/blob/b7f9f1f98fc8ab602e84825105b5727272b72e7d/packages/next/src/build/webpack/loaders/next-client-pages-loader.ts\n;(window.__NEXT_P = window.__NEXT_P || []).push([\n  PAGE_PATH,\n  () => {\n    return require('PAGE')\n  },\n])\n// @ts-expect-error module.hot exists\nif (module.hot) {\n  // @ts-expect-error module.hot exists\n  module.hot.dispose(function () {\n    window.__NEXT_P.push([PAGE_PATH])\n  })\n}\n"],"names":["PAGE_PATH","window","__NEXT_P","push","module","hot","dispose"],"mappings":"UAAA,IAAMA,EAAY,sDAQjB,CAACC,OAAOC,QAAQ,CAAGD,OAAOC,QAAQ,EAAI,EAAE,EAAEC,IAAI,CAAC,CAC9CH,EACA,IACE,EAAA,CAAA,CAAA,QAEH,EAEGI,EAAOC,GAAG,EAAE,AAEdD,EAAOC,GAAG,CAACC,OAAO,CAAC,WACjBL,OAAOC,QAAQ,CAACC,IAAI,CAAC,CAACH,EAAU,CAClC","ignoreList":[0]}},
+    {"offset": {"line": 1, "column": 1528}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

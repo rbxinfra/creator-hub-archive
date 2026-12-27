@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "sources": [],
+  "debugId": "ff096c3b-aada-b37b-cc0a-7c3f6db33ff7",
+  "sections": [
+    {"offset": {"line": 1, "column": 136}, "map": {"version":3,"sources":["turbopack:///[project]/apps/creator-hub/pages/dashboard/creations/experiences/[id]/game-join.tsx"],"sourcesContent":["import type { ReactNode } from 'react';\nimport type { NextLayoutPage } from 'next';\nimport { Translate } from '@rbx/intl';\nimport getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';\n\nconst GameJoin: NextLayoutPage = () => null;\n\nGameJoin.getPageLayout = (page: ReactNode) =>\n  getCreationsPageLayout(page, {\n    title: (\n      <Translate\n        namespace='CreatorDashboard.Navigation'\n        translationKey='Heading.AdvancedSettings'\n      />\n    ),\n  });\nGameJoin.loggerConfig = { rosId: RosTeams.Publishing };\n\nexport default GameJoin;\n"],"names":["GameJoin","getPageLayout","page","title","namespace","translationKey","loggerConfig","rosId"],"mappings":"kBAEA,EAAA,EAAA,CAAA,CAAA,OACA,EAAA,EAAA,CAAA,CAAA,QAEA,IAAMA,EAA2B,IAAM,KAEvCA,EAASC,aAAa,CAAG,AAACC,GACxB,CAAA,EAAA,EAAA,CAAsB,EAACA,EAAM,CAC3BC,MACE,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAS,CAAA,CACRC,UAAU,8BACVC,eAAe,4BAGrB,GACFL,EAASM,YAAY,CAAG,CAAEC,KAAK,CAAA,GAAsB,mBAEtCP"}},
+    {"offset": {"line": 1, "column": 381}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 389}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 484}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 492}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 587}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 594}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 688}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 696}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 791}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 799}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 894}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 902}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 997}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1005}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1100}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1108}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1202}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1210}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1305}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 1313}, "map": {"version":3,"sources":["turbopack:///[next]/entry/page-loader.ts"],"sourcesContent":["const PAGE_PATH = \"/dashboard/creations/experiences/[id]/game-join\";\n\n/// <reference types=\"next/client\" />\n\n// inserted by rust code\ndeclare const PAGE_PATH: string\n\n  // Adapted from https://github.com/vercel/next.js/blob/b7f9f1f98fc8ab602e84825105b5727272b72e7d/packages/next/src/build/webpack/loaders/next-client-pages-loader.ts\n;(window.__NEXT_P = window.__NEXT_P || []).push([\n  PAGE_PATH,\n  () => {\n    return require('PAGE')\n  },\n])\n// @ts-expect-error module.hot exists\nif (module.hot) {\n  // @ts-expect-error module.hot exists\n  module.hot.dispose(function () {\n    window.__NEXT_P.push([PAGE_PATH])\n  })\n}\n"],"names":["PAGE_PATH","window","__NEXT_P","push","module","hot","dispose"],"mappings":"UAAA,IAAMA,EAAY,kDAQjB,CAACC,OAAOC,QAAQ,CAAGD,OAAOC,QAAQ,EAAI,EAAE,EAAEC,IAAI,CAAC,CAC9CH,EACA,IACE,EAAA,CAAA,CAAA,QAEH,EAEGI,EAAOC,GAAG,EAAE,AAEdD,EAAOC,GAAG,CAACC,OAAO,CAAC,WACjBL,OAAOC,QAAQ,CAACC,IAAI,CAAC,CAACH,EAAU,CAClC","ignoreList":[0]}},
+    {"offset": {"line": 1, "column": 1503}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

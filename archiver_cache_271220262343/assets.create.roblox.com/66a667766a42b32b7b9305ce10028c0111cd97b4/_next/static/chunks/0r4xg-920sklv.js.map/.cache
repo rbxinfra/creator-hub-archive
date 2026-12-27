@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "sources": [],
+  "debugId": "c10edc11-ecdb-3c6b-a755-4beacddb46ab",
+  "sections": [
+    {"offset": {"line": 1, "column": 136}, "map": {"version":3,"sources":["turbopack:///[project]/apps/creator-hub/pages/updates/index.tsx"],"sourcesContent":["import type { NextLayoutPage } from 'next';\nimport UpdatesRoutePage, { getUpdatesLayout } from '@modules/updates/pages/UpdatesRoutePage';\n\nconst UpdatesPage: NextLayoutPage = () => <UpdatesRoutePage />;\n\nUpdatesPage.loggerConfig = { rosId: RosTeams.Knowledge };\nUpdatesPage.getPageLayout = getUpdatesLayout;\n\nexport default UpdatesPage;\n"],"names":["UpdatesPage","loggerConfig","rosId","getPageLayout"],"mappings":"kBACA,EAAA,EAAA,CAAA,CAAA,QAEA,IAAMA,EAA8B,IAAM,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAgB,CAAA,CAAA,GAE3DA,EAAYC,YAAY,CAAG,CAAEC,KAAK,CAAA,MAAqB,EACvDF,EAAYG,aAAa,CAAG,EAAA,CAAgB,kBAE7BH"}},
+    {"offset": {"line": 1, "column": 267}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 275}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 369}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 377}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 472}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 480}, "map": {"version":3,"sources":["turbopack:///[next]/entry/page-loader.ts"],"sourcesContent":["const PAGE_PATH = \"/updates\";\n\n/// <reference types=\"next/client\" />\n\n// inserted by rust code\ndeclare const PAGE_PATH: string\n\n  // Adapted from https://github.com/vercel/next.js/blob/b7f9f1f98fc8ab602e84825105b5727272b72e7d/packages/next/src/build/webpack/loaders/next-client-pages-loader.ts\n;(window.__NEXT_P = window.__NEXT_P || []).push([\n  PAGE_PATH,\n  () => {\n    return require('PAGE')\n  },\n])\n// @ts-expect-error module.hot exists\nif (module.hot) {\n  // @ts-expect-error module.hot exists\n  module.hot.dispose(function () {\n    window.__NEXT_P.push([PAGE_PATH])\n  })\n}\n"],"names":["PAGE_PATH","window","__NEXT_P","push","module","hot","dispose"],"mappings":"UAAA,IAAMA,EAAY,WAQjB,CAACC,OAAOC,QAAQ,CAAGD,OAAOC,QAAQ,EAAI,EAAE,EAAEC,IAAI,CAAC,CAC9CH,EACA,IACE,EAAA,CAAA,CAAA,QAEH,EAEGI,EAAOC,GAAG,EAAE,AAEdD,EAAOC,GAAG,CAACC,OAAO,CAAC,WACjBL,OAAOC,QAAQ,CAACC,IAAI,CAAC,CAACH,EAAU,CAClC","ignoreList":[0]}},
+    {"offset": {"line": 1, "column": 631}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 639}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 833}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 1, "column": 841}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 1, "column": 1002}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}
