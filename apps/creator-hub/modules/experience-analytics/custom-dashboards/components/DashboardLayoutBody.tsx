@@ -1,0 +1,245 @@
+import { type FC, useMemo } from 'react';
+import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
+import { AnalyticsComponent } from '@modules/experience-analytics-shared/components/RAQIV2/layout/creatorHubConfiguredComponents';
+import CreatorHubConfiguredRenderersProvider from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorHubConfiguredRenderersProvider';
+import useRAQIV2PredefinedSurfaceControlsBundle from '@modules/experience-analytics-shared/components/RAQIV2/layout/useRAQIV2PredefinedSurfaceControlsBundle';
+import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
+import type {
+  AnalyticsComponentConfig,
+  CreatorAnalyticsUntabbedPageConfig,
+} from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
+import type { SynthesizeResult } from '../synthesis/synthesize';
+import type { CustomDashboardConfig, DashboardLayoutNode, TileId } from '../types';
+import { coerceChartConfigGranularity } from '../utils/coerceChartConfigGranularity';
+import { isSummaryCardLayoutNode } from '../utils/dashboardLayoutNodes';
+import { applyActiveDashboardOverridesToTable } from './applyActiveDashboardOverridesToTable';
+import DashboardFilterChips from './DashboardFilterChips';
+import {
+  DASHBOARD_BODY_COMPONENT_NODE_CLASSES,
+  DASHBOARD_BODY_FLEX_CLASSES,
+  DASHBOARD_BODY_GRID_ONE_COLUMN_CLASSES,
+  DASHBOARD_BODY_GRID_TWO_COLUMN_CLASSES,
+  DASHBOARD_BODY_STACK_CLASSES,
+  DASHBOARD_BODY_SUMMARY_COLLECTION_CLASSES,
+  DASHBOARD_BODY_SUMMARY_COMPONENT_NODE_CLASSES,
+} from './dashboardLayoutClasses';
+import {
+  DashboardTileRenderError,
+  getDashboardControlIssuesForComponent,
+  getDashboardControlOverrideState,
+  useDashboardSummaryUnavailableValue,
+  type DashboardControlOverrideState,
+} from './DashboardTileControlError';
+
+function getRenderableComponent(
+  component: AnalyticsComponentConfig,
+  chartContext: RAQIV2ChartContext,
+): AnalyticsComponentConfig {
+  if (component.type === AnalyticsComponentType.Table) {
+    return applyActiveDashboardOverridesToTable(component, chartContext);
+  }
+  if (!('overrides' in component) || !('metric' in component)) {
+    return component;
+  }
+  if (component.type !== AnalyticsComponentType.Chart) {
+    return component;
+  }
+  return coerceChartConfigGranularity(component, chartContext);
+}
+
+function buildComponentByTileId(
+  synthesis: SynthesizeResult,
+): ReadonlyMap<TileId, AnalyticsComponentConfig> {
+  const components = new Map<TileId, AnalyticsComponentConfig>();
+  synthesis.summaries.forEach((entry) => components.set(entry.tileId, entry.component));
+  synthesis.chartRows.forEach((row) =>
+    row.forEach((entry) => components.set(entry.tileId, entry.component)),
+  );
+  return components;
+}
+
+function isSummaryCardCollectionNode(node: DashboardLayoutNode): boolean {
+  return (
+    (node.type === 'Flex' || node.type === 'Grid') &&
+    node.children.length > 0 &&
+    node.children.every(isSummaryCardLayoutNode)
+  );
+}
+
+type DashboardLayoutNodeViewProps = {
+  readonly node: DashboardLayoutNode;
+  readonly chartContext: RAQIV2ChartContext;
+  readonly componentByTileId: ReadonlyMap<TileId, AnalyticsComponentConfig>;
+  readonly controlOverrides: DashboardControlOverrideState;
+  readonly componentNodeClassName?: string;
+};
+
+const DashboardLayoutNodeView: FC<DashboardLayoutNodeViewProps> = ({
+  node,
+  chartContext,
+  componentByTileId,
+  controlOverrides,
+  componentNodeClassName = DASHBOARD_BODY_COMPONENT_NODE_CLASSES,
+}) => {
+  'use memo';
+
+  const unavailableValue = useDashboardSummaryUnavailableValue();
+  const isSummaryComponentNode =
+    componentNodeClassName === DASHBOARD_BODY_SUMMARY_COMPONENT_NODE_CLASSES;
+  if (node.type === 'Component') {
+    const tileId =
+      node.component.type === 'Chart'
+        ? node.component.chart.tileId
+        : node.component.summaryCard.tileId;
+    const component = componentByTileId.get(tileId);
+    if (!component) {
+      // The tile exists in the layout but failed to synthesize into a known
+      // component (e.g. unknown metric/chart type). Surface a per-tile error
+      // placeholder instead of a silent empty hole (Finding #2).
+      return (
+        <div
+          className={componentNodeClassName}
+          data-testid={isSummaryComponentNode ? 'dashboard-summary-component-node' : undefined}>
+          <DashboardTileRenderError />
+        </div>
+      );
+    }
+    const renderableComponent = getRenderableComponent(component, chartContext);
+    const issues = getDashboardControlIssuesForComponent(
+      renderableComponent,
+      chartContext,
+      controlOverrides,
+    );
+    // Summary cards cannot honor dashboard-level breakdowns, but retain their
+    // card chrome so the title and subtitle remain visible.
+    const unavailableSummaryComponent =
+      typeof renderableComponent === 'object' &&
+      renderableComponent.type === AnalyticsComponentType.SummaryCard &&
+      issues.length > 0
+        ? { ...renderableComponent, unavailableValue }
+        : renderableComponent;
+    return (
+      <div
+        className={componentNodeClassName}
+        data-testid={isSummaryComponentNode ? 'dashboard-summary-component-node' : undefined}>
+        <AnalyticsComponent
+          config={unavailableSummaryComponent}
+          chartContext={chartContext}
+          onSelectChartRegion={null}
+        />
+      </div>
+    );
+  }
+  if (node.type === 'Grid') {
+    const isSummaryCollection = isSummaryCardCollectionNode(node);
+    return (
+      <div
+        data-testid={isSummaryCollection ? 'dashboard-summary-collection' : undefined}
+        className={
+          isSummaryCollection
+            ? DASHBOARD_BODY_SUMMARY_COLLECTION_CLASSES
+            : node.columnCount === 1
+              ? DASHBOARD_BODY_GRID_ONE_COLUMN_CLASSES
+              : DASHBOARD_BODY_GRID_TWO_COLUMN_CLASSES
+        }>
+        {node.children.map((child, index) => (
+          <DashboardLayoutNodeView
+            // Layout node order is stable for a loaded dashboard document.
+            // eslint-disable-next-line react/no-array-index-key
+            key={index}
+            node={child}
+            chartContext={chartContext}
+            componentByTileId={componentByTileId}
+            controlOverrides={controlOverrides}
+            componentNodeClassName={
+              isSummaryCollection
+                ? DASHBOARD_BODY_SUMMARY_COMPONENT_NODE_CLASSES
+                : DASHBOARD_BODY_COMPONENT_NODE_CLASSES
+            }
+          />
+        ))}
+      </div>
+    );
+  }
+  if (node.type === 'Flex') {
+    const isSummaryCollection = isSummaryCardCollectionNode(node);
+    return (
+      <div
+        data-testid={isSummaryCollection ? 'dashboard-summary-collection' : undefined}
+        className={
+          isSummaryCollection
+            ? DASHBOARD_BODY_SUMMARY_COLLECTION_CLASSES
+            : DASHBOARD_BODY_FLEX_CLASSES
+        }>
+        {node.children.map((child, index) => (
+          <DashboardLayoutNodeView
+            // Layout node order is stable for a loaded dashboard document.
+            // eslint-disable-next-line react/no-array-index-key
+            key={index}
+            node={child}
+            chartContext={chartContext}
+            componentByTileId={componentByTileId}
+            controlOverrides={controlOverrides}
+            componentNodeClassName={
+              isSummaryCollection
+                ? DASHBOARD_BODY_SUMMARY_COMPONENT_NODE_CLASSES
+                : DASHBOARD_BODY_COMPONENT_NODE_CLASSES
+            }
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className={DASHBOARD_BODY_STACK_CLASSES}>
+      {node.children.map((child, index) => (
+        <DashboardLayoutNodeView
+          // Layout node order is stable for a loaded dashboard document.
+          // eslint-disable-next-line react/no-array-index-key
+          key={index}
+          node={child}
+          chartContext={chartContext}
+          componentByTileId={componentByTileId}
+          controlOverrides={controlOverrides}
+        />
+      ))}
+    </div>
+  );
+};
+
+type DashboardLayoutBodyProps = {
+  readonly config: CustomDashboardConfig;
+  readonly pageConfig: CreatorAnalyticsUntabbedPageConfig;
+  readonly synthesis: SynthesizeResult;
+};
+
+const DashboardLayoutBody: FC<DashboardLayoutBodyProps> = ({ config, pageConfig, synthesis }) => {
+  'use memo';
+
+  const { chartContext } = useRAQIV2PredefinedSurfaceControlsBundle(pageConfig);
+  const componentByTileId = useMemo(() => buildComponentByTileId(synthesis), [synthesis]);
+  const controlOverrides = useMemo(
+    () => getDashboardControlOverrideState(chartContext),
+    [chartContext],
+  );
+  return (
+    <CreatorHubConfiguredRenderersProvider>
+      <div className={DASHBOARD_BODY_STACK_CLASSES}>
+        <DashboardFilterChips pageConfig={pageConfig} />
+        {config.page.surface.bodyNodes.map((node, index) => (
+          <DashboardLayoutNodeView
+            // Layout node order is stable for the loaded dashboard.
+            // eslint-disable-next-line react/no-array-index-key
+            key={index}
+            node={node}
+            chartContext={chartContext}
+            componentByTileId={componentByTileId}
+            controlOverrides={controlOverrides}
+          />
+        ))}
+      </div>
+    </CreatorHubConfiguredRenderersProvider>
+  );
+};
+
+export default DashboardLayoutBody;

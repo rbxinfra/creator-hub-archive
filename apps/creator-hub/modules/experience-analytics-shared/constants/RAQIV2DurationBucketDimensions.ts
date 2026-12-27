@@ -1,0 +1,25 @@
+import {
+  isConfiguredComparisonCompatibleDurationBucketDimension,
+  isConfiguredDurationBucketDimension,
+  type ConfiguredComparisonCompatibleDurationBucketDimension,
+  type ConfiguredDurationBucketDimension,
+  RAQIV2Dimension,
+} from '@rbx/creator-analytics/configured';
+import { DurationBucketType } from '@modules/charts-generic/charts/types/DurationSplineChartTypes';
+
+export type TDurationBucketDimension = ConfiguredDurationBucketDimension;
+export type TComparisonCompatibleDurationBucketDimension =
+  ConfiguredComparisonCompatibleDurationBucketDimension;
+
+export const isDurationBucketDimension = isConfiguredDurationBucketDimension;
+export const isComparisonCompatibleDurationBucketDimension =
+  isConfiguredComparisonCompatibleDurationBucketDimension;
+
+export const DurationBucketDimensionToBucketType: Record<
+  TDurationBucketDimension,
+  DurationBucketType
+> = {
+  [RAQIV2Dimension.SessionTimeBucket]: DurationBucketType.SecondsSinceStart,
+  [RAQIV2Dimension.ServerAgeBucket]: DurationBucketType.ServerMemoryAge,
+  [RAQIV2Dimension.CohortDay]: DurationBucketType.CohortDay,
+};

@@ -1,0 +1,18 @@
+import {
+  getConfiguredQuotaConfigForMetric,
+  normalizeConfiguredQuotaConfig,
+  type TRAQIV2Metric,
+  type TRAQIV2MetricDisplayConfig,
+} from '@rbx/creator-analytics/configured';
+import type { QuotaConfig } from '../types/RAQIV2ChartConfig';
+import { strictDescriptorToTranslationKey } from './descriptorToTranslationKey';
+
+type CodegenQuotaConfig = NonNullable<TRAQIV2MetricDisplayConfig['quotaConfig']>;
+
+export const normalizeCodegenQuotaConfig = (
+  codegenQuotaConfig: CodegenQuotaConfig | undefined,
+): QuotaConfig | undefined =>
+  normalizeConfiguredQuotaConfig(codegenQuotaConfig, strictDescriptorToTranslationKey);
+
+export const getQuotaConfigForMetric = (metric: TRAQIV2Metric): QuotaConfig | undefined =>
+  getConfiguredQuotaConfigForMetric(metric, strictDescriptorToTranslationKey);

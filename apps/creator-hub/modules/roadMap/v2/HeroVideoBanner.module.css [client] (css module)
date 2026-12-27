@@ -1,0 +1,13 @@
+__turbopack_context__.v({
+  "darkText": "gUDrya_darkText",
+  "darkTextEmphasis": "gUDrya_darkTextEmphasis",
+  "heroContainer": "gUDrya_heroContainer",
+  "heroContentContainer": "gUDrya_heroContentContainer",
+  "heroHeading": "gUDrya_heroHeading",
+  "heroMedia": "gUDrya_heroMedia",
+  "heroScrim": "gUDrya_heroScrim",
+  "statDivider": "gUDrya_statDivider",
+  "statLabel": "gUDrya_statLabel",
+  "statRow": "gUDrya_statRow",
+  "statValue": "gUDrya_statValue",
+});

@@ -1,0 +1,43 @@
+import type { FunctionComponent } from 'react';
+import React from 'react';
+import { useTranslation } from '@rbx/intl';
+import { ListItemIcon, MenuItem, StudioIcon } from '@rbx/ui';
+import gamejoinClient from '@modules/clients/gamejoin';
+import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
+import type { useStudio } from '@modules/miscellaneous/hooks';
+import { EStudioTaskType } from '@modules/miscellaneous/hooks';
+
+export type EditInStudioActionMenuItemProps = {
+  universeId?: number | string;
+  placeId?: number | string;
+  openStudio: ReturnType<typeof useStudio>['open'];
+};
+
+const EditInStudioActionMenuItem: FunctionComponent<
+  React.PropsWithChildren<EditInStudioActionMenuItemProps>
+> = ({ universeId, placeId, openStudio }) => {
+  const { translate } = useTranslation();
+
+  return (
+    <MenuItem
+      onClick={() => {
+        if (placeId !== undefined) {
+          gamejoinClient.teamCreatePreemptive(Number(placeId));
+        }
+
+        openStudio({
+          task: EStudioTaskType.EditPlace,
+          universeId: universeId?.toString() ?? '',
+          placeId: placeId?.toString() ?? '',
+        });
+        unifiedLoggerClient.logClickEvent({ eventName: `clickActionMenuItem.editInStudio` });
+      }}>
+      <ListItemIcon>
+        <StudioIcon />
+      </ListItemIcon>
+      {translate('Heading.EditInStudio')}
+    </MenuItem>
+  );
+};
+
+export default EditInStudioActionMenuItem;

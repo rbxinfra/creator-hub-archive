@@ -1,0 +1,475 @@
+'use memo';
+
+import type { FC } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import type { SingleLineSeries, YAxisConfig } from '@rbx/analytics-ui';
+import { ChartStyleMode, LineChart, SingleChartCardContainer } from '@rbx/analytics-ui';
+import { numberFormatter } from '@rbx/core';
+import buildAxisFormattingSpec from '@modules/charts-generic/charts/buildAxisFormattingSpec';
+import ChartFooter from '@modules/charts-generic/charts/ChartFooter';
+import formatChartUnit from '@modules/charts-generic/charts/formatChartUnit';
+import { useXAxisFormatter } from '@modules/charts-generic/charts/formatters/axisFormatters';
+import { formatTimestampForChartTooltip } from '@modules/charts-generic/charts/formatters/timeFormatters';
+import type { Timestamp, Value } from '@modules/charts-generic/charts/types/TimeSeriesTypes';
+import { integerFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
+import useLocale from '@modules/charts-generic/context/useLocale';
+import { isNonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
+import { AnnotationType } from '@modules/clients/analytics';
+import { noSummarySpec } from '../../adapters/genericRAQIV2ChartSummaryAdapter';
+import genericRAQIV2TimeSeriesSplineChartAdapter from '../../adapters/genericRAQIV2TimeSeriesSplineChartAdapter';
+import getAnalyticsMetricDisplayConfig from '../../constants/AnalyticsMetricDisplayConfig';
+import type { ClientCacheStatus } from '../../context/AnalyticsQueryGatewayProvider';
+import useExperienceAnalyticsCurrentXAxisGranularity from '../../context/useExperienceAnalyticsCurrentXAxisGranularity';
+import getEmptyArray from '../../emptyArray';
+import {
+  getLatestMappedAnalyticsQueryErrors,
+  mappedAnalyticsQueryResultToGenericChartState,
+} from '../../hooks/analyticsQueryResultAdapters';
+import useChartLoadTelemetry from '../../hooks/useChartLoadTelemetry';
+import { shouldShowConfiguredAlertIncident } from '../../hooks/useChartTimeSeriesAnnotations';
+import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
+import useMetricAwareYAxisFormatterEnabled from '../../hooks/useMetricAwareYAxisFormatterEnabled';
+import useMetricComparisonQuery from '../../hooks/useMetricComparisonQuery';
+import { getRAQIV2QueryClientCacheStatus } from '../../hooks/useRAQIV2RequestQuery';
+import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
+import useSuccessfulChartRenderCallback from '../../hooks/useSuccessfulChartRenderCallback';
+import useTimeSeriesWebbloxAnnotations from '../../hooks/useTimeSeriesWebbloxAnnotations';
+import type { GenericRAQIV2MultiMetricChartProps } from '../../types/GenericRAQIV2ChartProps';
+import areMetricUnitsEqual from '../../utils/areMetricUnitsEqual';
+import AnalyticsQueryRetry from '../AnalyticsQueryRetry';
+import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
+
+const warnedMixedUnitMetrics = new Set<string>();
+
+/**
+ * Compares the trends of any number of metrics, without breakdowns, benchmarks, or summaries.
+ * Each metric gets its own y-axis unless `displayOptions.shareYAxis` is set and every metric has
+ * the same unit; then every metric is plotted against the first metric's y-axis.
+ */
+const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps> = ({
+  spec,
+  chartConfig,
+  titleLabel,
+  titleKey,
+  definitionTooltipKey,
+  footerProps,
+  onSelectChartRegion,
+  chartControl,
+  chartWarnings,
+  ignoreCache,
+  chartStyleMode = ChartStyleMode.Normal,
+  chartUpdatePolicy,
+  displayOptions,
+  renderWithoutPeripherals,
+  chartBanner,
+  onChartLoadStateUpdated,
+}) => {
+  const locale = useLocale();
+  const { resource, granularity, timeSpec, metricSpec } = spec;
+  const hideTotalSeriesInChart = displayOptions?.hideTotalSeriesInChart ?? false;
+  const isSharedYAxisRequested = displayOptions?.shareYAxis ?? false;
+  const translationDependencies = useRAQIV2TranslationDependencies();
+  const { translate } = translationDependencies;
+  const xAxisGranularity = useExperienceAnalyticsCurrentXAxisGranularity();
+
+  const { getCurrentSupportedAnnotations } = useCurrentAnnotationsBundleProvider(resource.type);
+  const metrics = useMemo(() => metricSpec.map((mSpec) => mSpec.metric), [metricSpec]);
+  const hasSameMetricUnit = useMemo(() => areMetricUnitsEqual(metrics), [metrics]);
+  const shareYAxis = isSharedYAxisRequested && hasSameMetricUnit;
+  useEffect(() => {
+    const warningKey = metrics.join(',');
+    if (
+      isSharedYAxisRequested &&
+      !hasSameMetricUnit &&
+      process.env.NODE_ENV !== 'production' &&
+      !warnedMixedUnitMetrics.has(warningKey)
+    ) {
+      warnedMixedUnitMetrics.add(warningKey);
+      console.warn(
+        `[GenericRAQIV2MetricComparisonChart] shareYAxis needs metrics with the same unit, so each metric gets its own y-axis: ${metrics.join(', ')}`,
+      );
+    }
+  }, [hasSameMetricUnit, isSharedYAxisRequested, metrics]);
+  const announcementTargetingDimensions = useMemo(() => {
+    const filterDimensions = metricSpec.flatMap(
+      (currentMetricSpec) => currentMetricSpec.filter?.map(({ dimension }) => dimension) ?? [],
+    );
+    return Array.from(new Set(filterDimensions));
+  }, [metricSpec]);
+
+  const timeSeriesAnnotations = useMemo(() => {
+    if (!isNonEmptyArray(metrics)) {
+      return [];
+    }
+    const supported = getCurrentSupportedAnnotations(
+      metrics,
+      (annotationType) => (annotationType === AnnotationType.Benchmark ? false : undefined),
+      announcementTargetingDimensions,
+    );
+    // Apply the per-metric chart-context filter for ConfiguredAlertIncident
+    // annotations: this chart shows multiple metrics side-by-side, each with
+    // its own filter, so we match each incident against the filter from the
+    // metricSpec entry whose metric matches the annotation. Annotations with
+    // no metricSpec match are dropped (they belong to a different metric).
+    if (
+      !supported ||
+      !supported.some((ann) => ann.type === AnnotationType.ConfiguredAlertIncident)
+    ) {
+      return supported;
+    }
+    return supported.filter((annotation) => {
+      if (annotation.type !== AnnotationType.ConfiguredAlertIncident) {
+        return true;
+      }
+      const matchingSpec = metricSpec.find(
+        (currentMetricSpec) => currentMetricSpec.metric === annotation.metric,
+      );
+      // No metricSpec entry for this annotation's metric → it's not on this
+      // chart at all, so drop it. This also defends against the no-context
+      // short-circuit incorrectly showing a multi-metric incident on a
+      // chart that only plots a different metric.
+      if (!matchingSpec) {
+        return false;
+      }
+      return shouldShowConfiguredAlertIncident(
+        annotation,
+        // MetricComparison doesn't support per-metric breakdowns; always
+        // pass undefined so the breakdown rule is skipped.
+        undefined,
+        matchingSpec.filter,
+      );
+    });
+  }, [announcementTargetingDimensions, getCurrentSupportedAnnotations, metricSpec, metrics]);
+
+  const {
+    path,
+    query: metricsQuery,
+    legacy,
+    getLegacyCacheStatus,
+  } = useMetricComparisonQuery(spec, ignoreCache);
+  const isQuery = path === 'query';
+  const raqiResponses = isQuery ? metricsQuery.data : legacy.data;
+  const { isDataLoading, isResponseFailed } = isQuery
+    ? mappedAnalyticsQueryResultToGenericChartState(metricsQuery)
+    : legacy;
+  // A comparison requires access to every series.
+  const isUserForbidden = isQuery
+    ? getLatestMappedAnalyticsQueryErrors(metricsQuery).hasForbidden
+    : legacy.isUserForbidden;
+  const showRetry = isQuery && isResponseFailed && !isUserForbidden;
+  const hasAllMetricValues = metrics.every((metric) => raqiResponses.get(metric) != null);
+  const requestIdentity = isQuery ? metricsQuery.queryIdentity : legacy.requestIdentity;
+  const requestVersion = isQuery ? metricsQuery.requestVersion : legacy.requestVersion;
+  const { source } = metricsQuery;
+  const getClientCacheStatus = useCallback(
+    (): ClientCacheStatus | undefined =>
+      getRAQIV2QueryClientCacheStatus({
+        ignoreCache: ignoreCache ?? false,
+        fetched: source === 'network',
+        hasData: source === 'cache',
+      }),
+    [ignoreCache, source],
+  );
+  const requestStatus = useMemo(
+    () => ({
+      isDataLoading,
+      isResponseFailed,
+      isUserForbidden,
+      requestIdentity,
+      requestVersion,
+      getClientCacheStatus: isQuery ? getClientCacheStatus : getLegacyCacheStatus,
+      isRequestInFlight: isQuery
+        ? metricsQuery.isRefreshing || metricsQuery.status === 'pending'
+        : undefined,
+      requestPath: path === 'pending' ? undefined : path,
+    }),
+    [
+      isDataLoading,
+      isResponseFailed,
+      isUserForbidden,
+      requestIdentity,
+      requestVersion,
+      getClientCacheStatus,
+      getLegacyCacheStatus,
+      path,
+      isQuery,
+      metricsQuery.isRefreshing,
+      metricsQuery.status,
+    ],
+  );
+
+  const abnormalState = useMemo(
+    () =>
+      genericChartStateToChartAbnormalState({
+        state: {
+          isDataLoading,
+          isUserForbidden,
+          isResponseFailed: isResponseFailed && !hasAllMetricValues,
+        },
+        translate: translationDependencies.translate,
+        tPendingTranslation: translationDependencies.tPendingTranslation,
+      }),
+    [hasAllMetricValues, isDataLoading, isResponseFailed, isUserForbidden, translationDependencies],
+  );
+  const charts = useMemo(() => {
+    return metricSpec.map((m) => {
+      const currentSpec = { ...spec, metric: m.metric, filter: m.filter };
+      const {
+        chart: { series, ...others },
+      } = genericRAQIV2TimeSeriesSplineChartAdapter({
+        responses: raqiResponses.get(m.metric) ?? { response: null },
+        spec: currentSpec,
+        translationDependencies,
+        granularity,
+        summarySpec: noSummarySpec,
+        hideTotalSeriesInChart,
+        numberContextMetadata: { chartSpec: currentSpec },
+      });
+
+      const seriesWithMetricNames = series.map((s) => {
+        return {
+          ...s,
+          name: translate(getAnalyticsMetricDisplayConfig(m.metric).localizedName),
+        };
+      });
+
+      return { series: seriesWithMetricNames, ...others };
+    });
+  }, [
+    hideTotalSeriesInChart,
+    metricSpec,
+    raqiResponses,
+    granularity,
+    spec,
+    translate,
+    translationDependencies,
+  ]);
+
+  const footer = useMemo(
+    () => <ChartFooter warnings={chartWarnings ?? []} {...footerProps} />,
+    [chartWarnings, footerProps],
+  );
+
+  const enableMetricAwareYAxisFormatter = useMetricAwareYAxisFormatterEnabled();
+  const { dataForLineChart, seriesIdToSeriesValueFormatters, yAxisConfigs } = useMemo((): {
+    dataForLineChart: { series: Array<SingleLineSeries<Timestamp, Value>> };
+    seriesIdToSeriesValueFormatters: Map<string, ({ y }: { y: number }) => string>;
+    yAxisConfigs: YAxisConfig[];
+  } => {
+    const results: Array<SingleLineSeries<Timestamp, Value>> = [];
+
+    const valueFormatters = new Map<string, ({ y }: { y: number }) => string>();
+    const configs: YAxisConfig[] = [];
+
+    charts.forEach(({ series: givenSeriesData, unit }, specIndex) => {
+      // For percent units we keep the long-standing locale-aware percent
+      // formatter. For everything else, the DSA-5725 metric-aware formatter
+      // is gated behind `isAnalyticsMetricAwareYAxisFormatterEnabled`. When
+      // the flag is off (or the unit lacks a `formattingSpec`), we leave
+      // `yAxisFormatter` undefined so axes use Highcharts' default formatter.
+      const isPercentUnit = unit.formattingSpec?.numberFormatOptions.style === 'percent';
+      // Byte axes always use the metric formatter: Highcharts' default labels (`1.5G`) drop the unit.
+      const isByteUnit = unit.formattingSpec?.byteUnits === true;
+      let yAxisFormatter: ((args: { value: string | number }) => string) | undefined;
+      if (isPercentUnit) {
+        yAxisFormatter = ({ value }) => {
+          const num = typeof value === 'string' ? parseFloat(value) : value;
+          return `${numberFormatter(num, 'percent')}`;
+        };
+      } else if ((enableMetricAwareYAxisFormatter || isByteUnit) && unit.formattingSpec) {
+        const axisFormattingSpec = buildAxisFormattingSpec(unit.formattingSpec);
+        yAxisFormatter = ({ value }) => {
+          const num = typeof value === 'string' ? parseFloat(value) : value;
+          if (!Number.isFinite(num)) {
+            return '';
+          }
+          return formatChartUnit(num, axisFormattingSpec, translationDependencies);
+        };
+      }
+
+      const yAxisId = shareYAxis ? '0' : `${specIndex}`;
+      if (!shareYAxis || specIndex === 0) {
+        // 1024-based byte labels only read round on 1024-based ticks (`512 MB`, not `476.84 MB`).
+        configs.push({ yAxisFormatter, id: yAxisId, ...(isByteUnit && { binaryUnitTicks: true }) });
+      }
+
+      givenSeriesData.forEach(({ name, dataPoints, type, zones, custom }, idx) => {
+        const seriesId = `${specIndex}-${idx}`;
+        valueFormatters.set(seriesId, ({ y }) =>
+          formatChartUnit(y, unit.formattingSpec ?? integerFormattingSpec, translationDependencies),
+        );
+
+        const result: SingleLineSeries<Timestamp, Value> = {
+          id: seriesId,
+          name,
+          dataPoints,
+          type,
+          zones,
+          custom,
+          yAxisId,
+        };
+        results.push(result);
+      });
+    });
+
+    return {
+      dataForLineChart: { series: results },
+      seriesIdToSeriesValueFormatters: valueFormatters,
+      yAxisConfigs: configs,
+    };
+  }, [charts, enableMetricAwareYAxisFormatter, shareYAxis, translationDependencies]);
+
+  const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
+  const telemetryBundle = useChartLoadTelemetry({
+    metric: metrics,
+    componentConfig: chartConfig,
+    timeSpecs: telemetryTimeSpecs,
+    granularity,
+    resource,
+    timeInterval: granularity,
+  });
+  const hasNoData = dataForLineChart.series.every(({ dataPoints }) => dataPoints.length === 0);
+
+  useEffect(() => {
+    telemetryBundle.handleRAQIV2RequestResult({
+      ...requestStatus,
+      hasNoData: !requestStatus.isDataLoading && hasNoData,
+      isClassificationReady: translationDependencies.ready,
+    });
+  }, [hasNoData, requestStatus, telemetryBundle, translationDependencies.ready]);
+  useEffect(() => {
+    onChartLoadStateUpdated?.({
+      chartState: { isDataLoading, isResponseFailed, isUserForbidden },
+      hasEmptyData: hasNoData,
+    });
+  }, [hasNoData, isDataLoading, isResponseFailed, isUserForbidden, onChartLoadStateUpdated]);
+  const handleSuccessfulChartRender = useSuccessfulChartRenderCallback(telemetryBundle, {
+    ...requestStatus,
+    hasNoData,
+    isClassificationReady: translationDependencies.ready,
+  });
+
+  const annotations = useTimeSeriesWebbloxAnnotations({
+    timeSeriesAnnotations: timeSeriesAnnotations ?? getEmptyArray(),
+    timeAxisSpec: {
+      startDate: timeSpec.startTime,
+      endDate: timeSpec.endTime,
+    },
+  });
+
+  const xAxisType = useMemo(
+    () =>
+      ({
+        type: 'datetime',
+        granularity: xAxisGranularity,
+      }) as const,
+    [xAxisGranularity],
+  );
+
+  const tooltipFormatters = useMemo(() => {
+    return {
+      formatSeriesKeyForPoint: ({ seriesName }: { seriesName: string }) => {
+        return seriesName;
+      },
+      formatSeriesValueForPoint: ({ y, seriesId = '' }: { y: number; seriesId?: string }) => {
+        return seriesIdToSeriesValueFormatters.get(seriesId)?.({ y }) ?? '';
+      },
+      formatXForPoint: (x: string | number) =>
+        formatTimestampForChartTooltip(granularity, locale, new Date(x), translate),
+    };
+  }, [locale, granularity, seriesIdToSeriesValueFormatters, translate]);
+
+  const xAxisFormatter = useXAxisFormatter(locale, granularity, xAxisGranularity, chartStyleMode);
+  const lineChartUpdateProps = useMemo(
+    () => (chartUpdatePolicy ? { chartUpdatePolicy } : {}),
+    [chartUpdatePolicy],
+  );
+
+  const chartComponent = useMemo(
+    () => (
+      <LineChart
+        {...lineChartUpdateProps}
+        data={dataForLineChart}
+        tooltipFormatters={tooltipFormatters}
+        chartStyleMode={chartStyleMode}
+        xAxisFormatter={xAxisFormatter}
+        xAxisType={xAxisType}
+        yAxisConfigs={yAxisConfigs}
+        onSelectChartRegion={onSelectChartRegion ?? undefined}
+        annotations={annotations}
+        onChartRender={handleSuccessfulChartRender}
+        onChartDependencyStatus={telemetryBundle.handleChartDependencyStatus}
+      />
+    ),
+    [
+      chartStyleMode,
+      dataForLineChart,
+      lineChartUpdateProps,
+      tooltipFormatters,
+      xAxisFormatter,
+      xAxisType,
+      yAxisConfigs,
+      onSelectChartRegion,
+      annotations,
+      handleSuccessfulChartRender,
+      telemetryBundle.handleChartDependencyStatus,
+    ],
+  );
+
+  if (renderWithoutPeripherals) {
+    // Insight cards omit the wrapper that normally replaces a denied comparison.
+    if (isUserForbidden) {
+      return null;
+    }
+    return (
+      <>
+        {showRetry && (
+          <AnalyticsQueryRetry
+            refresh={metricsQuery.refresh}
+            isRefreshing={metricsQuery.isRefreshing}
+          />
+        )}
+        <div className='[display:contents]'>{chartComponent}</div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {showRetry && abnormalState && (
+        <AnalyticsQueryRetry
+          refresh={metricsQuery.refresh}
+          isRefreshing={metricsQuery.isRefreshing}
+        />
+      )}
+      <SingleChartCardContainer
+        titleLabel={titleLabel ?? (titleKey ? translationDependencies.translate(titleKey) : '')}
+        titleTooltipLabel={
+          definitionTooltipKey ? translationDependencies.translate(definitionTooltipKey) : undefined
+        }
+        chartSummarySpecs={getEmptyArray()}
+        chartControl={chartControl}
+        chartBanner={chartBanner}
+        footerContent={
+          showRetry && !abnormalState ? (
+            <>
+              <AnalyticsQueryRetry
+                refresh={metricsQuery.refresh}
+                isRefreshing={metricsQuery.isRefreshing}
+              />
+              <div className='[display:contents]'>
+                {chartWarnings?.length || footerProps?.actionLink ? footer : undefined}
+              </div>
+            </>
+          ) : chartWarnings?.length || footerProps?.actionLink ? (
+            footer
+          ) : undefined
+        }
+        abnormalState={abnormalState}>
+        {chartComponent}
+      </SingleChartCardContainer>
+    </>
+  );
+};
+
+export default GenericRAQIV2MetricComparisonChart;

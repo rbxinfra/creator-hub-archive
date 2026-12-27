@@ -1,0 +1,12 @@
+__turbopack_context__.v({
+  "blockquote": "bMndmq_blockquote",
+  "header": "bMndmq_header",
+  "horizontalRule": "bMndmq_horizontalRule",
+  "list": "bMndmq_list",
+  "listItem": "bMndmq_listItem",
+  "paragraph": "bMndmq_paragraph",
+  "table": "bMndmq_table",
+  "tableCell": "bMndmq_tableCell",
+  "tableHeader": "bMndmq_tableHeader",
+  "tableWrapper": "bMndmq_tableWrapper",
+});

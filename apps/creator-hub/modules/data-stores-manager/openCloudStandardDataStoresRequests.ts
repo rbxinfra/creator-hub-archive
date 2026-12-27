@@ -1,0 +1,522 @@
+import type { DataStoreEntry } from '@rbx/client-open-cloud/v2';
+import { CloudApi, DataStoreEntryStateEnum } from '@rbx/client-open-cloud/v2';
+import { StatusCodes } from '@rbx/core';
+import datastoresV2Client from '@modules/clients/dataStoresManager';
+import { getResponseFromError } from '@modules/clients/utils';
+import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import {
+  createTimestampFromDate,
+  MAX_PAGE_SIZE,
+  parseEntryIdAndScopeFromObjectKey,
+} from './common';
+import type {
+  DataStoreList,
+  EntryList,
+  DataStore,
+  UniverseStorage,
+  ProtoDataStoreEntry,
+} from './types';
+import { DataStoreState, ProtoDataStoreEntryState } from './types';
+
+const ocConfiguration = createClientConfiguration('user', 'bedev2');
+const cloudApi = new CloudApi(ocConfiguration);
+
+interface UpdateEntryOptions {
+  allowMissing?: boolean;
+  users?: DataStoreEntry['users'];
+  attributes?: DataStoreEntry['attributes'];
+}
+
+// Converts a DataStoreEntry to the ProtoDataStoreEntry shape the UI is built around. Unset fields
+// get the same defaults the protobuf message used to provide ('' for strings, [] for lists).
+function toDataStoreEntry(e: DataStoreEntry): ProtoDataStoreEntry {
+  const state =
+    e.state === DataStoreEntryStateEnum.Deleted
+      ? ProtoDataStoreEntryState.DELETED
+      : ProtoDataStoreEntryState.ACTIVE;
+
+  return {
+    path: e.path ?? '',
+    createTime: createTimestampFromDate(e.createTime),
+    revisionId: e.revisionId ?? '',
+    revisionCreateTime: createTimestampFromDate(e.revisionCreateTime),
+    state,
+    etag: e.etag ?? '',
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment
+    value: e.value,
+    id: e.id ?? '',
+    users: e.users ?? [],
+    attributes: e.attributes,
+  };
+}
+
+export async function updateEntry(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryId: string,
+  entryValue: unknown,
+  currentVersion: string,
+  options: UpdateEntryOptions = {},
+): Promise<DataStoreEntry> {
+  const dataStoreEntry: DataStoreEntry = {
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-type-assertion
+    value: entryValue as DataStoreEntry['value'],
+    etag: currentVersion,
+    users: options.users,
+    attributes: options.attributes,
+  };
+
+  const encodedEntryId = encodeURIComponent(entryId);
+  const updateResponse = await cloudApi.cloudUpdateDataStoreEntryUsingUniversesDataStoresScopes({
+    universeId: universeId.toString(),
+    dataStoreId: dataStoreName,
+    scopeId: scope,
+    entryId: encodedEntryId,
+    dataStoreEntry,
+    allowMissing: options.allowMissing ?? false,
+  });
+
+  return updateResponse;
+}
+
+export async function restoreDeletedEntry(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryId: string,
+): Promise<void> {
+  // Page through versions to find the most recent non-tombstone revision
+  let pageToken: string | undefined;
+  let lastActiveVersion: DataStoreEntry | null = null;
+
+  do {
+    const response = await cloudApi.cloudListDataStoreEntryRevisionsUsingUniversesDataStoresScopes({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      scopeId: scope,
+      entryId,
+      maxPageSize: MAX_PAGE_SIZE,
+      pageToken,
+    });
+
+    const entries = response.dataStoreEntries ?? [];
+
+    const activeVersion = entries.find((e) => e.state !== DataStoreEntryStateEnum.Deleted);
+
+    if (activeVersion) {
+      lastActiveVersion = activeVersion;
+      break;
+    }
+
+    pageToken = response.nextPageToken ?? undefined;
+  } while (pageToken);
+
+  if (!lastActiveVersion) {
+    throw new Error('No restorable version found');
+  }
+
+  // Fetch the full value for that revision
+  const requestEntryId = lastActiveVersion.revisionId
+    ? `${entryId}@${lastActiveVersion.revisionId}`
+    : entryId;
+
+  const fullEntry = await cloudApi.cloudGetDataStoreEntryUsingUniversesDataStoresScopes({
+    universeId: universeId.toString(),
+    dataStoreId: dataStoreName,
+    scopeId: scope,
+    entryId: requestEntryId,
+  });
+
+  // Write the full revision back with allowMissing so it recreates the deleted entry.
+  await updateEntry(universeId, dataStoreName, scope, entryId, fullEntry.value, '', {
+    allowMissing: true,
+    users: fullEntry.users,
+    attributes: fullEntry.attributes,
+  });
+}
+
+export async function listDataStores(
+  universeId: number,
+  maxPageSize?: number,
+  pageToken?: string,
+  filter?: string,
+  showDeleted?: boolean,
+): Promise<DataStoreList> {
+  const parsedFilter = filter ? `id.startsWith("${filter}")` : '';
+  const response = await cloudApi.cloudListDataStores({
+    universeId: universeId.toString(),
+    maxPageSize: maxPageSize ?? MAX_PAGE_SIZE,
+    pageToken,
+    filter: parsedFilter,
+    showDeleted: showDeleted ?? false,
+  });
+
+  const dataStores = (response.dataStores ?? []).map((ds): DataStore => ({
+    name: ds.id ?? '',
+    totalSizeBytes: '--',
+    numKeys: '--',
+    state:
+      ds.state !== undefined && isValidEnumValue(DataStoreState, ds.state) ? ds.state : undefined,
+    expireTime: ds.expireTime,
+  }));
+
+  return {
+    dataStores,
+    cursor: response.nextPageToken ?? null,
+    storageTracking: false,
+  };
+}
+
+export async function deleteDataStore(universeId: number, dataStoreName: string): Promise<boolean> {
+  try {
+    await cloudApi.cloudDeleteDataStore({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function undeleteDataStore(
+  universeId: number,
+  dataStoreName: string,
+): Promise<boolean> {
+  try {
+    await cloudApi.cloudUndeleteDataStore({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      body: {},
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function listEntries(
+  universeId: number,
+  name: string,
+  scope: string,
+  maxPageSize?: number,
+  pageToken?: string,
+  prefix?: string,
+  showDeleted?: boolean,
+): Promise<EntryList> {
+  const filter = prefix ? `id.startsWith("${prefix}")` : '';
+  const requestScope = scope === '' ? 'global' : scope;
+
+  const response = await cloudApi.cloudListDataStoreEntriesUsingUniversesDataStores({
+    universeId: universeId.toString(),
+    dataStoreId: name,
+    scopeId: requestScope,
+    maxPageSize: maxPageSize ?? MAX_PAGE_SIZE,
+    pageToken,
+    filter,
+    showDeleted: showDeleted ?? false,
+  });
+
+  let entries = response.dataStoreEntries ?? [];
+
+  // Fetch detailed information about each entry (only needed if displaying deleted entries).
+  if (showDeleted) {
+    entries = await Promise.all(
+      entries.map(async (entry) => {
+        // If all scopes is specified, parse the entry for scope and entry ID
+        // Decode the entry ID first in case it contains encoded forward slashes
+        // oxlint-disable-next-line typescript-eslint/no-non-null-assertion
+        const parsedEntryId = parseEntryIdAndScopeFromObjectKey(entry.id!);
+
+        // Call the list revisions endpoint for each entry to get its state and creation time
+        const revisionResponse =
+          await cloudApi.cloudListDataStoreEntryRevisionsUsingUniversesDataStoresScopes({
+            universeId: universeId.toString(),
+            dataStoreId: name,
+            scopeId: parsedEntryId.scope,
+            entryId: parsedEntryId.entryId,
+            maxPageSize: 1, // We only need the latest revision
+          });
+
+        const latestRevision = revisionResponse.dataStoreEntries?.[0];
+
+        return {
+          ...entry,
+          state: latestRevision?.state ?? entry.state,
+          revisionCreateTime: latestRevision?.revisionCreateTime ?? entry.revisionCreateTime,
+        };
+      }),
+    );
+  }
+
+  // TODO: Refactor return type to use DataStoreEntry in @rbx/client-open-cloud package instead
+  return {
+    entries: entries.map((e: DataStoreEntry) => toDataStoreEntry(e)),
+    cursor: response.nextPageToken ?? null,
+  };
+}
+
+export async function listEntryVersions(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryName: string,
+  maxPageSize?: number,
+  pageToken?: string,
+): Promise<EntryList> {
+  try {
+    const response = await cloudApi.cloudListDataStoreEntryRevisionsUsingUniversesDataStoresScopes({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      entryId: entryName,
+      scopeId: scope,
+      maxPageSize: maxPageSize ?? MAX_PAGE_SIZE,
+      pageToken,
+    });
+
+    // TODO: Refactor return type to use DataStoreEntry in @rbx/client-open-cloud package instead
+    const entries = (response.dataStoreEntries ?? []).map((e: DataStoreEntry) =>
+      toDataStoreEntry(e),
+    );
+    return {
+      entries,
+      cursor: response.nextPageToken ?? null,
+    };
+  } catch {
+    return {
+      entries: [],
+      cursor: null,
+    };
+  }
+}
+
+export async function getEntry(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryName: string,
+): Promise<ProtoDataStoreEntry> {
+  try {
+    const requestScope = scope === '' ? 'global' : scope;
+
+    const entry = await cloudApi.cloudGetDataStoreEntryUsingUniversesDataStoresScopes({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      scopeId: requestScope,
+      entryId: entryName,
+    });
+
+    // TODO: Refactor return type to use DataStoreEntry in @rbx/client-open-cloud package instead
+    return toDataStoreEntry(entry);
+  } catch (error) {
+    const response = getResponseFromError(error);
+    if (response?.status === 400) {
+      return {
+        id: entryName,
+        isError: true,
+      } as ProtoDataStoreEntry & { isError?: boolean };
+    }
+    return { id: entryName };
+  }
+}
+
+export async function getEntryIfExists(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryName: string,
+): Promise<ProtoDataStoreEntry | undefined> {
+  try {
+    const entry = await cloudApi.cloudGetDataStoreEntryUsingUniversesDataStoresScopes({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      scopeId: scope === '' ? 'global' : scope,
+      entryId: entryName,
+    });
+
+    return toDataStoreEntry(entry);
+  } catch (error) {
+    if (getResponseFromError(error)?.status === StatusCodes.NOT_FOUND) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+export async function getEntryVersion(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryName: string,
+  revisionId: string,
+): Promise<ProtoDataStoreEntry> {
+  try {
+    const requestScope = scope === '' ? 'global' : scope;
+    const requestEntryId =
+      !revisionId || revisionId === '' ? entryName : `${entryName}@${revisionId}`;
+
+    const entry = await cloudApi.cloudGetDataStoreEntryUsingUniversesDataStoresScopes({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      scopeId: requestScope,
+      entryId: requestEntryId,
+    });
+
+    // TODO: Refactor return type to use DataStoreEntry in @rbx/client-open-cloud package instead
+    return toDataStoreEntry(entry);
+  } catch (error) {
+    const response = getResponseFromError(error);
+    if (response?.status === 400) {
+      return {
+        id: entryName,
+        isError: true,
+      } as ProtoDataStoreEntry & { isError?: boolean };
+    }
+    return { id: entryName };
+  }
+}
+
+export async function deleteEntry(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryId: string,
+): Promise<void> {
+  const effectiveScope = scope === '' ? 'global' : scope;
+  await cloudApi.cloudDeleteDataStoreEntryUsingUniversesDataStoresScopes({
+    universeId: universeId.toString(),
+    dataStoreId: dataStoreName,
+    scopeId: effectiveScope,
+    entryId,
+  });
+}
+
+function getDisplayBytes(bytes: number | undefined): string {
+  if (bytes && bytes > 0) {
+    return String(bytes);
+  }
+  return '--';
+}
+
+export async function getUniverseStorage(universeId: number): Promise<UniverseStorage> {
+  try {
+    const clientResponse = await datastoresV2Client.getUniverseStorage(universeId);
+
+    const response = {
+      bytesTotalPermanent: getDisplayBytes(clientResponse.bytesTotalPermanent),
+      storageLimitBytes: getDisplayBytes(clientResponse.storageLimitBytes),
+      numDataStores: getDisplayBytes(clientResponse.numDataStores),
+      numKeys: getDisplayBytes(clientResponse.numKeys),
+    };
+
+    return response;
+  } catch {
+    return {
+      bytesTotalPermanent: '--',
+      storageLimitBytes: '--',
+      numDataStores: '--',
+      numKeys: '--',
+    };
+  }
+}
+
+export async function getDataStoreStorage(
+  universeId: number,
+  useStorage: boolean,
+  maxPageSize?: number,
+  pageToken?: string,
+  filter?: string,
+  showDeleted?: boolean,
+): Promise<DataStoreList> {
+  if (useStorage) {
+    try {
+      // Compile the Data Stores list from two API calls:
+      // Storage call returns DS storage information
+      // List call returns DS state and expiry time
+      const [storageResponse, listResponse] = await Promise.all([
+        datastoresV2Client.getDataStoreStorage(universeId, maxPageSize, pageToken, filter),
+        listDataStores(universeId, maxPageSize, pageToken, filter, showDeleted),
+      ]);
+
+      if (storageResponse.dataStores.length === 0) {
+        return listResponse;
+      }
+
+      const storageMap = new Map<
+        string | undefined,
+        { bytesTotalPermanent: number | undefined; numKeys: number | undefined }
+      >();
+      storageResponse.dataStores.forEach((dataStore) => {
+        storageMap.set(dataStore.name, {
+          bytesTotalPermanent: dataStore.bytesTotalPermanent,
+          numKeys: dataStore.numKeys,
+        });
+      });
+
+      /* oxlint-disable typescript/no-unnecessary-type-assertion */
+      const dataStoreList = listResponse.dataStores.map(
+        (dataStore) =>
+          ({
+            name: dataStore.name,
+            totalSizeBytes: getDisplayBytes(storageMap.get(dataStore.name)?.bytesTotalPermanent),
+            numKeys: getDisplayBytes(storageMap.get(dataStore.name)?.numKeys),
+            state: dataStore.state,
+            expireTime: dataStore.expireTime,
+          }) as DataStore,
+      );
+      /* oxlint-enable typescript/no-unnecessary-type-assertion */
+
+      // Add any data stores that exist in list response but not in storage response
+      listResponse.dataStores.forEach((dataStore) => {
+        const existsInStorage = dataStoreList.some((ds) => ds.name === dataStore.name);
+        if (!existsInStorage && (showDeleted || dataStore.state !== DataStoreState.DELETED)) {
+          dataStoreList.push({
+            name: dataStore.name,
+            totalSizeBytes: '--',
+            numKeys: '--',
+            state: dataStore.state,
+            expireTime: dataStore.expireTime,
+          });
+        }
+      });
+
+      return {
+        dataStores: dataStoreList,
+        cursor: listResponse.cursor ?? null,
+        storageTracking: true,
+      };
+    } catch (error) {
+      // if we return a 412 or 500, we need to use the regular listDataStores function.
+      // 412 means that we have over 100 DataStores.
+      // If we get a 500, it could be from timeouts, so we should try to load the page without storage metrics.
+      const response = getResponseFromError(error);
+      if (response?.status !== 200) {
+        const newResponse = await listDataStores(
+          universeId,
+          maxPageSize,
+          pageToken,
+          filter,
+          showDeleted,
+        );
+        return newResponse;
+      }
+
+      return {
+        dataStores: [],
+        cursor: null,
+        storageTracking: false,
+      };
+    }
+  } else {
+    const newResponse = await listDataStores(
+      universeId,
+      maxPageSize,
+      pageToken,
+      filter,
+      showDeleted,
+    );
+    return newResponse;
+  }
+}

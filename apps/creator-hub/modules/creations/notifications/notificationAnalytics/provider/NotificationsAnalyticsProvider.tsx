@@ -1,0 +1,245 @@
+import type { FunctionComponent } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
+import { useAuthentication } from '@modules/authentication/providers';
+import { notificationsClient } from '@modules/clients/notifications';
+import { getResponseFromError } from '@modules/clients/utils';
+import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import createNotificationAnalyticsViewEvent from '../../constants/notificationAnalyticsEventConstant';
+import type {
+  NotificationsContentAnalyticsResponse,
+  NotificationsContentAnalyticsSummary,
+  NotificationsContentCampaignAnalytics,
+  NotificationsContentCampaignAnalyticsTableRow,
+} from '../../types/notificationAnalytics';
+
+export type NotificationsAnalyticsContextValue = {
+  notificationsContentAnalyticsList: NotificationsContentCampaignAnalyticsTableRow[];
+  notificationsContentAnalyticsSummary: NotificationsContentAnalyticsSummary;
+  notificationContentDismissWarning: (contentId: string) => Promise<unknown>;
+  downloadNotificationsContentAnalytics: () => Promise<unknown>;
+  initializeNotificationsContentAnalytics: (startDate: Date, endDate: Date) => Promise<unknown>;
+  isNotificationAnalyticsLoading: boolean;
+  isGetNotificationsAnalyticsFailed: boolean;
+  isNotificationsAnalyticsDataFetched: boolean;
+  isUserForbidden: boolean;
+};
+
+const defaultNotificationsContentAnalyticsSummary: NotificationsContentAnalyticsSummary = {
+  impressions: 0,
+  optedInUsers: 0,
+  clicks: 0,
+  clickthroughRate: '--',
+  turnoffRate: '--',
+  dismissRate: '--',
+  warning: undefined,
+  campaignCount: 0,
+};
+
+const NotificationsAnalyticsContext = createContext<NotificationsAnalyticsContextValue>({
+  notificationsContentAnalyticsList: [],
+  notificationsContentAnalyticsSummary: defaultNotificationsContentAnalyticsSummary,
+  isNotificationAnalyticsLoading: false,
+  isGetNotificationsAnalyticsFailed: false,
+  isNotificationsAnalyticsDataFetched: false,
+  isUserForbidden: false,
+  notificationContentDismissWarning: () => Promise.resolve(null),
+  downloadNotificationsContentAnalytics: () => Promise.resolve(null),
+  initializeNotificationsContentAnalytics: () => Promise.resolve(null),
+});
+
+NotificationsAnalyticsContext.displayName = 'NotificationsAnalyticsContext';
+
+// The API returns 0 deliveries for ranges ending before deliveries and playtime were collected.
+const deliveriesAndPlayTimeStartDate = new Date(Date.UTC(2026, 10, 17));
+
+const hasDeliveriesAndPlayTimeData = (endDate: Date) =>
+  endDate.getTime() >= deliveriesAndPlayTimeStartDate.getTime();
+
+const getNotificationsContentAnalyticsSummaryFromData = (
+  data: NotificationsContentAnalyticsSummary,
+  showDeliveriesAndPlayTime: boolean,
+) => {
+  return {
+    impressions: data.impressions ?? defaultNotificationsContentAnalyticsSummary.impressions,
+    optedInUsers: data.optedInUsers ?? defaultNotificationsContentAnalyticsSummary.optedInUsers,
+    clicks: data.clicks ?? defaultNotificationsContentAnalyticsSummary.clicks,
+    clickthroughRate:
+      data.clickthroughRate ?? defaultNotificationsContentAnalyticsSummary.clickthroughRate,
+    turnoffRate: data.turnoffRate ?? defaultNotificationsContentAnalyticsSummary.turnoffRate,
+    dismissRate: data.dismissRate ?? defaultNotificationsContentAnalyticsSummary.dismissRate,
+    warning: data.warning ?? defaultNotificationsContentAnalyticsSummary.warning,
+    campaignCount: data.campaignCount ?? defaultNotificationsContentAnalyticsSummary.campaignCount,
+    deliveries: showDeliveriesAndPlayTime ? data.deliveries : undefined,
+    avgPlayTimeAfterClick: showDeliveriesAndPlayTime ? data.avgPlayTimeAfterClick : undefined,
+  };
+};
+
+const generateNotificationsContentAnalyticsList = (
+  campaigns: NotificationsContentCampaignAnalytics[],
+  showDeliveriesAndPlayTime: boolean,
+): NotificationsContentCampaignAnalyticsTableRow[] => {
+  return campaigns.map((campaign) => ({
+    campaignName: campaign.campaignName,
+    impressions: campaign.metrics.impressions,
+    clicks: campaign.metrics.clicks,
+    clickthroughRate: campaign.metrics.clickthroughRate,
+    turnoffRate: campaign.metrics.turnoffRate,
+    dismissRate: campaign.metrics.dismissRate,
+    firstImpressionDate: campaign.metrics.firstImpressionDate,
+    deliveries: showDeliveriesAndPlayTime ? campaign.metrics.deliveries : undefined,
+    avgPlayTimeAfterClick: showDeliveriesAndPlayTime
+      ? campaign.metrics.avgPlayTimeAfterClick
+      : undefined,
+  }));
+};
+
+const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren> = ({
+  children,
+}) => {
+  const router = useRouter();
+  const { id: universeId } = useUniverseResource();
+  if (!universeId) {
+    void router.push('/dashboard/creations');
+  }
+  const { trackerClient } = useEventTrackerProvider();
+  const currentGroup = useCurrentGroup();
+  const isGroup = (currentGroup?.id ?? 0) !== 0;
+
+  const [isNotificationAnalyticsLoading, setIsNotificationAnalyticsLoading] = useState(false);
+  const [isGetNotificationsAnalyticsFailed, setIsGetNotificationsAnalyticsFailed] = useState(false);
+  const [isUserForbidden, setIsUserForbidden] = useState(false);
+  const [isNotificationsAnalyticsDataFetched, setIsNotificationsAnalyticsDataFetched] =
+    useState(false);
+  const [notificationsContentAnalyticsList, setNotificationsContentAnalyticsList] = useState<
+    NotificationsContentCampaignAnalyticsTableRow[]
+  >([]);
+  const [notificationsContentAnalyticsSummary, setNotificationsContentAnalyticsSummary] =
+    useState<NotificationsContentAnalyticsSummary>(defaultNotificationsContentAnalyticsSummary);
+  const { user } = useAuthentication();
+  const currentUserId = user?.id;
+
+  const getNotificationsContentAnalytics = useCallback(
+    async (
+      universeID: number,
+      userId: number,
+      sDate: Date,
+      eDate: Date,
+    ): Promise<NotificationsContentAnalyticsResponse> => {
+      const response = await notificationsClient.getNotificationAnalytics(
+        universeID,
+        userId,
+        sDate,
+        eDate,
+      );
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the generated response marks summary and campaign fields optional
+      return response as NotificationsContentAnalyticsResponse;
+    },
+    [],
+  );
+
+  const notificationContentDismissWarning = useCallback(async (contentId: string) => {
+    return contentId;
+  }, []);
+
+  const downloadNotificationsContentAnalytics = useCallback(async () => {
+    return null;
+  }, []);
+
+  const initializeNotificationsContentAnalytics = useCallback(
+    async (startDate: Date, endDate: Date) => {
+      if (!universeId || isNotificationAnalyticsLoading) {
+        return;
+      }
+      setIsNotificationAnalyticsLoading(true);
+      try {
+        const data: NotificationsContentAnalyticsResponse = await getNotificationsContentAnalytics(
+          universeId,
+          currentUserId ?? 0,
+          startDate,
+          endDate,
+        );
+
+        const showDeliveriesAndPlayTime = hasDeliveriesAndPlayTimeData(endDate);
+        if (data?.overview) {
+          setNotificationsContentAnalyticsSummary(
+            getNotificationsContentAnalyticsSummaryFromData(
+              data.overview,
+              showDeliveriesAndPlayTime,
+            ),
+          );
+        } else {
+          setNotificationsContentAnalyticsSummary(defaultNotificationsContentAnalyticsSummary);
+        }
+        if (data?.campaigns) {
+          setNotificationsContentAnalyticsList(
+            generateNotificationsContentAnalyticsList(data.campaigns, showDeliveriesAndPlayTime),
+          );
+        }
+        setIsGetNotificationsAnalyticsFailed(false);
+        setIsNotificationAnalyticsLoading(false);
+        setIsNotificationsAnalyticsDataFetched(true);
+        setIsUserForbidden(false);
+      } catch (e) {
+        const optOutErrorResponse = getResponseFromError(e);
+        if (optOutErrorResponse?.status === 403) {
+          setIsUserForbidden(true);
+        } else {
+          setIsUserForbidden(false);
+        }
+        setIsGetNotificationsAnalyticsFailed(true);
+        setIsNotificationAnalyticsLoading(false);
+      }
+      trackerClient?.sendEvent(
+        createNotificationAnalyticsViewEvent(currentUserId, universeId, isGroup),
+      );
+    },
+    [
+      getNotificationsContentAnalytics,
+      universeId,
+      currentUserId,
+      isNotificationAnalyticsLoading,
+      trackerClient,
+      isGroup,
+    ],
+  );
+
+  const providerValue = useMemo(
+    () => ({
+      isNotificationAnalyticsLoading,
+      isGetNotificationsAnalyticsFailed,
+      notificationsContentAnalyticsList,
+      notificationsContentAnalyticsSummary,
+      notificationContentDismissWarning,
+      downloadNotificationsContentAnalytics,
+      initializeNotificationsContentAnalytics,
+      isNotificationsAnalyticsDataFetched,
+      isUserForbidden: isGetNotificationsAnalyticsFailed && isUserForbidden,
+    }),
+    [
+      isNotificationAnalyticsLoading,
+      isGetNotificationsAnalyticsFailed,
+      notificationsContentAnalyticsList,
+      notificationsContentAnalyticsSummary,
+      notificationContentDismissWarning,
+      downloadNotificationsContentAnalytics,
+      initializeNotificationsContentAnalytics,
+      isNotificationsAnalyticsDataFetched,
+      isUserForbidden,
+    ],
+  );
+
+  return (
+    <NotificationsAnalyticsContext.Provider value={providerValue}>
+      {children}
+    </NotificationsAnalyticsContext.Provider>
+  );
+};
+
+const useNotificationsAnalyticsContext = () => {
+  return useContext(NotificationsAnalyticsContext);
+};
+
+export { NotificationsAnalyticsProvider, useNotificationsAnalyticsContext };

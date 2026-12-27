@@ -1,0 +1,132 @@
+import { useMemo } from 'react';
+import { withTranslation } from '@rbx/intl';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { analyticsItemMonetizationDeveloperProductsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
+import DeveloperProductsTableContainer from '@modules/developer-products/containers/DeveloperProductsTableContainer';
+import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
+import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
+import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import ManagedPricingPromotionBanner from '@modules/managed-pricing/banners/ManagedPricingPromotionBanner';
+import { isManagedPricingAvailable } from '@modules/managed-pricing/hooks/useIsManagedPricingAvailable';
+import { useGetGiftingTradingStatus } from '@modules/managed-pricing/queries/useGetGiftingTradingStatus';
+import { useGetManagedPricingStatus } from '@modules/managed-pricing/queries/useGetManagedPricingStatus';
+import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
+import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
+import GenericTabbedPageLayout, {
+  type TabConfig,
+} from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
+import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
+import { useItemMonetizationClient } from '../../context/ItemMonetizationClientProvider';
+import useExperienceTransactionPageUrl from '../../hooks/useExperienceTransactionPageUrl';
+import buildDevProductsPageConfig from './buildDevProductsPageConfig';
+
+function DeveloperProductsPageContent({ universeId }: { universeId: number }) {
+  const { translate } = useRAQIV2TranslationDependencies();
+  const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
+    useAnalyticsExperiencePermissions(universeId);
+  const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
+  const client = useItemMonetizationClient();
+
+  const { data: { giftingTradingStatus } = {} } = useGetGiftingTradingStatus(universeId, {
+    enabled: !!permissions?.canMonetize,
+  });
+
+  const { data: managedPricingStatus, isLoading: isLoadingManagedPricingStatus } =
+    useGetManagedPricingStatus(universeId);
+
+  const managedPricingOnboardingStatus = managedPricingStatus?.status;
+  const hasRegionalPricingSource = managedPricingStatus?.sources?.includes('RegionalPricing');
+
+  const { isProductArchiveEnabled, ready: isArchiveFlagReady } =
+    useMonetizationFlags('isProductArchiveEnabled');
+
+  const transactionPageUrl = useExperienceTransactionPageUrl();
+
+  const creationsTab = useMemo<TabConfig<ItemMonetizationTabs>>(
+    () => ({
+      key: ItemMonetizationTabs.Creations,
+      label: translate(translationKey('Heading.Creations', TranslationNamespace.Navigation)),
+      content: (
+        <DeveloperProductsTableContainer
+          universeId={universeId}
+          managedPricingOnboardingStatus={managedPricingOnboardingStatus}
+          giftingTradingStatus={giftingTradingStatus}
+          // When enabled the container renders a Current/Archived chip toggle in the toolbar.
+          isArchiveEnabled={!!isProductArchiveEnabled}
+        />
+      ),
+    }),
+    [
+      translate,
+      universeId,
+      managedPricingOnboardingStatus,
+      giftingTradingStatus,
+      isProductArchiveEnabled,
+    ],
+  );
+
+  const itemMonetizationPageConfig = useMemo(
+    () => buildDevProductsPageConfig(universeId, client, transactionPageUrl),
+    [universeId, client, transactionPageUrl],
+  );
+
+  const analyticsTab = useMemo<TabConfig<ItemMonetizationTabs>>(
+    () => ({
+      key: ItemMonetizationTabs.Analytics,
+      label: translate(translationKey('Heading.Analytics', TranslationNamespace.Analytics)),
+      content: <CreatorAnalyticsLayout config={itemMonetizationPageConfig} />,
+    }),
+    [itemMonetizationPageConfig, translate],
+  );
+
+  const orderedTabs = useMemo(() => {
+    const tabs: TabConfig<ItemMonetizationTabs>[] = [];
+    if (permissions?.canMonetize) {
+      tabs.push(creationsTab);
+    }
+    if (userCanViewAnalyticsForUniverse) {
+      tabs.push(analyticsTab);
+    }
+    return tabs;
+  }, [permissions, userCanViewAnalyticsForUniverse, creationsTab, analyticsTab]);
+
+  if (
+    isPendingAnalyticsExperiencePermissions ||
+    isLoadingPermissions ||
+    isLoadingManagedPricingStatus ||
+    !isArchiveFlagReady
+  ) {
+    return <ProgressCircleLoader />;
+  }
+
+  if (orderedTabs.length === 0) {
+    return <AccessDeniedPage />;
+  }
+
+  return (
+    <div className='flex flex-col gap-xxlarge margin-bottom-large'>
+      {isManagedPricingAvailable(managedPricingOnboardingStatus) && (
+        <ManagedPricingPromotionBanner
+          universeId={universeId}
+          page='monetization/developer-products'
+          fromRegionalPricing={hasRegionalPricingSource}
+        />
+      )}
+
+      <GenericTabbedPageLayout
+        tabs={orderedTabs}
+        defaultTab={orderedTabs[0].key}
+        navigationItem={analyticsItemMonetizationDeveloperProductsNavigationItem}
+      />
+    </div>
+  );
+}
+
+export default withTranslation(DeveloperProductsPageContent, [
+  TranslationNamespace.Navigation,
+  TranslationNamespace.Analytics,
+  TranslationNamespace.AssetTypes,
+]);

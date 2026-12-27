@@ -1,0 +1,197 @@
+import type { FunctionComponent } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { DEFAULT_CREATOR_HUB_SEARCH_VERSION } from '@rbx/creator-hub-search';
+import { useMediaQuery } from '@rbx/ui';
+import { RailProvider } from '../layout/providers/RailProvider';
+import { ProductKey } from '../types';
+import type { TBuildTarget, TProductKey, TRobloxEnvironment, TTargetEnvironment } from '../types';
+import { fetchShowCreatorStoreLink } from '../utils/fetchShowCreatorStoreLink';
+import { getBEDEV2ServiceBasePathV2 } from '../utils/getBasePaths';
+import type { TNavigationIXPResults } from '../utils/getNavigationIXPParams';
+import { getNavigationIXPParams } from '../utils/getNavigationIXPParams';
+import getRobloxEnvironment from '../utils/getRobloxEnvironment';
+import type { CreatorWalletsNavigationCapability } from './NavigationConfigsContext';
+import NavigationConfigsContext from './NavigationConfigsContext';
+import useIsomorphicLayoutEffect from './useIsomorphicLayoutEffect';
+import useNavigationDrawerState from './useNavigationDrawerState';
+import useNavigationSendEvent from './useNavigationSendEvent';
+
+export type NavigationConfigsProviderProps = {
+  environment: TTargetEnvironment;
+  robloxEnvironment?: TRobloxEnvironment;
+  target: TBuildTarget;
+  currentProduct: TProductKey;
+  drawerVariant?: 'fullScreen' | 'belowAppBar';
+  children?: React.ReactNode;
+  compactBreakpoint?: number;
+  signalRCrossTab?: {
+    enabled: boolean;
+    isFetched: boolean;
+  };
+  /**
+   * When true, uses SearchContainerRaw instead of SearchContainer (with withTranslation HOC).
+   * Set this to true when your app uses StaticTranslationProvider with pre-loaded translations
+   * instead of LocalizationProvider with dynamic translation loading.
+   * @default false
+   */
+  useStaticTranslations?: boolean;
+  enableGroupModeration?: boolean;
+  /**
+   * Destination for the top-nav nebula analytics assistant chat entrypoint (experience-scoped).
+   * When set, the nebula links here instead of the docs assistant. The app sets it on experience
+   * pages when the analytics assistant chat flag + analytics-view permission are satisfied, so its
+   * presence alone signals the entrypoint is enabled.
+   */
+  analyticsAssistantChatHref?: string;
+  /** Universe id backing the analytics assistant chat entrypoint, used for click telemetry. */
+  analyticsAssistantChatUniverseId?: number;
+  /** App-owned runtime capability for Creator Wallet navigation discovery. */
+  creatorWalletsNavigation?: CreatorWalletsNavigationCapability;
+  /** Overrides the primary rail IXP rollout, for example in Storybook. Defaults to IXP. */
+  enableNavigationReorder?: boolean;
+};
+
+const defaultSignalRCrossTab = { enabled: false, isFetched: false };
+
+const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProps> = ({
+  environment,
+  robloxEnvironment,
+  target,
+  currentProduct,
+  compactBreakpoint,
+  drawerVariant = 'fullScreen',
+  children,
+  signalRCrossTab = defaultSignalRCrossTab,
+  useStaticTranslations = false,
+  enableGroupModeration = false,
+  analyticsAssistantChatHref,
+  analyticsAssistantChatUniverseId,
+  creatorWalletsNavigation,
+  enableNavigationReorder,
+}) => {
+  const parentConfigs = useContext(NavigationConfigsContext);
+  const isCompact = useMediaQuery((theme) => theme.breakpoints.down(compactBreakpoint ?? 'Large'));
+  const robloxEnv = robloxEnvironment ?? getRobloxEnvironment(environment);
+  const effectiveCreatorWalletsNavigation =
+    creatorWalletsNavigation ?? parentConfigs.creatorWalletsNavigation;
+  const [navigationFlags, setNavigationFlags] = useState<TNavigationIXPResults>({
+    enableNavigationReorder: false,
+    enableAssistant: false,
+    disableProducts: ['CommunityEvents'],
+    enableLuobu: false,
+    creatorEventsVariant: null,
+    enableNotificationsM2: false,
+    enableTalentHubV2M2: false,
+    creatorHubSearchIxpParams: DEFAULT_CREATOR_HUB_SEARCH_VERSION,
+  });
+  const effectiveNavigationReorder =
+    enableNavigationReorder ?? navigationFlags.enableNavigationReorder;
+  const [navigationDropdownTabs, setNavigationDropdownTabs] = useState<TProductKey[]>(['Explore']);
+  const [showCreatorStoreLink, setShowCreatorStoreLink] = useState(true);
+  const hideCreatorStore = target === 'global' && !showCreatorStoreLink;
+
+  useEffect(() => {
+    if (target === 'luobu') {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const guacBasePath = getBEDEV2ServiceBasePathV2('guac-v2', target, robloxEnv);
+    void fetchShowCreatorStoreLink(guacBasePath).then((showLink) => {
+      if (!cancelled) {
+        setShowCreatorStoreLink(showLink);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [robloxEnv, target]);
+
+  useIsomorphicLayoutEffect(() => {
+    const {
+      enableNavigationReorder: ixpNavigationReorder,
+      creatorEventsVariant,
+      enableAssistant,
+      enableNotificationsM2, // TODO @ahua (1/30/2026): Remove once notifications M2 is fully released
+      enableTalentHubV2M2,
+      creatorHubSearchIxpParams,
+    } = getNavigationIXPParams(target, environment);
+    setNavigationFlags({
+      ...navigationFlags,
+      enableNavigationReorder: ixpNavigationReorder,
+      creatorEventsVariant,
+      enableAssistant,
+      enableNotificationsM2,
+      enableTalentHubV2M2,
+      creatorHubSearchIxpParams,
+    });
+    if (creatorEventsVariant === 'dropdown') {
+      setNavigationDropdownTabs((dropdownTabs) => [...dropdownTabs, 'Community']);
+    }
+  }, []);
+
+  const sendEvent = useNavigationSendEvent(currentProduct, target, environment);
+
+  const drawerState = useNavigationDrawerState();
+
+  const disableProducts = useMemo(() => {
+    const products = navigationFlags.disableProducts ?? [];
+    if (hideCreatorStore && !products.includes(ProductKey.Store)) {
+      return [...products, ProductKey.Store];
+    }
+    return navigationFlags.disableProducts;
+  }, [hideCreatorStore, navigationFlags.disableProducts]);
+
+  const value = useMemo(
+    () => ({
+      environment,
+      robloxEnvironment: robloxEnv,
+      target,
+      currentProduct,
+      ...navigationFlags,
+      disableProducts,
+      enableTalentHubV2M2:
+        navigationFlags.enableTalentHubV2M2 === true || navigationFlags.enableTalentHubV2M2 === 1,
+      useStaticTranslations,
+      drawerVariant,
+      navigationDropdownTabs,
+      enableNotificationsM2: navigationFlags.enableNotificationsM2 ?? false, // TODO @ahua (1/30/2026): Remove once notifications M2 is fully released
+      isCompact,
+      signalRCrossTab,
+      enableGroupModeration,
+      analyticsAssistantChatHref,
+      analyticsAssistantChatUniverseId,
+      creatorWalletsNavigation: effectiveCreatorWalletsNavigation,
+      enableNavigationReorder: effectiveNavigationReorder,
+      ...drawerState,
+      sendEvent,
+    }),
+    [
+      environment,
+      robloxEnv,
+      target,
+      currentProduct,
+      navigationFlags,
+      disableProducts,
+      drawerVariant,
+      navigationDropdownTabs,
+      isCompact,
+      signalRCrossTab,
+      enableGroupModeration,
+      analyticsAssistantChatHref,
+      analyticsAssistantChatUniverseId,
+      effectiveCreatorWalletsNavigation,
+      effectiveNavigationReorder,
+      drawerState,
+      sendEvent,
+      useStaticTranslations,
+    ],
+  );
+  return (
+    <NavigationConfigsContext.Provider value={value}>
+      <RailProvider>{children}</RailProvider>
+    </NavigationConfigsContext.Provider>
+  );
+};
+
+export default NavigationConfigsProvider;

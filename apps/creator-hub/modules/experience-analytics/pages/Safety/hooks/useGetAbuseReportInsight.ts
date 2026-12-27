@@ -1,0 +1,94 @@
+'use memo';
+
+import { useCallback } from 'react';
+import { RAQIV2AbuseChannel, RAQIV2Dimension } from '@rbx/creator-analytics/configured';
+import useApiRequest from '@modules/experience-analytics-shared/hooks/useApiRequest';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
+import { InsightTypeV2 } from '@modules/experience-analytics-shared/types/insights';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { useGetMostRecentInsights } from '@modules/react-query/universeAnalyticsInsights';
+
+const ABUSE_REPORT_INSIGHT_TYPES = [InsightTypeV2.AbuseReport];
+
+export type AbuseReportSubmittersInsightSpec =
+  | {
+      universeId: number;
+      channel: 'Total';
+      subChannels: RAQIV2AbuseChannel[];
+    }
+  | {
+      universeId: number;
+      channel: RAQIV2AbuseChannel;
+    };
+
+const useGetAbuseReportInsight = () => {
+  const { id: universeId } = useUniverseResource();
+  const { data: insightsData } = useGetMostRecentInsights(universeId, ABUSE_REPORT_INSIGHT_TYPES);
+
+  const makeGetAbuseReportInsightRequest =
+    useCallback(async (): Promise<AbuseReportSubmittersInsightSpec | null> => {
+      if (!insightsData) {
+        return null;
+      }
+
+      // There should only be one abuse report insight.
+      const abuseReportInsight = insightsData.find((insight) =>
+        Object.is(insight.insightType, InsightTypeV2.AbuseReport),
+      );
+
+      if (!abuseReportInsight?.abuseReportEvidence) {
+        return null;
+      }
+
+      const { abuseReportEvidence } = abuseReportInsight;
+      const { breakdowns } = abuseReportEvidence;
+
+      // Filter breakdowns to only AbuseChannel dimension with valid values
+      const abuseChannelValues =
+        breakdowns?.flatMap((breakdown) =>
+          breakdown.dimension === RAQIV2Dimension.AbuseChannel && breakdown.value
+            ? [breakdown.value]
+            : [],
+        ) ?? [];
+
+      if (abuseChannelValues.length === 0) {
+        return {
+          universeId,
+          channel: 'Total',
+          subChannels: [],
+        };
+      }
+
+      // Check if 'Total' is present in the breakdowns
+      const hasTotalBreakdown = abuseChannelValues.includes('Total');
+
+      // Get all valid RAQIV2AbuseChannel values (excluding 'Total')
+      const validAbuseChannels = abuseChannelValues.filter(
+        (value): value is RAQIV2AbuseChannel =>
+          value !== 'Total' && isValidEnumValue(RAQIV2AbuseChannel, value),
+      );
+
+      if (hasTotalBreakdown) {
+        // Total breakdown found - return Total with all valid channels
+        return {
+          universeId,
+          channel: 'Total',
+          subChannels: validAbuseChannels,
+        };
+      }
+
+      const firstValidAbuseChannel = validAbuseChannels[0];
+      if (firstValidAbuseChannel === undefined) {
+        return null;
+      }
+
+      return {
+        universeId,
+        channel: firstValidAbuseChannel,
+      };
+    }, [insightsData, universeId]);
+
+  return useApiRequest(makeGetAbuseReportInsightRequest);
+};
+
+export default useGetAbuseReportInsight;

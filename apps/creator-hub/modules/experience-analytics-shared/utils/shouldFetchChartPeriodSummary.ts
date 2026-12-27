@@ -1,0 +1,45 @@
+import {
+  RAQIV2MetricGranularity,
+  RAQIV2MetricToSupportsPeriodSummary,
+  RAQIV2MetricValueType,
+} from '@rbx/creator-analytics/configured';
+import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
+import type { RAQIV2SummarySpec } from '../adapters/genericRAQIV2ChartSummaryAdapter';
+import { getPeriodSummaryBaseMetricForL7 } from '../chartConfigurator/l7MetricMapping';
+import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
+import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../types/ComputedMetric';
+import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
+import { hasMetricFanoutBreakdown } from './isMetricFanoutDimension';
+import isPeriodSummaryResource from './isPeriodSummaryResource';
+
+/**
+ * Whether a chart should request the backend period summary for its Average
+ * total. Only charts of real universes can; other resources keep the
+ * client-side mean of daily values.
+ */
+const shouldFetchChartPeriodSummary = (
+  spec: RAQIV2ChartSpec,
+  summarySpec: RAQIV2SummarySpec,
+): boolean => {
+  if (!isPeriodSummaryResource(spec.resource)) {
+    return false;
+  }
+  const metric = spec.metric;
+  // A pure L7-smoothed chart summarizes its base metric over the visible range.
+  const atomicMetric = !isComputedMetric(metric)
+    ? getUIMetricFromAtomicMetricLike(metric)
+    : getPeriodSummaryBaseMetricForL7(metric);
+  const displayConfig = atomicMetric ? getAnalyticsMetricDisplayConfig(atomicMetric) : undefined;
+  // Recipe availability is independent of public chart granularities.
+  return (
+    atomicMetric !== undefined &&
+    RAQIV2MetricToSupportsPeriodSummary[atomicMetric] &&
+    displayConfig?.valueType === RAQIV2MetricValueType.Numeric &&
+    !displayConfig.dataPointTransformerType &&
+    spec.granularity !== RAQIV2MetricGranularity.None &&
+    !hasMetricFanoutBreakdown(spec.breakdown, spec.metricVariant) &&
+    summarySpec.totalSummaryTypes.some(({ type }) => type === ChartSummaryType.Average)
+  );
+};
+
+export default shouldFetchChartPeriodSummary;

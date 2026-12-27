@@ -1,0 +1,53 @@
+import { useTranslation } from '@rbx/intl';
+import type { UnifiedAlertItem } from '@modules/unified-alerts/types';
+import {
+  AGE_VERIFICATION_UPSELL_GET_STARTED_URL,
+  AGE_VERIFICATION_UPSELL_VIEW_DETAILS_URL,
+  ESTABLISH_TRUST_UPSELL_GET_STARTED_URL,
+  ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL,
+} from '../constants';
+import { useAgeVerificationUpsellContext } from '../context/AgeVerificationUpsellContext';
+
+/**
+ * Hook that returns age verification alert data as a UnifiedAlertItem.
+ * This is the single source of truth for age verification alert content.
+ * Used by both AgeVerificationUpsellBanner and unified alert systems.
+ */
+export const useAgeVerificationAlertItem = (): UnifiedAlertItem | null => {
+  const { translate } = useTranslation();
+  const { isBannerVisible, variant } = useAgeVerificationUpsellContext();
+
+  let titleTextKey: string;
+  let callToActionUrl: string;
+  let learnMoreLink: string;
+  switch (variant) {
+    case 'establishTrust':
+      titleTextKey = 'Title.EstablishTrustBanner';
+      callToActionUrl = ESTABLISH_TRUST_UPSELL_GET_STARTED_URL;
+      learnMoreLink = ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL;
+      break;
+    case 'ageVerification':
+    default:
+      titleTextKey = 'Title.AgeVerificationRequired';
+      callToActionUrl = AGE_VERIFICATION_UPSELL_GET_STARTED_URL;
+      learnMoreLink = AGE_VERIFICATION_UPSELL_VIEW_DETAILS_URL;
+      break;
+  }
+
+  if (!isBannerVisible) {
+    return null;
+  }
+
+  return {
+    id: 'age-verification-upsell',
+    title: translate(titleTextKey),
+    learnMoreLink,
+    learnMoreText: translate('Label.AgeVerificationBannerViewDetails'),
+    ctaText: translate('Label.AgeVerificationBannerGetStarted'),
+    ctaOnClick: () => {
+      window.location.href = callToActionUrl;
+    },
+    dismissible: false,
+    trackingParams: { variant },
+  };
+};

@@ -1,0 +1,20 @@
+/* The page content shares the site footer's gutter, so no horizontal padding keeps the disclosure
+   aligned with the footer text. The footer's first row sits 32px below its top edge (24px padding
+   plus 8px icon button padding); pulling 12px into it leaves the 20px gap from Figma. */
+.disclosure {
+  margin: auto 0 -12px;
+  padding: 24px 0 0;
+  position: relative;
+  text-align: left;
+  width: 100%;
+}
+
+/* Below 601px the footer adds 24px of padding and centers its rows. */
+@media (max-width: 600.95px) {
+  .disclosure {
+    margin-bottom: 0;
+    padding-left: 24px;
+    padding-right: 24px;
+    text-align: center;
+  }
+}

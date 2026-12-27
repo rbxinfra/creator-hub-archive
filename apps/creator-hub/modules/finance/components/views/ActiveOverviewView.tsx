@@ -1,0 +1,362 @@
+'use client';
+
+import React, { useCallback, useId } from 'react';
+import Link from 'next/link';
+import type { WalletTarget } from '@rbx/creator-wallets/core';
+import { Button, Icon, Skeleton } from '@rbx/foundation-ui';
+import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
+import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { BUY_ROBUX_CTX_CREATOR_HUB, getBuyRobuxUrl } from '@modules/miscellaneous/urls/www';
+import CashIllustrationDark from '../../images/cash_dark.svg';
+import CashIllustrationLight from '../../images/cash_light.svg';
+import BalanceNumber from '../BalanceNumber';
+import EmptyStatePanel, { svgHref } from '../EmptyStatePanel';
+import FinanceActionSkeleton from '../FinanceActionSkeleton';
+import FinanceLoadError from '../FinanceLoadError';
+import OverviewSectionHeading from '../OverviewSectionHeading';
+import RecentWalletAnalytics from '../RecentWalletAnalytics';
+import WalletSetupCard from '../setup/WalletSetupCard';
+import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
+import { useWalletTransferCopy } from '../useWalletTransferCopy';
+import { AvailableBalanceSkeleton } from '../WalletBalanceSkeletons';
+import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
+import WalletRfiAlert from '../WalletRfiAlert';
+
+const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
+
+/**
+ * Finance Overview — *active wallet* state. Three cards: account-setup
+ * checklist, available USD balance with locked actions, and Robux balance,
+ * followed by empty-state placeholders for recent analytics and transactions.
+ *
+ * Figma: `Creator Wallets MVP` → `MaxWidth=1920px` (29235:712035).
+ *
+ * Typography mapping (Foundation Tailwind ↔ ALPHA tokens):
+ *   - Card 1 heading "Complete account setting": text-heading-small / content-emphasis
+ *   - Card 1 task items                        : text-body-medium  / content-emphasis
+ *   - Card 2 / 3 header                        : text-title-medium / content-muted
+ *   - Card 2 lock-info row                     : text-label-small  / content-default
+ *   - Section headings                         : text-heading-small / content-emphasis
+ *   - Empty-state body                         : text-body-medium   / content-default
+ */
+export type ActiveOverviewSetup = {
+  isSecurityOn: boolean;
+  isTaxSubmitted: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onStart: () => void;
+};
+
+type ActiveOverviewViewProps = {
+  showNewTransactionLinks: boolean;
+  walletTarget?: WalletTarget;
+  /** Self wallets show the "Set up your wallet" checklist; group wallets keep the static card. */
+  setup?: ActiveOverviewSetup;
+  /** Set while the creator has a request for information to answer in the RFI Center. */
+  hasOpenRfi?: boolean;
+};
+
+const WalletSetupLockNotice: React.FC<{ id: string }> = ({ id }) => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+
+  return (
+    <div className='flex items-center gap-xsmall'>
+      <Icon
+        name='icon-regular-lock-closed'
+        size='XSmall'
+        className='content-default'
+        aria-hidden='true'
+      />
+      <span id={id} className='text-label-small content-default'>
+        {tPendingTranslation(
+          'Set up your wallet to unlock all features.',
+          'Explains that wallet features unlock once the wallet setup steps are done.',
+          translationKey('Description.SetUpWalletToUnlock', TranslationNamespace.Wallet),
+        )}
+      </span>
+    </div>
+  );
+};
+
+const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
+  showNewTransactionLinks,
+  walletTarget,
+  setup,
+  hasOpenRfi = false,
+}) => {
+  const walletBalance = useWalletBalance(walletTarget);
+  const { refetch: refetchWalletBalance } = walletBalance;
+  const retryWalletBalance = useCallback(() => {
+    refetchWalletBalance().catch(() => undefined);
+  }, [refetchWalletBalance]);
+  const {
+    canManageFinanceActions,
+    isFinanceActionsPermissionError,
+    isFinanceActionsPermissionLoading,
+  } = useCanManageFinanceActions();
+  const transferLockedDescriptionId = useId();
+  const walletSetupLockNoticeId = useId();
+  const { locale } = useLocalization();
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { copy: transferCopy } = useWalletTransferCopy();
+  const resolvedLocale =
+    locale === Locale.SimplifiedChineseJV ? Locale.SimplifiedChinese : (locale ?? Locale.English);
+  const balance = React.useMemo(
+    () =>
+      walletBalance.data?.balances?.find(({ availableAmount }) => availableAmount !== undefined),
+    [walletBalance.data?.balances],
+  );
+  const availableAmount = balance?.availableAmount;
+  const formatAmount = (amount: typeof availableAmount) =>
+    amount
+      ? transferCopy.formatMoney(amount)
+      : tPendingTranslation(
+          'Unavailable',
+          'Fallback shown when a wallet balance is unavailable.',
+          translationKey('Label.BalanceUnavailable', TranslationNamespace.Wallet),
+        );
+  const transactionHref = walletTarget?.groupId
+    ? `/dashboard/transactions?tab=wallet&groupId=${encodeURIComponent(walletTarget.groupId)}`
+    : '/dashboard/transactions?tab=wallet';
+  const transactionsTitle = tPendingTranslation(
+    'Recent transactions',
+    'Heading for recent Roblox Wallet transactions.',
+    translationKey('Heading.RecentWalletTransactions', TranslationNamespace.Wallet),
+  );
+  const previousCardLabel = tPendingTranslation(
+    'Show previous wallet card',
+    'Accessible label for the previous wallet summary card button.',
+    translationKey('Action.PreviousWalletCard', TranslationNamespace.Wallet),
+  );
+  const nextCardLabel = tPendingTranslation(
+    'Show next wallet card',
+    'Accessible label for the next wallet summary card button.',
+    translationKey('Action.NextWalletCard', TranslationNamespace.Wallet),
+  );
+  const buyRobuxLabel = tPendingTranslation(
+    'Buy Robux',
+    'Button that opens the Robux purchase page.',
+    translationKey('Action.BuyRobux', TranslationNamespace.Wallet),
+  );
+  const accountSettingTasks = [
+    tPendingTranslation(
+      'Set up account security',
+      'Account setup checklist item for configuring account security',
+      translationKey('Action.SetUpAccountSecurity', TranslationNamespace.Wallet),
+    ),
+    tPendingTranslation(
+      'Complete tax information',
+      'Account setup checklist item for completing tax information',
+      translationKey('Action.CompleteTaxInformation', TranslationNamespace.Wallet),
+    ),
+  ];
+  /*
+    Live Robux balance for the active workspace (personal user vs.
+    group), keyed off the top-right "Switch to" account switcher via
+    `useCurrentGroup()` inside the hook. While the BEDEV1 currency
+    query is in flight we render an inline Skeleton sized to the
+    display-font number so the card height doesn't reflow when the
+    real value lands.
+  */
+  const {
+    robux: workspaceRobux,
+    isLoading: isWorkspaceRobuxLoading,
+    isError: isWorkspaceRobuxError,
+    refetch: refetchWorkspaceRobux,
+  } = useWorkspaceRobuxBalance();
+  const formattedRobux =
+    workspaceRobux !== null ? workspaceRobux.toLocaleString(resolvedLocale) : '—';
+
+  return (
+    <div className='flex width-full flex-col [gap:var(--size-800)]'>
+      <div className='flex width-full flex-col gap-medium'>
+        {hasOpenRfi ? <WalletRfiAlert /> : null}
+        <WalletCardCarousel previousLabel={previousCardLabel} nextLabel={nextCardLabel}>
+          {setup ? (
+            <WalletCardSlot className='!bg-shift-300'>
+              <WalletSetupCard
+                isSecurityOn={setup.isSecurityOn}
+                isTaxSubmitted={setup.isTaxSubmitted}
+                isError={setup.isError}
+                onRetry={setup.onRetry}
+                onStart={setup.onStart}
+                canManageActions={canManageFinanceActions && !isFinanceActionsPermissionError}
+                isManageActionsLoading={isFinanceActionsPermissionLoading}
+              />
+            </WalletCardSlot>
+          ) : (
+            /* Card 1 — Complete account setting (Figma 29293:810822) */
+            <WalletCardSlot className='!bg-shift-300'>
+              <div className='flex flex-col gap-large'>
+                <span className='text-heading-small content-emphasis'>
+                  {tPendingTranslation(
+                    'Complete account settings',
+                    'Heading for the wallet account setup checklist',
+                    translationKey('Heading.CompleteAccountSettings', TranslationNamespace.Wallet),
+                  )}
+                </span>
+                <div className='flex flex-col gap-medium'>
+                  {accountSettingTasks.map((task) => (
+                    <div key={task} className='flex items-center gap-small'>
+                      <Icon
+                        name='icon-regular-circle-check'
+                        size='Medium'
+                        className='content-muted'
+                      />
+                      <span className='text-body-medium content-emphasis'>{task}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {isFinanceActionsPermissionLoading ? (
+                <FinanceActionSkeleton />
+              ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
+                <Button asChild variant='Emphasis' size='Medium' className='width-full'>
+                  <Link
+                    href='/dashboard/account-information'
+                    className='flex width-full items-center justify-center text-align-x-center [text-decoration:none]'>
+                    {tPendingTranslation(
+                      'Start',
+                      'Button that starts account setup from the account checklist.',
+                      translationKey('Action.FinishAccountSetup', TranslationNamespace.Wallet),
+                    )}
+                  </Link>
+                </Button>
+              ) : null}
+            </WalletCardSlot>
+          )}
+
+          {/* Card 2 — Available balance (Figma 29293:810862) */}
+          <WalletCardSlot className='!bg-shift-300' contentClassName='gap-medium'>
+            <div className='flex flex-col gap-small'>
+              <span className='text-title-medium content-muted'>
+                {tPendingTranslation(
+                  'Available balance',
+                  'Heading for available Roblox Wallet funds.',
+                  translationKey('Heading.AvailableWalletBalance', TranslationNamespace.Wallet),
+                )}
+              </span>
+              {walletBalance.isLoading ? (
+                <AvailableBalanceSkeleton />
+              ) : walletBalance.isError ? (
+                <FinanceLoadError onRetry={retryWalletBalance} />
+              ) : (
+                <BalanceNumber>{formatAmount(availableAmount)}</BalanceNumber>
+              )}
+            </div>
+            <div className='flex width-full flex-col gap-medium'>
+              {setup ? <WalletSetupLockNotice id={walletSetupLockNoticeId} /> : null}
+              {/*
+                Single Transfer CTA (Figma 31056:129420). Withdrawals require a Verified wallet
+                (tax onboarding complete and 2-step verification on), which renders the matured
+                view instead, so Transfer stays locked here.
+              */}
+              {isFinanceActionsPermissionLoading ? (
+                <FinanceActionSkeleton />
+              ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
+                <div className='flex width-full flex-col gap-small'>
+                  <Button
+                    variant='Standard'
+                    size='Medium'
+                    isDisabled
+                    className='width-full'
+                    aria-describedby={
+                      setup ? walletSetupLockNoticeId : transferLockedDescriptionId
+                    }>
+                    {tPendingTranslation(
+                      'Transfer',
+                      'Button for transferring between wallets.',
+                      translationKey('Action.WalletTransfer', TranslationNamespace.Wallet),
+                    )}
+                  </Button>
+                  {setup ? null : (
+                    <span
+                      id={transferLockedDescriptionId}
+                      className='text-label-small content-default'>
+                      {tPendingTranslation(
+                        'To transfer, finish your tax information and turn on 2-step verification.',
+                        'Explains why Transfer is locked on a new Roblox Wallet and how to unlock it.',
+                        translationKey(
+                          'Description.WalletTransferLocked',
+                          TranslationNamespace.Wallet,
+                        ),
+                      )}
+                    </span>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </WalletCardSlot>
+
+          {/* Card 3 — Robux balance (Figma 29293:810876) */}
+          <WalletCardSlot className='!bg-shift-300' contentClassName='gap-medium'>
+            <div className='flex flex-col gap-small'>
+              <span className='text-title-medium content-muted'>
+                {tPendingTranslation(
+                  'Robux balance',
+                  'Heading for the current workspace Robux balance.',
+                  translationKey('Heading.RobuxBalance', TranslationNamespace.Wallet),
+                )}
+              </span>
+              <div className='flex items-center gap-xsmall'>
+                <Icon name='icon-filled-robux' size='Large' aria-hidden='true' />
+                {isWorkspaceRobuxLoading ? (
+                  <Skeleton variant='Text' isAnimated className='width-2400 height-700' />
+                ) : isWorkspaceRobuxError ? (
+                  <FinanceLoadError onRetry={refetchWorkspaceRobux} />
+                ) : (
+                  <BalanceNumber>{formattedRobux}</BalanceNumber>
+                )}
+              </div>
+            </div>
+            {isFinanceActionsPermissionLoading ? (
+              <FinanceActionSkeleton />
+            ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
+              setup ? (
+                <Button
+                  variant='Standard'
+                  size='Medium'
+                  isDisabled
+                  className='width-full'
+                  aria-describedby={walletSetupLockNoticeId}>
+                  {buyRobuxLabel}
+                </Button>
+              ) : (
+                <Button asChild variant='Standard' size='Medium' className='width-full'>
+                  <Link href={BUY_ROBUX_HREF} target='_blank' rel='noopener noreferrer'>
+                    {buyRobuxLabel}
+                  </Link>
+                </Button>
+              )
+            ) : null}
+          </WalletCardSlot>
+        </WalletCardCarousel>
+      </div>
+
+      <RecentWalletAnalytics placeholderOnly />
+      <div className='flex width-full flex-col gap-xxlarge'>
+        {showNewTransactionLinks ? (
+          <OverviewSectionHeading href={transactionHref} title={transactionsTitle} />
+        ) : (
+          <h2 className='margin-none text-heading-small content-emphasis'>{transactionsTitle}</h2>
+        )}
+        <EmptyStatePanel
+          body={tPendingTranslation(
+            'Once you start earning or spending, your transactions will appear here.',
+            'Empty state shown before Roblox Wallet transactions are available.',
+            translationKey('Description.EmptyWalletTransactions', TranslationNamespace.Wallet),
+          )}
+          illustrationLightSrc={svgHref(CashIllustrationLight)}
+          illustrationDarkSrc={svgHref(CashIllustrationDark)}
+          illustrationAlt=''
+        />
+      </div>
+    </div>
+  );
+};
+
+export default withTranslation(ActiveOverviewView, [TranslationNamespace.Wallet]);

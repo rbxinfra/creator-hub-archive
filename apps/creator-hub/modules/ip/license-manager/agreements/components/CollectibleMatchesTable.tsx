@@ -1,0 +1,345 @@
+import React, { useMemo } from 'react';
+import type {
+  AgreementCandidateResponse,
+  IndexedAgreementCandidateResponse,
+} from '@rbx/client-content-licensing-api/v1';
+import {
+  AgreementCandidateIndexSortBy,
+  type AgreementCandidateIndexSortDirection,
+} from '@rbx/client-content-licensing-api/v1';
+import { Locale, useLocalization, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
+import { Thumbnail2d } from '@rbx/thumbnails';
+import {
+  Button,
+  RobuxIcon,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
+import CellError from '../../../components/error/CellError';
+import IpTableCellLink from '../../../components/IpTableCellLink';
+import IpTableRow from '../../../components/IpTableRow';
+import { CollectibleItemLimitedLabel } from '../../components/CollectibleItemTile';
+import CreatorName from '../../components/CreatorName';
+import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
+import useCollectibleMatchItemDetails, {
+  type CollectibleMatchItemDetails,
+} from '../hooks/useCollectibleMatchItemDetails';
+import type { UseMatchesQueryResult } from '../hooks/useMatchesQuery';
+import { getCollectibleMatchPresentation } from '../utils/collectibleMatchPresentation';
+import {
+  getCreatorEarningsBucketLabel,
+  getCreatorEarningsLabel,
+} from '../utils/creatorEarningsBucketPresentation';
+import getCollectibleItemTypeLabel from '../utils/getCollectibleItemTypeLabel';
+import SortableMatchesHeader from './SortableMatchesHeader';
+
+export type CollectibleMatchCandidate = AgreementCandidateResponse &
+  Pick<
+    IndexedAgreementCandidateResponse,
+    'ipFamilyName' | 'candidateContentCreatorType' | 'creatorEarningsBucket' | 'priceRobux'
+  >;
+
+const ITEM_COLUMN_MIN_WIDTH_CLASS = '[min-width:184px]';
+const COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT = 6;
+
+export type CollectibleMatchesDataReq = Omit<
+  Pick<
+    UseMatchesQueryResult,
+    'allAgreementCandidates' | 'fetchNextPage' | 'hasNextPage' | 'isFetchingNextPage'
+  >,
+  'allAgreementCandidates'
+> & {
+  allAgreementCandidates: CollectibleMatchCandidate[];
+};
+
+interface CollectibleMatchRowProps {
+  match: CollectibleMatchCandidate;
+  details: CollectibleMatchItemDetails;
+  isSelected: boolean;
+  onActivate: () => void;
+}
+
+const CollectibleMatchRow = ({
+  match,
+  details,
+  isSelected,
+  onActivate,
+}: CollectibleMatchRowProps) => {
+  const { locale } = useLocalization();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { translate: translateCreations } = useTranslationWithNamespace(
+    TranslationNamespace.Creations,
+  );
+  const presentation = getCollectibleMatchPresentation(
+    details,
+    match.candidateContentCreatorType ?? undefined,
+    match.priceRobux,
+  );
+  const matchDetailsHref = match.id ? IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(match.id) : undefined;
+  const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onActivate();
+  };
+  const matchLink = (label?: string) =>
+    matchDetailsHref ? (
+      <IpTableCellLink href={matchDetailsHref} label={label} onClick={handleLinkClick} />
+    ) : null;
+  let priceContent: React.ReactNode;
+  if (presentation.price == null) {
+    priceContent = translate('Label.Unknown');
+  } else if (presentation.price === 0) {
+    priceContent = translateCreations('Label.Free');
+  } else {
+    priceContent = (
+      <div className='flex items-center gap-xsmall'>
+        <RobuxIcon fontSize='small' />
+        <span>{String(presentation.price)}</span>
+      </div>
+    );
+  }
+  return (
+    <IpTableRow
+      onActivate={onActivate}
+      isInteractive={matchDetailsHref !== undefined}
+      isSelected={isSelected}
+      aria-selected={isSelected}>
+      <TableCell className={`${ITEM_COLUMN_MIN_WIDTH_CLASS} relative`}>
+        {matchLink(presentation.name ?? translate('Label.Unknown'))}
+        <div className='flex items-center gap-small'>
+          <div className='relative height-[42px] width-[42px] shrink-0 clip'>
+            <Thumbnail2d
+              alt={presentation.thumbnailAlt}
+              targetId={presentation.thumbnailTargetId}
+              size={presentation.size}
+              skeletonVariant='square'
+              containerClass='absolute inset-[0] height-full width-full padding-none'
+              type={presentation.type}
+            />
+            {presentation.isLimited && (
+              <CollectibleItemLimitedLabel
+                limitedType='limited'
+                className='[transform-origin:bottom_left] [transform:scale(0.3)]'
+              />
+            )}
+          </div>
+          <div className='min-width-0'>
+            <Typography component='div' variant='body2'>
+              {presentation.name ?? translate('Label.Unknown')}
+            </Typography>
+            <Typography
+              variant='caption'
+              color='secondary'
+              className='[margin-top:4px]'
+              component='div'>
+              {presentation.creatorName ? (
+                <CreatorName
+                  creatorName={presentation.creatorName}
+                  creatorType={presentation.creatorType}
+                  hasVerifiedBadge={presentation.creatorHasVerifiedBadge}
+                />
+              ) : null}
+            </Typography>
+          </div>
+        </div>
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        {getCollectibleItemTypeLabel(details, translateCreations, tPendingTranslation)}
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        <span>{match.ipFamilyName ?? translate('Label.Unknown')}</span>
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        {priceContent}
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        <span>
+          {getCreatorEarningsBucketLabel(
+            match.creatorEarningsBucket,
+            translate,
+            tPendingTranslation,
+          ) ?? translate('Label.Unknown')}
+        </span>
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        <span>
+          {match.discoveredAt
+            ? formatDate(match.discoveredAt, locale ?? Locale.English)
+            : translate('Label.Unknown')}
+        </span>
+      </TableCell>
+    </IpTableRow>
+  );
+};
+
+const CollectibleMatchRowSkeleton = () => {
+  return (
+    <IpTableRow>
+      <TableCell className={ITEM_COLUMN_MIN_WIDTH_CLASS}>
+        <div className='flex items-center gap-small'>
+          <Skeleton
+            variant='square'
+            width={42}
+            height={42}
+            className='block height-[42px] width-[42px] shrink-0 padding-none'
+            animate
+          />
+          <div className='min-width-0'>
+            <Skeleton variant='text' animate width={100} />
+            <Skeleton variant='text' animate width={80} />
+          </div>
+        </div>
+      </TableCell>
+      {Array.from({ length: COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT - 1 }, (_, index) => (
+        <TableCell key={index}>
+          <Skeleton variant='text' animate width='50%' />
+        </TableCell>
+      ))}
+    </IpTableRow>
+  );
+};
+
+interface CollectibleMatchesTableProps {
+  dataReq: CollectibleMatchesDataReq;
+  onLoadMore?: () => void;
+  onSelectMatch: (match: CollectibleMatchCandidate) => void;
+  selectedMatchId?: string;
+  sortBy?: AgreementCandidateIndexSortBy;
+  sortDirection?: AgreementCandidateIndexSortDirection;
+  onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
+}
+
+/**
+ * Renders Collectible matches. Universe matches are rendered by UniverseMatchesTable.
+ */
+const CollectibleMatchesTable = ({
+  dataReq,
+  onLoadMore,
+  onSelectMatch,
+  selectedMatchId,
+  sortBy,
+  sortDirection,
+  onSort,
+}: CollectibleMatchesTableProps) => {
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { translate: translateCreations } = useTranslationWithNamespace(
+    TranslationNamespace.Creations,
+  );
+  const itemLabel = tPendingTranslation(
+    'Item',
+    'Column header text to designate items like avatar items, bundles, or other assets',
+    translationKey('Label.Item', TranslationNamespace.AgreementsManager),
+  );
+  const creatorEarningsLabel = getCreatorEarningsLabel(tPendingTranslation);
+  const { allAgreementCandidates, fetchNextPage, hasNextPage, isFetchingNextPage } = dataReq;
+  const collectibleItemIds = useMemo(
+    () => [
+      ...new Set(
+        allAgreementCandidates
+          .map((candidate) => candidate.candidateId)
+          .filter((candidateId): candidateId is string => Boolean(candidateId)),
+      ),
+    ],
+    [allAgreementCandidates],
+  );
+  const itemDetailsQuery = useCollectibleMatchItemDetails(collectibleItemIds);
+
+  let rows: React.ReactNode;
+  if (collectibleItemIds.length > 0 && itemDetailsQuery.isPending) {
+    rows = allAgreementCandidates.map((match) => <CollectibleMatchRowSkeleton key={match.id} />);
+  } else if (itemDetailsQuery.error) {
+    rows = (
+      <IpTableRow>
+        <TableCell colSpan={COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT}>
+          <CellError />
+        </TableCell>
+      </IpTableRow>
+    );
+  } else {
+    rows = allAgreementCandidates.map((match) => {
+      const details = match.candidateId ? itemDetailsQuery.data?.[match.candidateId] : undefined;
+      if (!details) {
+        return (
+          <IpTableRow key={match.id}>
+            <TableCell colSpan={COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT}>
+              <CellError />
+            </TableCell>
+          </IpTableRow>
+        );
+      }
+      return (
+        <CollectibleMatchRow
+          key={match.id}
+          match={match}
+          details={details}
+          isSelected={match.id != null && match.id === selectedMatchId}
+          onActivate={() => onSelectMatch(match)}
+        />
+      );
+    });
+  }
+
+  return (
+    <div>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell className={ITEM_COLUMN_MIN_WIDTH_CLASS}>{itemLabel}</TableCell>
+              <TableCell>{translate('Label.Type')}</TableCell>
+              <TableCell>{translate('Label.IpFamily')}</TableCell>
+              <TableCell>{translateCreations('Label.Price')}</TableCell>
+              <TableCell>{creatorEarningsLabel}</TableCell>
+              <SortableMatchesHeader
+                label={translate('Label.DateMatched')}
+                sortKey={AgreementCandidateIndexSortBy.DiscoveredAt}
+                activeSortBy={sortBy}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              />
+            </TableRow>
+          </TableHead>
+          <TableBody>{rows}</TableBody>
+        </Table>
+      </TableContainer>
+
+      {hasNextPage && (
+        <div className='padding-large text-align-x-center'>
+          <Button
+            onClick={() => {
+              onLoadMore?.();
+              void fetchNextPage();
+            }}
+            disabled={isFetchingNextPage}
+            variant='outlined'
+            color='secondary'>
+            {isFetchingNextPage ? translate('Label.Loading') : translate('Action.LoadMore')}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CollectibleMatchesTable;
